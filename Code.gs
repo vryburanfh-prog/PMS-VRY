@@ -3917,18 +3917,25 @@ function resolvePhase18TabName_() {
 }
 
 function ensurePhase18Sheet_() {
-  var ss = getMasterSpreadsheet_();
-  var tabName = resolvePhase18TabName_();
-  var sheet = ss.getSheetByName(tabName);
-  if (!sheet) {
-    sheet = ss.insertSheet(tabName);
-    sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
+  var lock = LockService.getScriptLock();
+  var ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    var ss = getMasterSpreadsheet_();
+    var tabName = resolvePhase18TabName_();
+    var sheet = ss.getSheetByName(tabName);
+    if (!sheet) {
+      sheet = ss.insertSheet(tabName);
+      sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
+      return sheet;
+    }
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
+    }
     return sheet;
+  } finally {
+    if (ownsLock) lock.releaseLock();
   }
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
-  }
-  return sheet;
 }
 
 function readPhase18RowsSafe_() {
@@ -4136,18 +4143,25 @@ function resolvePhase19TabName_() {
 }
 
 function ensurePhase19Sheet_() {
-  var ss = getMasterSpreadsheet_();
-  var tabName = resolvePhase19TabName_();
-  var sheet = ss.getSheetByName(tabName);
-  if (!sheet) {
-    sheet = ss.insertSheet(tabName);
-    sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
+  var lock = LockService.getScriptLock();
+  var ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    var ss = getMasterSpreadsheet_();
+    var tabName = resolvePhase19TabName_();
+    var sheet = ss.getSheetByName(tabName);
+    if (!sheet) {
+      sheet = ss.insertSheet(tabName);
+      sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
+      return sheet;
+    }
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
+    }
     return sheet;
+  } finally {
+    if (ownsLock) lock.releaseLock();
   }
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
-  }
-  return sheet;
 }
 
 function readPhase19RowsSafe_() {
