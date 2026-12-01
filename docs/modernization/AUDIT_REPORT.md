@@ -295,3 +295,10 @@ The following Security.gs helpers now use lock-aware critical sections: authenti
 **Validation:** Code.gs, Database.gs, Security.gs, and tests/api-auth-coverage.test.js passed JavaScript syntax parsing in the connector runtime. Regression assertions were added for the mutation lock scopes, project rollback, and trusted-admin/auth-table lock ownership. GitHub Actions run [#46672478641](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46672478641) was queued at the time of this update; CI result is pending. This is not live Apps Script concurrency validation.
 
 **Remaining reconciliation:** PR #101 also contains activity/dependency failure-recovery logic and additional direct-write hardening paths that still require a function-by-function comparison against the newer PR #102 implementation. Do not merge sibling PRs independently.
+
+
+### Client-deck and scheduled-digest concurrency follow-up (2026-12-01)
+
+Ported the missing critical-section protections identified in sibling PR #101. Client presentation sheet initialization is now lock-aware; deck publication scans existing Deck_ID values, allocates a timestamp-based ID with a collision suffix, and inserts the complete record under one shared lock using the provided-ID atomic helper. This avoids same-second deck ID collisions and append races. Scheduled PMO digest configuration now refreshes administrator permission inside a shared lock that serializes Script Properties updates and trigger replacement.
+
+Regression assertions cover both paths. The consolidated CI run #46673060895 failed only on a faulty source-order assertion in the new trusted-admin removal test (the nested read is evaluated before the outer setter even though its text appears later). The assertion was corrected in commit 4ec834400a5f14accd9c833c2d6d57c07446e334; a fresh CI result for that correction is not yet available. JavaScript syntax parsing of Code.gs, Database.gs, Security.gs, and tests/api-auth-coverage.test.js passed after the changes.
