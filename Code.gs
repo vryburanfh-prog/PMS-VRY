@@ -1387,14 +1387,23 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
     const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
     assertRecordProjectOwnership_(existing, projectId, type + ' record');
     const pid = String(projectId).trim();
-    const action = 'DELETE_' + type.toUpperCase() + '_WBS';
-    return deleteRecordWithAuditRollbackUnderLock_(cfg[0], cfg[1], recordId, action, 'WBS_Schedule', ctx, existing,
-      reason || ('Deleted ' + type + ' WBS record from project ' + pid));
+    if (type === 'main') {
+      const hasSubs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).some(r => String(r.Project_ID) === pid && String(r.Parent_Main_WBS_ID) === String(recordId));
+      const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Main_WBS_ID) === String(recordId));
+      if (hasSubs || hasActs) throw new Error('Cannot delete this Main WBS because it still has Sub WBS or Activities. Archive it instead, or remove its child records first.');
+    } else if (type === 'sub') {
+      const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Sub_WBS_ID) === String(recordId));
+      if (hasActs) throw new Error('Cannot delete this Sub WBS because it still has Activities. Archive it instead, or remove its child activities first.');
+    } else {
+      const deps = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(d => String(d.Project_ID) === pid && isActiveDependencyRecord_(d));
+      if (deps.some(d => String(d.Predecessor_ID) === String(recordId) || String(d.Successor_ID) === String(recordId))) throw new Error('Cannot delete this Activity because it is referenced by a schedule dependency. Remove or update the dependency first.');
+    }
+    return deleteRecordWithAuditRollbackUnderLock_(cfg[0], cfg[1], recordId, 'DELETE_WBS_RECORD', 'WBS_Structure', ctx, existing,
+      reason || 'Deleted WBS record');
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
 }
-
 function assertScheduleActivityPermission_(projectId, action, existingActivity) {
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error((ctx && ctx.error) || 'Authentication required.');
