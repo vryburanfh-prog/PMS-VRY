@@ -2000,7 +2000,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       renderCharts(list);
     }
 
-    function startEditProject(p) {\n      if (typeof p === 'string') { try { p = JSON.parse(p); } catch (_) { return; } }
+    function startEditProject(p) {
+      if (typeof p === 'string') { try { p = JSON.parse(p); } catch (_) { return; } }
       document.getElementById('editing-project-id').value = p.Project_ID;
       document.getElementById('project-form-title').textContent = 'Edit Project — ' + p.Project_ID;
       document.getElementById('p-id').value = p.Project_ID;
@@ -2701,7 +2702,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       tbody.innerHTML = filtered.map(rec => {
         const recId = rec[st.idCol];
         const cells = schema.columns.map(col => {
-          const val = rec[col.key] || '-';\n          const safeVal = escapeHtmlSafe_(val);
+          const val = rec[col.key] || '-';
+          const safeVal = escapeHtmlSafe_(val);
           if (col.isLink) {
             const rawUrl = String(val || '').trim();
             const safeLinkUrl = /^https?:\/\//i.test(rawUrl) ? escapeHtmlSafe_(rawUrl) : '';
