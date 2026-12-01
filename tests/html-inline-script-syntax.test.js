@@ -23,3 +23,14 @@ for (const file of ['Presentation.html', 'index.html']) {
     });
   });
 }
+
+
+for (const file of ['Code.gs', 'Database.gs', 'Security.gs']) {
+  test(file + ' server-side JavaScript parses', () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.doesNotThrow(
+      () => new vm.Script(source, { filename: file }),
+      file + ' must be syntactically valid JavaScript'
+    );
+  });
+}
