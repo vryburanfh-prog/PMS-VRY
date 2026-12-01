@@ -70,7 +70,8 @@ test('high-impact administrator APIs retain explicit administrator authorization
 test('public client deck endpoint validates token format and published state', () => {
   const match = code.match(/function\\s+apiGetPublishedClientDeckByToken\\s*\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\}/m);
   assert.ok(match, 'public deck endpoint must be present');
-  assert.match(match[1], /\\/\\^\\[a-f0-9\\]\\{32\\}\\\\i\\/|\\^\\[a-f0-9\\]\\{32\\}\\\\i/, 'token should be constrained to 32 hexadecimal characters');
-  assert.match(match[1], /Status\\s*\\|\\|\\s*'PUBLISHED'/, 'endpoint should only return published decks');
-  assert.match(match[1], /Invalid presentation token|Presentation not found/, 'invalid tokens should fail closed');
+  assert.ok(match[1].includes('!/^[a-f0-9]{32}$/i.test(cleanToken)'), 'token should be constrained to 32 hexadecimal characters');
+  assert.ok(match[1].includes("String(d.Status || 'PUBLISHED') === 'PUBLISHED'"), 'endpoint should only return published decks');
+  assert.ok(match[1].includes('Invalid presentation token.'), 'invalid tokens should fail closed');
+  assert.ok(match[1].includes('Presentation not found or link has been archived.'), 'unknown and archived tokens should fail closed');
 });
