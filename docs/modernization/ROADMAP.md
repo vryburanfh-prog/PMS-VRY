@@ -131,3 +131,8 @@ PMO snapshot capture now appends and audits under the shared lock and compensate
 ### Weighted progress rollback (2026-12-02)
 
 Weighted progress recalculation now snapshots the project and Main/Sub WBS progress fields, serializes recalculation and audit, and compensates the snapshots plus failed audit if later steps fail. Regression assertions added. GitHub Actions run [#46771118693](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771118693) passed **125 tests, 0 failures**. Node/mock/static only.
+
+
+### Export audit timing and digest-send audit failure behavior (2026-12-02)
+
+CSV export audit events now occur only after CSV conversion succeeds. Digest email dispatch now returns an explicit audit warning if sending succeeded but audit logging failed, avoiding a thrown error that could prompt the caller to resend and duplicate email. Regression assertions added. GitHub Actions run [#46771653478](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771653478) passed **126 tests, 0 failures**. Source/mock/static only.
