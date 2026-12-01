@@ -183,6 +183,7 @@ function apiCreateUser(userPayload) {
   let createdUserId = '';
   let trustedAdminEmailsBefore = null;
   let createdTrustedAdminEmail = '';
+  let originalEmailAssignments = [];
   try {
     const ctx = assertPermission_('Users_Admin', 'create', null);
   userPayload = userPayload || {};
@@ -238,6 +239,14 @@ function apiCreateUser(userPayload) {
   };
 
   trustedAdminEmailsBefore = getTrustedAdminEmails_();
+  if (email) {
+    const assignmentSheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+    if (assignmentSheet) {
+      originalEmailAssignments = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [])
+        .filter(function (row) { return String(row.User_Email || '').trim().toLowerCase() === email; })
+        .map(function (row) { return Object.assign({}, row); });
+    }
+  }
   insertRecordWithGeneratedId_(DB_CONFIG.TABS.USERS, 'User_ID', 'USR', 3, newUser, function(recordObj, headers, rows) {
     const emailIndex = headers.indexOf('Email');
     if (emailIndex < 0) throw new Error('User Email column is missing.');
@@ -272,10 +281,25 @@ function apiCreateUser(userPayload) {
         if (!sheet) return;
         const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
         const targetEmail = String(userPayload && userPayload.email || '').trim().toLowerCase();
-        deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignments.filter(function (row) {
+        const originalsById = {};
+        originalEmailAssignments.forEach(function (row) {
+          if (row.Assignment_ID) originalsById[String(row.Assignment_ID)] = row;
+        });
+        const rowsToDelete = [];
+        assignments.filter(function (row) {
           return String(row.User_ID || '').trim() === createdUserId ||
             (targetEmail && String(row.User_Email || '').trim().toLowerCase() === targetEmail);
-        }).map(function (row) { return row.Assignment_ID; }));
+        }).forEach(function (row) {
+          const original = originalsById[String(row.Assignment_ID || '')];
+          if (original) {
+            const restored = Object.assign({}, original);
+            delete restored._rowIndex;
+            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', row.Assignment_ID, restored);
+          } else if (row.Assignment_ID) {
+            rowsToDelete.push(row.Assignment_ID);
+          }
+        });
+        deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', rowsToDelete);
       });
 
       attemptRollback('password credentials', function () {
