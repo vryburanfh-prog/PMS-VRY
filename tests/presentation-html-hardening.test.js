@@ -89,3 +89,16 @@ test('project register edit payload and print-view fields use safe encoding', ()
     "escapeHtmlSafe_(proj.Project_Manager || '-')"
   ]) assert.ok(presentation.includes(expression), 'missing safe expression: ' + expression);
 });
+
+
+test('daily progress log list output escapes every dynamic text field', () => {
+  for (const expression of [
+    "escapeHtmlSafe_(l.Log_Date || '-')",
+    "escapeHtmlSafe_(scopeLabel)",
+    "escapeHtmlSafe_(l.Quantity_Accomplished || 0)",
+    "escapeHtmlSafe_(l.Reported_Progress_Pct || 0)",
+    "escapeHtmlSafe_(l.Submitted_By || '-')",
+    "escapeHtmlSafe_(status)",
+    "escapeHtmlSafe_(l.Notes || '-')"
+  ]) assert.ok(presentation.includes(expression), 'missing daily-log escaping: ' + expression);
+});
