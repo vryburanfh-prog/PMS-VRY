@@ -4378,38 +4378,42 @@ function apiGetSnapshotsAndTemplatesData(activeProjectId) {
 function apiCapturePmoSnapshot(payload, activeProjectId) {
   var p = payload || {};
   var targetPid = String(p.Project_ID || activeProjectId || '').trim();
-  assertPrivilegedManagementRole_(targetPid || null);
-  var ctx = assertPermission_('Projects', 'edit', targetPid || null);
+  var ctx;
 
-  var sheet = ensurePhase19Sheet_();
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  var metrics = computePhase19CurrentMetrics_(targetPid);
-
-  var now = new Date();
-  var tz = Session.getScriptTimeZone() || 'UTC';
-  var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
-  var label = String(p.Label || '').trim() || ('Snapshot ' + Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm'));
-
-  var record = {
-    Snapshot_ID: '',
-    Project_ID: targetPid || 'PORTFOLIO',
-    Label: label,
-    Captured_By: actor,
-    Captured_At: now.toISOString(),
-    Total_Budget: metrics.totalBudget,
-    Total_Committed: metrics.totalCommitted,
-    Total_Actual: metrics.totalActual,
-    Budget_Variance: metrics.budgetVariance,
-    Open_Escalations: metrics.openEscalations,
-    Overdue_Items: metrics.overdueItems,
-    High_Alerts: metrics.highAlerts,
-    Notes: String(p.Notes || '').trim()
-  };
-
-  // Serialize ID allocation and append so concurrent captures cannot reuse an ID.
+  // Hold the global mutation lock across metric capture and append so the
+  // archived snapshot represents one consistent point in the database.
   var snapshotLock = LockService.getScriptLock();
-  snapshotLock.waitLock(30000);
+  var ownsSnapshotLock = !snapshotLock.hasLock();
+  if (ownsSnapshotLock) snapshotLock.waitLock(30000);
+  var record;
   try {
+    assertPrivilegedManagementRole_(targetPid || null);
+    ctx = assertPermission_('Projects', 'edit', targetPid || null);
+    var sheet = ensurePhase19Sheet_();
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    var metrics = computePhase19CurrentMetrics_(targetPid);
+
+    var now = new Date();
+    var tz = Session.getScriptTimeZone() || 'UTC';
+    var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
+    var label = String(p.Label || '').trim() || ('Snapshot ' + Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm'));
+
+    record = {
+      Snapshot_ID: '',
+      Project_ID: targetPid || 'PORTFOLIO',
+      Label: label,
+      Captured_By: actor,
+      Captured_At: now.toISOString(),
+      Total_Budget: metrics.totalBudget,
+      Total_Committed: metrics.totalCommitted,
+      Total_Actual: metrics.totalActual,
+      Budget_Variance: metrics.budgetVariance,
+      Open_Escalations: metrics.openEscalations,
+      Overdue_Items: metrics.overdueItems,
+      High_Alerts: metrics.highAlerts,
+      Notes: String(p.Notes || '').trim()
+    };
+
     var idPrefix = 'SNP-' + Utilities.formatDate(now, tz, 'yyyyMMdd-HHmmss') + '-';
     var snapshotIdColumn = headers.map(function(h) { return String(h).trim(); }).indexOf('Snapshot_ID') + 1;
     if (snapshotIdColumn < 1) throw new Error('PMO snapshot sheet is missing Snapshot_ID header.');
@@ -4432,7 +4436,7 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
     });
     sheet.appendRow(rowValues);
   } finally {
-    snapshotLock.releaseLock();
+    if (ownsSnapshotLock) snapshotLock.releaseLock();
   }
 
   if (typeof writeAuditLog_ === 'function') {
@@ -4449,10 +4453,6 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
 
   return apiGetSnapshotsAndTemplatesData(activeProjectId);
 }
-
-// ============================================================================
-// PHASE 20: INTERACTIVE WBS, GANTT & CROSS-MODULE DRILL-DOWNS
-// ============================================================================
 
 function parsePhase20DateSafe_(val) {
   if (!val) return null;
