@@ -165,3 +165,10 @@ The root `PMS_Source Code.zip` archive was retrieved through the repository conn
 Reviewing the cross-sheet `apiCreateUser` flow identified a partial-write risk: the Users row could remain if a subsequent credential, trusted-admin property, or project-assignment operation failed. The API now attempts compensating cleanup of newly-created assignments, credentials (if present), user row, and newly-added trusted-admin email while still holding the same ScriptLock. Cleanup steps are isolated so one cleanup failure does not prevent attempts at the others; incomplete rollback is surfaced as an explicit error. A regression assertion was added to the atomic ID test suite.
 
 The updated branch passed CI [run #46687104696](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46687104696). This is not a live Apps Script rollback test. The runtime, concurrency, browser XSS, and backup/restore acceptance gates remain open.
+
+
+### Latest regression result — user creation rollback (2026-12-02)
+
+The user-create compensation now snapshots any pre-existing legacy Project_Assignments rows matched by email and restores those exact rows if a later create step fails. Newly-created assignments and credentials are cleaned up separately, the user profile is removed, and only a newly-added trusted-Administrator allowlist entry is removed. Each cleanup attempt is isolated and incomplete rollback is surfaced explicitly.
+
+The complete suite passed in [run #46688188878](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46688188878): **104 tests passed, 0 failed** on PR head `5d16260ca77322d9d284f2b9609a1fac960cfbe4`. This pass covers the Node/mock/static suite only. Live Apps Script failure-injection, real concurrency, browser XSS, and backup/restore acceptance remain outstanding.
