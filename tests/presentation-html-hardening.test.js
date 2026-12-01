@@ -142,3 +142,12 @@ test('executive audit log and cross-work item inline payload are safely encoded'
     "if (typeof it === 'string') { try { it = JSON.parse(it); } catch (e) { return; } }"
   ]) assert.ok(presentation.includes(expression), 'missing executive/cross-work escaping: ' + expression);
 });
+
+
+test('controls registry schema labels and module key are escaped or safely serialized', () => {
+  assert.ok(presentation.includes('escapeHtmlSafe_(f.label)'), 'registry field labels are escaped');
+  assert.ok(presentation.includes('escapeHtmlSafe_(st.key)'), 'registry key text is escaped');
+  assert.ok(presentation.includes('escapeHtmlSafe_(st.key.toLowerCase())'), 'registry search placeholder is escaped');
+  assert.ok(presentation.includes('openControlsRegistryModule(\u0024{safeJsArg_(st.key)})'), 'module key argument uses safe serialization');
+  assert.ok(presentation.includes('escapeHtmlSafe_(schema.singular)'), 'registry schema singular labels are escaped');
+});
