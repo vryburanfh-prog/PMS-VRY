@@ -246,3 +246,39 @@ test('project creation rolls back its primary row if creator-assignment insertio
   assert.match(body.slice(assignmentWrite, rollback), /catch\s*\(assignmentError\)/,
     'project rollback must be limited to assignment insertion failure');
 });
+
+
+test('client deck initialization and publication use lock-protected collision checks and insertion', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  const initialize = endpoint('ensureClientPresentationsSheet_');
+  assert.match(initialize, /const ownsLock = !lock\.hasLock\(\);/);
+  assert.match(initialize, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+
+  const publish = endpoint('apiGenerateClientPresentation');
+  const lockAt = publish.indexOf('deckLock.waitLock(10000)');
+  const scanAt = publish.indexOf("headers.indexOf('Deck_ID')");
+  const insertAt = publish.indexOf('insertRecordWithProvidedId_');
+  assert.ok(lockAt >= 0 && scanAt > lockAt && insertAt > scanAt,
+    'deck ID collision scan and insertion must share the publication lock');
+  assert.match(publish, /finally\s*\{\s*if \(ownsDeckLock\) deckLock\.releaseLock\(\);\s*\}/);
+});
+
+test('digest trigger changes refresh administrator authorization inside the configuration lock', () => {
+  const start = code.indexOf('function apiSaveDigestTriggerConfig(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiSaveDigestTriggerConfig must be present');
+  const body = code.slice(start, end);
+  const lockAt = body.indexOf('configLock.waitLock(10000)');
+  const authAt = body.indexOf("ctx = assertPermission_('Projects', 'view', pid || null)");
+  const propertyAt = body.indexOf('setProperty(PHASE17_PROP_KEY_');
+  const triggerAt = body.indexOf('ScriptApp.deleteTrigger');
+  assert.ok(lockAt >= 0 && authAt > lockAt && propertyAt > authAt && triggerAt > propertyAt,
+    'permission refresh, config write, and trigger replacement must be serialized');
+  assert.match(body, /finally\s*\{\s*if \(ownsConfigLock\) configLock\.releaseLock\(\);\s*\}/);
+});
