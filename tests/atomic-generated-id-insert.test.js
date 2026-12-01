@@ -610,7 +610,7 @@ test('user creation rollback restores pre-existing legacy email assignments inst
 test('apiUpdateUser snapshots and compensates all related records when a post-write step fails', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiUpdateUser(userId, payload) {');
-  const end = code.indexOf('\\nfunction apiAdminResetPassword(', start + 1);
+  const end = code.indexOf('\nfunction apiAdminResetPassword(', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes('rollbackSnapshots = {'));
   assert.ok(fn.includes('user: Object.assign({}, existing)'));
