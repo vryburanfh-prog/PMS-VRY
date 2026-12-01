@@ -17,6 +17,7 @@
 - [x] User creation rolls back the new user row if credential creation fails.
 - [x] Google ID-token claims are safely parsed and validated (audience, authorized party, subject, issuer, verified email, expiry, issued-at bounds).
 - [x] Password hashing matches PBKDF2-HMAC-SHA256 known-answer vectors at 1 and 2 iterations and matches Node `crypto.pbkdf2Sync` at the configured 120,000 iterations; CI run #46682184941 passed 95 tests, 0 failed. Live Apps Script performance/compatibility validation remains pending.
+- [x] Removed hardcoded administrator email addresses from `InitialSetup.gs`; bootstrap now reads a one-time `PM_INITIAL_ADMIN_EMAILS` Script Property, refuses to overwrite an existing allowlist, and deletes the bootstrap property only after a successful save. Added setup documentation and five regression tests; CI run #46683294908 passed 100 tests, 0 failed.
 - [x] CSV formula-prefix defense has regression tests and preserves numeric negative values.
 - [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, dashboard summaries, progress logs, weekly reports/print exports, workload, procurement, financials, governance audit, portfolio roll-up, client-deck history/preview, and inline action payloads in both `Presentation.html` and `index.html`. Full source/taint audit and browser validation remain open.
 - [x] Inline script syntax regression test parses the non-empty inline JavaScript blocks in both HTML templates after Apps Script template substitution; included in successful consolidated CI run #46667538510.
@@ -133,3 +134,8 @@ A further static taint scan found that the Project Planned / Actual Progress KPI
 ### Password KDF verification follow-up (2026-12-01)
 
 Added `tests/password-hash-vectors.test.js` and included it in the Phase 1 CI workflow. It verifies the `hashPassword_` implementation against standard PBKDF2-HMAC-SHA256 known-answer vectors (1 and 2 iterations) and compares the configured 120,000-iteration result with Node's `crypto.pbkdf2Sync`. GitHub Actions run #46682184941 passed **95 tests, 0 failed**. This validates the algorithmic implementation in the Node harness; live Apps Script runtime timing/compatibility and abuse-resistance review remain open.
+
+
+### Trusted Administrator bootstrap source hygiene (2026-12-01)
+
+The repository is public and the previous `InitialSetup.gs` contained literal administrator email addresses. The current file now reads the initial list from the one-time `PM_INITIAL_ADMIN_EMAILS` Script Property, validates the entries, refuses to overwrite an existing allowlist, and deletes the temporary property only after successful persistence. Added `docs/modernization/ADMIN_BOOTSTRAP.md` and `tests/initial-setup-security.test.js`. GitHub Actions run #46683294908 passed **100 tests, 0 failed**. The previous literals remain in historical Git commits; no history rewrite was performed.
