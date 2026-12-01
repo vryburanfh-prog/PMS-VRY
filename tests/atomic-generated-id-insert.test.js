@@ -32,7 +32,12 @@ function harness(existingIds, failWrite) {
       };
     }
   };
-  const lock = { waitLock: ms => events.push('lock:' + ms), releaseLock: () => events.push('unlock') };
+  let lockHeld = false;
+  const lock = {
+    hasLock: () => lockHeld,
+    waitLock: ms => { events.push('lock:' + ms); lockHeld = true; },
+    releaseLock: () => { events.push('unlock'); lockHeld = false; }
+  };
   const sandbox = {
     LockService: { getScriptLock: () => lock },
     getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
@@ -40,7 +45,7 @@ function harness(existingIds, failWrite) {
     String, Math, RegExp, Set, Error
   };
   const fn = vm.runInNewContext('(' + helperSource + ')', sandbox);
-  return { fn, rows, events };
+  return { fn, rows, events, setLockHeld: value => { lockHeld = Boolean(value); } };
 }
 
 test('generated ID and row insertion are performed under one lock; header mapping and collision retry work', () => {
@@ -545,4 +550,26 @@ test('password credential username uniqueness is checked inside atomic insertion
   assert.ok(fn.includes("insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows)"));
   assert.ok(fn.includes("rows.some(row => String(row[usernameIndex] || '').trim().toLowerCase() === normalized)"));
   assert.ok(!fn.includes("getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS)"));
+});
+
+
+test('generated-ID helper reuses an already-held script lock and does not release the caller lock', () => {
+  const h = harness([], false);
+  h.setLockHeld(true);
+  const record = { Name: 'Nested audit', Project_ID: 'P-1', Remarks: 'outer lock' };
+  const id = h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, record);
+  assert.equal(id, 'BL-001');
+  assert.ok(!h.events.some(e => e.startsWith('lock:')), 'nested helper must not wait on its own outer lock');
+  assert.ok(!h.events.includes('unlock'), 'nested helper must not release a lock it does not own');
+  assert.ok(h.events.includes('write'), 'nested helper must still append while caller holds the lock');
+});
+
+test('provided-ID helper is also lock-aware for nested critical sections', () => {
+  const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const start = database.indexOf('function insertRecordWithProvidedId_(');
+  const end = database.indexOf('\nfunction ', start + 1);
+  const helper = database.slice(start, end < 0 ? database.length : end);
+  assert.ok(helper.includes('const ownsLock = !lock.hasLock();'));
+  assert.ok(helper.includes('if (ownsLock) lock.waitLock(10000);'));
+  assert.ok(helper.includes('if (ownsLock) lock.releaseLock();'));
 });
