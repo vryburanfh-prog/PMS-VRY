@@ -100,3 +100,10 @@ Latest consolidated CI run #46675339021: **88 passed, 0 failed**. Live Apps Scri
 Password login now re-reads the credential and user under the shared lock, verifies the current password hash and eligibility, updates lockout state, and inserts the session before releasing the lock. This prevents stale credentials from creating sessions after a concurrent password reset/deactivation.
 
 Latest consolidated CI run #46675943722: **89 passed, 0 failed**. Live Apps Script concurrency, browser XSS checks, and backup/restore rehearsal remain outstanding.
+
+
+### Remaining write-path and Google OAuth concurrency follow-up
+
+Added shared-lock coverage for project, WBS, progress rollup, Gantt, controls, weekly report, workload, procurement, financial, permission seeding/policy, and auth-session revocation writes. Google OAuth now re-reads user status and trusted-Administrator eligibility under lock and creates the session before releasing it.
+
+Latest consolidated CI run #46676786229: **90 passed, 0 failed**. Live Apps Script concurrency/runtime, browser XSS, and backup/restore rehearsal remain pending.
