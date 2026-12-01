@@ -376,3 +376,49 @@ test('Google login revalidates account status and trusted-admin role under lock 
     'Administrator eligibility must be rechecked against the trusted allowlist under lock');
   assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
 });
+
+
+test('remaining project and operational write APIs use shared mutation locks', () => {
+  for (const name of [
+    'apiUpdateProject',
+    'apiArchiveProject',
+    'apiSetWbsRecordArchived',
+    'apiDeleteWbsRecord',
+    'apiRecalculateWeightedProgress',
+    'apiQuickUpdateGanttActivity',
+    'apiSaveProjectControlRecord',
+    'apiSaveWeeklyReport',
+    'apiSaveTeamWorkloadAssignment',
+    'apiSaveProcurementItem',
+    'apiSaveFinancialItem'
+  ]) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    const body = code.slice(start, end);
+    assert.ok(body.includes('mutationLock.waitLock(15000)'), name + ' must serialize its mutation path');
+    assert.match(body, /finally\s*\{\s*if \(ownsMutationLock\) mutationLock\.releaseLock\(\);\s*\}/,
+      name + ' must release only a lock it owns');
+  }
+});
+
+test('permission seeding, policy updates, session revocation, and project rollups are lock-aware', () => {
+  function securityEndpoint(name) {
+    const start = security.indexOf('function ' + name + '(');
+    const end = security.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return security.slice(start, end);
+  }
+  for (const name of ['seedDefaultPermissions_', 'applyManagementViewAllPagesPolicy_', 'apiLogout', 'revokeUserAuthSessions_']) {
+    const body = securityEndpoint(name);
+    assert.match(body, /mutationLock\.waitLock\(15000\)/);
+    assert.match(body, /finally\s*\{\s*if \(ownsMutationLock\) mutationLock\.releaseLock\(\);\s*\}/);
+  }
+  const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
+  const start = database.indexOf('function recalculateProjectProgressEngine_(');
+  const end = database.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'recalculateProjectProgressEngine_ must be present');
+  const rollup = database.slice(start, end);
+  assert.match(rollup, /mutationLock\.waitLock\(15000\)/);
+  assert.match(rollup, /finally\s*\{\s*if \(ownsMutationLock\) mutationLock\.releaseLock\(\);\s*\}/);
+});
