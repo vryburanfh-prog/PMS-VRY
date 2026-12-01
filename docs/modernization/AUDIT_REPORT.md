@@ -15,11 +15,12 @@ The code has useful foundations: a server-side role permission ceiling, project 
 **Recommendation:** Create a lock-protected allocate-and-insert operation (or a dedicated ID counter per table) and migrate creation handlers to use it. Add concurrent-create test; ensure uniqueness is enforced at server-side insertion.
 **Severity:** High (integrity risk; practical exposure depends on concurrent usage).
 
-### P1 — High: Password credential hashing uses a custom PBKDF2-like implementation
-**Evidence:** hashPassword_ manually iterates HMAC-SHA256 120,000 times, and the source labels it PBKDF2-like. Review exact byte handling, correctness against standard PBKDF2 test vectors, and performance/DoS implications.
-**Impact:** Custom cryptographic implementation increases risk of subtle incompatibility or weakness; brute-force resistance also depends on password policy and throttling.
-**Recommendation:** Prefer a standard, reviewed password KDF implementation if platform support permits. If retained, verify with known vectors, benchmark, enforce strong password policy, and make rate limiting persistent and robust. Review salt length/entropy and password reset flow.
-**Severity:** High pending crypto validation.
+### P1 — High: Password credential hashing uses a custom PBKDF2-HMAC-SHA256 implementation
+**Evidence:** `hashPassword_` performs 120,000 HMAC-SHA256 iterations using the password as the HMAC key and the salt plus block index as the input.
+**Validation added in PR #102:** `tests/password-hash-vectors.test.js` checks 1- and 2-iteration known-answer vectors and compares the configured 120,000-iteration output with Node's `crypto.pbkdf2Sync`. GitHub Actions run #46682184941 passed **95 tests, 0 failed**. This confirms the algorithmic byte/XOR/base64 behavior in the Node harness.
+**Impact:** The implementation remains custom code and needs validation in the actual Apps Script runtime. Brute-force resistance also depends on password policy and throttling.
+**Remaining work:** Measure the 120,000-iteration runtime cost in Apps Script; verify compatibility with Apps Script byte-array semantics; review password policy, salt entropy, account-level abuse controls, lockout recovery, and password-reset/session-revocation behavior. Do not treat the Node harness as a live runtime benchmark.
+**Severity:** High until live runtime/performance and broader authentication controls are accepted.
 
 ### P1 — High: Login throttling may be bypassable / lacks global controls
 **Original finding:** Failed_Attempts was read from a cached record and updated separately, so simultaneous failures could lose increments and undercount lockouts.
