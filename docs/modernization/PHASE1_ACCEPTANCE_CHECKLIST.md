@@ -17,16 +17,17 @@
 - [x] Google ID-token claims are safely parsed and validated (audience, authorized party, subject, issuer, verified email, expiry, issued-at bounds).
 - [x] CSV formula-prefix defense has regression tests and preserves numeric negative values.
 - [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, dashboard summaries, progress logs, weekly reports/print exports, workload, procurement, financials, governance audit, portfolio roll-up, client-deck history/preview, and inline action payloads in both `Presentation.html` and `index.html`. Full source/taint audit and browser validation remain open.
-- [x] Inline script syntax regression test parses the non-empty inline JavaScript blocks in both HTML templates after Apps Script template substitution; consolidated Node CI passed in run #46664513703.
+- [x] Inline script syntax regression test parses the non-empty inline JavaScript blocks in both HTML templates after Apps Script template substitution; included in successful consolidated CI run #46667538510.
 
 ## Still open / acceptance work
 
-- [x] Remediate identified `Presentation.html` and `index.html` registry/filter/WBS/workspace, client-deck, and report-print dynamic HTML sinks; add regression coverage. Latest consolidated CI run #46664513703 passed, including the expanded HTML hardening tests and inline-script syntax parser. Full source/taint audit and browser/runtime validation remain pending.
+- [x] Remediate identified `Presentation.html` and `index.html` registry/filter/WBS/workspace, client-deck, and report-print dynamic HTML sinks; add regression coverage. Latest consolidated CI run #46667538510 passed, including the expanded HTML hardening tests, dynamic status/count output checks, and inline-script syntax parser. Additional source edits after earlier run #466645 are included in #466675. Full source/taint audit and browser/runtime validation remain pending.
 - [ ] Real Apps Script runtime tests using an isolated non-production spreadsheet.
 - [ ] Concurrent create tests for generated IDs, supplied project IDs, baseline revisions, and username/email uniqueness.
 - [ ] Validate cache invalidation, failure/lock release, and project deletion against Apps Script runtime.
 - [ ] Backup/restore and rollback test.
-- [x] Remediate concurrent last-trusted-Administrator deletion race by moving the active-admin check and target re-read under the same ScriptLock; regression assertion passed in CI run #46661087415. Live Apps Script concurrency validation remains pending.
+- [x] Enforce the last-active-trusted-Administrator invariant across deletion, deactivation, and role/sign-in-email changes; all three operations re-authorize and re-read under the shared ScriptLock. Regression coverage passed in CI run #46667538510. Live Apps Script concurrency validation remains pending.
+- [x] Make generated-ID and caller-provided-ID insert helpers lock-aware when called inside an existing critical section, so nested audit writes reuse rather than reacquire/release the caller's ScriptLock; regression coverage passed in CI run #46667538510.
 - [ ] Review consolidated PR diff and resolve any findings.
 - [ ] PR #100 merged into main after review.
 - [ ] PR #102 rebased/stack base updated and merged only after PR #100 and Phase 1 acceptance.
@@ -34,7 +35,7 @@
 
 ### Source syntax follow-up (2026-12-01)
 
-Direct inspection of the current PR source found two literal `\\n` sequences in `Presentation.html` that would break JavaScript parsing in the `startEditProject` and controls-registry renderer functions. Corrected in commit `ca9cc4cfa9900af8ee99a2bcdce0010dcd9ffe3c`. CI run #46664513703 now includes the inline JavaScript parser for both templates and completed successfully. Browser/runtime validation remains a separate requirement.
+Direct inspection of the current PR source found two literal `\\n` sequences in `Presentation.html` that would break JavaScript parsing in the `startEditProject` and controls-registry renderer functions. Corrected in commit `ca9cc4cfa9900af8ee99a2bcdce0010dcd9ffe3c`. CI run #46667538510 includes the inline JavaScript parser for both templates and completed successfully. Browser/runtime validation remains a separate requirement.
 
 ## Runtime test guide
 
@@ -44,3 +45,8 @@ See `PHASE1_RUNTIME_TEST_PLAN.md` for the isolated runtime test matrix and evide
 ### Live Apps Script runtime testing access constraint (2026-12-01)
 
 ChatGPT's available Google Drive integration is disabled by administrator policy (`DISABLED_BY_ADMIN` / `NOT_AVAILABLE`), and no direct Apps Script execution/deployment connector is available in this session. Therefore, the live spreadsheet/script cannot be opened or modified from this session and production/live concurrency tests cannot be run here. Continue with source review, mock/runtime harness tests, and CI; isolated live Apps Script validation remains a hard Phase 1 acceptance blocker until authorized connector access is available. Do not run destructive tests against the live database.
+
+
+### Trusted Administrator invariant and nested-lock follow-up (2026-12-01)
+
+The invariant is now enforced for all identified user mutations that can remove a trusted active Administrator: deletion, deactivation, and role/sign-in-email changes. Each operation re-authorizes after acquiring the shared ScriptLock and re-reads the target before the count/check and mutation. Atomic generated-ID and provided-ID helpers now reuse an already-held script lock and release it only when they acquired it. Regression suite passed in GitHub Actions run #46667538510. Live Apps Script concurrency validation remains a hard acceptance blocker.
