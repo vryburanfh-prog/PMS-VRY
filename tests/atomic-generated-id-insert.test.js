@@ -666,5 +666,5 @@ test('project progress recalculation snapshots and restores project and WBS roll
   assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'"));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID'"));
   assert.ok(fn.includes('Project progress recalculation failed and rollback was incomplete'));
-  assert.ok(fn.includes('lock.releaseLock()'));
+  assert.ok(fn.includes('mutationLock.releaseLock()'));
 });
