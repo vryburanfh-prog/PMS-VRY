@@ -16,7 +16,7 @@
 - [x] User creation rolls back the new user row if credential creation fails.
 - [x] Google ID-token claims are safely parsed and validated (audience, authorized party, subject, issuer, verified email, expiry, issued-at bounds).
 - [x] CSV formula-prefix defense has regression tests and preserves numeric negative values.
-- [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, progress logs (including daily-log table output), weekly reports/print exports, workload, procurement, financials, governance audit, and portfolio roll-up renderers. Additional daily-log regression assertions added; latest commit CI pending.
+- [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, progress logs (including daily-log table output), weekly reports/print exports, workload, procurement, financials, governance audit, and portfolio roll-up renderers. Additional daily-log regression assertions included in successful consolidated CI run #46661087415; subsequent source-syntax correction is awaiting its own CI confirmation.
 - [x] Inline script syntax regression test, mocked-runtime tests, and consolidated Node CI passed on commit `ee676f4627d96c4ac2d0357aa1f6cebd0ba1eeac`.
 
 ## Still open / acceptance work
@@ -26,10 +26,15 @@
 - [ ] Concurrent create tests for generated IDs, supplied project IDs, baseline revisions, and username/email uniqueness.
 - [ ] Validate cache invalidation, failure/lock release, and project deletion against Apps Script runtime.
 - [ ] Backup/restore and rollback test.
-- [x] Remediate concurrent last-trusted-Administrator deletion race by moving the active-admin check and target re-read under the same ScriptLock; regression assertion added. Awaiting CI confirmation and live Apps Script concurrency validation.\n- [ ] Review consolidated PR diff and resolve any findings.
+- [x] Remediate concurrent last-trusted-Administrator deletion race by moving the active-admin check and target re-read under the same ScriptLock; regression assertion passed in CI run #46661087415. Live Apps Script concurrency validation remains pending.
+- [ ] Review consolidated PR diff and resolve any findings.
 - [ ] PR #100 merged into main after review.
 - [ ] PR #102 rebased/stack base updated and merged only after PR #100 and Phase 1 acceptance.
 - [ ] No production deployment until acceptance and review.
+
+### Source syntax follow-up (2026-12-01)
+
+Direct inspection of the current PR source found two literal `\\n` sequences in `Presentation.html` that would break JavaScript parsing in the `startEditProject` and controls-registry renderer functions. Corrected in commit `ca9cc4cfa9900af8ee99a2bcdce0010dcd9ffe3c`. The existing CI run #46661087415 validates Node regression tests but does not parse the full HTML application's inline JavaScript; rerun/extend syntax validation for the corrected head before treating this item as closed.
 
 ## Runtime test guide
 
