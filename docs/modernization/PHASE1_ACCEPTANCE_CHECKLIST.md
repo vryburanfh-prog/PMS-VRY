@@ -16,6 +16,7 @@
 - [x] User email and credential username uniqueness checks execute under the insertion lock.
 - [x] User creation rolls back the new user row if credential creation fails.
 - [x] Google ID-token claims are safely parsed and validated (audience, authorized party, subject, issuer, verified email, expiry, issued-at bounds).
+- [x] Password hashing matches PBKDF2-HMAC-SHA256 known-answer vectors at 1 and 2 iterations and matches Node `crypto.pbkdf2Sync` at the configured 120,000 iterations; CI run #46682184941 passed 95 tests, 0 failed. Live Apps Script performance/compatibility validation remains pending.
 - [x] CSV formula-prefix defense has regression tests and preserves numeric negative values.
 - [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, dashboard summaries, progress logs, weekly reports/print exports, workload, procurement, financials, governance audit, portfolio roll-up, client-deck history/preview, and inline action payloads in both `Presentation.html` and `index.html`. Full source/taint audit and browser validation remain open.
 - [x] Inline script syntax regression test parses the non-empty inline JavaScript blocks in both HTML templates after Apps Script template substitution; included in successful consolidated CI run #46667538510.
@@ -127,3 +128,8 @@ PR #101 was closed unmerged as superseded after reviewing both source trees, loc
 ### Progress KPI HTML sink follow-up (2026-12-01)
 
 A further static taint scan found that the Project Planned / Actual Progress KPI in both `index.html` and `Presentation.html` interpolated sheet-backed progress fields without numeric coercion. Both values are now converted with `Number(...) || 0` before insertion into HTML. Added a regression assertion to `tests/presentation-html-hardening.test.js`. The updated source and test passed `pmo-snapshot-integrity` in run #46681293942 on source commit `9c89b7dabf5a82515f2c20a3e74e71c71cdcb37d`. This is static/mocked CI, not browser verification.
+
+
+### Password KDF verification follow-up (2026-12-01)
+
+Added `tests/password-hash-vectors.test.js` and included it in the Phase 1 CI workflow. It verifies the `hashPassword_` implementation against standard PBKDF2-HMAC-SHA256 known-answer vectors (1 and 2 iterations) and compares the configured 120,000-iteration result with Node's `crypto.pbkdf2Sync`. GitHub Actions run #46682184941 passed **95 tests, 0 failed**. This validates the algorithmic implementation in the Node harness; live Apps Script runtime timing/compatibility and abuse-resistance review remain open.
