@@ -6925,6 +6925,8 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
 
     function escalateWorkItem_(it) {
+      if (typeof it === 'string') { try { it = JSON.parse(it); } catch (_) { return; } }
+      if (!it || typeof it !== 'object') return;
       if (!it || typeof openEscalationsModal !== 'function') return;
       closeCrossWorkModal();
       openEscalationsModal();
