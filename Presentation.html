@@ -2511,7 +2511,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
       const uniqueStatuses = [...new Set(st.records.map(r => String(r[schema.statusField] || '').trim()).filter(Boolean))];
       const statusFilterOpts = '<option value="ALL">All Statuses</option>' +
-        uniqueStatuses.map(s => `<option value="${s}">${s}</option>`).join('');
+        uniqueStatuses.map(s => `<option value="${escapeHtmlSafe_(s)}">${escapeHtmlSafe_(s)}</option>`).join('');
 
       const canWrite = st.permissions.create || st.permissions.edit;
 
@@ -2567,7 +2567,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                  ${schema.columns.map(c => `<th class="py-2 px-3">${c.label}</th>`).join('')}
+                  ${schema.columns.map(c => `<th class="py-2 px-3">${escapeHtmlSafe_(c.label)}</th>`).join('')}
                   <th class="py-2 px-3 text-right">Actions</th>
                 </tr>
               </thead>
