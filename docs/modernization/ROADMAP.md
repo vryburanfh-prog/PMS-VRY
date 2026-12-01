@@ -86,3 +86,8 @@ The project progress engine now compensates partial Sub WBS/Main WBS/Project rol
 ### User status mutation rollback (2026-12-02)
 
 Activation/deactivation now snapshots and compensates the user status, auth sessions, trusted-admin allowlist, and new audit entry on failure. Automated source-level regression run #46766043671 passed **110 tests, 0 failures**; live runtime verification remains waived.
+
+
+### Project-scoped delete/audit transaction hardening (2026-12-02)
+
+Final source review found several delete APIs that deleted records then wrote audit logs without holding the shared ScriptLock or compensating if the audit write failed. The six WBS/control/report/workload/procurement/financial delete APIs now re-authenticate and re-read records while locked and use a shared rollback helper to restore deleted rows and remove newly-created failed audit entries. The WBS delete guardrails for child records/dependencies and its legacy response fields were preserved. Regression tests updated. GitHub Actions run [#46766643454](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46766643454) passed **111 tests, 0 failures**. Source/mock/static tests only; live failure injection waived.

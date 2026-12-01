@@ -397,3 +397,8 @@ The progress recalculation engine now snapshots only the progress fields it chan
 ### User activation/deactivation rollback (2026-12-02)
 
 apiToggleUserStatus() now compensates partial writes to user active status, authentication sessions, trusted-Administrator allowlist, and the operation audit entry. Regression assertions passed in run [#46766043671](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46766043671): **110 tests, 0 failed**. Live Apps Script failure injection remains waived and unverified.
+
+
+### Project-scoped delete/audit transaction hardening (2026-12-02)
+
+Final source review found several delete APIs that deleted records then wrote audit logs without holding the shared ScriptLock or compensating if the audit write failed. The six WBS/control/report/workload/procurement/financial delete APIs now re-authenticate and re-read records while locked and use a shared rollback helper to restore deleted rows and remove newly-created failed audit entries. The WBS delete guardrails for child records/dependencies and its legacy response fields were preserved. Regression tests updated. GitHub Actions run [#46766643454](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46766643454) passed **111 tests, 0 failures**. Source/mock/static tests only; live failure injection waived.

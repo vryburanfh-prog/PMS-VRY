@@ -195,3 +195,8 @@ The project progress engine now snapshots the existing Project, Main WBS, and Su
 ### User activation/deactivation compensation (2026-12-02)
 
 apiToggleUserStatus() now snapshots the user record, authentication sessions, trusted-Administrator allowlist, and prior matching audit IDs before mutation. If activation/deactivation, session revocation, or audit write fails, it independently attempts to restore the user, sessions, allowlist, and remove the failed operation's new audit entry, while surfacing incomplete rollback. Regression assertions added. GitHub Actions run [#46766043671](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46766043671) passed **110 tests, 0 failures**. This is source/mock/static coverage, not live Apps Script failure injection.
+
+
+### Project-scoped delete/audit transaction hardening (2026-12-02)
+
+Final source review found several delete APIs that deleted records then wrote audit logs without holding the shared ScriptLock or compensating if the audit write failed. The six WBS/control/report/workload/procurement/financial delete APIs now re-authenticate and re-read records while locked and use a shared rollback helper to restore deleted rows and remove newly-created failed audit entries. The WBS delete guardrails for child records/dependencies and its legacy response fields were preserved. Regression tests updated. GitHub Actions run [#46766643454](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46766643454) passed **111 tests, 0 failures**. Source/mock/static tests only; live failure injection waived.
