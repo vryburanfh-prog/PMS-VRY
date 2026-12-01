@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
+const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 test('portfolio filters escape manager/client values', () => {
   assert.ok(presentation.includes('filterOptions.managers'));
@@ -150,4 +151,46 @@ test('controls registry schema labels and module key are escaped or safely seria
   assert.ok(presentation.includes('escapeHtmlSafe_(st.key.toLowerCase())'), 'registry search placeholder is escaped');
   assert.ok(presentation.includes('openControlsRegistryModule(\u0024{safeJsArg_(st.key)})'), 'module key argument uses safe serialization');
   assert.ok(presentation.includes('escapeHtmlSafe_(schema.singular)'), 'registry schema singular labels are escaped');
+});
+
+
+test('remaining WBS, schedule, baseline, progress, workload, procurement and financial outputs are escaped', () => {
+  for (const expression of [
+    'escapeHtmlSafe_(m.WBS_Weight || 0)',
+    'escapeHtmlSafe_(s.WBS_Weight || 0)',
+    'escapeHtmlSafe_(a.Activity_Weight || 0)',
+    'escapeHtmlSafe_(a.Schedule_Variance_Days || 0)',
+    'escapeHtmlSafe_(d.Lag_Or_Lead_Days || 0)',
+    'escapeHtmlSafe_(b.Revision_Number)',
+    'escapeHtmlSafe_(l.Notes || \'\')',
+    'escapeHtmlSafe_(r.Accomplishments || \'-\')',
+    'escapeHtmlSafe_(w.Workload_Allocation_Pct || 0)',
+    'escapeHtmlSafe_(p.Item_Description)',
+    'escapeHtmlSafe_(p.Vendor_Or_Carrier || \'-\')',
+    'escapeHtmlSafe_(f.Cost_Category)',
+    'escapeHtmlSafe_(f.Line_Item_Description || \'-\')',
+    'escapeHtmlSafe_(r.Project_Name)'
+  ]) assert.ok(presentation.includes(expression), 'missing Presentation output escaping: ' + expression);
+});
+
+test('escalation action objects use safe JS argument serialization and JSON parsing', () => {
+  for (const source of [presentation, indexHtml]) {
+    assert.ok(source.includes('promoteCandidateToEscalation_(\\u0024{safeJsArg_(JSON.stringify(cand))})'));
+    assert.ok(source.includes('editEscalationRow_(\\u0024{safeJsArg_(JSON.stringify(row))})'));
+    assert.ok(source.includes('resolveEscalationRow_(\\u0024{safeJsArg_(JSON.stringify(row))})'));
+    assert.ok(source.includes('if (typeof cand === \'string\') { try { cand = JSON.parse(cand); } catch (_) { return; } }'));
+    assert.ok(source.includes('if (typeof row === \'string\') { try { row = JSON.parse(row); } catch (_) { return; } }'));
+    assert.ok(!source.includes("onclick='promoteCandidateToEscalation_(\\u0024{JSON.stringify(cand)})'"));
+    assert.ok(!source.includes("onclick='editEscalationRow_(\\u0024{JSON.stringify(row)})'"));
+    assert.ok(!source.includes("onclick='resolveEscalationRow_(\\u0024{JSON.stringify(row)})'"));
+  }
+});
+
+test('both served HTML templates escape print output and active project labels', () => {
+  for (const source of [presentation, indexHtml]) {
+    assert.ok(source.includes('escapeHtmlSafe_(proj.Client || \'-\')'));
+    assert.ok(source.includes('escapeHtmlSafe_(proj.Project_Manager || \'-\')'));
+    assert.ok(source.includes('escapeHtmlSafe_(l.Notes || \'\')'));
+    assert.ok(source.includes('escapeHtmlSafe_(r.Accomplishments || \'-\')'));
+  }
 });
