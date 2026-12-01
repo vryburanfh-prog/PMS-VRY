@@ -182,3 +182,8 @@ Workflow run #665 completed successfully for the follow-up WBS, baseline, projec
 ### Project register and print view follow-up (2026-12-01)
 
 Additional unescaped values were found in the Project Register table and the print view for daily/weekly reports. The register Client/Status/Health cells now escape values, and its edit payload is passed through the safe argument helper and parsed by the edit handler. Print view project header, client/PM, and weekly report text fields are escaped. Added regression assertions. CI validation pending.
+
+
+### Project register / print view CI validation
+
+Workflow run #669 completed successfully on the Project Register and report print-view hardening with expanded regression assertions. The remaining source audit and runtime/browser acceptance items remain open.
