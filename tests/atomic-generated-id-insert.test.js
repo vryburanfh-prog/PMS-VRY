@@ -631,7 +631,7 @@ test('apiUpdateUser snapshots and compensates all related records when a post-wr
 test('apiAdminDeleteUser snapshots and restores all related account records after a partial deletion failure', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiAdminDeleteUser(userId, confirmationText) {');
-  const end = code.indexOf('\\nfunction apiToggleUserStatus(', start + 1);
+  const end = code.indexOf('\nfunction apiToggleUserStatus(', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes('deletionSnapshots = {'));
   assert.ok(fn.includes('credentials: credentialSnapshots'));
