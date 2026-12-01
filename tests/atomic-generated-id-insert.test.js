@@ -806,3 +806,18 @@ test('activity save compensates activity/dependency rows and audit if audit writ
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId])"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
 });
+
+
+test('digest trigger config restores property, triggers, and failed audit on partial configuration failure', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveDigestTriggerConfig(');
+  const end = code.indexOf('\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('oldRaw = properties.getProperty(PHASE17_PROP_KEY_)'));
+  assert.ok(fn.includes('oldTriggerCount = existingTriggers.length'));
+  assert.ok(fn.includes('writeAuditLog_(ctx, auditAction'));
+  assert.ok(fn.includes('Digest trigger configuration failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes('properties.setProperty(PHASE17_PROP_KEY_, oldRaw)'));
+  assert.ok(fn.includes('ScriptApp.deleteTrigger(t)'));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+});
