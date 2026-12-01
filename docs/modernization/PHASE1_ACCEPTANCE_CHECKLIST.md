@@ -65,3 +65,12 @@ The backup-copy, template-copy, start-fresh, and Google Sheets import operations
 ### PR stack reconciliation blocker (2026-12-01)
 
 Repository review found PR #101 and PR #102 are both open draft PRs with the same base branch (`pms-modernization/phase-1-snapshot-integrity-fix`) and overlapping changes to Code.gs, Database.gs, and Security.gs. PR #101 contains additional mutation-integrity hardening not present in PR #102, while PR #102 contains the newer HTML/XSS, trusted-Administrator invariant, and server/HTML syntax work. Do not merge these as independent sibling PRs. Reconcile their unique changes into one linear/reviewable Phase 1 stack before merge; no merge or close action has been taken.
+
+
+### Mutation-scope reconciliation from sibling PR #101 (2026-12-01)
+
+The current Phase 1 branch now serializes project creation (including creator assignment), Main/Sub WBS create/update, activity/dependency synchronization, progress-log create/update, and progress-log review/approval under the shared ScriptLock. Project creation rolls back the project row if creator-assignment insertion fails. Authentication table initialization and trusted-Administrator allowlist set/add/remove operations are also lock-aware. Regression coverage was added for these changes.
+
+Code.gs, Database.gs, Security.gs, and tests/api-auth-coverage.test.js passed JavaScript syntax parsing. GitHub Actions run #46672478641 was queued; CI validation is pending. Live Apps Script concurrency validation remains outstanding.
+
+Additional PR #101 changes—particularly activity/dependency failure recovery and direct-write hardening—still require function-by-function reconciliation. PR #101 and PR #102 remain sibling branches; do not merge both independently.
