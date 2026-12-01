@@ -1135,9 +1135,9 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             </td>
             <td class="py-2 px-3">${escapeHtmlSafe_(m.Module_Name)}</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Responsible_Team_Lead || '-')}</td>
-            <td class="py-2 px-3">${m.WBS_Weight || 0}</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(m.WBS_Weight || 0)}</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(m.Baseline_Finish_Date || '-')}</td>
-            <td class="py-2 px-3 font-normal">${m.Baseline_Duration || 0}</td>
+            <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Baseline_Duration || 0)}</td>
             <td class="py-2 px-3 font-normal">-</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Status || '-')}</td>
             <td class="py-2 px-3 text-right whitespace-nowrap">${APP_STATE.wbsData.canManageWbs ? `<button type="button" onclick="editMainWbs(${safeJsArg_(m.Main_WBS_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}</td>
@@ -1152,9 +1152,9 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                 <td class="py-1.5 px-3 pl-8 font-mono text-slate-600">↳ ${escapeHtmlSafe_(s.Sub_WBS_ID)}</td>
                 <td class="py-1.5 px-3 font-medium">${escapeHtmlSafe_(s.Task_Name)}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Responsible_Person || '-')}</td>
-                <td class="py-1.5 px-3">${s.WBS_Weight || 0}</td>
+                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.WBS_Weight || 0)}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(s.Baseline_Finish_Date || '-')}</td>
-                <td class="py-1.5 px-3">${s.Baseline_Duration || 0}</td>
+                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Duration || 0)}</td>
                 <td class="py-1.5 px-3">-</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Status || '-')}</td>
                 <td class="py-1.5 px-3 text-right whitespace-nowrap">${APP_STATE.wbsData.canManageWbs ? `<button type="button" onclick="editSubWbs(${safeJsArg_(s.Sub_WBS_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}</td>
@@ -1170,10 +1170,10 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                   <td class="py-1.5 px-3 pl-14 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td>
-                  <td class="py-1.5 px-3">${a.Activity_Weight || 0}</td>
+                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight || 0)}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td>
-                  <td class="py-1.5 px-3">${a.Baseline_Duration || 0}</td>
-                  <td class="py-1.5 px-3 ${Number(a.Schedule_Variance_Days) > 0 ? 'text-rose-600 font-semibold' : ''}">${a.Schedule_Variance_Days || 0}d</td>
+                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration || 0)}</td>
+                  <td class="py-1.5 px-3 ${Number(a.Schedule_Variance_Days) > 0 ? 'text-rose-600 font-semibold' : ''}">${escapeHtmlSafe_(a.Schedule_Variance_Days || 0)}d</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td>
                   <td class="py-1.5 px-3 text-right whitespace-nowrap">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}</td>
                 </tr>
@@ -1183,7 +1183,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           const directMainActs = activities.filter(a => String(a.Main_WBS_ID) === String(m.Main_WBS_ID) && !a.Sub_WBS_ID);
           directMainActs.forEach(a => {
             const critBadge = String(a.Is_Critical).toUpperCase() === 'TRUE' ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
-            html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${a.Activity_Weight || 0}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${a.Baseline_Duration || 0}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days || 0}d</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}</td></tr>`;
+            html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight || 0)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration || 0)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Schedule_Variance_Days || 0)}d</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}</td></tr>`;
           });
         }
       });
@@ -1205,7 +1205,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           <td class="py-1.5 px-3 font-mono">${escapeHtmlSafe_(d.Predecessor_ID)}</td>
           <td class="py-1.5 px-3 font-mono">${escapeHtmlSafe_(d.Successor_ID)}</td>
           <td class="py-1.5 px-3 font-semibold">${escapeHtmlSafe_(d.Dependency_Type)}</td>
-          <td class="py-1.5 px-3">${d.Lag_Or_Lead_Days || 0}</td>
+          <td class="py-1.5 px-3">${escapeHtmlSafe_(d.Lag_Or_Lead_Days || 0)}</td>
         </tr>
       `).join('');
     }
@@ -1422,10 +1422,10 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div id="gantt-progress-banner" class="flex flex-wrap items-center gap-4 text-xs">
               <span class="px-2.5 py-1 rounded bg-slate-100 font-semibold text-slate-700">
-                Planned: <strong id="gantt-planned-val">${proj.Overall_Planned_Progress || 0}%</strong>
+                Planned: <strong id="gantt-planned-val">${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}%</strong>
               </span>
               <span class="px-2.5 py-1 rounded bg-indigo-50 font-semibold text-indigo-800">
-                Actual: <strong id="gantt-actual-val">${proj.Overall_Actual_Progress || 0}%</strong>
+                Actual: <strong id="gantt-actual-val">${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}%</strong>
               </span>
               <span class="flex items-center gap-3 text-[11px] text-slate-500">
                 <span><span class="inline-block w-3 h-1.5 bg-slate-400 rounded mr-1"></span>Baseline</span>
@@ -1614,7 +1614,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       tbody.innerHTML = baselines.map(b => `
         <tr>
           <td class="py-1.5 px-3 font-mono">${escapeHtmlSafe_(b.Baseline_ID)}</td>
-          <td class="py-1.5 px-3 font-bold">Rev ${b.Revision_Number}</td>
+          <td class="py-1.5 px-3 font-bold">Rev ${escapeHtmlSafe_(b.Revision_Number)}</td>
           <td class="py-1.5 px-3 font-medium">${escapeHtmlSafe_(b.Baseline_Name)}</td>
           <td class="py-1.5 px-3">${escapeHtmlSafe_(b.Approved_By || '-')}</td>
           <td class="py-1.5 px-3">${escapeHtmlSafe_(b.Approved_Date || '-')}</td>
@@ -1883,8 +1883,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
       document.getElementById('kpi-grid').innerHTML = cards.map(c => `
         <div class="bg-white p-3.5 rounded-lg shadow-sm border border-slate-200">
-          <div class="text-[11px] font-semibold text-slate-400 uppercase">${c.label}</div>
-          <div class="text-xl font-bold ${c.color} mt-1">${c.val}</div>
+          <div class="text-[11px] font-semibold text-slate-400 uppercase">${escapeHtmlSafe_(c.label)}</div>
+          <div class="text-xl font-bold ${c.color} mt-1">${escapeHtmlSafe_(c.val)}</div>
         </div>
       `).join('');
     }
@@ -1937,8 +1937,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(p.Project_Name)}</td>
           <td class="py-2 px-3">${escapeHtmlSafe_(p.Client || '-')}</td>
           <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Manager || '-')}</td>
-          <td class="py-2 px-3">${p.Overall_Planned_Progress || 0}%</td>
-          <td class="py-2 px-3 font-semibold">${p.Overall_Actual_Progress || 0}%</td>
+          <td class="py-2 px-3">${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
+          <td class="py-2 px-3 font-semibold">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}%</td>
           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Project_Status || '-')}</span></td>
           <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
           <td class="py-2 px-3 text-right">
@@ -1964,7 +1964,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Location || '-')}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Status || '-')}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
-            <td class="py-2 px-3">${p.Overall_Actual_Progress || 0}% / ${p.Overall_Planned_Progress || 0}%</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}% / ${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
             <td class="py-2 px-3 text-right space-x-2">
               <button onclick='startEditProject(${safeJsArg_(JSON.stringify(p))})' class="text-indigo-600 hover:underline font-medium">Edit</button>
               <button onclick="archiveProject(${safeJsArg_(p.Project_ID)}, ${!archived})" class="text-amber-700 hover:underline font-medium">${archived ? 'Restore' : 'Archive'}</button>
@@ -3497,11 +3497,11 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                   <td>${escapeHtmlSafe_(l.Log_Date || '')}</td>
                   <td>${escapeHtmlSafe_(l.Activity_ID || '')}</td>
                   <td>${escapeHtmlSafe_([l.Main_WBS_ID, l.Sub_WBS_ID].filter(Boolean).join(' / '))}</td>
-                  <td>${l.Quantity_Accomplished || 0}</td>
-                  <td>${l.Reported_Progress_Pct || 0}%</td>
+                  <td>${escapeHtmlSafe_(l.Quantity_Accomplished || 0)}</td>
+                  <td>${escapeHtmlSafe_(l.Reported_Progress_Pct || 0)}%</td>
                   <td>${escapeHtmlSafe_(l.Submitted_By || '')}</td>
                   <td>${escapeHtmlSafe_(l.Approval_Status || '')}</td>
-                  <td>${l.Notes || ''}</td>
+                  <td>${escapeHtmlSafe_(l.Notes || '')}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -3512,9 +3512,9 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           ${st.weeklyReports.map(r => `
             <div style="border:1px solid #cbd5e1;padding:12px;margin-bottom:14px;border-radius:6px;font-size:12px;">
               <div style="font-weight:bold;font-size:14px;margin-bottom:6px;">
-                ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Planned: ${r.Overall_Planned_Progress || 0}% / Actual: ${r.Overall_Actual_Progress || 0}%
+                ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% / Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%
               </div>
-              <p><strong>Accomplishments:</strong> ${r.Accomplishments || '-'}</p>
+              <p><strong>Accomplishments:</strong> ${escapeHtmlSafe_(r.Accomplishments || '-')}</p>
               <p><strong>Ongoing Activities:</strong> ${escapeHtmlSafe_(r.Ongoing_Activities || '-')}</p>
               <p><strong>Pending Activities:</strong> ${escapeHtmlSafe_(r.Pending_Activities || '-')}</p>
               <p><strong>Issues Encountered:</strong> ${escapeHtmlSafe_(r.Issues_Encountered || '-')}</p>
@@ -3549,7 +3549,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         <body>
           <h1>${escapeHtmlSafe_(proj.Project_ID || '')} — ${escapeHtmlSafe_(proj.Project_Name || '')}</h1>
           <div style="font-size:12px;color:#475569;margin-bottom:18px;">
-            Client: ${proj.Client || '-'} | PM: ${proj.Project_Manager || '-'} | Planned: ${proj.Overall_Planned_Progress || 0}% | Actual: ${proj.Overall_Actual_Progress || 0}%
+            Client: ${proj.Client || '-'} | PM: ${proj.Project_Manager || '-'} | Planned: ${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}%
           </div>
           ${bodyHtml}
           <script>window.onload = function() { window.print(); };<\/script>
@@ -3802,7 +3802,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <td class="py-2 px-3">${escapeHtmlSafe_([w.Position, w.Department_Or_Team].filter(Boolean).join(' • ') || '-')}</td>
             <td class="py-2 px-3 font-mono text-[11px]">${escapeHtmlSafe_(wbsStr)}</td>
             <td class="py-2 px-3 max-w-xs truncate" title="${escapeHtmlSafe_(w.Main_Scope_Of_Responsibility || '')}">${escapeHtmlSafe_(w.Main_Scope_Of_Responsibility || '-')}</td>
-            <td class="py-2 px-3 font-bold text-indigo-700">${w.Workload_Allocation_Pct || 0}%</td>
+            <td class="py-2 px-3 font-bold text-indigo-700">${escapeHtmlSafe_(w.Workload_Allocation_Pct || 0)}%</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(dateStr)}</td>
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(w.Assignment_Status || 'Active')}</span></td>
             <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${editBtn}${delBtn}</td>
@@ -4014,7 +4014,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
           <div class="flex items-center justify-between border-b border-slate-200 pb-2">
             <h3 class="text-sm font-bold text-slate-900">${sectionTitle}</h3>
-            <button onclick="openProcurementAndFinancialsModule('${activeSub}')"
+            <button onclick="openProcurementAndFinancialsModule(${safeJsArg_(activeSub)})"
               class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-medium">
               ↻ Refresh
             </button>
@@ -4136,13 +4136,13 @@ button, input, select, textarea { min-height: 2.25rem; }
                       return `
                         <tr class="hover:bg-slate-50">
                           <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(p.Procurement_ID) }</td>
-                          <td class="py-2 px-3 font-mono">${p.PO_Or_Reference || '-'}</td>
-                          <td class="py-2 px-3 font-semibold text-slate-900">${p.Item_Description}</td>
-                          <td class="py-2 px-3">${p.Vendor_Or_Carrier || '-'}</td>
-                          <td class="py-2 px-3">${p.Quantity ?? 0}</td>
+                          <td class="py-2 px-3 font-mono">${escapeHtmlSafe_(p.PO_Or_Reference || '-')}</td>
+                          <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(p.Item_Description)}</td>
+                          <td class="py-2 px-3">${escapeHtmlSafe_(p.Vendor_Or_Carrier || '-')}</td>
+                          <td class="py-2 px-3">${escapeHtmlSafe_(p.Quantity ?? 0)}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">${formatCurrencyNum(p.Total_Cost)}</td>
-                          <td class="py-2 px-3 whitespace-nowrap">${p.Expected_Delivery_Date || '-'}</td>
-                          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${p.Delivery_Status || 'Pending'}</span></td>
+                          <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Expected_Delivery_Date || '-')}</td>
+                          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Delivery_Status || 'Pending')}</span></td>
                           <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${editBtn}${delBtn}</td>
                         </tr>
                       `;
@@ -4250,13 +4250,13 @@ button, input, select, textarea { min-height: 2.25rem; }
                       return `
                         <tr class="hover:bg-slate-50">
                           <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(f.Financial_ID) }</td>
-                          <td class="py-2 px-3 font-semibold text-slate-900">${f.Cost_Category}</td>
-                          <td class="py-2 px-3">${f.Line_Item_Description || '-'}</td>
+                          <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(f.Cost_Category)}</td>
+                          <td class="py-2 px-3">${escapeHtmlSafe_(f.Line_Item_Description || '-')}</td>
                           <td class="py-2 px-3">${formatCurrencyNum(f.Budget_Amount)}</td>
                           <td class="py-2 px-3">${formatCurrencyNum(f.Committed_Amount)}</td>
                           <td class="py-2 px-3 font-semibold">${formatCurrencyNum(f.Actual_Spend)}</td>
                           <td class="py-2 px-3 ${vCls}">${v >= 0 ? '+' : ''}${formatCurrencyNum(v)}</td>
-                          <td class="py-2 px-3 font-medium">${f.Burn_Pct ?? 0}%</td>
+                          <td class="py-2 px-3 font-medium">${escapeHtmlSafe_(f.Burn_Pct ?? 0)}%</td>
                           <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${editBtn}${delBtn}</td>
                         </tr>
                       `;
@@ -4622,14 +4622,14 @@ button, input, select, textarea { min-height: 2.25rem; }
                       const v = Number(r.Variance_Amount || 0);
                       return `
                         <tr class="hover:bg-slate-50">
-                          <td class="py-2 px-3 font-mono font-semibold text-indigo-700">${r.Project_ID}</td>
-                          <td class="py-2 px-3 font-semibold text-slate-900">${r.Project_Name}</td>
-                          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${r.Status}</span></td>
+                          <td class="py-2 px-3 font-mono font-semibold text-indigo-700">${escapeHtmlSafe_(r.Project_ID)}</td>
+                          <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(r.Project_Name)}</td>
+                          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${escapeHtmlSafe_(r.Status)}</span></td>
                           <td class="py-2 px-3">${Number(r.Budget_Amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                           <td class="py-2 px-3 font-semibold">${Number(r.Actual_Spend || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                           <td class="py-2 px-3 ${v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold'}">${v >= 0 ? '+' : ''}${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                          <td class="py-2 px-3">${r.Latest_Progress}</td>
-                          <td class="py-2 px-3 font-bold ${r.Overallocated_Resources > 0 ? 'text-rose-700' : 'text-slate-600'}">${r.Overallocated_Resources}</td>
+                          <td class="py-2 px-3">${escapeHtmlSafe_(r.Latest_Progress)}</td>
+                          <td class="py-2 px-3 font-bold ${r.Overallocated_Resources > 0 ? 'text-rose-700' : 'text-slate-600'}">${escapeHtmlSafe_(r.Overallocated_Resources)}</td>
                         </tr>
                       `;
                     }).join('')}
