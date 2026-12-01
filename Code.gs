@@ -4339,77 +4339,87 @@ function apiGetDigestTriggerStatus(activeProjectId) {
  */
 function apiSaveDigestTriggerConfig(payload, activeProjectId) {
   var pid = activeProjectId ? String(activeProjectId).trim() : '';
-  var ctx;
-
   var p = payload || {};
   var enabled = Boolean(p.enabled);
   var frequency = p.frequency === 'DAILY' ? 'DAILY' : 'WEEKLY';
   var hourOfDay = Math.max(0, Math.min(23, Number(p.hourOfDay) || 8));
   var recipients = String(p.recipients || '').trim();
   var targetPid = String(p.projectId || '').trim();
-
-  if (enabled && !recipients) {
-    throw new Error('Please enter at least one recipient email before enabling the scheduled trigger.');
-  }
-
-  var nextCfg = {
-    enabled: enabled,
-    frequency: frequency,
-    hourOfDay: hourOfDay,
-    recipients: recipients,
-    projectId: targetPid
-  };
-
+  if (enabled && !recipients) throw new Error('Please enter at least one recipient email before enabling the scheduled trigger.');
+  var nextCfg = { enabled: enabled, frequency: frequency, hourOfDay: hourOfDay, recipients: recipients, projectId: targetPid };
   var configLock = LockService.getScriptLock();
   var ownsConfigLock = !configLock.hasLock();
   if (ownsConfigLock) configLock.waitLock(10000);
   try {
-    ctx = assertPermission_('Projects', 'view', pid || null);
-    if (!isPhase17Admin_(ctx)) {
-      throw new Error('Permission Denied: Only Administrators can configure scheduled digest triggers.');
-    }
-
-    PropertiesService.getScriptProperties().setProperty(PHASE17_PROP_KEY_, JSON.stringify(nextCfg));
-
-    // Clear existing triggers for this handler before recreating
-    var triggers = ScriptApp.getProjectTriggers();
-    triggers.forEach(function(t) {
-      if (t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_) {
-        ScriptApp.deleteTrigger(t);
-      }
+    var ctx = assertPermission_('Projects', 'view', pid || null);
+    if (!isPhase17Admin_(ctx)) throw new Error('Permission Denied: Only Administrators can configure scheduled digest triggers.');
+    var properties = PropertiesService.getScriptProperties();
+    var oldRaw = properties.getProperty(PHASE17_PROP_KEY_);
+    var oldConfig = null;
+    if (oldRaw) { try { oldConfig = JSON.parse(oldRaw); } catch (parseError) { oldConfig = null; } }
+    var existingTriggers = ScriptApp.getProjectTriggers().filter(function(t) {
+      return t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_;
     });
-
-    if (enabled) {
-      var builder = ScriptApp.newTrigger(PHASE17_TRIGGER_HANDLER_).timeBased();
-      if (frequency === 'DAILY') {
-        builder.everyDays(1).atHour(hourOfDay);
-      } else {
-        builder.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(hourOfDay);
+    var oldTriggerCount = existingTriggers.length;
+    var auditAction = enabled ? 'ENABLE_DIGEST_TRIGGER' : 'DISABLE_DIGEST_TRIGGER';
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === 'PMO_Digest_Trigger' &&
+        String(row.Record_ID || '') === String(targetPid || 'PORTFOLIO');
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      properties.setProperty(PHASE17_PROP_KEY_, JSON.stringify(nextCfg));
+      existingTriggers.forEach(function(t) { ScriptApp.deleteTrigger(t); });
+      if (enabled) {
+        var builder = ScriptApp.newTrigger(PHASE17_TRIGGER_HANDLER_).timeBased();
+        if (frequency === 'DAILY') builder.everyDays(1).atHour(hourOfDay);
+        else builder.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(hourOfDay);
+        builder.create();
       }
-      builder.create();
+      writeAuditLog_(ctx, auditAction, 'PMO_Digest_Trigger', targetPid || 'PORTFOLIO', null,
+        { enabled: enabled, frequency: frequency, hourOfDay: hourOfDay, recipients: recipients },
+        enabled ? 'Configured automated PMO digest trigger' : 'Disabled automated PMO digest trigger');
+      return apiGetDigestTriggerStatus(pid);
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('digest Script Property', function() {
+        if (oldRaw === null || oldRaw === undefined) properties.deleteProperty(PHASE17_PROP_KEY_);
+        else properties.setProperty(PHASE17_PROP_KEY_, oldRaw);
+      });
+      attempt('digest triggers', function() {
+        ScriptApp.getProjectTriggers().filter(function(t) {
+          return t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_;
+        }).forEach(function(t) { ScriptApp.deleteTrigger(t); });
+        if (oldConfig && oldConfig.enabled && oldTriggerCount > 0) {
+          for (var i = 0; i < oldTriggerCount; i++) {
+            var builder = ScriptApp.newTrigger(PHASE17_TRIGGER_HANDLER_).timeBased();
+            if (oldConfig.frequency === 'DAILY') builder.everyDays(1).atHour(Number(oldConfig.hourOfDay) || 8);
+            else builder.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(Number(oldConfig.hourOfDay) || 8);
+            builder.create();
+          }
+        }
+      });
+      attempt('failed digest audit entry', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === 'PMO_Digest_Trigger' &&
+            String(row.Record_ID || '') === String(targetPid || 'PORTFOLIO') &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Digest trigger configuration failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
     }
   } finally {
     if (ownsConfigLock) configLock.releaseLock();
   }
-
-  if (typeof writeAuditLog_ === 'function') {
-    writeAuditLog_(
-      ctx,
-      enabled ? 'ENABLE_DIGEST_TRIGGER' : 'DISABLE_DIGEST_TRIGGER',
-      'PMO_Digest_Trigger',
-      targetPid || 'PORTFOLIO',
-      null,
-      { enabled: enabled, frequency: frequency, hourOfDay: hourOfDay, recipients: recipients },
-      enabled ? 'Configured automated PMO digest trigger' : 'Disabled automated PMO digest trigger'
-    );
-  }
-
-  return apiGetDigestTriggerStatus(pid);
 }
-
-/**
- * Executed automatically by Apps Script time-driven trigger.
- */
 function runScheduledPmoDigestTrigger(e) {
   // This public trigger handler is callable by Apps Script time-driven
   // triggers, but must not become an unauthenticated browser/API endpoint.
