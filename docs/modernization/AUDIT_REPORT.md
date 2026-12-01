@@ -167,3 +167,8 @@ The first workflow run including the expanded Presentation tests failed because 
 - Run #658 failed on an invalid regex syntax in the new test file; the assertion was corrected.
 - Run #660 failed on brittle source-pattern assertions; the tests were rewritten to use stable string checks.
 - **Run #661 completed successfully** on commit `e9fa7cd19014534e05cf34602e80872c12087bc2`. The expanded security regression tests are CI-validated. This does not complete the full audit or replace Apps Script/browser runtime testing.
+
+
+### Additional renderer hardening round (2026-12-01)
+
+Follow-up review of remaining dynamic HTML sinks found raw data fields in WBS tree IDs, baseline approval/remarks fields, project-register health/location, team-workload assignments and resource-rollup labels. These were escaped with the shared helper, including attribute contexts for workload scope. Regression checks were expanded. CI validation for this additional round is pending.
