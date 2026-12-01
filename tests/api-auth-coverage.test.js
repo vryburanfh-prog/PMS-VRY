@@ -51,3 +51,26 @@ test('login and session context entry points are explicitly present', () => {
     assert.ok(apiNames.has(name), name + ' must remain in the API inventory');
   }
 });
+
+
+test('high-impact administrator APIs retain explicit administrator authorization', () => {
+  const protectedApis = [
+    'apiUpdateUser', 'apiAdminResetPassword', 'apiAdminDeleteUser',
+    'apiStartFreshDatabase', 'apiImportDatabaseFromGoogleSheet',
+    'apiCreateDatabaseBackupCopy', 'apiCreateDatabaseTemplateCopy'
+  ];
+  for (const name of protectedApis) {
+    const source = code + security;
+    const match = source.match(new RegExp('function\\s+' + name + '\\s*\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\}', 'm'));
+    assert.ok(match, name + ' must be present');
+    assert.match(match[1], /assertAdministrator_\\(|assertDatabaseTransferAdmin_\\(/, name + ' must explicitly require administrator access');
+  }
+});
+
+test('public client deck endpoint validates token format and published state', () => {
+  const match = code.match(/function\\s+apiGetPublishedClientDeckByToken\\s*\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\}/m);
+  assert.ok(match, 'public deck endpoint must be present');
+  assert.match(match[1], /\\/\\^\\[a-f0-9\\]\\{32\\}\\\\i\\/|\\^\\[a-f0-9\\]\\{32\\}\\\\i/, 'token should be constrained to 32 hexadecimal characters');
+  assert.match(match[1], /Status\\s*\\|\\|\\s*'PUBLISHED'/, 'endpoint should only return published decks');
+  assert.match(match[1], /Invalid presentation token|Presentation not found/, 'invalid tokens should fail closed');
+});
