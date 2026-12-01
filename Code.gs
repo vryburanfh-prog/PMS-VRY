@@ -3602,63 +3602,34 @@ function apiGetRoleAccessAdminData(projectId) {
 function apiExportScopedDatasetCsv(datasetKey, projectId) {
   const key = String(datasetKey || '').trim().toLowerCase();
   const pid = projectId ? String(projectId).trim() : '';
-
-  let moduleName = 'Projects';
-  let rows = [];
-  let filename = 'export.csv';
-
+  let moduleName = 'Projects', rows = [], filename = 'export.csv', auditCtx = null, auditModule = '', auditRecordId = '', auditDescription = '';
   if (key === 'workload') {
     if (!pid) throw new Error('Project_ID is required to export Team Workload.');
-    moduleName = 'Team_Workload';
-    const ctx = assertPermission_('Team_Workload', 'export', pid);
-    rows = safePhase12Rows_(resolvePhase12TabName_('workload'))
-      .filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
-    filename = 'team_workload_' + pid + '.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Team_Workload', pid, null, { count: rows.length }, 'Exported team workload CSV');
+    moduleName = 'Team_Workload'; auditCtx = assertPermission_('Team_Workload', 'export', pid);
+    rows = safePhase12Rows_(resolvePhase12TabName_('workload')).filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
+    filename = 'team_workload_' + pid + '.csv'; auditModule = 'Team_Workload'; auditRecordId = pid; auditDescription = 'Exported team workload CSV';
   } else if (key === 'procurement') {
     if (!pid) throw new Error('Project_ID is required to export Procurement.');
-    moduleName = 'Procurement';
-    const ctx = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
-    rows = safePhase12Rows_(resolvePhase12TabName_('procurement'))
-      .filter(r => String(r.Project_ID || '').trim() === pid);
-    filename = 'procurement_' + pid + '.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Procurement', pid, null, { count: rows.length }, 'Exported procurement CSV');
+    moduleName = 'Procurement'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
+    rows = safePhase12Rows_(resolvePhase12TabName_('procurement')).filter(r => String(r.Project_ID || '').trim() === pid);
+    filename = 'procurement_' + pid + '.csv'; auditModule = 'Procurement'; auditRecordId = pid; auditDescription = 'Exported procurement CSV';
   } else if (key === 'financials') {
     if (!pid) throw new Error('Project_ID is required to export Financials.');
-    moduleName = 'Financials';
-    const ctx = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
-    rows = safePhase12Rows_(resolvePhase12TabName_('financials'))
-      .filter(r => String(r.Project_ID || '').trim() === pid);
-    filename = 'financials_' + pid + '.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Financials', pid, null, { count: rows.length }, 'Exported financials CSV');
+    moduleName = 'Financials'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
+    rows = safePhase12Rows_(resolvePhase12TabName_('financials')).filter(r => String(r.Project_ID || '').trim() === pid);
+    filename = 'financials_' + pid + '.csv'; auditModule = 'Financials'; auditRecordId = pid; auditDescription = 'Exported financials CSV';
   } else {
-    moduleName = 'Projects';
-    const ctx = assertPermission_('Projects', 'view', pid || null);
-    const p = ctx.permissions['Projects'] || {};
-    if (!isPhase12AdminCtx_(ctx) && p.export === false) {
-      throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
-    }
+    moduleName = 'Projects'; auditCtx = assertPermission_('Projects', 'view', pid || null);
+    const perms = auditCtx.permissions['Projects'] || {};
+    if (!isPhase12AdminCtx_(auditCtx) && perms.export === false) throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
     const allProjs = safePhase12Rows_(resolvePhase12TabName_('projects'));
-    rows = allProjs.filter(r => {
-      const pKey = String(r.Project_ID || '').trim();
-      if (!pKey) return false;
-      return ctx.isGlobalViewer || ctx.assignedProjectIds.includes(pKey);
-    });
-    filename = 'portfolio_projects_summary.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Projects', pid || 'PORTFOLIO', null, { count: rows.length }, 'Exported portfolio projects CSV');
+    rows = allProjs.filter(r => { const pKey = String(r.Project_ID || '').trim(); if (!pKey) return false; return auditCtx.isGlobalViewer || auditCtx.assignedProjectIds.includes(pKey); });
+    filename = 'portfolio_projects_summary.csv'; auditModule = 'Projects'; auditRecordId = pid || 'PORTFOLIO'; auditDescription = 'Exported portfolio projects CSV';
   }
-
   const csvText = convertRecordsToCsv_(rows);
-  return {
-    success: true,
-    dataset: key,
-    module: moduleName,
-    rowCount: rows.length,
-    filename: filename,
-    csvContent: csvText
-  };
+  if (auditCtx) writeAuditLog_(auditCtx, 'EXPORT_CSV', auditModule, auditRecordId, null, { count: rows.length }, auditDescription);
+  return { success: true, dataset: key, module: moduleName, rowCount: rows.length, filename: filename, csvContent: csvText };
 }
-
 function convertRecordsToCsv_(rows) {
   if (!rows || !rows.length) {
     return 'No_Records\n';
@@ -4186,62 +4157,28 @@ function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, acti
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
   const ctx = assertPermission_('Projects', 'view', pid || null);
-
-  const toList = String(recipientEmail || '')
-    .split(/[,;\s]+/)
-    .map(s => s.trim())
-    .filter(Boolean);
-
-  if (!toList.length) {
-    throw new Error('Please enter at least one valid recipient email address.');
-  }
-
+  const toList = String(recipientEmail || '').split(/[,;\\s]+/).map(s => s.trim()).filter(Boolean);
+  if (!toList.length) throw new Error('Please enter at least one valid recipient email address.');
   const bodyText = String(digestBody || '').trim();
-  if (!bodyText) {
-    throw new Error('Digest content is empty.');
-  }
-
-  const subj = String(subjectLine || '').trim() ||
-    ('PMO Health & Escalation Digest' + (pid ? ' — ' + pid : ''));
-
+  if (!bodyText) throw new Error('Digest content is empty.');
+  const subj = String(subjectLine || '').trim() || ('PMO Health & Escalation Digest' + (pid ? ' — ' + pid : ''));
   try {
-    if (typeof MailApp !== 'undefined' && typeof MailApp.sendEmail === 'function') {
-      MailApp.sendEmail(toList.join(','), subj, bodyText);
-    } else if (typeof GmailApp !== 'undefined' && typeof GmailApp.sendEmail === 'function') {
-      GmailApp.sendEmail(toList.join(','), subj, bodyText);
-    } else {
-      throw new Error('Mail service is not available in this Apps Script environment.');
-    }
-  } catch (err) {
-    throw new Error('Unable to send email: ' + (err && err.message ? err.message : err));
-  }
-
+    if (typeof MailApp !== 'undefined' && typeof MailApp.sendEmail === 'function') MailApp.sendEmail(toList.join(','), subj, bodyText);
+    else if (typeof GmailApp !== 'undefined' && typeof GmailApp.sendEmail === 'function') GmailApp.sendEmail(toList.join(','), subj, bodyText);
+    else throw new Error('Mail service is not available in this Apps Script environment.');
+  } catch (err) { throw new Error('Unable to send email: ' + (err && err.message ? err.message : err)); }
+  var auditWarning = '';
   if (typeof writeAuditLog_ === 'function') {
-    writeAuditLog_(
-      ctx,
-      'SEND_PMO_DIGEST',
-      'PMO_Digest',
-      pid || 'PORTFOLIO',
-      null,
-      { recipients: toList, subject: subj },
-      'Dispatched PMO health & escalation digest'
-    );
+    try {
+      writeAuditLog_(ctx, 'SEND_PMO_DIGEST', 'PMO_Digest', pid || 'PORTFOLIO', null,
+        { recipients: toList, subject: subj }, 'Dispatched PMO health & escalation digest');
+    } catch (auditError) {
+      auditWarning = 'Email was sent successfully, but audit logging failed: ' + auditError.message;
+      if (typeof Logger !== 'undefined' && Logger.log) Logger.log(auditWarning);
+    }
   }
-
-  return {
-    success: true,
-    recipients: toList,
-    subject: subj
-  };
+  return { success: true, recipients: toList, subject: subj, auditWarning: auditWarning };
 }
-
-// ============================================================================
-// PHASE 17: AUTOMATED TIME-DRIVEN DIGEST TRIGGERS & RUN HISTORY
-// ============================================================================
-
-var PHASE17_TRIGGER_HANDLER_ = 'runScheduledPmoDigestTrigger';
-var PHASE17_PROP_KEY_ = 'PHASE17_DIGEST_SCHEDULE_CONFIG';
-
 function isPhase17Admin_(ctx) {
   if (!ctx) return false;
   if (ctx.isGlobalViewer) return true;
