@@ -3,7 +3,7 @@
 **Phase:** Stabilization, audit, security, data integrity  
 **Status:** Active; targeted code remediations CI-validated, runtime acceptance pending.  
 **Current branch:** `pms-modernization/phase1-atomic-id-inventory`  
-**Stack:** PR #100 base → PR #102 draft. PR #101 remains open as a sibling draft; no PR has been merged and nothing has been deployed.
+**Stack:** PR #100 (open, based on `main`) → PR #102 (open draft, consolidated Phase 1 remediation). PR #101 was closed unmerged as superseded by PR #102 on 2026-12-01. No PR has been merged and nothing has been deployed.
 
 ## Implemented and CI-validated
 
@@ -65,9 +65,9 @@ The backup-copy, template-copy, start-fresh, and Google Sheets import operations
 
 ### PR stack reconciliation status (updated 2026-12-01)
 
-PR #101 and PR #102 remain open draft sibling PRs against the same PR #100 base. The previously identified PR #101 lock-protected mutation paths and related integrity behaviors have been ported onto PR #102, including escalation upserts, activity/dependency rollback, progress-log/review serialization, client-deck and digest-trigger serialization, Phase 18/19 initialization, trusted-admin/auth-table locking, and the backup/restore runbook. A function-level comparison found no remaining missing ScriptLock coverage among functions explicitly locked in PR #101.
+PR #101 and PR #102 were originally sibling drafts against the same PR #100 base. After source, test, and documentation reconciliation, PR #101 was closed unmerged as superseded by PR #102. PR #102 is now the sole consolidated Phase 1 remediation PR. Function-by-function comparison confirmed that PR #102 contains the relevant PR #101 mutation protections, including escalation upserts, activity/dependency rollback, progress-log/review serialization, client-deck and digest-trigger serialization, Phase 18/19 initialization, trusted-admin/auth-table locking, and the backup/restore runbook. PR #102 uses broader shared-lock wrappers in several paths and has corresponding regression coverage in `tests/api-auth-coverage.test.js` and `tests/atomic-generated-id-insert.test.js`.
 
-The older PR #101 test file was not retained because it asserted stale helper signatures; relevant scenarios were adapted into current-branch tests. Do not merge the sibling PRs independently. PR #101 remains open; no PR was merged or closed. Final full diff review and deliberate PR-stack disposition remain required before merge. Latest consolidated CI run #46677515287 passed 92 tests, 0 failed.
+The older PR #101 test file was not retained because it asserted stale helper signatures; relevant scenarios were adapted into current-branch tests. PR #101 was closed unmerged with a superseded-by-PR-#102 explanation. Do not merge or reopen the old sibling change set; continue review in PR #102 only. PR-stack disposition is complete, while final consolidated diff review and runtime acceptance gates remain open. Latest CI on PR #102 head `442e7f3b` passed in run #46679048721.
 
 
 ### Mutation-scope reconciliation from sibling PR #101 (2026-12-01)
@@ -76,7 +76,7 @@ The current Phase 1 branch now serializes project creation (including creator as
 
 Code.gs, Database.gs, Security.gs, and tests/api-auth-coverage.test.js passed JavaScript syntax parsing. GitHub Actions run #46672478641 was queued; CI validation is pending. Live Apps Script concurrency validation remains outstanding.
 
-Additional PR #101 changes—particularly activity/dependency failure recovery and direct-write hardening—still require function-by-function reconciliation. PR #101 and PR #102 remain sibling branches; do not merge both independently.
+Activity/dependency failure recovery and direct-write hardening from PR #101 were reconciled into PR #102 and covered by the current mutation regression suite. PR #101 has since been closed as superseded; PR #102 is the single review path.
 
 
 ### Client-deck and scheduled-digest concurrency follow-up (2026-12-01)
@@ -117,3 +117,8 @@ Latest consolidated CI run #46676786229: **90 passed, 0 failed**. Live Apps Scri
 A comparison with the sibling PR #101 runtime harness revealed that PR #102 originally acquired the snapshot lock only for ID allocation and append, while metric capture happened before the lock. This could archive metrics assembled across concurrent writes. The handler now refreshes authorization, initializes the Phase 19 sheet, captures metrics, checks the Snapshot_ID column, and appends the snapshot under the same ScriptLock. The runtime mock explicitly asserts lock acquisition precedes metric capture and release follows append.
 
 Latest consolidated CI run #46678453467 passed **92 tests, 0 failed**. Live Apps Script concurrency validation remains required.
+
+
+### Consolidated PR disposition and current CI (2026-12-01)
+
+PR #101 was closed unmerged as superseded after reviewing both source trees, lock coverage, regression tests, and documentation. PR #102 remains the sole consolidated remediation PR, stacked on PR #100. The current PR #102 head is `442e7f3b3f307e6059ed4c5d0b70b697d2c6d726`; its `pmo-snapshot-integrity` job passed in GitHub Actions run #46679048721. This confirms mocked/static CI only. Real Apps Script runtime/concurrency validation, browser-based XSS verification, backup/restore rehearsal, and final full-diff review remain required. No PR merge or production deployment has occurred.
