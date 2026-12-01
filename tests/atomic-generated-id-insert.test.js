@@ -710,3 +710,28 @@ test('user activation and deactivation compensate profile, sessions, allowlist, 
   assert.ok(fn.includes("setTrustedAdminEmails_(oldTrustedAdminEmails)"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
 });
+
+
+test('project-scoped delete APIs serialize authorization and compensate delete/audit partial failures', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const apiNames = [
+    'apiDeleteWbsRecord', 'apiDeleteProjectControlRecord', 'apiDeleteWeeklyReport',
+    'apiDeleteTeamWorkloadAssignment', 'apiDeleteProcurementItem', 'apiDeleteFinancialItem'
+  ];
+  apiNames.forEach(name => {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('function ', start + 10);
+    const fn = code.slice(start, end < 0 ? code.length : end);
+    assert.ok(fn.includes('LockService.getScriptLock()'), name + ' must serialize');
+    assert.ok(fn.includes('deleteRecordWithAuditRollbackUnderLock_'), name + ' must use compensating helper');
+  });
+  const wbs = code.slice(code.indexOf('function apiDeleteWbsRecord('), code.indexOf('function ', code.indexOf('function apiDeleteWbsRecord(') + 10));
+  assert.ok(wbs.includes('DELETE_WBS_RECORD'));
+  assert.ok(wbs.includes('hasSubs || hasActs'));
+  assert.ok(wbs.includes('Cannot delete this Sub WBS'));
+  assert.ok(wbs.includes('isActiveDependencyRecord_'));
+  const helper = code.slice(code.indexOf('function deleteRecordWithAuditRollbackUnderLock_'), code.indexOf('function apiDeleteWbsRecord('));
+  assert.ok(helper.includes('automatic rollback was incomplete'));
+  assert.ok(helper.includes('insertRecords_(tabName, [snapshot])'));
+  assert.ok(helper.includes('deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS,'));
+});
