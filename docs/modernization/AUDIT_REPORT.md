@@ -282,3 +282,16 @@ Regression assertions for all four paths were added to tests/api-auth-coverage.t
 Open draft PRs #101 and #102 both target pms-modernization/phase-1-snapshot-integrity-fix (the PR #100 base) and both change Code.gs, Database.gs, and Security.gs. Their scopes are not identical: PR #101 includes additional mutation-integrity hardening (including escalation, digest-trigger, progress-log/review, and trusted-admin allowlist locking), while PR #102 contains newer HTML/XSS hardening, expanded trusted-Administrator invariants, user/database-transfer serialization, and source syntax tests. The two branches are siblings rather than a linear stack.
 
 **Disposition:** do not merge #101 and #102 independently. Their unique changes must be reconciled into a single linear/reviewable Phase 1 stack and the consolidated diff re-tested. No PR was merged or closed. The current PR #102 head passed consolidated CI run [#46669787317](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46669787317); PR stack reconciliation remains open.
+
+
+### Mutation-scope reconciliation from sibling PR #101 (2026-12-01)
+
+Repository comparison confirmed PR #101 and PR #102 diverged from the same PR #100 base. Rather than merge the sibling branches independently, selected missing lock protections from PR #101 were ported onto the current PR #102 branch and adapted to its newer atomic-ID helpers.
+
+The following Code.gs mutation paths now acquire the shared ScriptLock around their full read/validate/write sequence and release only a lock they own: project creation (including creator assignment), Main WBS create/update, Sub WBS create/update, activity/dependency synchronization, progress-log create/update, and progress-log review/approval. Project creation now removes the inserted project row if creator-assignment insertion fails. The existing reentrant insert helpers allow generated-ID and audit writes to reuse the caller's lock.
+
+The following Security.gs helpers now use lock-aware critical sections: authentication credential/session table initialization and trusted-Administrator allowlist set/add/remove. Password login-state increments continue to use the dedicated locked update helper in this branch.
+
+**Validation:** Code.gs, Database.gs, Security.gs, and tests/api-auth-coverage.test.js passed JavaScript syntax parsing in the connector runtime. Regression assertions were added for the mutation lock scopes, project rollback, and trusted-admin/auth-table lock ownership. GitHub Actions run [#46672478641](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46672478641) was queued at the time of this update; CI result is pending. This is not live Apps Script concurrency validation.
+
+**Remaining reconciliation:** PR #101 also contains activity/dependency failure-recovery logic and additional direct-write hardening paths that still require a function-by-function comparison against the newer PR #102 implementation. Do not merge sibling PRs independently.
