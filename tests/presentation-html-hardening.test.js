@@ -25,3 +25,9 @@ test('registry table values and WBS values/labels are escaped', () => {
   assert.match(presentation, /value="\$\{escapeHtmlSafe_\(it\.id\)\}"/);
   assert.match(presentation, /\$\{escapeHtmlSafe_\(it\.label\)\}/);
 });
+
+test('workspace placeholder project/tab values are escaped', () => {
+  assert.match(presentation, /escapeHtmlSafe_\(tabName\)/);
+  assert.match(presentation, /escapeHtmlSafe_\(proj\.Project_ID\)/);
+  assert.match(presentation, /escapeHtmlSafe_\(proj\.Project_Name\)/);
+});
