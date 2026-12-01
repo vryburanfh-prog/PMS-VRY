@@ -900,3 +900,23 @@ test('PMO snapshot append and audit run under lock with rollback on audit failur
   assert.ok(fn.includes("deleteRecordsByIds_(sheet.getName(), 'Snapshot_ID', [snapshotId])"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
 });
+
+
+test('start-fresh and database-import snapshot destination tabs and compensate multi-tab failures', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const helperStart = code.indexOf('function restoreDatabaseSheetSnapshot_');
+  const helperEnd = code.indexOf('\nfunction ', helperStart + 10);
+  const helper = code.slice(helperStart, helperEnd < 0 ? code.length : helperEnd);
+  assert.ok(helper.includes('snapshot.values'));
+  assert.ok(helper.includes('snapshot.formulas'));
+  assert.ok(helper.includes('setFormula(formula)'));
+  for (const name of ['apiStartFreshDatabase', 'apiImportDatabaseFromGoogleSheet']) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 10);
+    const fn = code.slice(start, end < 0 ? code.length : end);
+    assert.ok(fn.includes('automatic rollback was incomplete'), name + ' must report rollback failures');
+    assert.ok(fn.includes('restoreDatabaseSheetSnapshot_(item)'), name + ' must restore original sheet data');
+    assert.ok(fn.includes('priorAuditIds ='), name + ' must clean failed audit rows');
+    assert.ok(fn.includes('backup retained if created'), name + ' must retain backup if rollback fails');
+  }
+});
