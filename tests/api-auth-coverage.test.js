@@ -59,16 +59,16 @@ test('high-impact administrator APIs retain explicit administrator authorization
     'apiStartFreshDatabase', 'apiImportDatabaseFromGoogleSheet',
     'apiCreateDatabaseBackupCopy', 'apiCreateDatabaseTemplateCopy'
   ];
+  const source = code + security;
   for (const name of protectedApis) {
-    const source = code + security;
     const match = source.match(new RegExp('function\\s+' + name + '\\s*\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\}', 'm'));
     assert.ok(match, name + ' must be present');
-    assert.match(match[1], /assertAdministrator_\\(|assertDatabaseTransferAdmin_\\(/, name + ' must explicitly require administrator access');
+    assert.ok(match[1].includes('assertAdministrator_(') || match[1].includes('assertDatabaseTransferAdmin_('), name + ' must explicitly require administrator access');
   }
 });
 
 test('public client deck endpoint validates token format and published state', () => {
-  const match = code.match(/function\s+apiGetPublishedClientDeckByToken\s*\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\}/m);
+  const match = code.match(/function\\s+apiGetPublishedClientDeckByToken\\s*\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\}/m);
   assert.ok(match, 'public deck endpoint must be present');
   assert.ok(match[1].includes('!/^[a-f0-9]{32}$/i.test(cleanToken)'), 'token should be constrained to 32 hexadecimal characters');
   assert.ok(match[1].includes("String(d.Status || 'PUBLISHED') === 'PUBLISHED'"), 'endpoint should only return published decks');
