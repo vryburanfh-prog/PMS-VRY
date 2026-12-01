@@ -354,3 +354,8 @@ A follow-up scan of both served templates found that the Project Planned / Actua
 ## Trusted Administrator bootstrap source-hygiene finding (2026-12-01)
 
 The public repository's previous `InitialSetup.gs` contained literal trusted-administrator email addresses. The current file has been changed to read a one-time `PM_INITIAL_ADMIN_EMAILS` Script Property, validate the values, refuse to overwrite a non-empty trusted allowlist, and delete the temporary property only after the trusted-admin setter succeeds. The setup procedure is documented in `docs/modernization/ADMIN_BOOTSTRAP.md`; `tests/initial-setup-security.test.js` checks the no-literal rule, safe initialization, no-overwrite behavior, and failure retention. CI run #46683294908 passed **100 tests, 0 failed**. **Residual privacy note:** the old literals remain in prior Git history; a coordinated history rewrite would be needed to purge them from all reachable commits. No history rewrite was performed.
+
+
+## Public-source email hygiene follow-up (2026-12-01)
+
+The source scan found additional hardcoded email literals in the trusted-admin readiness warning and UI example placeholders. Current source now uses the property-based bootstrap warning and generic example.com placeholders; the new `tests/public-source-email-hygiene.test.js` checks all primary application text-source files for non-placeholder email literals. CI run #46684065393 passed **102 tests, 0 failed** on source commit `7f6740c65813348ac33c0c31c11b31a2fa5b7dc1`. Historical Git commits still contain previous literals. The binary archive `PMS_Source Code.zip` was not inspectable through the text-file review path and remains unverified; do not treat the current source scan as a clean bill of health for that archive.
