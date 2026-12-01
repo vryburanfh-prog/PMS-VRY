@@ -27,7 +27,7 @@
 - [x] Remediate identified `Presentation.html` and `index.html` registry/filter/WBS/workspace, client-deck, report-print, and additional dynamic HTML sinks; add regression coverage. Latest complete suite #46688188878 passed 104 tests, 0 failed. A full taint audit and browser/runtime verification remain separate acceptance requirements.
 - [x] Live Apps Script runtime, concurrency, browser XSS, and backup/restore tests explicitly waived for this cycle by user decision to avoid additional cost; these are **not passed** and remain unverified residual risks.
 - [ ] Source-level review of consolidated PR #102 completed and findings addressed.
-- [x] Reconcile the latest confirmed 126-test CI evidence in the acceptance documentation; final consolidated source review remains open.
+- [x] Reconcile the latest confirmed 127-test CI evidence in the acceptance documentation; final consolidated source review remains open.
 - [x] Enforce the last-active-trusted-Administrator invariant across deletion, deactivation, and role/sign-in-email changes; all three operations re-authorize and re-read under the shared ScriptLock. User creation and administrator password reset were also serialized with fresh authorization to close stale-privilege races. Regression coverage and server/HTML syntax checks passed in CI run #46669787317. Live Apps Script concurrency validation remains pending.
 - [x] Make generated-ID and caller-provided-ID insert helpers lock-aware when called inside an existing critical section, so nested audit writes reuse rather than reacquire/release the caller's ScriptLock; regression coverage passed in CI run #46668575131.
 - [ ] Review consolidated PR diff and resolve any findings.
