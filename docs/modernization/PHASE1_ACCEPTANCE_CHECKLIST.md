@@ -8,6 +8,7 @@
 ## Implemented and CI-validated
 
 - [x] Snapshot insertion lock, header-aware collision scan, locked ID-based deletion, and bulk cache invalidation (PR #100).
+- [x] PMO snapshot authorization, sheet initialization, metric capture, collision scan, and append now run in one lock-protected critical section; runtime mock asserts the lock begins before metric capture.
 - [x] Atomic generated-ID insert helper and caller-supplied-ID insert helper.
 - [x] All 19 generated-ID call sites across `Code.gs` and `Security.gs` migrated; static gate prevents legacy allocator call sites.
 - [x] Baseline revision allocation and live source-table snapshot capture occur under the insertion lock.
@@ -109,3 +110,10 @@ Latest consolidated CI run #46675943722: **89 passed, 0 failed**. Live Apps Scri
 Added shared-lock coverage for project, WBS, progress rollup, Gantt, controls, weekly report, workload, procurement, financial, permission seeding/policy, and auth-session revocation writes. Google OAuth now re-reads user status and trusted-Administrator eligibility under lock and creates the session before releasing it.
 
 Latest consolidated CI run #46676786229: **90 passed, 0 failed**. Live Apps Script concurrency/runtime, browser XSS, and backup/restore rehearsal remain pending.
+
+
+### PMO snapshot consistency-window correction (2026-12-01)
+
+A comparison with the sibling PR #101 runtime harness revealed that PR #102 originally acquired the snapshot lock only for ID allocation and append, while metric capture happened before the lock. This could archive metrics assembled across concurrent writes. The handler now refreshes authorization, initializes the Phase 19 sheet, captures metrics, checks the Snapshot_ID column, and appends the snapshot under the same ScriptLock. The runtime mock explicitly asserts lock acquisition precedes metric capture and release follows append.
+
+Latest consolidated CI run #46678453467 passed **92 tests, 0 failed**. Live Apps Script concurrency validation remains required.
