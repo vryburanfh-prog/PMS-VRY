@@ -3767,10 +3767,7 @@ function apiGetDigestTriggerStatus(activeProjectId) {
  */
 function apiSaveDigestTriggerConfig(payload, activeProjectId) {
   var pid = activeProjectId ? String(activeProjectId).trim() : '';
-  var ctx = assertPermission_('Projects', 'view', pid || null);
-  if (!isPhase17Admin_(ctx)) {
-    throw new Error('Permission Denied: Only Administrators can configure scheduled digest triggers.');
-  }
+  var ctx;
 
   var p = payload || {};
   var enabled = Boolean(p.enabled);
@@ -3791,24 +3788,36 @@ function apiSaveDigestTriggerConfig(payload, activeProjectId) {
     projectId: targetPid
   };
 
-  PropertiesService.getScriptProperties().setProperty(PHASE17_PROP_KEY_, JSON.stringify(nextCfg));
-
-  // Clear existing triggers for this handler before recreating
-  var triggers = ScriptApp.getProjectTriggers();
-  triggers.forEach(function(t) {
-    if (t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_) {
-      ScriptApp.deleteTrigger(t);
+  var configLock = LockService.getScriptLock();
+  var ownsConfigLock = !configLock.hasLock();
+  if (ownsConfigLock) configLock.waitLock(10000);
+  try {
+    ctx = assertPermission_('Projects', 'view', pid || null);
+    if (!isPhase17Admin_(ctx)) {
+      throw new Error('Permission Denied: Only Administrators can configure scheduled digest triggers.');
     }
-  });
 
-  if (enabled) {
-    var builder = ScriptApp.newTrigger(PHASE17_TRIGGER_HANDLER_).timeBased();
-    if (frequency === 'DAILY') {
-      builder.everyDays(1).atHour(hourOfDay);
-    } else {
-      builder.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(hourOfDay);
+    PropertiesService.getScriptProperties().setProperty(PHASE17_PROP_KEY_, JSON.stringify(nextCfg));
+
+    // Clear existing triggers for this handler before recreating
+    var triggers = ScriptApp.getProjectTriggers();
+    triggers.forEach(function(t) {
+      if (t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_) {
+        ScriptApp.deleteTrigger(t);
+      }
+    });
+
+    if (enabled) {
+      var builder = ScriptApp.newTrigger(PHASE17_TRIGGER_HANDLER_).timeBased();
+      if (frequency === 'DAILY') {
+        builder.everyDays(1).atHour(hourOfDay);
+      } else {
+        builder.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(hourOfDay);
+      }
+      builder.create();
     }
-    builder.create();
+  } finally {
+    if (ownsConfigLock) configLock.releaseLock();
   }
 
   if (typeof writeAuditLog_ === 'function') {
