@@ -227,3 +227,12 @@ Added static regression assertions that high-impact administrator endpoints reta
 ### CI verification for expanded authorization tests (2026-12-01)
 
 The authorization coverage expansion was validated by GitHub Actions run 46658035703 on commit 080c39ffb7636ebdf109a79cfdd103ff7ecb3001; result: success. The checklist access constraint remains: live Apps Script testing cannot be performed from this session because the Google Drive integration is disabled by administrator policy.
+
+
+### P1 — High: Concurrent deletion could remove the final trusted Administrators
+
+**Finding confirmed in PR #102 source review (2026-12-01):** `apiAdminDeleteUser` counted active trusted Administrator accounts before acquiring the script lock. Two concurrent requests could both observe two active trusted Administrators, pass the last-admin check, then each delete one account.
+
+**Remediation committed in PR #102:** The handler now acquires the script lock before re-reading the target user, counting active trusted Administrators, writing the audit record, and deleting the user and related access records. The existing deletion helpers detect the already-held script lock and do not reacquire it. A regression test asserts that the last-admin check and user deletion remain inside the same critical section and that the lock is released in `finally`.
+
+**Validation status:** Source-level regression added. GitHub Actions result for the latest head must be confirmed; Apps Script concurrency validation remains outstanding. This is a remediation of the identified race, not proof of live-runtime correctness.
