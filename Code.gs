@@ -536,6 +536,7 @@ function apiAdminDeleteUser(userId, confirmationText) {
 
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
+  let deletionSnapshots = null;
   try {
     // Refresh caller authorization after acquiring the lock shared by all admin mutations.
     ctx = assertAdministrator_();
@@ -559,26 +560,107 @@ function apiAdminDeleteUser(userId, confirmationText) {
       }
     }
 
-    const oldProfile = Object.assign({}, target);
-    // Audit before removing the profile; the audit history is retained.
-    writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, oldProfile, null,
-      'Administrator permanently deleted user account and related access records');
-
-    // Revoke active sessions first, then remove credential records.
-    const sessions = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
-    deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessions.filter(r => String(r.User_ID) === id).map(r => r.Session_ID));
-
-    const credentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-    deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentials.filter(r => String(r.User_ID) === id).map(r => r.Credential_ID));
-
-    const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
     const targetEmail = String(target.Email || '').trim().toLowerCase();
-    deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignments.filter(function (r) {
-      return String(r.User_ID || '').trim() === id || (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
-    }).map(r => r.Assignment_ID));
+    // Capture all records before the first destructive write. If any later
+    // delete or allowlist update fails, the original account can be restored.
+    const userSnapshot = Object.assign({}, target);
+    const credentialSnapshots = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (r) {
+      return String(r.User_ID || '') === id;
+    }).map(function (r) { return Object.assign({}, r); });
+    const sessionSnapshots = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
+      return String(r.User_ID || '') === id;
+    }).map(function (r) { return Object.assign({}, r); });
+    const assignmentSnapshots = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (r) {
+      return String(r.User_ID || '').trim() === id ||
+        (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
+    }).map(function (r) { return Object.assign({}, r); });
+    const trustedAdminEmails = getTrustedAdminEmails_().slice();
+    const priorDeleteAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
+      return String(r.Action || '') === 'DELETE_USER' &&
+        String(r.Module_Name || '') === 'Users_Admin' &&
+        String(r.Record_ID || '') === id;
+    }).map(function (r) { return String(r.Audit_ID || '').trim(); });
+    deletionSnapshots = {
+      user: userSnapshot,
+      credentials: credentialSnapshots,
+      sessions: sessionSnapshots,
+      assignments: assignmentSnapshots,
+      trustedAdminEmails: trustedAdminEmails,
+      priorDeleteAuditIds: priorDeleteAuditIds
+    };
 
-    deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]);
-    if (targetRole === 'Administrator') removeTrustedAdminEmail_(target.Email);
+    try {
+      // Audit before removing the profile; the audit history is retained.
+      writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, userSnapshot, null,
+        'Administrator permanently deleted user account and related access records');
+
+      // Revoke active sessions first, then remove credential records.
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID',
+        sessionSnapshots.map(function (r) { return r.Session_ID; }));
+
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID',
+        credentialSnapshots.map(function (r) { return r.Credential_ID; }));
+
+      deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID',
+        assignmentSnapshots.map(function (r) { return r.Assignment_ID; }));
+
+      deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]);
+      if (targetRole === 'Administrator') removeTrustedAdminEmail_(target.Email);
+    } catch (error) {
+      const rollbackErrors = [];
+      function attemptRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + rollbackError.message);
+        }
+      }
+      function restoreRows(tabName, idColumn, snapshots) {
+        const rows = getTableRecords_(tabName) || [];
+        const currentById = {};
+        rows.forEach(function (row) { currentById[String(row[idColumn] || '').trim()] = true; });
+        snapshots.forEach(function (row) {
+          const recordId = String(row[idColumn] || '').trim();
+          if (!recordId) throw new Error('Cannot restore a record without ' + idColumn + ' in ' + tabName);
+          if (currentById[recordId]) {
+            updateRecordById_(tabName, idColumn, recordId, row);
+          } else {
+            insertRecords_(tabName, [row]);
+          }
+        });
+      }
+
+      attemptRollback('user profile', function () {
+        restoreRows(DB_CONFIG.TABS.USERS, 'User_ID', [deletionSnapshots.user]);
+      });
+      attemptRollback('authentication credentials', function () {
+        restoreRows(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', deletionSnapshots.credentials);
+      });
+      attemptRollback('authentication sessions', function () {
+        restoreRows(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', deletionSnapshots.sessions);
+      });
+      attemptRollback('project assignments', function () {
+        restoreRows(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', deletionSnapshots.assignments);
+      });
+      attemptRollback('trusted Administrator allowlist', function () {
+        setTrustedAdminEmails_(deletionSnapshots.trustedAdminEmails);
+      });
+      attemptRollback('failed deletion audit entry', function () {
+        const priorIds = {};
+        deletionSnapshots.priorDeleteAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
+        const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
+          return String(r.Action || '') === 'DELETE_USER' &&
+            String(r.Module_Name || '') === 'Users_Admin' &&
+            String(r.Record_ID || '') === id &&
+            !priorIds[String(r.Audit_ID || '').trim()];
+        }).map(function (r) { return r.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+      });
+
+      if (rollbackErrors.length) {
+        throw new Error('User deletion failed and automatic rollback was incomplete. Original error: ' +
+          error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
   } finally {
     lock.releaseLock();
   }

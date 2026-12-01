@@ -626,3 +626,26 @@ test('apiUpdateUser snapshots and compensates all related records when a post-wr
   assert.ok(fn.includes('lock.releaseLock()'));
   assert.ok(fn.indexOf('rollbackSnapshots = {') < fn.indexOf('const patch ='));
 });
+
+
+test('apiAdminDeleteUser snapshots and restores all related account records after a partial deletion failure', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiAdminDeleteUser(userId, confirmationText) {');
+  const end = code.indexOf('\\nfunction apiToggleUserStatus(', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('deletionSnapshots = {'));
+  assert.ok(fn.includes('credentials: credentialSnapshots'));
+  assert.ok(fn.includes('sessions: sessionSnapshots'));
+  assert.ok(fn.includes('assignments: assignmentSnapshots'));
+  assert.ok(fn.includes('trustedAdminEmails: trustedAdminEmails'));
+  assert.ok(fn.includes('priorDeleteAuditIds: priorDeleteAuditIds'));
+  assert.ok(fn.includes("restoreRows(DB_CONFIG.TABS.USERS, 'User_ID', [deletionSnapshots.user])"));
+  assert.ok(fn.includes("restoreRows(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', deletionSnapshots.credentials)"));
+  assert.ok(fn.includes("restoreRows(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', deletionSnapshots.sessions)"));
+  assert.ok(fn.includes("restoreRows(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', deletionSnapshots.assignments)"));
+  assert.ok(fn.includes('setTrustedAdminEmails_(deletionSnapshots.trustedAdminEmails)'));
+  assert.ok(fn.includes('failed deletion audit entry'));
+  assert.ok(fn.includes('automatic rollback was incomplete'));
+  assert.ok(fn.includes('lock.releaseLock()'));
+  assert.ok(fn.indexOf('deletionSnapshots = {') < fn.indexOf("writeAuditLog_(ctx, 'DELETE_USER'"));
+});
