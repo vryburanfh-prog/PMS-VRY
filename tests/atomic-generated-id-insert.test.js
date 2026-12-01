@@ -886,3 +886,17 @@ test('escalation upsert serializes audit and compensates failed writes', () => {
   assert.ok(fn.includes("updateRecordById_(tabName, 'Escalation_ID', escId, previousRecord)"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
 });
+
+
+test('PMO snapshot append and audit run under lock with rollback on audit failure', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiCapturePmoSnapshot(');
+  const end = code.indexOf('\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('LockService.getScriptLock()'));
+  assert.ok(fn.includes('sheet.appendRow'));
+  assert.ok(fn.includes('writeAuditLog_(ctx, action'));
+  assert.ok(fn.includes('PMO snapshot capture failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("deleteRecordsByIds_(sheet.getName(), 'Snapshot_ID', [snapshotId])"));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+});
