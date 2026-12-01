@@ -5,6 +5,8 @@ on:
       - 'Code.gs'
       - 'Security.gs'
       - 'index.html'
+      - 'Presentation.html'
+      - 'tests/presentation-html-hardening.test.js'
       - 'tests/pmo-snapshot-insert-integrity.test.js'
       - 'tests/api-auth-coverage.test.js'
       - 'tests/pmo-snapshot-capture-runtime.test.js'
