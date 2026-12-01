@@ -148,3 +148,10 @@ The remediation is narrowly scoped and does not establish that other table IDs a
 - **Remediation committed to PR #102 branch:** manager/client filter values and labels are HTML-escaped; registry loading/error keys and WBS option values/labels are escaped; registry badge and cell text uses escaped values; registry links are restricted to HTTP(S) and escaped before insertion.
 - Added `tests/presentation-html-hardening.test.js` and included `Presentation.html` in workflow path triggers and the test command.
 - **Validation status:** CI run #649 passed for an earlier remediation commit, before the follow-up workspace placeholder escaping/test. Latest-head CI validation is pending. Browser/runtime validation remains outstanding; the static findings are not evidence of a demonstrated exploit.
+
+
+### Additional Presentation sink review (2026-12-01)
+
+Further context-sensitive review found additional dynamic values in Presentation.html that were not limited to the earlier registry paths: permission module names, portfolio client/manager/status cells, client-deck error/history/preview fields and URLs, and daily/weekly report print output. These were hardened using the existing escape helper; deck share links are restricted to HTTP(S). Regression tests were expanded to assert the added escaping paths.
+
+**Validation:** latest commits include these changes and tests; latest-head CI result is not yet confirmed. Treat static source findings as potential injection paths; no exploit was demonstrated. Full remaining sink audit and browser/runtime validation remain open.
