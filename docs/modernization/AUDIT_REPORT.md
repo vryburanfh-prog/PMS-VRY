@@ -268,3 +268,10 @@ Extended the same shared-lock and fresh-authorization pattern to user creation a
 The syntax regression suite was extended to parse Code.gs, Database.gs, and Security.gs as JavaScript in addition to the inline scripts in Presentation.html and index.html.
 
 **Validation:** GitHub Actions run [#46668575131](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46668575131) completed successfully. It includes the expanded user-administration authorization/locking assertions, nested atomic-insert lock tests, HTML sink tests, and server/HTML syntax checks. Live Apps Script concurrency, browser XSS testing, backup/restore, and remaining full taint review remain outstanding. No merge or deployment.
+
+
+### Database backup/import/reset serialization (2026-12-01)
+
+The high-impact database transfer operations were reviewed for stale authorization and overlap with destructive changes. The backup-copy, template-copy, start-fresh, and Google Sheets import handlers now acquire the shared ScriptLock and execute the database-transfer administrator authorization check after lock acquisition. The destructive reset/import handlers revalidate inside their existing critical sections; backup/template creation now serialize with those operations so they cannot read/copy a partially-mutated database.
+
+Regression assertions for all four paths were added to tests/api-auth-coverage.test.js. GitHub Actions run [#46669248647](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46669248647) completed successfully, including server-source syntax validation. This does not replace a live backup/restore/rollback rehearsal or Apps Script runtime testing.
