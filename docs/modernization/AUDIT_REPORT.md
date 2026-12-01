@@ -160,3 +160,10 @@ Further context-sensitive review found additional dynamic values in Presentation
 ### CI regression-test correction (2026-12-01)
 
 The first workflow run including the expanded Presentation tests failed because one assertion used an invalid JavaScript regular expression (46 of the 47 test files/subtests reported successful; the new test file failed to parse). The regex assertion was replaced with a direct source-string check. The corrected commit is awaiting a fresh workflow run. This is a test harness syntax failure, not an application runtime failure.
+
+
+### Latest Presentation regression suite CI validation (2026-12-01)
+
+- Run #658 failed on an invalid regex syntax in the new test file; the assertion was corrected.
+- Run #660 failed on brittle source-pattern assertions; the tests were rewritten to use stable string checks.
+- **Run #661 completed successfully** on commit `e9fa7cd19014534e05cf34602e80872c12087bc2`. The expanded security regression tests are CI-validated. This does not complete the full audit or replace Apps Script/browser runtime testing.
