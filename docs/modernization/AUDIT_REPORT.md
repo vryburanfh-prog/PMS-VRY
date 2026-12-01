@@ -212,3 +212,8 @@ The controls-registry renderer contained unescaped status-filter option values/t
 ### Executive audit and cross-work item payload follow-up (2026-12-01)
 
 The executive dashboard audit table previously rendered timestamp, actor, action, entity, and summary values without escaping. These now use the shared HTML escaping helper. The Cross-Module Work "Escalate" inline handler previously serialized an object directly into a single-quoted HTML attribute; it now passes a safely encoded JSON string and parses it in the handler. Regression assertions added. CI validation pending.
+
+
+### Registry schema label/argument follow-up (2026-12-01)
+
+Escaped schema-provided registry field labels, registry keys and search placeholders, and registry singular labels. The module reload inline-handler argument now uses safeJsArg_ rather than single-quoted interpolation. Regression tests added; CI pending.
