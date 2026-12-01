@@ -1219,10 +1219,12 @@ function apiUpdateProject(projectId, updates, reason) {
   });
   cleanUpdates.Updated_At = getNowTimestamp_();
 
-  const result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, cleanUpdates);
-  writeAuditLog_(ctx, 'UPDATE_PROJECT', 'Projects', projectId, result.previous, result.updated, reason || 'Updated project details');
-
-  return { success: true, project: result.updated };
+  const existing = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  if (!existing) throw new Error('Project not found.');
+  saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', cleanUpdates, true, existing,
+    '', 0, ctx, '', 'UPDATE_PROJECT', 'Projects', '', reason || 'Updated project details');
+  const updatedProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  return { success: true, project: updatedProject };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -3191,15 +3193,9 @@ function apiSaveProcurementItem(projectId, payload) {
   };
 
   let prevClean = null;
-  if (existing) {
-    prevClean = Object.assign({}, existing);
-    delete prevClean._rowIndex;
-    updateRecordById_(procTab, 'Procurement_ID', procId, record);
-    writeAuditLog_(ctx, 'UPDATE_PROCUREMENT', procTab, procId, prevClean, record, 'Updated procurement/logistics item');
-  } else {
-    procId = insertRecordWithGeneratedId_(procTab, 'Procurement_ID', 'PRC', 4, record);
-    writeAuditLog_(ctx, 'CREATE_PROCUREMENT', procTab, procId, null, record, 'Created procurement/logistics item');
-  }
+  procId = saveRecordAndAuditUnderLock_(procTab, 'Procurement_ID', record, isUpdate, existing,
+    'PRC', 4, ctx, 'CREATE_PROCUREMENT', 'UPDATE_PROCUREMENT', procTab,
+    'Created procurement/logistics item', 'Updated procurement/logistics item');
 
   return { success: true, item: record };
   } finally {
@@ -3264,15 +3260,9 @@ function apiSaveFinancialItem(projectId, payload) {
   };
 
   let prevClean = null;
-  if (existing) {
-    prevClean = Object.assign({}, existing);
-    delete prevClean._rowIndex;
-    updateRecordById_(finTab, 'Financial_ID', finId, record);
-    writeAuditLog_(ctx, 'UPDATE_FINANCIAL', finTab, finId, prevClean, record, 'Updated financial monitoring item');
-  } else {
-    finId = insertRecordWithGeneratedId_(finTab, 'Financial_ID', 'FIN', 4, record);
-    writeAuditLog_(ctx, 'CREATE_FINANCIAL', finTab, finId, null, record, 'Created financial monitoring item');
-  }
+  finId = saveRecordAndAuditUnderLock_(finTab, 'Financial_ID', record, isUpdate, existing,
+    'FIN', 4, ctx, 'CREATE_FINANCIAL', 'UPDATE_FINANCIAL', finTab,
+    'Created financial monitoring item', 'Updated financial monitoring item');
 
   return { success: true, item: record };
   } finally {
