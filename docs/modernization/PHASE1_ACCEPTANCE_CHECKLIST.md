@@ -21,7 +21,7 @@
 
 ## Still open / acceptance work
 
-- [ ] Finish full source/taint audit across remaining `innerHTML` paths and `Presentation.html`.
+- [x] Remediate identified Presentation.html registry/filter/WBS dynamic HTML sinks and add regression tests (CI run #649 passed; remaining full source/taint audit and runtime/browser validation still pending).
 - [ ] Real Apps Script runtime tests using an isolated non-production spreadsheet.
 - [ ] Concurrent create tests for generated IDs, supplied project IDs, baseline revisions, and username/email uniqueness.
 - [ ] Validate cache invalidation, failure/lock release, and project deletion against Apps Script runtime.
