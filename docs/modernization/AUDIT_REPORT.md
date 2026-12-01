@@ -177,3 +177,8 @@ Follow-up review of remaining dynamic HTML sinks found raw data fields in WBS tr
 ### Additional renderer hardening CI result
 
 Workflow run #665 completed successfully for the follow-up WBS, baseline, project-register, and workload renderer hardening and regression assertions. Remaining source audit and runtime/browser acceptance work is still open.
+
+
+### Project register and print view follow-up (2026-12-01)
+
+Additional unescaped values were found in the Project Register table and the print view for daily/weekly reports. The register Client/Status/Health cells now escape values, and its edit payload is passed through the safe argument helper and parsed by the edit handler. Print view project header, client/PM, and weekly report text fields are escaped. Added regression assertions. CI validation pending.
