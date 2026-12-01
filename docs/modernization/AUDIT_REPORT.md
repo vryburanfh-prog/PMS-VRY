@@ -338,3 +338,8 @@ Extended lock coverage to remaining write paths identified by the static direct-
 Google OAuth token verification remains outside the lock to avoid holding the script lock during the network request. After token claims are verified, the user record is re-read under the lock, active status and trusted-Administrator eligibility are checked again, and the session is inserted before releasing the lock.
 
 **Validation:** GitHub Actions run #46676786229 passed **90 tests, 0 failed**. A function-level direct-write scan across Code.gs, Security.gs, and Database.gs found no remaining write-containing functions without a lock or a lock-owning atomic helper (excluding helper-only atomic inserts). This static scan does not prove runtime isolation. Live Apps Script concurrency, browser XSS, and restore rehearsal remain outstanding.
+
+
+### PMO snapshot consistency window (2026-12-01)
+
+The snapshot capture critical section now includes fresh authorization, Phase 19 sheet initialization, metric aggregation, Snapshot_ID collision scanning, and row insertion. This closes the gap where metric capture previously occurred before the ID/append lock and could combine values from concurrent mutations. The runtime mock verifies lock acquisition before metrics and release after append. GitHub Actions run #46678453467 passed 92 tests, 0 failed. Live Apps Script concurrency validation remains outstanding.
