@@ -2047,123 +2047,69 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
-  if (!existing) throw new Error('Activity not found: ' + activityId);
-
-  const ctx = assertPermission_('WBS_Schedule', 'edit', existing.Project_ID);
-
-  const bStart = updates.Baseline_Start_Date !== undefined ? updates.Baseline_Start_Date : existing.Baseline_Start_Date;
-  const bEnd = updates.Baseline_Finish_Date !== undefined ? updates.Baseline_Finish_Date : existing.Baseline_Finish_Date;
-  const fStart = updates.Forecast_Start_Date !== undefined ? updates.Forecast_Start_Date : existing.Forecast_Start_Date;
-  const fEnd = updates.Forecast_Finish_Date !== undefined ? updates.Forecast_Finish_Date : existing.Forecast_Finish_Date;
-  const aStart = updates.Actual_Start_Date !== undefined ? updates.Actual_Start_Date : existing.Actual_Start_Date;
-  const aEnd = updates.Actual_Finish_Date !== undefined ? updates.Actual_Finish_Date : existing.Actual_Finish_Date;
-
-  const baseDur = calculateDurationDays_(bStart, bEnd, false);
-  const refFinish = aEnd || fEnd || '';
-  const varianceDays = calculateScheduleVarianceDays_(bEnd, refFinish);
-
-  const patch = {
-    Baseline_Start_Date: bStart,
-    Baseline_Finish_Date: bEnd,
-    Baseline_Duration: baseDur,
-    Forecast_Start_Date: fStart,
-    Forecast_Finish_Date: fEnd,
-    Actual_Start_Date: aStart,
-    Actual_Finish_Date: aEnd,
-    Schedule_Variance_Days: varianceDays
-  };
-
-  if (updates.Planned_Progress !== undefined) patch.Planned_Progress = Number(updates.Planned_Progress) || 0;
-  if (updates.Actual_Progress !== undefined) patch.Actual_Progress = Number(updates.Actual_Progress) || 0;
-  if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
-  if (updates.Is_Critical !== undefined) patch.Is_Critical = updates.Is_Critical ? 'TRUE' : 'FALSE';
-
-  const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, patch);
-  const rollSummary = recalculateProjectProgressEngine_(existing.Project_ID);
-
-  writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
-  return { success: true, activity: res.updated, rollSummary: rollSummary };
+    const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
+    if (!existing) throw new Error('Activity not found: ' + activityId);
+    const ctx = assertPermission_('WBS_Schedule', 'edit', existing.Project_ID);
+    updates = updates || {};
+    const bStart = updates.Baseline_Start_Date !== undefined ? updates.Baseline_Start_Date : existing.Baseline_Start_Date;
+    const bEnd = updates.Baseline_Finish_Date !== undefined ? updates.Baseline_Finish_Date : existing.Baseline_Finish_Date;
+    const fStart = updates.Forecast_Start_Date !== undefined ? updates.Forecast_Start_Date : existing.Forecast_Start_Date;
+    const fEnd = updates.Forecast_Finish_Date !== undefined ? updates.Forecast_Finish_Date : existing.Forecast_Finish_Date;
+    const aStart = updates.Actual_Start_Date !== undefined ? updates.Actual_Start_Date : existing.Actual_Start_Date;
+    const aEnd = updates.Actual_Finish_Date !== undefined ? updates.Actual_Finish_Date : existing.Actual_Finish_Date;
+    const baseDur = calculateDurationDays_(bStart, bEnd, false);
+    const refFinish = aEnd || fEnd || '';
+    const varianceDays = calculateScheduleVarianceDays_(bEnd, refFinish);
+    const patch = {
+      Baseline_Start_Date: bStart, Baseline_Finish_Date: bEnd, Baseline_Duration: baseDur,
+      Forecast_Start_Date: fStart, Forecast_Finish_Date: fEnd,
+      Actual_Start_Date: aStart, Actual_Finish_Date: aEnd, Schedule_Variance_Days: varianceDays
+    };
+    if (updates.Planned_Progress !== undefined) patch.Planned_Progress = Number(updates.Planned_Progress) || 0;
+    if (updates.Actual_Progress !== undefined) patch.Actual_Progress = Number(updates.Actual_Progress) || 0;
+    if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
+    if (updates.Is_Critical !== undefined) patch.Is_Critical = updates.Is_Critical ? 'TRUE' : 'FALSE';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === 'GANTT_UPDATE_ACTIVITY' &&
+        String(row.Module_Name || '') === 'WBS_Schedule' &&
+        String(row.Record_ID || '') === String(activityId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    let res = null;
+    let rollSummary = null;
+    try {
+      res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, patch);
+      rollSummary = recalculateProjectProgressEngine_(existing.Project_ID);
+      writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
+      return { success: true, activity: res.updated, rollSummary: rollSummary };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('activity record', function() {
+        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, existing);
+      });
+      attempt('project progress roll-up', function() {
+        recalculateProjectProgressEngine_(existing.Project_ID);
+      });
+      attempt('failed Gantt audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === 'GANTT_UPDATE_ACTIVITY' &&
+            String(row.Module_Name || '') === 'WBS_Schedule' &&
+            String(row.Record_ID || '') === String(activityId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Gantt update failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
 }
-
-// ============================================================================
-// PHASE 7: PROJECT CONTROLS REGISTRIES (MILESTONES, DELIVERABLES, PERMITS,
-// RISKS W/ MATRIX, ISSUES, REPOSITORY LINKS & APPROVALS)
-// ============================================================================
-
-const CONTROLS_REGISTRY_CONFIG = {
-  'Milestones': {
-    tab: DB_CONFIG.TABS.MILESTONES,
-    module: 'Milestones',
-    idCol: 'Milestone_ID',
-    prefix: 'MLS',
-    pad: 4,
-    wbsMainCol: 'Main_WBS_ID',
-    wbsSubCol: 'Sub_WBS_ID'
-  },
-  'Deliverables': {
-    tab: DB_CONFIG.TABS.DELIVERABLES,
-    module: 'Deliverables',
-    idCol: 'Deliverable_ID',
-    prefix: 'DEL',
-    pad: 4,
-    wbsMainCol: 'Main_WBS_ID',
-    wbsSubCol: 'Sub_WBS_ID'
-  },
-  'Permits': {
-    tab: DB_CONFIG.TABS.PERMITS,
-    module: 'Permits',
-    idCol: 'Permit_ID',
-    prefix: 'PMT',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: 'Related_Sub_WBS_ID'
-  },
-  'Risks': {
-    tab: DB_CONFIG.TABS.RISKS,
-    module: 'Risks',
-    idCol: 'Risk_ID',
-    prefix: 'RSK',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: 'Related_Sub_WBS_ID'
-  },
-  'Issues': {
-    tab: DB_CONFIG.TABS.ISSUES,
-    module: 'Issues',
-    idCol: 'Issue_ID',
-    prefix: 'ISS',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: 'Related_Sub_WBS_ID'
-  },
-  'Repository': {
-    tab: DB_CONFIG.TABS.REPOSITORY,
-    module: 'Repository',
-    idCol: 'Repository_ID',
-    prefix: 'REP',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: ''
-  },
-  'Approvals': {
-    tab: DB_CONFIG.TABS.APPROVALS,
-    module: 'Approvals',
-    idCol: 'Approval_ID',
-    prefix: 'APR',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: 'Related_Sub_WBS_ID'
-  }
-};
-
-/**
- * Fetches all records for a given Project Controls registry tab, scoped to projectId,
- * along with WBS lookup lists and the user's module permissions.
- */
 function apiGetProjectControlRegistry(projectId, registryKey) {
   const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
