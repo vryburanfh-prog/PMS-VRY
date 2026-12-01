@@ -5088,7 +5088,6 @@ function apiGenerateClientPresentation(config) {
   const aiDeck = generateAiSlideDeckWithGemini_(factPacket, audienceTone, customPrompt);
   const deckTitle = String(cfg.deckTitle || aiDeck.deckTitle || `${project.Project_Name} — Client Status Update`).trim();
 
-  const sh = ensureClientPresentationsSheet_();
   let deckId = '';
   const shareToken = Utilities.getUuid().replace(/-/g, '');
   const nowIso = new Date().toISOString();
@@ -5111,6 +5110,7 @@ function apiGenerateClientPresentation(config) {
   const ownsDeckLock = !deckLock.hasLock();
   if (ownsDeckLock) deckLock.waitLock(10000);
   try {
+    const sh = ensureClientPresentationsSheet_();
     const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
     const idIndex = headers.indexOf('Deck_ID');
     if (idIndex < 0) throw new Error('Client presentations sheet is missing Deck_ID header.');
