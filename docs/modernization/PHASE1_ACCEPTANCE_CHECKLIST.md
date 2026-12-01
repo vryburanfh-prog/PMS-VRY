@@ -215,3 +215,8 @@ The shared save/audit compensation helper now also covers Project Controls regis
 ### Activity dependency/audit rollback (2026-12-02)
 
 The activity create/update path already compensated dependency synchronization failures; it now also compensates if the audit write fails after schedule/dependency changes. It restores the activity and prior dependency rows, removes a newly created dependency and failed audit entries, and reports incomplete rollback. Regression assertions added. GitHub Actions run [#46768723075](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46768723075) passed **116 tests, 0 failures**. Source/mock/static only.
+
+
+### Digest trigger configuration rollback (2026-12-02)
+
+Digest trigger configuration now snapshots Script Properties and existing trigger count, performs configuration and audit under the shared ScriptLock, and compensates property/trigger/audit changes if any step fails. Regression assertion added. GitHub Actions run [#46769037166](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46769037166) passed **117 tests, 0 failures**. Source/mock/static only; Apps Script trigger restoration behavior not live-verified.
