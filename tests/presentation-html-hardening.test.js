@@ -230,3 +230,28 @@ test('dashboard summary and client deck renderers escape server-provided values'
   assert.ok(!indexHtml.includes('href="\u0024{d.shareUrl}"'), 'client-deck links must not interpolate raw URLs');
   assert.ok(!indexHtml.includes('<span class="truncate">\u0024{it.label}</span>'));
 });
+
+
+test('both templates escape dynamic status, count, and numeric form values', () => {
+  for (const source of [presentation, indexHtml]) {
+    for (const expression of [
+      'escapeHtmlSafe_(sum.overallBurnPct || 0)',
+      'escapeHtmlSafe_(sum.procurementCount || 0)',
+      'escapeHtmlSafe_(sum.openShipmentsCount || 0)',
+      'escapeHtmlSafe_(sum.visibleProjectsCount || 0)',
+      'escapeHtmlSafe_(sum.overallocatedCount || 0)',
+      'escapeHtmlSafe_(st.maxAllocPct)',
+      'escapeHtmlSafe_(st.budgetWarnPct)',
+      'escapeHtmlSafe_(st.lookaheadDays)',
+      'escapeHtmlSafe_(counts.high || 0)',
+      'escapeHtmlSafe_(counts.medium || 0)',
+      'escapeHtmlSafe_(counts.openProcurement || 0)',
+      'escapeHtmlSafe_(overdueFiltered)',
+      'escapeHtmlSafe_(dueSoonFiltered)',
+      'escapeHtmlSafe_(filtered.length)',
+      'escapeHtmlSafe_(res.totalSheetsInWorkbook || 0)',
+      'escapeHtmlSafe_(res.missingCriticalTabs || 0)',
+      'escapeHtmlSafe_(res.activeProjectTriggers || 0)'
+    ]) assert.ok(source.includes(expression), 'missing numeric/status escaping: ' + expression);
+  }
+});
