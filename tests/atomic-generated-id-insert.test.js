@@ -735,3 +735,17 @@ test('project-scoped delete APIs serialize authorization and compensate delete/a
   assert.ok(helper.includes('insertRecords_(tabName, [snapshot])'));
   assert.ok(helper.includes('deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS,'));
 });
+
+
+test('project baseline capture and audit write are serialized and compensate partial failure', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiCreateProjectBaseline(');
+  const end = code.indexOf('function ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('LockService.getScriptLock()'));
+  assert.ok(fn.includes('buildProjectBaselineSnapshotUnderLock_'));
+  assert.ok(fn.includes('writeAuditLog_(ctx, auditAction, auditModule'));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', [baselineId])"));
+  assert.ok(fn.includes('Baseline creation failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+});
