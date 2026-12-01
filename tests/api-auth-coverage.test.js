@@ -81,7 +81,7 @@ test('public client deck endpoint validates token format and published state', (
 
 test('last trusted Administrator check is serialized with account deletion', () => {
   const start = code.indexOf('function apiAdminDeleteUser(');
-  const end = code.indexOf('\\nfunction ', start + 12);
+  const end = code.indexOf('\nfunction ', start + 12);
   assert.ok(start >= 0 && end > start, 'administrator deletion API must be present');
   const endpoint = code.slice(start, end);
   const lockAt = endpoint.indexOf('lock.waitLock(15000)');
@@ -91,6 +91,6 @@ test('last trusted Administrator check is serialized with account deletion', () 
     'last-admin validation and user deletion must execute under the same script lock');
   assert.ok(endpoint.includes('Re-read and validate under the same lock'),
     'the target user must be re-read inside the critical section');
-  assert.match(endpoint, /finally\\s*\\{\\s*lock\\.releaseLock\\(\\);\\s*\\}/,
+  assert.match(endpoint, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/,
     'the script lock must always be released');
 });
