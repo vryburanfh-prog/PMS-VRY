@@ -2137,13 +2137,13 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           const mgrSel = document.getElementById('filter-manager');
           const curMgr = mgrSel.value;
           mgrSel.innerHTML = '<option value="ALL">All Project Managers</option>' +
-            (pRes.filterOptions.managers || []).map(m => `<option value="${m}">${m}</option>`).join('');
+            (pRes.filterOptions.managers || []).map(m => `<option value="${escapeHtmlSafe_(m)}">${escapeHtmlSafe_(m)}</option>`).join('');
           mgrSel.value = curMgr || 'ALL';
 
           const cliSel = document.getElementById('filter-client');
           const curCli = cliSel.value;
           cliSel.innerHTML = '<option value="ALL">All Clients</option>' +
-            (pRes.filterOptions.clients || []).map(c => `<option value="${c}">${c}</option>`).join('');
+            (pRes.filterOptions.clients || []).map(c => `<option value="${escapeHtmlSafe_(c)}">${escapeHtmlSafe_(c)}</option>`).join('');
           cliSel.value = curCli || 'ALL';
 
           renderKPIs(pRes.kpis);
@@ -2453,7 +2453,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
     function openControlsRegistryModule(registryKey) {
       const container = document.getElementById('ws-tab-content');
-      container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading ${registryKey} registry from Google Sheets...</div>`;
+      container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading ${escapeHtmlSafe_(registryKey)} registry from Google Sheets...</div>`;
 
       google.script.run
         .withSuccessHandler(res => {
@@ -2470,7 +2470,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           renderControlsRegistryTable();
         })
         .withFailureHandler(err => {
-          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading ${registryKey}: ${escapeHtmlSafe_(err.message)}</div>`;
+          container.innerHTML = `<div class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs">Error loading ${escapeHtmlSafe_(registryKey)}: ${escapeHtmlSafe_(err && err.message ? err.message : 'Request failed')}</div>`;
         })
         .apiGetProjectControlRegistry(APP_STATE.selectedProjectId, registryKey);
     }
@@ -2483,7 +2483,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
       const subOpts = '<option value="">-- Optional Sub WBS --</option>' +
-        st.subWbs.map(s => `<option value="${s.id}">${s.id}: ${s.name}</option>`).join('');
+        st.subWbs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
 
       const formFieldsHtml = schema.fields.map(f => {
         const spanClass = f.span === 2 ? 'md:col-span-2' : '';
@@ -2495,7 +2495,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         } else if (f.type === 'sub_wbs') {
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>`;
         } else if (f.type === 'select') {
-          const opts = f.options.map(o => `<option value="${o}">${o}</option>`).join('');
+          const opts = f.options.map(o => `<option value="${escapeHtmlSafe_(o)}">${escapeHtmlSafe_(o)}</option>`).join('');
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${opts}</select>`;
         } else {
           control = `<input type="${f.type || 'text'}" id="reg-f-${escapeHtmlSafe_(f.name)}" ${reqAttr} placeholder="${escapeHtmlSafe_(f.placeholder || '')}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">`;
@@ -2701,7 +2701,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       tbody.innerHTML = filtered.map(rec => {
         const recId = rec[st.idCol];
         const cells = schema.columns.map(col => {
-          const val = rec[col.key] || '-';
+          const val = rec[col.key] || '-';\n          const safeVal = escapeHtmlSafe_(val);
           if (col.isLink) {
             return val !== '-'
               ? `<td class="py-2 px-3"><a href="${val}" target="_blank" rel="noopener" class="text-indigo-600 hover:underline font-semibold">Open Link ↗</a></td>`
@@ -2713,13 +2713,13 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
               : s.includes('High') ? 'bg-amber-100 text-amber-800'
               : s.includes('Medium') ? 'bg-yellow-100 text-yellow-800'
               : 'bg-emerald-100 text-emerald-800';
-            return `<td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-bold ${cls}">${val}</span></td>`;
+            return `<td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-bold ${cls}">${safeVal}</span></td>`;
           }
           if (col.badge) {
-            return `<td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${val}</span></td>`;
+            return `<td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${safeVal}</span></td>`;
           }
           const cls = col.mono ? 'font-mono text-slate-600' : col.bold ? 'font-semibold text-slate-900' : '';
-          return `<td class="py-2 px-3 ${cls}">${val}</td>`;
+          return `<td class="py-2 px-3 ${cls}">${safeVal}</td>`;
         }).join('');
 
         const editBtn = st.permissions.edit
