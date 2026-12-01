@@ -150,3 +150,26 @@ test('user creation and administrator password reset refresh authorization insid
     'password reset must authorize after acquiring the shared lock');
   assert.match(reset, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
 });
+
+
+test('database backup, template, reset, and import operations authorize inside their shared lock', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  for (const name of [
+    'apiCreateDatabaseBackupCopy',
+    'apiCreateDatabaseTemplateCopy',
+    'apiStartFreshDatabase',
+    'apiImportDatabaseFromGoogleSheet'
+  ]) {
+    const body = endpoint(name);
+    const lockAt = body.indexOf('lock.waitLock(30000)');
+    const authAt = body.indexOf('assertDatabaseTransferAdmin_()');
+    assert.ok(lockAt >= 0 && authAt > lockAt, name + ' must re-authorize inside the database-operation lock');
+    assert.match(body, /finally\s*\{[\s\S]*lock\.releaseLock\(\)/, name + ' must release its lock');
+  }
+});
