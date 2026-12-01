@@ -62,9 +62,11 @@ User creation and administrator password reset now also acquire the shared Scrip
 The backup-copy, template-copy, start-fresh, and Google Sheets import operations now acquire the shared ScriptLock and perform their database-transfer administrator authorization check inside the critical section. This prevents stale-privilege execution and prevents backups/template reads from overlapping destructive import/reset operations. Regression checks and server-source syntax parsing passed in GitHub Actions run #46669248647. Live runtime/rollback rehearsal remains open.
 
 
-### PR stack reconciliation blocker (2026-12-01)
+### PR stack reconciliation status (updated 2026-12-01)
 
-Repository review found PR #101 and PR #102 are both open draft PRs with the same base branch (`pms-modernization/phase-1-snapshot-integrity-fix`) and overlapping changes to Code.gs, Database.gs, and Security.gs. PR #101 contains additional mutation-integrity hardening not present in PR #102, while PR #102 contains the newer HTML/XSS, trusted-Administrator invariant, and server/HTML syntax work. Do not merge these as independent sibling PRs. Reconcile their unique changes into one linear/reviewable Phase 1 stack before merge; no merge or close action has been taken.
+PR #101 and PR #102 remain open draft sibling PRs against the same PR #100 base. The previously identified PR #101 lock-protected mutation paths and related integrity behaviors have been ported onto PR #102, including escalation upserts, activity/dependency rollback, progress-log/review serialization, client-deck and digest-trigger serialization, Phase 18/19 initialization, trusted-admin/auth-table locking, and the backup/restore runbook. A function-level comparison found no remaining missing ScriptLock coverage among functions explicitly locked in PR #101.
+
+The older PR #101 test file was not retained because it asserted stale helper signatures; relevant scenarios were adapted into current-branch tests. Do not merge the sibling PRs independently. PR #101 remains open; no PR was merged or closed. Final full diff review and deliberate PR-stack disposition remain required before merge. Latest consolidated CI run #46677515287 passed 92 tests, 0 failed.
 
 
 ### Mutation-scope reconciliation from sibling PR #101 (2026-12-01)
