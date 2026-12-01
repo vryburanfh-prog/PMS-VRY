@@ -217,3 +217,8 @@ The executive dashboard audit table previously rendered timestamp, actor, action
 ### Registry schema label/argument follow-up (2026-12-01)
 
 Escaped schema-provided registry field labels, registry keys and search placeholders, and registry singular labels. The module reload inline-handler argument now uses safeJsArg_ rather than single-quoted interpolation. Regression tests added; CI pending.
+
+
+### Authorization regression coverage expansion (2026-12-01)
+
+Added static regression assertions that high-impact administrator endpoints retain explicit administrator checks (user update/reset/delete and database backup/template/import/fresh-reset operations), and that the public published-deck token endpoint continues to validate 32-character hex tokens and published status, failing closed for invalid/archived tokens. These are source-level guard checks only; they do not replace live Apps Script identity/authorization tests. CI pending.
