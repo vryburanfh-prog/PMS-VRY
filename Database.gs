@@ -522,6 +522,10 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
  * according to the project's Progress_Method.
  */
 function recalculateProjectProgressEngine_(projectId) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project) throw new Error('Project not found: ' + pid);
@@ -742,6 +746,9 @@ function recalculateProjectProgressEngine_(projectId) {
     subUpdated: subUpdates.length,
     subSubUpdated: 0
   };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
