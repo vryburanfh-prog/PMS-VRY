@@ -182,7 +182,6 @@ function apiCreateUser(userPayload) {
   lock.waitLock(15000);
   try {
     const ctx = assertPermission_('Users_Admin', 'create', null);
-  const ctx = assertPermission_('Users_Admin', 'create', null);
   userPayload = userPayload || {};
 
   const email = String(userPayload.email || '').trim().toLowerCase();
@@ -342,7 +341,6 @@ function apiAdminResetPassword(userId, newPassword) {
   lock.waitLock(15000);
   try {
     const ctx = assertAdministrator_();
-  const ctx = assertAdministrator_();
   const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
   if (!user) throw new Error('User not found.');
   if (normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') throw new Error('Administrator accounts must use Google authentication.');
