@@ -4,15 +4,18 @@
 **Reviewed source files:** Security.gs, Database.gs, Code.gs, index.html (initial targeted review; not exhaustive)  
 **Audit status:** Preliminary. Findings must be confirmed with complete cross-module review and runtime tests before treating as final.
 
+## Current disposition (2026-12-02)
+The targeted source remediation is substantially complete and the latest consolidated Node/mock/static suite passed 104 tests with 0 failures in [run #46688188878](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46688188878). PR #102 remains an open draft stacked on PR #100; PR #101 is closed unmerged as superseded. No merge or production deployment has occurred. Real Apps Script runtime/concurrency and failure-injection tests, browser XSS verification, backup/restore rehearsal, complete archive payload inspection, and final review/acceptance remain open.
+
 ## Summary
 The code has useful foundations: a server-side role permission ceiling, project assignment checks, API allowlisting, direct API auth wrappers, hashed bearer-session storage, 8-hour sessions, trusted-admin allowlist, and script locks around several database writes. The app also appears to have many project-controls modules already. The priority is to validate security boundaries and integrity of multi-step operations, then improve controls and workflow capabilities rather than rebuild.
 
 ## Findings and recommended priority
 
-### P1 — High: ID allocation is not atomic with insertion
+### P1 — High (source remediation implemented; runtime acceptance pending): ID allocation is not atomic with insertion
 **Evidence:** generateNextId_ in Database.gs scans current table records and computes max+1. API handlers commonly call this separately from insertRecord_, whose script lock protects the append but not the earlier ID calculation. Concurrent requests can allocate the same ID before either append occurs.
 **Impact:** Duplicate record identifiers, overwrite/update ambiguity, failed links or corrupted audit/reference relationships.
-**Recommendation:** Create a lock-protected allocate-and-insert operation (or a dedicated ID counter per table) and migrate creation handlers to use it. Add concurrent-create test; ensure uniqueness is enforced at server-side insertion.
+**Remediation in PR #102:** Added `insertRecordWithGeneratedId_` and `insertRecordWithProvidedId_`, both of which hold the shared ScriptLock across ID collision checks, header mapping, append, and cache invalidation. Migrated all 19 generated-ID call sites in `Code.gs` and `Security.gs`; a static inventory test prevents active legacy allocator call sites. Caller-supplied project IDs are checked for duplicates inside the same critical section. **Still open:** real concurrent-create tests in an isolated Apps Script project and spreadsheet.
 **Severity:** High (integrity risk; practical exposure depends on concurrent usage).
 
 ### P1 — High: Password credential hashing uses a custom PBKDF2-HMAC-SHA256 implementation
@@ -27,7 +30,7 @@ The code has useful foundations: a server-side role permission ceiling, project 
 
 **Remediated in PR #102:** `updatePasswordLoginState_` now reads, checks, increments, locks, and resets password failure state under a script lock using the credential sheet row. It applies the five-failure/15-minute policy atomically and invalidates the credential cache after writes. A mocked-runtime regression test verifies increment, threshold lock, blocked further increments, reset, and lock release.
 
-**Additional remediation in PR #102:** credential usernames and user emails are now checked for duplicates inside the atomic insert lock; if credential creation fails after a new user row is inserted, that user row is rolled back. Google ID-token claims now safely parse and validate audience, authorized party, subject, issuer, email verification, expiry, and issued-at bounds. **Still open:** global throttling across accounts, IP-independent controls unavailable in Apps Script, admin recovery flow, lockout auditing, unknown-user timing, and live concurrent-runtime verification.
+**Additional remediation in PR #102:** credential usernames and user emails are checked for duplicates inside the atomic insert lock. User creation now compensates failures across Users, Auth_Credentials, Project_Assignments, and the trusted-admin Script Property while retaining the shared lock; pre-existing legacy email-based assignments are restored rather than deleted. Regression coverage is included in the latest 104-test passing run. Google ID-token claims now safely parse and validate audience, authorized party, subject, issuer, email verification, expiry, and issued-at bounds. **Still open:** global throttling across accounts, IP-independent controls unavailable in Apps Script, admin recovery flow, lockout auditing, unknown-user timing, and live concurrent-runtime verification.
 **Severity:** High residual risk until broader controls and runtime validation are complete.
 
 
