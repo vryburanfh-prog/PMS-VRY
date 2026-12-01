@@ -335,3 +335,23 @@ test('escalation upsert serializes ID checks and writes and preserves project ow
     'the pre-update record must be captured for audit');
   assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
 });
+
+
+test('password login revalidates credential hash and user eligibility under the session-creation lock', () => {
+  const start = security.indexOf('function apiLoginWithPassword(');
+  const end = security.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiLoginWithPassword must be present');
+  const body = security.slice(start, end);
+  const lockAt = body.indexOf('lock.waitLock(10000)');
+  const rereadAt = body.indexOf('const latestCreds =');
+  const compareAt = body.indexOf("candidate !== String(current.Password_Hash || '')");
+  const userCheckAt = body.indexOf('const currentUser =');
+  const sessionAt = body.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS');
+  const releaseAt = body.indexOf('lock.releaseLock()');
+  assert.ok(lockAt >= 0 && rereadAt > lockAt && compareAt > rereadAt && userCheckAt > compareAt,
+    'credential hash and user eligibility must be revalidated after acquiring the lock');
+  assert.ok(sessionAt > userCheckAt && releaseAt > sessionAt,
+    'session insertion must complete before releasing the credential revalidation lock');
+  assert.ok(body.includes('Failed_Attempts: attempts'), 'failed attempts must be incremented from the freshly read credential');
+  assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+});
