@@ -2,11 +2,11 @@
 
 **Repository:** PMS-VRY, main branch  
 **Reviewed source files:** Security.gs, Database.gs, Code.gs, index.html (initial targeted review; not exhaustive)  
-**Audit status:** Preliminary. Findings must be confirmed with complete cross-module review and runtime tests before treating as final.
+**Audit status:** Preliminary source audit; current Phase 1 validation scope and residual risks are recorded below. This is not a live-runtime or production security certification.
 
 ## Current disposition (2026-12-02)
-The targeted source remediation is substantially complete and the latest consolidated Node/mock/static suite passed 104 tests with 0 failures in [run #46688188878](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46688188878). PR #102 remains an open draft stacked on PR #100; PR #101 is closed unmerged as superseded. No merge or production deployment has occurred. Real Apps Script runtime/concurrency and failure-injection tests, browser XSS verification, backup/restore rehearsal, historical Git-object retention review (the archive has been removed from the current tree; its historical blob may remain), and final review/acceptance remain open.
-
+**Status:** Source-level remediation substantially complete; latest consolidated Node/mock/static regression suite passed **105 tests, 0 failures** in [run #46695372163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46695372163) on PR head `e9eec835108f6f3cf876d7036af8367daac74dae`. Per the user's zero-cost/no-live-testing decision, Apps Script runtime/concurrency, browser XSS, and live backup/restore tests are not being performed for this phase. These are documented residual risks, not claimed as passed. Final consolidated source/diff review remains open.
+PR #102 remains an open draft stacked on PR #100; PR #101 is closed unmerged as superseded. No merge or production deployment has occurred. Live runtime, browser, and restore testing are waived by the user's current decision and remain explicit unverified residual risks. Final consolidated diff review and acceptance documentation remain open.
 ## Summary
 The code has useful foundations: a server-side role permission ceiling, project assignment checks, API allowlisting, direct API auth wrappers, hashed bearer-session storage, 8-hour sessions, trusted-admin allowlist, and script locks around several database writes. The app also appears to have many project-controls modules already. The priority is to validate security boundaries and integrity of multi-step operations, then improve controls and workflow capabilities rather than rebuild.
 
@@ -374,3 +374,10 @@ Regression coverage was added to `tests/atomic-generated-id-insert.test.js`. The
 ### Latest regression result — user creation rollback (2026-12-02)
 
 The initial run after adding the new rollback assertion failed because the test's function-boundary matcher was over-escaped; the source rollback change was not the cause. The matcher was corrected, and the compensation was strengthened to snapshot legacy email-based project assignments and restore those original rows if user creation fails, deleting only assignments created for the failed account. The latest complete Phase 1 regression workflow [#46688188878](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46688188878) completed successfully: **104 tests passed, 0 failed**. The tested PR head is `5d16260ca77322d9d284f2b9609a1fac960cfbe4`. This remains Node/mock/static validation; live Apps Script and browser verification are not covered.
+
+
+## User-directed testing scope and user-update rollback (2026-12-02)
+
+The user elected to proceed without live Apps Script, Google Sheets, browser, or restore testing to avoid additional cost and manual test-environment work. Phase 1 validation is therefore limited to source review and automated Node/mock/static regression checks. Run [#46695372163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46695372163) passed **105 tests, 0 failed**. This does not establish Google Apps Script runtime compatibility, actual ScriptLock behavior under concurrent execution, real spreadsheet integration, browser XSS resistance, production backup/restore behavior, or Apps Script PBKDF2 performance. Carry these as explicit residual risks; do not describe Phase 1 as fully runtime-verified.
+
+apiUpdateUser() now snapshots the user profile, existing password credential, authentication sessions, affected project assignments (including legacy rows matching old or new email), and trusted-Administrator allowlist before the first mutation. On failure it attempts independent restoration under the same ScriptLock, removes assignment rows introduced by the failed operation, restores pre-existing rows, and reports incomplete rollback. Regression assertions passed in the 105-test run. This is source-level coverage, not live failure injection.

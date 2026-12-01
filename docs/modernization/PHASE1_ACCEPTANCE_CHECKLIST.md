@@ -1,7 +1,7 @@
 # Phase 1 Acceptance Checklist
 
 **Phase:** Stabilization, audit, security, data integrity  
-**Status:** Active; latest complete Node/mock/static regression suite passed 104 tests with 0 failures (run #46688188878 on source/workflow head `5d16260ca77322d9d284f2b9609a1fac960cfbe4`). Live Apps Script runtime/concurrency, browser XSS, backup/restore, and final diff acceptance remain pending.  
+**Status:** Source-level remediation substantially complete; latest consolidated Node/mock/static regression suite passed **105 tests, 0 failures** in [run #46695372163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46695372163) on PR head `e9eec835108f6f3cf876d7036af8367daac74dae`. Per the user's zero-cost/no-live-testing decision, Apps Script runtime/concurrency, browser XSS, and live backup/restore tests are not being performed for this phase. These are documented residual risks, not claimed as passed. Final consolidated source/diff review remains open.
 **Current branch:** `pms-modernization/phase1-atomic-id-inventory`  
 **Stack:** PR #100 (open, based on `main`) → PR #102 (open draft, consolidated Phase 1 remediation). PR #101 was closed unmerged as superseded by PR #102 on 2026-12-01. No PR has been merged and nothing has been deployed.
 
@@ -172,3 +172,10 @@ The updated branch passed CI [run #46687104696](https://github.com/vryburanfh-pr
 The user-create compensation now snapshots any pre-existing legacy Project_Assignments rows matched by email and restores those exact rows if a later create step fails. Newly-created assignments and credentials are cleaned up separately, the user profile is removed, and only a newly-added trusted-Administrator allowlist entry is removed. Each cleanup attempt is isolated and incomplete rollback is surfaced explicitly.
 
 The complete suite passed in [run #46688188878](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46688188878): **104 tests passed, 0 failed** on PR head `5d16260ca77322d9d284f2b9609a1fac960cfbe4`. This pass covers the Node/mock/static suite only. Live Apps Script failure-injection, real concurrency, browser XSS, and backup/restore acceptance remain outstanding.
+
+
+### User-directed testing scope and user-update rollback (2026-12-02)
+
+The user elected to proceed without live Apps Script, Google Sheets, browser, or restore testing to avoid additional cost and manual test-environment work. Phase 1 evidence is limited to source review and automated Node/mock/static regression checks. The latest suite passed **105 tests, 0 failed** in [run #46695372163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46695372163). These tests do not establish Apps Script runtime compatibility, actual ScriptLock behavior under concurrent execution, real spreadsheet integration, browser XSS resistance, real backup/restore behavior, or Apps Script PBKDF2 performance. These are waived for this phase and remain unverified residual risks; do not describe them as passed.
+
+A further source review found that apiUpdateUser() could leave partial state if a later credential, session, trusted-admin allowlist, assignment, or audit step failed. It now snapshots the user profile, credential, sessions, related project assignments (including legacy rows matching old or new email), and trusted-admin allowlist before the first mutation. On failure it attempts independent restoration under the same ScriptLock, removes newly-created assignment rows, restores pre-existing rows, and explicitly reports incomplete rollback. Regression assertions were added. Commits: 3d199823b4797a68141646d6f8e1d3dd5c3d2db7 and e9eec835108f6f3cf876d7036af8367daac74dae.
