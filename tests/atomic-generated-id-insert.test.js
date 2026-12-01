@@ -649,3 +649,20 @@ test('apiAdminDeleteUser snapshots and restores all related account records afte
   assert.ok(fn.includes('lock.releaseLock()'));
   assert.ok(fn.indexOf('deletionSnapshots = {') < fn.indexOf("writeAuditLog_(ctx, 'DELETE_USER'"));
 });
+
+
+test('project progress recalculation snapshots and restores project and WBS rollups on a later write failure', () => {
+  const db = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const start = db.indexOf('function recalculateProjectProgressEngine_(projectId) {');
+  const end = db.indexOf('function runPMSecurityMigration_()', start + 1);
+  const fn = db.slice(start, end < 0 ? db.length : end);
+  assert.ok(fn.includes('progressSnapshots = {'));
+  assert.ok(fn.includes('project: Object.assign({}, project)'));
+  assert.ok(fn.includes('mainWbs: mainWbsList.map'));
+  assert.ok(fn.includes('subWbs: subWbsList.map'));
+  assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"));
+  assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'"));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID'"));
+  assert.ok(fn.includes('Project progress recalculation failed and rollback was incomplete'));
+  assert.ok(fn.includes('lock.releaseLock()'));
+});

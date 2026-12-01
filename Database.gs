@@ -525,6 +525,7 @@ function recalculateProjectProgressEngine_(projectId) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
+  let progressSnapshots = null;
   try {
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
@@ -541,6 +542,14 @@ function recalculateProjectProgressEngine_(projectId) {
     .filter(s => String(s.Project_ID).trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE');
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID).trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
+
+  // Snapshot every table this roll-up mutates so a later write failure cannot
+  // leave Sub WBS, Main WBS, and Project progress values out of sync.
+  progressSnapshots = {
+    project: Object.assign({}, project),
+    mainWbs: mainWbsList.map(function (row) { return Object.assign({}, row); }),
+    subWbs: subWbsList.map(function (row) { return Object.assign({}, row); })
+  };
 
   // Manual allocation method follows the BSCS workbook: child weights are
   // percentages of their immediate parent and must total exactly 100%.
@@ -746,6 +755,36 @@ function recalculateProjectProgressEngine_(projectId) {
     subUpdated: subUpdates.length,
     subSubUpdated: 0
   };
+  } catch (error) {
+    const rollbackErrors = [];
+    function attemptProgressRollback(label, action) {
+      try { action(); } catch (rollbackError) {
+        rollbackErrors.push(label + ': ' + rollbackError.message);
+      }
+    }
+    if (progressSnapshots) {
+      attemptProgressRollback('Sub WBS progress', function () {
+        if (progressSnapshots.subWbs.length) {
+          batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID',
+            progressSnapshots.subWbs.map(function (row) { return { id: row.Sub_WBS_ID, updates: row }; }));
+        }
+      });
+      attemptProgressRollback('Main WBS progress', function () {
+        if (progressSnapshots.mainWbs.length) {
+          batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
+            progressSnapshots.mainWbs.map(function (row) { return { id: row.Main_WBS_ID, updates: row }; }));
+        }
+      });
+      attemptProgressRollback('Project progress', function () {
+        updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID',
+          progressSnapshots.project.Project_ID, progressSnapshots.project);
+      });
+    }
+    if (rollbackErrors.length) {
+      throw new Error('Project progress recalculation failed and rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
