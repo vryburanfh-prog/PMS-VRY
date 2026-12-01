@@ -935,3 +935,19 @@ test('weighted progress recalculation restores project and WBS fields if audit f
   assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
 });
+
+
+test('CSV exports audit only after successful conversion and digest email surfaces audit failure without retrying send', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const exportStart = code.indexOf('function apiExportScopedDatasetCsv(');
+  const exportEnd = code.indexOf('\nfunction ', exportStart + 10);
+  const exportFn = code.slice(exportStart, exportEnd < 0 ? code.length : exportEnd);
+  assert.ok(exportFn.indexOf('convertRecordsToCsv_(rows)') < exportFn.indexOf('writeAuditLog_(auditCtx'));
+  const digestStart = code.indexOf('function apiDispatchPmoDigestEmail(');
+  const digestEnd = code.indexOf('\nfunction ', digestStart + 10);
+  const digestFn = code.slice(digestStart, digestEnd < 0 ? code.length : digestEnd);
+  assert.ok(digestFn.includes('auditWarning ='));
+  assert.ok(digestFn.includes('Email was sent successfully, but audit logging failed'));
+  assert.ok(digestFn.includes('auditWarning: auditWarning'));
+  assert.ok(digestFn.includes('MailApp.sendEmail'));
+});
