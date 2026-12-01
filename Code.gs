@@ -805,6 +805,10 @@ function assertRecordProjectOwnership_(existing, requestedProjectId, recordLabel
 }
 
 function apiCreateProject(payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const ctx = assertPermission_('Projects', 'create', null);
   payload = payload || {};
 
@@ -1033,9 +1037,17 @@ function assertScheduleActivityPermission_(projectId, action, existingActivity) 
     }
   }
   return assertPermission_('Schedule_Activities', action, projectId);
+
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 function apiSaveMainWbs(payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const existing = payload.Main_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Main WBS record');
@@ -1100,12 +1112,20 @@ function apiSaveMainWbs(payload) {
   }
 
   return { success: true, mainWbs: record };
+
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
  * Creates or updates a Sub WBS task under a parent Main WBS.
  */
 function apiSaveSubWbs(payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const existing = payload.Sub_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Sub WBS record');
@@ -1191,6 +1211,10 @@ function isActiveDependencyRecord_(dependency) {
   if (!dependency) return false;
   if (dependency.Is_Active === undefined || dependency.Is_Active === '') return true;
   return isTruthySheetFlag_(dependency.Is_Active);
+
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 function wouldCreateDependencyCycle_(projectId, predecessorId, successorId) {
@@ -1221,6 +1245,10 @@ function wouldCreateDependencyCycle_(projectId, predecessorId, successorId) {
 }
 
 function apiSaveActivity(payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const existing = payload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Activity record');
@@ -1827,6 +1855,10 @@ function apiGetProgressAndWeeklyReports(projectId) {
       weeklyExport: Boolean(wkPerms.export)
     }
   };
+
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -1835,6 +1867,10 @@ function apiGetProgressAndWeeklyReports(projectId) {
  * and recalculates project weighted progress.
  */
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -1962,6 +1998,10 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   }
 
   return { success: true, log: record, rollupSummary: rollupSummary };
+
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -1969,6 +2009,10 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
  * Optionally applies approved progress to the linked Activity and recalculates project roll-up.
  */
 function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId || !logId) throw new Error('Project_ID and Log_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Progress', 'approve', pid);
@@ -2021,6 +2065,10 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   }
 
   return { success: true, log: updatedClean, rollupSummary: rollupSummary };
+
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
