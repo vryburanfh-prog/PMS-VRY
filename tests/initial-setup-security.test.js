@@ -60,10 +60,10 @@ test('bootstrap refuses to overwrite an existing trusted Administrator allowlist
 test('bootstrap saves normalized addresses and deletes the one-time property after success', () => {
   const h = createHarness({ PM_INITIAL_ADMIN_EMAILS: ' Admin-One@example.invalid ; admin-two@example.invalid\nADMIN-ONE@example.invalid ' });
   const result = h.context.initializeFirstAdministrator();
-  assert.deepEqual(h.saved, [['admin-one@example.invalid', 'admin-two@example.invalid', 'admin-one@example.invalid']]);
+  assert.deepEqual(h.saved, [['admin-one@example.invalid', 'admin-two@example.invalid']]);
   assert.equal(h.values.PM_INITIAL_ADMIN_EMAILS, undefined);
   assert.equal(result.success, true);
-  assert.equal(result.administratorCount, 3);
+  assert.equal(result.administratorCount, 2);
 });
 
 test('bootstrap preserves the one-time property if the trusted-admin setter fails', () => {
