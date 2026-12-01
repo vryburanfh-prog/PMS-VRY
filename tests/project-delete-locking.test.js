@@ -27,6 +27,8 @@ test('project delete APIs serialize mutation and use audited rollback helper', (
     assert.ok(body.includes('deleteRecordWithAuditRollbackUnderLock_'), name + ' should use the transactional delete helper');
     assert.doesNotMatch(body, /\.deleteRow\s*\(/, name + ' should not delete by previously read row index');
   }
+  const wbs = functionBody('apiDeleteWbsRecord');
+  assert.ok(wbs.includes("recordType: type, recordId: String(recordId)"), 'WBS delete response should retain the legacy fields');
   const helper = functionBody('deleteRecordWithAuditRollbackUnderLock_');
   assert.ok(helper.includes('deleteRecordsByIds_(tabName, idColumn, [recordId])'));
   assert.ok(helper.includes('writeAuditLog_(ctx, action'));
