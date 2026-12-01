@@ -1,0 +1,27 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
+
+test('Presentation filter option values and labels are HTML escaped', () => {
+  assert.match(presentation, /filterOptions\.managers[\s\S]*?escapeHtmlSafe_\(m\)/);
+  assert.match(presentation, /filterOptions\.clients[\s\S]*?escapeHtmlSafe_\(c\)/);
+});
+
+test('Presentation registry keys and failure messages are escaped', () => {
+  assert.match(presentation, /Loading \$\{escapeHtmlSafe_\(registryKey\)\}/);
+  assert.match(presentation, /Error loading \$\{escapeHtmlSafe_\(registryKey\)\}/);
+});
+
+test('registry URL rendering rejects non-HTTP(S) schemes and escapes allowed hrefs', () => {
+  assert.match(presentation, /const safeLinkUrl = \/\^https\?:\\\/\\\/\/i\.test\(rawUrl\) \? escapeHtmlSafe_\(rawUrl\) : ''/);
+  assert.doesNotMatch(presentation, /href="\$\{val\}"/);
+});
+
+test('registry table values and WBS values/labels are escaped', () => {
+  assert.match(presentation, /const safeVal = escapeHtmlSafe_\(val\)/);
+  assert.match(presentation, /value="\$\{escapeHtmlSafe_\(it\.id\)\}"/);
+  assert.match(presentation, /\$\{escapeHtmlSafe_\(it\.label\)\}/);
+});
