@@ -229,8 +229,8 @@ test('authentication schema and trusted Administrator allowlist mutations are lo
   assert.ok(add.indexOf('const current = getTrustedAdminEmails_()') < add.indexOf('setTrustedAdminEmails_('),
     'trusted-admin additions must read and update the allowlist within the same critical section');
   const remove = securityEndpoint('removeTrustedAdminEmail_');
-  assert.ok(remove.indexOf('getTrustedAdminEmails_()') < remove.indexOf('setTrustedAdminEmails_('),
-    'trusted-admin removals must read and update the allowlist within the same critical section');
+  assert.match(remove, /setTrustedAdminEmails_\(getTrustedAdminEmails_\(\)\.filter/,
+    'trusted-admin removals must derive the replacement allowlist from a fresh read inside the locked operation');
 });
 
 
