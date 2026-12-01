@@ -343,3 +343,8 @@ Google OAuth token verification remains outside the lock to avoid holding the sc
 ### PMO snapshot consistency window (2026-12-01)
 
 The snapshot capture critical section now includes fresh authorization, Phase 19 sheet initialization, metric aggregation, Snapshot_ID collision scanning, and row insertion. This closes the gap where metric capture previously occurred before the ID/append lock and could combine values from concurrent mutations. The runtime mock verifies lock acquisition before metrics and release after append. GitHub Actions run #46678453467 passed 92 tests, 0 failed. Live Apps Script concurrency validation remains outstanding.
+
+
+## Additional HTML taint-scan follow-up (2026-12-01)
+
+A follow-up scan of both served templates found that the Project Planned / Actual Progress KPI interpolated project-record fields directly into an HTML string. Although the fields are intended to be numeric, imported or manually edited sheet values should not be trusted as markup. `index.html` and `Presentation.html` now coerce both values using `Number(...) || 0` before interpolation. A regression test was added to `tests/presentation-html-hardening.test.js`; GitHub Actions run #46681293942 passed on source commit `9c89b7dabf5a82515f2c20a3e74e71c71cdcb37d`. Browser-based XSS verification and a complete taint-tracing audit remain open.
