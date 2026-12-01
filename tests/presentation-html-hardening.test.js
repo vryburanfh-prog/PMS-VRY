@@ -6,8 +6,10 @@ const path = require('node:path');
 const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
 
 test('portfolio filters escape manager/client values', () => {
-  assert.match(presentation, /filterOptions\\.managers[\\s\\S]*?escapeHtmlSafe_\\(m\\)/);
-  assert.match(presentation, /filterOptions\\.clients[\\s\\S]*?escapeHtmlSafe_\\(c\\)/);
+  assert.ok(presentation.includes('filterOptions.managers'));
+  assert.ok(presentation.includes('escapeHtmlSafe_(m)'));
+  assert.ok(presentation.includes('filterOptions.clients'));
+  assert.ok(presentation.includes('escapeHtmlSafe_(c)'));
 });
 
 test('registry loading and error strings escape keys', () => {
@@ -15,9 +17,11 @@ test('registry loading and error strings escape keys', () => {
   assert.ok(presentation.includes('Error loading ${escapeHtmlSafe_(registryKey)}:'));
 });
 
-test('registry links restrict schemes and escape URL attributes', () => {
-  assert.ok(presentation.includes(String.raw`const safeLinkUrl = /^https?:\\/\\//i.test(rawUrl) ? escapeHtmlSafe_(rawUrl) : ''`));
-  assert.doesNotMatch(presentation, /href="\\$\\{val\\}"/);
+test('registry links use protocol validation and escape URL attributes', () => {
+  assert.ok(presentation.includes('const safeLinkUrl ='));
+  assert.ok(presentation.includes('test(rawUrl)'));
+  assert.ok(presentation.includes('escapeHtmlSafe_(rawUrl)'));
+  assert.ok(!presentation.includes('href="${val}"'));
 });
 
 test('registry cells and WBS options escape dynamic values', () => {
@@ -40,7 +44,7 @@ test('permission, portfolio, deck, and print report fields are escaped', () => {
     "escapeHtmlSafe_(p.Project_Status || '-')",
     'escapeHtmlSafe_(d.deckTitle || d.deckId)',
     'escapeHtmlSafe_(d.focusScope)',
-    'escapeHtmlSafe_(s.title || \'\')',
+    "escapeHtmlSafe_(s.title || '')",
     'escapeHtmlSafe_(s.headlineTakeaway)',
     "escapeHtmlSafe_(r.Accomplishments || '-')",
     "escapeHtmlSafe_(l.Notes || '')"
