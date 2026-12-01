@@ -180,6 +180,8 @@ function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx) 
 function apiCreateUser(userPayload) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
+  let createdUserId = '';
+  let trustedAdminEmailsBefore = null;
   try {
     const ctx = assertPermission_('Users_Admin', 'create', null);
   userPayload = userPayload || {};
@@ -234,24 +236,47 @@ function apiCreateUser(userPayload) {
     Updated_At: getNowTimestamp_()
   };
 
+  trustedAdminEmailsBefore = getTrustedAdminEmails_();
   insertRecordWithGeneratedId_(DB_CONFIG.TABS.USERS, 'User_ID', 'USR', 3, newUser, function(recordObj, headers, rows) {
     const emailIndex = headers.indexOf('Email');
     if (emailIndex < 0) throw new Error('User Email column is missing.');
     if (email && rows.some(row => String(row[emailIndex] || '').trim().toLowerCase() === email)) throw new Error('A user with email "' + email + '" already exists.');
   });
+  createdUserId = newUser.User_ID;
   if (canonicalRole === 'Administrator') addTrustedAdminEmail_(email);
-  if (wantsPasswordLogin) {
-    try {
-      createPasswordCredential_(newUser.User_ID, username, initialPassword);
-    } catch (credentialError) {
-      deleteRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', newUser.User_ID);
-      throw credentialError;
-    }
-  }
+  if (wantsPasswordLogin) createPasswordCredential_(newUser.User_ID, username, initialPassword);
   const assignedProjectIds = syncUserProjectAssignments_(newUser, userPayload.assignedProjectIds || [], ctx);
   writeAuditLog_(ctx, 'CREATE_USER', 'Users_Admin', newUser.User_ID, null, newUser, 'Registered new system user');
 
   return { success: true, user: newUser, assignedProjectIds: assignedProjectIds };
+  } catch (error) {
+    // User creation spans multiple sheets and Script Properties. If any later
+    // step fails, compensate all records created for this new account while
+    // the same script lock is still held.
+    if (createdUserId) {
+      try {
+        const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+        const targetEmail = String(userPayload && userPayload.email || '').trim().toLowerCase();
+        deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignments.filter(function (row) {
+          return String(row.User_ID || '').trim() === createdUserId ||
+            (targetEmail && String(row.User_Email || '').trim().toLowerCase() === targetEmail);
+        }).map(function (row) { return row.Assignment_ID; }));
+
+        const credentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentials.filter(function (row) {
+          return String(row.User_ID || '').trim() === createdUserId;
+        }).map(function (row) { return row.Credential_ID; }));
+
+        deleteRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', createdUserId);
+        if (trustedAdminEmailsBefore && trustedAdminEmailsBefore.indexOf(String(userPayload && userPayload.email || '').trim().toLowerCase()) === -1) {
+          removeTrustedAdminEmail_(userPayload.email);
+        }
+      } catch (rollbackError) {
+        Logger.log('User creation rollback incomplete for ' + createdUserId + ': ' + rollbackError.message);
+        throw new Error('User creation failed and automatic rollback was incomplete. Original error: ' + error.message + '. Rollback error: ' + rollbackError.message);
+      }
+    }
+    throw error;
   } finally {
     lock.releaseLock();
   }
