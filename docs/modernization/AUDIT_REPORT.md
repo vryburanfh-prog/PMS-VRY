@@ -155,3 +155,8 @@ The remediation is narrowly scoped and does not establish that other table IDs a
 Further context-sensitive review found additional dynamic values in Presentation.html that were not limited to the earlier registry paths: permission module names, portfolio client/manager/status cells, client-deck error/history/preview fields and URLs, and daily/weekly report print output. These were hardened using the existing escape helper; deck share links are restricted to HTTP(S). Regression tests were expanded to assert the added escaping paths.
 
 **Validation:** latest commits include these changes and tests; latest-head CI result is not yet confirmed. Treat static source findings as potential injection paths; no exploit was demonstrated. Full remaining sink audit and browser/runtime validation remain open.
+
+
+### CI regression-test correction (2026-12-01)
+
+The first workflow run including the expanded Presentation tests failed because one assertion used an invalid JavaScript regular expression (46 of the 47 test files/subtests reported successful; the new test file failed to parse). The regex assertion was replaced with a direct source-string check. The corrected commit is awaiting a fresh workflow run. This is a test harness syntax failure, not an application runtime failure.
