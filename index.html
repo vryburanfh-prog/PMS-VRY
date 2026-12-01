@@ -6372,6 +6372,9 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
 
     function promoteCandidateToEscalation_(cand) {
+      if (typeof cand === 'string') { try { cand = JSON.parse(cand); } catch (_) { return; } }
+      if (!cand || typeof cand !== 'object') return;
+
       if (!cand) return;
       document.getElementById('esc-id-input').value = '';
       document.getElementById('esc-pid-input').value = cand.projectId || APP_STATE.selectedProjectId || 'PORTFOLIO';
@@ -6383,6 +6386,9 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
 
     function editEscalationRow_(row) {
+      if (typeof row === 'string') { try { row = JSON.parse(row); } catch (_) { return; } }
+      if (!row || typeof row !== 'object') return;
+
       if (!row) return;
       document.getElementById('esc-id-input').value = row.Escalation_ID || '';
       document.getElementById('esc-pid-input').value = row.Project_ID || '';
@@ -6395,6 +6401,9 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
 
     function resolveEscalationRow_(row) {
+      if (typeof row === 'string') { try { row = JSON.parse(row); } catch (_) { return; } }
+      if (!row || typeof row !== 'object') return;
+
       if (!row) return;
       const updated = Object.assign({}, row, { Status: 'RESOLVED' });
       PMS_SERVER_RUN
