@@ -3,7 +3,7 @@
 **Phase:** Stabilization, audit, security, data integrity  
 **Status:** Active; targeted code remediations CI-validated, runtime acceptance pending.  
 **Current branch:** `pms-modernization/phase1-atomic-id-inventory`  
-**Stack:** PR #100 → PR #102. Both open; neither merged/deployed.
+**Stack:** PR #100 base → PR #102 draft. PR #101 remains open as a sibling draft; no PR has been merged and nothing has been deployed.
 
 ## Implemented and CI-validated
 
