@@ -192,3 +192,8 @@ Workflow run #669 completed successfully on the Project Register and report prin
 ### Daily progress log renderer follow-up (2026-12-01)
 
 The daily progress log table renderer was further hardened: date, scope label, quantity, reported progress, submitter, approval status, and notes are escaped before insertion into HTML. Regression assertions were added for these output expressions. CI status for this commit is not yet available; the source review and real Apps Script/browser runtime checks remain incomplete.
+
+
+### Weekly report and workload option renderer follow-up (2026-12-01)
+
+Further review found raw dynamic values in weekly report card headings/period/progress/remarks and workload Sub-WBS options, plus a project-manager value in the weekly-report form input attribute. These were escaped with the shared helper and regression assertions added. CI for this follow-up is pending at the time of this note; full source audit and runtime/browser validation remain incomplete.
