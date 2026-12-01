@@ -1040,10 +1040,6 @@ function assertScheduleActivityPermission_(projectId, action, existingActivity) 
     }
   }
   return assertPermission_('Schedule_Activities', action, projectId);
-
-  } finally {
-    if (ownsMutationLock) mutationLock.releaseLock();
-  }
 }
 
 function apiSaveMainWbs(payload) {
@@ -1115,7 +1111,6 @@ function apiSaveMainWbs(payload) {
   }
 
   return { success: true, mainWbs: record };
-
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -1217,10 +1212,6 @@ function isActiveDependencyRecord_(dependency) {
   if (!dependency) return false;
   if (dependency.Is_Active === undefined || dependency.Is_Active === '') return true;
   return isTruthySheetFlag_(dependency.Is_Active);
-
-  } finally {
-    if (ownsMutationLock) mutationLock.releaseLock();
-  }
 }
 
 function wouldCreateDependencyCycle_(projectId, predecessorId, successorId) {
@@ -1864,10 +1855,6 @@ function apiGetProgressAndWeeklyReports(projectId) {
       weeklyExport: Boolean(wkPerms.export)
     }
   };
-
-  } finally {
-    if (ownsMutationLock) mutationLock.releaseLock();
-  }
 }
 
 /**
@@ -2007,7 +1994,6 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   }
 
   return { success: true, log: record, rollupSummary: rollupSummary };
-
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -2074,7 +2060,6 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   }
 
   return { success: true, log: updatedClean, rollupSummary: rollupSummary };
-
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
