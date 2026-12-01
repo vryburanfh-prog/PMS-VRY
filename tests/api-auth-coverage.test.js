@@ -105,7 +105,7 @@ test('trusted Administrator invariant is shared by deletion, deactivation, and r
   }
 
   const deletion = endpoint('apiAdminDeleteUser');
-  assert.ok(deletion.indexOf('lock.waitLock(15000)') < deletion.indexOf('ctx = assertAdministrator_()'),
+  assert.ok(deletion.indexOf('lock.waitLock(15000)') < deletion.lastIndexOf('ctx = assertAdministrator_()'),
     'delete must refresh Administrator authorization after acquiring the lock');
   assert.ok(deletion.includes('isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)'),
     'delete should only block removal of an active trusted Administrator');
