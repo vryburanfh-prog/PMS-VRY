@@ -4039,84 +4039,91 @@ function apiGetEscalationsData(activeProjectId) {
 function apiUpsertEscalationItem(payload, activeProjectId) {
   var p = payload || {};
   var targetPid = String(p.Project_ID || activeProjectId || '').trim();
-  assertPrivilegedManagementRole_(targetPid || null);
-  var ctx = assertPermission_('Projects', 'edit', targetPid || null);
-
+  var ctx;
   var title = String(p.Title || '').trim();
-  if (!title) {
-    throw new Error('Escalation title is required.');
-  }
+  if (!title) throw new Error('Escalation title is required.');
 
-  var sheet = ensurePhase18Sheet_();
-  var lastRow = sheet.getLastRow();
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  var colIdx = {};
-  headers.forEach(function(h, i) { colIdx[String(h).trim()] = i + 1; });
-
-  var nowIso = new Date().toISOString();
-  var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
-  var escId = String(p.Escalation_ID || '').trim();
-
-  var existingRowIndex = -1;
-  if (escId && lastRow >= 2 && colIdx['Escalation_ID']) {
-    var ids = sheet.getRange(2, colIdx['Escalation_ID'], lastRow - 1, 1).getValues();
-    for (var r = 0; r < ids.length; r++) {
-      if (String(ids[r][0]).trim() === escId) {
-        existingRowIndex = r + 2;
-        break;
-      }
-    }
-  }
-
-  var record = {
-    Escalation_ID: escId || ('ESC-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'UTC', 'yyyyMMdd-HHmmss') + '-' + Math.floor(100 + Math.random() * 900)),
-    Project_ID: targetPid || 'PORTFOLIO',
-    Source_Type: String(p.Source_Type || 'MANUAL').trim().toUpperCase(),
-    Severity: String(p.Severity || 'HIGH').trim().toUpperCase(),
-    Title: title,
-    Owner_Email: String(p.Owner_Email || actor).trim(),
-    Status: String(p.Status || 'OPEN').trim().toUpperCase(),
-    Notes: String(p.Notes || '').trim(),
-    Created_By: actor,
-    Created_At: nowIso,
-    Updated_At: nowIso
-  };
-
-  if (existingRowIndex > 0) {
-    if (colIdx['Created_By']) {
-      record.Created_By = sheet.getRange(existingRowIndex, colIdx['Created_By']).getValue() || actor;
-    }
-    if (colIdx['Created_At']) {
-      record.Created_At = sheet.getRange(existingRowIndex, colIdx['Created_At']).getValue() || nowIso;
-    }
-    Object.keys(record).forEach(function(k) {
-      if (colIdx[k]) {
-        sheet.getRange(existingRowIndex, colIdx[k]).setValue(record[k]);
+  var tabName = resolvePhase18TabName_();
+  var lock = LockService.getScriptLock();
+  var ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  var record;
+  var previousRecord = null;
+  var isUpdate = false;
+  try {
+    assertPrivilegedManagementRole_(targetPid || null);
+    ctx = assertPermission_('Projects', 'edit', targetPid || null);
+    var sheet = ensurePhase18Sheet_();
+    var lastCol = sheet.getLastColumn();
+    var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h).trim(); });
+    var idIndex = headers.indexOf('Escalation_ID');
+    if (idIndex < 0) throw new Error('Escalation_ID header is missing.');
+    var lastRow = sheet.getLastRow();
+    var rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : [];
+    var requestedId = String(p.Escalation_ID || '').trim();
+    var existing = null;
+    var existingMatches = 0;
+    rows.forEach(function(row) {
+      if (requestedId && String(row[idIndex] || '').trim() === requestedId) {
+        existingMatches++;
+        existing = {};
+        headers.forEach(function(h, col) { existing[h] = row[col]; });
       }
     });
-  } else {
-    var newRowValues = headers.map(function(h) {
-      var key = String(h).trim();
-      return record[key] !== undefined ? record[key] : '';
-    });
-    sheet.appendRow(newRowValues);
+    if (existingMatches > 1) throw new Error('Duplicate Escalation_ID rows detected; refusing ambiguous update.');
+    isUpdate = Boolean(existing);
+    previousRecord = existing ? Object.assign({}, existing) : null;
+    if (existing && String(existing.Project_ID || '').trim() !== (targetPid || 'PORTFOLIO')) {
+      throw new Error('Escalation does not belong to the target project; project ownership cannot be changed.');
+    }
+    var nowIso = new Date().toISOString();
+    var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
+    var escId = requestedId;
+    if (!escId) {
+      var existingIds = rows.map(function(row) { return String(row[idIndex] || '').trim(); });
+      var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'UTC', 'yyyyMMdd-HHmmss');
+      do {
+        escId = 'ESC-' + stamp + '-' + Math.floor(100 + Math.random() * 900);
+      } while (existingIds.indexOf(escId) !== -1);
+    }
+
+    record = {
+      Escalation_ID: escId,
+      Project_ID: targetPid || 'PORTFOLIO',
+      Source_Type: String(p.Source_Type || 'MANUAL').trim().toUpperCase(),
+      Severity: String(p.Severity || 'HIGH').trim().toUpperCase(),
+      Title: title,
+      Owner_Email: String(p.Owner_Email || actor).trim(),
+      Status: String(p.Status || 'OPEN').trim().toUpperCase(),
+      Notes: String(p.Notes || '').trim(),
+      Created_By: existing ? (existing.Created_By || actor) : actor,
+      Created_At: existing ? (existing.Created_At || nowIso) : nowIso,
+      Updated_At: nowIso
+    };
+
+    if (existing) {
+      updateRecordById_(tabName, 'Escalation_ID', escId, record);
+    } else {
+      insertRecordWithProvidedId_(tabName, 'Escalation_ID', escId, record);
+    }
+  } finally {
+    if (ownsLock) lock.releaseLock();
   }
 
   if (typeof writeAuditLog_ === 'function') {
     writeAuditLog_(
       ctx,
-      existingRowIndex > 0 ? 'UPDATE_ESCALATION' : 'CREATE_ESCALATION',
+      isUpdate ? 'UPDATE_ESCALATION' : 'CREATE_ESCALATION',
       'Escalations',
-      record.Project_ID,
-      null,
+      record.Escalation_ID,
+      previousRecord,
       record,
-      (existingRowIndex > 0 ? 'Updated' : 'Created') + ' escalation ' + record.Escalation_ID
+      (isUpdate ? 'Updated' : 'Created') + ' escalation ' + record.Escalation_ID
     );
   }
 
   return apiGetEscalationsData(activeProjectId);
 }
-
 // ============================================================================
 // PHASE 19: SNAPSHOT ARCHIVING & REPORTING TEMPLATES
 // ============================================================================
