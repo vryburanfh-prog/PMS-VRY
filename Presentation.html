@@ -2872,8 +2872,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
       const pendingLogs = st.logs.filter(l => String(l.Approval_Status || '').trim() === 'Submitted').length;
       const approvedLogs = st.logs.filter(l => String(l.Approval_Status || '').trim() === 'Approved').length;
-      const projPlanned = st.project ? st.project.Overall_Planned_Progress : 0;
-      const projActual = st.project ? st.project.Overall_Actual_Progress : 0;
+      const projPlanned = Number(st.project && st.project.Overall_Planned_Progress) || 0;
+      const projActual = Number(st.project && st.project.Overall_Actual_Progress) || 0;
 
       container.innerHTML = `
         <div class="space-y-5 text-xs">
