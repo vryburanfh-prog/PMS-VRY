@@ -432,3 +432,8 @@ Backup creation now trashes a newly created backup copy and removes its newly-wr
 ### Password reset and WBS archive/restore rollback (2026-12-02)
 
 Administrator password reset now snapshots credentials and sessions and restores them/removes the failed audit event if later steps fail. WBS archive/restore now uses the shared save/audit rollback helper. Regression assertions added. GitHub Actions push run [#46769648761](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46769648761) passed **120 tests, 0 failures**. Source/mock/static only.
+
+
+### PMO snapshot and multi-tab database transfer rollback (2026-12-02)
+
+PMO snapshot capture now appends and audits under the shared lock and compensates the snapshot/audit on failure. Start-fresh and database-import now capture per-tab data/formula snapshots before destructive writes, restore the original tabs if an operation or audit fails, and retain the pre-operation backup if rollback fails. Regression assertions added. GitHub Actions run [#46770823158](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46770823158) passed **124 tests, 0 failures**. This is source/mock/static evidence; live Apps Script/Sheets/Drive restoration is unverified.
