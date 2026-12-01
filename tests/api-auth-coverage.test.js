@@ -282,3 +282,23 @@ test('digest trigger changes refresh administrator authorization inside the conf
     'permission refresh, config write, and trigger replacement must be serialized');
   assert.match(body, /finally\s*\{\s*if \(ownsConfigLock\) configLock\.releaseLock\(\);\s*\}/);
 });
+
+
+test('activity and dependency writes restore prior state when dependency synchronization fails', () => {
+  const start = code.indexOf('function apiSaveActivity(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiSaveActivity must be present');
+  const body = code.slice(start, end);
+  assert.ok(body.includes('let activityAuditPrevious = null;'), 'activity audit snapshot must be retained until dependency sync succeeds');
+  assert.ok(body.includes('let dependencyRows = [];'), 'existing active dependencies must be captured for recovery');
+  assert.ok(body.includes('let createdDependencyId ='), 'a newly inserted dependency must be tracked for rollback');
+  const recoveryAt = body.indexOf('catch (dependencyError)');
+  assert.ok(recoveryAt > body.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.DEPENDENCIES'),
+    'dependency failure handler must surround dependency synchronization');
+  assert.ok(body.indexOf("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing)", recoveryAt) > recoveryAt,
+    'activity updates must restore the previous activity record');
+  assert.ok(body.indexOf("deleteRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId)", recoveryAt) > recoveryAt,
+    'new activity rows must be deleted if dependency synchronization fails');
+  assert.ok(body.indexOf('writeAuditLog_(') > recoveryAt,
+    'audit logging must occur only after dependency synchronization succeeds');
+});
