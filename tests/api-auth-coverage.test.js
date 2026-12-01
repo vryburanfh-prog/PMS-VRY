@@ -302,3 +302,16 @@ test('activity and dependency writes restore prior state when dependency synchro
   assert.ok(body.indexOf('writeAuditLog_(') > recoveryAt,
     'audit logging must occur only after dependency synchronization succeeds');
 });
+
+
+test('Phase 18 and Phase 19 sheet initialization is protected against concurrent schema creation', () => {
+  for (const name of ['ensurePhase18Sheet_', 'ensurePhase19Sheet_']) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    const body = code.slice(start, end);
+    assert.match(body, /const ownsLock = !lock\.hasLock\(\);|var ownsLock = !lock\.hasLock\(\)/);
+    assert.match(body, /if \(ownsLock\) lock\.waitLock\(10000\);/);
+    assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+  }
+});
