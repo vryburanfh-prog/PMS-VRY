@@ -23,11 +23,11 @@ function initializeFirstAdministrator() {
       throw new Error('The trusted Administrator allowlist is already configured. Use the normal administrator-management process instead.');
     }
 
-    const trustedAdminEmails = raw.split(/[;,\\n]/)
+    const trustedAdminEmails = raw.split(/[;,\n]/)
       .map(function(email) { return String(email || '').trim().toLowerCase(); })
       .filter(Boolean).filter(function(email, index, all) { return all.indexOf(email) === index; });
     if (!trustedAdminEmails.length || trustedAdminEmails.some(function(email) {
-      return !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+      return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     })) {
       throw new Error('PM_INITIAL_ADMIN_EMAILS must contain valid email addresses separated by commas, semicolons, or newlines.');
     }
