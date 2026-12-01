@@ -355,3 +355,24 @@ test('password login revalidates credential hash and user eligibility under the 
   assert.ok(body.includes('Failed_Attempts: attempts'), 'failed attempts must be incremented from the freshly read credential');
   assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
 });
+
+
+test('Google login revalidates account status and trusted-admin role under lock before session creation', () => {
+  const start = security.indexOf('function apiLoginWithGoogleCredential(');
+  const end = security.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiLoginWithGoogleCredential must be present');
+  const body = security.slice(start, end);
+  const claimCheckAt = body.indexOf("claims.aud");
+  const lockAt = body.indexOf('lock.waitLock(10000)');
+  const invalidateAt = body.indexOf('invalidateTableCache_(DB_CONFIG.TABS.USERS)');
+  const userReadAt = body.indexOf('user = (getTableRecords_(DB_CONFIG.TABS.USERS)');
+  const sessionAt = body.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS');
+  const releaseAt = body.indexOf('lock.releaseLock()');
+  assert.ok(claimCheckAt >= 0 && lockAt > claimCheckAt && invalidateAt > lockAt && userReadAt > invalidateAt,
+    'verified token claims must be followed by a fresh locked user read');
+  assert.ok(sessionAt > userReadAt && releaseAt > sessionAt,
+    'Google session insertion must finish before releasing the user-state lock');
+  assert.ok(body.includes('isTrustedAdministratorEmail_(email)'),
+    'Administrator eligibility must be rechecked against the trusted allowlist under lock');
+  assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+});
