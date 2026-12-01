@@ -4921,7 +4921,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="font-bold text-slate-900">Generated Executive &amp; Weekly Status Brief</h3>
-                <p class="text-[11px] text-slate-500">Scoped to active project (${data.activeProjectId || 'Portfolio'}) and accessible projects.</p>
+                <p class="text-[11px] text-slate-500">Scoped to active project (${escapeHtmlSafe_(data.activeProjectId || 'Portfolio')}) and accessible projects.</p>
               </div>
               <button onclick="copyExecutiveReportText_()" class="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                 Copy Report Text
@@ -6311,7 +6311,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                     <span class="font-semibold text-slate-900">${escapeHtmlSafe_(cand.title)}</span>
                     <span class="text-[11px] text-slate-500 ml-1">(${escapeHtmlSafe_(cand.projectId || '-')})</span>
                   </div>
-                  <button type="button" onclick='promoteCandidateToEscalation_(${JSON.stringify(cand)})'
+                  <button type="button" onclick='promoteCandidateToEscalation_(${safeJsArg_(JSON.stringify(cand))})'
                     class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0">
                     + Escalate
                   </button>
@@ -6358,8 +6358,8 @@ button, input, select, textarea { min-height: 2.25rem; }
                           <td class="py-2 px-3">${escapeHtmlSafe_(row.Owner_Email || '')}</td>
                           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${stBadge}">${escapeHtmlSafe_(stUpper)}</span></td>
                           <td class="py-2 px-3 whitespace-nowrap space-x-1">
-                            <button type="button" onclick='editEscalationRow_(${JSON.stringify(row)})' class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[11px]">Edit</button>
-                            ${stUpper !== 'RESOLVED' ? `<button type="button" onclick='resolveEscalationRow_(${JSON.stringify(row)})' class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Resolve</button>` : ''}
+                            <button type="button" onclick='editEscalationRow_(${safeJsArg_(JSON.stringify(row))})' class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[11px]">Edit</button>
+                            ${stUpper !== 'RESOLVED' ? `<button type="button" onclick='resolveEscalationRow_(${safeJsArg_(JSON.stringify(row))})' class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Resolve</button>` : ''}
                           </td>
                         </tr>
                       `;
