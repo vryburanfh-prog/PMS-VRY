@@ -26,7 +26,8 @@ function createHarness(initialProperties = {}, setter) {
     },
     getTrustedAdminEmails_: () => [],
     setPMSuperAdminEmails_: emails => {
-      events.push('set-allowlist-under-lock:' + lockHeld);\n      saved.push(Array.from(emails));
+      events.push('set-allowlist-under-lock:' + lockHeld);
+      saved.push(Array.from(emails));
       if (setter) return setter(emails);
       return { success: true };
     },
