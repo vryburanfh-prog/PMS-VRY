@@ -691,7 +691,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
   document.getElementById('ws-project-id').textContent = proj.Project_ID + ' • ' + (proj.Project_Category || 'General');
   document.getElementById('ws-project-name').textContent = proj.Project_Name;
   document.getElementById('ws-project-meta').textContent =
-    `Client: ${proj.Client || '-'} | PM: ${proj.Project_Manager || '-'} | Location: ${proj.Project_Location || '-'}`;
+    `Client: ${escapeHtmlSafe_(proj.Client || '-')} | PM: ${escapeHtmlSafe_(proj.Project_Manager || '-')} | Location: ${proj.Project_Location || '-'}`;
   document.getElementById('ws-status-badge').textContent = proj.Project_Status || 'Active';
   document.getElementById('ws-health-badge').textContent = proj.Project_Health || 'On Track';
   document.getElementById('ws-tab-heading').textContent = tabName;
@@ -1960,13 +1960,13 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-3 font-mono">${escapeHtmlSafe_(p.Project_ID)}</td>
             <td class="py-2 px-3 font-semibold">${escapeHtmlSafe_(p.Project_Name)}</td>
-            <td class="py-2 px-3">${p.Client || '-'}</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(p.Client || '-')}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Location || '-')}</td>
-            <td class="py-2 px-3">${p.Project_Status || '-'}</td>
-            <td class="py-2 px-3">${p.Project_Health || '-'}</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Status || '-')}</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
             <td class="py-2 px-3">${p.Overall_Actual_Progress || 0}% / ${p.Overall_Planned_Progress || 0}%</td>
             <td class="py-2 px-3 text-right space-x-2">
-              <button onclick='startEditProject(${JSON.stringify(p).replace(/'/g, "&#39;")})' class="text-indigo-600 hover:underline font-medium">Edit</button>
+              <button onclick='startEditProject(${safeJsArg_(JSON.stringify(p))})' class="text-indigo-600 hover:underline font-medium">Edit</button>
               <button onclick="archiveProject(${safeJsArg_(p.Project_ID)}, ${!archived})" class="text-amber-700 hover:underline font-medium">${archived ? 'Restore' : 'Archive'}</button>
             </td>
           </tr>
@@ -2000,7 +2000,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       renderCharts(list);
     }
 
-    function startEditProject(p) {
+    function startEditProject(p) {\n      if (typeof p === 'string') { try { p = JSON.parse(p); } catch (_) { return; } }
       document.getElementById('editing-project-id').value = p.Project_ID;
       document.getElementById('project-form-title').textContent = 'Edit Project — ' + p.Project_ID;
       document.getElementById('p-id').value = p.Project_ID;
@@ -3513,13 +3513,13 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                 ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Planned: ${r.Overall_Planned_Progress || 0}% / Actual: ${r.Overall_Actual_Progress || 0}%
               </div>
               <p><strong>Accomplishments:</strong> ${r.Accomplishments || '-'}</p>
-              <p><strong>Ongoing Activities:</strong> ${r.Ongoing_Activities || '-'}</p>
-              <p><strong>Pending Activities:</strong> ${r.Pending_Activities || '-'}</p>
-              <p><strong>Issues Encountered:</strong> ${r.Issues_Encountered || '-'}</p>
-              <p><strong>Mitigation Measures:</strong> ${r.Mitigation_Measures || '-'}</p>
-              <p><strong>Next Steps:</strong> ${r.Next_Steps || '-'}</p>
-              <p><strong>Management Support Needed:</strong> ${r.Management_Support_Needed || '-'}</p>
-              <p style="color:#64748b;"><strong>Lead:</strong> ${r.Responsible_Team_Lead || '-'} | <strong>Remarks:</strong> ${escapeHtmlSafe_(r.Remarks || '-')}</p>
+              <p><strong>Ongoing Activities:</strong> ${escapeHtmlSafe_(r.Ongoing_Activities || '-')}</p>
+              <p><strong>Pending Activities:</strong> ${escapeHtmlSafe_(r.Pending_Activities || '-')}</p>
+              <p><strong>Issues Encountered:</strong> ${escapeHtmlSafe_(r.Issues_Encountered || '-')}</p>
+              <p><strong>Mitigation Measures:</strong> ${escapeHtmlSafe_(r.Mitigation_Measures || '-')}</p>
+              <p><strong>Next Steps:</strong> ${escapeHtmlSafe_(r.Next_Steps || '-')}</p>
+              <p><strong>Management Support Needed:</strong> ${escapeHtmlSafe_(r.Management_Support_Needed || '-')}</p>
+              <p style="color:#64748b;"><strong>Lead:</strong> ${escapeHtmlSafe_(r.Responsible_Team_Lead || '-')} | <strong>Remarks:</strong> ${escapeHtmlSafe_(r.Remarks || '-')}</p>
             </div>
           `).join('')}
         `;
@@ -3545,7 +3545,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 </style>
         </head>
         <body>
-          <h1>${proj.Project_ID || ''} — ${proj.Project_Name || ''}</h1>
+          <h1>${escapeHtmlSafe_(proj.Project_ID || '')} — ${escapeHtmlSafe_(proj.Project_Name || '')}</h1>
           <div style="font-size:12px;color:#475569;margin-bottom:18px;">
             Client: ${proj.Client || '-'} | PM: ${proj.Project_Manager || '-'} | Planned: ${proj.Overall_Planned_Progress || 0}% | Actual: ${proj.Overall_Actual_Progress || 0}%
           </div>
