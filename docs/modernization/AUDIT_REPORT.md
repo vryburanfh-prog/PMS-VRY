@@ -202,3 +202,8 @@ Further review found raw dynamic values in weekly report card headings/period/pr
 ### Admin user inline action argument follow-up (2026-12-01)
 
 The two Presentation.html user-management renderers previously embedded User_ID values into inline handlers using JSON.stringify or manually escaped apostrophes. Those renderers now use the shared safeJsArg_ helper for toggle/status/edit arguments, with regression assertions added. CI validation for this change is pending.
+
+
+### Registry filter and heading escaping follow-up (2026-12-01)
+
+The controls-registry renderer contained unescaped status-filter option values/text from record status fields, and column headings were inserted without escaping. Both are now escaped; regression assertions were added. CI validation pending.
