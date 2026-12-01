@@ -276,7 +276,8 @@ function deleteRecordById_(tabName, idColumn, recordId) {
 function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, recordObj, prepareRecordFn) {
   if (!recordObj || typeof recordObj !== 'object') throw new Error('A record object is required.');
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
   try {
     const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
     if (!sheet) throw new Error('Database table not found: ' + tabName);
@@ -312,7 +313,7 @@ function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, reco
     invalidateTableCache_(tabName);
     return candidate;
   } finally {
-    lock.releaseLock();
+    if (ownsLock) lock.releaseLock();
   }
 }
 
