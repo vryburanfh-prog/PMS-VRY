@@ -774,7 +774,7 @@ function runPMSecurityMigration_() {
       // A project maintainer must explicitly establish the allowlist from the
       // Apps Script editor using setPMSuperAdminEmails_([...]).
       report.trustedAdminAllowlistSeeded = false;
-      report.trustedAdminWarning = "Trusted administrator allowlist is not configured. Before deployment, run setPMSuperAdminEmails_([\'authorized-admin@yourcompany.com\']) from the Apps Script editor as the trusted project maintainer. Database Role_Name values are not accepted as proof of administrator identity.";
+      report.trustedAdminWarning = "Trusted administrator allowlist is not configured. Before deployment, set the PM_INITIAL_ADMIN_EMAILS Script Property and run initializeFirstAdministrator from the Apps Script editor as the script owner. Database Role_Name values are not accepted as proof of administrator identity.";
     } else {
       report.trustedAdminAllowlistConfigured = true;
     }
