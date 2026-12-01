@@ -170,9 +170,9 @@ test('project-control registry create path uses configured atomic ID helper and 
   const start = code.indexOf('function apiSaveProjectControlRecord(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.ok(fn.includes("insertRecordWithGeneratedId_(cfg.tab, cfg.idCol, cfg.prefix, cfg.pad, cleanRecord)"));
+  assert.ok(fn.includes("saveRecordAndAuditUnderLock_(cfg.tab, cfg.idCol, cleanRecord, isUpdate, existing"));
   assert.ok(!fn.includes("generateNextId_(cfg.tab"));
-  assert.ok(fn.includes("updateRecordById_(cfg.tab, cfg.idCol, recordId, cleanRecord)"));
+  assert.ok(fn.includes("'CREATE_' + cfg.module.toUpperCase(), 'UPDATE_' + cfg.module.toUpperCase()"));
 });
 
 
