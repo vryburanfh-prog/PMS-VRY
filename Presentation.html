@@ -1935,11 +1935,11 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         <tr class="hover:bg-slate-50">
           <td class="py-2 px-3 font-mono">${escapeHtmlSafe_(p.Project_ID)}</td>
           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(p.Project_Name)}</td>
-          <td class="py-2 px-3">${p.Client || '-'}</td>
-          <td class="py-2 px-3">${p.Project_Manager || '-'}</td>
+          <td class="py-2 px-3">${escapeHtmlSafe_(p.Client || '-')}</td>
+          <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Manager || '-')}</td>
           <td class="py-2 px-3">${p.Overall_Planned_Progress || 0}%</td>
           <td class="py-2 px-3 font-semibold">${p.Overall_Actual_Progress || 0}%</td>
-          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${p.Project_Status || '-'}</span></td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Project_Status || '-')}</span></td>
           <td class="py-2 px-3">${p.Project_Health || '-'}</td>
           <td class="py-2 px-3 text-right">
             <button onclick="selectProjectWorkspace(${safeJsArg_(p.Project_ID)})" class="text-indigo-600 hover:underline font-semibold">Open</button>
@@ -2213,7 +2213,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             const p = res.context.permissions[mod];
             return `
               <tr>
-                <td class="py-2 px-3 font-medium">${mod}</td>
+                <td class="py-2 px-3 font-medium">${escapeHtmlSafe_(mod)}</td>
                 <td class="py-2 px-3 text-center">${badge(p.view)}</td>
                 <td class="py-2 px-3 text-center">${badge(p.create)}</td>
                 <td class="py-2 px-3 text-center">${badge(p.edit)}</td>
@@ -3528,7 +3528,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         <!DOCTYPE html>
         <html>
         <head>
-          <title>${proj.Project_ID || ''} - ${isLogs ? 'Daily Progress Logs' : 'Weekly Reports'}</title>
+          <title>${escapeHtmlSafe_(proj.Project_ID || '')} - ${isLogs ? 'Daily Progress Logs' : 'Weekly Reports'}</title>
           <style>body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; } h1 { margin-bottom: 4px; }
 /* QA remediation: keyboard focus, readable controls, and system dark-mode support. */
 :focus-visible { outline: 3px solid #6366f1 !important; outline-offset: 2px; }
@@ -6747,7 +6747,7 @@ function openClientDeckModal() {
     })
     .withFailureHandler(err => {
       document.getElementById('deck-history-list').innerHTML =
-        `<div class="text-rose-600">Failed to load scope options: ${err && err.message ? err.message : err}</div>`;
+        `<div class="text-rose-600">Failed to load scope options: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
     })
     .apiGetPresentationScopeOptions(pid);
 }
@@ -6795,11 +6795,11 @@ function renderDeckHistoryList_() {
   el.innerHTML = decks.map(d => `
     <div class="flex items-center justify-between gap-2 p-2 rounded border border-slate-200 bg-slate-50">
       <div class="min-w-0">
-        <span class="font-semibold text-slate-900">${d.deckTitle || d.deckId}</span>
-        <span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">${d.focusScope}</span>
-        <span class="text-slate-400 ml-1">${d.createdAt || ''}</span>
+        <span class="font-semibold text-slate-900">${escapeHtmlSafe_(d.deckTitle || d.deckId)}</span>
+        <span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">${escapeHtmlSafe_(d.focusScope)}</span>
+        <span class="text-slate-400 ml-1">${escapeHtmlSafe_(d.createdAt || '')}</span>
       </div>
-      <a href="${d.shareUrl}" target="_blank" rel="noopener" class="text-indigo-600 hover:underline font-semibold shrink-0">Open ↗</a>
+      <a href="${/^https?:\/\//i.test(String(d.shareUrl || '')) ? escapeHtmlSafe_(d.shareUrl) : '#'}" target="_blank" rel="noopener" class="text-indigo-600 hover:underline font-semibold shrink-0">Open ↗</a>
     </div>
   `).join('');
 }
@@ -6850,8 +6850,8 @@ function submitGenerateClientDeck() {
       document.getElementById('deck-res-slides-preview').innerHTML = slides.map((s, i) => `
         <div class="p-2 rounded bg-white border border-emerald-200">
           <span class="font-bold text-indigo-700">Slide ${i + 1}:</span>
-          <span class="font-semibold text-slate-900">${s.title || ''}</span>
-          ${s.headlineTakeaway ? `<div class="text-[11px] text-slate-500 mt-0.5">${s.headlineTakeaway}</div>` : ''}
+          <span class="font-semibold text-slate-900">${escapeHtmlSafe_(s.title || '')}</span>
+          ${s.headlineTakeaway ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtmlSafe_(s.headlineTakeaway)}</div>` : ''}
         </div>
       `).join('');
 
