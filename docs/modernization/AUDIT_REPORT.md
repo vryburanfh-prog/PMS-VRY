@@ -207,3 +207,8 @@ The two Presentation.html user-management renderers previously embedded User_ID 
 ### Registry filter and heading escaping follow-up (2026-12-01)
 
 The controls-registry renderer contained unescaped status-filter option values/text from record status fields, and column headings were inserted without escaping. Both are now escaped; regression assertions were added. CI validation pending.
+
+
+### Executive audit and cross-work item payload follow-up (2026-12-01)
+
+The executive dashboard audit table previously rendered timestamp, actor, action, entity, and summary values without escaping. These now use the shared HTML escaping helper. The Cross-Module Work "Escalate" inline handler previously serialized an object directly into a single-quoted HTML attribute; it now passes a safely encoded JSON string and parses it in the handler. Regression assertions added. CI validation pending.
