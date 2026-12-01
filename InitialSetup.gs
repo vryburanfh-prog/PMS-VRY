@@ -25,7 +25,7 @@ function initializeFirstAdministrator() {
 
     const trustedAdminEmails = raw.split(/[;,\\n]/)
       .map(function(email) { return String(email || '').trim().toLowerCase(); })
-      .filter(Boolean);
+      .filter(Boolean).filter(function(email, index, all) { return all.indexOf(email) === index; });
     if (!trustedAdminEmails.length || trustedAdminEmails.some(function(email) {
       return !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
     })) {
