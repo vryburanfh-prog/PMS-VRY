@@ -2361,7 +2361,6 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   }
 
   return { success: true, log: record, rollupSummary: rollupSummary };
-    return { success: true, log: record, rollupSummary: rollupSummary };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -2476,7 +2475,6 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   }
 
   return { success: true, log: updatedClean, rollupSummary: rollupSummary };
-    return { success: true, log: updatedClean, rollupSummary: rollupSummary };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
