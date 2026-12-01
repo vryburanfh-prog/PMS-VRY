@@ -93,3 +93,10 @@ Latest consolidated CI: run #46674394863 — **87 passed, 0 failed**. Live Apps 
 Escalation upserts now serialize authorization, duplicate-ID checks, project-ownership validation, and writes; ambiguous IDs and cross-project reassignment are rejected. Added the Phase 1 Backup and Restore Runbook, including a non-production restore rehearsal procedure. The rehearsal has not yet been executed.
 
 Latest consolidated CI run #46675339021: **88 passed, 0 failed**. Live Apps Script concurrency, browser XSS validation, and backup/restore rehearsal remain pending.
+
+
+### Password-login race closure
+
+Password login now re-reads the credential and user under the shared lock, verifies the current password hash and eligibility, updates lockout state, and inserts the session before releasing the lock. This prevents stale credentials from creating sessions after a concurrent password reset/deactivation.
+
+Latest consolidated CI run #46675943722: **89 passed, 0 failed**. Live Apps Script concurrency, browser XSS checks, and backup/restore rehearsal remain outstanding.
