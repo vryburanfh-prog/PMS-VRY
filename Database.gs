@@ -546,10 +546,19 @@ function recalculateProjectProgressEngine_(projectId) {
   // Snapshot every table this roll-up mutates so a later write failure cannot
   // leave Sub WBS, Main WBS, and Project progress values out of sync.
   progressSnapshots = {
-    project: Object.assign({}, project),
-    mainWbs: mainWbsList.map(function (row) { return Object.assign({}, row); }),
-    subWbs: subWbsList.map(function (row) { return Object.assign({}, row); })
-  };
+    project: {
+      Project_ID: project.Project_ID,
+      Overall_Planned_Progress: project.Overall_Planned_Progress,
+      Overall_Actual_Progress: project.Overall_Actual_Progress,
+      Updated_At: project.Updated_At
+    },
+    mainWbs: mainWbsList.map(function (row) {
+      return { Main_WBS_ID: row.Main_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress };
+    }),
+    subWbs: subWbsList.map(function (row) {
+      return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress };
+    })
+  };;
 
   // Manual allocation method follows the BSCS workbook: child weights are
   // percentages of their immediate parent and must total exactly 100%.
