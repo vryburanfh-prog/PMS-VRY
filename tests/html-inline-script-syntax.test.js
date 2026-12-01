@@ -7,15 +7,15 @@ const vm = require('node:vm');
 for (const file of ['Presentation.html', 'index.html']) {
   test(file + ' inline JavaScript parses after Apps Script template substitution', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-    const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script\\s*>/gi)]
+    const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)]
       .map(match => match[1])
       .filter(source => source.trim());
 
     assert.ok(scripts.length > 0, 'expected at least one non-empty inline script block');
 
     scripts.forEach((source, index) => {
-      const normalized = source.replace(/<\\?!=\\s*[\\s\\S]*?\\?>/g, "'__APPS_SCRIPT_TEMPLATE_VALUE__'");
-      assert.ok(!/<\\?/.test(normalized), 'unhandled Apps Script template tag in inline script');
+      const normalized = source.replace(/<\?!=\s*[\s\S]*?\?>/g, "'__APPS_SCRIPT_TEMPLATE_VALUE__'");
+      assert.ok(!/<\?/.test(normalized), 'unhandled Apps Script template tag in inline script');
       assert.doesNotThrow(
         () => new vm.Script(normalized, { filename: file + ':inline-script-' + (index + 1) }),
         'inline script block ' + (index + 1) + ' must be syntactically valid'
