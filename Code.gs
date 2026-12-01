@@ -1241,23 +1241,17 @@ function apiArchiveProject(projectId, archiveFlag, reason) {
   const ctx = assertPermission_('Projects', 'edit', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
 
-  const result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, {
+  const existing = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  if (!existing) throw new Error('Project not found.');
+  const updates = {
     Is_Archived: archiveFlag ? 'TRUE' : 'FALSE',
     Project_Status: archiveFlag ? 'Archived' : 'Active',
     Updated_At: getNowTimestamp_()
-  });
-
-  writeAuditLog_(
-    ctx,
-    archiveFlag ? 'ARCHIVE_PROJECT' : 'RESTORE_PROJECT',
-    'Projects',
-    projectId,
-    result.previous,
-    result.updated,
-    reason || (archiveFlag ? 'Archived project' : 'Restored project')
-  );
-
-  return { success: true, project: result.updated };
+  };
+  saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', updates, true, existing,
+    '', 0, ctx, '', archiveFlag ? 'ARCHIVE_PROJECT' : 'RESTORE_PROJECT', 'Projects', '',
+    reason || (archiveFlag ? 'Archived project' : 'Restored project'));
+  return { success: true, project: findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId) };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -2218,15 +2212,13 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
     }
   }
 
+  recordId = saveRecordAndAuditUnderLock_(cfg.tab, cfg.idCol, cleanRecord, isUpdate, existing,
+    cfg.prefix, cfg.pad, ctx, 'CREATE_' + cfg.module.toUpperCase(), 'UPDATE_' + cfg.module.toUpperCase(), cfg.module,
+    'Created ' + registryKey + ' record', 'Updated ' + registryKey + ' record');
   if (isUpdate) {
-    const res = updateRecordById_(cfg.tab, cfg.idCol, recordId, cleanRecord);
-    writeAuditLog_(ctx, 'UPDATE_' + cfg.module.toUpperCase(), cfg.module, recordId, res.previous, res.updated, 'Updated ' + registryKey + ' record');
-    return { success: true, record: res.updated };
-  } else {
-    recordId = insertRecordWithGeneratedId_(cfg.tab, cfg.idCol, cfg.prefix, cfg.pad, cleanRecord);
-    writeAuditLog_(ctx, 'CREATE_' + cfg.module.toUpperCase(), cfg.module, recordId, null, cleanRecord, 'Created ' + registryKey + ' record');
-    return { success: true, record: cleanRecord };
+    return { success: true, record: findRecordRowById_(cfg.tab, cfg.idCol, recordId) };
   }
+  return { success: true, record: cleanRecord };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
