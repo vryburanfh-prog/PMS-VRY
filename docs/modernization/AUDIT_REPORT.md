@@ -236,3 +236,6 @@ The authorization coverage expansion was validated by GitHub Actions run 4665803
 **Remediation committed in PR #102:** The handler now acquires the script lock before re-reading the target user, counting active trusted Administrators, writing the audit record, and deleting the user and related access records. The existing deletion helpers detect the already-held script lock and do not reacquire it. A regression test asserts that the last-admin check and user deletion remain inside the same critical section and that the lock is released in `finally`.
 
 **Validation status:** Source-level regression added. GitHub Actions result for the latest head must be confirmed; Apps Script concurrency validation remains outstanding. This is a remediation of the identified race, not proof of live-runtime correctness.
+
+
+**CI follow-up (2026-12-01):** The first regression-test run exposed an over-escaped newline assertion in the new test (not an application-code failure). The assertion was corrected. GitHub Actions run [#46661087415](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46661087415) completed successfully on code/test commit `4f61d466ec0f918df44c619bf34fce589edf9265`. This validates the Node/mock regression suite only; it does not replace Apps Script live concurrency testing.
