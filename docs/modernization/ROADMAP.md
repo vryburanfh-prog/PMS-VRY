@@ -136,3 +136,8 @@ Weighted progress recalculation now snapshots the project and Main/Sub WBS progr
 ### Export audit timing and digest-send audit failure behavior (2026-12-02)
 
 CSV export audit events now occur only after CSV conversion succeeds. Digest email dispatch now returns an explicit audit warning if sending succeeded but audit logging failed, avoiding a thrown error that could prompt the caller to resend and duplicate email. Regression assertions added. GitHub Actions run [#46771653478](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771653478) passed **126 tests, 0 failures**. Source/mock/static only.
+
+
+### PR base ancestry review finding (2026-12-02)
+
+PR #102 reports base SHA `5684738cf29cd87bc65dd1aaf100348a90f5c374`, while the target base branch currently points to `2b99ee18699836bba9c27ebc2fe406d515b66a81`. The compare operation reports diverged history (head 473 commits ahead, 1 behind) although the PR file list is 25 files and GitHub reports `mergeable=true`, `mergeable_state=clean`. This discrepancy is not resolved; PR remains draft and unmerged. The archive deletion is present in both branch trees but still appears in the PR changed-file list due the stale base metadata. Resolve/refresh the PR base ancestry before considering merge.
