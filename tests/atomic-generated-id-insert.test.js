@@ -220,7 +220,7 @@ test('provided-ID insert helper checks duplicates and appends under a single scr
   const rows = [headers,['existing','P-1','BL-001','']];
   const sheet = {getLastColumn:()=>headers.length,getLastRow:()=>rows.length,getRange(row,col,numRows,numCols){return {getValues:()=>row===1?[headers.slice(col-1,col-1+numCols)]:rows.slice(row-1,row-1+numRows).map(r=>r.slice(col-1,col-1+numCols)),setValues:v=>rows.push(v[0])};}};
   const testEvents=[];
-  const fn2=vm.runInNewContext('('+helper+')',{LockService:{getScriptLock:()=>({waitLock:ms=>testEvents.push('lock'),releaseLock:()=>testEvents.push('unlock')})},getMasterSpreadsheet_:()=>({getSheetByName:()=>sheet}),invalidateTableCache_:()=>testEvents.push('invalidate'),String,Error});
+  const fn2=vm.runInNewContext('('+helper+')',{LockService:{getScriptLock:()=>({hasLock:()=>false,waitLock:ms=>testEvents.push('lock'),releaseLock:()=>testEvents.push('unlock')})},getMasterSpreadsheet_:()=>({getSheetByName:()=>sheet}),invalidateTableCache_:()=>testEvents.push('invalidate'),String,Error});
   const record={Name:'Caller ID record',Project_ID:'P-1',Remarks:'manual'};
   assert.equal(fn2('Project_Baselines','Baseline_ID','BL-002',record),'BL-002');
   assert.equal(record.Baseline_ID,'BL-002');
@@ -283,7 +283,7 @@ test('password-login failure state increments atomically, locks at five, blocks 
     }
   };
   const fn=vm.runInNewContext('('+helper+')',{
-    LockService:{getScriptLock:()=>({waitLock:ms=>events.push('lock'),releaseLock:()=>events.push('unlock')})},
+    LockService:{getScriptLock:()=>({hasLock:()=>false,waitLock:ms=>events.push('lock'),releaseLock:()=>events.push('unlock')})},
     getMasterSpreadsheet_:()=>({getSheetByName:()=>sheet}),
     DB_CONFIG:{TABS:{AUTH_CREDENTIALS:'Auth_Credentials'}},
     invalidateTableCache_:()=>events.push('invalidate'),
@@ -464,7 +464,7 @@ test('generated-ID helper prepare callback runs under lock before row append', (
     if(r===1)return {getValues:()=>[headers.slice(c-1,c-1+nc)]};
     return {getValues:()=>rows.slice(r-1,r-1+nr).map(row=>row.slice(c-1,c-1+nc)),setValues:v=>{rows.push(v[0]);events.push('append');}};
   }};
-  const fn=vm.runInNewContext('('+helper+')',{LockService:{getScriptLock:()=>({waitLock:ms=>events.push('lock'),releaseLock:()=>events.push('unlock')})},getMasterSpreadsheet_:()=>({getSheetByName:()=>sheet}),invalidateTableCache_:()=>events.push('invalidate'),String,Math,parseInt,Error});
+  const fn=vm.runInNewContext('('+helper+')',{LockService:{getScriptLock:()=>({hasLock:()=>false,waitLock:ms=>events.push('lock'),releaseLock:()=>events.push('unlock')})},getMasterSpreadsheet_:()=>({getSheetByName:()=>sheet}),invalidateTableCache_:()=>events.push('invalidate'),String,Math,parseInt,Error});
   const rec={Baseline_ID:'',Project_ID:'PRJ-001',Revision_Number:0,Baseline_Name:''};
   const id=fn('Project_Baselines','Baseline_ID','BL',3,rec,(recordObj,headers,existingRows)=>{events.push('prepare');const p=headers.indexOf('Project_ID'),rev=headers.indexOf('Revision_Number');recordObj.Revision_Number=existingRows.reduce((max,row)=>row[p]==='PRJ-001'?Math.max(max,Number(row[rev])||0):max,0)+1;recordObj.Baseline_Name='Baseline Rev '+recordObj.Revision_Number;});
   assert.equal(id,'BL-003');
