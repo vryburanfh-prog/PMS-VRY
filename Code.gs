@@ -5971,45 +5971,84 @@ function apiCreateDatabaseBackupCopy() {
   lock.waitLock(30000);
   try {
     var ctx = assertDatabaseTransferAdmin_();
-  var source = DriveApp.getFileById(getMasterSpreadsheetId_());
-  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-  var copy = source.makeCopy('PMO_DATABASE_BACKUP_' + stamp);
-  if (typeof writeAuditLog_ === 'function') writeAuditLog_(ctx, 'DATABASE_EXPORT', 'Database', getMasterSpreadsheetId_(), null, { backupId: copy.getId() }, 'Created full Google Sheets database backup');
-  return { success: true, id: copy.getId(), name: copy.getName(), url: copy.getUrl() };
+    var source = DriveApp.getFileById(getMasterSpreadsheetId_());
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
+    var backupName = 'PMO_DATABASE_BACKUP_' + stamp;
+    var copy = null;
+    var auditAction = 'DATABASE_EXPORT';
+    var auditModule = 'Database';
+    var auditRecordId = getMasterSpreadsheetId_();
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === auditModule &&
+        String(row.Record_ID || '') === String(auditRecordId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      copy = source.makeCopy(backupName);
+      writeAuditLog_(ctx, auditAction, auditModule, auditRecordId, null,
+        { backupId: copy.getId(), name: copy.getName() }, 'Created full Google Sheets database backup');
+      return { success: true, id: copy.getId(), name: copy.getName(), url: copy.getUrl() };
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      if (copy) attempt('backup file', function() { copy.setTrashed(true); });
+      attempt('failed backup audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === auditModule &&
+            String(row.Record_ID || '') === String(auditRecordId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Database backup failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
   } finally {
     lock.releaseLock();
   }
 }
-
 function apiCreateDatabaseTemplateCopy() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     assertDatabaseTransferAdmin_();
-  var source = getMasterSpreadsheet_();
-  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-  var template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
-  var first = template.getSheets()[0];
-  var usedFirst = false;
-  Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-    var name = DB_CONFIG.TABS[key];
-    var sourceSheet = source.getSheetByName(name);
-    if (!sourceSheet) return;
-    var lastCol = Math.max(1, sourceSheet.getLastColumn());
-    var headers = sourceSheet.getRange(1, 1, 1, lastCol).getValues();
-    var target;
-    if (!usedFirst) { target = first; target.setName(name); usedFirst = true; }
-    else target = template.insertSheet(name);
-    target.getRange(1, 1, 1, lastCol).setValues(headers);
-    target.setFrozenRows(1);
-  });
-  if (!usedFirst) first.setName('Template');
-  return { success: true, id: template.getId(), name: template.getName(), url: template.getUrl() };
+    var source = getMasterSpreadsheet_();
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
+    var template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
+    try {
+      var first = template.getSheets()[0];
+      var usedFirst = false;
+      Object.keys(DB_CONFIG.TABS).forEach(function(key) {
+        var name = DB_CONFIG.TABS[key];
+        var sourceSheet = source.getSheetByName(name);
+        if (!sourceSheet) return;
+        var lastCol = Math.max(1, sourceSheet.getLastColumn());
+        var headers = sourceSheet.getRange(1, 1, 1, lastCol).getValues();
+        var target;
+        if (!usedFirst) { target = first; target.setName(name); usedFirst = true; }
+        else target = template.insertSheet(name);
+        target.getRange(1, 1, 1, lastCol).setValues(headers);
+        target.setFrozenRows(1);
+      });
+      if (!usedFirst) first.setName('Template');
+      return { success: true, id: template.getId(), name: template.getName(), url: template.getUrl() };
+    } catch (error) {
+      try { DriveApp.getFileById(template.getId()).setTrashed(true); }
+      catch (rollbackError) {
+        throw new Error('Database template creation failed and automatic rollback was incomplete. Original error: ' +
+          error.message + '. Rollback error: ' + rollbackError.message);
+      }
+      throw error;
+    }
   } finally {
     lock.releaseLock();
   }
 }
-
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var ctx;
   var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
