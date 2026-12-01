@@ -262,10 +262,11 @@ test('client deck initialization and publication use lock-protected collision ch
 
   const publish = endpoint('apiGenerateClientPresentation');
   const lockAt = publish.indexOf('deckLock.waitLock(10000)');
+  const ensureAt = publish.indexOf('ensureClientPresentationsSheet_()');
   const scanAt = publish.indexOf("headers.indexOf('Deck_ID')");
   const insertAt = publish.indexOf('insertRecordWithProvidedId_');
-  assert.ok(lockAt >= 0 && scanAt > lockAt && insertAt > scanAt,
-    'deck ID collision scan and insertion must share the publication lock');
+  assert.ok(lockAt >= 0 && ensureAt > lockAt && scanAt > ensureAt && insertAt > scanAt,
+    'sheet initialization, deck ID collision scan, and insertion must share the publication lock');
   assert.match(publish, /finally\s*\{\s*if \(ownsDeckLock\) deckLock\.releaseLock\(\);\s*\}/);
 });
 
