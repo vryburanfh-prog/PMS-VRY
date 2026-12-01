@@ -320,3 +320,12 @@ Ported the remaining escalation upsert hardening from sibling PR #101: the handl
 Added the Phase 1 Backup and Restore Runbook to this branch. It documents manual backup verification, non-production configured-tab restore rehearsal, auxiliary/custom-tab reconciliation, and partial-import recovery limitations. Restore rehearsal remains unexecuted.
 
 **Validation:** GitHub Actions run #46675339021 passed **88 tests, 0 failed**. The imported sibling-branch test file was not retained because it asserted outdated helper signatures and lock variable names; its still-relevant coverage was adapted into current-branch regression assertions. No merge or deployment.
+
+
+### Password-login race closure and full sibling-lock reconciliation (2026-12-01)
+
+Password login now computes the candidate hash from the initial credential snapshot, then acquires the shared ScriptLock, invalidates credential/user caches, re-reads the credential and user, compares the candidate against the current stored hash, updates failed-attempt/lockout state, and creates the hashed session before releasing the lock. This closes the stale-hash/session race where a password reset or account deactivation could otherwise interleave between initial verification and session creation. The audit write occurs after successful session creation.
+
+A function-level comparison against sibling PR #101 now finds no remaining missing ScriptLock coverage among the functions that PR #101 had locked in Code.gs, Security.gs, and Database.gs. The runbook is present on this branch. Remaining work is final direct-write/taint review, live Apps Script concurrency, browser XSS validation, and non-production restore rehearsal.
+
+**Validation:** GitHub Actions run #46675943722 passed **89 tests, 0 failed**.
