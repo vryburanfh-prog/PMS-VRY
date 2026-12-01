@@ -5829,39 +5829,46 @@ function assertDatabaseTransferAdmin_() {
  * authentication, permissions, system configuration, and audit history.
  * A complete spreadsheet copy is created before any row is cleared.
  */
+/**
+ * Restore a sheet's captured data values and formulas after a failed multi-tab import/reset.
+ * The caller is expected to hold ScriptLock and to have a pre-operation backup.
+ */
+function restoreDatabaseSheetSnapshot_(snapshot) {
+  var sheet = snapshot.sheet;
+  var currentLast = sheet.getLastRow();
+  var lastCol = snapshot.lastCol;
+  if (currentLast > 1) sheet.getRange(2, 1, currentLast - 1, lastCol).clearContent();
+  var rowCount = snapshot.values.length;
+  if (rowCount) {
+    var requiredLast = rowCount + 1;
+    if (requiredLast > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), requiredLast - sheet.getMaxRows());
+    sheet.getRange(2, 1, rowCount, lastCol).setValues(snapshot.values);
+    snapshot.formulas.forEach(function(row, rowIndex) {
+      row.forEach(function(formula, colIndex) {
+        if (formula) sheet.getRange(rowIndex + 2, colIndex + 1).setFormula(formula);
+      });
+    });
+  }
+  if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(snapshot.name);
+}
+
 function apiStartFreshDatabase(confirmationText) {
-  var ctx;
   if (String(confirmationText || '').trim() !== 'START FRESH') {
     throw new Error('Confirmation text must be exactly START FRESH. No data was changed.');
   }
-
-  // Deliberate allowlist: never clear user/authentication/security/configuration tabs.
   var resetTabs = [
-    DB_CONFIG.TABS.PROJECT_ASSIGNMENTS,
-    DB_CONFIG.TABS.PROJECTS,
-    DB_CONFIG.TABS.MAIN_WBS,
-    DB_CONFIG.TABS.SUB_WBS,
-    DB_CONFIG.TABS.ACTIVITIES,
-    DB_CONFIG.TABS.DEPENDENCIES,
-    DB_CONFIG.TABS.BASELINES,
-    DB_CONFIG.TABS.PROGRESS_UPDATES,
-    DB_CONFIG.TABS.MILESTONES,
-    DB_CONFIG.TABS.DELIVERABLES,
-    DB_CONFIG.TABS.PERMITS,
-    DB_CONFIG.TABS.RISKS,
-    DB_CONFIG.TABS.ISSUES,
-    DB_CONFIG.TABS.REPOSITORY,
-    DB_CONFIG.TABS.WEEKLY_REPORTS,
-    DB_CONFIG.TABS.TEAM_WORKLOAD,
-    DB_CONFIG.TABS.APPROVALS,
-    DB_CONFIG.TABS.PROCUREMENT,
+    DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.MAIN_WBS,
+    DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES, DB_CONFIG.TABS.DEPENDENCIES,
+    DB_CONFIG.TABS.BASELINES, DB_CONFIG.TABS.PROGRESS_UPDATES, DB_CONFIG.TABS.MILESTONES,
+    DB_CONFIG.TABS.DELIVERABLES, DB_CONFIG.TABS.PERMITS, DB_CONFIG.TABS.RISKS,
+    DB_CONFIG.TABS.ISSUES, DB_CONFIG.TABS.REPOSITORY, DB_CONFIG.TABS.WEEKLY_REPORTS,
+    DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS, DB_CONFIG.TABS.PROCUREMENT,
     DB_CONFIG.TABS.FINANCIAL
   ];
-
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    ctx = assertDatabaseTransferAdmin_();
+    var ctx = assertDatabaseTransferAdmin_();
     var ss = getMasterSpreadsheet_();
     var plan = resetTabs.map(function(name) {
       var sheet = ss.getSheetByName(name);
@@ -5869,45 +5876,60 @@ function apiStartFreshDatabase(confirmationText) {
       var lastCol = sheet.getLastColumn();
       if (lastCol < 1) throw new Error('Database tab has no header row: ' + name + '. No reset was applied.');
       var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
-      if (!headers.some(function(h) { return String(h).trim() !== ''; })) {
-        throw new Error('Database tab has an empty header row: ' + name + '. No reset was applied.');
-      }
-      return { name: name, sheet: sheet, lastRow: sheet.getLastRow(), lastCol: lastCol };
+      if (!headers.some(function(h) { return String(h).trim() !== ''; })) throw new Error('Database tab has an empty header row: ' + name + '. No reset was applied.');
+      var lastRow = sheet.getLastRow();
+      var values = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : [];
+      var formulas = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getFormulas() : [];
+      return { name: name, sheet: sheet, lastRow: lastRow, lastCol: lastCol, values: values, formulas: formulas };
     });
-
-    // Backup must succeed before the first destructive operation.
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-    var backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_START_FRESH_BACKUP_' + stamp);
-    var cleared = [];
-    var totalRows = 0;
-    plan.forEach(function(item) {
-      var rowCount = Math.max(0, item.lastRow - 1);
-      if (rowCount > 0) {
-        var dataRange = item.sheet.getRange(2, 1, rowCount, item.lastCol);
-        var formulas = dataRange.getFormulas();
-        dataRange.clearContent();
-        // Preserve any calculated columns while removing stored operational values.
-        var hasFormula = formulas.some(function(row) { return row.some(function(f) { return Boolean(f); }); });
-        if (hasFormula) dataRange.setFormulas(formulas);
-        totalRows += rowCount;
-      }
-      cleared.push({ tab: item.name, rows: rowCount });
-      if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.name);
-    });
-
-    if (typeof writeAuditLog_ === 'function') {
-      writeAuditLog_(ctx, 'DATABASE_START_FRESH', 'Database', getMasterSpreadsheetId_(),
-        null, { backupId: backup.getId(), clearedTabs: cleared, rowsCleared: totalRows },
+    var action = 'DATABASE_START_FRESH', moduleName = 'Database', recordId = getMasterSpreadsheetId_();
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName && String(row.Record_ID || '') === String(recordId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    var backup = null, cleared = [], totalRows = 0;
+    try {
+      backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_START_FRESH_BACKUP_' + stamp);
+      plan.forEach(function(item) {
+        var rowCount = Math.max(0, item.lastRow - 1);
+        if (rowCount > 0) {
+          var dataRange = item.sheet.getRange(2, 1, rowCount, item.lastCol);
+          dataRange.clearContent();
+          item.formulas.forEach(function(row, rowIndex) {
+            row.forEach(function(formula, colIndex) {
+              if (formula) item.sheet.getRange(rowIndex + 2, colIndex + 1).setFormula(formula);
+            });
+          });
+          totalRows += rowCount;
+        }
+        cleared.push({ tab: item.name, rows: rowCount });
+        if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.name);
+      });
+      writeAuditLog_(ctx, action, moduleName, recordId, null,
+        { backupId: backup.getId(), clearedTabs: cleared, rowsCleared: totalRows },
         'Started fresh database: operational project records and project assignments cleared; user accounts, authentication, permissions, settings, and audit history preserved');
+      return { success: true, backupName: backup.getName(), backupUrl: backup.getUrl(), clearedTabs: cleared, rowsCleared: totalRows,
+        preserved: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'System_Settings', 'Audit_Logs'] };
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      plan.forEach(function(item) { attempt('restore ' + item.name, function() { restoreDatabaseSheetSnapshot_(item); }); });
+      attempt('failed start-fresh audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName &&
+            String(row.Record_ID || '') === String(recordId) && !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Start-fresh failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Backup retained if created. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
     }
-    return { success: true, backupName: backup.getName(), backupUrl: backup.getUrl(),
-      clearedTabs: cleared, rowsCleared: totalRows,
-      preserved: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'System_Settings', 'Audit_Logs'] };
-  } finally {
-    lock.releaseLock();
-  }
+  } finally { lock.releaseLock(); }
 }
-
 function apiCreateDatabaseBackupCopy() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -5993,7 +6015,7 @@ function apiCreateDatabaseTemplateCopy() {
 }
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var ctx;
-  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
+  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\\w]{25,}/);
   if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
   var source = SpreadsheetApp.openById(sourceId[0]);
   var target = getMasterSpreadsheet_();
@@ -6002,12 +6024,9 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   lock.waitLock(30000);
   try {
     ctx = assertDatabaseTransferAdmin_();
-    // Validate every matching tab before changing any destination data.
     var plan = [];
     Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-      var tabName = DB_CONFIG.TABS[key];
-      var src = source.getSheetByName(tabName);
-      var dst = target.getSheetByName(tabName);
+      var tabName = DB_CONFIG.TABS[key], src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
       if (!src || !dst) return;
       var srcCols = src.getLastColumn(), dstCols = dst.getLastColumn();
       if (!srcCols || !dstCols) throw new Error('Missing header row in tab: ' + tabName);
@@ -6017,27 +6036,54 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
         throw new Error('Header mismatch in tab "' + tabName + '". No import was applied.');
       }
       var srcLast = src.getLastRow();
-      plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: srcLast > 1 ? src.getRange(2, 1, srcLast - 1, srcCols).getValues() : [] });
+      var rows = srcLast > 1 ? src.getRange(2, 1, srcLast - 1, srcCols).getValues() : [];
+      var dstLast = dst.getLastRow();
+      var snapshotValues = dstLast > 1 ? dst.getRange(2, 1, dstLast - 1, dstCols).getValues() : [];
+      var snapshotFormulas = dstLast > 1 ? dst.getRange(2, 1, dstLast - 1, dstCols).getFormulas() : [];
+      plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: rows,
+        lastRow: dstLast, lastCol: dstCols, values: snapshotValues, formulas: snapshotFormulas });
     });
     if (!plan.length) throw new Error('No matching database tabs were found in the source spreadsheet.');
-    // Always create a full backup only after all source headers have passed validation.
-    var backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_IMPORT_BACKUP_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss'));
-    var updated = [];
-    plan.forEach(function(item) {
-      var dstLast = item.dst.getLastRow();
-      if (dstLast > 1) item.dst.getRange(2, 1, dstLast - 1, item.cols).clearContent();
-      if (item.rows.length) {
-        var requiredLastRow = item.rows.length + 1;
-        if (requiredLastRow > item.dst.getMaxRows()) item.dst.insertRowsAfter(item.dst.getMaxRows(), requiredLastRow - item.dst.getMaxRows());
-        item.dst.getRange(2, 1, item.rows.length, item.cols).setValues(item.rows);
-      }
-      updated.push({ tab: item.tab, rows: item.rows.length });
-    });
-    writeAuditLog_(ctx, 'DATABASE_IMPORT', 'Database', sourceId[0], null, { tabs: updated, backupId: backup.getId() }, 'Imported matching tabs from Google Sheets source');
-    return { success: true, updated: updated, backupUrl: backup.getUrl(), backupId: backup.getId() };
+    var action = 'DATABASE_IMPORT', moduleName = 'Database', recordId = sourceId[0];
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName && String(row.Record_ID || '') === String(recordId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    var backup = null, updated = [];
+    try {
+      backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_IMPORT_BACKUP_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss'));
+      plan.forEach(function(item) {
+        var dstLast = item.dst.getLastRow();
+        if (dstLast > 1) item.dst.getRange(2, 1, dstLast - 1, item.cols).clearContent();
+        if (item.rows.length) {
+          var requiredLast = item.rows.length + 1;
+          if (requiredLast > item.dst.getMaxRows()) item.dst.insertRowsAfter(item.dst.getMaxRows(), requiredLast - item.dst.getMaxRows());
+          item.dst.getRange(2, 1, item.rows.length, item.cols).setValues(item.rows);
+        }
+        updated.push({ tab: item.tab, rows: item.rows.length });
+        if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.tab);
+      });
+      writeAuditLog_(ctx, action, moduleName, recordId, null, { tabs: updated, backupId: backup.getId() }, 'Imported matching tabs from Google Sheets source');
+      return { success: true, updated: updated, backupUrl: backup.getUrl(), backupId: backup.getId() };
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      plan.forEach(function(item) { attempt('restore ' + item.tab, function() { restoreDatabaseSheetSnapshot_(item); }); });
+      attempt('failed import audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName &&
+            String(row.Record_ID || '') === String(recordId) && !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Database import failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Backup retained if created. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
   } finally { lock.releaseLock(); }
 }
-
 function apiGetProjectModuleReportData(projectId, moduleKey) {
   var pid = String(projectId || '').trim();
   var key = String(moduleKey || '').trim();
