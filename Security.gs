@@ -665,15 +665,48 @@ function apiLoginWithGoogleCredential(idToken) {
   if (String(claims.aud || '') !== clientId || (authorizedParty && authorizedParty !== clientId) || !['accounts.google.com','https://accounts.google.com'].includes(issuer) || !verified || !email || !subject || expires <= nowSeconds || issuedAt <= 0 || issuedAt > nowSeconds + 60 || nowSeconds - issuedAt > 3600) {
     return { success:false, error:'Google identity verification failed.' };
   }
-  const user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.Email || '').trim().toLowerCase() === email);
-  if (!user || !isTruthySheetFlag_(user.Is_Active)) return { success:false, error:'This Google account is not registered or is inactive.' };
-  const role = normalizeRoleName_(user.Role_Name || user.Role_ID);
-  const isAdmin = role === 'Administrator' && isTrustedAdministratorEmail_(email);
-  if (role === 'Administrator' && !isAdmin) return { success:false, error:'Administrator access requires a trusted Google account.' };
-  const bearer = authRandomToken_();
-  const expiry = new Date(Date.now() + AUTH_SESSION_HOURS_*60*60*1000);
-  const sessionRecord = { Session_ID:'', Token_Hash:hashToken_(bearer), User_ID:user.User_ID, Username:'', Identity_Email:email, Auth_Method:'GOOGLE_OAUTH', Created_At:getNowTimestamp_(), Expires_At:expiry.toISOString(), Revoked_At:'' };
-  insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  let user = null;
+  let role = '';
+  let isAdmin = false;
+  let bearer = '';
+  let expiry = null;
+  let authError = '';
+  try {
+    invalidateTableCache_(DB_CONFIG.TABS.USERS);
+    user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.Email || '').trim().toLowerCase() === email);
+    if (!user || !isTruthySheetFlag_(user.Is_Active)) {
+      authError = 'This Google account is not registered or is inactive.';
+    } else {
+      role = normalizeRoleName_(user.Role_Name || user.Role_ID);
+      isAdmin = role === 'Administrator' && isTrustedAdministratorEmail_(email);
+      if (role === 'Administrator' && !isAdmin) {
+        authError = 'Administrator access requires a trusted Google account.';
+      } else {
+        bearer = authRandomToken_();
+        expiry = new Date(Date.now() + AUTH_SESSION_HOURS_*60*60*1000);
+        const sessionRecord = {
+          Session_ID: '',
+          Token_Hash: hashToken_(bearer),
+          User_ID: user.User_ID,
+          Username: '',
+          Identity_Email: email,
+          Auth_Method: 'GOOGLE_OAUTH',
+          Created_At: getNowTimestamp_(),
+          Expires_At: expiry.toISOString(),
+          Revoked_At: ''
+        };
+        // Revalidated user state and session insertion share one critical section.
+        insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
+      }
+    }
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+  if (authError) return { success:false, error:authError };
+
   writeAuditLog_({email:email,fullName:user.Full_Name,user:{email:email,fullName:user.Full_Name}}, 'LOGIN', 'Authentication', user.User_ID, null, {Auth_Method:'GOOGLE_OAUTH'}, 'Google OAuth login');
   return { success:true, token:bearer, expiresAt:expiry.toISOString(), user:{fullName:user.Full_Name,role:role,isAdmin:isAdmin} };
 }
