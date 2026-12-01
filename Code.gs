@@ -1334,6 +1334,59 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
  * Delete one record and its audit entry as a serialized, compensating operation.
  * Caller must hold ScriptLock and pass a freshly-read record.
  */
+/**
+ * Save a record and its audit event as one serialized compensating operation.
+ * Caller must hold ScriptLock. Generated IDs are assigned by the atomic insert helper.
+ */
+function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, existing, prefix, padLength,
+    ctx, createAction, updateAction, moduleName, createDescription, updateDescription) {
+  const lock = LockService.getScriptLock();
+  if (!lock.hasLock()) throw new Error('Save/audit transaction requires the ScriptLock.');
+  let recordId = isUpdate ? String(existing[idColumn] || '').trim() : '';
+  const action = isUpdate ? updateAction : createAction;
+  const snapshot = isUpdate ? Object.assign({}, existing) : null;
+  if (snapshot) delete snapshot._rowIndex;
+  let priorAuditIds = [];
+  try {
+    if (isUpdate) {
+      updateRecordById_(tabName, idColumn, recordId, record);
+    } else {
+      recordId = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record);
+    }
+    priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === String(action) &&
+        String(row.Module_Name || '') === String(moduleName) &&
+        String(row.Record_ID || '') === String(recordId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    writeAuditLog_(ctx, action, moduleName, recordId, snapshot, record, isUpdate ? updateDescription : createDescription);
+    return recordId;
+  } catch (error) {
+    const rollbackErrors = [];
+    function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+    if (recordId) {
+      attempt('saved record', function () {
+        if (isUpdate) updateRecordById_(tabName, idColumn, recordId, snapshot);
+        else deleteRecordsByIds_(tabName, idColumn, [recordId]);
+      });
+      attempt('failed audit entry', function () {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function (id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === String(action) &&
+            String(row.Module_Name || '') === String(moduleName) &&
+            String(row.Record_ID || '') === String(recordId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function (row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+    }
+    if (rollbackErrors.length) throw new Error('Record save failed and automatic rollback was incomplete. Original error: ' +
+      error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    throw error;
+  }
+}
+
 function deleteRecordWithAuditRollbackUnderLock_(tabName, idColumn, recordId, action, moduleName, ctx, existing, description) {
   const lock = LockService.getScriptLock();
   if (!lock.hasLock()) throw new Error('Delete/audit transaction requires the ScriptLock.');
@@ -2670,13 +2723,9 @@ function apiSaveWeeklyReport(projectId, payload) {
     delete prevClean._rowIndex;
   }
 
-  if (isUpdate) {
-    updateRecordById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId, record);
-    writeAuditLog_(ctx, 'UPDATE_WEEKLY_REPORT', 'Weekly_Reports', reportId, prevClean, record, 'Updated weekly project report');
-  } else {
-    reportId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', 'WKR', 4, record);
-    writeAuditLog_(ctx, 'CREATE_WEEKLY_REPORT', 'Weekly_Reports', reportId, null, record, 'Created weekly project report');
-  }
+  reportId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', record, isUpdate, existing,
+    'WKR', 4, ctx, 'CREATE_WEEKLY_REPORT', 'UPDATE_WEEKLY_REPORT', 'Weekly_Reports',
+    'Created weekly project report', 'Updated weekly project report');
 
   return { success: true, report: record };
   } finally {
@@ -2921,13 +2970,9 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     delete prevClean._rowIndex;
   }
 
-  if (isUpdate) {
-    updateRecordById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId, record);
-    writeAuditLog_(ctx, 'UPDATE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, prevClean, record, 'Updated team workload assignment');
-  } else {
-    assignmentId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', 'WASG', 4, record);
-    writeAuditLog_(ctx, 'CREATE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, null, record, 'Created team workload assignment');
-  }
+  assignmentId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', record, isUpdate, existing,
+    'WASG', 4, ctx, 'CREATE_TEAM_WORKLOAD', 'UPDATE_TEAM_WORKLOAD', 'Team_Workload',
+    'Created team workload assignment', 'Updated team workload assignment');
 
   return { success: true, assignment: record };
   } finally {
