@@ -5534,7 +5534,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <div class="flex items-center justify-between">
               <h3 class="font-bold text-slate-900">Time-Driven Trigger Configuration</h3>
               <span class="px-2 py-0.5 rounded text-[10px] font-bold ${res.activeTriggerCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">
-                ${res.activeTriggerCount > 0 ? 'Active Trigger (' + res.activeTriggerCount + ')' : 'No Active Trigger'}
+                ${res.activeTriggerCount > 0 ? 'Active Trigger (' + escapeHtmlSafe_(res.activeTriggerCount) + ')' : 'No Active Trigger'}
               </span>
             </div>
 
