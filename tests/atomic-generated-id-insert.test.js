@@ -792,3 +792,17 @@ test('project controls saves and project archive/restore use transactional save/
     assert.ok(fn.includes('LockService.getScriptLock()'), name + ' must serialize');
   }
 });
+
+
+test('activity save compensates activity/dependency rows and audit if audit write fails', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveActivity(');
+  const end = code.indexOf('\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('priorAuditIds ='));
+  assert.ok(fn.includes('Activity save failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', [actId])"));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing)"));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId])"));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+});
