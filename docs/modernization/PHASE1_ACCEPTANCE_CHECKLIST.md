@@ -220,3 +220,8 @@ The activity create/update path already compensated dependency synchronization f
 ### Digest trigger configuration rollback (2026-12-02)
 
 Digest trigger configuration now snapshots Script Properties and existing trigger count, performs configuration and audit under the shared ScriptLock, and compensates property/trigger/audit changes if any step fails. Regression assertion added. GitHub Actions run [#46769037166](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46769037166) passed **117 tests, 0 failures**. Source/mock/static only; Apps Script trigger restoration behavior not live-verified.
+
+
+### Database backup/template copy rollback (2026-12-02)
+
+Backup creation now trashes a newly created backup copy and removes its newly-written audit entry if later audit processing fails. Database template creation trashes the partial template if sheet-copy creation fails. Regression assertions added. GitHub Actions push run [#46769334171](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46769334171) passed **118 tests, 0 failures**. Source/mock/static only; actual Google Drive/App Script rollback behavior is not live-tested.
