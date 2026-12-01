@@ -18,8 +18,8 @@ function signedBytes(buffer) {
 function webSafeBase64(buffer) {
   return Buffer.from(buffer).toString('base64')
     .replace(/=/g, '')
-    .replace(/\\+/g, '-')
-    .replace(/\\//g, '_');
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
 }
 
 function createHashHarness(iterations) {
@@ -60,7 +60,7 @@ test('hashPassword_ matches PBKDF2-HMAC-SHA256 known-answer vectors', () => {
 });
 
 test('configured 120000-iteration password hash matches Node PBKDF2-HMAC-SHA256', () => {
-  const match = security.match(/var AUTH_PBKDF2_ITERATIONS_\\s*=\\s*(\\d+)/);
+  const match = security.match(/var AUTH_PBKDF2_ITERATIONS_\s*=\s*(\d+)/);
   assert.ok(match, 'configured PBKDF2 iteration count must be declared');
   const iterations = Number(match[1]);
   assert.equal(iterations, 120000, 'configured work factor must remain explicit and reviewed');
