@@ -122,3 +122,8 @@ Latest consolidated CI run #46678453467 passed **92 tests, 0 failed**. Live Apps
 ### Consolidated PR disposition and current CI (2026-12-01)
 
 PR #101 was closed unmerged as superseded after reviewing both source trees, lock coverage, regression tests, and documentation. PR #102 remains the sole consolidated remediation PR, stacked on PR #100. The source commit `442e7f3b3f307e6059ed4c5d0b70b697d2c6d726` passed the `pmo-snapshot-integrity` job in run #46679048721. Subsequent documentation-only commits `557550e3e501fd706b34c15adc8a409b0513168c` and `7f9dc44d6f8b245a16df3bf34d1504d565fccc5f` updated the acceptance checklist and roadmap without changing tested source. Current PR #102 head: `7f9dc44d6f8b245a16df3bf34d1504d565fccc5f`. This confirms mocked/static CI only. Real Apps Script runtime/concurrency validation, browser-based XSS verification, backup/restore rehearsal, and final full-diff review remain required. No PR merge or production deployment has occurred.
+
+
+### Progress KPI HTML sink follow-up (2026-12-01)
+
+A further static taint scan found that the Project Planned / Actual Progress KPI in both `index.html` and `Presentation.html` interpolated sheet-backed progress fields without numeric coercion. Both values are now converted with `Number(...) || 0` before insertion into HTML. Added a regression assertion to `tests/presentation-html-hardening.test.js`. The updated source and test passed `pmo-snapshot-integrity` in run #46681293942 on source commit `9c89b7dabf5a82515f2c20a3e74e71c71cdcb37d`. This is static/mocked CI, not browser verification.
