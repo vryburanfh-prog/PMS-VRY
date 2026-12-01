@@ -131,3 +131,14 @@ test('registry status filters and column labels are escaped', () => {
   assert.ok(presentation.includes('escapeHtmlSafe_(s)') && presentation.includes('option value="\u0024{escapeHtmlSafe_(s)}"'), 'status option values and labels must be escaped');
   assert.ok(presentation.includes('escapeHtmlSafe_(c.label)'), 'registry column labels must be escaped');
 });
+
+
+test('executive audit log and cross-work item inline payload are safely encoded', () => {
+  for (const expression of [
+    'escapeHtmlSafe_(data.activeProjectId || 'Portfolio')',
+    'escapeHtmlSafe_(ts)', 'escapeHtmlSafe_(actor)', 'escapeHtmlSafe_(action)',
+    'escapeHtmlSafe_(entity)', 'escapeHtmlSafe_(note)',
+    'safeJsArg_(JSON.stringify(it))',
+    'if (typeof it === 'string') { try { it = JSON.parse(it); } catch (e) { return; } }'
+  ]) assert.ok(presentation.includes(expression), 'missing executive/cross-work escaping: ' + expression);
+});
