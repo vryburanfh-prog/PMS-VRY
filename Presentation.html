@@ -2503,7 +2503,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
         return `
           <div class="${spanClass}">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">${f.label}</label>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">${escapeHtmlSafe_(f.label)}</label>
             ${control}
           </div>
         `;
@@ -2527,7 +2527,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           ${canWrite ? `
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
-                <h3 id="reg-form-title" class="font-bold text-slate-900">+ Add New ${schema.singular}</h3>
+                <h3 id="reg-form-title" class="font-bold text-slate-900">+ Add New ${escapeHtmlSafe_(schema.singular)}</h3>
                 <button type="button" onclick="resetControlsRegistryForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
               </div>
               <form id="controls-registry-form" onsubmit="submitControlsRegistryForm(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -2536,29 +2536,29 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                 <div class="md:col-span-4 flex justify-end gap-2 pt-1">
                   <button type="button" onclick="resetControlsRegistryForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                   <button type="submit" id="btn-save-reg" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
-                    Save ${schema.singular}
+                    Save ${escapeHtmlSafe_(schema.singular)}
                   </button>
                 </div>
               </form>
             </div>
           ` : `
             <div class="p-3 rounded bg-slate-50 border border-slate-200 text-slate-500">
-              View-only mode: your role does not have create/edit permissions for <strong>${st.key}</strong>.
+              View-only mode: your role does not have create/edit permissions for <strong>${escapeHtmlSafe_(st.key)}</strong>.
             </div>
           `}
 
           <!-- Search & Filter Bar -->
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2 flex-1">
-              <input type="text" id="reg-search" oninput="renderControlsRegistryTable()" placeholder="Search ${st.key.toLowerCase()}..."
+              <input type="text" id="reg-search" oninput="renderControlsRegistryTable()" placeholder="Search ${escapeHtmlSafe_(st.key.toLowerCase())}..."
                 class="border border-slate-300 rounded px-3 py-1.5 w-64 bg-white">
               <select id="reg-status-filter" onchange="renderControlsRegistryTable()"
                 class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 ${statusFilterOpts}
               </select>
             </div>
-            <button onclick="openControlsRegistryModule('${st.key}')" class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 font-medium">
-              ↻ Reload ${st.key}
+            <button onclick="openControlsRegistryModule(${safeJsArg_(st.key)})" class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 font-medium">
+              ↻ Reload ${escapeHtmlSafe_(st.key)}
             </button>
           </div>
 
