@@ -368,8 +368,7 @@ function apiAdminResetPassword(userId, newPassword) {
  * Only a trusted Administrator may perform this operation.
  */
 function apiAdminDeleteUser(userId, confirmationText) {
-  let ctx = assertAdministrator_();
-  ensureHybridAuthTables_();
+  let ctx;
   const id = String(userId || '').trim();
   if (!id) throw new Error('User_ID is required.');
   if (String(confirmationText || '').trim() !== id) throw new Error('Deletion was not confirmed. Enter the exact User ID.');
@@ -379,6 +378,7 @@ function apiAdminDeleteUser(userId, confirmationText) {
   try {
     // Refresh caller authorization after acquiring the lock shared by all admin mutations.
     ctx = assertAdministrator_();
+    ensureHybridAuthTables_();
     const actorId = String(ctx.user && ctx.user.userId || '').trim();
     if (actorId && actorId === id) throw new Error('You cannot delete your own Administrator account.');
 
