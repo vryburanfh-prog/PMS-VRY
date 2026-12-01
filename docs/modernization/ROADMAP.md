@@ -81,3 +81,8 @@ PMS_Source Code.zip was removed from the PR #100 base branch and PR #102 head br
 ### Progress write-path compensation follow-up (2026-12-02)
 
 The project progress engine now compensates partial Sub WBS/Main WBS/Project roll-up writes, restoring only progress columns. Progress log create/update and review APIs now compensate the log/approval row, linked activity fields, and audit entries when schedule synchronization fails. GitHub Actions run #46698350502 passed **109 tests, 0 failed**. Evidence is Node/mock/static only; actual Apps Script runtime failure injection remains waived and unverified.
+
+
+### User status mutation rollback (2026-12-02)
+
+Activation/deactivation now snapshots and compensates the user status, auth sessions, trusted-admin allowlist, and new audit entry on failure. Automated source-level regression run #46766043671 passed **110 tests, 0 failures**; live runtime verification remains waived.

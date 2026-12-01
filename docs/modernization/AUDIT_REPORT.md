@@ -392,3 +392,8 @@ The obsolete PMS_Source Code.zip was removed from main, PR #100's base branch, a
 ### Progress roll-up and progress-log rollback (2026-12-02)
 
 The progress recalculation engine now snapshots only the progress fields it changes in Project, Main WBS, and Sub WBS, and restores them if a later roll-up write fails. apiSaveProgressLog() and apiReviewProgressLog() now compensate their log/approval record, linked activity fields, and new audit entries when schedule synchronization or roll-up fails. Regression assertions passed in run [#46698350502](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46698350502): **109 tests, 0 failed**. This does not constitute live Apps Script failure-injection validation.
+
+
+### User activation/deactivation rollback (2026-12-02)
+
+apiToggleUserStatus() now compensates partial writes to user active status, authentication sessions, trusted-Administrator allowlist, and the operation audit entry. Regression assertions passed in run [#46766043671](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46766043671): **110 tests, 0 failed**. Live Apps Script failure injection remains waived and unverified.

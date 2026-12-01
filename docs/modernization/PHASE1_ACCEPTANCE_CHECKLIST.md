@@ -190,3 +190,8 @@ The obsolete PMS_Source Code.zip file was also removed from the PR #100 base bra
 ### Progress roll-up and progress-log compensation (2026-12-02)
 
 The project progress engine now snapshots the existing Project, Main WBS, and Sub WBS progress fields it recalculates. If a later batch or project write fails, it independently restores those fields under the same ScriptLock and surfaces incomplete rollback. Snapshots are limited to recalculated columns so unrelated fields and formulas are not overwritten. The progress-log create/update and review APIs now compensate the log/approval record, linked activity fields, and newly-written audit entry if schedule application or roll-up fails. Added source-regression assertions. GitHub Actions run [#46698350502](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46698350502) passed **109 tests, 0 failed**. This remains Node/mock/static evidence, not live Apps Script failure injection.
+
+
+### User activation/deactivation compensation (2026-12-02)
+
+apiToggleUserStatus() now snapshots the user record, authentication sessions, trusted-Administrator allowlist, and prior matching audit IDs before mutation. If activation/deactivation, session revocation, or audit write fails, it independently attempts to restore the user, sessions, allowlist, and remove the failed operation's new audit entry, while surfacing incomplete rollback. Regression assertions added. GitHub Actions run [#46766043671](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46766043671) passed **110 tests, 0 failures**. This is source/mock/static coverage, not live Apps Script failure injection.
