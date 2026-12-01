@@ -336,6 +336,7 @@ function apiCreateUser(userPayload) {
 function apiUpdateUser(userId, payload) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
+  let rollbackSnapshots = null;
   try {
     // Re-authenticate after acquiring the shared lock so a request authorized
     // before another administrator change cannot continue with stale privileges.
@@ -389,29 +390,113 @@ function apiUpdateUser(userId, payload) {
       }
     }
 
-    const patch = { Email: email, Full_Name: fullName, Role_Name: roleName, Role_ID: roleName, Department: department, Department_Or_Team: department, Position: position, Updated_At: getNowTimestamp_() };
-    const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, patch);
-    if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) {
-      updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, { Is_Active:'FALSE', Updated_At:getNowTimestamp_() });
-    }
-    if (roleName !== oldRole || email !== oldEmail) revokeUserAuthSessions_(userId);
-    if (oldRole === 'Administrator' && (roleName !== 'Administrator' || email !== oldEmail)) removeTrustedAdminEmail_(existing.Email);
-    if (roleName === 'Administrator') addTrustedAdminEmail_(email);
+    // Snapshot every related record that this operation can mutate before the
+    // first write. The same ScriptLock remains held through mutation and rollback.
+    const oldAssignments = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (a) {
+      const assignmentUserId = String(a.User_ID || '').trim();
+      const assignmentEmail = String(a.User_Email || '').trim().toLowerCase();
+      return assignmentUserId === String(userId) || assignmentEmail === oldEmail || (email && assignmentEmail === email);
+    }).map(function (a) { return Object.assign({}, a); });
+    const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
+      return String(r.User_ID || '') === String(userId);
+    }).map(function (r) { return Object.assign({}, r); });
+    const oldCredential = existingCredential ? Object.assign({}, existingCredential) : null;
+    const oldTrustedAdminEmails = getTrustedAdminEmails_().slice();
+    rollbackSnapshots = {
+      user: Object.assign({}, existing),
+      credential: oldCredential,
+      sessions: oldSessions,
+      assignments: oldAssignments,
+      trustedAdminEmails: oldTrustedAdminEmails
+    };
 
-    // Keep legacy assignment rows in sync when an email address changes.
-    (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
-      if ((a.User_ID && String(a.User_ID).trim() === String(userId)) || String(a.User_Email || '').trim().toLowerCase() === oldEmail) {
-        updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: getNowTimestamp_() });
+    try {
+      const patch = { Email: email, Full_Name: fullName, Role_Name: roleName, Role_ID: roleName, Department: department, Department_Or_Team: department, Position: position, Updated_At: getNowTimestamp_() };
+      const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, patch);
+      if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) {
+        updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, { Is_Active:'FALSE', Updated_At:getNowTimestamp_() });
       }
-    });
-    const assigned = syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx);
-    writeAuditLog_(ctx, 'UPDATE_USER', 'Users_Admin', userId, result.previous, result.updated, 'Updated user profile and project assignments');
-    return { success: true, user: result.updated, assignedProjectIds: assigned };
+      if (roleName !== oldRole || email !== oldEmail) revokeUserAuthSessions_(userId);
+      if (oldRole === 'Administrator' && (roleName !== 'Administrator' || email !== oldEmail)) removeTrustedAdminEmail_(existing.Email);
+      if (roleName === 'Administrator') addTrustedAdminEmail_(email);
+
+      // Keep legacy assignment rows in sync when an email address changes.
+      (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
+        if ((a.User_ID && String(a.User_ID).trim() === String(userId)) || String(a.User_Email || '').trim().toLowerCase() === oldEmail) {
+          updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: getNowTimestamp_() });
+        }
+      });
+      const assigned = syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx);
+      writeAuditLog_(ctx, 'UPDATE_USER', 'Users_Admin', userId, result.previous, result.updated, 'Updated user profile and project assignments');
+      return { success: true, user: result.updated, assignedProjectIds: assigned };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attemptRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + rollbackError.message);
+        }
+      }
+
+      attemptRollback('user profile', function () {
+        updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, rollbackSnapshots.user);
+      });
+
+      if (rollbackSnapshots.credential) {
+        attemptRollback('password credential', function () {
+          updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID',
+            rollbackSnapshots.credential.Credential_ID, rollbackSnapshots.credential);
+        });
+      }
+
+      attemptRollback('authentication sessions', function () {
+        rollbackSnapshots.sessions.forEach(function (session) {
+          updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', session.Session_ID, session);
+        });
+      });
+
+      attemptRollback('project assignments', function () {
+        const currentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+        const originalById = {};
+        rollbackSnapshots.assignments.forEach(function (row) {
+          originalById[String(row.Assignment_ID || '').trim()] = row;
+        });
+        const currentRelated = currentRows.filter(function (row) {
+          const rowId = String(row.User_ID || '').trim();
+          const rowEmail = String(row.User_Email || '').trim().toLowerCase();
+          return rowId === String(userId) || rowEmail === oldEmail || (email && rowEmail === email);
+        });
+        const createdIds = currentRelated.map(function (row) {
+          return String(row.Assignment_ID || '').trim();
+        }).filter(function (id) { return id && !originalById[id]; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds);
+
+        const afterDelete = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+        const currentIds = {};
+        afterDelete.forEach(function (row) { currentIds[String(row.Assignment_ID || '').trim()] = true; });
+        rollbackSnapshots.assignments.forEach(function (row) {
+          const id = String(row.Assignment_ID || '').trim();
+          if (id && currentIds[id]) {
+            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row);
+          } else {
+            insertRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [row]);
+          }
+        });
+      });
+
+      attemptRollback('trusted Administrator allowlist', function () {
+        setTrustedAdminEmails_(rollbackSnapshots.trustedAdminEmails);
+      });
+
+      if (rollbackErrors.length) {
+        throw new Error('User update failed and automatic rollback was incomplete. Original error: ' +
+          error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
   } finally {
     lock.releaseLock();
   }
 }
-
 function apiAdminResetPassword(userId, newPassword) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
