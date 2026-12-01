@@ -31,7 +31,8 @@ function createHarness(existingId) {
     appendRow(values) {
       events.push('append');
       rows.push(values);
-    }
+    },
+    getName: () => 'PMO_Snapshots'
   };
   let randomCalls = 0;
   const sandbox = {
@@ -48,6 +49,10 @@ function createHarness(existingId) {
     Utilities: {formatDate: () => '20261128-120000'},
     Session: {getScriptTimeZone: () => 'UTC'},
     writeAuditLog_: (...args) => events.push('audit:' + args[1]),
+    getTableRecords_: () => [],
+    invalidateTableCache_: tab => events.push('invalidate:' + tab),
+    deleteRecordsByIds_: (tab, idCol, ids) => { events.push('delete:' + tab); for (let i = rows.length - 1; i >= 1; i--) if (ids.includes(rows[i][headers.indexOf(idCol)])) rows.splice(i,1); },
+    DB_CONFIG: {TABS: {AUDIT_LOGS: 'Audit_Logs'}},
     apiGetSnapshotsAndTemplatesData: () => ({success: true}),
     String, Date, Math: {floor: Math.floor, random: () => (randomCalls++ === 0 ? 0.2 : 0.3)},
   };
@@ -65,6 +70,6 @@ test('runtime mock: collision retry uses Snapshot_ID header position and lock pr
   assert.equal(added[0], 'P-1');
   assert.ok(h.events.indexOf('lock:30000') < h.events.indexOf('metrics'), 'lock begins before metric capture');
   assert.ok(h.events.indexOf('metrics') < h.events.indexOf('append'), 'metrics are captured before append under lock');
-  assert.ok(h.events.indexOf('append') < h.events.indexOf('release'));
-  assert.ok(h.events.indexOf('release') < h.events.indexOf('audit:CAPTURE_SNAPSHOT'));
+  assert.ok(h.events.indexOf('append') < h.events.indexOf('audit:CAPTURE_SNAPSHOT'));
+  assert.ok(h.events.indexOf('audit:CAPTURE_SNAPSHOT') < h.events.indexOf('release'));
 });

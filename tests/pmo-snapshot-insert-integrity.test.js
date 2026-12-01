@@ -15,9 +15,9 @@ test('snapshot capture serializes ID allocation and row insertion with script lo
   assert.match(capture, /snapshotLock\.waitLock\(30000\)/);
   assert.match(capture, /snapshotLock\.releaseLock\(\)/);
   assert.match(capture, /finally\s*\{[\s\S]*snapshotLock\.releaseLock\(\)/);
-  assert.match(capture, /sheet\.appendRow\(rowValues\)/);
+  assert.match(capture, /sheet\.appendRow\(headers\.map\(/);
   const lockAt = capture.indexOf('snapshotLock.waitLock');
-  const appendAt = capture.indexOf('sheet.appendRow(rowValues)');
+  const appendAt = capture.indexOf('sheet.appendRow(headers.map(');
   const releaseAt = capture.indexOf('snapshotLock.releaseLock()');
   assert.ok(lockAt < appendAt, 'lock must be acquired before append');
   assert.ok(appendAt < releaseAt, 'append must occur before lock release');
@@ -33,6 +33,6 @@ test('snapshot IDs check the Snapshot_ID header column and use collision-resista
 
 test('snapshot row is mapped by header names and audited after insertion', () => {
   assert.match(capture, /headers\.map\(function\(h\)/);
-  assert.match(capture, /writeAuditLog_\([\s\S]*'CAPTURE_SNAPSHOT'/);
-  assert.ok(capture.indexOf('sheet.appendRow(rowValues)') < capture.indexOf("'CAPTURE_SNAPSHOT'"));
+  assert.match(capture, /writeAuditLog_\(ctx, action/);
+  assert.ok(capture.indexOf('sheet.appendRow(headers.map(') < capture.indexOf('writeAuditLog_(ctx, action'));
 });
