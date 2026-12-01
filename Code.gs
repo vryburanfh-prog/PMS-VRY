@@ -896,6 +896,10 @@ function apiCreateProject(payload) {
  * Updates an existing project and logs previous/updated values in Audit_Logs.
  */
 function apiUpdateProject(projectId, updates, reason) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const ctx = assertPermission_('Projects', 'edit', projectId);
   updates = updates || {};
   if (!projectId) throw new Error('Project_ID is required.');
@@ -918,12 +922,19 @@ function apiUpdateProject(projectId, updates, reason) {
   writeAuditLog_(ctx, 'UPDATE_PROJECT', 'Projects', projectId, result.previous, result.updated, reason || 'Updated project details');
 
   return { success: true, project: result.updated };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
  * Archives or restores a project (soft-delete protection).
  */
 function apiArchiveProject(projectId, archiveFlag, reason) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const ctx = assertPermission_('Projects', 'edit', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
 
@@ -944,6 +955,9 @@ function apiArchiveProject(projectId, archiveFlag, reason) {
   );
 
   return { success: true, project: result.updated };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -994,6 +1008,10 @@ function assertPrivilegedWbsRole_(projectId, action) {
 
 /** Archive or restore a Main WBS, Sub WBS, or Activity. */
 function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, reason) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const ctx = assertPrivilegedWbsRole_(projectId, 'edit');
   const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
   const type = String(recordType || '').toLowerCase();
@@ -1005,10 +1023,17 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
   const result = updateRecordById_(cfg[0], cfg[1], recordId, { Is_Archived: flag });
   writeAuditLog_(ctx, archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD', 'WBS_Structure', recordId, result.previous, result.updated, reason || (archiveFlag ? 'Archived WBS record' : 'Restored WBS record'));
   return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag) };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /** Permanently delete a WBS record only when no dependent records remain. */
 function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const ctx = assertPrivilegedWbsRole_(projectId, 'delete');
   const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
   const type = String(recordType || '').toLowerCase();
@@ -1031,6 +1056,9 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
   const previous = deleteRecordById_(cfg[0], cfg[1], recordId);
   writeAuditLog_(ctx, 'DELETE_WBS_RECORD', 'WBS_Structure', recordId, previous, null, reason || 'Deleted WBS record');
   return { success: true, recordType: type, recordId: String(recordId) };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 function assertScheduleActivityPermission_(projectId, action, existingActivity) {
@@ -1507,6 +1535,10 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
  * Triggers the weighted progress roll-up engine for a project and logs it.
  */
 function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
 
@@ -1522,6 +1554,9 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
   writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', pid, null, summary, 'Weighted progress roll-up executed');
 
   return { success: true, summary: summary };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -1529,6 +1564,10 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
  * then automatically rolls up weighted progress.
  */
 function apiQuickUpdateGanttActivity(activityId, updates) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
   if (!existing) throw new Error('Activity not found: ' + activityId);
 
@@ -1566,6 +1605,9 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
 
   writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
   return { success: true, activity: res.updated, rollSummary: rollSummary };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 // ============================================================================
@@ -1712,6 +1754,10 @@ function computeRiskRatingLabel_(probVal, impactVal) {
  * Creates or updates a record in any Phase 7 Project Controls registry tab.
  */
 function apiSaveProjectControlRecord(projectId, registryKey, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -1753,6 +1799,9 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
     recordId = insertRecordWithGeneratedId_(cfg.tab, cfg.idCol, cfg.prefix, cfg.pad, cleanRecord);
     writeAuditLog_(ctx, 'CREATE_' + cfg.module.toUpperCase(), cfg.module, recordId, null, cleanRecord, 'Created ' + registryKey + ' record');
     return { success: true, record: cleanRecord };
+  }
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
   }
 }
 
@@ -2095,6 +2144,10 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
  * Creates or updates a Weekly Project Report in Weekly_Reports.
  */
 function apiSaveWeeklyReport(projectId, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -2168,6 +2221,9 @@ function apiSaveWeeklyReport(projectId, payload) {
   }
 
   return { success: true, report: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -2371,6 +2427,10 @@ function apiGetTeamWorkloadData(projectId) {
  * Creates or updates a Team_Workload assignment row and writes an Audit_Logs entry.
  */
 function apiSaveTeamWorkloadAssignment(projectId, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -2425,6 +2485,9 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
   }
 
   return { success: true, assignment: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -2605,6 +2668,10 @@ function apiGetProcurementFinancialData(projectId) {
  * Creates or updates a Procurement & Logistics record and writes an Audit_Logs entry.
  */
 function apiSaveProcurementItem(projectId, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -2654,6 +2721,9 @@ function apiSaveProcurementItem(projectId, payload) {
   }
 
   return { success: true, item: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -2684,6 +2754,10 @@ function apiDeleteProcurementItem(projectId, procurementId) {
  * Creates or updates a Financial Monitoring record and writes an Audit_Logs entry.
  */
 function apiSaveFinancialItem(projectId, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -2728,6 +2802,9 @@ function apiSaveFinancialItem(projectId, payload) {
   }
 
   return { success: true, item: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
