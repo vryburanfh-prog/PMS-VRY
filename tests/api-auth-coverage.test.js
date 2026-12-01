@@ -232,3 +232,17 @@ test('authentication schema and trusted Administrator allowlist mutations are lo
   assert.ok(remove.indexOf('getTrustedAdminEmails_()') < remove.indexOf('setTrustedAdminEmails_('),
     'trusted-admin removals must read and update the allowlist within the same critical section');
 });
+
+
+test('project creation rolls back its primary row if creator-assignment insertion fails', () => {
+  const start = code.indexOf('function apiCreateProject(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiCreateProject must be present');
+  const body = code.slice(start, end);
+  const assignmentWrite = body.indexOf("insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS");
+  const rollback = body.indexOf("deleteRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId)", assignmentWrite);
+  assert.ok(assignmentWrite >= 0, 'creator assignment must use atomic generated-ID insertion');
+  assert.ok(rollback > assignmentWrite, 'failed assignment insertion must roll back the project row');
+  assert.match(body.slice(assignmentWrite, rollback), /catch\s*\(assignmentError\)/,
+    'project rollback must be limited to assignment insertion failure');
+});
