@@ -115,9 +115,9 @@ test('procurement create path uses atomic ID insert while edit path stays intact
   const start = code.indexOf('function apiSaveProcurementItem(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.ok(fn.includes("insertRecordWithGeneratedId_(procTab, 'Procurement_ID', 'PRC', 4, record)"));
+  assert.ok(fn.includes("saveRecordAndAuditUnderLock_(procTab, 'Procurement_ID', record, isUpdate, existing"));
   assert.ok(!fn.includes("generateNextId_(procTab"));
-  assert.ok(fn.includes("updateRecordById_(procTab, 'Procurement_ID'"));
+  assert.ok(fn.includes("'PRC', 4, ctx, 'CREATE_PROCUREMENT', 'UPDATE_PROCUREMENT'"));
 });
 
 
@@ -126,9 +126,9 @@ test('financial item create path uses atomic ID insert and keeps update path', (
   const start = code.indexOf('function apiSaveFinancialItem(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.ok(fn.includes("insertRecordWithGeneratedId_(finTab, 'Financial_ID', 'FIN', 4, record)"));
+  assert.ok(fn.includes("saveRecordAndAuditUnderLock_(finTab, 'Financial_ID', record, isUpdate, existing"));
   assert.ok(!fn.includes("generateNextId_(finTab"));
-  assert.ok(fn.includes("updateRecordById_(finTab, 'Financial_ID'"));
+  assert.ok(fn.includes("'FIN', 4, ctx, 'CREATE_FINANCIAL', 'UPDATE_FINANCIAL'"));
 });
 
 
