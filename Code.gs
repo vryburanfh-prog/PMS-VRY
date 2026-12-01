@@ -4821,82 +4821,66 @@ function apiGetSnapshotsAndTemplatesData(activeProjectId) {
 function apiCapturePmoSnapshot(payload, activeProjectId) {
   var p = payload || {};
   var targetPid = String(p.Project_ID || activeProjectId || '').trim();
-  var ctx;
-
-  // Hold the global mutation lock across metric capture and append so the
-  // archived snapshot represents one consistent point in the database.
   var snapshotLock = LockService.getScriptLock();
   var ownsSnapshotLock = !snapshotLock.hasLock();
   if (ownsSnapshotLock) snapshotLock.waitLock(30000);
-  var record;
   try {
     assertPrivilegedManagementRole_(targetPid || null);
-    ctx = assertPermission_('Projects', 'edit', targetPid || null);
+    var ctx = assertPermission_('Projects', 'edit', targetPid || null);
     var sheet = ensurePhase19Sheet_();
     var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
     var metrics = computePhase19CurrentMetrics_(targetPid);
-
     var now = new Date();
     var tz = Session.getScriptTimeZone() || 'UTC';
     var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
     var label = String(p.Label || '').trim() || ('Snapshot ' + Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm'));
-
-    record = {
-      Snapshot_ID: '',
-      Project_ID: targetPid || 'PORTFOLIO',
-      Label: label,
-      Captured_By: actor,
-      Captured_At: now.toISOString(),
-      Total_Budget: metrics.totalBudget,
-      Total_Committed: metrics.totalCommitted,
-      Total_Actual: metrics.totalActual,
-      Budget_Variance: metrics.budgetVariance,
-      Open_Escalations: metrics.openEscalations,
-      Overdue_Items: metrics.overdueItems,
-      High_Alerts: metrics.highAlerts,
-      Notes: String(p.Notes || '').trim()
+    var record = {
+      Snapshot_ID: '', Project_ID: targetPid || 'PORTFOLIO', Label: label,
+      Captured_By: actor, Captured_At: now.toISOString(), Total_Budget: metrics.totalBudget,
+      Total_Committed: metrics.totalCommitted, Total_Actual: metrics.totalActual,
+      Budget_Variance: metrics.budgetVariance, Open_Escalations: metrics.openEscalations,
+      Overdue_Items: metrics.overdueItems, High_Alerts: metrics.highAlerts, Notes: String(p.Notes || '').trim()
     };
-
     var idPrefix = 'SNP-' + Utilities.formatDate(now, tz, 'yyyyMMdd-HHmmss') + '-';
-    var snapshotIdColumn = headers.map(function(h) { return String(h).trim(); }).indexOf('Snapshot_ID') + 1;
-    if (snapshotIdColumn < 1) throw new Error('PMO snapshot sheet is missing Snapshot_ID header.');
+    var idColumn = headers.map(function(h) { return String(h).trim(); }).indexOf('Snapshot_ID') + 1;
+    if (idColumn < 1) throw new Error('PMO snapshot sheet is missing Snapshot_ID header.');
     var existingIds = [];
     var lastRow = sheet.getLastRow();
-    if (lastRow > 1) {
-      existingIds = sheet.getRange(2, snapshotIdColumn, lastRow - 1, 1).getValues().map(function(r) {
-        return String(r[0] || '').trim();
-      });
-    }
+    if (lastRow > 1) existingIds = sheet.getRange(2, idColumn, lastRow - 1, 1).getValues().map(function(r) { return String(r[0] || '').trim(); });
     var snapshotId;
-    do {
-      snapshotId = idPrefix + Math.floor(100000 + Math.random() * 900000);
-    } while (existingIds.indexOf(snapshotId) !== -1);
+    do { snapshotId = idPrefix + Math.floor(100000 + Math.random() * 900000); } while (existingIds.indexOf(snapshotId) !== -1);
     record.Snapshot_ID = snapshotId;
-
-    var rowValues = headers.map(function(h) {
-      var key = String(h).trim();
-      return record[key] !== undefined ? record[key] : '';
-    });
-    sheet.appendRow(rowValues);
+    var action = 'CAPTURE_SNAPSHOT', moduleName = 'PMO_Snapshots', recordId = record.Project_ID;
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName && String(row.Record_ID || '') === recordId;
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      sheet.appendRow(headers.map(function(h) { var key = String(h).trim(); return record[key] !== undefined ? record[key] : ''; }));
+      writeAuditLog_(ctx, action, moduleName, recordId, null, record,
+        'Captured PMO snapshot ' + record.Snapshot_ID + ' (' + record.Label + ')');
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('snapshot row', function() { deleteRecordsByIds_(sheet.getName(), 'Snapshot_ID', [snapshotId]); });
+      attempt('failed snapshot audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName &&
+            String(row.Record_ID || '') === recordId && !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('PMO snapshot capture failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
+    return apiGetSnapshotsAndTemplatesData(activeProjectId);
   } finally {
     if (ownsSnapshotLock) snapshotLock.releaseLock();
   }
-
-  if (typeof writeAuditLog_ === 'function') {
-    writeAuditLog_(
-      ctx,
-      'CAPTURE_SNAPSHOT',
-      'PMO_Snapshots',
-      record.Project_ID,
-      null,
-      record,
-      'Captured PMO snapshot ' + record.Snapshot_ID + ' (' + record.Label + ')'
-    );
-  }
-
-  return apiGetSnapshotsAndTemplatesData(activeProjectId);
 }
-
 function parsePhase20DateSafe_(val) {
   if (!val) return null;
   if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
