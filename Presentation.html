@@ -2703,8 +2703,10 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         const cells = schema.columns.map(col => {
           const val = rec[col.key] || '-';\n          const safeVal = escapeHtmlSafe_(val);
           if (col.isLink) {
-            return val !== '-'
-              ? `<td class="py-2 px-3"><a href="${val}" target="_blank" rel="noopener" class="text-indigo-600 hover:underline font-semibold">Open Link ↗</a></td>`
+            const rawUrl = String(val || '').trim();
+            const safeLinkUrl = /^https?:\/\//i.test(rawUrl) ? escapeHtmlSafe_(rawUrl) : '';
+            return safeLinkUrl
+              ? `<td class="py-2 px-3"><a href="${safeLinkUrl}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline font-semibold">Open Link ↗</a></td>`
               : `<td class="py-2 px-3 text-slate-400">-</td>`;
           }
           if (col.riskBadge) {
@@ -6776,8 +6778,8 @@ function renderDeckWbsCheckboxes_() {
   }
   box.innerHTML = items.map(it => `
     <label class="inline-flex items-center gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200 cursor-pointer truncate">
-      <input type="checkbox" class="deck-wbs-chk" value="${it.id}">
-      <span class="truncate">${it.label}</span>
+      <input type="checkbox" class="deck-wbs-chk" value="${escapeHtmlSafe_(it.id)}">
+      <span class="truncate">${escapeHtmlSafe_(it.label)}</span>
     </label>
   `).join('');
 }
