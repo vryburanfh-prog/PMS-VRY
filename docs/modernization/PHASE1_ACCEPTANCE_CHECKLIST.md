@@ -139,3 +139,8 @@ Added `tests/password-hash-vectors.test.js` and included it in the Phase 1 CI wo
 ### Trusted Administrator bootstrap source hygiene (2026-12-01)
 
 The repository is public and the previous `InitialSetup.gs` contained literal administrator email addresses. The current file now reads the initial list from the one-time `PM_INITIAL_ADMIN_EMAILS` Script Property, validates the entries, refuses to overwrite an existing allowlist, and deletes the temporary property only after successful persistence. Added `docs/modernization/ADMIN_BOOTSTRAP.md` and `tests/initial-setup-security.test.js`. GitHub Actions run #46683294908 passed **100 tests, 0 failed**. The previous literals remain in historical Git commits; no history rewrite was performed.
+
+
+### Public-source email hygiene follow-up (2026-12-01)
+
+A repository-wide text-source scan found hardcoded email literals in the trusted-admin warning and UI example placeholders in addition to the initial setup file. These are now removed or replaced with generic example.com placeholders in `Database.gs`, `index.html`, and `Presentation.html`. Added `tests/public-source-email-hygiene.test.js` to enforce this rule. GitHub Actions run #46684065393 passed **102 tests, 0 failed** on source commit `7f6740c65813348ac33c0c31c11b31a2fa5b7dc1`. Historical Git commits still retain previous literals. The root `PMS_Source Code.zip` binary snapshot has not been inspected and remains outside this text-source scan.
