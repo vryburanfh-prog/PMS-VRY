@@ -21,7 +21,7 @@
 
 ## Still open / acceptance work
 
-- [x] Remediate identified Presentation.html registry/filter/WBS/workspace dynamic HTML sinks and add regression tests. CI run #661 passed for the expanded Presentation security regression suite; full source/taint audit and runtime/browser validation remain pending.
+- [x] Remediate identified Presentation.html registry/filter/WBS/workspace dynamic HTML sinks and add regression tests. CI run #665 passed for expanded Presentation security regression checks, including additional WBS/baseline/project/workload renderers; full source/taint audit and runtime/browser validation remain pending.
 - [ ] Real Apps Script runtime tests using an isolated non-production spreadsheet.
 - [ ] Concurrent create tests for generated IDs, supplied project IDs, baseline revisions, and username/email uniqueness.
 - [ ] Validate cache invalidation, failure/lock release, and project deletion against Apps Script runtime.
