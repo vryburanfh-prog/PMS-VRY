@@ -326,7 +326,8 @@ function insertRecordWithProvidedId_(tabName, idColumn, providedId, recordObj) {
   if (!id) throw new Error('A caller-supplied ID is required.');
   if (!recordObj || typeof recordObj !== 'object') throw new Error('A record object is required.');
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
   try {
     const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
     if (!sheet) throw new Error('Database table not found: ' + tabName);
@@ -346,7 +347,7 @@ function insertRecordWithProvidedId_(tabName, idColumn, providedId, recordObj) {
     invalidateTableCache_(tabName);
     return id;
   } finally {
-    lock.releaseLock();
+    if (ownsLock) lock.releaseLock();
   }
 }
 
