@@ -316,3 +316,22 @@ test('Phase 18 and Phase 19 sheet initialization is protected against concurrent
     assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
   }
 });
+
+
+test('escalation upsert serializes ID checks and writes and preserves project ownership', () => {
+  const start = code.indexOf('function apiUpsertEscalationItem(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiUpsertEscalationItem must be present');
+  const body = code.slice(start, end);
+  const lockAt = body.indexOf('lock.waitLock(10000)');
+  const authAt = body.indexOf("assertPermission_('Projects', 'edit', targetPid || null)");
+  const scanAt = body.indexOf('rows.forEach(function(row)');
+  const writeAt = body.indexOf('insertRecordWithProvidedId_');
+  assert.ok(lockAt >= 0 && authAt > lockAt && scanAt > authAt && writeAt > scanAt,
+    'fresh authorization, ID scan, and insert must be serialized');
+  assert.ok(body.includes('existingMatches > 1'), 'ambiguous duplicate IDs must be rejected');
+  assert.ok(body.includes('project ownership cannot be changed'), 'an existing escalation cannot be moved between projects');
+  assert.ok(body.includes('previousRecord = existing ? Object.assign({}, existing) : null;'),
+    'the pre-update record must be captured for audit');
+  assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+});
