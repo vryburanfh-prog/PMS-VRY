@@ -329,3 +329,12 @@ Password login now computes the candidate hash from the initial credential snaps
 A function-level comparison against sibling PR #101 now finds no remaining missing ScriptLock coverage among the functions that PR #101 had locked in Code.gs, Security.gs, and Database.gs. The runbook is present on this branch. Remaining work is final direct-write/taint review, live Apps Script concurrency, browser XSS validation, and non-production restore rehearsal.
 
 **Validation:** GitHub Actions run #46675943722 passed **89 tests, 0 failed**.
+
+
+### Remaining direct-write and authentication serialization pass (2026-12-01)
+
+Extended lock coverage to remaining write paths identified by the static direct-write scan: project update/archive, WBS archive/delete, weighted-progress recalculation, quick Gantt activity updates, project-control registry updates, weekly reports, workload assignments, procurement, and financial records. The shared project progress rollup engine is now lock-aware. Permission seeding and management-view policy updates, logout/session revocation, and Phase 18/19 initialization are also serialized using lock-ownership checks so nested calls reuse the caller's lock.
+
+Google OAuth token verification remains outside the lock to avoid holding the script lock during the network request. After token claims are verified, the user record is re-read under the lock, active status and trusted-Administrator eligibility are checked again, and the session is inserted before releasing the lock.
+
+**Validation:** GitHub Actions run #46676786229 passed **90 tests, 0 failed**. A function-level direct-write scan across Code.gs, Security.gs, and Database.gs found no remaining write-containing functions without a lock or a lock-owning atomic helper (excluding helper-only atomic inserts). This static scan does not prove runtime isolation. Live Apps Script concurrency, browser XSS, and restore rehearsal remain outstanding.
