@@ -26,7 +26,7 @@
 - [ ] Concurrent create tests for generated IDs, supplied project IDs, baseline revisions, and username/email uniqueness.
 - [ ] Validate cache invalidation, failure/lock release, and project deletion against Apps Script runtime.
 - [ ] Backup/restore and rollback test.
-- [x] Enforce the last-active-trusted-Administrator invariant across deletion, deactivation, and role/sign-in-email changes; all three operations re-authorize and re-read under the shared ScriptLock. User creation and administrator password reset were also serialized with fresh authorization to close stale-privilege races. Regression coverage and server/HTML syntax checks passed in CI run #46668575131. Live Apps Script concurrency validation remains pending.
+- [x] Enforce the last-active-trusted-Administrator invariant across deletion, deactivation, and role/sign-in-email changes; all three operations re-authorize and re-read under the shared ScriptLock. User creation and administrator password reset were also serialized with fresh authorization to close stale-privilege races. Regression coverage and server/HTML syntax checks passed in CI run #46669248647. Live Apps Script concurrency validation remains pending.
 - [x] Make generated-ID and caller-provided-ID insert helpers lock-aware when called inside an existing critical section, so nested audit writes reuse rather than reacquire/release the caller's ScriptLock; regression coverage passed in CI run #46668575131.
 - [ ] Review consolidated PR diff and resolve any findings.
 - [ ] PR #100 merged into main after review.
@@ -54,4 +54,9 @@ The invariant is now enforced for all identified user mutations that can remove 
 
 ### Final user-administration serialization follow-up (2026-12-01)
 
-User creation and administrator password reset now also acquire the shared ScriptLock and perform authorization checks inside the critical section. This prevents a request authorized before a concurrent role/deactivation change from continuing with stale privileges. The source syntax suite now parses Code.gs, Database.gs, and Security.gs in addition to both HTML templates. Latest consolidated CI run #46668575131 passed. Live Apps Script runtime and browser testing remain open.
+User creation and administrator password reset now also acquire the shared ScriptLock and perform authorization checks inside the critical section. This prevents a request authorized before a concurrent role/deactivation change from continuing with stale privileges. The source syntax suite now parses Code.gs, Database.gs, and Security.gs in addition to both HTML templates. Latest consolidated CI run #46669248647 passed. Live Apps Script runtime and browser testing remain open.
+
+
+### Database transfer and backup serialization follow-up (2026-12-01)
+
+The backup-copy, template-copy, start-fresh, and Google Sheets import operations now acquire the shared ScriptLock and perform their database-transfer administrator authorization check inside the critical section. This prevents stale-privilege execution and prevents backups/template reads from overlapping destructive import/reset operations. Regression checks and server-source syntax parsing passed in GitHub Actions run #46669248647. Live runtime/rollback rehearsal remains open.
