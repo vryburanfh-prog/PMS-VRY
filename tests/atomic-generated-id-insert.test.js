@@ -592,3 +592,16 @@ test('user creation compensates partial cross-sheet writes while retaining the o
   assert.ok(fn.includes('automatic rollback was incomplete'));
   assert.match(fn, /throw error;\s*\} finally \{\s*lock\.releaseLock\(\);/);
 });
+
+
+test('user creation rollback restores pre-existing legacy email assignments instead of deleting them', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiCreateUser(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('originalEmailAssignments ='));
+  assert.ok(fn.includes('originalEmailAssignments.forEach(function (row)'));
+  assert.ok(fn.includes('const originalsById = {}'));
+  assert.ok(fn.includes('updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, \'Assignment_ID\', row.Assignment_ID, restored)'));
+  assert.ok(fn.includes('rowsToDelete.push(row.Assignment_ID)'));
+});
