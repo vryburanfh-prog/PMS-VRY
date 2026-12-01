@@ -1,7 +1,7 @@
 # Phase 1 Acceptance Checklist
 
 **Phase:** Stabilization, audit, security, data integrity  
-**Status:** Active; targeted code remediations CI-validated, runtime acceptance pending.  
+**Status:** Active; latest complete Node/mock/static regression suite passed 104 tests with 0 failures (run #46688188878 on source/workflow head `5d16260ca77322d9d284f2b9609a1fac960cfbe4`). Live Apps Script runtime/concurrency, browser XSS, backup/restore, and final diff acceptance remain pending.  
 **Current branch:** `pms-modernization/phase1-atomic-id-inventory`  
 **Stack:** PR #100 (open, based on `main`) → PR #102 (open draft, consolidated Phase 1 remediation). PR #101 was closed unmerged as superseded by PR #102 on 2026-12-01. No PR has been merged and nothing has been deployed.
 
@@ -14,17 +14,17 @@
 - [x] Baseline revision allocation and live source-table snapshot capture occur under the insertion lock.
 - [x] Password login failure counters and lockout state update under ScriptLock.
 - [x] User email and credential username uniqueness checks execute under the insertion lock.
-- [x] User creation rolls back the new user row if credential creation fails.
+- [x] User creation compensates partial cross-sheet writes: assignments, credentials, user profile, and newly-added trusted-admin allowlist entry are cleaned up under the same ScriptLock; pre-existing legacy email assignments are restored on failure. CI run #46688188878 passed 104 tests, 0 failed. Live Apps Script failure-injection validation remains pending.
 - [x] Google ID-token claims are safely parsed and validated (audience, authorized party, subject, issuer, verified email, expiry, issued-at bounds).
 - [x] Password hashing matches PBKDF2-HMAC-SHA256 known-answer vectors at 1 and 2 iterations and matches Node `crypto.pbkdf2Sync` at the configured 120,000 iterations; CI run #46682184941 passed 95 tests, 0 failed. Live Apps Script performance/compatibility validation remains pending.
 - [x] Removed hardcoded administrator email addresses from `InitialSetup.gs`; bootstrap now reads a one-time `PM_INITIAL_ADMIN_EMAILS` Script Property, refuses to overwrite an existing allowlist, and deletes the bootstrap property only after a successful save. Added setup documentation and five regression tests; CI run #46683294908 passed 100 tests, 0 failed.
 - [x] CSV formula-prefix defense has regression tests and preserves numeric negative values.
 - [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, dashboard summaries, progress logs, weekly reports/print exports, workload, procurement, financials, governance audit, portfolio roll-up, client-deck history/preview, and inline action payloads in both `Presentation.html` and `index.html`. Full source/taint audit and browser validation remain open.
-- [x] Inline script syntax regression test parses the non-empty inline JavaScript blocks in both HTML templates after Apps Script template substitution; included in successful consolidated CI run #46667538510.
+- [x] Inline script syntax regression test parses the non-empty inline JavaScript blocks in both HTML templates after Apps Script template substitution; included in successful consolidated CI run #46688188878 (104 tests, 0 failures).
 
 ## Still open / acceptance work
 
-- [x] Remediate identified `Presentation.html` and `index.html` registry/filter/WBS/workspace, client-deck, and report-print dynamic HTML sinks; add regression coverage. Latest consolidated CI run #46667538510 passed, including the expanded HTML hardening tests, dynamic status/count output checks, and inline-script syntax parser. Additional source edits after earlier run #466645 are included in #466675. Full source/taint audit and browser/runtime validation remain pending.
+- [x] Remediate identified `Presentation.html` and `index.html` registry/filter/WBS/workspace, client-deck, report-print, and additional dynamic HTML sinks; add regression coverage. Latest complete suite #46688188878 passed 104 tests, 0 failed. A full taint audit and browser/runtime verification remain separate acceptance requirements.
 - [ ] Real Apps Script runtime tests using an isolated non-production spreadsheet.
 - [ ] Concurrent create tests for generated IDs, supplied project IDs, baseline revisions, and username/email uniqueness.
 - [ ] Validate cache invalidation, failure/lock release, and project deletion against Apps Script runtime.
