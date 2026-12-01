@@ -26,6 +26,7 @@ on:
       - 'tests/**'
       - '.github/workflows/pmo-snapshot-insert-integrity-tests.yml'
 
+# Run the complete Phase 1 regression suite for every covered source or test change.
 permissions:
   contents: read
 
