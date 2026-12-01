@@ -5274,15 +5274,26 @@ function apiStartFreshDatabase(confirmationText) {
 }
 
 function apiCreateDatabaseBackupCopy() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ctx = assertDatabaseTransferAdmin_();
   var ctx = assertDatabaseTransferAdmin_();
   var source = DriveApp.getFileById(getMasterSpreadsheetId_());
   var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
   var copy = source.makeCopy('PMO_DATABASE_BACKUP_' + stamp);
   if (typeof writeAuditLog_ === 'function') writeAuditLog_(ctx, 'DATABASE_EXPORT', 'Database', getMasterSpreadsheetId_(), null, { backupId: copy.getId() }, 'Created full Google Sheets database backup');
   return { success: true, id: copy.getId(), name: copy.getName(), url: copy.getUrl() };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function apiCreateDatabaseTemplateCopy() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    assertDatabaseTransferAdmin_();
   assertDatabaseTransferAdmin_();
   var source = getMasterSpreadsheet_();
   var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
@@ -5303,6 +5314,9 @@ function apiCreateDatabaseTemplateCopy() {
   });
   if (!usedFirst) first.setName('Template');
   return { success: true, id: template.getId(), name: template.getName(), url: template.getUrl() };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
