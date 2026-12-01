@@ -1330,33 +1330,66 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
 }
 
 /** Permanently delete a WBS record only when no dependent records remain. */
+/**
+ * Delete one record and its audit entry as a serialized, compensating operation.
+ * Caller must hold ScriptLock and pass a freshly-read record.
+ */
+function deleteRecordWithAuditRollbackUnderLock_(tabName, idColumn, recordId, action, moduleName, ctx, existing, description) {
+  const lock = LockService.getScriptLock();
+  if (!lock.hasLock()) throw new Error('Delete/audit transaction requires the ScriptLock.');
+  const beforeAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+    return String(row.Action || '') === String(action) &&
+      String(row.Module_Name || '') === String(moduleName) &&
+      String(row.Record_ID || '') === String(recordId);
+  }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+  const snapshot = Object.assign({}, existing);
+  delete snapshot._rowIndex;
+  try {
+    deleteRecordsByIds_(tabName, idColumn, [recordId]);
+    writeAuditLog_(ctx, action, moduleName, recordId, snapshot, null, description);
+    return { success: true };
+  } catch (error) {
+    const rollbackErrors = [];
+    function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+    attempt('deleted record', function () {
+      const current = findRecordRowById_(tabName, idColumn, recordId);
+      if (current) updateRecordById_(tabName, idColumn, recordId, snapshot);
+      else insertRecords_(tabName, [snapshot]);
+    });
+    attempt('failed delete audit entry', function () {
+      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+      const prior = {};
+      beforeAuditIds.forEach(function (id) { prior[id] = true; });
+      const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === String(action) &&
+          String(row.Module_Name || '') === String(moduleName) &&
+          String(row.Record_ID || '') === String(recordId) &&
+          !prior[String(row.Audit_ID || '').trim()];
+      }).map(function (row) { return row.Audit_ID; });
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+    });
+    if (rollbackErrors.length) throw new Error('Record deletion failed and automatic rollback was incomplete. Original error: ' +
+      error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    throw error;
+  }
+}
+
 function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  const ctx = assertPrivilegedWbsRole_(projectId, 'delete');
-  const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
-  const type = String(recordType || '').toLowerCase();
-  if (!types[type]) throw new Error('Invalid WBS record type.');
-  const cfg = types[type];
-  const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
-  assertRecordProjectOwnership_(existing, projectId, type + ' record');
-  const pid = String(projectId).trim();
-  if (type === 'main') {
-    const hasSubs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).some(r => String(r.Project_ID) === pid && String(r.Parent_Main_WBS_ID) === String(recordId));
-    const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Main_WBS_ID) === String(recordId));
-    if (hasSubs || hasActs) throw new Error('Cannot delete this Main WBS because it still has Sub WBS or Activities. Archive it instead, or remove its child records first.');
-  } else if (type === 'sub') {
-    const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Sub_WBS_ID) === String(recordId));
-    if (hasActs) throw new Error('Cannot delete this Sub WBS because it still has Activities. Archive it instead, or remove its child activities first.');
-  } else {
-    const deps = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(d => String(d.Project_ID) === pid && isActiveDependencyRecord_(d));
-    if (deps.some(d => String(d.Predecessor_ID) === String(recordId) || String(d.Successor_ID) === String(recordId))) throw new Error('Cannot delete this Activity because it is referenced by a schedule dependency. Remove or update the dependency first.');
-  }
-  const previous = deleteRecordById_(cfg[0], cfg[1], recordId);
-  writeAuditLog_(ctx, 'DELETE_WBS_RECORD', 'WBS_Structure', recordId, previous, null, reason || 'Deleted WBS record');
-  return { success: true, recordType: type, recordId: String(recordId) };
+    const ctx = assertPrivilegedWbsRole_(projectId, 'delete');
+    const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
+    const type = String(recordType || '').toLowerCase();
+    if (!types[type]) throw new Error('Invalid WBS record type.');
+    const cfg = types[type];
+    const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
+    assertRecordProjectOwnership_(existing, projectId, type + ' record');
+    const pid = String(projectId).trim();
+    const action = 'DELETE_' + type.toUpperCase() + '_WBS';
+    return deleteRecordWithAuditRollbackUnderLock_(cfg[0], cfg[1], recordId, action, 'WBS_Schedule', ctx, existing,
+      reason || ('Deleted ' + type + ' WBS record from project ' + pid));
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -2111,33 +2144,22 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
  * and records the deleted snapshot in Audit_Logs.
  */
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
-  const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
-  if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
-  if (!projectId || !recordId) throw new Error('Project_ID and Record ID are required.');
-
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_(cfg.module, 'delete', pid);
-
-  const existing = findRecordRowById_(cfg.tab, cfg.idCol, recordId);
-  if (!existing) throw new Error('Record not found: ' + recordId);
-  if (String(existing.Project_ID || '').trim() !== pid) {
-    throw new Error('Record does not belong to the active project.');
-  }
-
-  deleteRecordsByIds_(cfg.tab, cfg.idCol, [recordId]);
-
-  writeAuditLog_(ctx, 'DELETE_' + cfg.module.toUpperCase(), cfg.module, recordId, existing, null, 'Deleted ' + registryKey + ' record');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
+    if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
+    if (!projectId || !recordId) throw new Error('Project_ID and Record ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_(cfg.module, 'delete', pid);
+    const existing = findRecordRowById_(cfg.tab, cfg.idCol, recordId);
+    if (!existing) throw new Error('Record not found: ' + recordId);
+    if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Record does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(cfg.tab, cfg.idCol, recordId,
+      'DELETE_' + cfg.module.toUpperCase(), cfg.module, ctx, existing, 'Deleted ' + registryKey + ' record');
+  } finally { lock.releaseLock(); }
 }
 
-// ============================================================================
-// PHASE 8: DAILY PROGRESS LOGS & WEEKLY PROJECT REPORTS
-// ============================================================================
-
-/**
- * Fetches Daily Progress Logs (Progress_Updates), Weekly Reports (Weekly_Reports),
- * and WBS/Activity reference options for a given project.
- */
 function apiGetProgressAndWeeklyReports(projectId) {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
@@ -2628,33 +2650,20 @@ function apiSaveWeeklyReport(projectId, payload) {
  * Deletes a Weekly Project Report (requires Weekly_Reports delete permission) and logs to Audit_Logs.
  */
 function apiDeleteWeeklyReport(projectId, reportId) {
-  if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
-
-  const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
-  if (!existing) throw new Error('Weekly report not found: ' + reportId);
-  if (String(existing.Project_ID || '').trim() !== pid) {
-    throw new Error('Weekly report does not belong to the active project.');
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  deleteRecordsByIds_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', [reportId]);
-
-  writeAuditLog_(ctx, 'DELETE_WEEKLY_REPORT', 'Weekly_Reports', reportId, prevClean, null, 'Deleted weekly project report');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
+    const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
+    if (!existing) throw new Error('Weekly report not found: ' + reportId);
+    if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Weekly report does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId,
+      'DELETE_WEEKLY_REPORT', 'Weekly_Reports', ctx, existing, 'Deleted weekly project report');
+  } finally { lock.releaseLock(); }
 }
 
-// ============================================================================
-// PHASE 9: TEAM WORKLOAD & MULTI-PROJECT RESOURCE UTILIZATION
-// ============================================================================
-
-/**
- * Fetches project-scoped Team_Workload assignments plus deduplicated,
- * cross-project resource utilization across all projects accessible to the user.
- */
 function apiGetProjectReferenceNames(projectId) {
   const pid = String(projectId || '').trim();
   const ctx = getCurrentUserContext_();
@@ -2893,28 +2902,19 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
  * and writes an Audit_Logs entry.
  */
 function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
-  if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Team_Workload', 'delete', pid);
-
-  const existing = findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId);
-  if (!existing) throw new Error('Workload assignment not found: ' + assignmentId);
-  if (String(existing.Assigned_Project_ID || '').trim() !== pid) {
-    throw new Error('Assignment does not belong to the active project.');
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  deleteRecordsByIds_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', [assignmentId]);
-
-  writeAuditLog_(ctx, 'DELETE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, prevClean, null, 'Deleted team workload assignment');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_('Team_Workload', 'delete', pid);
+    const existing = findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId);
+    if (!existing) throw new Error('Workload assignment not found: ' + assignmentId);
+    if (String(existing.Assigned_Project_ID || '').trim() !== pid) throw new Error('Assignment does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId,
+      'DELETE_TEAM_WORKLOAD', 'Team_Workload', ctx, existing, 'Deleted team workload assignment');
+  } finally { lock.releaseLock(); }
 }
-
-// ============================================================================
-// PHASE 10: PROCUREMENT, LOGISTICS & FINANCIAL MONITORING MODULE
-// ============================================================================
 
 function resolvePhase10TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
@@ -3128,29 +3128,21 @@ function apiSaveProcurementItem(projectId, payload) {
  * Deletes a Procurement & Logistics record and writes an Audit_Logs entry.
  */
 function apiDeleteProcurementItem(projectId, procurementId) {
-  if (!projectId || !procurementId) throw new Error('Project_ID and Procurement_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Procurement', 'delete', pid);
-
-  const procTab = resolvePhase10TabName_('procurement');
-  const existing = findRecordRowById_(procTab, 'Procurement_ID', procurementId);
-  if (!existing) throw new Error('Procurement item not found: ' + procurementId);
-  if (String(existing.Project_ID || '').trim() !== pid) {
-    throw new Error('Procurement item does not belong to the active project.');
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  deleteRecordsByIds_(procTab, 'Procurement_ID', [procurementId]);
-
-  writeAuditLog_(ctx, 'DELETE_PROCUREMENT', procTab, procurementId, prevClean, null, 'Deleted procurement/logistics item');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!projectId || !procurementId) throw new Error('Project_ID and Procurement_ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_('Procurement', 'delete', pid);
+    const procTab = resolvePhase10TabName_('procurement');
+    const existing = findRecordRowById_(procTab, 'Procurement_ID', procurementId);
+    if (!existing) throw new Error('Procurement item not found: ' + procurementId);
+    if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Procurement item does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(procTab, 'Procurement_ID', procurementId,
+      'DELETE_PROCUREMENT', procTab, ctx, existing, 'Deleted procurement/logistics item');
+  } finally { lock.releaseLock(); }
 }
 
-/**
- * Creates or updates a Financial Monitoring record and writes an Audit_Logs entry.
- */
 function apiSaveFinancialItem(projectId, payload) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -3209,29 +3201,20 @@ function apiSaveFinancialItem(projectId, payload) {
  * Deletes a Financial Monitoring record and writes an Audit_Logs entry.
  */
 function apiDeleteFinancialItem(projectId, financialId) {
-  if (!projectId || !financialId) throw new Error('Project_ID and Financial_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Financials', 'delete', pid);
-
-  const finTab = resolvePhase10TabName_('financials');
-  const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
-  if (!existing) throw new Error('Financial item not found: ' + financialId);
-  if (String(existing.Project_ID || '').trim() !== pid) {
-    throw new Error('Financial item does not belong to the active project.');
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  deleteRecordsByIds_(finTab, 'Financial_ID', [financialId]);
-
-  writeAuditLog_(ctx, 'DELETE_FINANCIAL', finTab, financialId, prevClean, null, 'Deleted financial monitoring item');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!projectId || !financialId) throw new Error('Project_ID and Financial_ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_('Financials', 'delete', pid);
+    const finTab = resolvePhase10TabName_('financials');
+    const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
+    if (!existing) throw new Error('Financial item not found: ' + financialId);
+    if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Financial item does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(finTab, 'Financial_ID', financialId,
+      'DELETE_FINANCIAL', finTab, ctx, existing, 'Deleted financial monitoring item');
+  } finally { lock.releaseLock(); }
 }
-
-// ============================================================================
-// PHASE 11: EXECUTIVE PORTFOLIO DASHBOARD, REPORTS & AUDIT TRAIL MODULE
-// ============================================================================
 
 function resolvePhase11TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
