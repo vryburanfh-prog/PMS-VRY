@@ -311,3 +311,12 @@ Ported the activity/dependency failure-recovery behavior from sibling PR #101 in
 Also made Phase 18 and Phase 19 sheet initialization lock-aware. Client-deck initialization now occurs inside the deck publication critical section, followed by a header-based Deck_ID collision scan and atomic provided-ID insertion. Digest trigger configuration uses fresh administrator authorization under its trigger/property lock.
 
 **Validation:** GitHub Actions run #46674394863 passed **87 tests, 0 failed**. This is the latest consolidated Node/mock regression run; it is not live Apps Script concurrency validation. Browser XSS testing and backup/restore rehearsal remain open.
+
+
+### Escalation integrity and backup/restore documentation reconciliation (2026-12-01)
+
+Ported the remaining escalation upsert hardening from sibling PR #101: the handler now refreshes authorization and performs duplicate-ID detection, existing-record lookup, project-ownership validation, and update/insert under one lock. It rejects ambiguous duplicate Escalation_ID rows and cross-project ownership changes, uses atomic provided-ID insertion for new records, and retains the previous record for audit.
+
+Added the Phase 1 Backup and Restore Runbook to this branch. It documents manual backup verification, non-production configured-tab restore rehearsal, auxiliary/custom-tab reconciliation, and partial-import recovery limitations. Restore rehearsal remains unexecuted.
+
+**Validation:** GitHub Actions run #46675339021 passed **88 tests, 0 failed**. The imported sibling-branch test file was not retained because it asserted outdated helper signatures and lock variable names; its still-relevant coverage was adapted into current-branch regression assertions. No merge or deployment.
