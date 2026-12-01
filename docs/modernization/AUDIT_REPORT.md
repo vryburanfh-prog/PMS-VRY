@@ -277,11 +277,11 @@ The high-impact database transfer operations were reviewed for stale authorizati
 Regression assertions for all four paths were added to tests/api-auth-coverage.test.js. GitHub Actions run [#46669248647](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46669248647) completed successfully, including server-source syntax validation. This does not replace a live backup/restore/rollback rehearsal or Apps Script runtime testing.
 
 
-### PR stack overlap review (2026-12-01)
+### PR stack overlap review (updated 2026-12-01)
 
-Open draft PRs #101 and #102 both target pms-modernization/phase-1-snapshot-integrity-fix (the PR #100 base) and both change Code.gs, Database.gs, and Security.gs. Their scopes are not identical: PR #101 includes additional mutation-integrity hardening (including escalation, digest-trigger, progress-log/review, and trusted-admin allowlist locking), while PR #102 contains newer HTML/XSS hardening, expanded trusted-Administrator invariants, user/database-transfer serialization, and source syntax tests. The two branches are siblings rather than a linear stack.
+Open draft PRs #101 and #102 still target the same PR #100 base and remain sibling branches with overlapping Code.gs, Database.gs, and Security.gs changes. The previously identified PR #101 lock-protected mutation paths and related integrity behaviors have now been ported onto the newer PR #102 branch, including escalation upserts, activity/dependency rollback, progress-log/review serialization, client-deck and digest-trigger serialization, Phase 18/19 schema initialization, trusted-admin/auth-table locking, and the backup/restore runbook. A function-level comparison found no remaining missing ScriptLock coverage among functions that PR #101 had explicitly locked.
 
-**Disposition:** do not merge #101 and #102 independently. Their unique changes must be reconciled into a single linear/reviewable Phase 1 stack and the consolidated diff re-tested. No PR was merged or closed. The current PR #102 head passed consolidated CI run [#46669787317](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46669787317); PR stack reconciliation remains open.
+The older PR #101 test file was not carried forward because it asserted stale helper signatures and implementation names; its relevant scenarios were adapted into current-branch regression tests. **Disposition:** do not merge #101 and #102 independently. PR #101 remains open and no PR was merged or closed. A final full diff review and deliberate PR-stack disposition are still required before merge. The current consolidated regression run [#46677515287](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46677515287) passed 92 tests with 0 failures.
 
 
 ### Mutation-scope reconciliation from sibling PR #101 (2026-12-01)
