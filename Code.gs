@@ -502,32 +502,70 @@ function apiAdminResetPassword(userId, newPassword) {
   lock.waitLock(15000);
   try {
     const ctx = assertAdministrator_();
-  const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
-  if (!user) throw new Error('User not found.');
-  if (normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') throw new Error('Administrator accounts must use Google authentication.');
-  if (String(newPassword || '').length < 12) throw new Error('Password must be at least 12 characters.');
-  const creds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  const credential = creds.find(r => String(r.User_ID) === String(userId));
-  if (!credential) throw new Error('This user does not have a password login.');
-  const salt = authRandomToken_();
-  updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, {
-    Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_()
-  });
-  revokeUserAuthSessions_(userId);
-  writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password');
-  return { success: true };
+    const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
+    if (!user) throw new Error('User not found.');
+    if (normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') throw new Error('Administrator accounts must use Google authentication.');
+    if (String(newPassword || '').length < 12) throw new Error('Password must be at least 12 characters.');
+    const creds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+    const credential = creds.find(r => String(r.User_ID) === String(userId));
+    if (!credential) throw new Error('This user does not have a password login.');
+    const oldCredential = Object.assign({}, credential);
+    const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function(row) {
+      return String(row.User_ID || '') === String(userId);
+    }).map(function(row) { return Object.assign({}, row); });
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === 'RESET_PASSWORD' &&
+        String(row.Module_Name || '') === 'Users_Admin' &&
+        String(row.Record_ID || '') === String(userId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      const salt = authRandomToken_();
+      updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, {
+        Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_()
+      });
+      revokeUserAuthSessions_(userId);
+      writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password');
+      return { success: true };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('password credential', function() {
+        updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, oldCredential);
+      });
+      attempt('auth sessions', function() {
+        const current = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+        const oldIds = {};
+        oldSessions.forEach(function(row) { oldIds[String(row.Session_ID || '').trim()] = row; });
+        current.filter(function(row) { return String(row.User_ID || '') === String(userId) && !oldIds[String(row.Session_ID || '').trim()]; })
+          .forEach(function(row) { deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [row.Session_ID]); });
+        oldSessions.forEach(function(row) {
+          const present = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).some(function(currentRow) {
+            return String(currentRow.Session_ID || '').trim() === String(row.Session_ID || '').trim();
+          });
+          if (present) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', row.Session_ID, row);
+          else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [row]);
+        });
+      });
+      attempt('failed reset audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === 'RESET_PASSWORD' &&
+            String(row.Module_Name || '') === 'Users_Admin' &&
+            String(row.Record_ID || '') === String(userId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Password reset failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
   } finally {
     lock.releaseLock();
   }
 }
-
-
-
-/**
- * Permanently deletes a user account and its authentication/access records.
- * Historical audit-log entries and project records are intentionally retained.
- * Only a trusted Administrator may perform this operation.
- */
 function apiAdminDeleteUser(userId, confirmationText) {
   let ctx;
   const id = String(userId || '').trim();
@@ -1309,31 +1347,22 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  const ctx = assertPrivilegedWbsRole_(projectId, 'edit');
-  const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
-  const type = String(recordType || '').toLowerCase();
-  if (!types[type]) throw new Error('Invalid WBS record type.');
-  const cfg = types[type];
-  const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
-  assertRecordProjectOwnership_(existing, projectId, type + ' record');
-  const flag = archiveFlag ? 'TRUE' : 'FALSE';
-  const result = updateRecordById_(cfg[0], cfg[1], recordId, { Is_Archived: flag });
-  writeAuditLog_(ctx, archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD', 'WBS_Structure', recordId, result.previous, result.updated, reason || (archiveFlag ? 'Archived WBS record' : 'Restored WBS record'));
-  return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag) };
+    const ctx = assertPrivilegedWbsRole_(projectId, 'edit');
+    const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
+    const type = String(recordType || '').toLowerCase();
+    if (!types[type]) throw new Error('Invalid WBS record type.');
+    const cfg = types[type];
+    const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
+    assertRecordProjectOwnership_(existing, projectId, type + ' record');
+    const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE' };
+    const action = archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD';
+    saveRecordAndAuditUnderLock_(cfg[0], cfg[1], updates, true, existing, '', 0, ctx, '', action, 'WBS_Structure', '',
+      reason || (archiveFlag ? 'Archived WBS record' : 'Restored WBS record'));
+    return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag) };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
 }
-
-/** Permanently delete a WBS record only when no dependent records remain. */
-/**
- * Delete one record and its audit entry as a serialized, compensating operation.
- * Caller must hold ScriptLock and pass a freshly-read record.
- */
-/**
- * Save a record and its audit event as one serialized compensating operation.
- * Caller must hold ScriptLock. Generated IDs are assigned by the atomic insert helper.
- */
 function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, existing, prefix, padLength,
     ctx, createAction, updateAction, moduleName, createDescription, updateDescription) {
   const lock = LockService.getScriptLock();
