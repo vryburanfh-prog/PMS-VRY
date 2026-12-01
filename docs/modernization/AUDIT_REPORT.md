@@ -275,3 +275,10 @@ The syntax regression suite was extended to parse Code.gs, Database.gs, and Secu
 The high-impact database transfer operations were reviewed for stale authorization and overlap with destructive changes. The backup-copy, template-copy, start-fresh, and Google Sheets import handlers now acquire the shared ScriptLock and execute the database-transfer administrator authorization check after lock acquisition. The destructive reset/import handlers revalidate inside their existing critical sections; backup/template creation now serialize with those operations so they cannot read/copy a partially-mutated database.
 
 Regression assertions for all four paths were added to tests/api-auth-coverage.test.js. GitHub Actions run [#46669248647](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46669248647) completed successfully, including server-source syntax validation. This does not replace a live backup/restore/rollback rehearsal or Apps Script runtime testing.
+
+
+### PR stack overlap review (2026-12-01)
+
+Open draft PRs #101 and #102 both target pms-modernization/phase-1-snapshot-integrity-fix (the PR #100 base) and both change Code.gs, Database.gs, and Security.gs. Their scopes are not identical: PR #101 includes additional mutation-integrity hardening (including escalation, digest-trigger, progress-log/review, and trusted-admin allowlist locking), while PR #102 contains newer HTML/XSS hardening, expanded trusted-Administrator invariants, user/database-transfer serialization, and source syntax tests. The two branches are siblings rather than a linear stack.
+
+**Disposition:** do not merge #101 and #102 independently. Their unique changes must be reconciled into a single linear/reviewable Phase 1 stack and the consolidated diff re-tested. No PR was merged or closed. The current PR #102 head passed consolidated CI run [#46669787317](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46669787317); PR stack reconciliation remains open.
