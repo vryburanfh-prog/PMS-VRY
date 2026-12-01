@@ -4576,20 +4576,15 @@ function apiGetEscalationsData(activeProjectId) {
 function apiUpsertEscalationItem(payload, activeProjectId) {
   var p = payload || {};
   var targetPid = String(p.Project_ID || activeProjectId || '').trim();
-  var ctx;
   var title = String(p.Title || '').trim();
   if (!title) throw new Error('Escalation title is required.');
-
   var tabName = resolvePhase18TabName_();
   var lock = LockService.getScriptLock();
   var ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(10000);
-  var record;
-  var previousRecord = null;
-  var isUpdate = false;
   try {
     assertPrivilegedManagementRole_(targetPid || null);
-    ctx = assertPermission_('Projects', 'edit', targetPid || null);
+    var ctx = assertPermission_('Projects', 'edit', targetPid || null);
     var sheet = ensurePhase18Sheet_();
     var lastCol = sheet.getLastColumn();
     var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h).trim(); });
@@ -4608,8 +4603,8 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
       }
     });
     if (existingMatches > 1) throw new Error('Duplicate Escalation_ID rows detected; refusing ambiguous update.');
-    isUpdate = Boolean(existing);
-    previousRecord = existing ? Object.assign({}, existing) : null;
+    var isUpdate = Boolean(existing);
+    var previousRecord = existing ? Object.assign({}, existing) : null;
     if (existing && String(existing.Project_ID || '').trim() !== (targetPid || 'PORTFOLIO')) {
       throw new Error('Escalation does not belong to the target project; project ownership cannot be changed.');
     }
@@ -4619,68 +4614,56 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
     if (!escId) {
       var existingIds = rows.map(function(row) { return String(row[idIndex] || '').trim(); });
       var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'UTC', 'yyyyMMdd-HHmmss');
-      do {
-        escId = 'ESC-' + stamp + '-' + Math.floor(100 + Math.random() * 900);
-      } while (existingIds.indexOf(escId) !== -1);
+      do { escId = 'ESC-' + stamp + '-' + Math.floor(100 + Math.random() * 900); }
+      while (existingIds.indexOf(escId) !== -1);
     }
-
-    record = {
-      Escalation_ID: escId,
-      Project_ID: targetPid || 'PORTFOLIO',
+    var record = {
+      Escalation_ID: escId, Project_ID: targetPid || 'PORTFOLIO',
       Source_Type: String(p.Source_Type || 'MANUAL').trim().toUpperCase(),
-      Severity: String(p.Severity || 'HIGH').trim().toUpperCase(),
-      Title: title,
-      Owner_Email: String(p.Owner_Email || actor).trim(),
-      Status: String(p.Status || 'OPEN').trim().toUpperCase(),
-      Notes: String(p.Notes || '').trim(),
-      Created_By: existing ? (existing.Created_By || actor) : actor,
-      Created_At: existing ? (existing.Created_At || nowIso) : nowIso,
-      Updated_At: nowIso
+      Severity: String(p.Severity || 'HIGH').trim().toUpperCase(), Title: title,
+      Owner_Email: String(p.Owner_Email || actor).trim(), Status: String(p.Status || 'OPEN').trim().toUpperCase(),
+      Notes: String(p.Notes || '').trim(), Created_By: existing ? (existing.Created_By || actor) : actor,
+      Created_At: existing ? (existing.Created_At || nowIso) : nowIso, Updated_At: nowIso
     };
-
-    if (existing) {
-      updateRecordById_(tabName, 'Escalation_ID', escId, record);
-    } else {
-      insertRecordWithProvidedId_(tabName, 'Escalation_ID', escId, record);
+    var action = isUpdate ? 'UPDATE_ESCALATION' : 'CREATE_ESCALATION';
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === action &&
+        String(row.Module_Name || '') === 'Escalations' &&
+        String(row.Record_ID || '') === String(escId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      if (existing) updateRecordById_(tabName, 'Escalation_ID', escId, record);
+      else insertRecordWithProvidedId_(tabName, 'Escalation_ID', escId, record);
+      writeAuditLog_(ctx, action, 'Escalations', escId, previousRecord, record,
+        (isUpdate ? 'Updated' : 'Created') + ' escalation ' + escId);
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('escalation record', function() {
+        if (isUpdate) updateRecordById_(tabName, 'Escalation_ID', escId, previousRecord);
+        else deleteRecordsByIds_(tabName, 'Escalation_ID', [escId]);
+      });
+      attempt('failed escalation audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === action &&
+            String(row.Module_Name || '') === 'Escalations' &&
+            String(row.Record_ID || '') === String(escId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Escalation save failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
     }
+    return apiGetEscalationsData(activeProjectId);
   } finally {
     if (ownsLock) lock.releaseLock();
   }
-
-  if (typeof writeAuditLog_ === 'function') {
-    writeAuditLog_(
-      ctx,
-      isUpdate ? 'UPDATE_ESCALATION' : 'CREATE_ESCALATION',
-      'Escalations',
-      record.Escalation_ID,
-      previousRecord,
-      record,
-      (isUpdate ? 'Updated' : 'Created') + ' escalation ' + record.Escalation_ID
-    );
-  }
-
-  return apiGetEscalationsData(activeProjectId);
 }
-// ============================================================================
-// PHASE 19: SNAPSHOT ARCHIVING & REPORTING TEMPLATES
-// ============================================================================
-
-var PHASE19_HEADERS_ = [
-  'Snapshot_ID',
-  'Project_ID',
-  'Label',
-  'Captured_By',
-  'Captured_At',
-  'Total_Budget',
-  'Total_Committed',
-  'Total_Actual',
-  'Budget_Variance',
-  'Open_Escalations',
-  'Overdue_Items',
-  'High_Alerts',
-  'Notes'
-];
-
 function resolvePhase19TabName_() {
   var tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   return tabs.PMO_SNAPSHOTS || tabs.SNAPSHOTS || 'PMO_Snapshots';
