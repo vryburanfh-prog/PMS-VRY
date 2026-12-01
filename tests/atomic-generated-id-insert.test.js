@@ -94,9 +94,9 @@ test('weekly report create path uses atomic ID allocation while update path rema
   const start = code.indexOf('function apiSaveWeeklyReport(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.ok(fn.includes("insertRecordWithGeneratedId_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', 'WKR', 4, record)"));
+  assert.ok(fn.includes("saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', record, isUpdate, existing"));
   assert.ok(!fn.includes("generateNextId_(DB_CONFIG.TABS.WEEKLY_REPORTS"));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.WEEKLY_REPORTS"));
+  assert.ok(fn.includes("'WKR', 4, ctx, 'CREATE_WEEKLY_REPORT', 'UPDATE_WEEKLY_REPORT'"));
 });
 
 test('team workload create path uses atomic ID allocation and preserves update path', () => {
@@ -104,9 +104,9 @@ test('team workload create path uses atomic ID allocation and preserves update p
   const start = code.indexOf('function apiSaveTeamWorkloadAssignment(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.ok(fn.includes("insertRecordWithGeneratedId_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', 'WASG', 4, record)"));
+  assert.ok(fn.includes("saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', record, isUpdate, existing"));
   assert.ok(!fn.includes("generateNextId_(DB_CONFIG.TABS.TEAM_WORKLOAD"));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.TEAM_WORKLOAD"));
+  assert.ok(fn.includes("'WASG', 4, ctx, 'CREATE_TEAM_WORKLOAD', 'UPDATE_TEAM_WORKLOAD'"));
 });
 
 
