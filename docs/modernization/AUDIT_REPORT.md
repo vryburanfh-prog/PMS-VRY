@@ -147,4 +147,4 @@ The remediation is narrowly scoped and does not establish that other table IDs a
 
 - **Remediation committed to PR #102 branch:** manager/client filter values and labels are HTML-escaped; registry loading/error keys and WBS option values/labels are escaped; registry badge and cell text uses escaped values; registry links are restricted to HTTP(S) and escaped before insertion.
 - Added `tests/presentation-html-hardening.test.js` and included `Presentation.html` in workflow path triggers and the test command.
-- **Validation status:** regression tests are committed but CI execution has not yet been observed for the current PR head. These changes remain subject to test review and browser/runtime validation; the static findings are not evidence of a demonstrated exploit.
+- **Validation status:** CI run #649 passed for an earlier remediation commit, before the follow-up workspace placeholder escaping/test. Latest-head CI validation is pending. Browser/runtime validation remains outstanding; the static findings are not evidence of a demonstrated exploit.
