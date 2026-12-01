@@ -851,9 +851,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 gap-3 items-stretch">
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Actual Progress</div><div class="text-2xl leading-none font-bold tabular-nums text-indigo-700">${Number(p.Overall_Actual_Progress || 0).toFixed(1)}%</div><div class="text-[11px] leading-4 text-slate-500">Planned output: ${Number(p.Overall_Planned_Progress || 0).toFixed(1)}%</div></div>
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-emerald-200 bg-emerald-50/70 shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-emerald-800">Overall Earned Weighted Progress</div><div id="overview-earned-weight" class="text-2xl leading-none font-bold tabular-nums text-emerald-700">—</div><div class="text-[11px] leading-4 text-emerald-700/80">Earned project weight</div></div>
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Pending Deliverables</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${data.deliverables.pending}</div><div class="text-[11px] leading-4 text-slate-500">${data.deliverables.total} total · ${escapeHtmlSafe_(Object.entries(data.deliverables.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No pending status')}</div></div>
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Risks</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${data.risks.open}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(Object.entries(data.risks.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open risks')}</div></div>
-            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Issues</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${data.issues.open}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(Object.entries(data.issues.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open issues')}</div></div>
+            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Pending Deliverables</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(data.deliverables.pending || 0)}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(data.deliverables.total || 0)} total · ${escapeHtmlSafe_(Object.entries(data.deliverables.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No pending status')}</div></div>
+            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Risks</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(data.risks.open || 0)}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(Object.entries(data.risks.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open risks')}</div></div>
+            <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Open Issues</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${escapeHtmlSafe_(data.issues.open || 0)}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(Object.entries(data.issues.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open issues')}</div></div>
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Milestones Achieved</div><div class="text-2xl leading-none font-bold tabular-nums text-slate-800">${Number((data.milestoneSummary || {}).achieved || 0)} / ${Number((data.milestoneSummary || {}).total || 0)}</div><div class="text-[11px] leading-4 text-slate-500">${Number((data.milestoneSummary || {}).delayed || 0)} delayed</div></div>
             <div class="min-w-0 min-h-[112px] flex flex-col justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm"><div class="text-[11px] leading-4 font-semibold uppercase tracking-wide text-slate-500">Project Status</div><div class="text-lg leading-tight font-bold text-slate-800 break-words">${escapeHtmlSafe_(p.Project_Status || '—')}</div><div class="text-[11px] leading-4 text-slate-500">${escapeHtmlSafe_(p.Project_Health || '')}</div></div>
           </div>
@@ -2750,7 +2750,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${opts}</select>`;
         } else {
           const employeeField = /^(Requesting_Person|Requestor)$/i.test(f.name);
-          control = `<input type="${f.type || 'text'}" id="reg-f-${escapeHtmlSafe_(f.name)}" ${employeeField ? 'list="registered-employee-options"' : ''} ${reqAttr} placeholder="${escapeHtmlSafe_(f.placeholder || '')}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">`;
+          control = `<input type="${escapeHtmlSafe_(f.type || 'text')}" id="reg-f-${escapeHtmlSafe_(f.name)}" ${employeeField ? 'list="registered-employee-options"' : ''} ${reqAttr} placeholder="${escapeHtmlSafe_(f.placeholder || '')}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">`;
         }
 
         return `
@@ -7258,7 +7258,7 @@ function openClientDeckModal() {
     })
     .withFailureHandler(err => {
       document.getElementById('deck-history-list').innerHTML =
-        `<div class="text-rose-600">Failed to load scope options: ${err && err.message ? err.message : err}</div>`;
+        `<div class="text-rose-600">Failed to load scope options: ${escapeHtmlSafe_(err && err.message ? err.message : err)}</div>`;
     })
     .apiGetPresentationScopeOptions(pid);
 }
@@ -7289,8 +7289,8 @@ function renderDeckWbsCheckboxes_() {
   }
   box.innerHTML = items.map(it => `
     <label class="inline-flex items-center gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200 cursor-pointer truncate">
-      <input type="checkbox" class="deck-wbs-chk" value="${it.id}">
-      <span class="truncate">${it.label}</span>
+      <input type="checkbox" class="deck-wbs-chk" value="${escapeHtmlSafe_(it.id)}">
+      <span class="truncate">${escapeHtmlSafe_(it.label)}</span>
     </label>
   `).join('');
 }
@@ -7306,11 +7306,11 @@ function renderDeckHistoryList_() {
   el.innerHTML = decks.map(d => `
     <div class="flex items-center justify-between gap-2 p-2 rounded border border-slate-200 bg-slate-50">
       <div class="min-w-0">
-        <span class="font-semibold text-slate-900">${d.deckTitle || d.deckId}</span>
-        <span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">${d.focusScope}</span>
-        <span class="text-slate-400 ml-1">${d.createdAt || ''}</span>
+        <span class="font-semibold text-slate-900">${escapeHtmlSafe_(d.deckTitle || d.deckId)}</span>
+        <span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">${escapeHtmlSafe_(d.focusScope)}</span>
+        <span class="text-slate-400 ml-1">${escapeHtmlSafe_(d.createdAt || '')}</span>
       </div>
-      <a href="${d.shareUrl}" target="_blank" rel="noopener" class="text-indigo-600 hover:underline font-semibold shrink-0">Open ↗</a>
+      <a href="${escapeHtmlSafe_(/^https?:\/\//i.test(String(d.shareUrl || '').trim()) ? String(d.shareUrl).trim() : '')}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline font-semibold shrink-0">Open ↗</a>
     </div>
   `).join('');
 }
@@ -7361,8 +7361,8 @@ function submitGenerateClientDeck() {
       document.getElementById('deck-res-slides-preview').innerHTML = slides.map((s, i) => `
         <div class="p-2 rounded bg-white border border-emerald-200">
           <span class="font-bold text-indigo-700">Slide ${i + 1}:</span>
-          <span class="font-semibold text-slate-900">${s.title || ''}</span>
-          ${s.headlineTakeaway ? `<div class="text-[11px] text-slate-500 mt-0.5">${s.headlineTakeaway}</div>` : ''}
+          <span class="font-semibold text-slate-900">${escapeHtmlSafe_(s.title || '')}</span>
+          ${s.headlineTakeaway ? `<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtmlSafe_(s.headlineTakeaway)}</div>` : ''}
         </div>
       `).join('');
 
