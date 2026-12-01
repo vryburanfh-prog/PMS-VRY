@@ -16,7 +16,7 @@
 - [x] User creation rolls back the new user row if credential creation fails.
 - [x] Google ID-token claims are safely parsed and validated (audience, authorized party, subject, issuer, verified email, expiry, issued-at bounds).
 - [x] CSV formula-prefix defense has regression tests and preserves numeric negative values.
-- [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, progress logs, weekly reports/print exports, workload, procurement, financials, governance audit, and portfolio roll-up renderers.
+- [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, progress logs (including daily-log table output), weekly reports/print exports, workload, procurement, financials, governance audit, and portfolio roll-up renderers. Additional daily-log regression assertions added; latest commit CI pending.
 - [x] Inline script syntax regression test, mocked-runtime tests, and consolidated Node CI passed on commit `ee676f4627d96c4ac2d0357aa1f6cebd0ba1eeac`.
 
 ## Still open / acceptance work
