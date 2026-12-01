@@ -446,7 +446,7 @@ Weighted progress recalculation now snapshots the project and Main/Sub WBS progr
 
 ### Export audit timing and digest-send audit failure behavior (2026-12-02)
 
-CSV export audit events now occur only after CSV conversion succeeds. Digest email dispatch now returns an explicit audit warning if sending succeeded but audit logging failed, avoiding a thrown error that could prompt the caller to resend and duplicate email. Regression assertions added. GitHub Actions run [#46771653478](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771653478) passed **126 tests, 0 failures**. Source/mock/static only.
+CSV export audit events now occur only after CSV conversion succeeds. Digest email dispatch now returns an explicit audit warning if sending succeeded but audit logging failed, avoiding a thrown error that could prompt the caller to resend and duplicate email. Regression assertions added. GitHub Actions run [#46772978664](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46772978664) passed **127 tests, 0 failures**. Source/mock/static only.
 
 
 ### PR base ancestry review finding (2026-12-02)
