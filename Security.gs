@@ -532,26 +532,103 @@ function apiLoginWithPassword(username, password) {
   const name = String(username || '').trim().toLowerCase();
   const pass = String(password || '');
   if (!name || !pass) return { success:false, error:'Enter your username and password.' };
-  const creds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  const cred = creds.find(r => String(r.Username || '').toLowerCase() === name && isTruthySheetFlag_(r.Is_Active));
-  if (!cred) { Utilities.sleep(500); return { success:false, error:'Invalid username or password.' }; }
-  const loginState = updatePasswordLoginState_(cred.Credential_ID, 'check');
-  if (loginState.locked) return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
-  const user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.User_ID) === String(cred.User_ID));
-  if (!user || !isTruthySheetFlag_(user.Is_Active) || normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') return { success:false, error:'This account is inactive or not eligible for password login.' };
-  const candidate = hashPassword_(pass, cred.Password_Salt);
-  if (candidate !== String(cred.Password_Hash || '')) {
-    updatePasswordLoginState_(cred.Credential_ID, 'failure');
-    Utilities.sleep(500); return { success:false, error:'Invalid username or password.' };
+
+  const initialCreds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+  const initialCred = initialCreds.find(r => String(r.Username || '').trim().toLowerCase() === name);
+  if (!initialCred || !isTruthySheetFlag_(initialCred.Is_Active)) {
+    Utilities.sleep(500);
+    return { success:false, error:'Invalid username or password.' };
   }
-  updatePasswordLoginState_(cred.Credential_ID, 'reset');
-  const token = authRandomToken_();
-  const expiry = new Date(Date.now() + AUTH_SESSION_HOURS_*60*60*1000);
-  const sessionRecord = { Session_ID:'', Token_Hash:hashToken_(token), User_ID:user.User_ID, Username:name, Identity_Email:'', Auth_Method:'PASSWORD', Created_At:getNowTimestamp_(), Expires_At:expiry.toISOString(), Revoked_At:'' };
-  insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
-  writeAuditLog_({email:'username:'+name,fullName:user.Full_Name,user:{email:'username:'+name,fullName:user.Full_Name}}, 'LOGIN', 'Authentication', user.User_ID, null, {Auth_Method:'PASSWORD'}, 'Password login');
-  return { success:true, token:token, expiresAt:expiry.toISOString(), user:{fullName:user.Full_Name, role:normalizeRoleName_(user.Role_Name || user.Role_ID)} };
+  if (initialCred.Locked_Until && new Date(initialCred.Locked_Until).getTime() > Date.now()) {
+    return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
+  }
+
+  // Hash outside the critical section, then re-read and compare the current hash under lock.
+  const candidate = hashPassword_(pass, initialCred.Password_Salt);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+
+  let outcome = 'invalid';
+  let authenticatedUser = null;
+  let token = '';
+  let expiry = null;
+  try {
+    invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+    invalidateTableCache_(DB_CONFIG.TABS.USERS);
+    const latestCreds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+    const current = latestCreds.find(r => String(r.Username || '').trim().toLowerCase() === name);
+
+    if (!current || !isTruthySheetFlag_(current.Is_Active)) {
+      outcome = 'invalid';
+    } else if (current.Locked_Until && new Date(current.Locked_Until).getTime() > Date.now()) {
+      outcome = 'locked';
+    } else if (candidate !== String(current.Password_Hash || '')) {
+      const attempts = Number(current.Failed_Attempts || 0) + 1;
+      updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', current.Credential_ID, {
+        Failed_Attempts: attempts,
+        Locked_Until: attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : '',
+        Updated_At: getNowTimestamp_()
+      });
+      outcome = 'invalid';
+    } else {
+      const users = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
+      const currentUser = users.find(u => String(u.User_ID) === String(current.User_ID));
+      if (!currentUser || !isTruthySheetFlag_(currentUser.Is_Active) ||
+          normalizeRoleName_(currentUser.Role_Name || currentUser.Role_ID) === 'Administrator') {
+        outcome = 'ineligible';
+      } else {
+        updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', current.Credential_ID, {
+          Failed_Attempts: 0,
+          Locked_Until: '',
+          Updated_At: getNowTimestamp_()
+        });
+
+        token = authRandomToken_();
+        expiry = new Date(Date.now() + AUTH_SESSION_HOURS_ * 60 * 60 * 1000);
+        const sessionRecord = {
+          Session_ID: '',
+          Token_Hash: hashToken_(token),
+          User_ID: currentUser.User_ID,
+          Username: name,
+          Identity_Email: '',
+          Auth_Method: 'PASSWORD',
+          Created_At: getNowTimestamp_(),
+          Expires_At: expiry.toISOString(),
+          Revoked_At: ''
+        };
+        // Session creation remains in the same lock as credential revalidation.
+        insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
+        authenticatedUser = currentUser;
+        outcome = 'success';
+      }
+    }
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+
+  if (outcome === 'locked') return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
+  if (outcome === 'ineligible') return { success:false, error:'This account is inactive or not eligible for password login.' };
+  if (outcome !== 'success') {
+    Utilities.sleep(500);
+    return { success:false, error:'Invalid username or password.' };
+  }
+
+  writeAuditLog_(
+    {email:'username:' + name, fullName:authenticatedUser.Full_Name,
+      user:{email:'username:' + name, fullName:authenticatedUser.Full_Name}},
+    'LOGIN', 'Authentication', authenticatedUser.User_ID, null,
+    {Auth_Method:'PASSWORD'}, 'Password login'
+  );
+  return {
+    success:true,
+    token:token,
+    expiresAt:expiry.toISOString(),
+    user:{fullName:authenticatedUser.Full_Name,
+      role:normalizeRoleName_(authenticatedUser.Role_Name || authenticatedUser.Role_ID)}
+  };
 }
+
 function apiLoginWithGoogleCredential(idToken) {
   ensureHybridAuthTables_();
   const clientId = String(PropertiesService.getScriptProperties().getProperty('GOOGLE_OAUTH_CLIENT_ID') || '').trim();
