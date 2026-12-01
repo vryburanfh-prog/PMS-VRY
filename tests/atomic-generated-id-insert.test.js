@@ -668,3 +668,30 @@ test('project progress recalculation snapshots and restores project and WBS roll
   assert.ok(fn.includes('Project progress recalculation failed and rollback was incomplete'));
   assert.ok(fn.includes('mutationLock.releaseLock()'));
 });
+
+
+test('progress log save compensates the log, linked activity, and audit entry when schedule rollup fails', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveProgressLog(');
+  const end = code.indexOf('function apiReviewProgressLog(', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('activitySnapshot ='));
+  assert.ok(fn.includes('priorAuditIds ='));
+  assert.ok(fn.includes('Progress log save failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', [logId])"));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID"));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
+});
+
+test('progress log review restores approval, activity, and audit state if schedule rollup fails', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiReviewProgressLog(');
+  const end = code.indexOf('function apiSaveWeeklyReport(', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('activitySnapshot ='));
+  assert.ok(fn.includes('priorAuditIds ='));
+  assert.ok(fn.includes('Progress review failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, existing)"));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID"));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
+});
