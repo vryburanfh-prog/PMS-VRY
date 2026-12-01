@@ -255,3 +255,10 @@ test('both templates escape dynamic status, count, and numeric form values', () 
     ]) assert.ok(source.includes(expression), 'missing numeric/status escaping: ' + expression);
   }
 });
+
+test('schedule and trigger status labels escape dynamic numeric values in both templates', () => {
+  for (const source of [presentation, indexHtml]) {
+    assert.ok(source.includes('Due Within ${escapeHtmlSafe_(st.lookaheadDays)}d'));
+    assert.ok(source.includes("escapeHtmlSafe_(res.activeTriggerCount) + ')'") );
+  }
+});
