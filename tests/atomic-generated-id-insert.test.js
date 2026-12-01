@@ -578,7 +578,7 @@ test('provided-ID helper is also lock-aware for nested critical sections', () =>
 test('user creation compensates partial cross-sheet writes while retaining the original failure', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiCreateUser(');
-  const end = code.indexOf('\\nfunction ', start + 1);
+  const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes('let createdUserId ='));
   assert.ok(fn.includes('trustedAdminEmailsBefore = getTrustedAdminEmails_()'));
@@ -590,5 +590,5 @@ test('user creation compensates partial cross-sheet writes while retaining the o
   assert.ok(fn.includes('attemptRollback(\'password credentials\''));
   assert.ok(fn.includes('attemptRollback(\'user profile\''));
   assert.ok(fn.includes('automatic rollback was incomplete'));
-  assert.match(fn, /throw error;\\s*\\} finally \\{\\s*lock\\.releaseLock\\(\\);/);
+  assert.match(fn, /throw error;\s*\} finally \{\s*lock\.releaseLock\(\);/);
 });
