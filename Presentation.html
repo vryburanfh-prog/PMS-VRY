@@ -3267,7 +3267,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Responsible Team Lead</label>
-                  <input type="text" id="p8-wk-lead" value="${proj.Project_Manager || ''}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="text" id="p8-wk-lead" value="${escapeHtmlSafe_(proj.Project_Manager || '')}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
                 <div>
@@ -3332,12 +3332,12 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
                   <div>
                     <span class="font-mono text-slate-500 mr-2">${escapeHtmlSafe_(r.Report_ID)}</span>
-                    <strong class="text-slate-900">${r.Reporting_Week || 'Weekly Report'}</strong>
-                    <span class="text-slate-500 ml-2">(${r.Reporting_Period || '-'})</span>
+                    <strong class="text-slate-900">${escapeHtmlSafe_(r.Reporting_Week || 'Weekly Report')}</strong>
+                    <span class="text-slate-500 ml-2">(${escapeHtmlSafe_(r.Reporting_Period || '-')})</span>
                     ${r.Main_WBS_ID ? `<span class="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">${escapeHtmlSafe_(r.Main_WBS_ID)}</span>` : ''}
                   </div>
                   <div class="flex items-center gap-3">
-                    <span class="font-semibold text-indigo-700">Planned: ${r.Overall_Planned_Progress || 0}% | Actual: ${r.Overall_Actual_Progress || 0}%</span>
+                    <span class="font-semibold text-indigo-700">Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%</span>
                     ${st.permissions.weeklyEdit ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
                     ${st.permissions.weeklyDelete ? `<button onclick="deleteWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-rose-600 hover:underline font-medium">Delete</button>` : ''}
                   </div>
@@ -3351,7 +3351,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                   <div><strong>Mitigation:</strong> ${escapeHtmlSafe_(r.Mitigation_Measures || '-')}</div>
                   <div class="md:col-span-2"><strong>Management Support Needed:</strong> ${escapeHtmlSafe_(r.Management_Support_Needed || '-')}</div>
                 </div>
-                <div class="text-[11px] text-slate-400">Lead: ${escapeHtmlSafe_(r.Responsible_Team_Lead || '-')}${r.Remarks ? ' • Remarks: ' + r.Remarks : ''}</div>
+                <div class="text-[11px] text-slate-400">Lead: ${escapeHtmlSafe_(r.Responsible_Team_Lead || '-')}${r.Remarks ? ' • Remarks: ' + escapeHtmlSafe_(r.Remarks) : ''}</div>
               </div>
             `).join('') : `<div class="p-6 text-center text-slate-400 border border-slate-200 rounded-lg">No weekly reports recorded yet for this project.</div>`}
           </div>
@@ -3607,7 +3607,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
       const subOpts = '<option value="">-- Optional Sub WBS --</option>' +
-        st.subWbs.map(s => `<option value="${s.id}">${s.id}: ${s.name}</option>`).join('');
+        st.subWbs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
 
       container.innerHTML = `
         <div class="space-y-6 text-xs">
