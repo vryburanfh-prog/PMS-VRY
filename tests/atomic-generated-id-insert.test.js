@@ -917,6 +917,6 @@ test('start-fresh and database-import snapshot destination tabs and compensate m
     assert.ok(fn.includes('automatic rollback was incomplete'), name + ' must report rollback failures');
     assert.ok(fn.includes('restoreDatabaseSheetSnapshot_(item)'), name + ' must restore original sheet data');
     assert.ok(fn.includes('priorAuditIds ='), name + ' must clean failed audit rows');
-    assert.ok(fn.includes('backup retained if created'), name + ' must retain backup if rollback fails');
+    assert.ok(fn.toLowerCase().includes('backup retained if created'), name + ' must retain backup if rollback fails');
   }
 });
