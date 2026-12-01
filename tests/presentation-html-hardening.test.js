@@ -45,5 +45,5 @@ test('permission, portfolio, deck, and print report fields are escaped', () => {
     "escapeHtmlSafe_(r.Accomplishments || '-')",
     "escapeHtmlSafe_(l.Notes || '')"
   ]) assert.ok(presentation.includes(expression), 'missing escaping expression: ' + expression);
-  assert.doesNotMatch(presentation, /<td class="py-2 px-3 font-medium">\\$\\{mod\\}<\\/td>/);
+  assert.ok(!presentation.includes('<td class="py-2 px-3 font-medium">${mod}</td>'));
 });
