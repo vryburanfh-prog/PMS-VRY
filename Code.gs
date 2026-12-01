@@ -877,7 +877,13 @@ function apiCreateProject(payload) {
     Last_Updated: nowTs,
     Is_Active: 'TRUE'
   };
-  insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4, assignmentRecord);
+  try {
+    insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4, assignmentRecord);
+  } catch (assignmentError) {
+    deleteRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId);
+    record.Project_ID = '';
+    throw assignmentError;
+  }
 
   writeAuditLog_(ctx, 'CREATE_PROJECT', 'Projects', newId, null, record, 'Created project record');
   return { success: true, project: record };
