@@ -34,3 +34,8 @@
 ## Runtime test guide
 
 See `PHASE1_RUNTIME_TEST_PLAN.md` for the isolated runtime test matrix and evidence requirements.
+
+
+### Live Apps Script runtime testing access constraint (2026-12-01)
+
+ChatGPT's available Google Drive integration is disabled by administrator policy (`DISABLED_BY_ADMIN` / `NOT_AVAILABLE`), and no direct Apps Script execution/deployment connector is available in this session. Therefore, the live spreadsheet/script cannot be opened or modified from this session and production/live concurrency tests cannot be run here. Continue with source review, mock/runtime harness tests, and CI; isolated live Apps Script validation remains a hard Phase 1 acceptance blocker until authorized connector access is available. Do not run destructive tests against the live database.
