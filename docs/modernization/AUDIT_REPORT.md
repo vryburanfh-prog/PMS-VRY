@@ -222,3 +222,8 @@ Escaped schema-provided registry field labels, registry keys and search placehol
 ### Authorization regression coverage expansion (2026-12-01)
 
 Added static regression assertions that high-impact administrator endpoints retain explicit administrator checks (user update/reset/delete and database backup/template/import/fresh-reset operations), and that the public published-deck token endpoint continues to validate 32-character hex tokens and published status, failing closed for invalid/archived tokens. These are source-level guard checks only; they do not replace live Apps Script identity/authorization tests. CI pending.
+
+
+### CI verification for expanded authorization tests (2026-12-01)
+
+The authorization coverage expansion was validated by GitHub Actions run 46658035703 on commit 080c39ffb7636ebdf109a79cfdd103ff7ecb3001; result: success. The checklist access constraint remains: live Apps Script testing cannot be performed from this session because the Google Drive integration is disabled by administrator policy.
