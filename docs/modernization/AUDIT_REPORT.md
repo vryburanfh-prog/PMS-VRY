@@ -349,3 +349,8 @@ The snapshot capture critical section now includes fresh authorization, Phase 19
 ## Additional HTML taint-scan follow-up (2026-12-01)
 
 A follow-up scan of both served templates found that the Project Planned / Actual Progress KPI interpolated project-record fields directly into an HTML string. Although the fields are intended to be numeric, imported or manually edited sheet values should not be trusted as markup. `index.html` and `Presentation.html` now coerce both values using `Number(...) || 0` before interpolation. A regression test was added to `tests/presentation-html-hardening.test.js`; GitHub Actions run #46681293942 passed on source commit `9c89b7dabf5a82515f2c20a3e74e71c71cdcb37d`. Browser-based XSS verification and a complete taint-tracing audit remain open.
+
+
+## Trusted Administrator bootstrap source-hygiene finding (2026-12-01)
+
+The public repository's previous `InitialSetup.gs` contained literal trusted-administrator email addresses. The current file has been changed to read a one-time `PM_INITIAL_ADMIN_EMAILS` Script Property, validate the values, refuse to overwrite a non-empty trusted allowlist, and delete the temporary property only after the trusted-admin setter succeeds. The setup procedure is documented in `docs/modernization/ADMIN_BOOTSTRAP.md`; `tests/initial-setup-security.test.js` checks the no-literal rule, safe initialization, no-overwrite behavior, and failure retention. CI run #46683294908 passed **100 tests, 0 failed**. **Residual privacy note:** the old literals remain in prior Git history; a coordinated history rewrite would be needed to purge them from all reachable commits. No history rewrite was performed.
