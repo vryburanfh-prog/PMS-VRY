@@ -86,3 +86,10 @@ Client presentation sheet initialization and deck ID collision checking/insertio
 Activity/dependency synchronization now rolls back partial changes on failure, and audit logging occurs only after dependency synchronization succeeds. Phase 18/19 sheet initialization is lock-aware. Client deck sheet initialization, ID collision scan, and insert now share one critical section. Digest trigger updates refresh administrator authorization inside their lock.
 
 Latest consolidated CI: run #46674394863 — **87 passed, 0 failed**. Live Apps Script concurrency, browser XSS validation, and backup/restore rehearsal remain pending.
+
+
+### Escalation integrity and backup/restore runbook
+
+Escalation upserts now serialize authorization, duplicate-ID checks, project-ownership validation, and writes; ambiguous IDs and cross-project reassignment are rejected. Added the Phase 1 Backup and Restore Runbook, including a non-production restore rehearsal procedure. The rehearsal has not yet been executed.
+
+Latest consolidated CI run #46675339021: **88 passed, 0 failed**. Live Apps Script concurrency, browser XSS validation, and backup/restore rehearsal remain pending.
