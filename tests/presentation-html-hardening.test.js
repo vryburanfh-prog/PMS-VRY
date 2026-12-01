@@ -116,3 +116,12 @@ test('weekly report and workload sub-WBS renderer dynamic values are escaped', (
     "escapeHtmlSafe_(r.Remarks)"
   ]) assert.ok(presentation.includes(expression), 'missing weekly/workload escaping: ' + expression);
 });
+
+
+test('admin user actions serialize identifiers with safe inline-argument helper', () => {
+  assert.ok(presentation.includes('handleToggleUserActive(\u0024{safeJsArg_(userId)}'), 'legacy user action must use safe argument serialization');
+  assert.ok(presentation.includes('handleToggleUserStatus(\u0024{safeJsArg_(uid)}, false)'), 'deactivate action uses safe argument serialization');
+  assert.ok(presentation.includes('handleToggleUserStatus(\u0024{safeJsArg_(uid)}, true)'), 'activate action uses safe argument serialization');
+  assert.ok(presentation.includes('openEditUserModal_(\u0024{safeJsArg_(uid)})'), 'edit action uses safe argument serialization');
+  assert.ok(!presentation.includes("const safeUid = uid.replace(/'/g"), 'manual quote escaping is removed');
+});
