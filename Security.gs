@@ -49,21 +49,46 @@ function getTrustedAdminEmails_() {
 }
 
 function setTrustedAdminEmails_(emails) {
-  const normalized = (emails || []).map(function (x) { return String(x || '').trim().toLowerCase(); })
-    .filter(function (x, i, all) { return x && all.indexOf(x) === i; });
-  PropertiesService.getScriptProperties().setProperty('PM_ADMIN_EMAILS', JSON.stringify(normalized));
-  return normalized;
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const normalized = (emails || []).map(function (x) { return String(x || '').trim().toLowerCase(); })
+      .filter(function (x, i, all) { return x && all.indexOf(x) === i; });
+    PropertiesService.getScriptProperties().setProperty('PM_ADMIN_EMAILS', JSON.stringify(normalized));
+    return normalized;
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
+
 
 function addTrustedAdminEmail_(email) {
   const normalized = String(email || '').trim().toLowerCase();
   if (!normalized) return getTrustedAdminEmails_();
-  return setTrustedAdminEmails_(getTrustedAdminEmails_().concat([normalized]));
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const current = getTrustedAdminEmails_();
+    if (current.indexOf(normalized) !== -1) return current;
+    return setTrustedAdminEmails_(current.concat([normalized]));
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
+
 
 function removeTrustedAdminEmail_(email) {
   const normalized = String(email || '').trim().toLowerCase();
-  return setTrustedAdminEmails_(getTrustedAdminEmails_().filter(function (x) { return x !== normalized; }));
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    return setTrustedAdminEmails_(getTrustedAdminEmails_().filter(function (x) { return x !== normalized; }));
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
 
 function isTrustedAdministratorEmail_(email) {
@@ -380,19 +405,27 @@ var AUTH_CREDENTIAL_HEADERS_ = ['Credential_ID','User_ID','Username','Password_S
 var AUTH_SESSION_HEADERS_ = ['Session_ID','Token_Hash','User_ID','Username','Identity_Email','Auth_Method','Created_At','Expires_At','Revoked_At'];
 
 function ensureHybridAuthTables_() {
-  const ss = getMasterSpreadsheet_();
-  [[DB_CONFIG.TABS.AUTH_CREDENTIALS, AUTH_CREDENTIAL_HEADERS_],[DB_CONFIG.TABS.AUTH_SESSIONS, AUTH_SESSION_HEADERS_]].forEach(function(pair) {
-    let sh = ss.getSheetByName(pair[0]);
-    if (!sh) { sh = ss.insertSheet(pair[0]); sh.getRange(1,1,1,pair[1].length).setValues([pair[1]]); sh.setFrozenRows(1); }
-    else if (sh.getLastRow() === 0) sh.getRange(1,1,1,pair[1].length).setValues([pair[1]]);
-    else {
-      const lastCol = Math.max(sh.getLastColumn(), 1);
-      const existing = sh.getRange(1,1,1,lastCol).getValues()[0].map(v => String(v || '').trim());
-      const missing = pair[1].filter(h => existing.indexOf(h) === -1);
-      if (missing.length) sh.getRange(1,lastCol+1,1,missing.length).setValues([missing]);
-    }
-  });
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const ss = getMasterSpreadsheet_();
+    [[DB_CONFIG.TABS.AUTH_CREDENTIALS, AUTH_CREDENTIAL_HEADERS_],[DB_CONFIG.TABS.AUTH_SESSIONS, AUTH_SESSION_HEADERS_]].forEach(function(pair) {
+      let sh = ss.getSheetByName(pair[0]);
+      if (!sh) { sh = ss.insertSheet(pair[0]); sh.getRange(1,1,1,pair[1].length).setValues([pair[1]]); sh.setFrozenRows(1); }
+      else if (sh.getLastRow() === 0) sh.getRange(1,1,1,pair[1].length).setValues([pair[1]]);
+      else {
+        const lastCol = Math.max(sh.getLastColumn(), 1);
+        const existing = sh.getRange(1,1,1,lastCol).getValues()[0].map(v => String(v || '').trim());
+        const missing = pair[1].filter(h => existing.indexOf(h) === -1);
+        if (missing.length) sh.getRange(1,lastCol+1,1,missing.length).setValues([missing]);
+      }
+    });
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
+
 function authRandomToken_() { return Utilities.getUuid().replace(/-/g,'') + Utilities.getUuid().replace(/-/g,''); }
 function hashToken_(token) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token), Utilities.Charset.UTF_8)); }
 function hashPassword_(password, salt) {
