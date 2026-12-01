@@ -31,3 +31,15 @@ test('workspace placeholder project/tab values are escaped', () => {
   assert.match(presentation, /escapeHtmlSafe_\(proj\.Project_ID\)/);
   assert.match(presentation, /escapeHtmlSafe_\(proj\.Project_Name\)/);
 });
+
+test('remaining Presentation permission, portfolio, deck, and print report fields are escaped', () => {
+  assert.match(presentation, /escapeHtmlSafe_\(mod\)/);
+  assert.match(presentation, /escapeHtmlSafe_\(p\.Client \|\| '- '\)/);
+  assert.match(presentation, /escapeHtmlSafe_\(p\.Project_Manager \|\| '- '\)/);
+  assert.match(presentation, /escapeHtmlSafe_\(d\.deckTitle \|\| d\.deckId\)/);
+  assert.match(presentation, /escapeHtmlSafe_\(d\.focusScope\)/);
+  assert.match(presentation, /escapeHtmlSafe_\(s\.headlineTakeaway\)/);
+  assert.match(presentation, /escapeHtmlSafe_\(r\.Accomplishments \|\| '- '\)/);
+  assert.match(presentation, /escapeHtmlSafe_\(l\.Notes \|\| ''\)/);
+  assert.match(presentation, /https\?:\\\\\/\\\\\//);
+});
