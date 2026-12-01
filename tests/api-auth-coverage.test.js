@@ -202,3 +202,33 @@ test('project, WBS, activity, and progress multi-record mutations share one scri
       name + ' must release only a lock it owns');
   }
 });
+
+
+test('authentication schema and trusted Administrator allowlist mutations are lock-aware', () => {
+  function securityEndpoint(name) {
+    const start = security.indexOf('function ' + name + '(');
+    const end = security.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return security.slice(start, end);
+  }
+
+  for (const name of [
+    'ensureHybridAuthTables_',
+    'setTrustedAdminEmails_',
+    'addTrustedAdminEmail_',
+    'removeTrustedAdminEmail_'
+  ]) {
+    const body = securityEndpoint(name);
+    assert.match(body, /const ownsLock = !lock\.hasLock\(\);/, name + ' must detect caller-owned locks');
+    assert.match(body, /if \(ownsLock\) lock\.waitLock\(10000\);/, name + ' must acquire the lock only when needed');
+    assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/,
+      name + ' must release only a lock it owns');
+  }
+
+  const add = securityEndpoint('addTrustedAdminEmail_');
+  assert.ok(add.indexOf('const current = getTrustedAdminEmails_()') < add.indexOf('setTrustedAdminEmails_('),
+    'trusted-admin additions must read and update the allowlist within the same critical section');
+  const remove = securityEndpoint('removeTrustedAdminEmail_');
+  assert.ok(remove.indexOf('getTrustedAdminEmails_()') < remove.indexOf('setTrustedAdminEmails_('),
+    'trusted-admin removals must read and update the allowlist within the same critical section');
+});
