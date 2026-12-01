@@ -768,3 +768,15 @@ test('weekly report and workload saves use transactional audit rollback helper',
   assert.ok(helper.includes('deleteRecordsByIds_(tabName, idColumn, [recordId])'));
   assert.ok(helper.includes('automatic rollback was incomplete'));
 });
+
+
+test('project update and procurement/financial save paths use shared transactional save helper', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  for (const name of ['apiUpdateProject', 'apiSaveProcurementItem', 'apiSaveFinancialItem']) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 10);
+    const fn = code.slice(start, end < 0 ? code.length : end);
+    assert.ok(fn.includes('saveRecordAndAuditUnderLock_'), name + ' must use the rollback-aware helper');
+    assert.ok(fn.includes('LockService.getScriptLock()'), name + ' must serialize writes');
+  }
+});
