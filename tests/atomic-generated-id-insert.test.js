@@ -740,7 +740,7 @@ test('project-scoped delete APIs serialize authorization and compensate delete/a
 test('project baseline capture and audit write are serialized and compensate partial failure', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiCreateProjectBaseline(');
-  const end = code.indexOf('function ', start + 10);
+  const end = code.indexOf('\nfunction ', start + 10);
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes('LockService.getScriptLock()'));
   assert.ok(fn.includes('buildProjectBaselineSnapshotUnderLock_'));
