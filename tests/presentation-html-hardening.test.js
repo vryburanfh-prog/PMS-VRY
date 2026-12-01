@@ -194,3 +194,16 @@ test('both served HTML templates escape print output and active project labels',
     assert.ok(source.includes('escapeHtmlSafe_(r.Accomplishments || \'-\')'));
   }
 });
+
+
+test('index template uses safe serialization for cross-work and administrator actions', () => {
+  assert.ok(indexHtml.includes('escalateWorkItem_(\\u0024{safeJsArg_(JSON.stringify(it))})'));
+  assert.ok(indexHtml.includes('if (typeof it === \'string\') { try { it = JSON.parse(it); } catch (_) { return; } }'));
+  assert.ok(indexHtml.includes('handleToggleUserActive(\\u0024{safeJsArg_(String(userId))}, \\u0024{nextActive})'));
+  assert.ok(indexHtml.includes('const safeUid = safeJsArg_(uid);'));
+  for (const fn of ['handleToggleUserStatus', 'openEditUserModal_', 'resetPasswordForUser_', 'deleteUserAccount_']) {
+    assert.ok(indexHtml.includes(fn + '(\\u0024{safeUid}'), 'admin action must use safe serialized User_ID: ' + fn);
+  }
+  assert.ok(!indexHtml.includes('onclick="handleToggleUserActive(\\u0024{JSON.stringify(String(userId))}'));
+  assert.ok(!indexHtml.includes('onclick=\'escalateWorkItem_(\\u0024{JSON.stringify(it)})\''));
+});
