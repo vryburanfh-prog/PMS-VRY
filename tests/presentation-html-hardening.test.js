@@ -68,3 +68,24 @@ test('WBS, baseline, project-register, and workload display values are escaped',
     "escapeHtmlSafe_(r.activeProjectsSummary || 'None active')"
   ]) assert.ok(presentation.includes(expression), 'missing escaping expression: ' + expression);
 });
+
+test('project register edit payload and print-view fields use safe encoding', () => {
+  for (const expression of [
+    "escapeHtmlSafe_(p.Client || '-')",
+    "escapeHtmlSafe_(p.Project_Status || '-')",
+    "escapeHtmlSafe_(p.Project_Health || '-')",
+    'safeJsArg_(JSON.stringify(p))',
+    'JSON.parse(p)',
+    "escapeHtmlSafe_(r.Ongoing_Activities || '-')",
+    "escapeHtmlSafe_(r.Pending_Activities || '-')",
+    "escapeHtmlSafe_(r.Issues_Encountered || '-')",
+    "escapeHtmlSafe_(r.Mitigation_Measures || '-')",
+    "escapeHtmlSafe_(r.Next_Steps || '-')",
+    "escapeHtmlSafe_(r.Management_Support_Needed || '-')",
+    "escapeHtmlSafe_(r.Responsible_Team_Lead || '-')",
+    "escapeHtmlSafe_(proj.Project_ID || '')",
+    "escapeHtmlSafe_(proj.Project_Name || '')",
+    "escapeHtmlSafe_(proj.Client || '-')",
+    "escapeHtmlSafe_(proj.Project_Manager || '-')"
+  ]) assert.ok(presentation.includes(expression), 'missing safe expression: ' + expression);
+});
