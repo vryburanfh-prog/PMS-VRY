@@ -225,3 +225,8 @@ Digest trigger configuration now snapshots Script Properties and existing trigge
 ### Database backup/template copy rollback (2026-12-02)
 
 Backup creation now trashes a newly created backup copy and removes its newly-written audit entry if later audit processing fails. Database template creation trashes the partial template if sheet-copy creation fails. Regression assertions added. GitHub Actions push run [#46769334171](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46769334171) passed **118 tests, 0 failures**. Source/mock/static only; actual Google Drive/App Script rollback behavior is not live-tested.
+
+
+### Password reset and WBS archive/restore rollback (2026-12-02)
+
+Administrator password reset now snapshots credentials and sessions and restores them/removes the failed audit event if later steps fail. WBS archive/restore now uses the shared save/audit rollback helper. Regression assertions added. GitHub Actions push run [#46769648761](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46769648761) passed **120 tests, 0 failures**. Source/mock/static only.
