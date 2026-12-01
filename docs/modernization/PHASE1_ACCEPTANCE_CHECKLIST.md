@@ -26,8 +26,8 @@
 - [ ] Concurrent create tests for generated IDs, supplied project IDs, baseline revisions, and username/email uniqueness.
 - [ ] Validate cache invalidation, failure/lock release, and project deletion against Apps Script runtime.
 - [ ] Backup/restore and rollback test.
-- [x] Enforce the last-active-trusted-Administrator invariant across deletion, deactivation, and role/sign-in-email changes; all three operations re-authorize and re-read under the shared ScriptLock. Regression coverage passed in CI run #46667538510. Live Apps Script concurrency validation remains pending.
-- [x] Make generated-ID and caller-provided-ID insert helpers lock-aware when called inside an existing critical section, so nested audit writes reuse rather than reacquire/release the caller's ScriptLock; regression coverage passed in CI run #46667538510.
+- [x] Enforce the last-active-trusted-Administrator invariant across deletion, deactivation, and role/sign-in-email changes; all three operations re-authorize and re-read under the shared ScriptLock. User creation and administrator password reset were also serialized with fresh authorization to close stale-privilege races. Regression coverage and server/HTML syntax checks passed in CI run #46668575131. Live Apps Script concurrency validation remains pending.
+- [x] Make generated-ID and caller-provided-ID insert helpers lock-aware when called inside an existing critical section, so nested audit writes reuse rather than reacquire/release the caller's ScriptLock; regression coverage passed in CI run #46668575131.
 - [ ] Review consolidated PR diff and resolve any findings.
 - [ ] PR #100 merged into main after review.
 - [ ] PR #102 rebased/stack base updated and merged only after PR #100 and Phase 1 acceptance.
@@ -50,3 +50,8 @@ ChatGPT's available Google Drive integration is disabled by administrator policy
 ### Trusted Administrator invariant and nested-lock follow-up (2026-12-01)
 
 The invariant is now enforced for all identified user mutations that can remove a trusted active Administrator: deletion, deactivation, and role/sign-in-email changes. Each operation re-authorizes after acquiring the shared ScriptLock and re-reads the target before the count/check and mutation. Atomic generated-ID and provided-ID helpers now reuse an already-held script lock and release it only when they acquired it. Regression suite passed in GitHub Actions run #46667538510. Live Apps Script concurrency validation remains a hard acceptance blocker.
+
+
+### Final user-administration serialization follow-up (2026-12-01)
+
+User creation and administrator password reset now also acquire the shared ScriptLock and perform authorization checks inside the critical section. This prevents a request authorized before a concurrent role/deactivation change from continuing with stale privileges. The source syntax suite now parses Code.gs, Database.gs, and Security.gs in addition to both HTML templates. Latest consolidated CI run #46668575131 passed. Live Apps Script runtime and browser testing remain open.
