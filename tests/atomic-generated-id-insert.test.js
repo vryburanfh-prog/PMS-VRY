@@ -859,3 +859,16 @@ test('WBS archive/restore uses transactional audit helper', () => {
   assert.ok(fn.includes('saveRecordAndAuditUnderLock_'));
   assert.ok(fn.includes('LockService.getScriptLock()'));
 });
+
+
+test('Gantt quick-update compensates activity, roll-up, and audit on failure', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiQuickUpdateGanttActivity(');
+  const end = code.indexOf('\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('priorAuditIds ='));
+  assert.ok(fn.includes('Gantt update failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, existing)"));
+  assert.ok(fn.includes('recalculateProjectProgressEngine_(existing.Project_ID)'));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+});
