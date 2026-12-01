@@ -30,5 +30,5 @@ test('trusted-admin readiness warning points to the property-based bootstrap', (
   const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
   assert.ok(database.includes('PM_INITIAL_ADMIN_EMAILS'));
   assert.ok(database.includes('initializeFirstAdministrator'));
-  assert.ok(!database.includes('setPMSuperAdminEmails_([\\''));
+  assert.ok(!database.includes('setPMSuperAdminEmails_(['));
 });
