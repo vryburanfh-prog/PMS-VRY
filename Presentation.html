@@ -1782,7 +1782,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
             </div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">
-              ${r.actualPct}%
+              ${escapeHtmlSafe_(Number(r.actualPct) || 0)}%
             </div>
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
               ${baseSpan ? `<div title="Baseline: ${escapeHtmlSafe_(r.bStart)} → ${escapeHtmlSafe_(r.bEnd)}" class="absolute top-1.5 h-1.5 bg-slate-400 rounded-sm opacity-80" style="left:${baseSpan.left}px; width:${baseSpan.width}px;"></div>` : ''}
@@ -2885,7 +2885,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Daily Progress Logs</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${st.logs.length} <span class="text-xs font-normal text-emerald-700">(${approvedLogs} approved)</span></div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(st.logs.length)} <span class="text-xs font-normal text-emerald-700">(${approvedLogs} approved)</span></div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Pending Log Approvals</div>
@@ -3617,7 +3617,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Project Assignments</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${st.assignments.length}</div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(st.assignments.length)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Unique Team Members</div>
@@ -3999,7 +3999,7 @@ button, input, select, textarea { min-height: 2.25rem; }
               <div class="text-base font-bold text-indigo-700 mt-0.5">${formatCurrencyNum(sum.totalCommitted)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual Spend (${sum.overallBurnPct || 0}%)</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual Spend (${escapeHtmlSafe_(sum.overallBurnPct || 0)}%)</div>
               <div class="text-base font-bold text-slate-900 mt-0.5">${formatCurrencyNum(sum.totalActual)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
@@ -4008,7 +4008,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Procurement / Open</div>
-              <div class="text-base font-bold text-slate-900 mt-0.5">${sum.procurementCount || 0} <span class="text-xs font-medium text-amber-700">(${sum.openShipmentsCount || 0} open)</span></div>
+              <div class="text-base font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(sum.procurementCount || 0)} <span class="text-xs font-medium text-amber-700">(${escapeHtmlSafe_(sum.openShipmentsCount || 0)} open)</span></div>
             </div>
           </div>
 
@@ -4582,7 +4582,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Accessible Projects</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${sum.visibleProjectsCount || 0}</div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(sum.visibleProjectsCount || 0)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Portfolio Budget</div>
@@ -4597,7 +4597,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Over-Allocated Staff</div>
-              <div class="text-lg font-bold ${(sum.overallocatedCount || 0) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${sum.overallocatedCount || 0}</div>
+              <div class="text-lg font-bold ${(sum.overallocatedCount || 0) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${escapeHtmlSafe_(sum.overallocatedCount || 0)}</div>
             </div>
           </div>
 
@@ -4806,7 +4806,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         </div>
 
         <div>
-          <h3 class="font-bold text-slate-900 mb-2">Role Permissions Matrix (${roleRows.length})</h3>
+          <h3 class="font-bold text-slate-900 mb-2">Role Permissions Matrix (${escapeHtmlSafe_(roleRows.length)})</h3>
           <div class="overflow-x-auto border border-slate-200 rounded-lg">
             <table class="w-full text-left border-collapse">
               <thead>
@@ -4828,7 +4828,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         </div>
 
         <div>
-          <h3 class="font-bold text-slate-900 mb-2">User Access &amp; Project Scopes (${userRows.length})</h3>
+          <h3 class="font-bold text-slate-900 mb-2">User Access &amp; Project Scopes (${escapeHtmlSafe_(userRows.length)})</h3>
           <div class="overflow-x-auto border border-slate-200 rounded-lg">
             <table class="w-full text-left border-collapse">
               <thead>
@@ -5048,11 +5048,11 @@ button, input, select, textarea { min-height: 2.25rem; }
           <div class="flex flex-wrap items-end gap-3">
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-1">Max Allocation Cap (%)</label>
-              <input type="number" id="alert-max-alloc" min="1" max="300" value="${st.maxAllocPct}" class="w-24 border border-slate-300 rounded px-2 py-1 bg-white">
+              <input type="number" id="alert-max-alloc" min="1" max="300" value="${escapeHtmlSafe_(st.maxAllocPct)}" class="w-24 border border-slate-300 rounded px-2 py-1 bg-white">
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-1">Budget Burn Warning (%)</label>
-              <input type="number" id="alert-burn-pct" min="1" max="200" value="${st.budgetWarnPct}" class="w-24 border border-slate-300 rounded px-2 py-1 bg-white">
+              <input type="number" id="alert-burn-pct" min="1" max="200" value="${escapeHtmlSafe_(st.budgetWarnPct)}" class="w-24 border border-slate-300 rounded px-2 py-1 bg-white">
             </div>
             <label class="inline-flex items-center gap-1.5 pb-1 text-slate-700 cursor-pointer">
               <input type="checkbox" id="alert-only-active" ${st.onlyActiveProject ? 'checked' : ''} ${!activePid ? 'disabled' : ''}>
@@ -5072,19 +5072,19 @@ button, input, select, textarea { min-height: 2.25rem; }
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">High Severity</div>
-            <div class="text-lg font-bold text-rose-700 mt-0.5">${counts.high || 0}</div>
+            <div class="text-lg font-bold text-rose-700 mt-0.5">${escapeHtmlSafe_(counts.high || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Budget Burn Warnings</div>
-            <div class="text-lg font-bold text-amber-700 mt-0.5">${counts.medium || 0}</div>
+            <div class="text-lg font-bold text-amber-700 mt-0.5">${escapeHtmlSafe_(counts.medium || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Open Procurement</div>
-            <div class="text-lg font-bold text-indigo-700 mt-0.5">${counts.openProcurement || 0}</div>
+            <div class="text-lg font-bold text-indigo-700 mt-0.5">${escapeHtmlSafe_(counts.openProcurement || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Displayed Alerts</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${items.length}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(items.length)}</div>
           </div>
         </div>
 
@@ -5221,7 +5221,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           <div class="flex flex-wrap items-end gap-3">
             <div>
               <label class="block text-[10px] font-semibold text-slate-600 mb-1">Lookahead Window (Days)</label>
-              <input type="number" id="sched-lookahead-days" min="1" max="90" value="${st.lookaheadDays}" class="w-24 border border-slate-300 rounded px-2 py-1 bg-white">
+              <input type="number" id="sched-lookahead-days" min="1" max="90" value="${escapeHtmlSafe_(st.lookaheadDays)}" class="w-24 border border-slate-300 rounded px-2 py-1 bg-white">
             </div>
             <label class="inline-flex items-center gap-1.5 pb-1 text-slate-700 cursor-pointer">
               <input type="checkbox" id="sched-only-active" ${st.onlyActiveProject ? 'checked' : ''} ${!activePid ? 'disabled' : ''}>
@@ -5241,15 +5241,15 @@ button, input, select, textarea { min-height: 2.25rem; }
         <div class="grid grid-cols-3 gap-3">
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Overdue</div>
-            <div class="text-lg font-bold text-rose-700 mt-0.5">${overdueFiltered}</div>
+            <div class="text-lg font-bold text-rose-700 mt-0.5">${escapeHtmlSafe_(overdueFiltered)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Due Within ${st.lookaheadDays}d</div>
-            <div class="text-lg font-bold text-amber-700 mt-0.5">${dueSoonFiltered}</div>
+            <div class="text-lg font-bold text-amber-700 mt-0.5">${escapeHtmlSafe_(dueSoonFiltered)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Total Flagged</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${filtered.length}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(filtered.length)}</div>
           </div>
         </div>
 
@@ -5380,19 +5380,19 @@ button, input, select, textarea { min-height: 2.25rem; }
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Projects</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${c.projects || 0}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(c.projects || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">High Alerts</div>
-            <div class="text-lg font-bold text-rose-700 mt-0.5">${c.highAlerts || 0}</div>
+            <div class="text-lg font-bold text-rose-700 mt-0.5">${escapeHtmlSafe_(c.highAlerts || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Overdue Items</div>
-            <div class="text-lg font-bold text-rose-700 mt-0.5">${c.overdue || 0}</div>
+            <div class="text-lg font-bold text-rose-700 mt-0.5">${escapeHtmlSafe_(c.overdue || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Due Soon</div>
-            <div class="text-lg font-bold text-amber-700 mt-0.5">${c.dueSoon || 0}</div>
+            <div class="text-lg font-bold text-amber-700 mt-0.5">${escapeHtmlSafe_(c.dueSoon || 0)}</div>
           </div>
         </div>
 
@@ -5586,7 +5586,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         ${adminFormHtml}
 
         <div>
-          <h3 class="font-bold text-slate-900 mb-2">Recent Digest Dispatch History (${history.length})</h3>
+          <h3 class="font-bold text-slate-900 mb-2">Recent Digest Dispatch History (${escapeHtmlSafe_(history.length)})</h3>
           <div class="overflow-x-auto border border-slate-200 rounded-lg">
             <table class="w-full text-left border-collapse">
               <thead>
@@ -5723,19 +5723,19 @@ button, input, select, textarea { min-height: 2.25rem; }
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Open Escalations</div>
-            <div class="text-lg font-bold text-rose-700 mt-0.5">${c.open || 0}</div>
+            <div class="text-lg font-bold text-rose-700 mt-0.5">${escapeHtmlSafe_(c.open || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Critical / High Open</div>
-            <div class="text-lg font-bold text-amber-700 mt-0.5">${c.criticalOrHigh || 0}</div>
+            <div class="text-lg font-bold text-amber-700 mt-0.5">${escapeHtmlSafe_(c.criticalOrHigh || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Total Logged</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${c.total || 0}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(c.total || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Live Exceptions</div>
-            <div class="text-lg font-bold text-indigo-700 mt-0.5">${c.suggested || 0}</div>
+            <div class="text-lg font-bold text-indigo-700 mt-0.5">${escapeHtmlSafe_(c.suggested || 0)}</div>
           </div>
         </div>
 
@@ -5804,7 +5804,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
         ${candidates.length ? `
           <div class="space-y-2">
-            <h3 class="font-bold text-slate-900">Quick-Promote Live Exceptions (${candidates.length})</h3>
+            <h3 class="font-bold text-slate-900">Quick-Promote Live Exceptions (${escapeHtmlSafe_(candidates.length)})</h3>
             <div class="space-y-1.5">
               ${candidates.slice(0, 6).map((cand, idx) => `
                 <div class="p-2.5 rounded border border-slate-200 bg-white flex items-center justify-between gap-3">
@@ -5824,7 +5824,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         ` : ''}
 
         <div>
-          <h3 class="font-bold text-slate-900 mb-2">Escalation Register (${list.length})</h3>
+          <h3 class="font-bold text-slate-900 mb-2">Escalation Register (${escapeHtmlSafe_(list.length)})</h3>
           <div class="overflow-x-auto border border-slate-200 rounded-lg">
             <table class="w-full text-left border-collapse">
               <thead>
@@ -6093,15 +6093,15 @@ button, input, select, textarea { min-height: 2.25rem; }
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Open Escalations</div>
-            <div class="text-lg font-bold text-rose-700 mt-0.5">${cur.openEscalations || 0}</div>
+            <div class="text-lg font-bold text-rose-700 mt-0.5">${escapeHtmlSafe_(cur.openEscalations || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Overdue Items</div>
-            <div class="text-lg font-bold text-amber-700 mt-0.5">${cur.overdueItems || 0}</div>
+            <div class="text-lg font-bold text-amber-700 mt-0.5">${escapeHtmlSafe_(cur.overdueItems || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Saved Snapshots</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${snaps.length}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(snaps.length)}</div>
           </div>
         </div>
 
@@ -6138,7 +6138,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         </div>
 
         <div>
-          <h3 class="font-bold text-slate-900 mb-2">Archived Snapshots (${snaps.length})</h3>
+          <h3 class="font-bold text-slate-900 mb-2">Archived Snapshots (${escapeHtmlSafe_(snaps.length)})</h3>
           <div class="overflow-x-auto border border-slate-200 rounded-lg">
             <table class="w-full text-left border-collapse">
               <thead>
@@ -6314,19 +6314,19 @@ button, input, select, textarea { min-height: 2.25rem; }
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Total Tracked Items</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${counts.total || 0}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(counts.total || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Overdue</div>
-            <div class="text-lg font-bold text-rose-700 mt-0.5">${counts.overdue || 0}</div>
+            <div class="text-lg font-bold text-rose-700 mt-0.5">${escapeHtmlSafe_(counts.overdue || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Due Soon</div>
-            <div class="text-lg font-bold text-amber-700 mt-0.5">${counts.dueSoon || 0}</div>
+            <div class="text-lg font-bold text-amber-700 mt-0.5">${escapeHtmlSafe_(counts.dueSoon || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Completed / Closed</div>
-            <div class="text-lg font-bold text-emerald-700 mt-0.5">${counts.done || 0}</div>
+            <div class="text-lg font-bold text-emerald-700 mt-0.5">${escapeHtmlSafe_(counts.done || 0)}</div>
           </div>
         </div>
 
@@ -6549,15 +6549,15 @@ button, input, select, textarea { min-height: 2.25rem; }
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Total Workbook Tabs</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${res.totalSheetsInWorkbook || 0}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(res.totalSheetsInWorkbook || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Missing Critical Tabs</div>
-            <div class="text-lg font-bold ${(res.missingCriticalTabs || 0) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${res.missingCriticalTabs || 0}</div>
+            <div class="text-lg font-bold ${(res.missingCriticalTabs || 0) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${escapeHtmlSafe_(res.missingCriticalTabs || 0)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Active Triggers</div>
-            <div class="text-lg font-bold text-slate-900 mt-0.5">${res.activeProjectTriggers || 0}</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(res.activeProjectTriggers || 0)}</div>
           </div>
         </div>
 
