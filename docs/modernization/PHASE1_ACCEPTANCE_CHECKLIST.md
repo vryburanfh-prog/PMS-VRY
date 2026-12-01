@@ -143,7 +143,7 @@ The repository is public and the previous `InitialSetup.gs` contained literal ad
 
 ### Public-source email hygiene follow-up (2026-12-01)
 
-A repository-wide text-source scan found hardcoded email literals in the trusted-admin warning and UI example placeholders in addition to the initial setup file. These are now removed or replaced with generic example.com placeholders in `Database.gs`, `index.html`, and `Presentation.html`. Added `tests/public-source-email-hygiene.test.js` to enforce this rule. GitHub Actions run #46684065393 passed **102 tests, 0 failed** on source commit `7f6740c65813348ac33c0c31c11b31a2fa5b7dc1`. Historical Git commits still retain previous literals. The root `PMS_Source Code.zip` binary snapshot has not been inspected and remains outside this text-source scan.
+A repository-wide text-source scan found hardcoded email literals in the trusted-admin warning and UI example placeholders in addition to the initial setup file. These are now removed or replaced with generic example.com placeholders in `Database.gs`, `index.html`, and `Presentation.html`. Added `tests/public-source-email-hygiene.test.js` to enforce this rule. GitHub Actions run #46684065393 passed **102 tests, 0 failed** on source commit `7f6740c65813348ac33c0c31c11b31a2fa5b7dc1`. Historical Git commits still retain previous literals. The root `PMS_Source Code.zip` archive was removed from `main` in commit `a6c78e65812a4622f0399defc78489d8dd6eaefa` and is absent from both active Phase 1 branches. Its historical Git blob may remain reachable; the archive payload was not extracted or scanned before deletion, and no history rewrite has been performed.
 
 
 
@@ -151,13 +151,13 @@ A repository-wide text-source scan found hardcoded email literals in the trusted
 
 The Phase 1 workflow path filters were consolidated so pull requests and pushes to `pms-modernization/**` both trigger the full regression suite when any primary Apps Script source, either served HTML template, any test file, or the workflow itself changes. This also removes duplicate path entries and closes gaps where changes to `InitialSetup.gs`, `WbsDiagnostic.gs`, or newly added security tests could otherwise fail to trigger CI. The workflow-only commit `20d239ee992fbc3b0f1fe3ac9b0ace8b760cc6c3` triggered GitHub Actions run [#46685318094](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46685318094), which passed. This validates workflow execution, not live Apps Script behavior.
 
-**Current acceptance status remains unchanged:** PR #102 is open/draft and stacked on PR #100; neither has been merged. Full consolidated diff review, isolated live Apps Script runtime/concurrency testing, browser-based XSS verification, backup/restore rehearsal, and review of the uninspected binary archive / historical email literals remain outstanding. No production deployment.
+**Current acceptance status remains unchanged:** PR #102 is open/draft and stacked on PR #100; neither has been merged. Full consolidated diff review, isolated live Apps Script runtime/concurrency testing, browser-based XSS verification, backup/restore rehearsal, and a decision on whether to rewrite Git history to remove historical email literals and the deleted archive blob remain outstanding. No production deployment.
 
 
 
-### Source archive inventory follow-up (2026-12-01)
+### Source archive removal follow-up (2026-12-02)
 
-The root `PMS_Source Code.zip` archive was retrieved through the repository connector and its ZIP directory inventory was parsed. It contains seven compressed text-source entries: `Code.gs.txt`, `Database.gs.txt`, `index.html.txt`, `InitialSetup.gs.txt`, `Presentation.html.txt`, `Security.gs.txt`, and `WbsDiagnostic.gs.txt`. The compressed payloads were not successfully extracted in this review, so the archive's actual source contents and any historical email/secret literals remain unverified. Do not treat the archive inventory as a completed content scan.
+At the user's request, `PMS_Source Code.zip` was deleted from `main` in commit `a6c78e65812a4622f0399defc78489d8dd6eaefa`. A subsequent check found the path absent from both PR #100's base branch and PR #102's head branch. The ZIP payload was not extracted or scanned before deletion. Deleting the current-tree file does not erase its historical Git blob; no history rewrite has been performed.
 
 
 ### Final-review follow-up — user creation compensation (2026-12-02)
