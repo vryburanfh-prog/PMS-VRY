@@ -4812,14 +4812,24 @@ const CLIENT_DECKS_HEADERS_ = [
 ];
 
 function ensureClientPresentationsSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(CLIENT_DECKS_SHEET_);
-  if (!sh) {
-    sh = ss.insertSheet(CLIENT_DECKS_SHEET_);
-    sh.getRange(1, 1, 1, CLIENT_DECKS_HEADERS_.length).setValues([CLIENT_DECKS_HEADERS_]);
-    sh.setFrozenRows(1);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const ss = getMasterSpreadsheet_();
+    let sh = ss.getSheetByName(CLIENT_DECKS_SHEET_);
+    if (!sh) {
+      sh = ss.insertSheet(CLIENT_DECKS_SHEET_);
+      sh.getRange(1, 1, 1, CLIENT_DECKS_HEADERS_.length).setValues([CLIENT_DECKS_HEADERS_]);
+      sh.setFrozenRows(1);
+    } else if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, 1, CLIENT_DECKS_HEADERS_.length).setValues([CLIENT_DECKS_HEADERS_]);
+      sh.setFrozenRows(1);
+    }
+    return sh;
+  } finally {
+    if (ownsLock) lock.releaseLock();
   }
-  return sh;
 }
 
 function readSheetObjectsSafe_(sheetName) {
@@ -5036,7 +5046,7 @@ function apiGenerateClientPresentation(config) {
   const deckTitle = String(cfg.deckTitle || aiDeck.deckTitle || `${project.Project_Name} — Client Status Update`).trim();
 
   const sh = ensureClientPresentationsSheet_();
-  const deckId = 'DECK-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
+  let deckId = '';
   const shareToken = Utilities.getUuid().replace(/-/g, '');
   const nowIso = new Date().toISOString();
   const actor = ctx.user.email;
@@ -5054,21 +5064,43 @@ function apiGenerateClientPresentation(config) {
     rawMetrics: factPacket
   };
 
-  sh.appendRow([
-    deckId,
-    pid,
-    deckTitle,
-    focusScope,
-    JSON.stringify(selectedWbsIds),
-    audienceTone,
-    customPrompt,
-    JSON.stringify(fullDeckPayload),
-    shareToken,
-    actor,
-    nowIso,
-    nowIso,
-    'PUBLISHED'
-  ]);
+  const deckLock = LockService.getScriptLock();
+  const ownsDeckLock = !deckLock.hasLock();
+  if (ownsDeckLock) deckLock.waitLock(10000);
+  try {
+    const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
+    const idIndex = headers.indexOf('Deck_ID');
+    if (idIndex < 0) throw new Error('Client presentations sheet is missing Deck_ID header.');
+    const lastRow = sh.getLastRow();
+    const existingIds = lastRow > 1
+      ? sh.getRange(2, idIndex + 1, lastRow - 1, 1).getValues().map(row => String(row[0] || '').trim())
+      : [];
+    const baseId = 'DECK-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
+    deckId = baseId;
+    let suffix = 0;
+    while (existingIds.indexOf(deckId) !== -1) {
+      suffix++;
+      deckId = baseId + '-' + String(suffix).padStart(3, '0');
+    }
+    fullDeckPayload.deckId = deckId;
+    insertRecordWithProvidedId_(CLIENT_DECKS_SHEET_, 'Deck_ID', deckId, {
+      Deck_ID: deckId,
+      Project_ID: pid,
+      Deck_Title: deckTitle,
+      Focus_Scope: focusScope,
+      Selected_WBS_JSON: JSON.stringify(selectedWbsIds),
+      Audience_Tone: audienceTone,
+      Custom_Prompt: customPrompt,
+      Deck_JSON: JSON.stringify(fullDeckPayload),
+      Share_Token: shareToken,
+      Created_By: actor,
+      Created_At: nowIso,
+      Updated_At: nowIso,
+      Status: 'PUBLISHED'
+    });
+  } finally {
+    if (ownsDeckLock) deckLock.releaseLock();
+  }
 
   return {
     success: true,
