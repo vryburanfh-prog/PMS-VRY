@@ -62,4 +62,4 @@ See [AUDIT_REPORT.md](AUDIT_REPORT.md). This is a preliminary review of retrieve
 
 - Trusted Administrator bootstrap: hardcoded addresses were removed from the current InitialSetup.gs; a one-time Script Property is now used and deleted after successful initialization. CI run #46683294908 passed 100/100. Historical Git commits still retain the previous literals.
 
-- Public-source email hygiene: hardcoded addresses removed from current setup/warning source and replaced with generic examples in both served HTML templates. CI run #46684065393 passed 102/102. Historical Git commits and the binary source archive remain unverified.
+- Public-source email hygiene: hardcoded addresses removed from current setup/warning source and replaced with generic examples in both served HTML templates. CI run #46684065393 passed 102/102. Historical Git commits may retain prior email literals and the deleted archive blob; `PMS_Source Code.zip` was removed from `main` in commit `a6c78e65812a4622f0399defc78489d8dd6eaefa`. No Git history rewrite has been performed.
