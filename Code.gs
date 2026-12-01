@@ -881,6 +881,9 @@ function apiCreateProject(payload) {
 
   writeAuditLog_(ctx, 'CREATE_PROJECT', 'Projects', newId, null, record, 'Created project record');
   return { success: true, project: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -1197,6 +1200,9 @@ function apiSaveSubWbs(payload) {
   }
 
   return { success: true, subWbs: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 function apiSaveProjectWbsDepth(projectId, depth) {
@@ -1366,6 +1372,9 @@ function apiSaveActivity(payload) {
   }
 
   return { success: true, activity: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
