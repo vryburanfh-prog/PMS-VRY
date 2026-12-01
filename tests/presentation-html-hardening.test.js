@@ -175,14 +175,14 @@ test('remaining WBS, schedule, baseline, progress, workload, procurement and fin
 
 test('escalation action objects use safe JS argument serialization and JSON parsing', () => {
   for (const source of [presentation, indexHtml]) {
-    assert.ok(source.includes('promoteCandidateToEscalation_(\\u0024{safeJsArg_(JSON.stringify(cand))})'));
-    assert.ok(source.includes('editEscalationRow_(\\u0024{safeJsArg_(JSON.stringify(row))})'));
-    assert.ok(source.includes('resolveEscalationRow_(\\u0024{safeJsArg_(JSON.stringify(row))})'));
+    assert.ok(source.includes('promoteCandidateToEscalation_(\u0024{safeJsArg_(JSON.stringify(cand))})'));
+    assert.ok(source.includes('editEscalationRow_(\u0024{safeJsArg_(JSON.stringify(row))})'));
+    assert.ok(source.includes('resolveEscalationRow_(\u0024{safeJsArg_(JSON.stringify(row))})'));
     assert.ok(source.includes('if (typeof cand === \'string\') { try { cand = JSON.parse(cand); } catch (_) { return; } }'));
     assert.ok(source.includes('if (typeof row === \'string\') { try { row = JSON.parse(row); } catch (_) { return; } }'));
-    assert.ok(!source.includes("onclick='promoteCandidateToEscalation_(\\u0024{JSON.stringify(cand)})'"));
-    assert.ok(!source.includes("onclick='editEscalationRow_(\\u0024{JSON.stringify(row)})'"));
-    assert.ok(!source.includes("onclick='resolveEscalationRow_(\\u0024{JSON.stringify(row)})'"));
+    assert.ok(!source.includes("onclick='promoteCandidateToEscalation_(\u0024{JSON.stringify(cand)})'"));
+    assert.ok(!source.includes("onclick='editEscalationRow_(\u0024{JSON.stringify(row)})'"));
+    assert.ok(!source.includes("onclick='resolveEscalationRow_(\u0024{JSON.stringify(row)})'"));
   }
 });
 
