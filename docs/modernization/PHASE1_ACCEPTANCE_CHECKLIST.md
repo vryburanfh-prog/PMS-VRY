@@ -144,3 +144,11 @@ The repository is public and the previous `InitialSetup.gs` contained literal ad
 ### Public-source email hygiene follow-up (2026-12-01)
 
 A repository-wide text-source scan found hardcoded email literals in the trusted-admin warning and UI example placeholders in addition to the initial setup file. These are now removed or replaced with generic example.com placeholders in `Database.gs`, `index.html`, and `Presentation.html`. Added `tests/public-source-email-hygiene.test.js` to enforce this rule. GitHub Actions run #46684065393 passed **102 tests, 0 failed** on source commit `7f6740c65813348ac33c0c31c11b31a2fa5b7dc1`. Historical Git commits still retain previous literals. The root `PMS_Source Code.zip` binary snapshot has not been inspected and remains outside this text-source scan.
+
+
+
+### CI trigger integrity follow-up (2026-12-01)
+
+The Phase 1 workflow path filters were consolidated so pull requests and pushes to `pms-modernization/**` both trigger the full regression suite when any primary Apps Script source, either served HTML template, any test file, or the workflow itself changes. This also removes duplicate path entries and closes gaps where changes to `InitialSetup.gs`, `WbsDiagnostic.gs`, or newly added security tests could otherwise fail to trigger CI. The workflow-only commit `20d239ee992fbc3b0f1fe3ac9b0ace8b760cc6c3` triggered GitHub Actions run [#46685318094](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46685318094), which passed. This validates workflow execution, not live Apps Script behavior.
+
+**Current acceptance status remains unchanged:** PR #102 is open/draft and stacked on PR #100; neither has been merged. Full consolidated diff review, isolated live Apps Script runtime/concurrency testing, browser-based XSS verification, backup/restore rehearsal, and review of the uninspected binary archive / historical email literals remain outstanding. No production deployment.
