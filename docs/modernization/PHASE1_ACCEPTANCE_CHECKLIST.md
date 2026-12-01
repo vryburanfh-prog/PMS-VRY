@@ -158,3 +158,10 @@ The Phase 1 workflow path filters were consolidated so pull requests and pushes 
 ### Source archive inventory follow-up (2026-12-01)
 
 The root `PMS_Source Code.zip` archive was retrieved through the repository connector and its ZIP directory inventory was parsed. It contains seven compressed text-source entries: `Code.gs.txt`, `Database.gs.txt`, `index.html.txt`, `InitialSetup.gs.txt`, `Presentation.html.txt`, `Security.gs.txt`, and `WbsDiagnostic.gs.txt`. The compressed payloads were not successfully extracted in this review, so the archive's actual source contents and any historical email/secret literals remain unverified. Do not treat the archive inventory as a completed content scan.
+
+
+### Final-review follow-up — user creation compensation (2026-12-02)
+
+Reviewing the cross-sheet `apiCreateUser` flow identified a partial-write risk: the Users row could remain if a subsequent credential, trusted-admin property, or project-assignment operation failed. The API now attempts compensating cleanup of newly-created assignments, credentials (if present), user row, and newly-added trusted-admin email while still holding the same ScriptLock. Cleanup steps are isolated so one cleanup failure does not prevent attempts at the others; incomplete rollback is surfaced as an explicit error. A regression assertion was added to the atomic ID test suite.
+
+The updated branch passed CI [run #46687104696](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46687104696). This is not a live Apps Script rollback test. The runtime, concurrency, browser XSS, and backup/restore acceptance gates remain open.
