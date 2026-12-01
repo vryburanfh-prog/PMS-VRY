@@ -74,3 +74,8 @@ The current Phase 1 branch now serializes project creation (including creator as
 Code.gs, Database.gs, Security.gs, and tests/api-auth-coverage.test.js passed JavaScript syntax parsing. GitHub Actions run #46672478641 was queued; CI validation is pending. Live Apps Script concurrency validation remains outstanding.
 
 Additional PR #101 changes—particularly activity/dependency failure recovery and direct-write hardening—still require function-by-function reconciliation. PR #101 and PR #102 remain sibling branches; do not merge both independently.
+
+
+### Client-deck and scheduled-digest concurrency follow-up (2026-12-01)
+
+Client presentation sheet initialization and deck ID collision checking/insertion are now lock-protected. Scheduled PMO digest configuration now re-authorizes inside the shared lock that updates trigger configuration and replaces triggers. Regression tests were added. Run #46673060895 exposed a faulty trusted-admin removal test assertion; the test was corrected in commit 4ec834400a5f14accd9c833c2d6d57c07446e334. Fresh CI validation is pending.
