@@ -920,3 +920,18 @@ test('start-fresh and database-import snapshot destination tabs and compensate m
     assert.ok(fn.toLowerCase().includes('backup retained if created'), name + ' must retain backup if rollback fails');
   }
 });
+
+
+test('weighted progress recalculation restores project and WBS fields if audit fails', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiRecalculateWeightedProgress(');
+  const end = code.indexOf('\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('snapshots = {'));
+  assert.ok(fn.includes('priorAuditIds ='));
+  assert.ok(fn.includes('Weighted progress recalculation failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, snapshots.project)"));
+  assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'"));
+  assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+});
