@@ -172,3 +172,8 @@ The first workflow run including the expanded Presentation tests failed because 
 ### Additional renderer hardening round (2026-12-01)
 
 Follow-up review of remaining dynamic HTML sinks found raw data fields in WBS tree IDs, baseline approval/remarks fields, project-register health/location, team-workload assignments and resource-rollup labels. These were escaped with the shared helper, including attribute contexts for workload scope. Regression checks were expanded. CI validation for this additional round is pending.
+
+
+### Additional renderer hardening CI result
+
+Workflow run #665 completed successfully for the follow-up WBS, baseline, project-register, and workload renderer hardening and regression assertions. Remaining source audit and runtime/browser acceptance work is still open.
