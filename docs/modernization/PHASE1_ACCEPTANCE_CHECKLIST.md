@@ -1,7 +1,7 @@
 # Phase 1 Acceptance Checklist
 
 **Phase:** Stabilization, audit, security, data integrity  
-**Status:** Source-level remediation and regression coverage are substantially complete. Latest consolidated GitHub Actions run **#1067 passed 125 tests, 0 failures** at commit `c65f6cd2f647f843b2c187554b2d2d6baf98f894` ([run link](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771118693)). Live Apps Script runtime/concurrency, browser XSS, and live backup/restore are waived by the user's zero-cost/no-live-testing decision; they remain unverified residual risks, not passed tests. Final consolidated source/diff review remains open.
+**Status:** Source-level remediation and regression coverage are substantially complete. Latest confirmed full regression run **#1075 passed 126 tests, 0 failures** at commit `46c7cb122514f8ba61adb145c795896c4d11f1de` ([run link](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771653478)). Subsequent PR-head commit `29fe8f291dcea0b8866a4c638dd3473f8c1b10e1` is documentation-only. Live Apps Script runtime/concurrency, browser XSS, and live backup/restore are waived by the user's zero-cost/no-live-testing decision; they remain unverified residual risks, not passed tests. Final consolidated source/diff review remains open.
 **Current branch:** `pms-modernization/phase1-atomic-id-inventory`  
 **Stack:** PR #100 (open, based on `main`) → PR #102 (open draft, consolidated Phase 1 remediation). PR #101 was closed unmerged as superseded by PR #102 on 2026-12-01. No PR has been merged and nothing has been deployed.
 
@@ -27,7 +27,7 @@
 - [x] Remediate identified `Presentation.html` and `index.html` registry/filter/WBS/workspace, client-deck, report-print, and additional dynamic HTML sinks; add regression coverage. Latest complete suite #46688188878 passed 104 tests, 0 failed. A full taint audit and browser/runtime verification remain separate acceptance requirements.
 - [x] Live Apps Script runtime, concurrency, browser XSS, and backup/restore tests explicitly waived for this cycle by user decision to avoid additional cost; these are **not passed** and remain unverified residual risks.
 - [ ] Source-level review of consolidated PR #102 completed and findings addressed.
-- [ ] Review the latest 125-test run and reconcile acceptance documentation.
+- [x] Reconcile the latest confirmed 126-test CI evidence in the acceptance documentation; final consolidated source review remains open.
 - [x] Enforce the last-active-trusted-Administrator invariant across deletion, deactivation, and role/sign-in-email changes; all three operations re-authorize and re-read under the shared ScriptLock. User creation and administrator password reset were also serialized with fresh authorization to close stale-privilege races. Regression coverage and server/HTML syntax checks passed in CI run #46669787317. Live Apps Script concurrency validation remains pending.
 - [x] Make generated-ID and caller-provided-ID insert helpers lock-aware when called inside an existing critical section, so nested audit writes reuse rather than reacquire/release the caller's ScriptLock; regression coverage passed in CI run #46668575131.
 - [ ] Review consolidated PR diff and resolve any findings.
