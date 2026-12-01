@@ -185,8 +185,8 @@ test('project, WBS, activity, and progress multi-record mutations share one scri
 
   const cases = [
     ['apiCreateProject', 'insertRecordWithGeneratedId_'],
-    ['apiSaveMainWbs', 'updateRecordById_'],
-    ['apiSaveSubWbs', 'updateRecordById_'],
+    ['apiSaveMainWbs', 'saveRecordAndAuditUnderLock_'],
+    ['apiSaveSubWbs', 'saveRecordAndAuditUnderLock_'],
     ['apiSaveActivity', 'updateRecordById_'],
     ['apiSaveProgressLog', 'updateRecordById_'],
     ['apiReviewProgressLog', 'updateRecordById_']

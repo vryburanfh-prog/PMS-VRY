@@ -150,7 +150,7 @@ test('Main WBS create path uses atomic generated ID insert and retains edit path
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes("saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record, isUpdate, existing"));
   assert.ok(!fn.includes("generateNextId_(DB_CONFIG.TABS.MAIN_WBS"));
-  assert.ok(fn.includes("'MWBS', 3, ctx, 'CREATE_MAIN_WBS', 'UPDATE_MAIN_WBS'"));"));
+  assert.ok(fn.includes("'MWBS', 3, ctx, 'CREATE_MAIN_WBS', 'UPDATE_MAIN_WBS'"));
 });
 
 
@@ -161,7 +161,7 @@ test('Sub WBS create path uses atomic generated ID insert and retains edit path'
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes("saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record, isUpdate, existing"));
   assert.ok(!fn.includes("generateNextId_(DB_CONFIG.TABS.SUB_WBS"));
-  assert.ok(fn.includes("'SWBS', 3, ctx, 'CREATE_SUB_WBS', 'UPDATE_SUB_WBS'"));"));
+  assert.ok(fn.includes("'SWBS', 3, ctx, 'CREATE_SUB_WBS', 'UPDATE_SUB_WBS'"));
 });
 
 
