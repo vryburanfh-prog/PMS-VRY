@@ -51,3 +51,20 @@ test('permission, portfolio, deck, and print report fields are escaped', () => {
   ]) assert.ok(presentation.includes(expression), 'missing escaping expression: ' + expression);
   assert.ok(!presentation.includes('<td class="py-2 px-3 font-medium">${mod}</td>'));
 });
+
+test('WBS, baseline, project-register, and workload display values are escaped', () => {
+  for (const expression of [
+    'escapeHtmlSafe_(m.Main_WBS_ID)',
+    "escapeHtmlSafe_(b.Approved_By || '-')",
+    "escapeHtmlSafe_(b.Approved_Date || '-')",
+    "escapeHtmlSafe_(b.Remarks || '-')",
+    "escapeHtmlSafe_(p.Project_Health || '-')",
+    "escapeHtmlSafe_(p.Project_Location || '-')",
+    'escapeHtmlSafe_(w.Employee_Name)',
+    "escapeHtmlSafe_(w.Employee_ID)",
+    "escapeHtmlSafe_(w.Main_Scope_Of_Responsibility || '-')",
+    'escapeHtmlSafe_(dateStr)',
+    "escapeHtmlSafe_(w.Assignment_Status || 'Active')",
+    "escapeHtmlSafe_(r.activeProjectsSummary || 'None active')"
+  ]) assert.ok(presentation.includes(expression), 'missing escaping expression: ' + expression);
+});
