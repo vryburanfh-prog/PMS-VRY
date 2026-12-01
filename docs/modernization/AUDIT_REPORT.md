@@ -187,3 +187,8 @@ Additional unescaped values were found in the Project Register table and the pri
 ### Project register / print view CI validation
 
 Workflow run #669 completed successfully on the Project Register and report print-view hardening with expanded regression assertions. The remaining source audit and runtime/browser acceptance items remain open.
+
+
+### Daily progress log renderer follow-up (2026-12-01)
+
+The daily progress log table renderer was further hardened: date, scope label, quantity, reported progress, submitter, approval status, and notes are escaped before insertion into HTML. Regression assertions were added for these output expressions. CI status for this commit is not yet available; the source review and real Apps Script/browser runtime checks remain incomplete.
