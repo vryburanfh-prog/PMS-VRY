@@ -259,3 +259,12 @@ A follow-up backend review found that protecting only user deletion was insuffic
 The new role/status checks are covered by regression assertions in tests/api-auth-coverage.test.js. The shared-lock design also exposed a nested audit-write concern: writeAuditLog_ uses insertRecordWithGeneratedId_, which previously attempted to acquire a lock unconditionally. Both atomic insert helpers (generated-ID and caller-provided-ID) now check lock ownership, acquire only when needed, and release only locks they own. tests/atomic-generated-id-insert.test.js now covers nested lock reuse and lock ownership.
 
 **Validation:** GitHub Actions run [#46667538510](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46667538510) completed successfully. It ran the consolidated Node/mock regression suite, including administrator invariant coverage, atomic insert lock-ownership tests, HTML hardening tests, and inline-script parsing for both templates. No merge or production deployment was performed. Live Apps Script concurrency and browser validation remain outstanding.
+
+
+### Final user-administration serialization and server syntax checks (2026-12-01)
+
+Extended the same shared-lock and fresh-authorization pattern to user creation and administrator password reset. The complete user-administration set reviewed in this pass is now serialized: create, update/role/email change, deactivate/reactivate, reset password, and delete. The atomic insert helpers' lock-ownership behavior allows nested credential and audit inserts to execute without reacquiring or releasing the caller's lock.
+
+The syntax regression suite was extended to parse Code.gs, Database.gs, and Security.gs as JavaScript in addition to the inline scripts in Presentation.html and index.html.
+
+**Validation:** GitHub Actions run [#46668575131](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46668575131) completed successfully. It includes the expanded user-administration authorization/locking assertions, nested atomic-insert lock tests, HTML sink tests, and server/HTML syntax checks. Live Apps Script concurrency, browser XSS testing, backup/restore, and remaining full taint review remain outstanding. No merge or deployment.
