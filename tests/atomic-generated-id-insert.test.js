@@ -872,3 +872,17 @@ test('Gantt quick-update compensates activity, roll-up, and audit on failure', (
   assert.ok(fn.includes('recalculateProjectProgressEngine_(existing.Project_ID)'));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
 });
+
+
+test('escalation upsert serializes audit and compensates failed writes', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiUpsertEscalationItem(');
+  const end = code.indexOf('\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('LockService.getScriptLock()'));
+  assert.ok(fn.includes('priorAuditIds ='));
+  assert.ok(fn.includes('Escalation save failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("deleteRecordsByIds_(tabName, 'Escalation_ID', [escId])"));
+  assert.ok(fn.includes("updateRecordById_(tabName, 'Escalation_ID', escId, previousRecord)"));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+});
