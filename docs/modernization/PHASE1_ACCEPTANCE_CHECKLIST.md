@@ -26,7 +26,7 @@
 - [ ] Concurrent create tests for generated IDs, supplied project IDs, baseline revisions, and username/email uniqueness.
 - [ ] Validate cache invalidation, failure/lock release, and project deletion against Apps Script runtime.
 - [ ] Backup/restore and rollback test.
-- [ ] Review consolidated PR diff and resolve any findings.
+- [x] Remediate concurrent last-trusted-Administrator deletion race by moving the active-admin check and target re-read under the same ScriptLock; regression assertion added. Awaiting CI confirmation and live Apps Script concurrency validation.\n- [ ] Review consolidated PR diff and resolve any findings.
 - [ ] PR #100 merged into main after review.
 - [ ] PR #102 rebased/stack base updated and merged only after PR #100 and Phase 1 acceptance.
 - [ ] No production deployment until acceptance and review.
