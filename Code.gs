@@ -1802,7 +1802,44 @@ function apiSaveActivity(payload) {
       }
       throw dependencyError;
     }
-    writeAuditLog_(ctx, isUpdate ? 'UPDATE_ACTIVITY' : 'CREATE_ACTIVITY', 'WBS_Schedule', actId, activityAuditPrevious, activityAuditUpdated, (isUpdate ? 'Updated' : 'Created') + ' schedule activity');
+    const auditAction = isUpdate ? 'UPDATE_ACTIVITY' : 'CREATE_ACTIVITY';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === 'WBS_Schedule' &&
+        String(row.Record_ID || '') === String(actId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      writeAuditLog_(ctx, auditAction, 'WBS_Schedule', actId, activityAuditPrevious, activityAuditUpdated,
+        (isUpdate ? 'Updated' : 'Created') + ' schedule activity');
+    } catch (auditError) {
+      const rollbackErrors = [];
+      function attemptActivityRollback(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attemptActivityRollback('activity record', function () {
+        if (isUpdate) updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing);
+        else deleteRecordsByIds_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', [actId]);
+      });
+      attemptActivityRollback('dependency rows', function () {
+        if (createdDependencyId) deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId]);
+        dependencyRows.forEach(function (previousDependency) {
+          updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', previousDependency.Dependency_ID, previousDependency);
+        });
+      });
+      attemptActivityRollback('failed activity audit', function () {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function (id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === 'WBS_Schedule' &&
+            String(row.Record_ID || '') === String(actId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function (row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Activity save failed and automatic rollback was incomplete. Original error: ' +
+        auditError.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw auditError;
+    }
     return { success: true, activity: record };
   
   } finally {
