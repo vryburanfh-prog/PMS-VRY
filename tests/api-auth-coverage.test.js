@@ -173,3 +173,32 @@ test('database backup, template, reset, and import operations authorize inside t
     assert.match(body, /finally\s*\{[\s\S]*lock\.releaseLock\(\)/, name + ' must release its lock');
   }
 });
+
+
+test('project, WBS, activity, and progress multi-record mutations share one script-lock critical section', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  const cases = [
+    ['apiCreateProject', 'insertRecordWithGeneratedId_'],
+    ['apiSaveMainWbs', 'updateRecordById_'],
+    ['apiSaveSubWbs', 'updateRecordById_'],
+    ['apiSaveActivity', 'updateRecordById_'],
+    ['apiSaveProgressLog', 'updateRecordById_'],
+    ['apiReviewProgressLog', 'updateRecordById_']
+  ];
+
+  for (const [name, mutation] of cases) {
+    const body = endpoint(name);
+    const acquire = body.indexOf('mutationLock.waitLock(15000)');
+    const write = body.indexOf(mutation);
+    assert.ok(acquire >= 0, name + ' must acquire the shared script lock');
+    assert.ok(write > acquire, name + ' must perform its database mutation after acquiring the lock');
+    assert.match(body, /finally\s*\{\s*if\s*\(ownsMutationLock\)\s*mutationLock\.releaseLock\(\);\s*\}/,
+      name + ' must release only a lock it owns');
+  }
+});
