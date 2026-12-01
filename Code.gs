@@ -1529,13 +1529,9 @@ function apiSaveMainWbs(payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
-  if (isUpdate) {
-    const res = updateRecordById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID, record);
-    writeAuditLog_(ctx, 'UPDATE_MAIN_WBS', 'WBS_Schedule', record.Main_WBS_ID, res.previous, res.updated, 'Updated Main WBS');
-  } else {
-    mainWbsId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', 'MWBS', 3, record);
-    writeAuditLog_(ctx, 'CREATE_MAIN_WBS', 'WBS_Schedule', record.Main_WBS_ID, null, record, 'Created Main WBS');
-  }
+  mainWbsId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record, isUpdate, existing,
+    'MWBS', 3, ctx, 'CREATE_MAIN_WBS', 'UPDATE_MAIN_WBS', 'WBS_Schedule',
+    'Created Main WBS', 'Updated Main WBS');
 
   return { success: true, mainWbs: record };
   } finally {
@@ -1613,13 +1609,9 @@ function apiSaveSubWbs(payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
-  if (isUpdate) {
-    const res = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record.Sub_WBS_ID, record);
-    writeAuditLog_(ctx, 'UPDATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, res.previous, res.updated, 'Updated Sub WBS');
-  } else {
-    subWbsId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', 'SWBS', 3, record);
-    writeAuditLog_(ctx, 'CREATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, null, record, 'Created Sub WBS');
-  }
+  subWbsId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record, isUpdate, existing,
+    'SWBS', 3, ctx, 'CREATE_SUB_WBS', 'UPDATE_SUB_WBS', 'WBS_Schedule',
+    'Created Sub WBS', 'Updated Sub WBS');
 
   return { success: true, subWbs: record };
   } finally {
