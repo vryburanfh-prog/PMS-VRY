@@ -102,3 +102,17 @@ test('daily progress log list output escapes every dynamic text field', () => {
     "escapeHtmlSafe_(l.Notes || '-')"
   ]) assert.ok(presentation.includes(expression), 'missing daily-log escaping: ' + expression);
 });
+
+
+test('weekly report and workload sub-WBS renderer dynamic values are escaped', () => {
+  for (const expression of [
+    'escapeHtmlSafe_(s.id)',
+    'escapeHtmlSafe_(s.name)',
+    "escapeHtmlSafe_(proj.Project_Manager || '')",
+    "escapeHtmlSafe_(r.Reporting_Week || 'Weekly Report')",
+    "escapeHtmlSafe_(r.Reporting_Period || '-')",
+    "escapeHtmlSafe_(r.Overall_Planned_Progress || 0)",
+    "escapeHtmlSafe_(r.Overall_Actual_Progress || 0)",
+    "escapeHtmlSafe_(r.Remarks)"
+  ]) assert.ok(presentation.includes(expression), 'missing weekly/workload escaping: ' + expression);
+});
