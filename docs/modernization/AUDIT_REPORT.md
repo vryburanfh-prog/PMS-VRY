@@ -197,3 +197,8 @@ The daily progress log table renderer was further hardened: date, scope label, q
 ### Weekly report and workload option renderer follow-up (2026-12-01)
 
 Further review found raw dynamic values in weekly report card headings/period/progress/remarks and workload Sub-WBS options, plus a project-manager value in the weekly-report form input attribute. These were escaped with the shared helper and regression assertions added. CI for this follow-up is pending at the time of this note; full source audit and runtime/browser validation remain incomplete.
+
+
+### Admin user inline action argument follow-up (2026-12-01)
+
+The two Presentation.html user-management renderers previously embedded User_ID values into inline handlers using JSON.stringify or manually escaped apostrophes. Those renderers now use the shared safeJsArg_ helper for toggle/status/edit arguments, with regression assertions added. CI validation for this change is pending.
