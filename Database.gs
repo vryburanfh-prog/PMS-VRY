@@ -771,8 +771,8 @@ function runPMSecurityMigration_() {
     const scriptProps = PropertiesService.getScriptProperties();
     if (!scriptProps.getProperty('PM_ADMIN_EMAILS')) {
       // Never bootstrap trusted administrator identity from editable sheet data.
-      // A project maintainer must explicitly establish the allowlist from the
-      // Apps Script editor using setPMSuperAdminEmails_([...]).
+      // A project maintainer must set PM_INITIAL_ADMIN_EMAILS in Script Properties
+      // and run initializeFirstAdministrator from the Apps Script editor.
       report.trustedAdminAllowlistSeeded = false;
       report.trustedAdminWarning = "Trusted administrator allowlist is not configured. Before deployment, set the PM_INITIAL_ADMIN_EMAILS Script Property and run initializeFirstAdministrator from the Apps Script editor as the script owner. Database Role_Name values are not accepted as proof of administrator identity.";
     } else {
