@@ -780,3 +780,15 @@ test('project update and procurement/financial save paths use shared transaction
     assert.ok(fn.includes('LockService.getScriptLock()'), name + ' must serialize writes');
   }
 });
+
+
+test('project controls saves and project archive/restore use transactional save/audit helper', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  for (const name of ['apiSaveProjectControlRecord', 'apiArchiveProject']) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 10);
+    const fn = code.slice(start, end < 0 ? code.length : end);
+    assert.ok(fn.includes('saveRecordAndAuditUnderLock_'), name + ' must compensate partial writes');
+    assert.ok(fn.includes('LockService.getScriptLock()'), name + ' must serialize');
+  }
+});
