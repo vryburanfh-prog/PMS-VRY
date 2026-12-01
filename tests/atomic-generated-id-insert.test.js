@@ -744,7 +744,7 @@ test('project baseline capture and audit write are serialized and compensate par
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes('LockService.getScriptLock()'));
   assert.ok(fn.includes('buildProjectBaselineSnapshotUnderLock_'));
-  assert.ok(fn.includes('writeAuditLog_(ctx, auditAction, auditModule'));
+  assert.ok(fn.includes('writeAuditLog_(ctx, auditAction, auditModule,'));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', [baselineId])"));
   assert.ok(fn.includes('Baseline creation failed and automatic rollback was incomplete'));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
