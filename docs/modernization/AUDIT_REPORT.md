@@ -239,3 +239,14 @@ The authorization coverage expansion was validated by GitHub Actions run 4665803
 
 
 **CI follow-up (2026-12-01):** The first regression-test run exposed an over-escaped newline assertion in the new test (not an application-code failure). The assertion was corrected. GitHub Actions run [#46661087415](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46661087415) completed successfully on code/test commit `4f61d466ec0f918df44c619bf34fce589edf9265`. This validates the Node/mock regression suite only; it does not replace Apps Script live concurrency testing.
+
+
+### Consolidated HTML sink hardening and syntax validation (2026-12-01)
+
+Follow-up source inspection found additional unescaped sheet/API-backed values in the project overview dashboard, WBS/schedule weights and duration fields, baseline revision display, progress-log print output, workload allocation, procurement/financial tables, portfolio roll-up, and client-deck history/preview. These were escaped before HTML insertion in both Presentation.html and index.html. Client-deck share links are now restricted to HTTP(S) before insertion; error text and WBS option values/labels are escaped.
+
+Inline action payloads for escalation promotion/edit/resolve, cross-module escalation, and administrator user actions were changed to use the shared safe JavaScript argument serializer. Corresponding handlers parse serialized JSON strings defensively. This replaces direct JSON serialization or manual apostrophe escaping in the reviewed handlers.
+
+Direct source inspection also found two literal newline escape sequences in Presentation.html that interrupted JavaScript statements. Those were corrected. A new tests/html-inline-script-syntax.test.js extracts the non-empty inline script blocks from both HTML templates, substitutes the Apps Script template expression, and compiles each block with Node's JavaScript parser.
+
+**Validation:** GitHub Actions run [#46664513703](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46664513703) completed successfully. The run includes the expanded HTML hardening regression tests and the new inline-script syntax test. This is source-level and parser validation only; it does not replace browser-based XSS testing, a live Apps Script runtime test, or the remaining full taint-tracing review. No merge or production deployment was performed.
