@@ -207,3 +207,26 @@ test('index template uses safe serialization for cross-work and administrator ac
   assert.ok(!indexHtml.includes('onclick="handleToggleUserActive(\u0024{JSON.stringify(String(userId))}'));
   assert.ok(!indexHtml.includes('onclick=\'escalateWorkItem_(\u0024{JSON.stringify(it)})\''));
 });
+
+test('dashboard summary and client deck renderers escape server-provided values', () => {
+  for (const source of [presentation, indexHtml]) {
+    for (const expression of [
+      'escapeHtmlSafe_(data.deliverables.pending || 0)',
+      'escapeHtmlSafe_(data.deliverables.total || 0)',
+      'escapeHtmlSafe_(data.risks.open || 0)',
+      'escapeHtmlSafe_(data.issues.open || 0)'
+    ]) assert.ok(source.includes(expression), 'missing dashboard output escaping: ' + expression);
+  }
+  for (const expression of [
+    'escapeHtmlSafe_(it.id)',
+    'escapeHtmlSafe_(it.label)',
+    'escapeHtmlSafe_(d.deckTitle || d.deckId)',
+    'escapeHtmlSafe_(d.focusScope)',
+    "escapeHtmlSafe_(d.createdAt || '')",
+    "escapeHtmlSafe_(s.title || '')",
+    'escapeHtmlSafe_(s.headlineTakeaway)'
+  ]) assert.ok(indexHtml.includes(expression), 'missing client-deck output escaping: ' + expression);
+  assert.ok(indexHtml.includes('escapeHtmlSafe_(/^https?:'), 'client-deck URL must be protocol checked and escaped');
+  assert.ok(!indexHtml.includes('href="\\u0024{d.shareUrl}"'), 'client-deck links must not interpolate raw URLs');
+  assert.ok(!indexHtml.includes('<span class="truncate">\\u0024{it.label}</span>'));
+});
