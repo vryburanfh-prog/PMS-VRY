@@ -302,3 +302,12 @@ The following Security.gs helpers now use lock-aware critical sections: authenti
 Ported the missing critical-section protections identified in sibling PR #101. Client presentation sheet initialization is now lock-aware; deck publication scans existing Deck_ID values, allocates a timestamp-based ID with a collision suffix, and inserts the complete record under one shared lock using the provided-ID atomic helper. This avoids same-second deck ID collisions and append races. Scheduled PMO digest configuration now refreshes administrator permission inside a shared lock that serializes Script Properties updates and trigger replacement.
 
 Regression assertions cover both paths. The consolidated CI run #46673060895 failed only on a faulty source-order assertion in the new trusted-admin removal test (the nested read is evaluated before the outer setter even though its text appears later). The assertion was corrected in commit 4ec834400a5f14accd9c833c2d6d57c07446e334; the corrected commit 4ec834400a5f14accd9c833c2d6d57c07446e334 passed GitHub Actions run #46673196686 with 85 tests passed and 0 failed. JavaScript syntax parsing of Code.gs, Database.gs, Security.gs, and tests/api-auth-coverage.test.js also passed.
+
+
+### Activity recovery and remaining Phase 1 lock reconciliation (2026-12-01)
+
+Ported the activity/dependency failure-recovery behavior from sibling PR #101 into the newer PR #102 implementation. Activity create/update and dependency synchronization now retain prior activity/dependency state; on dependency synchronization failure, the handler removes a newly created dependency, restores the previous activity and dependency rows for updates, or deletes the newly created activity. Audit logging occurs only after dependency synchronization succeeds. The activity mutation lock is lock-aware and reuses an outer caller lock when present.
+
+Also made Phase 18 and Phase 19 sheet initialization lock-aware. Client-deck initialization now occurs inside the deck publication critical section, followed by a header-based Deck_ID collision scan and atomic provided-ID insertion. Digest trigger configuration uses fresh administrator authorization under its trigger/property lock.
+
+**Validation:** GitHub Actions run #46674394863 passed **87 tests, 0 failed**. This is the latest consolidated Node/mock regression run; it is not live Apps Script concurrency validation. Browser XSS testing and backup/restore rehearsal remain open.
