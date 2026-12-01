@@ -209,6 +209,10 @@ function getEffectiveRolePermissions_(roleName, configuredRows) {
  * overwritten. Missing role/module combinations are appended only.
  */
 function seedDefaultPermissions_() {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.ROLE_PERMISSIONS);
   if (!sheet) throw new Error('Sheet not found: ' + DB_CONFIG.TABS.ROLE_PERMISSIONS);
   const existingRows = getCachedTableRecords_(DB_CONFIG.TABS.ROLE_PERMISSIONS) || [];
@@ -258,6 +262,9 @@ function seedDefaultPermissions_() {
     });
   });
   return 'Role permission matrix checked for the six required roles. Added missing role/module combinations and initialized blank permission fields in ' + updated + ' rows; explicit permission settings and other roles were preserved.';
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -266,6 +273,10 @@ function seedDefaultPermissions_() {
  * after deploying this Security.gs. Project assignments remain enforced.
  */
 function applyManagementViewAllPagesPolicy_() {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const tabName = DB_CONFIG.TABS.ROLE_PERMISSIONS;
   const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
   if (!sheet) throw new Error('Sheet not found: ' + tabName + '. Run the database migration first.');
@@ -334,6 +345,9 @@ function applyManagementViewAllPagesPolicy_() {
     addedRows: added,
     note: 'Project assignment restrictions remain in force. Project Register, Users & Permissions, Audit Logs and Excel Import/Export remain unavailable.'
   };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /** Identifies the signed-in Google user. Never substitute the script owner identity. */
@@ -665,16 +679,30 @@ function apiLoginWithGoogleCredential(idToken) {
 }
 
 function apiLogout() {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const token = String(AUTH_CALL_TOKEN_ || '').trim();
   if (token) {
     const row = findValidAuthSession_(token);
     if (row) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', row.Session_ID, { Revoked_At:getNowTimestamp_() });
   }
   return { success:true };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 function revokeUserAuthSessions_(userId) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   ensureHybridAuthTables_();
   (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(r => String(r.User_ID) === String(userId) && !r.Revoked_At).forEach(r => updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', r.Session_ID, { Revoked_At:getNowTimestamp_() }));
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 function canonicalRoleIsAdmin_(roleName) { return normalizeRoleName_(roleName) === 'Administrator'; }
 
