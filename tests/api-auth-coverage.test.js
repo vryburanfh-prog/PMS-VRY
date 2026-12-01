@@ -94,3 +94,39 @@ test('last trusted Administrator check is serialized with account deletion', () 
   assert.match(endpoint, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/,
     'the script lock must always be released');
 });
+
+
+test('trusted Administrator invariant is shared by deletion, deactivation, and role/email changes', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  const deletion = endpoint('apiAdminDeleteUser');
+  assert.ok(deletion.indexOf('lock.waitLock(15000)') < deletion.indexOf('ctx = assertAdministrator_()'),
+    'delete must refresh Administrator authorization after acquiring the lock');
+  assert.ok(deletion.includes('isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)'),
+    'delete should only block removal of an active trusted Administrator');
+  assert.ok(deletion.includes('const activeAdmins ='), 'delete must count active trusted Administrators inside the lock');
+
+  const deactivation = endpoint('apiToggleUserStatus');
+  assert.ok(deactivation.indexOf('lock.waitLock(15000)') < deactivation.indexOf("assertPermission_('Users_Admin', 'edit', null)"),
+    'status changes must authorize inside the lock');
+  assert.ok(deactivation.includes('targetIsActiveTrustedAdmin'), 'status changes must identify active trusted Administrator targets');
+  assert.ok(deactivation.includes('const activeTrustedAdmins ='), 'deactivation must count remaining active trusted Administrators');
+  assert.ok(deactivation.indexOf('const activeTrustedAdmins =') < deactivation.indexOf('updateRecordById_'),
+    'last-admin check must precede status mutation');
+  assert.match(deactivation, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
+
+  const update = endpoint('apiUpdateUser');
+  assert.ok(update.indexOf('lock.waitLock(15000)') < update.indexOf('assertAdministrator_()'),
+    'profile/role changes must authorize inside the lock');
+  assert.ok(update.includes('const existing = findRecordRowById_'), 'profile changes must re-read the target inside the lock');
+  assert.ok(update.includes('const removesTrustedAdmin ='), 'role/email changes must detect removal of a trusted Administrator');
+  assert.ok(update.includes('const activeTrustedAdmins ='), 'role/email changes must count remaining active trusted Administrators');
+  assert.ok(update.indexOf('const activeTrustedAdmins =') < update.indexOf('const result = updateRecordById_'),
+    'last-admin check must precede profile mutation');
+  assert.match(update, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
+});
