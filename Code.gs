@@ -2018,30 +2018,64 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
-  if (!projectId) throw new Error('Project_ID is required.');
-
-  const pid = String(projectId).trim();
-  if (newProgressMethod) {
-    updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
-      Progress_Method: String(newProgressMethod).trim(),
-      Updated_At: getNowTimestamp_()
-    });
-  }
-
-  const summary = recalculateProjectProgressEngine_(pid);
-  writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', pid, null, summary, 'Weighted progress roll-up executed');
-
-  return { success: true, summary: summary };
+    const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
+    if (!projectId) throw new Error('Project_ID is required.');
+    const pid = String(projectId).trim();
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+    if (!project) throw new Error('Project not found.');
+    const mainWbs = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+    const subWbs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+    const snapshots = {
+      project: { Project_ID: project.Project_ID, Progress_Method: project.Progress_Method, Updated_At: project.Updated_At,
+        Overall_Planned_Progress: project.Overall_Planned_Progress, Overall_Actual_Progress: project.Overall_Actual_Progress },
+      main: mainWbs.map(function(row) { return { Main_WBS_ID: row.Main_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; }),
+      sub: subWbs.map(function(row) { return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; })
+    };
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === 'RECALCULATE_PROGRESS' &&
+        String(row.Module_Name || '') === 'WBS_Schedule' && String(row.Record_ID || '') === pid;
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    let summary = null;
+    try {
+      if (newProgressMethod) updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+        Progress_Method: String(newProgressMethod).trim(), Updated_At: getNowTimestamp_()
+      });
+      summary = recalculateProjectProgressEngine_(pid);
+      writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', pid, null, summary, 'Weighted progress roll-up executed');
+      return { success: true, summary: summary };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('Project progress fields', function() {
+        updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, snapshots.project);
+      });
+      attempt('Main WBS progress fields', function() {
+        if (snapshots.main.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
+          snapshots.main.map(function(row) { return { id: row.Main_WBS_ID, updates: row }; }));
+      });
+      attempt('Sub WBS progress fields', function() {
+        if (snapshots.sub.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID',
+          snapshots.sub.map(function(row) { return { id: row.Sub_WBS_ID, updates: row }; }));
+      });
+      attempt('failed recalculation audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === 'RECALCULATE_PROGRESS' &&
+            String(row.Module_Name || '') === 'WBS_Schedule' &&
+            String(row.Record_ID || '') === pid && !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Weighted progress recalculation failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
 }
-
-/**
- * Quick-updates an activity's dates, progress, or critical flag directly from the Gantt chart,
- * then automatically rolls up weighted progress.
- */
 function apiQuickUpdateGanttActivity(activityId, updates) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
