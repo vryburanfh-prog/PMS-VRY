@@ -9,7 +9,15 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'InitialSetup.gs'), 'u
 function createHarness(initialProperties = {}, setter) {
   const values = Object.assign({}, initialProperties);
   const saved = [];
+  let lockHeld = false;
+  const events = [];
+  const lock = {
+    hasLock: () => lockHeld,
+    waitLock: ms => { events.push('lock:' + ms); lockHeld = true; },
+    releaseLock: () => { events.push('unlock'); lockHeld = false; }
+  };
   const context = {
+    LockService: { getScriptLock: () => lock },
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: key => Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null,
@@ -18,7 +26,7 @@ function createHarness(initialProperties = {}, setter) {
     },
     getTrustedAdminEmails_: () => [],
     setPMSuperAdminEmails_: emails => {
-      saved.push(Array.from(emails));
+      events.push('set-allowlist-under-lock:' + lockHeld);\n      saved.push(Array.from(emails));
       if (setter) return setter(emails);
       return { success: true };
     },
@@ -26,7 +34,7 @@ function createHarness(initialProperties = {}, setter) {
   };
   vm.createContext(context);
   vm.runInContext(source, context, { filename: 'InitialSetup.gs' });
-  return { context, values, saved };
+  return { context, values, saved, events };
 }
 
 test('administrator bootstrap contains no committed email addresses and parses as JavaScript', () => {
@@ -62,4 +70,13 @@ test('bootstrap preserves the one-time property if the trusted-admin setter fail
   const h = createHarness({ PM_INITIAL_ADMIN_EMAILS: 'admin-one@example.invalid' }, () => { throw new Error('simulated save failure'); });
   assert.throws(() => h.context.initializeFirstAdministrator(), /simulated save failure/);
   assert.equal(h.values.PM_INITIAL_ADMIN_EMAILS, 'admin-one@example.invalid');
+});
+
+test('bootstrap serializes allowlist check, write, and one-time property removal under ScriptLock', () => {
+  const h = createHarness({ PM_INITIAL_ADMIN_EMAILS: 'admin@example.invalid' });
+  h.context.initializeFirstAdministrator();
+  assert.ok(h.events.includes('lock:10000'));
+  assert.ok(h.events.includes('set-allowlist-under-lock:true'));
+  assert.ok(h.events.includes('unlock'));
+  assert.equal(h.events.at(-1), 'unlock');
 });
