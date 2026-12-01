@@ -125,3 +125,9 @@ test('admin user actions serialize identifiers with safe inline-argument helper'
   assert.ok(presentation.includes('openEditUserModal_(\u0024{safeJsArg_(uid)})'), 'edit action uses safe argument serialization');
   assert.ok(!presentation.includes("const safeUid = uid.replace(/'/g"), 'manual quote escaping is removed');
 });
+
+
+test('registry status filters and column labels are escaped', () => {
+  assert.ok(presentation.includes('escapeHtmlSafe_(s)') && presentation.includes('option value="\u0024{escapeHtmlSafe_(s)}"'), 'status option values and labels must be escaped');
+  assert.ok(presentation.includes('escapeHtmlSafe_(c.label)'), 'registry column labels must be escaped');
+});
