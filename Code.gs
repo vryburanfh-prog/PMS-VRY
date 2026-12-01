@@ -1398,8 +1398,9 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
       const deps = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(d => String(d.Project_ID) === pid && isActiveDependencyRecord_(d));
       if (deps.some(d => String(d.Predecessor_ID) === String(recordId) || String(d.Successor_ID) === String(recordId))) throw new Error('Cannot delete this Activity because it is referenced by a schedule dependency. Remove or update the dependency first.');
     }
-    return deleteRecordWithAuditRollbackUnderLock_(cfg[0], cfg[1], recordId, 'DELETE_WBS_RECORD', 'WBS_Structure', ctx, existing,
+    const deletion = deleteRecordWithAuditRollbackUnderLock_(cfg[0], cfg[1], recordId, 'DELETE_WBS_RECORD', 'WBS_Structure', ctx, existing,
       reason || 'Deleted WBS record');
+    return Object.assign(deletion, { recordType: type, recordId: String(recordId) });
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
