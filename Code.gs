@@ -697,24 +697,82 @@ function apiToggleUserStatus(userId, setActive, reason) {
       }
     }
 
-    if (setActive && targetRole === 'Administrator') addTrustedAdminEmail_(targetUser.Email);
-    const activeFlagStr = setActive ? 'TRUE' : 'FALSE';
-    const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, {
-      Is_Active: activeFlagStr,
-      Updated_At: getNowTimestamp_()
-    });
-
-    if (!setActive) revokeUserAuthSessions_(id);
-    writeAuditLog_(
-      ctx,
-      setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER',
-      'Users_Admin',
-      id,
-      result.previous,
-      result.updated,
-      reason || (setActive ? 'Reactivated user account' : 'Deactivated/removed user access')
-    );
-
+    const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
+      return String(r.User_ID || '') === id;
+    }).map(function (r) { return Object.assign({}, r); });
+    const oldTrustedAdminEmails = getTrustedAdminEmails_().slice();
+    const auditAction = setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
+      return String(r.Action || '') === auditAction &&
+        String(r.Module_Name || '') === 'Users_Admin' &&
+        String(r.Record_ID || '') === id;
+    }).map(function (r) { return String(r.Audit_ID || '').trim(); });
+    let result = null;
+    try {
+      if (setActive && targetRole === 'Administrator') addTrustedAdminEmail_(targetUser.Email);
+      const activeFlagStr = setActive ? 'TRUE' : 'FALSE';
+      result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, {
+        Is_Active: activeFlagStr,
+        Updated_At: getNowTimestamp_()
+      });
+      if (!setActive) revokeUserAuthSessions_(id);
+      writeAuditLog_(
+        ctx,
+        auditAction,
+        'Users_Admin',
+        id,
+        result.previous,
+        result.updated,
+        reason || (setActive ? 'Reactivated user account' : 'Deactivated/removed user access')
+      );
+      return { success: true, user: result.updated };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attemptRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + rollbackError.message);
+        }
+      }
+      attemptRollback('user active flag', function () {
+        updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, targetUser);
+      });
+      attemptRollback('authentication sessions', function () {
+        const current = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []);
+        const originalById = {};
+        oldSessions.forEach(function (session) { originalById[String(session.Session_ID || '').trim()] = session; });
+        current.filter(function (session) {
+          return String(session.User_ID || '') === id && !originalById[String(session.Session_ID || '').trim()];
+        }).forEach(function (session) {
+          deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [session.Session_ID]);
+        });
+        oldSessions.forEach(function (session) {
+          const present = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).some(function (row) {
+            return String(row.Session_ID || '').trim() === String(session.Session_ID || '').trim();
+          });
+          if (present) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', session.Session_ID, session);
+          else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session]);
+        });
+      });
+      attemptRollback('trusted Administrator allowlist', function () {
+        setTrustedAdminEmails_(oldTrustedAdminEmails);
+      });
+      attemptRollback('activation audit entry', function () {
+        const priorIds = {};
+        priorAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
+        const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
+          return String(r.Action || '') === auditAction &&
+            String(r.Module_Name || '') === 'Users_Admin' &&
+            String(r.Record_ID || '') === id &&
+            !priorIds[String(r.Audit_ID || '').trim()];
+        }).map(function (r) { return r.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+      });
+      if (rollbackErrors.length) {
+        throw new Error('User activation/deactivation failed and automatic rollback was incomplete. Original error: ' +
+          error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
     return { success: true, user: result.updated };
   } finally {
     lock.releaseLock();
