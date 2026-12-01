@@ -130,3 +130,23 @@ test('trusted Administrator invariant is shared by deletion, deactivation, and r
     'last-admin check must precede profile mutation');
   assert.match(update, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
 });
+
+
+test('user creation and administrator password reset refresh authorization inside the shared lock', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  const create = endpoint('apiCreateUser');
+  assert.ok(create.indexOf('lock.waitLock(15000)') < create.indexOf("assertPermission_('Users_Admin', 'create', null)"),
+    'user creation must authorize after acquiring the shared lock');
+  assert.match(create, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
+
+  const reset = endpoint('apiAdminResetPassword');
+  assert.ok(reset.indexOf('lock.waitLock(15000)') < reset.indexOf('assertAdministrator_()'),
+    'password reset must authorize after acquiring the shared lock');
+  assert.match(reset, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
+});
