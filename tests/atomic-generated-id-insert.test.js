@@ -695,3 +695,18 @@ test('progress log review restores approval, activity, and audit state if schedu
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
 });
+
+
+test('user activation and deactivation compensate profile, sessions, allowlist, and audit on partial failure', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiToggleUserStatus(');
+  const end = code.indexOf('function apiAdminDeleteUser(', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('oldSessions ='));
+  assert.ok(fn.includes('oldTrustedAdminEmails ='));
+  assert.ok(fn.includes('priorAuditIds ='));
+  assert.ok(fn.includes('User activation/deactivation failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, targetUser)"));
+  assert.ok(fn.includes("setTrustedAdminEmails_(oldTrustedAdminEmails)"));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
+});
