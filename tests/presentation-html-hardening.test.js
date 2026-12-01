@@ -262,3 +262,12 @@ test('schedule and trigger status labels escape dynamic numeric values in both t
     assert.ok(source.includes("escapeHtmlSafe_(res.activeTriggerCount) + ')'") );
   }
 });
+
+test('project planned and actual progress KPIs are numeric before HTML interpolation', () => {
+  for (const source of [presentation, indexHtml]) {
+    assert.ok(source.includes('const projPlanned = Number(st.project && st.project.Overall_Planned_Progress) || 0;'));
+    assert.ok(source.includes('const projActual = Number(st.project && st.project.Overall_Actual_Progress) || 0;'));
+    assert.ok(source.includes('${projPlanned}%'));
+    assert.ok(source.includes('${projActual}%'));
+  }
+});
