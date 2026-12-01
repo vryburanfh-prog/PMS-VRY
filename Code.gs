@@ -178,6 +178,10 @@ function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx) 
 }
 
 function apiCreateUser(userPayload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ctx = assertPermission_('Users_Admin', 'create', null);
   const ctx = assertPermission_('Users_Admin', 'create', null);
   userPayload = userPayload || {};
 
@@ -249,6 +253,9 @@ function apiCreateUser(userPayload) {
   writeAuditLog_(ctx, 'CREATE_USER', 'Users_Admin', newUser.User_ID, null, newUser, 'Registered new system user');
 
   return { success: true, user: newUser, assignedProjectIds: assignedProjectIds };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function apiUpdateUser(userId, payload) {
@@ -331,6 +338,10 @@ function apiUpdateUser(userId, payload) {
 }
 
 function apiAdminResetPassword(userId, newPassword) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ctx = assertAdministrator_();
   const ctx = assertAdministrator_();
   const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
   if (!user) throw new Error('User not found.');
@@ -346,7 +357,12 @@ function apiAdminResetPassword(userId, newPassword) {
   revokeUserAuthSessions_(userId);
   writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password');
   return { success: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
+
+
 
 /**
  * Permanently deletes a user account and its authentication/access records.
