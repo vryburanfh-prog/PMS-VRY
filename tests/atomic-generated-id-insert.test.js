@@ -837,3 +837,25 @@ test('database backup and template creation compensate partial Drive-copy failur
   assert.ok(backup.includes('writeAuditLog_(ctx, auditAction, auditModule'));
   assert.ok(backup.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
 });
+
+
+test('administrator password reset restores credential, sessions, and audit on partial failure', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiAdminResetPassword(');
+  const end = code.indexOf('\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('oldCredential = Object.assign({}, credential)'));
+  assert.ok(fn.includes('oldSessions ='));
+  assert.ok(fn.includes('Password reset failed and automatic rollback was incomplete'));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, oldCredential)"));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+});
+
+test('WBS archive/restore uses transactional audit helper', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSetWbsRecordArchived(');
+  const end = code.indexOf('\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('saveRecordAndAuditUnderLock_'));
+  assert.ok(fn.includes('LockService.getScriptLock()'));
+});
