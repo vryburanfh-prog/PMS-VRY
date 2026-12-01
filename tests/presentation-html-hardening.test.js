@@ -227,6 +227,6 @@ test('dashboard summary and client deck renderers escape server-provided values'
     'escapeHtmlSafe_(s.headlineTakeaway)'
   ]) assert.ok(indexHtml.includes(expression), 'missing client-deck output escaping: ' + expression);
   assert.ok(indexHtml.includes('escapeHtmlSafe_(/^https?:'), 'client-deck URL must be protocol checked and escaped');
-  assert.ok(!indexHtml.includes('href="\\u0024{d.shareUrl}"'), 'client-deck links must not interpolate raw URLs');
-  assert.ok(!indexHtml.includes('<span class="truncate">\\u0024{it.label}</span>'));
+  assert.ok(!indexHtml.includes('href="\u0024{d.shareUrl}"'), 'client-deck links must not interpolate raw URLs');
+  assert.ok(!indexHtml.includes('<span class="truncate">\u0024{it.label}</span>'));
 });
