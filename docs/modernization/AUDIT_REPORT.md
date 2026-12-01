@@ -407,3 +407,8 @@ Final source review found several delete APIs that deleted records then wrote au
 ### Project/report/workload/procurement/financial save transaction hardening (2026-12-02)
 
 The shared save/audit compensation helper now handles create/update and audit failures for Weekly Reports, Team Workload, Procurement, and Financials. Project update now uses the same helper for its update/audit sequence. It restores the previous row on update failure, deletes a newly created row on create failure, removes newly-created audit entries, and surfaces incomplete rollback. Regression assertions added. GitHub Actions push run [#46767663922](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46767663922) passed **114 tests, 0 failures**. Node/mock/static evidence only; live Apps Script failure injection remains waived.
+
+
+### Project-control, archive, and Main/Sub WBS save rollback (2026-12-02)
+
+The shared save/audit compensation helper now also covers Project Controls registry create/update, Project archive/restore, and Main/Sub WBS create/update. The helper restores prior records or removes new rows and failed audit events on write failure. GitHub Actions run [#46768389936](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46768389936) passed **115 tests, 0 failures**. Source/mock/static only; live failure injection remains waived.
