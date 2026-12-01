@@ -5196,7 +5196,7 @@ function assertDatabaseTransferAdmin_() {
  * A complete spreadsheet copy is created before any row is cleared.
  */
 function apiStartFreshDatabase(confirmationText) {
-  var ctx = assertDatabaseTransferAdmin_();
+  var ctx;
   if (String(confirmationText || '').trim() !== 'START FRESH') {
     throw new Error('Confirmation text must be exactly START FRESH. No data was changed.');
   }
@@ -5227,6 +5227,7 @@ function apiStartFreshDatabase(confirmationText) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    ctx = assertDatabaseTransferAdmin_();
     var ss = getMasterSpreadsheet_();
     var plan = resetTabs.map(function(name) {
       var sheet = ss.getSheetByName(name);
@@ -5278,7 +5279,6 @@ function apiCreateDatabaseBackupCopy() {
   lock.waitLock(30000);
   try {
     var ctx = assertDatabaseTransferAdmin_();
-  var ctx = assertDatabaseTransferAdmin_();
   var source = DriveApp.getFileById(getMasterSpreadsheetId_());
   var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
   var copy = source.makeCopy('PMO_DATABASE_BACKUP_' + stamp);
@@ -5294,7 +5294,6 @@ function apiCreateDatabaseTemplateCopy() {
   lock.waitLock(30000);
   try {
     assertDatabaseTransferAdmin_();
-  assertDatabaseTransferAdmin_();
   var source = getMasterSpreadsheet_();
   var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
   var template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
@@ -5320,7 +5319,7 @@ function apiCreateDatabaseTemplateCopy() {
 }
 
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
-  var ctx = assertDatabaseTransferAdmin_();
+  var ctx;
   var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
   if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
   var source = SpreadsheetApp.openById(sourceId[0]);
@@ -5329,6 +5328,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    ctx = assertDatabaseTransferAdmin_();
     // Validate every matching tab before changing any destination data.
     var plan = [];
     Object.keys(DB_CONFIG.TABS).forEach(function(key) {
