@@ -16,12 +16,12 @@
 - [x] User creation rolls back the new user row if credential creation fails.
 - [x] Google ID-token claims are safely parsed and validated (audience, authorized party, subject, issuer, verified email, expiry, issued-at bounds).
 - [x] CSV formula-prefix defense has regression tests and preserves numeric negative values.
-- [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, progress logs (including daily-log table output), weekly reports/print exports, workload, procurement, financials, governance audit, and portfolio roll-up renderers. Additional daily-log regression assertions included in successful consolidated CI run #46661087415; subsequent source-syntax correction is awaiting its own CI confirmation.
-- [x] Inline script syntax regression test, mocked-runtime tests, and consolidated Node CI passed on commit `ee676f4627d96c4ac2d0357aa1f6cebd0ba1eeac`.
+- [x] Targeted XSS hardening across registry, WBS/schedule, project/portfolio, dashboard summaries, progress logs, weekly reports/print exports, workload, procurement, financials, governance audit, portfolio roll-up, client-deck history/preview, and inline action payloads in both `Presentation.html` and `index.html`. Full source/taint audit and browser validation remain open.
+- [x] Inline script syntax regression test parses the non-empty inline JavaScript blocks in both HTML templates after Apps Script template substitution; consolidated Node CI passed in run #46664513703.
 
 ## Still open / acceptance work
 
-- [x] Remediate identified Presentation.html registry/filter/WBS/workspace dynamic HTML sinks and add regression tests. CI run #669 passed for expanded Presentation security regression checks, including Project Register edit payload and report print-view escaping; full source/taint audit and runtime/browser validation remain pending.
+- [x] Remediate identified `Presentation.html` and `index.html` registry/filter/WBS/workspace, client-deck, and report-print dynamic HTML sinks; add regression coverage. Latest consolidated CI run #46664513703 passed, including the expanded HTML hardening tests and inline-script syntax parser. Full source/taint audit and browser/runtime validation remain pending.
 - [ ] Real Apps Script runtime tests using an isolated non-production spreadsheet.
 - [ ] Concurrent create tests for generated IDs, supplied project IDs, baseline revisions, and username/email uniqueness.
 - [ ] Validate cache invalidation, failure/lock release, and project deletion against Apps Script runtime.
@@ -34,7 +34,7 @@
 
 ### Source syntax follow-up (2026-12-01)
 
-Direct inspection of the current PR source found two literal `\\n` sequences in `Presentation.html` that would break JavaScript parsing in the `startEditProject` and controls-registry renderer functions. Corrected in commit `ca9cc4cfa9900af8ee99a2bcdce0010dcd9ffe3c`. The existing CI run #46661087415 validates Node regression tests but does not parse the full HTML application's inline JavaScript; rerun/extend syntax validation for the corrected head before treating this item as closed.
+Direct inspection of the current PR source found two literal `\\n` sequences in `Presentation.html` that would break JavaScript parsing in the `startEditProject` and controls-registry renderer functions. Corrected in commit `ca9cc4cfa9900af8ee99a2bcdce0010dcd9ffe3c`. CI run #46664513703 now includes the inline JavaScript parser for both templates and completed successfully. Browser/runtime validation remains a separate requirement.
 
 ## Runtime test guide
 
