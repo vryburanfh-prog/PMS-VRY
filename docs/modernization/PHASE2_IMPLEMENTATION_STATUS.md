@@ -4,7 +4,7 @@
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/phase2-mainline`  
 **Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — draft, not merged  
-**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest code-tested source commit: `4507e5a9ee831a753bc687152015c40e3e07ca13`. Latest CI-verified branch head: `1d4b429ea69c089acc18f224b3d5d4acaf6e9844` (documentation-only commits followed the tested code).
+**Disposition:** Phase 2 implementation in progress; no deployment performed. Current branch head: `57a3082f7d9c6ab7975674d9b6af1210a0d8f5f7`.
 
 ## What is implemented on this branch
 
@@ -24,17 +24,18 @@
 - Denied schedule access now suppresses all schedule-derived report values, including baseline, progress, and delay metrics.
 - Financial warning rules reject missing, negative, non-finite, or incomplete budget/commitment/actual-spend amounts instead of coercing them to zero. The Node project adapter applies the same unavailable-state rules.
 - Weighted progress requires complete, valid activity weights and 0–100 progress values; impossible calendar dates are rejected.
-- Portfolio milestone warnings recognize Complete/Closed/Achieved statuses, validate actual calendar dates, and support Target_Date/Due_Date fallbacks. Unavailable progress is rendered as an em dash rather than a fabricated 0%.
+- Portfolio milestone warnings recognize Complete/Closed/Achieved statuses, validate actual calendar dates, and support Target_Date/Due_Date fallbacks. The Phase 2 portfolio controls view renders unavailable progress as an em dash rather than a fabricated 0%.
+- **Remaining UI consistency issue identified during review:** the pre-existing project-overview WBS charts and weekly narrative cards in `index.html` still coerce some missing/invalid progress inputs to zero. The headline progress KPI handles blank/non-finite values, but the donut chart, WBS chart rows, earned-weight rollup, and narrative metrics are not yet consistently unavailable-aware. This legacy display path is not covered by the current Node/mock/static CI; do not treat the Phase 2 progress-display acceptance as complete until it is corrected and regression-tested.
 
 ## Automated validation
 
-Latest successful GitHub Actions runs on the current Phase 2 branch checkpoint (head `1d4b429ea69c089acc18f224b3d5d4acaf6e9844`):
+Latest successful GitHub Actions runs on the current Phase 2 branch head (`57a3082f7d9c6ab7975674d9b6af1210a0d8f5f7`):
 
 | Workflow | Run | Result |
 |---|---:|---:|
-| Project Controls Tests | [46889106984](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106984) | 76 passed, 0 failed |
-| Project Health Tests | [46889106973](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106973) | 85 passed, 0 failed |
-| PMO Snapshot Insert Integrity Tests | [46889106951](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106951) | 135 passed, 0 failed |
+| Project Controls Tests | [46907834404](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106984) | 76 passed, 0 failed |
+| Project Health Tests | [46907834272](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106973) | 85 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [46907834352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106951) | 135 passed, 0 failed |
 
 **Total: 296 passed, 0 failed.** These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
 
