@@ -9,8 +9,11 @@ function doGet(e) {
   }
 
   if (params.page === 'deck') {
-    const tpl = HtmlService.createTemplateFromFile('Presentation');
-    tpl.deckToken = String(params.token || '');
+    const result = apiGetPublishedClientDeckByToken(params.token);
+    const tpl = HtmlService.createTemplateFromFile('ClientDeck');
+    // HTML-template contextual escaping protects the JSON while it is placed in a textarea.
+    // The viewer reads the textarea value and renders all untrusted fields with textContent.
+    tpl.deckJson = JSON.stringify(result);
     return tpl.evaluate()
       .setTitle('Client Project Presentation');
   }
