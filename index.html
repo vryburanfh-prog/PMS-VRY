@@ -4056,7 +4056,7 @@ function renderProjectControlsKPIs(data) {
                   <td>${escapeHtmlSafe_(l.Log_Date || '')}</td>
                   <td>${escapeHtmlSafe_(l.Activity_ID || '')}</td>
                   <td>${escapeHtmlSafe_([l.Main_WBS_ID, l.Sub_WBS_ID].filter(Boolean).join(' / '))}</td>
-                  <td>${escapeHtmlSafe_(l.Quantity_Accomplished || 0)}</td>
+                  <td>${l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : escapeHtmlSafe_(l.Quantity_Accomplished)}</td>
                   <td>${formatOverviewProgress_(l.Reported_Progress_Pct, 1)}</td>
                   <td>${escapeHtmlSafe_(l.Submitted_By || '')}</td>
                   <td>${escapeHtmlSafe_(l.Approval_Status || '')}</td>
