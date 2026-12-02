@@ -4,7 +4,7 @@
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/phase2-mainline`  
 **Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — draft, not merged  
-**Disposition:** Phase 2 implementation in progress; no deployment performed.
+**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest tested source commit: `0bae7a3716a894c4e7bdda6f072e679e30a3deca`.
 
 ## What is implemented on this branch
 
@@ -22,8 +22,9 @@
 - Authenticated API allowlist updates and portfolio KPI unavailable-state handling.
 - WBS Schedule permission is enforced for portfolio progress fields and progress KPIs; rollups are unavailable unless every visible project has valid progress inputs.
 - Denied schedule access now suppresses all schedule-derived report values, including baseline, progress, and delay metrics.
-- Financial warning rules reject missing, negative, non-finite, or incomplete budget/commitment/actual-spend amounts instead of coercing them to zero.
+- Financial warning rules reject missing, negative, non-finite, or incomplete budget/commitment/actual-spend amounts instead of coercing them to zero. The Node project adapter applies the same unavailable-state rules.
 - Weighted progress requires complete, valid activity weights and 0–100 progress values; impossible calendar dates are rejected.
+- Portfolio milestone warnings recognize Complete/Closed/Achieved statuses, validate actual calendar dates, and support Target_Date/Due_Date fallbacks. Unavailable progress is rendered as an em dash rather than a fabricated 0%.
 
 ## Automated validation
 
