@@ -106,12 +106,6 @@
           });
           article.appendChild(list);
         }
-        if (slide.speakerNotes) {
-          const details = document.createElement('details');
-          addText(details, 'summary', '', 'Presenter notes');
-          addText(details, 'p', '', slide.speakerNotes);
-          article.appendChild(details);
-        }
         root.appendChild(article);
       });
 
