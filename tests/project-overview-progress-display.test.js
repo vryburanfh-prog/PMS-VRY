@@ -16,7 +16,7 @@ assert.ok(rowsMatch, 'expected project overview weighted-row calculator');
 
 const sandbox = { APP_STATE: { projectOverviewData: {} } };
 vm.createContext(sandbox);
-vm.runInContext(formatMatch[0] + '\n' + rowsMatch[0].replace(/\n\n    function updateProjectMainWbsChart_[\s\S]*$/, '') +
+vm.runInContext(valueMatch[0] + '\\n' + formatMatch[0] + '\n' + rowsMatch[0].replace(/\n\n    function updateProjectMainWbsChart_[\s\S]*$/, '') +
   '\nthis.formatOverviewProgress = formatOverviewProgress_; this.getOverviewWeightedRows = getOverviewWeightedRows_;', sandbox);
 
 test('project overview preserves a genuine zero and rejects missing or invalid progress', () => {
