@@ -1,7 +1,7 @@
 # Phase 1 Acceptance Checklist
 
 **Phase:** Stabilization, audit, security, data integrity  
-**Status:** Source-level remediation and regression coverage are substantially complete. Latest confirmed full regression run **#1094 passed 127 tests, 0 failures** at PR head `416ddac5fc8f941241f6a22afe828dc7c1b9f234` ([run link](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46773107106)). Live Apps Script runtime/concurrency, browser XSS, and live backup/restore are waived by the user's zero-cost/no-live-testing decision; they remain unverified residual risks, not passed tests. Final consolidated source/diff review remains open.
+**Status:** Source-level remediation and regression coverage are substantially complete. Latest confirmed full regression run **#1095 passed 127 tests, 0 failures** at PR head `276bf708ef07cd669e6aecf8d3b01ea798ff6f94` ([run link](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46775560786)). Live Apps Script runtime/concurrency, browser XSS, and live backup/restore are waived by the user's zero-cost/no-live-testing decision; they remain unverified residual risks, not passed tests. Final consolidated source/diff review and branch ancestry reconciliation remain open.
 **Current branch:** `pms-modernization/phase1-atomic-id-inventory`  
 **Stack:** PR #100 (open, based on `main`) → PR #102 (open draft, consolidated Phase 1 remediation). PR #101 was closed unmerged as superseded by PR #102 on 2026-12-01. No PR has been merged and nothing has been deployed.
 
@@ -249,3 +249,12 @@ CSV export audit events now occur only after CSV conversion succeeds. Digest ema
 ### PR base ancestry review finding (2026-12-02)
 
 PR #102 reports base SHA `5684738cf29cd87bc65dd1aaf100348a90f5c374`, while the target base branch currently points to `2b99ee18699836bba9c27ebc2fe406d515b66a81`. The compare operation reports diverged history (head 473 commits ahead, 1 behind) although the PR file list is 25 files and GitHub reports `mergeable=true`, `mergeable_state=clean`. This discrepancy is not resolved; PR remains draft and unmerged. The archive deletion is present in both branch trees but still appears in the PR changed-file list due the stale base metadata. Resolve/refresh the PR base ancestry before considering merge.
+
+
+### Latest-head regression confirmation (2026-12-02)
+
+GitHub Actions run [#46775560786](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46775560786) completed successfully on PR head `276bf708ef07cd669e6aecf8d3b01ea798ff6f94`. The job log confirms **127 tests, 127 passed, 0 failed** across the complete 11-file Phase 1 regression command. This is Node/mock/static validation only and does not replace the explicitly waived live Apps Script, browser, or restore tests.
+
+### Security migration recovery boundary (2026-12-02)
+
+`runPMSecurityMigration_()` creates a full spreadsheet copy before schema/data changes and performs a required-sheet preflight, but its catch handler explicitly does not attempt automatic rollback. A failure after the first schema or data mutation may leave the working spreadsheet partially migrated. The backup is a manual recovery point, not a transaction. The migration backup covers the spreadsheet file; Script Properties, Apps Script source/deployments, and installable triggers must be managed separately. Do not run this migration against production until the backup is opened/verified and an operator-approved recovery plan is in place. Live restore behavior remains unverified.
