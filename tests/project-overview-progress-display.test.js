@@ -431,6 +431,10 @@ test('daily progress logs preserve blank progress and do not reset linked activi
   const saveEnd = codeGs.indexOf('\nfunction apiReviewProgressLog', saveStart);
   const saveApi = codeGs.slice(saveStart, saveEnd);
   assert.ok(saveStart >= 0 && saveEnd > saveStart);
+  assert.match(saveApi, /rawQuantity/);
+  assert.match(saveApi, /nullableNonNegativeNumber_\(rawQuantity\)/);
+  assert.match(saveApi, /qtyDone = rawQuantity === '' \? '' : parsedQuantity/);
+  assert.doesNotMatch(saveApi, /Number\(payload\.Quantity_Accomplished\) \|\| 0/);
   assert.match(saveApi, /rawProgressPct/);
   assert.match(saveApi, /nullableProgressPercent_\(rawProgressPct\)/);
   assert.match(saveApi, /pctVal !== ''/);
@@ -441,6 +445,8 @@ test('daily progress logs preserve blank progress and do not reset linked activi
   const reviewEnd = codeGs.indexOf('\nfunction ', reviewStart + 10);
   const reviewApi = codeGs.slice(reviewStart, reviewEnd);
   assert.ok(reviewStart >= 0 && reviewEnd > reviewStart);
+  assert.match(reviewApi, /nullableNonNegativeNumber_\(existing\.Quantity_Accomplished\)/);
+  assert.doesNotMatch(reviewApi, /Number\(existing\.Quantity_Accomplished\) \|\| 0/);
   assert.match(reviewApi, /nullableProgressPercent_\(existing\.Reported_Progress_Pct\)/);
   assert.match(reviewApi, /Reported progress is unavailable; the linked activity was not changed/);
   assert.doesNotMatch(reviewApi, /Number\(existing\.Reported_Progress_Pct\) \|\| 0/);
