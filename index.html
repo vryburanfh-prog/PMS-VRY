@@ -969,6 +969,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     // Keep absent/invalid source metrics distinct from a measured 0% throughout progress views.
     // Legacy reporting keeps unavailable numeric inputs distinct from genuine zero values.
     // Keep WBS, workload, procurement, and daily-log blank inputs visible as unavailable.
+    // Phase 2 regression suite validates these legacy display contracts.
     function overviewProgressValue_(value) {
       if (value == null || String(value).trim() === '') return null;
       const numeric = Number(value);
