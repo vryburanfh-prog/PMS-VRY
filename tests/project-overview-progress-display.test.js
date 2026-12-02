@@ -212,6 +212,8 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.ok(riskStart >= 0 && riskEnd > riskStart);
   assert.match(riskApi, /nullableProgressPercent_\(r\[sp\.progressFields\[m\]\]\)/);
   assert.match(riskApi, /var riskState = 'DATA_UNAVAILABLE'/);
+  assert.doesNotMatch(riskApi, /pct === 0\\) pct = 100/);
+  assert.doesNotMatch(riskApi, /pct === null\\) pct = 100/);
   assert.match(riskApi, /dataUnavailable:/);
   assert.match(html, /pctClamped === null \? '—' : pctClamped \+ '%'/);
 
