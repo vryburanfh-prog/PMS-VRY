@@ -287,6 +287,34 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.match(deckApi, /actualPct: nullableProgressPercent_\(m\.Actual_Progress\)/);
 });
 
+test('financial, procurement and workload inputs preserve blanks and reject invalid amounts', () => {
+  const workloadStart = codeGs.indexOf('function apiSaveTeamWorkloadAssignment(projectId, payload)');
+  const workloadEnd = codeGs.indexOf('\nfunction ', workloadStart + 10);
+  const workloadApi = codeGs.slice(workloadStart, workloadEnd);
+  assert.ok(workloadStart >= 0 && workloadEnd > workloadStart);
+  assert.match(workloadApi, /nullableNonNegativeNumber_\(allocationText\)/);
+  assert.match(workloadApi, /allocPct = allocationText === '' \? '' : parsedAllocation/);
+  assert.match(workloadApi, /Workload allocation must be a non-negative number/);
+
+  const financialStart = codeGs.indexOf('function apiSaveFinancialItem(projectId, payload)');
+  const financialEnd = codeGs.indexOf('\nfunction ', financialStart + 10);
+  const financialApi = codeGs.slice(financialStart, financialEnd);
+  assert.ok(financialStart >= 0 && financialEnd > financialStart);
+  assert.match(financialApi, /nullableNonNegativeNumber_\(raw\)/);
+  assert.match(financialApi, /if \(raw === ''\) return ''/);
+  assert.match(financialApi, /must be a non-negative number/);
+  assert.doesNotMatch(financialApi, /Math\.max\(0, Number\(payload\.(?:Budget_Amount|Committed_Amount|Actual_Spend)\) \|\| 0/);
+
+  const procurementStart = codeGs.indexOf('function apiSaveProcurementItem(projectId, payload)');
+  const procurementEnd = codeGs.indexOf('\nfunction ', procurementStart + 10);
+  const procurementApi = codeGs.slice(procurementStart, procurementEnd);
+  assert.ok(procurementStart >= 0 && procurementEnd > procurementStart);
+  assert.match(procurementApi, /nullableNonNegativeNumber_\(raw\)/);
+  assert.match(procurementApi, /qty !== '' && unitCost !== ''/);
+  assert.match(procurementApi, /explicitTotal = rawTotal !== ''[\s\S]*?: ''/);
+  assert.doesNotMatch(procurementApi, /Math\.max\(0, Number\(payload\.(?:Quantity|Unit_Cost|Total_Cost)\) \|\| 0/);
+});
+
 test('team workload rollups preserve missing and invalid allocation values', () => {
   const start = codeGs.indexOf('function apiGetTeamWorkloadData(projectId)');
   const end = codeGs.indexOf('\nfunction apiSaveTeamWorkloadAssignment', start);
