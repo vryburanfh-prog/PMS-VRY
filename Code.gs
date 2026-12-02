@@ -839,6 +839,18 @@ function nullableProgressPercent_(value) {
   return numeric !== null && numeric <= 100 ? numeric : null;
 }
 
+function sumNullableNonNegativeField_(rows, field) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  let total = 0;
+  for (let i = 0; i < rows.length; i += 1) {
+    const amount = nullableNonNegativeNumber_(rows[i] && rows[i][field]);
+    if (amount === null) return null;
+    total += amount;
+    if (!Number.isFinite(total)) return null;
+  }
+  return total;
+}
+
 function apiGetProjectOverviewData(projectId) {
   const ctx = assertPermission_('Projects', 'view', projectId);
   const pid = String(projectId || '').trim();
@@ -3153,20 +3165,13 @@ function apiGetProcurementFinancialData(projectId) {
   const financialItems = safeGetRecordsBySheetName_(finTab)
     .filter(item => String(item.Project_ID || '').trim() === pid);
 
-  let totalBudget = 0;
-  let totalCommitted = 0;
-  let totalActual = 0;
-
   const enrichedFinancials = financialItems.map(f => {
-    const budget = Number(f.Budget_Amount) || 0;
-    const committed = Number(f.Committed_Amount) || 0;
-    const actual = Number(f.Actual_Spend) || 0;
-    const variance = Number((budget - actual).toFixed(2));
-    const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 0;
-
-    totalBudget += budget;
-    totalCommitted += committed;
-    totalActual += actual;
+    const budget = nullableNonNegativeNumber_(f.Budget_Amount);
+    const committed = nullableNonNegativeNumber_(f.Committed_Amount);
+    const actual = nullableNonNegativeNumber_(f.Actual_Spend);
+    const variance = budget !== null && actual !== null ? Number((budget - actual).toFixed(2)) : null;
+    const burnPct = budget !== null && actual !== null && budget > 0
+      ? Number(((actual / budget) * 100).toFixed(1)) : null;
 
     return Object.assign({}, f, {
       Budget_Amount: budget,
@@ -3190,8 +3195,13 @@ function apiGetProcurementFinancialData(projectId) {
     return !['delivered', 'received', 'completed', 'closed', 'cancelled'].includes(st);
   }).length;
 
-  const totalVariance = Number((totalBudget - totalActual).toFixed(2));
-  const overallBurnPct = totalBudget > 0 ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : 0;
+  const totalBudget = sumNullableNonNegativeField_(financialItems, 'Budget_Amount');
+  const totalCommitted = sumNullableNonNegativeField_(financialItems, 'Committed_Amount');
+  const totalActual = sumNullableNonNegativeField_(financialItems, 'Actual_Spend');
+  const totalVariance = totalBudget !== null && totalActual !== null
+    ? Number((totalBudget - totalActual).toFixed(2)) : null;
+  const overallBurnPct = totalBudget !== null && totalActual !== null && totalBudget > 0
+    ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : null;
 
   const mainWbs = safeGetRecordsBySheetName_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
@@ -3207,9 +3217,9 @@ function apiGetProcurementFinancialData(projectId) {
       procurementCount: procurementItems.length,
       openShipmentsCount: openShipmentsCount,
       totalProcurementValue: Number(totalProcurementValue.toFixed(2)),
-      totalBudget: Number(totalBudget.toFixed(2)),
-      totalCommitted: Number(totalCommitted.toFixed(2)),
-      totalActual: Number(totalActual.toFixed(2)),
+      totalBudget: totalBudget === null ? null : Number(totalBudget.toFixed(2)),
+      totalCommitted: totalCommitted === null ? null : Number(totalCommitted.toFixed(2)),
+      totalActual: totalActual === null ? null : Number(totalActual.toFixed(2)),
       totalVariance: totalVariance,
       overallBurnPct: overallBurnPct
     },
