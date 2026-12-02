@@ -4,7 +4,7 @@
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/phase2-mainline`  
 **Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — draft, not merged  
-**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest code-tested source commit: `8217e30dd19d0019c4a7625f7b133f556aac2dae` (subsequent commits update documentation only).
+**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest code-tested source commit: `64d7a2df979ddc2287571791f2f2e061d3946e4c` (subsequent commits update documentation only).
 
 ## What is implemented on this branch
 
@@ -26,20 +26,21 @@
 - Weighted progress requires complete, valid activity weights and 0–100 progress values; impossible calendar dates are rejected.
 - Portfolio milestone warnings recognize Complete/Closed/Achieved statuses, validate actual calendar dates, and support Target_Date/Due_Date fallbacks. The Phase 2 portfolio controls view renders unavailable progress as an em dash rather than a fabricated 0%.
 - Legacy project-overview progress displays were hardened: WBS weighted rows, earned-weight totals, overall completion donut, weekly narrative metrics, Gantt progress banner, Phase 8 progress KPIs, and the main portfolio progress chart now preserve missing/invalid/out-of-range progress as unavailable. Real zero remains valid. Invalid weight bases also withhold dependent earned-weight calculations.
-- Added `tests/project-overview-progress-display.test.js`; the regression is included in Project Controls, Project Health, and PMO Snapshot Integrity workflows.
-- **Remaining UI consistency issue identified during review:** the pre-existing project-overview WBS charts and weekly narrative cards in `index.html` still coerce some missing/invalid progress inputs to zero. The headline progress KPI handles blank/non-finite values, but the donut chart, WBS chart rows, earned-weight rollup, and narrative metrics are not yet consistently unavailable-aware. This legacy display path is not covered by the current Node/mock/static CI; do not treat the Phase 2 progress-display acceptance as complete until it is corrected and regression-tested.
+- Apps Script project-overview and progress-report endpoints now preserve missing/invalid progress, WBS weight bases, and quantities as null instead of converting them to zero. The weekly earned-weight calculation is withheld when its required progress or weight inputs are unavailable.
+- Added `tests/project-overview-progress-display.test.js`; the regression covers both browser calculations and server-side nullable helpers and is included in Project Controls, Project Health, and PMO Snapshot Integrity workflows.
+- **Remaining legacy reporting gaps:** `Presentation.html` still has separate progress fallback-to-zero behavior. The legacy `apiGetExecutiveDashboardData` and `apiGetProcurementFinancialData` functions still coerce incomplete financial amounts to zero; they require separate contract and consumer review before changing their output.
 
 ## Automated validation
 
-Latest successful GitHub Actions runs on the latest code-tested source commit (`8217e30dd19d0019c4a7625f7b133f556aac2dae`):
+Latest successful GitHub Actions runs on the latest code-tested source commit (`64d7a2df979ddc2287571791f2f2e061d3946e4c`):
 
 | Workflow | Run | Result |
 |---|---:|---:|
-| Project Controls Tests | [46924594554](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594554) | 82 passed, 0 failed |
-| Project Health Tests | [46924594224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594224) | 91 passed, 0 failed |
-| PMO Snapshot Insert Integrity Tests | [46924594282](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594282) | 142 passed, 0 failed |
+| Project Controls Tests | [46925562739](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46925562739) | 84 passed, 0 failed |
+| Project Health Tests | [46925562581](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46925562581) | 93 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [46925562696](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46925562696) | 144 passed, 0 failed |
 
-**All three workflows passed: 82 + 91 + 142 test executions, 0 failures.** Workflow suites overlap; this is not a unique-test count. These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
+**All three workflows passed: 84 + 93 + 144 test executions, 0 failures.** Workflow suites overlap; this is not a unique-test count. These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
 
 ## Calculation and data limitations
 
