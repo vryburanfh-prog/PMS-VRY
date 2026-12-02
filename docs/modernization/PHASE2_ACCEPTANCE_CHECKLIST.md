@@ -40,6 +40,7 @@
 - [x] Team Workload rollups preserve missing/invalid allocation percentages as unavailable and withhold utilization/over-allocation conclusions when active allocation coverage is incomplete.
 - [x] Financial Monitoring and Procurement save paths preserve blank monetary/quantity inputs, validate nonblank non-negative amounts, and compute procurement totals only when both quantity and unit cost are available.
 - [x] Project create/update paths preserve blank contract value, approved budget, and overall progress fields; nonblank amounts and percentages are validated before saving.
+- [x] Residual zero-default scan across `Code.gs`, `index.html`, and `Presentation.html` leaves only structural sequence/zero-lag defaults and internal revision numbering; reporting inputs no longer silently coerce missing progress, weight, quantity, allocation, or financial values to zero.
 - [x] Main WBS, Sub WBS, and Activity save paths preserve missing weights, quantities, durations, and progress instead of silently storing zero; invalid nonblank progress is rejected.
 - [x] Legacy threshold-alert financial calculations now reject missing, invalid, negative, or non-finite budget/actual values instead of converting them to zero; unavailable financial-row coverage is reported separately and does not become a budget alert.
 - [x] Presentation financial roll-up preserves null amounts/burn/variance, keeps financial edit fields blank when source values are missing, and displays valid negative variances.
