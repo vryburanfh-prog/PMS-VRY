@@ -168,7 +168,7 @@ test('database backup, template, reset, and import operations authorize inside t
   ]) {
     const body = endpoint(name);
     const lockAt = body.indexOf('lock.waitLock(30000)');
-    const authAt = body.indexOf('assertDatabaseTransferAdmin_()');
+    const authAt = body.lastIndexOf('assertDatabaseTransferAdmin_()');
     assert.ok(lockAt >= 0 && authAt > lockAt, name + ' must re-authorize inside the database-operation lock');
     assert.match(body, /finally\s*\{[\s\S]*lock\.releaseLock\(\)/, name + ' must release its lock');
   }
