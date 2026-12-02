@@ -6379,6 +6379,12 @@ function apiGetPortfolioControlsSummary(filters) {
     });
   };
   const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const validIsoDate = function (value) {
+    const raw = String(value || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+    const parsed = new Date(raw + 'T00:00:00Z');
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : null;
+  };
   if (!ids.size) return {
     success: true, statusDate: today, projectCount: 0,
     criticalRisks: 0, openIssues: 0, overdueMilestones: 0, delayedActivities: 0,
@@ -6418,13 +6424,13 @@ function apiGetPortfolioControlsSummary(filters) {
     }).length : null;
     const overdueMilestones = pMilestones ? pMilestones.filter(function (row) {
       const status = String(row.Milestone_Status || '').trim().toLowerCase();
-      const forecast = String(row.Forecast_Date || '').trim();
-      return !['completed', 'achieved'].includes(status) && /^\d{4}-\d{2}-\d{2}$/.test(forecast) && forecast < today;
+      const forecast = validIsoDate(row.Forecast_Date || row.Target_Date || row.Due_Date);
+      return !['completed', 'complete', 'closed', 'achieved'].includes(status) && Boolean(forecast) && forecast < today;
     }).length : null;
     const delayedActivities = pActivities ? pActivities.filter(function (row) {
       const status = String(row.Status || '').trim().toLowerCase();
-      const forecast = String(row.Forecast_Finish_Date || '').trim();
-      return !['completed', 'complete', 'closed'].includes(status) && /^\d{4}-\d{2}-\d{2}$/.test(forecast) && forecast < today;
+      const forecast = validIsoDate(row.Forecast_Finish_Date);
+      return !['completed', 'complete', 'closed', 'achieved'].includes(status) && Boolean(forecast) && forecast < today;
     }).length : null;
     const sumFinancialAmount = function (rows, field) {
       if (!rows || !rows.length) return null;
