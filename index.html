@@ -965,6 +965,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       updateProjectMainWbsChart_();
     }
 
+    // Keep absent/invalid source metrics distinct from a measured 0% throughout the overview UI.
     function formatOverviewProgress_(value, digits) {
       if (value == null || String(value).trim() === '') return '—';
       const numeric = Number(value);
