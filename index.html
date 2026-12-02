@@ -6806,10 +6806,12 @@ button, input, select, textarea { min-height: 2.25rem; }
     function buildPhase19TemplateText_(templateKey, current, pid) {
       const scope = pid || 'PORTFOLIO';
       const c = current || {};
-      const budget = Number(c.totalBudget || 0).toFixed(2);
-      const committed = Number(c.totalCommitted || 0).toFixed(2);
-      const actual = Number(c.totalActual || 0).toFixed(2);
-      const variance = Number(c.budgetVariance || 0).toFixed(2);
+      const formatMetric = value => value == null || !Number.isFinite(Number(value))
+        ? 'Not available' : Number(value).toFixed(2);
+      const budget = formatMetric(c.totalBudget);
+      const committed = formatMetric(c.totalCommitted);
+      const actual = formatMetric(c.totalActual);
+      const variance = formatMetric(c.budgetVariance);
       const openEsc = Number(c.openEscalations || 0);
       const overdue = Number(c.overdueItems || 0);
       const highAlerts = Number(c.highAlerts || 0);
