@@ -4,7 +4,7 @@
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/phase2-mainline`  
 **Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — draft, not merged  
-**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest tested source commit: `3adff7cadd0df903b5e0588d70c90470f193c41a`.
+**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest tested source commit: `4507e5a9ee831a753bc687152015c40e3e07ca13`.
 
 ## What is implemented on this branch
 
@@ -32,9 +32,9 @@ Latest successful GitHub Actions runs on the current Phase 2 branch checkpoint:
 
 | Workflow | Run | Result |
 |---|---:|---:|
-| Project Controls Tests | [46879030273](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46879030273) | 75 passed, 0 failed |
-| Project Health Tests | [46879030309](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46879030309) | 84 passed, 0 failed |
-| PMO Snapshot Insert Integrity Tests | [46879030194](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46879030194) | 135 passed, 0 failed |
+| Project Controls Tests | [46888940212](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46888940212) | 76 passed, 0 failed |
+| Project Health Tests | [46888940010](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46888940010) | 85 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [46888940149](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46888940149) | 135 passed, 0 failed |
 
 These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
 
