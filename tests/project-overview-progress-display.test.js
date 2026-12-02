@@ -599,3 +599,12 @@ test('legacy WBS, workload, procurement and daily-log views preserve unavailable
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8').includes("p.Contract_Value == null ? '' : p.Contract_Value"));
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8').includes("p.Approved_Budget == null ? '' : p.Approved_Budget"));
 });
+
+
+test('PMO snapshot variance cards preserve unavailable financial variance', () => {
+  for (const source of [html, fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8')]) {
+    assert.ok(source.includes("cur.budgetVariance == null || !Number.isFinite(Number(cur.budgetVariance)) ? '—'"));
+    assert.ok(source.includes("cur.budgetVariance == null || !Number.isFinite(Number(cur.budgetVariance)) ? 'text-slate-500'"));
+    assert.doesNotMatch(source, /Number\(cur\.budgetVariance \|\| 0\)/);
+  }
+});
