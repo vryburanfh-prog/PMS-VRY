@@ -4070,7 +4070,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     {
       kind: 'Deliverables',
       label: 'Deliverable',
-      rows: safePhase15Rows_(resolvePhase15TabName_('deliverables')),
+      permission: 'Deliverables',
+      rows: canViewModule('Deliverables') ? safePhase15Rows_(resolvePhase15TabName_('deliverables')) : [],
       idField: 'Deliverable_ID',
       titleField: 'Deliverable_Name',
       dateFields: ['Due_Date', 'Target_Date', 'Submission_Date', 'End_Date'],
@@ -5074,7 +5075,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Deliverables',
       label: 'Deliverable',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('deliverables')) : [],
+      permission: 'Deliverables',
+      rows: canViewModule('Deliverables') ? safePhase15Rows_(resolvePhase15TabName_('deliverables')) : [],
       idField: 'Deliverable_ID',
       titleField: 'Deliverable_Name',
       startFields: ['Start_Date'],
