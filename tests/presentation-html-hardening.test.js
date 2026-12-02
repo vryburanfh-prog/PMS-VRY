@@ -119,6 +119,19 @@ test('weekly report and workload sub-WBS renderer dynamic values are escaped', (
 });
 
 
+test('executive portfolio financial roll-up preserves unavailable values', () => {
+  assert.ok(presentation.includes("if (val == null || String(val).trim() === '') return '—';"));
+  assert.ok(presentation.includes("const pVar = sum.portfolioVariance == null || !Number.isFinite(Number(sum.portfolioVariance)) ? null : Number(sum.portfolioVariance);"));
+  assert.ok(presentation.includes("formatCurrencyNum(sum.portfolioBudget)"));
+  assert.ok(presentation.includes("formatCurrencyNum(sum.portfolioActual)"));
+  assert.ok(presentation.includes("const v = r.Variance_Amount == null || !Number.isFinite(Number(r.Variance_Amount)) ? null : Number(r.Variance_Amount);"));
+  assert.ok(presentation.includes("formatCurrencyNum(r.Budget_Amount)"));
+  assert.ok(presentation.includes("formatCurrencyNum(r.Actual_Spend)"));
+  assert.ok(presentation.includes("f.Burn_Pct == null || !Number.isFinite(Number(f.Burn_Pct)) ? '—'"));
+  assert.ok(presentation.includes("document.getElementById('fin-budget').value = f.Budget_Amount == null ? '' : f.Budget_Amount;"));
+  assert.doesNotMatch(presentation, /(?:portfolioBudget|portfolioActual|Budget_Amount|Actual_Spend|Variance_Amount)\\s*\\|\\|\\s*0/);
+});
+
 test('weekly report progress inputs preserve missing values instead of defaulting to zero', () => {
   assert.ok(presentation.includes("proj.Overall_Planned_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Planned_Progress)"));
   assert.ok(presentation.includes("proj.Overall_Actual_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Actual_Progress)"));
