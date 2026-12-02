@@ -2552,8 +2552,8 @@ function renderProjectControlsKPIs(data) {
       document.getElementById('p-team').value = p.Project_Team || '';
       document.getElementById('p-location').value = p.Project_Location || '';
       document.getElementById('p-currency').value = p.Currency || 'USD';
-      document.getElementById('p-contract-val').value = p.Contract_Value || 0;
-      document.getElementById('p-budget').value = p.Approved_Budget || 0;
+      document.getElementById('p-contract-val').value = p.Contract_Value == null ? '' : p.Contract_Value;
+      document.getElementById('p-budget').value = p.Approved_Budget == null ? '' : p.Approved_Budget;
       document.getElementById('p-c-start').value = p.Contract_Start_Date || '';
       document.getElementById('p-c-end').value = p.Contract_Completion_Date || '';
       document.getElementById('p-a-start').value = p.Actual_Start_Date || '';
