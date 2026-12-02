@@ -211,6 +211,25 @@ test('portfolio progress rollups require complete values across all visible proj
   assert.equal(invalid.kpis.avgPortfolioProgress, null);
 });
 
+test('legacy portfolio milestone KPI validates forecast dates and completed statuses', () => {
+  const result = runPortfolioData({
+    context: {
+      isAdmin: false, isGlobalViewer: true, assignedProjectIds: [], role: 'Viewer',
+      permissions: { Milestones: { view: true } }
+    },
+    datasets: {
+      Projects: [{ Project_ID: 'P-1' }],
+      Milestones: [
+        { Project_ID: 'P-1', Milestone_Status: 'Complete', Forecast_Date: '2026-11-01' },
+        { Project_ID: 'P-1', Milestone_Status: 'Closed', Forecast_Date: '2026-11-01' },
+        { Project_ID: 'P-1', Milestone_Status: 'In Progress', Target_Date: '2026-11-20' },
+        { Project_ID: 'P-1', Milestone_Status: 'In Progress', Forecast_Date: '2026-02-31' }
+      ]
+    }
+  });
+  assert.equal(result.kpis.delayedMilestones, 1);
+});
+
 test('legacy portfolio endpoint gates schedule progress fields and KPIs by WBS permission', () => {
   const fn = extractFunction('apiGetPortfolioData');
   assert.match(fn, /canViewSchedule = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['WBS_Schedule'\]/);
