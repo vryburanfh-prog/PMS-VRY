@@ -35,9 +35,9 @@ Latest successful GitHub Actions runs on the current Phase 2 branch head (`8217e
 
 | Workflow | Run | Result |
 |---|---:|---:|
-| Project Controls Tests | [46907834404](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594554) | 76 passed, 0 failed |
-| Project Health Tests | [46907834272](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594224) | 85 passed, 0 failed |
-| PMO Snapshot Insert Integrity Tests | [46907834352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594282) | 135 passed, 0 failed |
+| Project Controls Tests | [46924594554](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594554) | 82 passed, 0 failed |
+| Project Health Tests | [46924594224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594224) | 91 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [46924594282](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594282) | 142 passed, 0 failed |
 
 **All three workflows passed: 82 + 91 + 142 test executions, 0 failures.** Workflow suites overlap; this is not a unique-test count. These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
 
