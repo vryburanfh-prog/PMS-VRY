@@ -947,6 +947,7 @@ function apiGetPortfolioData(filters) {
   const allProjects = getTableRecords_(DB_CONFIG.TABS.PROJECTS);
   const assignments = ctx.isAdmin ? getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) : [];
   const canViewMilestones = Boolean(ctx.isAdmin || (ctx.permissions['Milestones'] && ctx.permissions['Milestones'].view));
+  const canViewSchedule = Boolean(ctx.isAdmin || (ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
   const canViewRisks = Boolean(ctx.isAdmin || (ctx.permissions['Risks'] && ctx.permissions['Risks'].view));
   const canViewIssues = Boolean(ctx.isAdmin || (ctx.permissions['Issues'] && ctx.permissions['Issues'].view));
   const milestones = canViewMilestones ? getTableRecords_(DB_CONFIG.TABS.MILESTONES) : [];
@@ -1016,15 +1017,19 @@ function apiGetPortfolioData(filters) {
   let behindCount = 0;
   let progressSum = 0;
 
-  visibleProjects.forEach(p => {
-    const planned = parseFloat(p.Overall_Planned_Progress) || 0;
-    const actual = parseFloat(p.Overall_Actual_Progress) || 0;
-    progressSum += actual;
-    if (actual > planned + 0.01) aheadCount++;
-    else if (actual < planned - 0.01) behindCount++;
-  });
+  if (canViewSchedule) {
+    visibleProjects.forEach(p => {
+      const planned = parseFloat(p.Overall_Planned_Progress);
+      const actual = parseFloat(p.Overall_Actual_Progress);
+      if (!Number.isFinite(planned) || !Number.isFinite(actual)) return;
+      progressSum += actual;
+      if (actual > planned + 0.01) aheadCount++;
+      else if (actual < planned - 0.01) behindCount++;
+    });
+  }
 
-  const avgPortfolioProgress = totalProjects > 0 ? Number((progressSum / totalProjects).toFixed(2)) : 0;
+  const avgPortfolioProgress = canViewSchedule && totalProjects > 0
+    ? Number((progressSum / totalProjects).toFixed(2)) : null;
 
   const delayedMilestones = milestones.filter(m =>
     visibleIds.has(String(m.Project_ID).trim()) &&
@@ -1087,7 +1092,12 @@ function apiGetPortfolioData(filters) {
   return {
     success: true,
     context: { email: ctx.email, role: ctx.role, user: ctx.user, isAdmin: ctx.isAdmin, isGlobalViewer: ctx.isGlobalViewer, assignedProjectIds: ctx.assignedProjectIds, permissions: ctx.permissions, pageAccess: ctx.pageAccess },
-    projects: visibleProjects,
+    projects: canViewSchedule ? visibleProjects : visibleProjects.map(function (project) {
+      const safeProject = Object.assign({}, project);
+      delete safeProject.Overall_Planned_Progress;
+      delete safeProject.Overall_Actual_Progress;
+      return safeProject;
+    }),
     assignments: ctx.isAdmin ? assignments.filter(a => visibleIds.has(String(a.Project_ID).trim())) : [],
     filterOptions: { managers: managers, clients: clients },
     kpis: {
@@ -1096,8 +1106,8 @@ function apiGetPortfolioData(filters) {
       completedProjects: completedProjects,
       onHoldProjects: onHoldProjects,
       delayedProjects: delayedProjects,
-      projectsAhead: aheadCount,
-      projectsBehind: behindCount,
+      projectsAhead: canViewSchedule ? aheadCount : null,
+      projectsBehind: canViewSchedule ? behindCount : null,
       avgPortfolioProgress: avgPortfolioProgress,
       delayedMilestones: canViewMilestones ? delayedMilestones : null,
       criticalRisks: canViewRisks ? criticalRisks : null,
