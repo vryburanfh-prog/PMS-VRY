@@ -20,6 +20,10 @@
 - Configurable weighted multi-dimension health scoring engine. Every metric direction, threshold, weight, and status-point mapping is explicit; the score is withheld if any configured metric is unavailable.
 - Synthetic hand-calculated CPM staging fixture and regression tests.
 - Authenticated API allowlist updates and portfolio KPI unavailable-state handling.
+- WBS Schedule permission is enforced for portfolio progress fields and progress KPIs; rollups are unavailable unless every visible project has valid progress inputs.
+- Denied schedule access now suppresses all schedule-derived report values, including baseline, progress, and delay metrics.
+- Financial warning rules reject missing, negative, non-finite, or incomplete budget/commitment/actual-spend amounts instead of coercing them to zero.
+- Weighted progress requires complete, valid activity weights and 0–100 progress values; impossible calendar dates are rejected.
 
 ## Automated validation
 
@@ -27,9 +31,9 @@ Latest successful GitHub Actions runs on the current Phase 2 branch checkpoint:
 
 | Workflow | Run | Result |
 |---|---:|---:|
-| Project Controls Tests | [46856203111](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203111) | 63 passed, 0 failed |
-| Project Health Tests | [46856203305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203305) | 72 passed, 0 failed |
-| PMO Snapshot Insert Integrity Tests | [46856203156](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203156) | 135 passed, 0 failed |
+| Project Controls Tests | [46858780083](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46858780083) | 70 passed, 0 failed |
+| Project Health Tests | [46858780048](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46858780048) | 79 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [46858780032](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46858780032) | 135 passed, 0 failed |
 
 These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
 
