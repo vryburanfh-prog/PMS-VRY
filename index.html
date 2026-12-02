@@ -2471,8 +2471,8 @@ function renderProjectControlsKPIs(data) {
           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(p.Project_Name)}</td>
           <td class="py-2 px-3">${escapeHtmlSafe_(p.Client || '-')}</td>
           <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Manager || '-')}</td>
-          <td class="py-2 px-3">${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
-          <td class="py-2 px-3 font-semibold">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}%</td>
+          <td class="py-2 px-3">${formatOverviewProgress_(p.Overall_Planned_Progress, 1)}</td>
+          <td class="py-2 px-3 font-semibold">${formatOverviewProgress_(p.Overall_Actual_Progress, 1)}</td>
           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Project_Status || '-')}</span></td>
           <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
           <td class="py-2 px-3 text-right">
@@ -2498,7 +2498,7 @@ function renderProjectControlsKPIs(data) {
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Location || '-')}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Status || '-')}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}% / ${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
+            <td class="py-2 px-3">${formatOverviewProgress_(p.Overall_Actual_Progress, 1)} / ${formatOverviewProgress_(p.Overall_Planned_Progress, 1)}</td>
             <td class="py-2 px-3 text-right space-x-2">
               <button onclick='startEditProject(JSON.parse(${safeJsArg_(JSON.stringify(p))}))' class="text-indigo-600 hover:underline font-medium">Edit</button>
               <button onclick="archiveProject(${safeJsArg_(p.Project_ID)}, ${!archived})" class="text-amber-700 hover:underline font-medium">${archived ? 'Restore' : 'Archive'}</button>
@@ -2554,8 +2554,8 @@ function renderProjectControlsKPIs(data) {
       document.getElementById('p-f-end').value = p.Forecast_Completion_Date || '';
       document.getElementById('p-a-end').value = p.Actual_Completion_Date || '';
       document.getElementById('p-method').value = p.Progress_Method || 'Approved Activity Weights';
-      document.getElementById('p-planned').value = p.Overall_Planned_Progress || 0;
-      document.getElementById('p-actual').value = p.Overall_Actual_Progress || 0;
+      document.getElementById('p-planned').value = p.Overall_Planned_Progress == null ? '' : p.Overall_Planned_Progress;
+      document.getElementById('p-actual').value = p.Overall_Actual_Progress == null ? '' : p.Overall_Actual_Progress;
       document.getElementById('p-status').value = p.Project_Status || 'Planning';
       document.getElementById('p-health').value = p.Project_Health || 'On Track';
       document.getElementById('p-priority').value = p.Priority || 'Medium';
@@ -3827,11 +3827,11 @@ function renderProjectControlsKPIs(data) {
 
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Planned %</label>
-                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-planned" value="${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-planned" value="${proj.Overall_Planned_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Planned_Progress)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Actual %</label>
-                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${proj.Overall_Actual_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Actual_Progress)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="md:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Accomplishments This Week</label>
@@ -3892,7 +3892,7 @@ function renderProjectControlsKPIs(data) {
                     ${r.Main_WBS_ID ? `<span class="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">${escapeHtmlSafe_(r.Main_WBS_ID)}</span>` : ''}
                   </div>
                   <div class="flex items-center gap-3">
-                    <span class="font-semibold text-indigo-700">Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%</span>
+                    <span class="font-semibold text-indigo-700">Planned: ${formatOverviewProgress_(r.Overall_Planned_Progress, 1)} | Actual: ${formatOverviewProgress_(r.Overall_Actual_Progress, 1)}</span>
                     ${st.permissions.weeklyEdit ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
                     ${st.permissions.weeklyDelete ? `<button onclick="deleteWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-rose-600 hover:underline font-medium">Delete</button>` : ''}
                   </div>
@@ -3924,8 +3924,8 @@ function renderProjectControlsKPIs(data) {
       document.getElementById('p8-wk-period').value = r.Reporting_Period || '';
       document.getElementById('p8-wk-main').value = r.Main_WBS_ID || '';
       document.getElementById('p8-wk-lead').value = r.Responsible_Team_Lead || '';
-      document.getElementById('p8-wk-planned').value = r.Overall_Planned_Progress || 0;
-      document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress || 0;
+      document.getElementById('p8-wk-planned').value = r.Overall_Planned_Progress == null ? '' : r.Overall_Planned_Progress;
+      document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress == null ? '' : r.Overall_Actual_Progress;
       document.getElementById('p8-wk-acc').value = r.Accomplishments || '';
       document.getElementById('p8-wk-ongoing').value = r.Ongoing_Activities || '';
       document.getElementById('p8-wk-pending').value = r.Pending_Activities || '';
@@ -4065,7 +4065,7 @@ function renderProjectControlsKPIs(data) {
           ${st.weeklyReports.map(r => `
             <div style="border:1px solid #cbd5e1;padding:12px;margin-bottom:14px;border-radius:6px;font-size:12px;">
               <div style="font-weight:bold;font-size:14px;margin-bottom:6px;">
-                ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% / Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%
+                ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Planned: ${formatOverviewProgress_(r.Overall_Planned_Progress, 1)} / Actual: ${formatOverviewProgress_(r.Overall_Actual_Progress, 1)}
               </div>
               <p><strong>Accomplishments:</strong> ${escapeHtmlSafe_(r.Accomplishments || '-')}</p>
               <p><strong>Ongoing Activities:</strong> ${escapeHtmlSafe_(r.Ongoing_Activities || '-')}</p>
@@ -4102,7 +4102,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         <body>
           <h1>${escapeHtmlSafe_(proj.Project_ID || '')} — ${escapeHtmlSafe_(proj.Project_Name || '')}</h1>
           <div style="font-size:12px;color:#475569;margin-bottom:18px;">
-            Client: ${escapeHtmlSafe_(proj.Client || '-')} | PM: ${escapeHtmlSafe_(proj.Project_Manager || '-')} | Planned: ${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}%
+            Client: ${escapeHtmlSafe_(proj.Client || '-')} | PM: ${escapeHtmlSafe_(proj.Project_Manager || '-')} | Planned: ${formatOverviewProgress_(proj.Overall_Planned_Progress, 1)} | Actual: ${formatOverviewProgress_(proj.Overall_Actual_Progress, 1)}
           </div>
           ${bodyHtml}
           <script>window.onload = function() { window.print(); };<\/script>
