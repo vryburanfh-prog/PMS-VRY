@@ -167,10 +167,14 @@ Phase 2 has resumed on a clean branch based directly on the current Phase 1 `mai
 - [x] Authenticated API allowlist entries for the new endpoints.
 - [x] Portfolio Project Controls Watchlist and project-level read-only drill-down.
 - [x] Baseline snapshot quality/drift and synthetic CPM fixture coverage.
-- [x] Latest CI: Project Controls **62/62**, Project Health **66/66**, PMO Snapshot Insert Integrity **135/135** (runs [#46855640368](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640368), [#46855640449](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640449), [#46855640560](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640560)).
+- [x] Deterministic read-only early-warning alerts with stable per-project IDs, severity counts, and coverage-gap indicators in the portfolio watchlist; no persistence or notifications.
+- [x] Generic weighted health scoring engine that requires explicit organization-supplied thresholds, weights, metric direction, and score-point mapping; score withheld for incomplete data.
+- [x] Latest CI: Project Controls **63/63**, Project Health **72/72**, PMO Snapshot Insert Integrity **135/135** (runs [#46856203111](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203111), [#46856203305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203305), [#46856203156](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203156)).
 - [ ] Finish PR review and keep the work unmerged until review/approval.
 - [ ] Define an approved time-phased cost baseline and control-period actual-cost source before calculating live PV/EV/SPI/CPI. Current budget/commitment/spend fields are not sufficient and must not be used to fabricate EVM.
-- [ ] Complete governed health thresholds, early-warning lifecycle, and forecast/reporting extensions.
+- [ ] Obtain organization-approved health thresholds, weights, and score-point policy before enabling numerical health scores.
+- [ ] Design persistent early-warning ownership, acknowledgment, aging, closure and audit lifecycle; notifications remain disabled by default.
+- [ ] Complete forecast/reporting extensions.
 - [ ] Execute controlled staging validation. Production deployment, live data changes, and notifications remain out of scope.
 
 See [PHASE2_IMPLEMENTATION_STATUS.md](PHASE2_IMPLEMENTATION_STATUS.md) for implementation details and limitations. These CI runs are Node/mock/static tests, not live Apps Script or Google Sheets acceptance.
