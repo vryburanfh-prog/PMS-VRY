@@ -1,0 +1,55 @@
+# Phase 2 Implementation Status
+
+**Checkpoint:** 2026-12-02  
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/phase2-mainline`  
+**Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — draft, not merged  
+**Disposition:** Phase 2 implementation in progress; no deployment performed.
+
+## What is implemented on this branch
+
+- Dependency-free CPM and EVM calculation modules with validation and explicit unavailable states for undefined ratios or missing inputs.
+- PMS-specific read-only adapters for Activities_Schedule, Schedule_Dependencies, Project_Baselines snapshots, weighted progress, Financial_Monitoring, Risks, Issues, and Milestones.
+- Native Apps Script read-only endpoints:
+  - `apiGetProjectControlsInputs(projectId)`
+  - `apiGetPortfolioControlsSummary(filters)`
+- CPM and approved-baseline snapshot quality summaries in Apps Script.
+- Permission-aware Portfolio Project Controls Watchlist and per-project drill-down.
+- Baseline drift, unbaselined activity, snapshot-only activity, overdue milestone, delayed activity, high/critical risk, open issue, over-budget, and over-commitment indicators.
+- Synthetic hand-calculated CPM staging fixture and regression tests.
+- Authenticated API allowlist updates and portfolio KPI unavailable-state handling.
+
+## Automated validation
+
+Latest successful GitHub Actions runs on the current Phase 2 branch checkpoint:
+
+| Workflow | Run | Result |
+|---|---:|---:|
+| Project Controls Tests | [46855640368](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640368) | 62 passed, 0 failed |
+| Project Health Tests | [46855640449](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640449) | 66 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [46855640560](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640560) | 135 passed, 0 failed |
+
+These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
+
+## Calculation and data limitations
+
+- CPM currently supports Finish-to-Start dependencies with zero lag only.
+- CPM duration values are baseline working-day units; the engine does not apply a project workweek, weekend, holiday, resource calendar, or date conversion. The configured Apps Script project timezone is used for reporting cutoffs.
+- The native Apps Script CPM summary and the Node CPM engine are separately implemented; the Node modules are not imported directly by Apps Script.
+- The EVM calculation engine is tested, but live PMS PV and EV are deliberately not inferred. Existing budget, commitment, and actual-spend fields do not establish an approved time-phased cost baseline. SPI/CPI/EVM forecasts must remain unavailable until suitable approved baseline and control-period data exists.
+- No cost-baseline schema migration, new persistent alert registry, scheduled notifications, or automatic threshold configuration is included in this checkpoint.
+- Project and module access checks are enforced server-side. The dashboard is read-only.
+
+## Outstanding Phase 2 work
+
+1. Complete PR #104 review and final CI status verification; keep changes off `main` until review/approval.
+2. Extend CPM relationship/calendar support only with independently verified date and working-calendar rules.
+3. Define approved time-phased cost baseline and control-period actual-cost source requirements before wiring EVM to live PMS records.
+4. Complete explainable project/portfolio health scoring with configurable, governed thresholds and clear Unknown/Incomplete states.
+5. Add deterministic early-warning rules and alert lifecycle design; do not enable email or scheduled notifications by default.
+6. Extend baseline/current schedule comparison and forecast reporting without writing calculated values back to approved baseline or source records.
+7. Prepare controlled staging validation using synthetic data, permission test accounts, and an isolated Apps Script + spreadsheet copy. Production remains out of scope.
+
+## Safety boundary
+
+No production Apps Script project, Google Sheet, Script Property, trigger, baseline, or deployment was modified. No schema migration or notification dispatch was performed. PR #104 remains draft and unmerged.
