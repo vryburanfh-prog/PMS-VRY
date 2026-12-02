@@ -6323,7 +6323,7 @@ function apiGetProjectControlsInputs(projectId) {
       Project_Status: project.Project_Status || '',
       Project_Health: project.Project_Health || ''
     },
-    statusDate: Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd'),
+    statusDate: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
     access: {
       schedule: scheduleAllowed,
       milestones: milestonesAllowed,
@@ -6358,7 +6358,7 @@ function apiGetPortfolioControlsSummary(filters) {
       return ids.has(id) && (!excludeArchived || !isTruthySheetFlag_(row.Is_Archived));
     });
   };
-  const today = Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd');
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   if (!ids.size) return {
     success: true, statusDate: today, projectCount: 0,
     criticalRisks: 0, openIssues: 0, overdueMilestones: 0, delayedActivities: 0,
