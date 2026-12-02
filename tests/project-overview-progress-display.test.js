@@ -21,7 +21,7 @@ const nullableHelpers = codeGs.slice(nullableHelpersStart, nullableHelpersEnd);
 assert.ok(nullableHelpersStart >= 0 && nullableHelpersEnd > nullableHelpersStart, 'expected Apps Script nullable helpers');
 const codeSandbox = {};
 vm.createContext(codeSandbox);
-vm.runInContext(nullableHelpers + '\nthis.nullableNumber = nullableNonNegativeNumber_; this.nullableProgress = nullableProgressPercent_;', codeSandbox);
+vm.runInContext(nullableHelpers + '\nthis.nullableNumber = nullableNonNegativeNumber_; this.nullableProgress = nullableProgressPercent_; this.sumNullable = sumNullableNonNegativeField_;', codeSandbox);
 const sandbox = { APP_STATE: { projectOverviewData: {} } };
 vm.createContext(sandbox);
 vm.runInContext(valueMatch[0] + '\n' + formatMatch[0] + '\n' + rowsMatch[0].replace(/\n\n    function updateProjectMainWbsChart_[\s\S]*$/, '') +
@@ -136,6 +136,31 @@ test('Apps Script adapters preserve missing, invalid and genuine zero progress v
   assert.equal(codeSandbox.nullableProgress('-1'), null);
   assert.equal(codeSandbox.nullableProgress('0'), 0);
   assert.equal(codeSandbox.nullableProgress('100'), 100);
+});
+
+test('executive financial aggregation rejects incomplete or invalid source rows', () => {
+  assert.equal(codeSandbox.sumNullable([{ amount: 0 }, { amount: '0' }], 'amount'), 0);
+  assert.equal(codeSandbox.sumNullable([{ amount: 12.5 }, { amount: 7.5 }], 'amount'), 20);
+  assert.equal(codeSandbox.sumNullable([], 'amount'), null);
+  assert.equal(codeSandbox.sumNullable([{ amount: 12.5 }, { amount: '' }], 'amount'), null);
+  assert.equal(codeSandbox.sumNullable([{ amount: 12.5 }, {}], 'amount'), null);
+  assert.equal(codeSandbox.sumNullable([{ amount: 12.5 }, { amount: 'invalid' }], 'amount'), null);
+  assert.equal(codeSandbox.sumNullable([{ amount: 12.5 }, { amount: -1 }], 'amount'), null);
+  assert.equal(codeSandbox.sumNullable([{ amount: Number.MAX_VALUE }, { amount: Number.MAX_VALUE }], 'amount'), null);
+});
+
+test('executive dashboard financial roll-up uses nullable sums and permission gating', () => {
+  const start = codeGs.indexOf('function apiGetExecutiveDashboardData(activeProjectId)');
+  const end = codeGs.indexOf('\nfunction buildExecutiveReportText_', start);
+  const api = codeGs.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(api, /const canViewFinancial = Boolean\(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)/);
+  assert.match(api, /const finAll = canViewFinancial \? safePhase11Records_/);
+  assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Budget_Amount'\)/);
+  assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Actual_Spend'\)/);
+  assert.match(api, /sumNullableNonNegativeField_\(projectRows, 'Budget_Amount'\)/);
+  assert.match(api, /sumNullableNonNegativeField_\(projectRows, 'Actual_Spend'\)/);
+  assert.doesNotMatch(api, /Number\([^\n]*(?:Budget_Amount|Actual_Spend|portfolioBudget|portfolioActual)[^\n]*\|\|\s*0/);
 });
 
 test('project overview and progress APIs return nullable progress and WBS inputs', () => {
