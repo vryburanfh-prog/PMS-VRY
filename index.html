@@ -1065,7 +1065,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           const subWeight = method === 'Manually Approved WBS Weights'
             ? percent(sub.weight ?? sub.WBS_Weight)
             : mainPeerShare(sub, id, false);
-          const effectiveSubWeight = mainWeight === null || subWeight === null ? null : mainWeight * subWeight / 100;
+          const effectiveSubWeight = mainWeight === null || subWeight === null ? null
+            : mainWeight * (method === 'Manually Approved WBS Weights' ? subWeight / 100 : subWeight);
           const progress = percent(sub.progress);
           rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight,
             earned: earned(effectiveSubWeight, progress), progress, status: sub.status || '' });
