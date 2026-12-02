@@ -243,8 +243,8 @@ test('legacy portfolio endpoint gates schedule progress fields and KPIs by WBS p
   assert.match(fn, /avgPortfolioProgress: avgPortfolioProgress/);
   assert.match(indexSource, /k\.avgPortfolioProgress == null \? '—'/);
   assert.match(indexSource, /k\.projectsAhead == null \|\| k\.projectsBehind == null \? '—'/);
-  assert.match(indexSource, /p\.Overall_Actual_Progress == null/);
-  assert.match(indexSource, /p\.Overall_Planned_Progress == null/);
+  assert.match(indexSource, /formatOverviewProgress_\(p\.Overall_Actual_Progress, 1\)/);
+  assert.match(indexSource, /formatOverviewProgress_\(p\.Overall_Planned_Progress, 1\)/);
 });
 
 test('portfolio controls endpoint derives projects from the authorized portfolio API', () => {
