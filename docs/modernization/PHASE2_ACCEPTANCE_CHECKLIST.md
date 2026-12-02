@@ -20,23 +20,28 @@
 - [x] Denied schedule modules remain unavailable across derived baseline, progress, and schedule metrics.
 - [x] Financial warnings in the new Project Controls adapter do not coerce missing or invalid amounts to zero; weighted progress and calendar dates are strictly validated.
 - [x] Project-overview WBS charts, earned-weight rollup, donut chart, weekly narrative metrics, Gantt progress banner, Phase 8 KPIs, and portfolio progress chart preserve missing/invalid progress as unavailable.
+- [x] Separate `Presentation.html` progress widgets, portfolio/register tables, weekly-report cards, and print views preserve unavailable progress and leave missing edit inputs blank.
 - [x] Apps Script project-overview and progress-report APIs preserve missing/invalid project and WBS progress, weights, and quantities as null; dependent earned-weight calculations are unavailable when source inputs are incomplete.
 - [x] Regression coverage for browser and server-side nullable progress behavior runs in all three CI workflows.
 - [x] Procurement & Financial Monitoring read-only API preserves incomplete financial amounts and totals as unavailable; UI formatting distinguishes unavailable from genuine zero.
-- [ ] Audit the separate `Presentation.html` progress widgets and legacy `apiGetExecutiveDashboardData` financial rollups; these older paths still contain fallback-to-zero behavior and are not yet covered by the strict controls model.
+- [x] Legacy portfolio and executive financial rollups use nullable sums for budget, committed, actual, and variance values; missing/invalid source amounts remain unavailable.
+- [x] PMO snapshot metrics preserve missing project finance and do not substitute portfolio totals for an incomplete selected project; snapshot text and unified digest label unavailable amounts.
+- [x] Legacy threshold-alert financial reads are gated by `Financial_Monitoring.view` permission.
+- [x] Presentation financial roll-up preserves null amounts/burn/variance, keeps financial edit fields blank when source values are missing, and displays valid negative variances.
+- [ ] Continue the residual legacy reporting audit for any remaining fallback-to-zero metrics outside the portfolio, executive finance, PMO snapshot, threshold-alert, and presentation views already covered.
 - [x] Existing Phase 1 regression suite remains green.
 
 ## B. Automated validation
 
-- [x] Project Controls Tests: 82 passed, 0 failed — [run #46924594554](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594554).
-- [x] Project Health Tests: 91 passed, 0 failed — [run #46924594224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594224).
-- [x] PMO Snapshot Insert Integrity: 142 passed, 0 failed — [run #46924594282](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594282).
+- [x] Project Controls Tests: 100 passed, 0 failed — [run #46929722574](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722574).
+- [x] Project Health Tests: 109 passed, 0 failed — [run #46929722604](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722604).
+- [x] PMO Snapshot Insert Integrity: 155 passed, 0 failed — [run #46929722623](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722623).
 - [ ] Apps Script deployment/runtime acceptance.
 - [ ] Permission tests with real staging identities and project assignments.
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
 - [ ] Browser/UI acceptance against the deployed staging web app.
 
-**Latest verified automated runs:** 88 Project Controls, 97 Project Health, and 144 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
+**Latest verified automated runs on the same PR head:** 100 Project Controls, 109 Project Health, and 155 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
 
 ## C. Governance and data dependencies
 
