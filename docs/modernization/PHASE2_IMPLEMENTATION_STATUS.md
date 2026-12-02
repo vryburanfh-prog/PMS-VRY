@@ -4,7 +4,7 @@
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/phase2-mainline`  
 **Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — draft, not merged  
-**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest CI-validated source commit: `354d09e9e6c25e6368481d3ec91247845a000c56`; all three repository CI workflows passed on that same commit.
+**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest CI-validated source commit: `7a34974083005b3bf36da4e6733a576cde71e743`; all three repository CI workflows passed on that same commit.
 
 ## What is implemented on this branch
 
@@ -36,13 +36,13 @@
 
 ## Automated validation
 
-Latest successful GitHub Actions runs on code-tested commit `354d09e9e6c25e6368481d3ec91247845a000c56`:
+Latest successful GitHub Actions runs on code-tested commit `7a34974083005b3bf36da4e6733a576cde71e743`:
 
 | Workflow | Run | Result |
 |---|---:|---:|
-| Project Controls Tests | [46996091400](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996091400) | 115 passed, 0 failed |
-| Project Health Tests | [46996091237](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996091237) | 124 passed, 0 failed |
-| PMO Snapshot Insert Integrity Tests | [46996091224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996091224) | 170 passed, 0 failed |
+| Project Controls Tests | [46996511748](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996511748) | 117 passed, 0 failed |
+| Project Health Tests | [46996511926](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996511926) | 126 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [46996512038](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996512038) | 172 passed, 0 failed |
 
 **All three workflows passed on that earlier commit: 100 + 109 + 155 test executions, 0 failures.** Workflow suites overlap; this is not a unique-test count. These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior. A fresh run for the current branch head is still pending.
 
@@ -58,7 +58,7 @@ Latest successful GitHub Actions runs on code-tested commit `354d09e9e6c25e63684
 ## Outstanding Phase 2 work
 
 1. Complete PR #104 review and final CI status verification; keep changes off `main` until review/approval.
-2. Continue auditing residual legacy financial/report paths for fallback-to-zero behavior. A further pass has hardened the legacy threshold-alert finance calculation and cross-module schedule-risk/client-presentation progress payloads; their new regression assertions still require a fresh CI execution. The separate presentation progress/finance views, portfolio financial summaries, executive roll-up, PMO snapshot text, unified digest, and threshold-alert permission gate have been hardened. The threshold-alert finance calculations were additionally changed to reject incomplete values and expose coverage status; schedule-risk and cross-module work endpoints now apply module permission gates, and portfolio KPI permission/coverage behavior and Project Overview module authorization are hardened. Portfolio pending-deliverable metrics and legacy schedule-risk/cross-module deliverable rows also require `Deliverables.view`; restricted counts remain unavailable. Regression assertions now cover these Gantt, project-overview, executive/threshold-alert, Team Workload, and additional legacy numeric availability changes. Fresh latest-head CI passed on `354d09e9e6c25e6368481d3ec91247845a000c56`.
+2. Continue auditing residual legacy financial/report paths for fallback-to-zero behavior. A further pass has hardened the legacy threshold-alert finance calculation and cross-module schedule-risk/client-presentation progress payloads; their new regression assertions still require a fresh CI execution. The separate presentation progress/finance views, portfolio financial summaries, executive roll-up, PMO snapshot text, unified digest, and threshold-alert permission gate have been hardened. The threshold-alert finance calculations were additionally changed to reject incomplete values and expose coverage status; schedule-risk and cross-module work endpoints now apply module permission gates, and portfolio KPI permission/coverage behavior and Project Overview module authorization are hardened. Portfolio pending-deliverable metrics and legacy schedule-risk/cross-module deliverable rows also require `Deliverables.view`; restricted counts remain unavailable. Regression assertions now cover these Gantt, project-overview, executive/threshold-alert, Team Workload, and additional legacy numeric availability changes. Fresh latest-head CI passed on `7a34974083005b3bf36da4e6733a576cde71e743`.
 3. CPM calendar and forecasting limitations are now documented in `PHASE2_CPM_CALENDAR_AND_FORECAST_LIMITATIONS.md`. Extending relationship/calendar support remains gated on independently verified date and working-calendar rules.
 4. Define approved time-phased cost baseline and control-period actual-cost source requirements before wiring EVM to live PMS records.
 5. Approve organization-owned threshold, weight, direction and score-point configuration before enabling any numeric project-health score in the application. The generic scoring engine is implemented, but no production scoring policy is assumed.
@@ -100,3 +100,10 @@ No production Apps Script project, Google Sheet, Script Property, trigger, basel
 - Corrected PMO snapshot variance cards in both dashboard and published presentation so missing/non-finite budget variance displays as unavailable, not 0.00.
 - Added regression assertions to `tests/project-overview-progress-display.test.js` for these display and edit-form paths.
 - All changes remain on `pms-modernization/phase2-mainline`; latest-head CI must pass before these fixes can be treated as validated.
+
+
+### Portfolio workload coverage follow-up — 2026-12-03
+- The portfolio over-allocation KPI in both dashboard and published presentation now displays unavailable when workload coverage is incomplete, rather than reporting zero over-allocated staff.
+- The dashboard resource roll-up now rejects blank, invalid, non-finite, or negative aggregate allocation values and displays Allocation Unavailable rather than calculating false spare capacity.
+- Added regression coverage for nullable portfolio over-allocation totals and invalid resource-rollup values.
+- Fresh CI passed on source head `7a34974083005b3bf36da4e6733a576cde71e743`: Project Controls 117/117, Project Health 126/126, PMO Snapshot Integrity 172/172.
