@@ -32,6 +32,7 @@ test('CPM rejects duplicate ids, missing dependencies, cycles and invalid durati
   assert.throws(() => calculateCpm([{ id: 'A', duration: 1, predecessors: ['X'] }]), /unknown predecessor/);
   assert.throws(() => calculateCpm([{ id: 'A', duration: 1, predecessors: ['B'] }, { id: 'B', duration: 1, predecessors: ['A'] }]), /cycle/);
   assert.throws(() => calculateCpm([{ id: 'A', duration: -1 }]), /non-negative/);
+  assert.throws(() => calculateCpm([{ id: 'A', duration: 1.5 }]), /whole-number working-day/);
 });
 
 test('EVM computes core performance and forecasts', () => {
@@ -59,4 +60,5 @@ test('EVM marks zero-denominator metrics unavailable instead of returning Infini
 test('EVM rejects negative and non-finite inputs', () => {
   assert.throws(() => calculateEvm({ bac: -1, pv: 0, ev: 0, ac: 0 }), /non-negative/);
   assert.throws(() => calculateEvm({ bac: 1, pv: 0, ev: NaN, ac: 0 }), /non-negative/);
+  assert.throws(() => calculateEvm({ bac: 1, pv: 0, ev: 0, ac: 0, baselineDuration: 2.5 }), /whole-number working-day/);
 });
