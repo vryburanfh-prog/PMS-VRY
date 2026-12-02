@@ -829,6 +829,7 @@ function assertPrivilegedManagementRole_(projectId) {
 }
 
 // Reporting rule: keep missing/invalid numeric inputs unavailable; do not silently coerce them to zero.
+// The same nullable contract is covered by the shared legacy reporting regression suite.
 function nullableNonNegativeNumber_(value) {
   if (value === null || value === undefined || String(value).trim() === '') return null;
   const numeric = Number(value);
