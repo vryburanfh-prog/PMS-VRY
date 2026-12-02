@@ -5,6 +5,7 @@ const { buildPmsPortfolioDashboardModel } = require('../src/pms-portfolio-dashbo
 
 const portfolio = {
   success: true,
+  context: { isAdmin: true, permissions: {} },
   projects: [
     { Project_ID: 'P-1', Project_Name: 'Alpha', Project_Status: 'Active', Project_Health: 'Amber', Overall_Planned_Progress: 60, Overall_Actual_Progress: 50 },
     { Project_ID: 'P-2', Project_Name: 'Beta', Project_Status: 'Completed', Project_Health: 'Green', Overall_Planned_Progress: 100, Overall_Actual_Progress: 100 }
@@ -30,6 +31,41 @@ test('combines existing portfolio KPIs with project controls and warnings', () =
   assert.equal(model.projects[1].controls, null);
   assert.equal(model.prioritizedProjects[0].projectId, 'P-1');
   assert.equal(model.prioritizedProjects[0].exceptionPriority.level, 'urgent');
+});
+
+test('hides schedule progress and progress KPIs when WBS schedule permission is absent', () => {
+  const restricted = {
+    success: true,
+    context: { isAdmin: false, permissions: {} },
+    projects: [
+      { Project_ID: 'P-1', Overall_Planned_Progress: 70, Overall_Actual_Progress: 55 }
+    ],
+    kpis: { projectsAhead: 1, projectsBehind: 0, avgPortfolioProgress: 55, totalProjects: 1 }
+  };
+  const model = buildPmsPortfolioDashboardModel(restricted, []);
+  assert.equal(model.projects[0].plannedProgress, null);
+  assert.equal(model.projects[0].actualProgress, null);
+  assert.equal(model.portfolioKpis.projectsAhead, null);
+  assert.equal(model.portfolioKpis.projectsBehind, null);
+  assert.equal(model.portfolioKpis.avgPortfolioProgress, null);
+  assert.equal(model.portfolioKpis.totalProjects, 1);
+});
+
+test('preserves real zero progress and reports missing progress as unavailable when schedule access exists', () => {
+  const allowed = {
+    success: true,
+    context: { isAdmin: false, permissions: { WBS_Schedule: { view: true } } },
+    projects: [
+      { Project_ID: 'P-1', Overall_Planned_Progress: 0, Overall_Actual_Progress: '' },
+      { Project_ID: 'P-2', Overall_Planned_Progress: '25', Overall_Actual_Progress: '0' }
+    ],
+    kpis: {}
+  };
+  const model = buildPmsPortfolioDashboardModel(allowed, []);
+  assert.equal(model.projects[0].plannedProgress, 0);
+  assert.equal(model.projects[0].actualProgress, null);
+  assert.equal(model.projects[1].plannedProgress, 25);
+  assert.equal(model.projects[1].actualProgress, 0);
 });
 
 test('rejects reports for projects outside the authorized portfolio', () => {
