@@ -38,7 +38,7 @@
 - [x] Legacy threshold-alert financial calculations now reject missing, invalid, negative, or non-finite budget/actual values instead of converting them to zero; unavailable financial-row coverage is reported separately and does not become a budget alert.
 - [x] Presentation financial roll-up preserves null amounts/burn/variance, keeps financial edit fields blank when source values are missing, and displays valid negative variances.
 - [ ] Continue the residual legacy reporting audit for any remaining fallback-to-zero metrics outside the portfolio, executive finance, PMO snapshot, threshold-alert, and presentation views already covered.
-- [x] Published `Presentation.html` project-overview weighted-progress charts now preserve missing/invalid WBS and activity progress as chart gaps; earned-weight values are unavailable when either weight or progress is incomplete, and published progress-log tables and print views display an em dash instead of zero.
+- [x] Published `Presentation.html` project-overview weighted-progress charts now preserve missing/invalid WBS and activity progress as chart gaps; earned-weight values are unavailable when either weight or progress is incomplete, and published progress-log tables and print views in both dashboard and published presentation paths display an em dash instead of zero; incomplete edit fields remain blank.
 - [x] Existing Phase 1 regression suite remains green.
 
 ## B. Automated validation
