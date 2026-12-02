@@ -51,16 +51,16 @@
 
 ## B. Automated validation
 
-- [x] Project Controls Tests: 100 passed, 0 failed — [run #46929722574](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722574).
-- [x] Project Health Tests: 109 passed, 0 failed — [run #46929722604](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722604).
-- [x] PMO Snapshot Insert Integrity: 155 passed, 0 failed — [run #46929722623](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722623).
-- [ ] Re-run all three CI workflows against the latest Phase 2 branch head after the residual legacy-reporting changes.
+- [x] Project Controls Tests: 100 passed, 0 failed — [run #46996091400](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996091400) — 115 passed, 0 failed.
+- [x] Project Health Tests: 109 passed, 0 failed — [run #46996091237](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996091237) — 124 passed, 0 failed.
+- [x] PMO Snapshot Insert Integrity: 155 passed, 0 failed — [run #46996091224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996091224) — 170 passed, 0 failed.
+- [x] Re-run all three CI workflows against the latest Phase 2 code head after the residual legacy-reporting changes; all three passed on `354d09e9e6c25e6368481d3ec91247845a000c56`.
 - [ ] Apps Script deployment/runtime acceptance.
 - [ ] Permission tests with real staging identities and project assignments.
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
 - [ ] Browser/UI acceptance against the deployed staging web app.
 
-**Last verified automated runs on code-tested commit `236fddf2df7e7c6d5e1e21db0f352206471f2dbc`:** 100 Project Controls, 109 Project Health, and 155 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance. Fresh CI validation for the current branch head is pending.
+**Latest verified automated runs on code-tested commit `354d09e9e6c25e6368481d3ec91247845a000c56`:** 115 Project Controls, 124 Project Health, and 170 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
 
 ## C. Governance and data dependencies
 
