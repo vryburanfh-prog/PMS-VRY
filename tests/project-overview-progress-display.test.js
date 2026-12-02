@@ -270,6 +270,10 @@ test('project overview enforces schedule, milestone, risk, issue and weekly-repo
   assert.match(api, /riskRecords: canViewRisks \? risks : null/);
   assert.match(api, /issueRecords: canViewIssues \? issues : null/);
   assert.match(api, /moduleVisibility: \{/);
+  assert.ok(html.includes("data.risks == null ? '—'"));
+  assert.ok(html.includes("data.issues == null ? '—'"));
+  assert.ok(html.includes("data.milestoneSummary == null ? '—'"));
+  assert.ok(html.includes("Some project overview sections are hidden because module view permission is not granted"));
 });
 
 test('portfolio reporting withholds restricted or incomplete workload and procurement metrics', () => {
