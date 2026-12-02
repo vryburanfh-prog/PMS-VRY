@@ -4504,7 +4504,7 @@ button, input, select, textarea { min-height: 2.25rem; }
     function formatCurrencyNum(val) {
       if (val == null || String(val).trim() === '') return '—';
       const n = Number(val);
-      if (!Number.isFinite(n) || n < 0) return '—';
+      if (!Number.isFinite(n)) return '—';
       return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
