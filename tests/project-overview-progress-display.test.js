@@ -259,17 +259,17 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
 
 test('project overview enforces schedule, milestone, risk, issue and weekly-report permissions', () => {
   const start = codeGs.indexOf('function apiGetProjectOverviewData(projectId)');
-  const end = codeGs.indexOf('\\nfunction apiGetPortfolioData(filters)', start);
+  const end = codeGs.indexOf('\nfunction apiGetPortfolioData(filters)', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewSchedule = canViewModule\\('WBS_Schedule'\\)/);
-  assert.match(api, /const canViewMilestones = canViewModule\\('Milestones'\\)/);
-  assert.match(api, /const canViewRisks = canViewModule\\('Risks'\\)/);
-  assert.match(api, /const canViewIssues = canViewModule\\('Issues'\\)/);
-  assert.match(api, /const canViewWeeklyReports = canViewModule\\('Progress'\\) && canViewModule\\('Weekly_Reports'\\)/);
-  assert.match(api, /riskRecords: canViewRisks \\? risks : null/);
-  assert.match(api, /issueRecords: canViewIssues \\? issues : null/);
-  assert.match(api, /moduleVisibility: \\{/);
+  assert.match(api, /const canViewSchedule = canViewModule\('WBS_Schedule'\)/);
+  assert.match(api, /const canViewMilestones = canViewModule\('Milestones'\)/);
+  assert.match(api, /const canViewRisks = canViewModule\('Risks'\)/);
+  assert.match(api, /const canViewIssues = canViewModule\('Issues'\)/);
+  assert.match(api, /const canViewWeeklyReports = canViewModule\('Progress'\) && canViewModule\('Weekly_Reports'\)/);
+  assert.match(api, /riskRecords: canViewRisks \? risks : null/);
+  assert.match(api, /issueRecords: canViewIssues \? issues : null/);
+  assert.match(api, /moduleVisibility: \{/);
 });
 
 test('portfolio reporting withholds restricted or incomplete workload and procurement metrics', () => {
