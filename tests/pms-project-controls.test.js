@@ -50,6 +50,30 @@ test('isolates projects and ignores archived activities and inactive dependencie
   assert.deepEqual(report.schedule.criticalActivities, ['B']);
 });
 
+test('weighted progress is unavailable when any activity weight or progress value is missing or invalid', () => {
+  const missingActual = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01',
+    activities: [activities[0], { ...activities[1], Actual_Progress: '' }]
+  });
+  assert.equal(missingActual.progress.actual.available, false);
+  assert.equal(missingActual.progress.actual.value, null);
+  assert.match(missingActual.progress.actual.reason, /missing or outside/);
+
+  const invalidProgress = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01',
+    activities: [activities[0], { ...activities[1], Planned_Progress: 101 }]
+  });
+  assert.equal(invalidProgress.progress.planned.available, false);
+  assert.equal(invalidProgress.progress.planned.value, null);
+
+  const missingWeight = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01',
+    activities: [activities[0], { ...activities[1], Activity_Weight: '' }]
+  });
+  assert.equal(missingWeight.progress.actual.available, false);
+  assert.match(missingWeight.progress.actual.reason, /Activity_Weight/);
+});
+
 test('reports missing baseline and missing weights as data-quality gaps', () => {
   const report = buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01',
@@ -248,6 +272,12 @@ test('rejects duplicate project reports in portfolio aggregation', () => {
   assert.throws(() => buildPmsPortfolioControlsSummary([
     { projectId: 'P-1' }, { projectId: 'P-1' }
   ]), /Duplicate project report/);
+});
+
+test('rejects impossible calendar dates instead of normalizing them', () => {
+  assert.throws(() => buildPmsProjectControlsReport({ project, statusDate: '2026-02-31', activities }), /real calendar date/);
+  assert.throws(() => buildPmsProjectControlsReport({ project, statusDate: '2025-02-29', activities }), /real calendar date/);
+  assert.doesNotThrow(() => buildPmsProjectControlsReport({ project, statusDate: '2024-02-29', activities }));
 });
 
 test('validates status date and malformed baseline JSON', () => {
