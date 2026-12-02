@@ -1016,6 +1016,7 @@ function apiGetPortfolioData(filters) {
   let aheadCount = 0;
   let behindCount = 0;
   let progressSum = 0;
+  let progressCount = 0;
 
   if (canViewSchedule) {
     visibleProjects.forEach(p => {
@@ -1023,13 +1024,15 @@ function apiGetPortfolioData(filters) {
       const actual = parseFloat(p.Overall_Actual_Progress);
       if (!Number.isFinite(planned) || !Number.isFinite(actual)) return;
       progressSum += actual;
+      progressCount++;
       if (actual > planned + 0.01) aheadCount++;
       else if (actual < planned - 0.01) behindCount++;
     });
   }
 
-  const avgPortfolioProgress = canViewSchedule && totalProjects > 0
-    ? Number((progressSum / totalProjects).toFixed(2)) : null;
+  const progressCoverageComplete = canViewSchedule && progressCount === totalProjects;
+  const avgPortfolioProgress = progressCoverageComplete && totalProjects > 0
+    ? Number((progressSum / progressCount).toFixed(2)) : null;
 
   const delayedMilestones = milestones.filter(m =>
     visibleIds.has(String(m.Project_ID).trim()) &&
@@ -1106,8 +1109,8 @@ function apiGetPortfolioData(filters) {
       completedProjects: completedProjects,
       onHoldProjects: onHoldProjects,
       delayedProjects: delayedProjects,
-      projectsAhead: canViewSchedule ? aheadCount : null,
-      projectsBehind: canViewSchedule ? behindCount : null,
+      projectsAhead: progressCoverageComplete ? aheadCount : null,
+      projectsBehind: progressCoverageComplete ? behindCount : null,
       avgPortfolioProgress: avgPortfolioProgress,
       delayedMilestones: canViewMilestones ? delayedMilestones : null,
       criticalRisks: canViewRisks ? criticalRisks : null,
