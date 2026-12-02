@@ -205,6 +205,33 @@ test('legacy threshold alerts gate financial reads by Financial Monitoring permi
   assert.doesNotMatch(api, /Number\(f\.(?:Budget_Amount|Actual_Spend)\) \|\| 0/);
 });
 
+test('legacy schedule-risk and generated presentation payloads preserve unavailable progress', () => {
+  const riskStart = codeGs.indexOf('function apiGetCrossModuleWorkData(activeProjectId, options)');
+  const riskEnd = codeGs.indexOf('\\n// ============================================================================\\n// PHASE 21:', riskStart);
+  const riskApi = codeGs.slice(riskStart, riskEnd);
+  assert.ok(riskStart >= 0 && riskEnd > riskStart);
+  assert.match(riskApi, /nullableProgressPercent_\\(r\\[sp\\.progressFields\\[m\\]\\]\\)/);
+  assert.match(riskApi, /var riskState = 'DATA_UNAVAILABLE'/);
+  assert.match(riskApi, /dataUnavailable:/);
+  assert.match(html, /pctClamped === null \\? '—' : pctClamped \\+ '%'/);
+
+  const scopeStart = codeGs.indexOf('function apiGetPresentationScopeOptions(projectId)');
+  const scopeEnd = codeGs.indexOf('\\n/**\\n * Gathers scoped project data', scopeStart);
+  const scopeApi = codeGs.slice(scopeStart, scopeEnd);
+  assert.ok(scopeStart >= 0 && scopeEnd > scopeStart);
+  assert.match(scopeApi, /progress: nullableProgressPercent_\\(m\\.Actual_Progress\\)/);
+  assert.match(scopeApi, /progress: nullableProgressPercent_\\(s\\.Actual_Progress\\)/);
+
+  const deckStart = codeGs.indexOf('function apiGenerateClientPresentation(config)');
+  const deckEnd = codeGs.indexOf('\\nfunction ', deckStart + 10);
+  const deckApi = codeGs.slice(deckStart, deckEnd);
+  assert.ok(deckStart >= 0 && deckEnd > deckStart);
+  assert.match(deckApi, /plannedProgressPct: nullableProgressPercent_\\(project\\.Overall_Planned_Progress\\)/);
+  assert.match(deckApi, /actualProgressPct: nullableProgressPercent_\\(project\\.Overall_Actual_Progress\\)/);
+  assert.match(deckApi, /plannedPct: nullableProgressPercent_\\(m\\.Planned_Progress\\)/);
+  assert.match(deckApi, /actualPct: nullableProgressPercent_\\(m\\.Actual_Progress\\)/);
+});
+
 test('PMO snapshot metrics do not replace a selected project missing amount with portfolio totals', () => {
   const match = codeGs.match(/function computePhase19CurrentMetrics_\(pid\) \{[\s\S]*?\n\}/);
   assert.ok(match, 'PMO snapshot metric calculator must exist');
