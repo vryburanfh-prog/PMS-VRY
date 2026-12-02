@@ -4410,6 +4410,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (rec) openRecordDetailsModal(`Workload Assignment — ${assignmentId}`, rec);
     }
 
+    // Treat blank, invalid, and negative allocation totals as unavailable, never as spare capacity.
     function renderResourceRollupTable() {
       const tbody = document.getElementById('wl-rollup-tbody');
       if (!tbody) return;
