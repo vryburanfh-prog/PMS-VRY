@@ -122,7 +122,7 @@ test('portfolio, register, weekly report and print views do not coerce missing p
   assert.ok(html.includes('formatOverviewProgress_(proj.Overall_Actual_Progress, 1)'));
   assert.ok(html.includes("document.getElementById('p-planned').value = p.Overall_Planned_Progress == null ? '' : p.Overall_Planned_Progress;"));
   assert.ok(html.includes("document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress == null ? '' : r.Overall_Actual_Progress;"));
-  assert.doesNotMatch(html, /Overall_(?:Planned|Actual)_Progress\\s*\\|\\|\\s*0/);
+  assert.doesNotMatch(html, /Overall_(?:Planned|Actual)_Progress\s*\|\|\s*0/);
 });
 
 test('Apps Script adapters preserve missing, invalid and genuine zero progress values', () => {
