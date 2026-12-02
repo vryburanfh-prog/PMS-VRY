@@ -4286,15 +4286,20 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
         : Number(eSum.portfolioBudget).toFixed(2) + ' / ' +
           Number(eSum.portfolioActual).toFixed(2) + ' / ' +
           Number(eSum.portfolioVariance).toFixed(2)),
-    '- Over-Allocated Team Members (> ' + maxAllocPct + '%): ' + (eSum.overallocatedCount || 0),
+    '- Over-Allocated Team Members (> ' + maxAllocPct + '%): ' + (eSum.overallocatedCount == null ? 'Not available' : eSum.overallocatedCount),
+    '- Executive workload coverage: ' + ((execData.workloadData || {}).status || 'unknown'),
     '',
     '2. THRESHOLD & OPERATIONAL ALERTS (' + (aCounts.total || 0) + ')',
     '- High Severity: ' + (aCounts.high || 0) +
       ' | Budget Burn Warnings (>= ' + budgetWarnPct + '%): ' + (aCounts.medium || 0) +
-      ' | Open Procurement: ' + (aCounts.openProcurement || 0),
+      ' | Open Procurement: ' + (aCounts.openProcurement == null ? 'Not available' : aCounts.openProcurement),
+    '- Workload coverage: ' + ((alertData.workloadData || {}).status || 'unknown') +
+      ' | Financial coverage: ' + ((alertData.financialData || {}).status || 'unknown') +
+      ' | Procurement coverage: ' + ((alertData.procurementData || {}).status || 'unknown'),
     '',
     '3. SCHEDULE & DEADLINE RISKS (Next ' + lookaheadDays + 'd: ' + (sCounts.total || 0) + ')',
-    '- Overdue Items: ' + (sCounts.overdue || 0) + ' | Due Soon: ' + (sCounts.dueSoon || 0),
+    '- Overdue Items: ' + (sCounts.overdue || 0) + ' | Due Soon: ' + (sCounts.dueSoon || 0) +
+      ' | Missing/Invalid Target Dates: ' + (sCounts.dataUnavailable || 0),
     ''
   ];
 
@@ -4326,7 +4331,13 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
       alerts: aCounts.total || 0,
       highAlerts: aCounts.high || 0,
       overdue: sCounts.overdue || 0,
-      dueSoon: sCounts.dueSoon || 0
+      dueSoon: sCounts.dueSoon || 0,
+      dataUnavailable: sCounts.dataUnavailable || 0,
+      overallocated: eSum.overallocatedCount == null ? null : eSum.overallocatedCount,
+      openProcurement: aCounts.openProcurement == null ? null : aCounts.openProcurement,
+      workloadCoverage: (alertData.workloadData || {}).status || 'unknown',
+      financialCoverage: (alertData.financialData || {}).status || 'unknown',
+      procurementCoverage: (alertData.procurementData || {}).status || 'unknown'
     }
   };
 }
