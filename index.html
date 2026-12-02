@@ -2229,7 +2229,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         { label: 'Delayed Milestones', val: k.delayedMilestones == null ? '—' : k.delayedMilestones, color: 'text-rose-700' },
         { label: 'Critical Risks', val: k.criticalRisks == null ? '—' : k.criticalRisks, color: 'text-rose-700' },
         { label: 'Open Issues', val: k.openIssues == null ? '—' : k.openIssues, color: 'text-amber-700' },
-        { label: 'Pending Deliverables', val: k.pendingDeliverables, color: 'text-slate-800' }
+        { label: 'Pending Deliverables', val: k.pendingDeliverables == null ? '—' : k.pendingDeliverables, color: 'text-slate-800' }
       ];
 
       document.getElementById('kpi-grid').innerHTML = cards.map(c => `
