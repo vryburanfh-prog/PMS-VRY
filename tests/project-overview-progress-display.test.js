@@ -188,6 +188,16 @@ test('executive portfolio API preserves nullable legacy financial totals and com
   assert.doesNotMatch(api, /totalBudget \+= parseFloat/);
 });
 
+test('legacy threshold alerts gate financial reads by Financial Monitoring permission', () => {
+  const start = codeGs.indexOf('function apiGetAlertThresholdsData(activeProjectId, options)');
+  const end = codeGs.indexOf('\nfunction resolvePhase15TabName_', start);
+  const api = codeGs.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(api, /const canViewFinancial = Boolean\(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)/);
+  assert.match(api, /const financialRows = canViewFinancial\s*\?\s*safePhase14Rows_/);
+  assert.match(api, /: \[\];/);
+});
+
 test('PMO snapshot metrics do not replace a selected project missing amount with portfolio totals', () => {
   const match = codeGs.match(/function computePhase19CurrentMetrics_\(pid\) \{[\s\S]*?\n\}/);
   assert.ok(match, 'PMO snapshot metric calculator must exist');
