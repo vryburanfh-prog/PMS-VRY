@@ -828,6 +828,17 @@ function assertPrivilegedManagementRole_(projectId) {
   return ctx;
 }
 
+function nullableNonNegativeNumber_(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+}
+
+function nullableProgressPercent_(value) {
+  const numeric = nullableNonNegativeNumber_(value);
+  return numeric !== null && numeric <= 100 ? numeric : null;
+}
+
 function apiGetProjectOverviewData(projectId) {
   const ctx = assertPermission_('Projects', 'view', projectId);
   const pid = String(projectId || '').trim();
@@ -890,25 +901,31 @@ function apiGetProjectOverviewData(projectId) {
   // Completed Main WBS modules are omitted from the narrative panel. Their records
   // remain in the WBS hierarchy and all project progress calculations.
   const activeNarrativeMainWbs = mainWbs.filter(function (w) {
-    return (Number(w.Actual_Progress) || 0) < 100;
+    const progress = nullableProgressPercent_(w.Actual_Progress);
+    return progress === null || progress < 100;
   });
   const progressMethod = String(project.Progress_Method || 'Approved Activity Weights').trim();
   const mainBasis = function (w) {
-    if (progressMethod === 'Quantity-Based Accomplishment') return Math.max(0, Number(w.Target_Quantity) || 0);
-    if (progressMethod === 'Duration-Based Weighting') return Math.max(0, Number(w.Baseline_Duration) || 0);
-    return Math.max(0, Number(w.WBS_Weight) || 0);
+    if (progressMethod === 'Quantity-Based Accomplishment') return nullableNonNegativeNumber_(w.Target_Quantity);
+    if (progressMethod === 'Duration-Based Weighting') return nullableNonNegativeNumber_(w.Baseline_Duration);
+    return nullableNonNegativeNumber_(w.WBS_Weight);
   };
-  const mainBasisTotal = mainWbs.reduce(function (sum, w) { return sum + mainBasis(w); }, 0);
-  const mainAssignedShare = function (w) { return mainBasisTotal > 0 ? mainBasis(w) / mainBasisTotal * 100 : 0; };
+  const mainBasisValues = mainWbs.map(mainBasis);
+  const mainBasisComplete = mainBasisValues.every(function (value) { return value !== null; });
+  const mainBasisTotal = mainBasisComplete ? mainBasisValues.reduce(function (sum, value) { return sum + value; }, 0) : null;
+  const mainAssignedShare = function (w) {
+    const basis = mainBasis(w);
+    return mainBasisTotal !== null && mainBasisTotal > 0 && basis !== null ? basis / mainBasisTotal * 100 : null;
+  };
   const openDeliverables = deliverables.filter(function (d) { return !['approved', 'closed', 'completed'].includes(String(d.General_Status || d.Status || '').trim().toLowerCase()); });
   const openRisks = risks.filter(function (r) { return !['closed', 'resolved', 'accepted'].includes(String(r.Current_Status || r.Status || '').trim().toLowerCase()); });
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
   return {
     success: true,
-    project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: Number(project.Overall_Planned_Progress) || 0, Overall_Actual_Progress: Number(project.Overall_Actual_Progress) || 0, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
-    mainWbs: mainWbs.map(function (w) { return { id: w.Main_WBS_ID, name: w.Module_Name, weight: Number(w.WBS_Weight) || 0, targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: Number(w.Actual_Progress) || 0, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
+    project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: nullableProgressPercent_(project.Overall_Planned_Progress), Overall_Actual_Progress: nullableProgressPercent_(project.Overall_Actual_Progress), Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
+    mainWbs: mainWbs.map(function (w) { return { id: w.Main_WBS_ID, name: w.Module_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
     subWbs: getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }).map(function (w) { return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: Number(w.WBS_Weight) || 0, targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: Number(w.Actual_Progress) || 0, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
-    activities: getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }).map(function (a) { return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '', subWbsId: a.Sub_WBS_ID || '', name: a.Activity_Name || '', weight: Number(a.Activity_Weight) || 0, targetQuantity: Number(a.Target_Quantity) || 0, baselineDuration: Number(a.Baseline_Duration) || 0, progress: Number(a.Actual_Progress) || 0, status: a.Status || '' }; }),
+    activities: getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }).map(function (a) { return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '', subWbsId: a.Sub_WBS_ID || '', name: a.Activity_Name || '', weight: nullableNonNegativeNumber_(a.Activity_Weight), targetQuantity: nullableNonNegativeNumber_(a.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(a.Baseline_Duration), progress: nullableProgressPercent_(a.Actual_Progress), status: a.Status || '' }; }),
     deliverables: { total: deliverables.length, pending: openDeliverables.length, statuses: openDeliverables.reduce(function (acc, d) { const k = String(d.General_Status || d.Status || 'Pending'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
     milestoneSummary: milestoneSummary,
     risks: { open: openRisks.length, statuses: openRisks.reduce(function (acc, r) { const k = String(r.Current_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
@@ -922,9 +939,10 @@ function apiGetProjectOverviewData(projectId) {
       return {
         Main_WBS_ID: w.Main_WBS_ID || '',
         Project_Module: w.Module_Name || '',
-        Actual_Progress: Number(w.Actual_Progress) || 0,
+        Actual_Progress: nullableProgressPercent_(w.Actual_Progress),
         Assigned_Weight: mainAssignedShare(w),
-        Earned_Weight: mainAssignedShare(w) * (Number(w.Actual_Progress) || 0) / 100,
+        Earned_Weight: mainAssignedShare(w) !== null && nullableProgressPercent_(w.Actual_Progress) !== null
+          ? mainAssignedShare(w) * nullableProgressPercent_(w.Actual_Progress) / 100 : null,
         Project_Module_Lead: r ? (r.Responsible_Team_Lead || '') : '',
         Reporting_Week: currentReportingWeek,
         Submitted: Boolean(r),
@@ -2315,6 +2333,7 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
 }
 
 function apiGetProgressAndWeeklyReports(projectId) {
+  const progressPercent = nullableProgressPercent_;
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -2359,7 +2378,8 @@ function apiGetProgressAndWeeklyReports(projectId) {
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 && Number(a.Actual_Progress || 0) < 100)
+    .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 &&
+      (progressPercent(a.Actual_Progress) === null || progressPercent(a.Actual_Progress) < 100))
     .map(a => ({
       id: a.Activity_ID,
       name: a.Activity_Name,
@@ -2368,7 +2388,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
       targetQty: Number(a.Target_Quantity) || 0,
       actualQty: Number(a.Actual_Quantity) || 0,
       uom: a.Unit_Of_Measure || '',
-      actualPct: Number(a.Actual_Progress) || 0,
+      actualPct: progressPercent(a.Actual_Progress),
       status: a.Status || 'Not Started'
     }));
 
@@ -2384,8 +2404,8 @@ function apiGetProgressAndWeeklyReports(projectId) {
       Project_Name: proj.Project_Name,
       Client: proj.Client,
       Project_Manager: proj.Project_Manager,
-      Overall_Planned_Progress: Number(proj.Overall_Planned_Progress) || 0,
-      Overall_Actual_Progress: Number(proj.Overall_Actual_Progress) || 0,
+      Overall_Planned_Progress: progressPercent(proj.Overall_Planned_Progress),
+      Overall_Actual_Progress: progressPercent(proj.Overall_Actual_Progress),
       Project_Status: proj.Project_Status,
       Project_Health: proj.Project_Health
     } : null,
