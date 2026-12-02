@@ -53,7 +53,8 @@ function runProjectControlsEndpoint(options) {
       return value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase());
     },
     getTableRecords_: function (tab) { reads.push(tab); return datasets[tab] || []; },
-    Utilities: { formatDate: () => '2026-11-25' }
+    Utilities: { formatDate: () => '2026-11-25' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' }
   };
   context.buildAppsScriptCpmSummary_ = vm.runInNewContext(
     '(' + extractFunction('buildAppsScriptCpmSummary_') + ')',
