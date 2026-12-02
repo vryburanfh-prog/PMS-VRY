@@ -186,6 +186,16 @@ test('escalation action objects use safe JS argument serialization and JSON pars
   }
 });
 
+test('weekly report print header escapes client and project manager values at the output sink', () => {
+  const printStart = presentation.indexOf('printWin.document.write(');
+  assert.notEqual(printStart, -1, 'weekly report print output must exist');
+  const printBlock = presentation.slice(printStart, printStart + 4000);
+  assert.ok(printBlock.includes("Client: ${escapeHtmlSafe_(proj.Client || '-')}"), 'client field must be escaped in the print output');
+  assert.ok(printBlock.includes("PM: ${escapeHtmlSafe_(proj.Project_Manager || '-')}"), 'project manager field must be escaped in the print output');
+  assert.ok(!printBlock.includes("Client: ${proj.Client || '-'}"), 'raw client interpolation must not remain');
+  assert.ok(!printBlock.includes("PM: ${proj.Project_Manager || '-'}"), 'raw project manager interpolation must not remain');
+});
+
 test('both served HTML templates escape print output and active project labels', () => {
   for (const source of [presentation, indexHtml]) {
     assert.ok(source.includes('escapeHtmlSafe_(proj.Client || \'-\')'));
