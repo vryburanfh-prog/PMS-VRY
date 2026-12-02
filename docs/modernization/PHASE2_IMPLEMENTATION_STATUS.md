@@ -79,6 +79,6 @@ No production Apps Script project, Google Sheet, Script Property, trigger, basel
 
 ### Additional legacy presentation coverage — 2026-12-03
 - The published `Presentation.html` project-overview WBS charts previously converted missing/invalid main WBS, sub WBS, and activity progress to numeric zero while calculating earned-weight values. This could make incomplete records appear as zero progress and understate earned progress.
-- The presentation now validates weights and progress independently, leaves unavailable chart points as null gaps, and withholds earned-weight values when any required input is unavailable. Published progress-log rows show an em dash for unavailable progress, and editing such a row leaves the field blank rather than pre-filling zero.
+- The presentation now validates weights and progress independently, leaves unavailable chart points as null gaps, and withholds earned-weight values when any required input is unavailable. Published progress-log rows and print views show an em dash for unavailable progress, and editing such a row leaves the field blank rather than pre-filling zero.
 - Added regression assertions in `tests/project-overview-progress-display.test.js` for the published presentation path.
 - Static source review confirms the targeted presentation chart and log paths no longer use the identified fallback-to-zero expressions. A fresh CI run on the updated branch head is still required.
