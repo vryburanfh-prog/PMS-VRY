@@ -22,6 +22,27 @@ function readNumber(record, field, label) {
   return value;
 }
 
+function readWholeWorkingDays(record, field, label) {
+  const value = readNumber(record, field, label);
+  if (!Number.isInteger(value)) {
+    throw new TypeError(label + ' must be a whole-number working-day value');
+  }
+  return value;
+}
+
+function readIsoCalendarDate(value, label) {
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+    throw new TypeError(label + ' must use YYYY-MM-DD format');
+  }
+  const parts = value.split('-').map(Number);
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  if (date.getUTCFullYear() !== parts[0] || date.getUTCMonth() !== parts[1] - 1 ||
+      date.getUTCDate() !== parts[2]) {
+    throw new TypeError(label + ' must be a valid calendar date');
+  }
+  return value;
+}
+
 function readString(record, field, label) {
   const value = record && record[field];
   if (typeof value !== 'string' || !value.trim()) {
@@ -45,7 +66,7 @@ function mapScheduleRows(rows, mapping) {
   };
   return rows.map((row, index) => {
     const id = readString(row, fields.id, 'activity id at row ' + index);
-    const duration = readNumber(row, fields.duration, 'duration for ' + id);
+    const duration = readWholeWorkingDays(row, fields.duration, 'duration for ' + id);
     const rawPredecessors = row && row[fields.predecessors];
     if (rawPredecessors == null) {
       return { id, duration, predecessors: [] };
@@ -68,7 +89,7 @@ function mapEvmRow(row, mapping) {
   const result = {};
   for (const key of Object.keys(fields)) result[key] = readNumber(row, fields[key], key.toUpperCase());
   if (mapping.baselineDuration) {
-    result.baselineDuration = readNumber(row, mapping.baselineDuration, 'baseline duration');
+    result.baselineDuration = readWholeWorkingDays(row, mapping.baselineDuration, 'baseline duration');
   }
   return result;
 }
@@ -91,7 +112,7 @@ function buildProjectControlsReport(input) {
 
   return {
     projectId: readString(input, 'projectId', 'project id'),
-    statusDate: readString(input, 'statusDate', 'status date'),
+    statusDate: readIsoCalendarDate(input.statusDate, 'status date'),
     schedule: {
       baselineDuration: evmInput.baselineDuration == null ? null : evmInput.baselineDuration,
       forecastDuration: evm.durationForecast.value,
