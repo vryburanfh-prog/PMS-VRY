@@ -856,13 +856,19 @@ function apiGetProjectOverviewData(projectId) {
   const pid = String(projectId || '').trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project || (isTruthySheetFlag_(project.Is_Archived) && !isPrivilegedProjectRole_(ctx.role))) throw new Error('Project not found or archived.');
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
+  const canViewModule = function (moduleName) { return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view)); };
+  const canViewSchedule = canViewModule('WBS_Schedule');
+  const canViewMilestones = canViewModule('Milestones');
+  const canViewRisks = canViewModule('Risks');
+  const canViewIssues = canViewModule('Issues');
+  const canViewWeeklyReports = canViewModule('Progress') && canViewModule('Weekly_Reports');
+  const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }) : [];
   const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const risks = getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const milestoneRecords = getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const milestoneSummary = { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length };
-  const weekly = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS).filter(function (r) { return String(r.Project_ID || '').trim() === pid; });
+  const risks = canViewRisks ? getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }) : [];
+  const issues = canViewIssues ? getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }) : [];
+  const milestoneRecords = canViewMilestones ? getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }) : [];
+  const milestoneSummary = canViewMilestones ? { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length } : null;
+  const weekly = canViewWeeklyReports ? getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS).filter(function (r) { return String(r.Project_ID || '').trim() === pid; }) : [];
   // Current reporting week is based on the ISO-8601 calendar week in Philippine time,
   // not on whichever reporting week happens to have the latest submitted report.
   const currentLocalDate = Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd');
@@ -932,21 +938,24 @@ function apiGetProjectOverviewData(projectId) {
   const openDeliverables = deliverables.filter(function (d) { return !['approved', 'closed', 'completed'].includes(String(d.General_Status || d.Status || '').trim().toLowerCase()); });
   const openRisks = risks.filter(function (r) { return !['closed', 'resolved', 'accepted'].includes(String(r.Current_Status || r.Status || '').trim().toLowerCase()); });
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
+  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }) : [];
+  const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }) : [];
   return {
     success: true,
-    project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: nullableProgressPercent_(project.Overall_Planned_Progress), Overall_Actual_Progress: nullableProgressPercent_(project.Overall_Actual_Progress), Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
+    project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Planned_Progress) : null, Overall_Actual_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Actual_Progress) : null, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
     mainWbs: mainWbs.map(function (w) { return { id: w.Main_WBS_ID, name: w.Module_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
-    subWbs: getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }).map(function (w) { return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
-    activities: getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }).map(function (a) { return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '', subWbsId: a.Sub_WBS_ID || '', name: a.Activity_Name || '', weight: nullableNonNegativeNumber_(a.Activity_Weight), targetQuantity: nullableNonNegativeNumber_(a.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(a.Baseline_Duration), progress: nullableProgressPercent_(a.Actual_Progress), status: a.Status || '' }; }),
+    subWbs: subWbs.map(function (w) { return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
+    activities: activities.map(function (a) { return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '', subWbsId: a.Sub_WBS_ID || '', name: a.Activity_Name || '', weight: nullableNonNegativeNumber_(a.Activity_Weight), targetQuantity: nullableNonNegativeNumber_(a.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(a.Baseline_Duration), progress: nullableProgressPercent_(a.Actual_Progress), status: a.Status || '' }; }),
     deliverables: { total: deliverables.length, pending: openDeliverables.length, statuses: openDeliverables.reduce(function (acc, d) { const k = String(d.General_Status || d.Status || 'Pending'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
     milestoneSummary: milestoneSummary,
-    risks: { open: openRisks.length, statuses: openRisks.reduce(function (acc, r) { const k = String(r.Current_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
-    issues: { open: openIssues.length, statuses: openIssues.reduce(function (acc, r) { const k = String(r.Issue_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
+    risks: canViewRisks ? { open: openRisks.length, statuses: openRisks.reduce(function (acc, r) { const k = String(r.Current_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) } : null,
+    issues: canViewIssues ? { open: openIssues.length, statuses: openIssues.reduce(function (acc, r) { const k = String(r.Issue_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) } : null,
     deliverableRecords: deliverables,
-    riskRecords: risks,
-    issueRecords: issues,
+    riskRecords: canViewRisks ? risks : null,
+    issueRecords: canViewIssues ? issues : null,
     currentReportingWeek: currentReportingWeek,
-    weeklyNarratives: activeNarrativeMainWbs.map(function (w) {
+    moduleVisibility: { schedule: canViewSchedule, milestones: canViewMilestones, risks: canViewRisks, issues: canViewIssues, weeklyReports: canViewWeeklyReports },
+    weeklyNarratives: canViewWeeklyReports && canViewSchedule ? activeNarrativeMainWbs.map(function (w) {
       const r = latestReportByMainWbs[String(w.Main_WBS_ID || '').trim()];
       return {
         Main_WBS_ID: w.Main_WBS_ID || '',
@@ -965,7 +974,7 @@ function apiGetProjectOverviewData(projectId) {
         Next_Steps: r ? (r.Next_Steps || r.Planned_Activities || r.Pending_Activities || '') : '',
         Submission_Date: r ? (r.Submission_Date || r.Created_At || '') : ''
       };
-    })
+    }) : []
   };
 }
 
