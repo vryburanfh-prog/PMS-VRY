@@ -473,3 +473,10 @@ The final served-template review confirmed that `Presentation.html` is actively 
 GitHub Actions run [#46791505362](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46791505362) passed the complete 11-file Phase 1 regression suite: **128 tests passed, 0 failed**, on head `386a22202460e62fca48ecf1f9c5c74546fed108`. This is automated Node/mock/static evidence only; browser-based XSS validation remains waived and unverified.
 
 **Archive ancestry correction:** the earlier note that `PMS_Source Code.zip` was absent from both the PR #102 base branch and head was incorrect. Current comparison shows `main` has one commit beyond common ancestor `a3ba188fbec49787fae4a9747562d7ca3001cdc7`, and that commit `a6c78e65812a4622f0399defc78489d8dd6eaefa` deletes the archive. The Phase 1 base branch still contains it; PR #102's head deletes it, so the archive deletion appears in the PR diff. This is the one-file main/base ancestry discrepancy, not an application-source conflict. No merge, rebase, or force-push was performed.
+
+
+### Import authorization and final regression update (2026-12-02)
+
+The source review found that `apiImportDatabaseFromGoogleSheet()` opened a caller-supplied spreadsheet before checking Administrator privilege. Although the later mutation path already reauthorized inside ScriptLock, the pre-lock Drive/Sheets access was unnecessarily reachable by any authenticated user. The handler now calls `assertDatabaseTransferAdmin_()` before `SpreadsheetApp.openById()` and retains the second authorization check after acquiring the lock. A regression test verifies both ordering requirements. The initial test run exposed an old assertion that only considered the first authorization call; that assertion now uses the last occurrence to verify the locked reauthorization as well.
+
+GitHub Actions run [#46791865845](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46791865845) passed the complete 11-file suite: **129 tests passed, 0 failed**, on source/test commit `13c27d0554631829fb4f56acc62996cb6286052e`. This remains Node/mock/static evidence; no live Google Drive or Sheets access was performed.
