@@ -236,6 +236,35 @@ function runPortfolioControlsSummary(options) {
   return { result: vm.runInNewContext('(' + fn + ')', context)(opts.filters || {}), reads };
 }
 
+test('portfolio finance alerts treat missing or invalid amounts as unavailable, not zero', () => {
+  const projects = [{ Project_ID: 'P-1', Project_Name: 'Alpha' }];
+  const permissions = { Financial_Monitoring: { view: true } };
+  const datasets = {
+    Financial: [{ Project_ID: 'P-1', Budget_Amount: 100, Committed_Amount: 50, Actual_Spend: '' }]
+  };
+  const { result } = runPortfolioControlsSummary({
+    projects, datasets, context: { isAdmin: false, permissions }
+  });
+  assert.equal(result.projects[0].overBudget, null);
+  assert.equal(result.projects[0].overCommitment, false);
+  assert.ok(result.projects[0].alerts.some(alert => alert.code === 'FINANCIAL_DATA_INCOMPLETE'));
+  assert.equal(result.projectsOverBudget, null);
+  assert.equal(result.projectsOverCommitted, 0);
+  assert.equal(result.totalActionableAlerts, 0);
+});
+
+test('portfolio finance alerts reject non-finite and negative amounts without fabricating totals', () => {
+  for (const invalid of ['not-a-number', -1, '']) {
+    const { result } = runPortfolioControlsSummary({
+      projects: [{ Project_ID: 'P-1' }],
+      datasets: { Financial: [{ Project_ID: 'P-1', Budget_Amount: 100, Committed_Amount: 0, Actual_Spend: invalid }] },
+      context: { isAdmin: false, permissions: { Financial_Monitoring: { view: true } } }
+    });
+    assert.equal(result.projects[0].overBudget, null);
+    assert.ok(result.projects[0].alerts.some(alert => alert.code === 'FINANCIAL_DATA_INCOMPLETE'));
+  }
+});
+
 test('portfolio watchlist renders escaped early-warning summaries and severity classes', () => {
   assert.match(indexSource, /Actionable Early Warnings/);
   assert.match(indexSource, /severityClasses = \{ critical:/);
