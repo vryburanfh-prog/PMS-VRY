@@ -100,6 +100,6 @@ test('project overview chart and narrative render paths do not coerce unavailabl
   assert.match(html, /formatOverviewProgress_\(r\.Earned_Weight, 2\)/);
   assert.match(html, /data: rows\.map\(x => x\.progress\)/);
   assert.ok(html.includes('topProj.map(p => overviewProgressValue_(p.Overall_Planned_Progress))'));
-  assert.match(html, /formatOverviewProgress_\\(res\\.project\\.Overall_Actual_Progress, 1\\)/);
+  assert.ok(html.includes('formatOverviewProgress_(res.project.Overall_Actual_Progress, 1)'));
   assert.doesNotMatch(html, /data: rows\.map\(x => Number\(x\.progress\) \|\| 0\)/);
 });
