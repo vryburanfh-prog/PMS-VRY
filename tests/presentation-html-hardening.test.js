@@ -278,7 +278,7 @@ test('both templates escape dynamic status, count, and numeric form values', () 
       'escapeHtmlSafe_(sum.procurementCount || 0)',
       'escapeHtmlSafe_(sum.openShipmentsCount || 0)',
       'escapeHtmlSafe_(sum.visibleProjectsCount || 0)',
-      'escapeHtmlSafe_(sum.overallocatedCount || 0)',
+      "sum.overallocatedCount == null || !Number.isFinite(Number(sum.overallocatedCount)) ? '—' : escapeHtmlSafe_(sum.overallocatedCount)",
       'escapeHtmlSafe_(st.maxAllocPct)',
       'escapeHtmlSafe_(st.budgetWarnPct)',
       'escapeHtmlSafe_(st.lookaheadDays)',
