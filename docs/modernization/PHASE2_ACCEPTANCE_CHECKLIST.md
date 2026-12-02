@@ -21,6 +21,7 @@
 - [x] Financial warnings in the new Project Controls adapter do not coerce missing or invalid amounts to zero; weighted progress and calendar dates are strictly validated.
 - [x] Project-overview WBS charts, earned-weight rollup, donut chart, weekly narrative metrics, Gantt progress banner, Phase 8 KPIs, and portfolio progress chart preserve missing/invalid progress as unavailable.
 - [x] Separate `Presentation.html` progress widgets, portfolio/register tables, weekly-report cards, and print views preserve unavailable progress and leave missing edit inputs blank.
+- [x] Legacy cross-module schedule-risk progress and client-presentation payloads preserve missing/invalid progress as unavailable; items without a usable target date are classified as data unavailable rather than on track.
 - [x] Apps Script project-overview and progress-report APIs preserve missing/invalid project and WBS progress, weights, and quantities as null; dependent earned-weight calculations are unavailable when source inputs are incomplete.
 - [x] Regression coverage for browser and server-side nullable progress behavior runs in all three CI workflows.
 - [x] Procurement & Financial Monitoring read-only API preserves incomplete financial amounts and totals as unavailable; UI formatting distinguishes unavailable from genuine zero.
