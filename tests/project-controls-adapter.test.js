@@ -29,6 +29,10 @@ test('rejects missing mappings, malformed dependencies and invalid financial val
     { id: 'id', duration: 'days', predecessors: 'deps' }), /must be an array/);
   assert.throws(() => mapEvmRow({ BAC: -1, PV: 1, EV: 1, AC: 1 },
     { bac: 'BAC', pv: 'PV', ev: 'EV', ac: 'AC' }), /non-negative/);
+  assert.throws(() => mapScheduleRows([{ id: 'A', days: 1.5, deps: [] }],
+    { id: 'id', duration: 'days', predecessors: 'deps' }), /whole-number working-day/);
+  assert.throws(() => mapEvmRow({ BAC: 1, PV: 1, EV: 1, AC: 1, Days: 2.5 },
+    { bac: 'BAC', pv: 'PV', ev: 'EV', ac: 'AC', baselineDuration: 'Days' }), /whole-number working-day/);
 });
 
 test('builds a read-only schedule, EVM and health report', () => {
@@ -48,6 +52,18 @@ test('builds a read-only schedule, EVM and health report', () => {
   assert.deepEqual(report.schedule.criticalActivities, ['A', 'B']);
   assert.equal(report.evm.cpi.value, 40 / 45);
   assert.equal(report.health.overall, 'red');
+});
+
+test('rejects malformed and impossible status dates', () => {
+  const base = {
+    projectId: 'P-001',
+    scheduleRows: [{ Activity_Code: 'A', Duration_Days: 1, Predecessor_Codes: [] }],
+    scheduleMapping, evmMapping,
+    evmRow: { BAC: 1, PV: 1, EV: 1, AC: 1, Baseline_Days: 1 },
+    healthThresholds
+  };
+  assert.throws(() => buildProjectControlsReport({ ...base, statusDate: '2026-02-30' }), /valid calendar date/);
+  assert.throws(() => buildProjectControlsReport({ ...base, statusDate: '25-11-2026' }), /YYYY-MM-DD/);
 });
 
 test('does not silently accept missing project identity or status date', () => {
