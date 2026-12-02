@@ -273,11 +273,16 @@ test('schedule and trigger status labels escape dynamic numeric values in both t
   }
 });
 
-test('project planned and actual progress KPIs are numeric before HTML interpolation', () => {
-  for (const source of [presentation, indexHtml]) {
-    assert.ok(source.includes('const projPlanned = Number(st.project && st.project.Overall_Planned_Progress) || 0;'));
-    assert.ok(source.includes('const projActual = Number(st.project && st.project.Overall_Actual_Progress) || 0;'));
-    assert.ok(source.includes('${projPlanned}%'));
-    assert.ok(source.includes('${projActual}%'));
-  }
+test('presentation progress KPI values remain numeric before HTML interpolation', () => {
+  assert.ok(presentation.includes('const projPlanned = Number(st.project && st.project.Overall_Planned_Progress) || 0;'));
+  assert.ok(presentation.includes('const projActual = Number(st.project && st.project.Overall_Actual_Progress) || 0;'));
+  assert.ok(presentation.includes('${projPlanned}%'));
+  assert.ok(presentation.includes('${projActual}%'));
+});
+
+test('project dashboard progress KPI values preserve unavailable states', () => {
+  assert.ok(indexHtml.includes('const projPlanned = st.project ? overviewProgressValue_(st.project.Overall_Planned_Progress) : null;'));
+  assert.ok(indexHtml.includes('const projActual = st.project ? overviewProgressValue_(st.project.Overall_Actual_Progress) : null;'));
+  assert.ok(indexHtml.includes('${formatOverviewProgress_(projPlanned, 1)}'));
+  assert.ok(indexHtml.includes('${formatOverviewProgress_(projActual, 1)}'));
 });
