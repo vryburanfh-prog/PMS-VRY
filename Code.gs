@@ -1020,9 +1020,13 @@ function apiGetPortfolioData(filters) {
 
   if (canViewSchedule) {
     visibleProjects.forEach(p => {
-      const planned = parseFloat(p.Overall_Planned_Progress);
-      const actual = parseFloat(p.Overall_Actual_Progress);
-      if (!Number.isFinite(planned) || !Number.isFinite(actual)) return;
+      const plannedRaw = p.Overall_Planned_Progress;
+      const actualRaw = p.Overall_Actual_Progress;
+      if (plannedRaw == null || actualRaw == null || String(plannedRaw).trim() === '' || String(actualRaw).trim() === '') return;
+      const planned = Number(plannedRaw);
+      const actual = Number(actualRaw);
+      if (!Number.isFinite(planned) || !Number.isFinite(actual) ||
+          planned < 0 || planned > 100 || actual < 0 || actual > 100) return;
       progressSum += actual;
       progressCount++;
       if (actual > planned + 0.01) aheadCount++;
