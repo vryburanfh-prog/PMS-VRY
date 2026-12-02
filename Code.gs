@@ -2815,16 +2815,27 @@ function apiSaveWeeklyReport(projectId, payload) {
     throw new Error('Reporting Week or Reporting Period is required.');
   }
 
+  payload = payload || {};
   const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  const defaultPlanned = proj ? (Number(proj.Overall_Planned_Progress) || 0) : 0;
-  const defaultActual = proj ? (Number(proj.Overall_Actual_Progress) || 0) : 0;
-
-  const plannedPct = payload.Overall_Planned_Progress !== '' && payload.Overall_Planned_Progress !== undefined
-    ? Number(payload.Overall_Planned_Progress) || 0
-    : defaultPlanned;
-  const actualPct = payload.Overall_Actual_Progress !== '' && payload.Overall_Actual_Progress !== undefined
-    ? Number(payload.Overall_Actual_Progress) || 0
-    : defaultActual;
+  const resolveWeeklyProgress = function (field, projectField) {
+    if (payload[field] !== undefined) {
+      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      if (raw === '') return '';
+      const parsed = nullableProgressPercent_(raw);
+      if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+      return parsed;
+    }
+    if (existing) {
+      const existingRaw = String(existing[field] == null ? '' : existing[field]).trim();
+      if (existingRaw === '') return '';
+      const existingValue = nullableProgressPercent_(existingRaw);
+      return existingValue === null ? '' : existingValue;
+    }
+    const defaultValue = nullableProgressPercent_(proj ? proj[projectField] : null);
+    return defaultValue === null ? '' : defaultValue;
+  };
+  const plannedPct = resolveWeeklyProgress('Overall_Planned_Progress', 'Overall_Planned_Progress');
+  const actualPct = resolveWeeklyProgress('Overall_Actual_Progress', 'Overall_Actual_Progress');
 
   let reportId = isUpdate ? rawId : '';
 
