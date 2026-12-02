@@ -3838,17 +3838,21 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     }
   });
 
-  const workloadRows = safePhase14Rows_(resolvePhase14TabName_('workload'))
-    .filter(w => visibleIds.has(String(w.Assigned_Project_ID || '').trim()));
-
-  const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
+  const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
+  const canViewFinancial = Boolean(ctx.isAdmin || (ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view));
+  const canViewProcurement = Boolean(ctx.isAdmin || (ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view));
+  const workloadRows = canViewWorkload
+    ? safePhase14Rows_(resolvePhase14TabName_('workload')).filter(w => visibleIds.has(String(w.Assigned_Project_ID || '').trim()))
+    : [];
   const financialRows = canViewFinancial
     ? safePhase14Rows_(resolvePhase14TabName_('financials')).filter(f => visibleIds.has(String(f.Project_ID || '').trim()))
     : [];
+  const procurementRows = canViewProcurement
+    ? safePhase14Rows_(resolvePhase14TabName_('procurement')).filter(pr => visibleIds.has(String(pr.Project_ID || '').trim()))
+    : [];
   let unavailableFinancialRows = 0;
-
-  const procurementRows = safePhase14Rows_(resolvePhase14TabName_('procurement'))
-    .filter(pr => visibleIds.has(String(pr.Project_ID || '').trim()));
+  let unavailableWorkloadRows = 0;
+  let workloadCoverageComplete = canViewWorkload;
 
   const alerts = [];
 
@@ -3862,10 +3866,13 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     const empId = String(w.Employee_ID || '').trim();
     const empName = String(w.Employee_Name || '').trim();
     const key = (empId || empName).toLowerCase();
-    if (!key) return;
-
-    const pct = parseFloat(w.Workload_Allocation_Pct) || 0;
+    const pct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
     const wPid = String(w.Assigned_Project_ID || '').trim();
+    if (!key || pct === null) {
+      workloadCoverageComplete = false;
+      unavailableWorkloadRows += 1;
+      return;
+    }
 
     if (!empMap[key]) {
       empMap[key] = {
@@ -3878,21 +3885,23 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     if (wPid) empMap[key].projects.add(wPid);
   });
 
-  Object.keys(empMap).forEach(k => {
-    const emp = empMap[k];
-    if (emp.totalPct > maxAllocPct) {
-      const projList = Array.from(emp.projects);
-      const isFocus = pid && projList.includes(pid);
-      alerts.push({
-        severity: 'HIGH',
-        category: 'Resource Capacity',
-        projectId: projList.join(', '),
-        isFocus: Boolean(isFocus),
-        title: emp.name + ' at ' + emp.totalPct + '% active allocation (cap: ' + maxAllocPct + '%)',
-        detail: 'Assigned across: ' + projList.map(id => id + (projectMap[id] ? ' (' + projectMap[id] + ')' : '')).join(', ')
-      });
-    }
-  });
+  if (workloadCoverageComplete) {
+    Object.keys(empMap).forEach(k => {
+      const emp = empMap[k];
+      if (emp.totalPct > maxAllocPct) {
+        const projList = Array.from(emp.projects);
+        const isFocus = pid && projList.includes(pid);
+        alerts.push({
+          severity: 'HIGH',
+          category: 'Resource Capacity',
+          projectId: projList.join(', '),
+          isFocus: Boolean(isFocus),
+          title: emp.name + ' at ' + emp.totalPct + '% active allocation (cap: ' + maxAllocPct + '%)',
+          detail: 'Assigned across: ' + projList.map(id => id + (projectMap[id] ? ' (' + projectMap[id] + ')' : '')).join(', ')
+        });
+      }
+    });
+  }
 
   // 2. Financial overrun & high burn threshold check
   financialRows.forEach(f => {
@@ -3957,17 +3966,24 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     'PMO ALERTS & THRESHOLD DIGEST',
     '==============================',
     'Thresholds: Max Allocation ' + maxAllocPct + '% | Budget Burn Warning ' + budgetWarnPct + '%',
+    canViewWorkload
+      ? 'Workload coverage: ' + (workloadCoverageComplete ? 'complete' : unavailableWorkloadRows + ' active row(s) unavailable due to missing, invalid, or out-of-range allocations.')
+      : 'Workload coverage: restricted (Team_Workload.view permission required).',
     canViewFinancial
       ? 'Financial coverage: ' + unavailableFinancialRows + ' row(s) unavailable due to missing, invalid, or out-of-range amounts.'
       : 'Financial coverage: restricted (Financial_Monitoring.view permission required).',
+    canViewProcurement ? 'Procurement coverage: available.' : 'Procurement coverage: restricted (Procurement_Logistics.view permission required).',
     'Total Alerts: ' + alerts.length + ' (High: ' + alerts.filter(a => a.severity === 'HIGH').length +
       ', Medium: ' + alerts.filter(a => a.severity === 'MEDIUM').length +
-      ', Open Procurement: ' + alerts.filter(a => a.severity === 'LOW').length + ')',
+      ', Open Procurement: ' + (canViewProcurement ? alerts.filter(a => a.severity === 'LOW').length : 'Not available') + ')',
     ''
   ];
 
   if (!alerts.length) {
-    digestLines.push('No threshold exceptions or open procurement items detected.');
+    const incompleteSources = !canViewWorkload || !workloadCoverageComplete || !canViewFinancial || unavailableFinancialRows > 0 || !canViewProcurement;
+    digestLines.push(incompleteSources
+      ? 'No alert was produced for restricted or incomplete sources; review the data-coverage notes above.'
+      : 'No threshold exceptions or open procurement items detected.');
   } else {
     alerts.forEach(a => {
       digestLines.push('[' + a.severity + '] [' + a.category + '] ' + a.title + ' — ' + a.detail);
@@ -3978,16 +3994,21 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     success: true,
     activeProjectId: pid,
     thresholds: { maxAllocPct: maxAllocPct, budgetWarnPct: budgetWarnPct },
+    workloadData: {
+      status: !canViewWorkload ? 'restricted' : (workloadCoverageComplete ? 'available' : 'incomplete'),
+      unavailableRows: canViewWorkload ? unavailableWorkloadRows : null
+    },
     financialData: {
       status: !canViewFinancial ? 'restricted' : (unavailableFinancialRows > 0 ? 'incomplete' : (financialRows.length ? 'available' : 'no_records')),
       unavailableRows: canViewFinancial ? unavailableFinancialRows : null
     },
+    procurementData: { status: canViewProcurement ? 'available' : 'restricted' },
     alerts: alerts,
     counts: {
       total: alerts.length,
       high: alerts.filter(a => a.severity === 'HIGH').length,
       medium: alerts.filter(a => a.severity === 'MEDIUM').length,
-      openProcurement: alerts.filter(a => a.severity === 'LOW').length
+      openProcurement: canViewProcurement ? alerts.filter(a => a.severity === 'LOW').length : null
     },
     digestText: digestLines.join('\n')
   };
