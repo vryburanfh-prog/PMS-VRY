@@ -1,6 +1,6 @@
 # Phase 2 Acceptance Checklist — Project Controls & Management Intelligence
 
-**Checkpoint:** 2026-12-02  
+**Checkpoint:** 2026-12-02 (latest CI verification)  
 **Implementation PR:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104)  
 **Status:** In progress; draft PR, not merged or deployed.
 
@@ -23,13 +23,15 @@
 
 ## B. Automated validation
 
-- [x] Project Controls Tests: 75 passed, 0 failed — [run #46860123773](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46860123773).
-- [x] Project Health Tests: 84 passed, 0 failed — [run #46860123708](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46860123708).
-- [x] PMO Snapshot Insert Integrity: 135 passed, 0 failed — [run #46860123726](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46860123726).
+- [x] Project Controls Tests: 76 passed, 0 failed — [run #46889106984](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106984).
+- [x] Project Health Tests: 85 passed, 0 failed — [run #46889106973](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106973).
+- [x] PMO Snapshot Insert Integrity: 135 passed, 0 failed — [run #46889106951](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106951).
 - [ ] Apps Script deployment/runtime acceptance.
 - [ ] Permission tests with real staging identities and project assignments.
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
 - [ ] Browser/UI acceptance against the deployed staging web app.
+
+**Latest verified automated total:** 296 passed, 0 failed. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
 
 ## C. Governance and data dependencies
 
