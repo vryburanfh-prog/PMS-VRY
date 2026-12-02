@@ -375,8 +375,8 @@ test('WBS, baseline, portfolio, project register, and filter renderers escape dy
 
 test('remaining Gantt and registry labels escape dynamic values', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes("escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)"));
-  assert.ok(html.includes("escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)"));
+  assert.ok(html.includes("formatOverviewProgress_(proj.Overall_Planned_Progress, 1)"));
+  assert.ok(html.includes("formatOverviewProgress_(proj.Overall_Actual_Progress, 1)"));
   assert.ok(html.includes("escapeHtmlSafe_(r.bStart)"));
   assert.ok(html.includes("escapeHtmlSafe_(r.bEnd)"));
   assert.ok(html.includes("Loading ${escapeHtmlSafe_(registryKey)} registry"));
