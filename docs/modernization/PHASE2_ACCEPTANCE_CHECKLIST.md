@@ -25,9 +25,9 @@
 
 ## B. Automated validation
 
-- [x] Project Controls Tests: 82 passed, 0 failed — [run #46924594554](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106984).
-- [x] Project Health Tests: 91 passed, 0 failed — [run #46924594224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106973).
-- [x] PMO Snapshot Insert Integrity: 142 passed, 0 failed — [run #46924594282](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106951).
+- [x] Project Controls Tests: 82 passed, 0 failed — [run #46924594554](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594554).
+- [x] Project Health Tests: 91 passed, 0 failed — [run #46924594224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594224).
+- [x] PMO Snapshot Insert Integrity: 142 passed, 0 failed — [run #46924594282](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594282).
 - [ ] Apps Script deployment/runtime acceptance.
 - [ ] Permission tests with real staging identities and project assignments.
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
