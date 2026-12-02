@@ -828,6 +828,7 @@ function assertPrivilegedManagementRole_(projectId) {
   return ctx;
 }
 
+// Reporting rule: keep missing/invalid numeric inputs unavailable; do not silently coerce them to zero.
 function nullableNonNegativeNumber_(value) {
   if (value === null || value === undefined || String(value).trim() === '') return null;
   const numeric = Number(value);
