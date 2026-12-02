@@ -174,6 +174,63 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   assert.doesNotMatch(api, /Number\([^\n]*(?:Budget_Amount|Actual_Spend|portfolioBudget|portfolioActual)[^\n]*\|\|\s*0/);
 });
 
+test('executive portfolio API preserves nullable legacy financial totals and commitments', () => {
+  const start = codeGs.indexOf('function apiGetPortfolioData(filters)');
+  const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
+  const api = codeGs.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(api, /const canViewFinancial = Boolean\(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)/);
+  assert.match(api, /const totalBudget = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Approved_Budget'\) : null/);
+  assert.match(api, /const totalActualSpend = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Actual_Expenditure'\) : null/);
+  assert.doesNotMatch(api, /totalBudget \+= parseFloat/);
+});
+
+test('PMO snapshot metrics do not replace a selected project missing amount with portfolio totals', () => {
+  const match = codeGs.match(/function computePhase19CurrentMetrics_\(pid\) \{[\s\S]*?\n\}/);
+  assert.ok(match, 'PMO snapshot metric calculator must exist');
+  const factory = new Function(
+    'apiGetExecutiveDashboardData', 'apiGetAlertThresholdsData',
+    'apiGetScheduleRiskData', 'apiGetEscalationsData',
+    match[0] + '; return computePhase19CurrentMetrics_;'
+  );
+  const makeCompute = data => factory(
+    () => data,
+    () => ({ counts: { high: 0 } }),
+    () => ({ counts: { overdue: 0 } }),
+    () => ({ counts: { open: 0 } })
+  );
+  const compute = makeCompute({
+    projectRows: [{ Project_ID: 'P-1', Budget_Amount: null, Committed_Amount: null, Actual_Spend: null, Variance_Amount: null }],
+    summary: { portfolioBudget: 900, portfolioCommitted: 300, portfolioActual: 700, portfolioVariance: 200 }
+  });
+  const project = compute('P-1');
+  assert.equal(project.totalBudget, null);
+  assert.equal(project.totalCommitted, null);
+  assert.equal(project.totalActual, null);
+  assert.equal(project.budgetVariance, null);
+
+  const zeroCompute = makeCompute({
+    projectRows: [{ Project_ID: 'P-1', Budget_Amount: 0, Committed_Amount: 0, Actual_Spend: 0, Variance_Amount: 0 }],
+    summary: { portfolioBudget: 900, portfolioCommitted: 300, portfolioActual: 700, portfolioVariance: 200 }
+  });
+  const zeroProject = zeroCompute('P-1');
+  assert.equal(zeroProject.totalBudget, 0);
+  assert.equal(zeroProject.totalCommitted, 0);
+  assert.equal(zeroProject.totalActual, 0);
+  assert.equal(zeroProject.budgetVariance, 0);
+  assert.equal(zeroCompute('').totalBudget, 900);
+});
+
+test('PMO financial snapshot text labels missing amounts as unavailable', () => {
+  for (const source of [html, fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8')]) {
+    assert.ok(source.includes("const formatMetric = value => value == null || !Number.isFinite(Number(value))"));
+    assert.ok(source.includes("const budget = formatMetric(c.totalBudget);"));
+    assert.ok(source.includes("const committed = formatMetric(c.totalCommitted);"));
+    assert.ok(source.includes("const variance = formatMetric(c.budgetVariance);"));
+    assert.ok(!source.includes("Number(c.totalBudget || 0).toFixed(2)"));
+  }
+});
+
 test('project overview and progress APIs return nullable progress and WBS inputs', () => {
   const overviewStart = codeGs.indexOf('function apiGetProjectOverviewData(projectId)');
   const overviewEnd = codeGs.indexOf('\nfunction ', overviewStart + 10);
