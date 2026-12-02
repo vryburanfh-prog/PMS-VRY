@@ -262,28 +262,28 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
 
 test('executive and threshold alerts gate workload and procurement data by permission', () => {
   const execStart = codeGs.indexOf('function apiGetExecutiveDashboardData(activeProjectId)');
-  const execEnd = codeGs.indexOf('\\nfunction buildExecutiveReportText_', execStart);
+  const execEnd = codeGs.indexOf('\nfunction buildExecutiveReportText_', execStart);
   const execApi = codeGs.slice(execStart, execEnd);
   assert.ok(execStart >= 0 && execEnd > execStart);
-  assert.match(execApi, /const canViewWorkload = Boolean\\(ctx\\.isAdmin/);
-  assert.match(execApi, /const workloadAll = canViewWorkload[\\s\\S]*?: \\[\\]/);
-  assert.match(execApi, /workloadData: \\{/);
-  assert.match(execApi, /overallocatedCount: workloadCoverageComplete \\?/);
-  assert.match(execApi, /Latest_Progress: canViewProgress \\?/);
-  assert.match(execApi, /Procurement_Count: canViewProcurement \\?/);
+  assert.match(execApi, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
+  assert.match(execApi, /const workloadAll = canViewWorkload[\s\S]*?: \[\]/);
+  assert.match(execApi, /workloadData: \{/);
+  assert.match(execApi, /overallocatedCount: workloadCoverageComplete \?/);
+  assert.match(execApi, /Latest_Progress: canViewProgress \?/);
+  assert.match(execApi, /Procurement_Count: canViewProcurement \?/);
 
   const alertStart = codeGs.indexOf('function apiGetAlertThresholdsData(activeProjectId, options)');
-  const alertEnd = codeGs.indexOf('\\n// ============================================================================\\n// PHASE 15:', alertStart);
+  const alertEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 15:', alertStart);
   const alertApi = codeGs.slice(alertStart, alertEnd);
   assert.ok(alertStart >= 0 && alertEnd > alertStart);
-  assert.match(alertApi, /const canViewWorkload = Boolean\\(ctx\\.isAdmin/);
-  assert.match(alertApi, /const canViewProcurement = Boolean\\(ctx\\.isAdmin/);
-  assert.match(alertApi, /nullableNonNegativeNumber_\\(w\\.Workload_Allocation_Pct\\)/);
+  assert.match(alertApi, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
+  assert.match(alertApi, /const canViewProcurement = Boolean\(ctx\.isAdmin/);
+  assert.match(alertApi, /nullableNonNegativeNumber_\(w\.Workload_Allocation_Pct\)/);
   assert.match(alertApi, /workloadCoverageComplete/);
-  assert.match(alertApi, /openProcurement: canViewProcurement \\?/);
-  assert.doesNotMatch(alertApi, /parseFloat\\(w\\.Workload_Allocation_Pct\\) \\|\\| 0/);
+  assert.match(alertApi, /openProcurement: canViewProcurement \?/);
+  assert.doesNotMatch(alertApi, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
   assert.match(codeGs, /Executive workload coverage:/);
-  assert.match(codeGs, /Missing\\/Invalid Target Dates:/);
+  assert.match(codeGs, /Missing\/Invalid Target Dates:/);
 });
 
 test('interactive Gantt preserves unavailable progress and blank quick edits', () => {
