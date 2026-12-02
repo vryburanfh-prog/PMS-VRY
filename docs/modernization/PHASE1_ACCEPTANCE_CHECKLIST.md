@@ -258,3 +258,12 @@ GitHub Actions run [#46775560786](https://github.com/vryburanfh-prog/PMS-VRY/act
 ### Security migration recovery boundary (2026-12-02)
 
 `runPMSecurityMigration_()` creates a full spreadsheet copy before schema/data changes and performs a required-sheet preflight, but its catch handler explicitly does not attempt automatic rollback. A failure after the first schema or data mutation may leave the working spreadsheet partially migrated. The backup is a manual recovery point, not a transaction. The migration backup covers the spreadsheet file; Script Properties, Apps Script source/deployments, and installable triggers must be managed separately. Do not run this migration against production until the backup is opened/verified and an operator-approved recovery plan is in place. Live restore behavior remains unverified.
+
+
+### Final HTML output-sink correction and latest CI (2026-12-02)
+
+The final served-template review confirmed that `Presentation.html` is actively served by `doGet()` for the client-presentation route. Its weekly-report print view interpolated sheet-backed `Project.Client` and `Project.Project_Manager` values into `document.write()` without HTML escaping. Both values are now passed through `escapeHtmlSafe_()`, and a sink-specific regression test asserts the exact print block contains escaped values and no raw interpolation. This also corrects a gap in the prior broad test, which found the escaping expressions elsewhere in the template but did not bind them to this output sink.
+
+GitHub Actions run [#46791505362](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46791505362) passed the complete 11-file Phase 1 regression suite: **128 tests passed, 0 failed**, on head `386a22202460e62fca48ecf1f9c5c74546fed108`. This is automated Node/mock/static evidence only; browser-based XSS validation remains waived and unverified.
+
+**Archive ancestry correction:** the earlier note that `PMS_Source Code.zip` was absent from both the PR #102 base branch and head was incorrect. Current comparison shows `main` has one commit beyond common ancestor `a3ba188fbec49787fae4a9747562d7ca3001cdc7`, and that commit `a6c78e65812a4622f0399defc78489d8dd6eaefa` deletes the archive. The Phase 1 base branch still contains it; PR #102's head deletes it, so the archive deletion appears in the PR diff. This is the one-file main/base ancestry discrepancy, not an application-source conflict. No merge, rebase, or force-push was performed.
