@@ -31,6 +31,7 @@ on:
       - 'tests/project-controls-adapter.test.js'
       - 'tests/pms-project-controls.test.js'
       - 'tests/pms-portfolio-dashboard.test.js'
+      - 'tests/project-overview-progress-display.test.js'
       - 'tests/apps-script-controls-endpoint.test.js'
       - '.github/workflows/project-controls-tests.yml'
 
