@@ -287,6 +287,18 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.match(deckApi, /actualPct: nullableProgressPercent_\(m\.Actual_Progress\)/);
 });
 
+test('project updates validate optional financial and progress fields', () => {
+  const start = codeGs.indexOf('function apiUpdateProject(projectId, updates, reason)');
+  const end = codeGs.indexOf('\nfunction ', start + 10);
+  const api = codeGs.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(api, /nullableNonNegativeNumber_\(raw\)/);
+  assert.match(api, /nullableProgressPercent_\(raw\)/);
+  assert.match(api, /cleanUpdates\[field\] = ''/);
+  assert.match(api, /must be a non-negative number/);
+  assert.match(api, /must be a number between 0 and 100/);
+});
+
 test('new project creation preserves missing financial and progress inputs', () => {
   const start = codeGs.indexOf('function apiCreateProject(payload)');
   const end = codeGs.indexOf('\nfunction ', start + 10);
