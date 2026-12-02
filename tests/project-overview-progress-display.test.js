@@ -617,3 +617,10 @@ test('portfolio over-allocation cards preserve incomplete workload coverage', ()
     assert.doesNotMatch(source, /sum\.overallocatedCount\s*\|\|\s*0/);
   }
 });
+
+
+test('dashboard resource rollup rejects blank, invalid and negative allocation totals', () => {
+  assert.ok(html.includes("const rawPct = r.totalActiveAllocationPct;"));
+  assert.ok(html.includes("const parsedPct = rawPct == null || String(rawPct).trim() === '' ? null : Number(rawPct);"));
+  assert.ok(html.includes("const pct = Number.isFinite(parsedPct) && parsedPct >= 0 ? parsedPct : null;"));
+});
