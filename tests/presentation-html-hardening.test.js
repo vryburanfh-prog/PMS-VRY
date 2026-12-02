@@ -132,6 +132,17 @@ test('executive portfolio financial roll-up preserves unavailable values', () =>
   assert.doesNotMatch(presentation, /(?:portfolioBudget|portfolioActual|Budget_Amount|Actual_Spend|Variance_Amount)\s*\|\|\s*0/);
 });
 
+test('currency formatting keeps valid negative variances visible while rejecting missing values', () => {
+  const match = presentation.match(/function formatCurrencyNum\(val\) \{[\s\S]*?\n    \}/);
+  assert.ok(match, 'presentation currency formatter must exist');
+  const formatter = new Function(match[0] + '; return formatCurrencyNum;')();
+  assert.equal(formatter(null), '—');
+  assert.equal(formatter(''), '—');
+  assert.equal(formatter('not-a-number'), '—');
+  assert.equal(formatter(0), '0.00');
+  assert.equal(formatter(-12.5), '-12.50');
+});
+
 test('weekly report progress inputs preserve missing values instead of defaulting to zero', () => {
   assert.ok(presentation.includes("proj.Overall_Planned_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Planned_Progress)"));
   assert.ok(presentation.includes("proj.Overall_Actual_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Actual_Progress)"));
