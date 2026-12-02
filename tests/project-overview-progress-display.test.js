@@ -287,6 +287,18 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.match(deckApi, /actualPct: nullableProgressPercent_\(m\.Actual_Progress\)/);
 });
 
+test('new project creation preserves missing financial and progress inputs', () => {
+  const start = codeGs.indexOf('function apiCreateProject(payload)');
+  const end = codeGs.indexOf('\nfunction ', start + 10);
+  const api = codeGs.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(api, /resolveOptionalNonNegative\('Contract_Value'\)/);
+  assert.match(api, /resolveOptionalNonNegative\('Approved_Budget'\)/);
+  assert.match(api, /resolveOptionalProgress\('Overall_Planned_Progress'\)/);
+  assert.match(api, /resolveOptionalProgress\('Overall_Actual_Progress'\)/);
+  assert.doesNotMatch(api, /Number\(payload\.(?:Contract_Value|Approved_Budget|Overall_Planned_Progress|Overall_Actual_Progress)\) \|\| 0/);
+});
+
 test('WBS and activity saves preserve blank weights, quantities, durations and progress', () => {
   for (const functionName of ['function apiSaveMainWbs(payload)', 'function apiSaveSubWbs(payload)']) {
     const start = codeGs.indexOf(functionName);
