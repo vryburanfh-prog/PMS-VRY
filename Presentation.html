@@ -3961,7 +3961,9 @@ button, input, select, textarea { min-height: 2.25rem; }
     };
 
     function formatCurrencyNum(val) {
-      const n = Number(val) || 0;
+      if (val == null || String(val).trim() === '') return '—';
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0) return '—';
       return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
@@ -4001,8 +4003,8 @@ button, input, select, textarea { min-height: 2.25rem; }
       const container = document.getElementById('ws-tab-content');
       const activeSub = st.subtab || 'procurement';
 
-      const variance = Number(sum.totalVariance || 0);
-      const varianceColor = variance < 0 ? 'text-rose-700' : 'text-emerald-700';
+      const variance = sum.totalVariance == null || !Number.isFinite(Number(sum.totalVariance)) ? null : Number(sum.totalVariance);
+      const varianceColor = variance === null ? 'text-slate-600' : (variance < 0 ? 'text-rose-700' : 'text-emerald-700');
       const sectionTitle = activeSub === 'financials' ? 'Financial Monitoring' : 'Procurement & Logistics';
 
       container.innerHTML = `
@@ -4017,12 +4019,12 @@ button, input, select, textarea { min-height: 2.25rem; }
               <div class="text-base font-bold text-indigo-700 mt-0.5">${formatCurrencyNum(sum.totalCommitted)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual Spend (${escapeHtmlSafe_(sum.overallBurnPct || 0)}%)</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual Spend (${sum.overallBurnPct == null || !Number.isFinite(Number(sum.overallBurnPct)) ? '—' : escapeHtmlSafe_(sum.overallBurnPct) + '%'})</div>
               <div class="text-base font-bold text-slate-900 mt-0.5">${formatCurrencyNum(sum.totalActual)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Budget Variance</div>
-              <div class="text-base font-bold ${varianceColor} mt-0.5">${variance >= 0 ? '+' : ''}${formatCurrencyNum(variance)}</div>
+              <div class="text-base font-bold ${varianceColor} mt-0.5">${variance === null ? '' : (variance >= 0 ? '+' : '')}${formatCurrencyNum(variance)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Procurement / Open</div>
@@ -4257,8 +4259,8 @@ button, input, select, textarea { min-height: 2.25rem; }
                 ${!st.financialItems.length
                   ? `<tr><td colspan="9" class="py-4 text-center text-slate-400">No financial line items recorded for this project yet.</td></tr>`
                   : st.financialItems.map(f => {
-                      const v = Number(f.Variance_Amount || 0);
-                      const vCls = v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
+                      const v = f.Variance_Amount == null || !Number.isFinite(Number(f.Variance_Amount)) ? null : Number(f.Variance_Amount);
+                      const vCls = v === null ? 'text-slate-500' : (v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold');
                       const editBtn = st.permissions.financials.edit
                         ? `<button onclick="editFinancialItem(${safeJsArg_(f.Financial_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>`
                         : '';
@@ -4273,8 +4275,8 @@ button, input, select, textarea { min-height: 2.25rem; }
                           <td class="py-2 px-3">${formatCurrencyNum(f.Budget_Amount)}</td>
                           <td class="py-2 px-3">${formatCurrencyNum(f.Committed_Amount)}</td>
                           <td class="py-2 px-3 font-semibold">${formatCurrencyNum(f.Actual_Spend)}</td>
-                          <td class="py-2 px-3 ${vCls}">${v >= 0 ? '+' : ''}${formatCurrencyNum(v)}</td>
-                          <td class="py-2 px-3 font-medium">${escapeHtmlSafe_(f.Burn_Pct ?? 0)}%</td>
+                          <td class="py-2 px-3 ${vCls}">${v === null ? '' : (v >= 0 ? '+' : '')}${formatCurrencyNum(v)}</td>
+                          <td class="py-2 px-3 font-medium">${f.Burn_Pct == null || !Number.isFinite(Number(f.Burn_Pct)) ? '—' : escapeHtmlSafe_(f.Burn_Pct) + '%'}</td>
                           <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${editBtn}${delBtn}</td>
                         </tr>
                       `;
@@ -4367,9 +4369,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('fin-cat').value = f.Cost_Category || '';
       document.getElementById('fin-desc').value = f.Line_Item_Description || '';
       document.getElementById('fin-wbs').value = f.Main_WBS_ID || '';
-      document.getElementById('fin-budget').value = f.Budget_Amount ?? 0;
-      document.getElementById('fin-committed').value = f.Committed_Amount ?? 0;
-      document.getElementById('fin-actual').value = f.Actual_Spend ?? 0;
+      document.getElementById('fin-budget').value = f.Budget_Amount == null ? '' : f.Budget_Amount;
+      document.getElementById('fin-committed').value = f.Committed_Amount == null ? '' : f.Committed_Amount;
+      document.getElementById('fin-actual').value = f.Actual_Spend == null ? '' : f.Actual_Spend;
       document.getElementById('fin-status').value = f.Financial_Status || 'On Track';
       document.getElementById('fin-remarks').value = f.Remarks || '';
       document.getElementById('fin-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -4594,7 +4596,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       // Default: Portfolio Roll-Up
       const rows = data.projectRows || [];
-      const pVar = Number(sum.portfolioVariance || 0);
+      const pVar = sum.portfolioVariance == null || !Number.isFinite(Number(sum.portfolioVariance)) ? null : Number(sum.portfolioVariance);
       body.innerHTML = `
         <div class="space-y-4">
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -4604,13 +4606,13 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Portfolio Budget</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${Number(sum.portfolioBudget || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${formatCurrencyNum(sum.portfolioBudget)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual / Variance</div>
-              <div class="text-lg font-bold ${pVar < 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">
-                ${Number(sum.portfolioActual || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                <span class="text-xs font-semibold">(${pVar >= 0 ? '+' : ''}${pVar.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})</span>
+              <div class="text-lg font-bold ${pVar === null ? 'text-slate-600' : (pVar < 0 ? 'text-rose-700' : 'text-emerald-700')} mt-0.5">
+                ${formatCurrencyNum(sum.portfolioActual)}
+                <span class="text-xs font-semibold">(${pVar === null ? '' : (pVar >= 0 ? '+' : '') + formatCurrencyNum(pVar)})</span>
               </div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
@@ -4637,15 +4639,15 @@ button, input, select, textarea { min-height: 2.25rem; }
                 ${!rows.length
                   ? `<tr><td colspan="8" class="py-5 text-center text-slate-400">No projects found in your access scope.</td></tr>`
                   : rows.map(r => {
-                      const v = Number(r.Variance_Amount || 0);
+                      const v = r.Variance_Amount == null || !Number.isFinite(Number(r.Variance_Amount)) ? null : Number(r.Variance_Amount);
                       return `
                         <tr class="hover:bg-slate-50">
                           <td class="py-2 px-3 font-mono font-semibold text-indigo-700">${escapeHtmlSafe_(r.Project_ID)}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(r.Project_Name)}</td>
                           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${escapeHtmlSafe_(r.Status)}</span></td>
-                          <td class="py-2 px-3">${Number(r.Budget_Amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                          <td class="py-2 px-3 font-semibold">${Number(r.Actual_Spend || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                          <td class="py-2 px-3 ${v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold'}">${v >= 0 ? '+' : ''}${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                          <td class="py-2 px-3">${formatCurrencyNum(r.Budget_Amount)}</td>
+                          <td class="py-2 px-3 font-semibold">${formatCurrencyNum(r.Actual_Spend)}</td>
+                          <td class="py-2 px-3 ${v === null ? 'text-slate-500' : (v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold')}">${v === null ? '' : (v >= 0 ? '+' : '') + formatCurrencyNum(v)}</td>
                           <td class="py-2 px-3">${escapeHtmlSafe_(r.Latest_Progress)}</td>
                           <td class="py-2 px-3 font-bold ${r.Overallocated_Resources > 0 ? 'text-rose-700' : 'text-slate-600'}">${escapeHtmlSafe_(r.Overallocated_Resources)}</td>
                         </tr>
