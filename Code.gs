@@ -6409,9 +6409,22 @@ function apiGetPortfolioControlsSummary(filters) {
       const forecast = String(row.Forecast_Finish_Date || '').trim();
       return !['completed', 'complete', 'closed'].includes(status) && /^\d{4}-\d{2}-\d{2}$/.test(forecast) && forecast < today;
     }).length : null;
-    const budget = pFinancial && pFinancial.length ? pFinancial.reduce(function (sum, row) { return sum + (Number(row.Budget_Amount) || 0); }, 0) : null;
-    const committed = pFinancial && pFinancial.length ? pFinancial.reduce(function (sum, row) { return sum + (Number(row.Committed_Amount) || 0); }, 0) : null;
-    const actual = pFinancial && pFinancial.length ? pFinancial.reduce(function (sum, row) { return sum + (Number(row.Actual_Spend) || 0); }, 0) : null;
+    const sumFinancialAmount = function (rows, field) {
+      if (!rows || !rows.length) return null;
+      let total = 0;
+      for (let i = 0; i < rows.length; i += 1) {
+        const raw = rows[i][field];
+        if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+        const amount = Number(raw);
+        if (!Number.isFinite(amount) || amount < 0) return null;
+        total += amount;
+        if (!Number.isFinite(total)) return null;
+      }
+      return total;
+    };
+    const budget = sumFinancialAmount(pFinancial, 'Budget_Amount');
+    const committed = sumFinancialAmount(pFinancial, 'Committed_Amount');
+    const actual = sumFinancialAmount(pFinancial, 'Actual_Spend');
     const alerts = [];
     const addAlert = function (code, severity, metric, value, message) {
       alerts.push({ id: pid + ':' + code, code: code, severity: severity, metric: metric, value: value, message: message });
@@ -6435,8 +6448,12 @@ function apiGetPortfolioControlsSummary(filters) {
     if (pFinancial === null) addAlert('FINANCIAL_UNAVAILABLE', 'info', 'financialMonitoring', null, 'Financial Monitoring data is unavailable to this account');
     else if (!pFinancial.length) addAlert('FINANCIAL_DATA_MISSING', 'info', 'financialMonitoring', null, 'No Financial Monitoring records are available');
     else {
-      if (actual > budget) addAlert('BUDGET_OVERRUN', 'high', 'actualSpend', actual, 'Actual spending exceeds the recorded budget');
-      if (committed > budget) addAlert('OVER_COMMITMENT', 'high', 'committed', committed, 'Committed amounts exceed the recorded budget');
+      if (actual !== null && budget !== null && actual > budget) addAlert('BUDGET_OVERRUN', 'high', 'actualSpend', actual, 'Actual spending exceeds the recorded budget');
+      if (committed !== null && budget !== null && committed > budget) addAlert('OVER_COMMITMENT', 'high', 'committed', committed, 'Committed amounts exceed the recorded budget');
+      if (budget === null || committed === null || actual === null) {
+        addAlert('FINANCIAL_DATA_INCOMPLETE', 'info', 'financialMonitoring', null,
+          'One or more budget, commitment, or actual-spend amounts are missing or invalid');
+      }
     }
     return {
       projectId: pid,
@@ -6453,8 +6470,8 @@ function apiGetPortfolioControlsSummary(filters) {
         ? baselineQuality.snapshotOnlyActivityCount : null,
       baselineQualityAvailable: baselineQuality ? baselineQuality.available : null,
       baselineQualityReason: baselineQuality && !baselineQuality.available ? baselineQuality.reason : null,
-      overBudget: budget === null ? null : actual > budget,
-      overCommitment: budget === null ? null : committed > budget,
+      overBudget: budget === null || actual === null ? null : actual > budget,
+      overCommitment: budget === null || committed === null ? null : committed > budget,
       alerts: alerts,
       availability: {
         risks: pRisks !== null,
