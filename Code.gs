@@ -2509,9 +2509,12 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const qtyDone = payload.Quantity_Accomplished !== '' && payload.Quantity_Accomplished !== undefined
     ? Number(payload.Quantity_Accomplished) || 0
     : 0;
-  const pctVal = payload.Reported_Progress_Pct !== '' && payload.Reported_Progress_Pct !== undefined
-    ? Math.min(100, Math.max(0, Number(payload.Reported_Progress_Pct) || 0))
-    : 0;
+  const rawProgressPct = String(payload.Reported_Progress_Pct == null ? '' : payload.Reported_Progress_Pct).trim();
+  const parsedProgressPct = rawProgressPct === '' ? null : nullableProgressPercent_(rawProgressPct);
+  if (rawProgressPct !== '' && parsedProgressPct === null) {
+    throw new Error('Reported progress must be a number between 0 and 100.');
+  }
+  const pctVal = rawProgressPct === '' ? '' : parsedProgressPct;
 
   let progressActivity = null;
   if (payload.Main_WBS_ID) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID), pid, 'Progress Main WBS');
@@ -2606,7 +2609,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
 
     // Team Members may submit/edit their own logs, but must never apply them
     // directly to the live schedule before an authorized reviewer approves.
-    if (mayApplyToSchedule && record.Activity_ID && activitySnapshot) {
+    if (mayApplyToSchedule && record.Activity_ID && activitySnapshot && pctVal !== '') {
       const actPatch = {
         Actual_Progress: pctVal,
         Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(activitySnapshot.Actual_Quantity) || 0),
@@ -2721,21 +2724,25 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     writeAuditLog_(ctx, 'REVIEW_PROGRESS_LOG', 'Progress', logId, prevClean, updatedClean, 'Progress log ' + normalized);
 
     if (activitySnapshot) {
-      const pctVal = Math.min(100, Math.max(0, Number(existing.Reported_Progress_Pct) || 0));
-      const qtyDone = Number(existing.Quantity_Accomplished) || 0;
-      const actPatch = {
-        Actual_Progress: pctVal,
-        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(activitySnapshot.Actual_Quantity) || 0),
-        Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
-      };
-      if (!activitySnapshot.Actual_Start_Date && pctVal > 0) {
-        actPatch.Actual_Start_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      const pctVal = nullableProgressPercent_(existing.Reported_Progress_Pct);
+      if (pctVal !== null) {
+        const qtyDone = Number(existing.Quantity_Accomplished) || 0;
+        const actPatch = {
+          Actual_Progress: pctVal,
+          Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(activitySnapshot.Actual_Quantity) || 0),
+          Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
+        };
+        if (!activitySnapshot.Actual_Start_Date && pctVal > 0) {
+          actPatch.Actual_Start_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+        }
+        if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) {
+          actPatch.Actual_Finish_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+        }
+        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, actPatch);
+        rollupSummary = recalculateProjectProgressEngine_(pid);
+      } else {
+        rollupSummary = { status: 'not_applied', message: 'Reported progress is unavailable; the linked activity was not changed.' };
       }
-      if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) {
-        actPatch.Actual_Finish_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-      }
-      updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, actPatch);
-      rollupSummary = recalculateProjectProgressEngine_(pid);
     }
   } catch (error) {
     const rollbackErrors = [];
