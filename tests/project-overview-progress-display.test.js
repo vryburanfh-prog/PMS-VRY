@@ -324,22 +324,22 @@ test('executive and threshold alerts gate workload and procurement data by permi
 
 test('daily progress logs preserve blank progress and do not reset linked activities to zero', () => {
   const saveStart = codeGs.indexOf('function apiSaveProgressLog(projectId, payload, applyToSchedule)');
-  const saveEnd = codeGs.indexOf('\\nfunction apiReviewProgressLog', saveStart);
+  const saveEnd = codeGs.indexOf('\nfunction apiReviewProgressLog', saveStart);
   const saveApi = codeGs.slice(saveStart, saveEnd);
   assert.ok(saveStart >= 0 && saveEnd > saveStart);
   assert.match(saveApi, /rawProgressPct/);
-  assert.match(saveApi, /nullableProgressPercent_\\(rawProgressPct\\)/);
+  assert.match(saveApi, /nullableProgressPercent_\(rawProgressPct\)/);
   assert.match(saveApi, /pctVal !== ''/);
   assert.match(saveApi, /Reported progress must be a number between 0 and 100/);
-  assert.doesNotMatch(saveApi, /Number\\(payload\\.Reported_Progress_Pct\\) \\|\\| 0/);
+  assert.doesNotMatch(saveApi, /Number\(payload\.Reported_Progress_Pct\) \|\| 0/);
 
   const reviewStart = codeGs.indexOf('function apiReviewProgressLog(projectId, logId, decision, applyToSchedule)');
-  const reviewEnd = codeGs.indexOf('\\nfunction ', reviewStart + 10);
+  const reviewEnd = codeGs.indexOf('\nfunction ', reviewStart + 10);
   const reviewApi = codeGs.slice(reviewStart, reviewEnd);
   assert.ok(reviewStart >= 0 && reviewEnd > reviewStart);
-  assert.match(reviewApi, /nullableProgressPercent_\\(existing\\.Reported_Progress_Pct\\)/);
+  assert.match(reviewApi, /nullableProgressPercent_\(existing\.Reported_Progress_Pct\)/);
   assert.match(reviewApi, /Reported progress is unavailable; the linked activity was not changed/);
-  assert.doesNotMatch(reviewApi, /Number\\(existing\\.Reported_Progress_Pct\\) \\|\\| 0/);
+  assert.doesNotMatch(reviewApi, /Number\(existing\.Reported_Progress_Pct\) \|\| 0/);
   assert.ok(html.includes("act.actualPct == null ? '' : act.actualPct"));
   assert.ok(html.includes("log.Reported_Progress_Pct == null ? '' : log.Reported_Progress_Pct"));
 });
