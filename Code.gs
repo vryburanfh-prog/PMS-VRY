@@ -3482,10 +3482,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     }
   });
 
-  // Per-project roll-up rows
-  let portfolioBudget = 0;
-  let portfolioActual = 0;
-
+  // Per-project roll-up rows. Missing or invalid financial source values remain unavailable.
   const projectRows = visibleProjects.map(p => {
     const pId = String(p.Project_ID || '').trim();
     const pFin = finAll.filter(f => String(f.Project_ID || '').trim() === pId);
@@ -3493,13 +3490,11 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     const pProg = progressAll.filter(pl => String(pl.Project_ID || '').trim() === pId);
     const pWeek = weeklyAll.filter(wr => String(wr.Project_ID || '').trim() === pId);
 
-    const budget = pFin.reduce((s, f) => s + (Number(f.Budget_Amount) || 0), 0);
-    const actual = pFin.reduce((s, f) => s + (Number(f.Actual_Spend) || 0), 0);
-    const variance = Number((budget - actual).toFixed(2));
-    const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 0;
-
-    portfolioBudget += budget;
-    portfolioActual += actual;
+    const budget = sumNullableNonNegativeField_(pFin, 'Budget_Amount');
+    const actual = sumNullableNonNegativeField_(pFin, 'Actual_Spend');
+    const variance = budget !== null && actual !== null ? Number((budget - actual).toFixed(2)) : null;
+    const burnPct = budget !== null && actual !== null && budget > 0
+      ? Number(((actual / budget) * 100).toFixed(1)) : null;
 
     const latestProgress = pProg.length ? (pProg[pProg.length - 1].Completion_Pct ?? pProg[pProg.length - 1].Progress_Pct ?? '-') : '-';
 
@@ -3507,8 +3502,8 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       Project_ID: pId,
       Project_Name: p.Project_Name || pId,
       Status: p.Status || p.Project_Status || 'Active',
-      Budget_Amount: Number(budget.toFixed(2)),
-      Actual_Spend: Number(actual.toFixed(2)),
+      Budget_Amount: budget === null ? null : Number(budget.toFixed(2)),
+      Actual_Spend: actual === null ? null : Number(actual.toFixed(2)),
       Variance_Amount: variance,
       Burn_Pct: burnPct,
       Procurement_Count: pProc.length,
@@ -3540,6 +3535,10 @@ function apiGetExecutiveDashboardData(activeProjectId) {
 
   const reportTargetRow = projectRows.find(r => r.Project_ID === reportTargetId) || null;
   const reportText = buildExecutiveReportText_(projectRows, reportTargetRow, overallocatedPeople);
+  const portfolioBudget = sumNullableNonNegativeField_(projectRows, 'Budget_Amount');
+  const portfolioActual = sumNullableNonNegativeField_(projectRows, 'Actual_Spend');
+  const portfolioVariance = portfolioBudget !== null && portfolioActual !== null
+    ? Number((portfolioBudget - portfolioActual).toFixed(2)) : null;
 
   return {
     success: true,
@@ -3550,9 +3549,9 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     reportText: reportText,
     summary: {
       visibleProjectsCount: projectRows.length,
-      portfolioBudget: Number(portfolioBudget.toFixed(2)),
-      portfolioActual: Number(portfolioActual.toFixed(2)),
-      portfolioVariance: Number((portfolioBudget - portfolioActual).toFixed(2)),
+      portfolioBudget: portfolioBudget === null ? null : Number(portfolioBudget.toFixed(2)),
+      portfolioActual: portfolioActual === null ? null : Number(portfolioActual.toFixed(2)),
+      portfolioVariance: portfolioVariance,
       overallocatedCount: overallocatedPeople.length,
       auditEventsCount: filteredAudit.length
     }
@@ -3565,17 +3564,26 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
   lines.push('==========================================');
   lines.push('Visible Projects: ' + projectRows.length);
 
-  const totBudget = projectRows.reduce((s, r) => s + (Number(r.Budget_Amount) || 0), 0);
-  const totActual = projectRows.reduce((s, r) => s + (Number(r.Actual_Spend) || 0), 0);
-  const totVar = (totBudget - totActual).toFixed(2);
-  lines.push('Portfolio Budget vs. Actual: ' + totBudget.toFixed(2) + ' / ' + totActual.toFixed(2) + ' (Variance: ' + totVar + ')');
+  const totBudget = sumNullableNonNegativeField_(projectRows, 'Budget_Amount');
+  const totActual = sumNullableNonNegativeField_(projectRows, 'Actual_Spend');
+  if (totBudget === null || totActual === null) {
+    lines.push('Portfolio Budget vs. Actual: Not available (financial source data is missing or incomplete)');
+  } else {
+    const totVar = (totBudget - totActual).toFixed(2);
+    lines.push('Portfolio Budget vs. Actual: ' + totBudget.toFixed(2) + ' / ' + totActual.toFixed(2) + ' (Variance: ' + totVar + ')');
+  }
   lines.push('Over-Allocated Team Members (>100%): ' + overallocatedPeople.length);
   lines.push('');
 
   if (focusProject) {
     lines.push('ACTIVE PROJECT FOCUS: ' + focusProject.Project_ID + ' — ' + focusProject.Project_Name);
     lines.push('- Status: ' + focusProject.Status);
-    lines.push('- Budget / Actual / Variance: ' + focusProject.Budget_Amount.toFixed(2) + ' / ' + focusProject.Actual_Spend.toFixed(2) + ' / ' + focusProject.Variance_Amount.toFixed(2) + ' (' + focusProject.Burn_Pct + '% burn)');
+    if (focusProject.Budget_Amount === null || focusProject.Actual_Spend === null || focusProject.Variance_Amount === null) {
+      lines.push('- Budget / Actual / Variance: Not available (financial source data is missing or incomplete)');
+    } else {
+      const burn = focusProject.Burn_Pct === null ? 'Not available' : focusProject.Burn_Pct + '% burn';
+      lines.push('- Budget / Actual / Variance: ' + focusProject.Budget_Amount.toFixed(2) + ' / ' + focusProject.Actual_Spend.toFixed(2) + ' / ' + focusProject.Variance_Amount.toFixed(2) + ' (' + burn + ')');
+    }
     lines.push('- Procurement Items: ' + focusProject.Procurement_Count + ' | Progress Logs: ' + focusProject.Progress_Logs_Count + ' | Weekly Reports: ' + focusProject.Weekly_Reports_Count);
     lines.push('- Over-Allocated Resources on Project: ' + focusProject.Overallocated_Resources);
     lines.push('');
@@ -3583,7 +3591,9 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
 
   lines.push('PORTFOLIO BREAKDOWN:');
   projectRows.forEach(r => {
-    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | Spend: ' + r.Actual_Spend.toFixed(2) + '/' + r.Budget_Amount.toFixed(2) + ' | Over-Alloc: ' + r.Overallocated_Resources);
+    const spend = r.Actual_Spend === null || r.Budget_Amount === null
+      ? 'Not available' : r.Actual_Spend.toFixed(2) + '/' + r.Budget_Amount.toFixed(2);
+    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | Spend: ' + spend + ' | Over-Alloc: ' + r.Overallocated_Resources);
   });
 
   if (overallocatedPeople.length) {
@@ -3593,14 +3603,8 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
       lines.push('* ' + o.employeeName + ' — ' + o.totalPct + '% across [' + o.projects.join(', ') + ']');
     });
   }
-
   return lines.join('\n');
 }
-
-// ============================================================================
-// PHASE 12: ROLE & ACCESS ADMIN, SCOPED CSV EXPORT & PRODUCTION HARDENING
-// ============================================================================
-
 function resolvePhase12TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   if (kind === 'roles') return tabs.ROLE_PERMISSIONS || tabs.PERMISSIONS || 'Role_Permissions';
