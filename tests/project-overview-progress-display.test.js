@@ -322,6 +322,21 @@ test('executive and threshold alerts gate workload and procurement data by permi
   assert.match(codeGs, /Missing\/Invalid Target Dates:/);
 });
 
+test('weekly report progress preserves blanks and validates nonblank values', () => {
+  const start = codeGs.indexOf('function apiSaveWeeklyReport(projectId, payload)');
+  const end = codeGs.indexOf('\\nfunction ', start + 10);
+  const api = codeGs.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(api, /const resolveWeeklyProgress = function/);
+  assert.match(api, /nullableProgressPercent_\\(raw\\)/);
+  assert.match(api, /if \(raw === ''\) return ''/);
+  assert.match(api, /if \(parsed === null\) throw new Error/);
+  assert.match(api, /return defaultValue === null \? '' : defaultValue/);
+  assert.doesNotMatch(api, /Number\(proj\.Overall_(?:Planned|Actual)_Progress\) \|\| 0/);
+  assert.ok(html.includes("proj.Overall_Planned_Progress == null ? ''"));
+  assert.ok(html.includes("r.Overall_Actual_Progress == null ? ''"));
+});
+
 test('daily progress logs preserve blank progress and do not reset linked activities to zero', () => {
   const saveStart = codeGs.indexOf('function apiSaveProgressLog(projectId, payload, applyToSchedule)');
   const saveEnd = codeGs.indexOf('\nfunction apiReviewProgressLog', saveStart);
