@@ -138,6 +138,7 @@ test('project overview and progress APIs return nullable progress and WBS inputs
   assert.match(overviewApi, /Overall_Actual_Progress: nullableProgressPercent_\(project\.Overall_Actual_Progress\)/);
   assert.match(overviewApi, /progress: nullableProgressPercent_\(w\.Actual_Progress\)/);
   assert.match(overviewApi, /weight: nullableNonNegativeNumber_\(w\.WBS_Weight\)/);
+  assert.match(overviewApi, /subWbs:[\s\S]*?weight: nullableNonNegativeNumber_\(w\.WBS_Weight\)/);
   assert.match(overviewApi, /Earned_Weight:[\s\S]*?: null/);
   assert.match(progressApi, /actualPct: progressPercent\(a\.Actual_Progress\)/);
   assert.match(progressApi, /Overall_Actual_Progress: progressPercent\(proj\.Overall_Actual_Progress\)/);
