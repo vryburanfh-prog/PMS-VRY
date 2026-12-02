@@ -25,6 +25,28 @@ function extractFunction(name) {
 }
 
 
+function runPortfolioData(options) {
+  const opts = options || {};
+  const fn = extractFunction('apiGetPortfolioData');
+  const tabs = {
+    PROJECTS: 'Projects', PROJECT_ASSIGNMENTS: 'Assignments', MILESTONES: 'Milestones',
+    RISKS: 'Risks', ISSUES: 'Issues', DELIVERABLES: 'Deliverables', PERMITS: 'Permits',
+    APPROVALS: 'Approvals', TEAM_WORKLOAD: 'Workload', PROCUREMENT: 'Procurement', FINANCIAL: 'Financial'
+  };
+  const ctx = opts.context || {
+    isAdmin: false, isGlobalViewer: true, assignedProjectIds: [],
+    role: 'Viewer', permissions: {}
+  };
+  const context = {
+    DB_CONFIG: { TABS: tabs },
+    assertPermission_: () => ctx,
+    isPrivilegedProjectRole_: () => false,
+    getTableRecords_: tab => (opts.datasets || {})[tab] || [],
+    Utilities: { formatDate: () => '2026-12-02' }
+  };
+  return vm.runInNewContext('(' + fn + ')', context)(opts.filters || {});
+}
+
 function runProjectControlsEndpoint(options) {
   const opts = options || {};
   const fn = extractFunction('apiGetProjectControlsInputs');
@@ -133,6 +155,49 @@ test('runtime: rejects blank IDs and stops before any module reads when project 
   assert.throws(() => runProjectControlsEndpoint({ projectId: '   ' }), /Project_ID is required/);
   const rows = { Projects: [{ Project_ID: 'P-1', Is_Archived: false }] };
   assert.throws(() => runProjectControlsEndpoint({ datasets: rows, denyProject: true }), /Permission denied/);
+});
+
+test('portfolio API withholds schedule progress fields and KPIs without WBS permission', () => {
+  const result = runPortfolioData({
+    datasets: { Projects: [{
+      Project_ID: 'P-1', Project_Name: 'Alpha',
+      Overall_Planned_Progress: 70, Overall_Actual_Progress: 55
+    }] },
+    context: { isAdmin: false, isGlobalViewer: true, assignedProjectIds: [], role: 'Viewer', permissions: {} }
+  });
+  assert.equal(Object.prototype.hasOwnProperty.call(result.projects[0], 'Overall_Planned_Progress'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.projects[0], 'Overall_Actual_Progress'), false);
+  assert.equal(result.kpis.projectsAhead, null);
+  assert.equal(result.kpis.projectsBehind, null);
+  assert.equal(result.kpis.avgPortfolioProgress, null);
+});
+
+test('portfolio progress rollups require complete values across all visible projects', () => {
+  const context = {
+    isAdmin: false, isGlobalViewer: true, assignedProjectIds: [], role: 'Viewer',
+    permissions: { WBS_Schedule: { view: true } }
+  };
+  const incomplete = runPortfolioData({
+    context,
+    datasets: { Projects: [
+      { Project_ID: 'P-1', Overall_Planned_Progress: 30, Overall_Actual_Progress: 20 },
+      { Project_ID: 'P-2', Overall_Planned_Progress: 70, Overall_Actual_Progress: '' }
+    ] }
+  });
+  assert.equal(incomplete.kpis.projectsAhead, null);
+  assert.equal(incomplete.kpis.projectsBehind, null);
+  assert.equal(incomplete.kpis.avgPortfolioProgress, null);
+
+  const complete = runPortfolioData({
+    context,
+    datasets: { Projects: [
+      { Project_ID: 'P-1', Overall_Planned_Progress: 30, Overall_Actual_Progress: 20 },
+      { Project_ID: 'P-2', Overall_Planned_Progress: 70, Overall_Actual_Progress: 80 }
+    ] }
+  });
+  assert.equal(complete.kpis.projectsAhead, 1);
+  assert.equal(complete.kpis.projectsBehind, 1);
+  assert.equal(complete.kpis.avgPortfolioProgress, 50);
 });
 
 test('legacy portfolio endpoint gates schedule progress fields and KPIs by WBS permission', () => {
