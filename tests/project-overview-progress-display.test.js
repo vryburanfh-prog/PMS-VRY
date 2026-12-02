@@ -116,6 +116,12 @@ test('published presentation charts and progress logs preserve unavailable progr
   assert.match(presentation, /r\.actualPct == null \? '—'/);
   assert.match(presentation, /presentationProgressValue_\(it\.progressPct\)/);
   assert.match(presentation, /pctClamped === null \? '—'/);
+  assert.match(presentation, /allocationCoverage: res\.allocationCoverage/);
+  assert.match(presentation, /allocationComplete && uniquePeopleCount > 0/);
+  assert.match(presentation, /overallocatedCount === null \? '—'/);
+  assert.match(presentation, /Allocation Unavailable/);
+  assert.doesNotMatch(presentation, /Number\(r\.totalActiveAllocationPct\)\s*\|\|\s*0/);
+
   assert.doesNotMatch(presentation, /Number\(x\.progress\)\s*\|\|\s*0/);
   assert.doesNotMatch(presentation, /Number\(x\.earned\)\s*\|\|\s*0/);
   assert.doesNotMatch(presentation, /Reported_Progress_Pct\s*\|\|\s*0/);
