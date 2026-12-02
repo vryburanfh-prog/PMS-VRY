@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const root = path.resolve(__dirname, '..');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const codeGs = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
@@ -179,7 +180,7 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   const end = codeGs.indexOf('\nfunction buildExecutiveReportText_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)/);
+  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
   assert.match(api, /const finAll = canViewFinancial \? safePhase11Records_/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Budget_Amount'\)/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Actual_Spend'\)/);
@@ -196,7 +197,7 @@ test('executive portfolio API preserves nullable legacy financial totals and com
   const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)/);
+  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
   assert.match(api, /const totalBudget = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Approved_Budget'\) : null/);
   assert.match(api, /const totalActualSpend = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Actual_Expenditure'\) : null/);
   assert.doesNotMatch(api, /totalBudget \+= parseFloat/);
@@ -207,7 +208,7 @@ test('legacy threshold alerts gate financial reads by Financial Monitoring permi
   const end = codeGs.indexOf('\nfunction resolvePhase15TabName_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)/);
+  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
   assert.match(api, /const financialRows = canViewFinancial\s*\?\s*safePhase14Rows_/);
   assert.match(api, /: \[\];/);
   assert.match(api, /nullableNonNegativeNumber_\(f\.Budget_Amount\)/);
@@ -427,7 +428,7 @@ test('project overview and progress APIs return nullable progress and WBS inputs
   const progressStart = codeGs.indexOf('function apiGetProgressAndWeeklyReports(projectId)');
   const progressEnd = codeGs.indexOf('\nfunction ', progressStart + 10);
   const progressApi = codeGs.slice(progressStart, progressEnd);
-  assert.match(overviewApi, /Overall_Actual_Progress: nullableProgressPercent_\(project\.Overall_Actual_Progress\)/);
+  assert.match(overviewApi, /Overall_Actual_Progress: canViewSchedule \? nullableProgressPercent_\(project\.Overall_Actual_Progress\) : null/);
   assert.match(overviewApi, /progress: nullableProgressPercent_\(w\.Actual_Progress\)/);
   assert.match(overviewApi, /weight: nullableNonNegativeNumber_\(w\.WBS_Weight\)/);
   assert.match(overviewApi, /subWbs:[\s\S]*?weight: nullableNonNegativeNumber_\(w\.WBS_Weight\)/);
