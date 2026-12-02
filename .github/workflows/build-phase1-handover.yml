@@ -1,0 +1,68 @@
+name: Build Phase 1 Source Handover Package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Code.gs'
+      - 'Database.gs'
+      - 'Security.gs'
+      - 'InitialSetup.gs'
+      - 'WbsDiagnostic.gs'
+      - 'index.html'
+      - 'Presentation.html'
+      - 'ClientDeck.html'
+      - 'docs/modernization/**'
+      - '.github/workflows/build-phase1-handover.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out integrated source
+        uses: actions/checkout@v4
+
+      - name: Assemble source handover
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="dist/PMS-VRY-Phase1-Source-Handover"
+          mkdir -p "$ROOT/appsscript" "$ROOT/docs/modernization"
+          cp Code.gs Database.gs Security.gs InitialSetup.gs WbsDiagnostic.gs \
+            index.html Presentation.html ClientDeck.html "$ROOT/appsscript/"
+          cp docs/modernization/ADMIN_BOOTSTRAP.md \
+            docs/modernization/AUDIT_REPORT.md \
+            docs/modernization/BACKUP_RESTORE_RUNBOOK.md \
+            docs/modernization/DEPLOYMENT_HANDOVER.md \
+            docs/modernization/PHASE1_ACCEPTANCE_CHECKLIST.md \
+            docs/modernization/PHASE1_RUNTIME_TEST_PLAN.md \
+            "$ROOT/docs/modernization/"
+          cat > "$ROOT/README.md" <<'EOF'
+          # PMS-VRY Phase 1 Source Handover
+
+          This archive contains the integrated Apps Script source files and Phase 1 handover documentation from the repository main branch.
+
+          ## Contents
+          - appsscript/: Apps Script .gs and HTML source files.
+          - docs/modernization/: audit, acceptance, backup/restore, runtime-test, administrator-bootstrap, and deployment handover documents.
+
+          ## Important deployment boundary
+          This is a source handover archive, not a ready-to-deploy clasp project. It intentionally does not include appsscript.json, .clasp.json, project IDs, spreadsheet IDs, API keys, OAuth secrets, administrator addresses, Script Property values, or deployment credentials. These must be reconciled securely against the intended Apps Script project. Follow docs/modernization/DEPLOYMENT_HANDOVER.md before deployment.
+
+          Automated GitHub tests do not replace live Apps Script, Sheets/Drive, browser, trigger, or backup/restore acceptance.
+          EOF
+          cd dist
+          zip -qr PMS-VRY-Phase1-Source-Handover.zip PMS-VRY-Phase1-Source-Handover
+
+      - name: Upload source handover archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: PMS-VRY-Phase1-Source-Handover
+          path: dist/PMS-VRY-Phase1-Source-Handover.zip
+          if-no-files-found: error
+          retention-days: 30
