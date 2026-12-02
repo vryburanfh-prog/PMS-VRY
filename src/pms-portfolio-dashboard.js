@@ -18,8 +18,11 @@ function buildPmsPortfolioDashboardModel(portfolioData, projectControlReports) {
   const permissions = context.permissions || {};
   const canViewSchedule = Boolean(context.isAdmin ||
     (permissions.WBS_Schedule && permissions.WBS_Schedule.view === true));
-  const progressValue = value => value == null || String(value).trim() === '' || !Number.isFinite(Number(value))
-    ? null : Number(value);
+  const progressValue = value => {
+    if (value == null || String(value).trim() === '') return null;
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric >= 0 && numeric <= 100 ? numeric : null;
+  };
   const visibleIds = new Set(visibleProjects.map(project => String(project.Project_ID || '').trim()).filter(Boolean));
   if (visibleIds.size !== visibleProjects.length) {
     throw new Error('Portfolio response contains missing or duplicate Project_ID values');
