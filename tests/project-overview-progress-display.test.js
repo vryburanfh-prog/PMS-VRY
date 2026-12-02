@@ -274,6 +274,7 @@ test('team workload rollups preserve missing and invalid allocation values', () 
   assert.ok(html.includes("pct === null ? '—' : pct + '%'"));
   assert.ok(html.includes('Allocation Unavailable'));
   assert.ok(html.includes('Some active workload allocations are missing or invalid'));
+  assert.ok(html.includes("allocationCoverage: res.allocationCoverage || { status: 'incomplete' }"));
 });
 
 test('executive and threshold alerts gate workload and procurement data by permission', () => {
