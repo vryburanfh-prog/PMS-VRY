@@ -112,8 +112,8 @@ test('weekly report and workload sub-WBS renderer dynamic values are escaped', (
     "escapeHtmlSafe_(proj.Project_Manager || '')",
     "escapeHtmlSafe_(r.Reporting_Week || 'Weekly Report')",
     "escapeHtmlSafe_(r.Reporting_Period || '-')",
-    "escapeHtmlSafe_(r.Overall_Planned_Progress || 0)",
-    "escapeHtmlSafe_(r.Overall_Actual_Progress || 0)",
+    "presentationFormatProgress_(r.Overall_Planned_Progress, 1)",
+    "presentationFormatProgress_(r.Overall_Actual_Progress, 1)",
     "escapeHtmlSafe_(r.Remarks)"
   ]) assert.ok(presentation.includes(expression), 'missing weekly/workload escaping: ' + expression);
 });
@@ -274,11 +274,11 @@ test('schedule and trigger status labels escape dynamic numeric values in both t
   }
 });
 
-test('presentation progress KPI values remain numeric before HTML interpolation', () => {
-  assert.ok(presentation.includes('const projPlanned = Number(st.project && st.project.Overall_Planned_Progress) || 0;'));
-  assert.ok(presentation.includes('const projActual = Number(st.project && st.project.Overall_Actual_Progress) || 0;'));
-  assert.ok(presentation.includes('${projPlanned}%'));
-  assert.ok(presentation.includes('${projActual}%'));
+test('presentation progress KPI values preserve unavailable states before HTML interpolation', () => {
+  assert.ok(presentation.includes('const projPlanned = st.project ? presentationProgressValue_(st.project.Overall_Planned_Progress) : null;'));
+  assert.ok(presentation.includes('const projActual = st.project ? presentationProgressValue_(st.project.Overall_Actual_Progress) : null;'));
+  assert.ok(presentation.includes('${presentationFormatProgress_(projPlanned, 1)}'));
+  assert.ok(presentation.includes('${presentationFormatProgress_(projActual, 1)}'));
 });
 
 test('project dashboard progress KPI values preserve unavailable states', () => {
