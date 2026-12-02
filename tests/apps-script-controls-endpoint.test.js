@@ -135,6 +135,18 @@ test('runtime: rejects blank IDs and stops before any module reads when project 
   assert.throws(() => runProjectControlsEndpoint({ datasets: rows, denyProject: true }), /Permission denied/);
 });
 
+test('legacy portfolio endpoint gates schedule progress fields and KPIs by WBS permission', () => {
+  const fn = extractFunction('apiGetPortfolioData');
+  assert.match(fn, /canViewSchedule = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['WBS_Schedule'\]/);
+  assert.match(fn, /if \(canViewSchedule\) \{[\s\S]*progressSum \+= actual/);
+  assert.match(fn, /projects: canViewSchedule \? visibleProjects : visibleProjects\.map/);
+  assert.match(fn, /delete safeProject\.Overall_Planned_Progress/);
+  assert.match(fn, /delete safeProject\.Overall_Actual_Progress/);
+  assert.match(fn, /projectsAhead: canViewSchedule \? aheadCount : null/);
+  assert.match(fn, /projectsBehind: canViewSchedule \? behindCount : null/);
+  assert.match(fn, /avgPortfolioProgress: avgPortfolioProgress/);
+});
+
 test('portfolio controls endpoint derives projects from the authorized portfolio API', () => {
   const fn = extractFunction('apiGetPortfolioControlsSummary');
   assert.doesNotThrow(() => new Function(fn));
