@@ -216,6 +216,7 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.doesNotMatch(riskApi, /pct === null\) pct = 100/);
   assert.match(riskApi, /dataUnavailable:/);
   assert.match(riskApi, /permission: 'WBS_Schedule'/);
+  assert.match(riskApi, /permission: 'Deliverables'/);
   assert.match(riskApi, /rows: canViewModule\('WBS_Schedule'\) \?/);
   assert.match(riskApi, /restrictedModules/);
   assert.match(html, /pctClamped === null \? '—' : pctClamped \+ '%'/);
@@ -226,6 +227,7 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   const scheduleApi = codeGs.slice(scheduleStart, scheduleEnd);
   assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart);
   assert.match(scheduleApi, /permission: 'WBS_Schedule'/);
+  assert.match(scheduleApi, /permission: 'Deliverables'/);
   assert.match(scheduleApi, /rows: canViewModule\('WBS_Schedule'\) \?/);
   assert.match(scheduleApi, /restrictedModules/);
   assert.match(scheduleApi, /dataUnavailableCount \+= 1/);
@@ -236,6 +238,7 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   const crossApi = codeGs.slice(crossStart, crossEnd);
   assert.ok(crossStart >= 0 && crossEnd > crossStart);
   assert.match(crossApi, /permission: 'WBS_Schedule'/);
+  assert.match(crossApi, /permission: 'Deliverables'/);
   assert.match(crossApi, /permission: 'Milestones'/);
   assert.match(crossApi, /permission: 'Permits'/);
   assert.match(crossApi, /restrictedModules = specs\.filter/);
@@ -287,6 +290,8 @@ test('portfolio reporting withholds restricted or incomplete workload and procur
   assert.match(api, /avgResourceUtilization = workloadCoverageComplete[\s\S]*?\: null/);
   assert.match(api, /const totalProcurementItems = canViewProcurement[\s\S]*?\: null/);
   assert.match(api, /const pendingPermitsAndApprovals = permitApprovalVisible[\s\S]*?\: null/);
+  assert.match(api, /const canViewDeliverables = Boolean\(ctx\.isAdmin/);
+  assert.match(api, /const pendingDeliverables = canViewDeliverables[\s\S]*?\: null/);
   assert.doesNotMatch(api, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
 });
 
