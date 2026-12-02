@@ -3792,6 +3792,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   const financialRows = canViewFinancial
     ? safePhase14Rows_(resolvePhase14TabName_('financials')).filter(f => visibleIds.has(String(f.Project_ID || '').trim()))
     : [];
+  let unavailableFinancialRows = 0;
 
   const procurementRows = safePhase14Rows_(resolvePhase14TabName_('procurement'))
     .filter(pr => visibleIds.has(String(pr.Project_ID || '').trim()));
@@ -3843,12 +3844,21 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   // 2. Financial overrun & high burn threshold check
   financialRows.forEach(f => {
     const fPid = String(f.Project_ID || '').trim();
-    const budget = Number(f.Budget_Amount) || 0;
-    const actual = Number(f.Actual_Spend) || 0;
+    const budget = nullableNonNegativeNumber_(f.Budget_Amount);
+    const actual = nullableNonNegativeNumber_(f.Actual_Spend);
+    if (budget === null || actual === null) {
+      unavailableFinancialRows += 1;
+      return;
+    }
     if (budget <= 0 && actual <= 0) return;
 
     const variance = Number((budget - actual).toFixed(2));
-    const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 999;
+    const rawBurnPct = budget > 0 ? (actual / budget) * 100 : 999;
+    if (!Number.isFinite(variance) || !Number.isFinite(rawBurnPct)) {
+      unavailableFinancialRows += 1;
+      return;
+    }
+    const burnPct = Number(rawBurnPct.toFixed(1));
     const label = (f.Financial_ID ? f.Financial_ID + ': ' : '') + (f.Cost_Category || f.Line_Item_Description || 'Budget Item');
 
     if (variance < 0) {
@@ -3894,6 +3904,9 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     'PMO ALERTS & THRESHOLD DIGEST',
     '==============================',
     'Thresholds: Max Allocation ' + maxAllocPct + '% | Budget Burn Warning ' + budgetWarnPct + '%',
+    canViewFinancial
+      ? 'Financial coverage: ' + unavailableFinancialRows + ' row(s) unavailable due to missing, invalid, or out-of-range amounts.'
+      : 'Financial coverage: restricted (Financial_Monitoring.view permission required).',
     'Total Alerts: ' + alerts.length + ' (High: ' + alerts.filter(a => a.severity === 'HIGH').length +
       ', Medium: ' + alerts.filter(a => a.severity === 'MEDIUM').length +
       ', Open Procurement: ' + alerts.filter(a => a.severity === 'LOW').length + ')',
@@ -3912,6 +3925,10 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     success: true,
     activeProjectId: pid,
     thresholds: { maxAllocPct: maxAllocPct, budgetWarnPct: budgetWarnPct },
+    financialData: {
+      status: !canViewFinancial ? 'restricted' : (unavailableFinancialRows > 0 ? 'incomplete' : (financialRows.length ? 'available' : 'no_records')),
+      unavailableRows: canViewFinancial ? unavailableFinancialRows : null
+    },
     alerts: alerts,
     counts: {
       total: alerts.length,
