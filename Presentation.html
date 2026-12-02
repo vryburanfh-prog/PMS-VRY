@@ -845,13 +845,21 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         const sub = subById.get(String(a.subWbsId || ''));
         const mainId = String(a.mainWbsId || (sub && sub.parentId) || '');
         const m = byId.get(mainId);
-        if (!m) return Number(a.weight) || 0;
-        return Number(m.weight || 0) * (sub ? Number(sub.weight || 0) / 100 : 1) * (Number(a.weight || 0) / 100);
+        if (!m) return null;
+        const mainWeight = presentationNonNegativeNumber_(m.weight);
+        const subWeight = sub ? presentationNonNegativeNumber_(sub.weight) : 100;
+        const activityWeight = presentationNonNegativeNumber_(a.weight);
+        if (mainWeight === null || subWeight === null || activityWeight === null) return null;
+        return mainWeight * (subWeight / 100) * (activityWeight / 100);
       };
-      const earned = (weight, progress) => Number(weight || 0) * Math.max(0, Math.min(100, Number(progress) || 0)) / 100;
+      const earned = (weight, progress) => {
+        const validWeight = presentationNonNegativeNumber_(weight);
+        const validProgress = presentationProgressValue_(progress);
+        return validWeight === null || validProgress === null ? null : validWeight * validProgress / 100;
+      };
 
       if (selected === 'ALL_MAIN') {
-        return main.map(x => ({ id: x.id, name: x.name || x.id, level: 'Main WBS', weight: Number(x.weight) || 0, earned: earned(x.weight, x.progress), progress: Number(x.progress) || 0, status: x.status || '' }));
+        return main.map(x => ({ id: x.id, name: x.name || x.id, level: 'Main WBS', weight: presentationNonNegativeNumber_(x.weight), earned: earned(x.weight, x.progress), progress: presentationProgressValue_(x.progress), status: x.status || '' }));
       }
       if (selected.startsWith('MAIN:')) {
         const id = selected.slice(5);
@@ -860,15 +868,17 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         const childSubs = subs.filter(x => String(x.parentId) === id);
         const rows = [];
         childSubs.forEach(sub => {
-          const effectiveSubWeight = Number(m.weight || 0) * Number(sub.weight || 0) / 100;
-          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight, earned: earned(effectiveSubWeight, sub.progress), progress: Number(sub.progress) || 0, status: sub.status || '' });
+          const mainWeight = presentationNonNegativeNumber_(m.weight);
+          const subWeight = presentationNonNegativeNumber_(sub.weight);
+          const effectiveSubWeight = mainWeight === null || subWeight === null ? null : mainWeight * subWeight / 100;
+          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight, earned: earned(effectiveSubWeight, sub.progress), progress: presentationProgressValue_(sub.progress), status: sub.status || '' });
         });
         activities.filter(a => {
           const linkedSub = subById.get(String(a.subWbsId || ''));
           return String(a.mainWbsId || (linkedSub && linkedSub.parentId) || '') === id;
         }).forEach(a => {
           const effectiveWeight = effectiveActivityWeight(a);
-          rows.push({ id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' });
+          rows.push({ id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: presentationProgressValue_(a.progress), status: a.status || '' });
         });
         return rows;
       }
@@ -878,7 +888,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         if (!sub) return [];
         return activities.filter(a => String(a.subWbsId) === id).map(a => {
           const effectiveWeight = effectiveActivityWeight(a);
-          return { id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' };
+          return { id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: presentationProgressValue_(a.progress), status: a.status || '' };
         });
       }
       return [];
@@ -893,14 +903,14 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       if (canvas && window.Chart) {
         if (APP_STATE.projectOverviewWbsChart) APP_STATE.projectOverviewWbsChart.destroy();
         const datasets = actualMode
-          ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => Number(x.progress) || 0), backgroundColor: 'rgba(79,70,229,0.82)' }]
+          ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => x.progress), backgroundColor: 'rgba(79,70,229,0.82)' }]
           : [
-              { type: 'bar', label: 'Assigned Weighted Percentage', data: rows.map(x => Number(x.weight) || 0), backgroundColor: 'rgba(59,130,196,0.88)', order: 2 },
-              { type: 'line', label: 'Earned Weighted Progress', data: rows.map(x => Number(x.earned) || 0), borderColor: '#cc4b4b', backgroundColor: '#cc4b4b', pointRadius: 3, tension: 0.15, order: 1 }
+              { type: 'bar', label: 'Assigned Weighted Percentage', data: rows.map(x => x.weight), backgroundColor: 'rgba(59,130,196,0.88)', order: 2 },
+              { type: 'line', label: 'Earned Weighted Progress', data: rows.map(x => x.earned), borderColor: '#cc4b4b', backgroundColor: '#cc4b4b', pointRadius: 3, tension: 0.15, spanGaps: false, order: 1 }
             ];
         APP_STATE.projectOverviewWbsChart = new Chart(canvas, {
           data: { labels: rows.map(x => x.id), datasets: datasets },
-          options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + Number(c.raw || 0).toFixed(2) + '%' } } } }
+          options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + (c.raw == null ? '—' : Number(c.raw).toFixed(2) + '%') } } } }
         });
       }
       updateProjectAssignedWeightChart_();
@@ -920,15 +930,15 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         data: {
           labels: isAllMain ? ['Assigned Weighted Percentage'] : rows.map(x => x.name),
           datasets: isAllMain
-            ? rows.map((x,i) => ({ label: x.name, data: [Number(x.weight)||0], backgroundColor: colors[i % colors.length], stack: 'weighted' }))
-            : [{ label: 'Assigned Weighted Percentage', data: rows.map(x => Number(x.weight)||0), backgroundColor: rows.map((x,i) => colors[i % colors.length]) }]
+            ? rows.map((x,i) => ({ label: x.name, data: [x.weight], backgroundColor: colors[i % colors.length], stack: 'weighted' }))
+            : [{ label: 'Assigned Weighted Percentage', data: rows.map(x => x.weight), backgroundColor: rows.map((x,i) => colors[i % colors.length]) }]
         },
         options: {
           indexAxis: 'y', maintainAspectRatio: false,
           scales: isAllMain
             ? { x: { stacked: true, min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { stacked: true, display: false } }
             : { x: { beginAtZero: true, ticks: { callback: v => Number(v).toFixed(1) + '%' } }, y: { ticks: { autoSkip: false } } },
-          plugins: { legend: { display: isAllMain, position: 'bottom' }, tooltip: { callbacks: { label: c => (isAllMain ? c.dataset.label : rows[c.dataIndex]?.level + ' — ' + c.label) + ': ' + Number(c.raw||0).toFixed(2) + '%' } } }
+          plugins: { legend: { display: isAllMain, position: 'bottom' }, tooltip: { callbacks: { label: c => (isAllMain ? c.dataset.label : rows[c.dataIndex]?.level + ' — ' + c.label) + ': ' + (c.raw == null ? '—' : Number(c.raw).toFixed(2) + '%') } } }
         }
       });
     }
@@ -1800,15 +1810,15 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
             </div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">
-              ${escapeHtmlSafe_(Number(r.actualPct) || 0)}%
+              ${r.actualPct == null ? '—' : escapeHtmlSafe_(r.actualPct) + '%'}
             </div>
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
               ${baseSpan ? `<div title="Baseline: ${escapeHtmlSafe_(r.bStart)} → ${escapeHtmlSafe_(r.bEnd)}" class="absolute top-1.5 h-1.5 bg-slate-400 rounded-sm opacity-80" style="left:${baseSpan.left}px; width:${baseSpan.width}px;"></div>` : ''}
               ${foreSpan ? `
-                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${Number(r.actualPct) || 0}%)"
+                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${r.actualPct == null ? '—' : escapeHtmlSafe_(r.actualPct) + '%'})"
                   class="absolute top-4 h-3.5 ${barColor} rounded-sm shadow-sm flex items-center overflow-hidden"
                   style="left:${foreSpan.left}px; width:${foreSpan.width}px;">
-                  <div class="h-full bg-black/20" style="width:${Math.min(100, r.actualPct)}%;"></div>
+                  <div class="h-full bg-black/20" style="width:${r.actualPct == null ? 0 : Math.min(100, r.actualPct)}%;"></div>
                 </div>
               ` : ''}
             </div>
@@ -3163,7 +3173,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(l.Log_Date || '-')}</td>
             <td class="py-2 px-3 font-mono text-[11px]">${escapeHtmlSafe_(scopeLabel)}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(l.Quantity_Accomplished || 0)}</td>
-            <td class="py-2 px-3 font-bold text-indigo-700">${escapeHtmlSafe_(l.Reported_Progress_Pct || 0)}%</td>
+            <td class="py-2 px-3 font-bold text-indigo-700">${presentationFormatProgress_(l.Reported_Progress_Pct, 1)}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(l.Submitted_By || '-')}</td>
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-semibold ${badgeCls}">${escapeHtmlSafe_(status)}</span></td>
             <td class="py-2 px-3 max-w-xs truncate" title="${escapeHtmlSafe_(l.Notes || '')}">${escapeHtmlSafe_(l.Notes || '-')}</td>
@@ -3186,7 +3196,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       onLogSubWbsChange(log.Sub_WBS_ID || '');
       document.getElementById('p8-log-act').value = log.Activity_ID || '';
       document.getElementById('p8-log-qty').value = log.Quantity_Accomplished || 0;
-      document.getElementById('p8-log-pct').value = log.Reported_Progress_Pct || 0;
+      document.getElementById('p8-log-pct').value = log.Reported_Progress_Pct == null ? '' : log.Reported_Progress_Pct;
       document.getElementById('p8-log-by').value = log.Submitted_By || '';
       if (document.getElementById('p8-log-status')) {
         document.getElementById('p8-log-status').value = log.Approval_Status || 'Submitted';
