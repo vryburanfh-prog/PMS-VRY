@@ -59,7 +59,7 @@ Last successful GitHub Actions runs on previously validated commit `236fddf2df7e
 
 1. Complete PR #104 review and final CI status verification; keep changes off `main` until review/approval.
 2. Continue auditing residual legacy financial/report paths for fallback-to-zero behavior. A further pass has hardened the legacy threshold-alert finance calculation and cross-module schedule-risk/client-presentation progress payloads; their new regression assertions still require a fresh CI execution. The separate presentation progress/finance views, portfolio financial summaries, executive roll-up, PMO snapshot text, unified digest, and threshold-alert permission gate have been hardened. The threshold-alert finance calculations were additionally changed to reject incomplete values and expose coverage status; schedule-risk and cross-module work endpoints now apply module permission gates, and portfolio KPI permission/coverage behavior and Project Overview module authorization are hardened. Portfolio pending-deliverable metrics and legacy schedule-risk/cross-module deliverable rows also require `Deliverables.view`; restricted counts remain unavailable. Regression assertions now cover these Gantt, project-overview, executive/threshold-alert, and Team Workload changes, but a fresh CI run for the latest branch head is still required.
-3. Extend CPM relationship/calendar support only with independently verified date and working-calendar rules.
+3. CPM calendar and forecasting limitations are now documented in `PHASE2_CPM_CALENDAR_AND_FORECAST_LIMITATIONS.md`. Extending relationship/calendar support remains gated on independently verified date and working-calendar rules.
 4. Define approved time-phased cost baseline and control-period actual-cost source requirements before wiring EVM to live PMS records.
 5. Approve organization-owned threshold, weight, direction and score-point configuration before enabling any numeric project-health score in the application. The generic scoring engine is implemented, but no production scoring policy is assumed.
 6. Add persistent alert lifecycle, ownership/acknowledgment, aging, closure and audit design; do not enable email or scheduled notifications by default.
@@ -75,6 +75,7 @@ No production Apps Script project, Google Sheet, Script Property, trigger, basel
 - [PHASE2_ACCEPTANCE_CHECKLIST.md](PHASE2_ACCEPTANCE_CHECKLIST.md) — repository, automated validation, staging, governance, and release gates.
 - [PHASE2_ALERT_LIFECYCLE_DESIGN.md](PHASE2_ALERT_LIFECYCLE_DESIGN.md) — proposed persistent alert lifecycle; not implemented.
 - [PHASE2_EVM_DATA_REQUIREMENTS.md](PHASE2_EVM_DATA_REQUIREMENTS.md) — required time-phased PV/EV/AC data contract; not yet available in the current PMS source schema.
+- [PHASE2_CPM_CALENDAR_AND_FORECAST_LIMITATIONS.md](PHASE2_CPM_CALENDAR_AND_FORECAST_LIMITATIONS.md) — current FS/zero-lag working-day scope, unsupported calendar/forecast behavior, and future approval gates.
 
 
 ### Additional legacy presentation coverage — 2026-12-03
