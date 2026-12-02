@@ -1250,6 +1250,20 @@ function apiCreateProject(payload) {
   const existing = newId ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId) : null;
   if (existing) throw new Error('A project with Project_ID "' + newId + '" already exists.');
 
+  const resolveOptionalNonNegative = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const resolveOptionalProgress = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableProgressPercent_(raw);
+    if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+    return parsed;
+  };
   const nowDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const nowTs = getNowTimestamp_();
 
@@ -1262,8 +1276,8 @@ function apiCreateProject(payload) {
     Project_Manager: String(payload.Project_Manager || ctx.user.email).trim(),
     Project_Team: String(payload.Project_Team || '').trim(),
     Project_Location: String(payload.Project_Location || '').trim(),
-    Contract_Value: payload.Contract_Value !== '' && payload.Contract_Value !== undefined ? Number(payload.Contract_Value) : 0,
-    Approved_Budget: payload.Approved_Budget !== '' && payload.Approved_Budget !== undefined ? Number(payload.Approved_Budget) : 0,
+    Contract_Value: resolveOptionalNonNegative('Contract_Value'),
+    Approved_Budget: resolveOptionalNonNegative('Approved_Budget'),
     Currency: String(payload.Currency || 'USD').trim(),
     Contract_Start_Date: String(payload.Contract_Start_Date || '').trim(),
     Contract_Completion_Date: String(payload.Contract_Completion_Date || '').trim(),
@@ -1272,8 +1286,8 @@ function apiCreateProject(payload) {
     Actual_Completion_Date: String(payload.Actual_Completion_Date || '').trim(),
     Progress_Method: String(payload.Progress_Method || 'Approved Activity Weights').trim(),
     WBS_Hierarchy_Depth: Math.max(1, Math.min(3, Number(payload.WBS_Hierarchy_Depth) || 2)),
-    Overall_Planned_Progress: Number(payload.Overall_Planned_Progress) || 0,
-    Overall_Actual_Progress: Number(payload.Overall_Actual_Progress) || 0,
+    Overall_Planned_Progress: resolveOptionalProgress('Overall_Planned_Progress'),
+    Overall_Actual_Progress: resolveOptionalProgress('Overall_Actual_Progress'),
     Project_Status: String(payload.Project_Status || 'Planning').trim(),
     Project_Health: String(payload.Project_Health || 'On Track').trim(),
     Priority: String(payload.Priority || 'Medium').trim(),
