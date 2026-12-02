@@ -45,22 +45,23 @@
 - [x] Legacy threshold-alert financial calculations now reject missing, invalid, negative, or non-finite budget/actual values instead of converting them to zero; unavailable financial-row coverage is reported separately and does not become a budget alert.
 - [x] Presentation financial roll-up preserves null amounts/burn/variance, keeps financial edit fields blank when source values are missing, and displays valid negative variances.
 - [x] Additional residual numeric display/edit audit: legacy WBS weights and durations, activity schedule variance, workload allocation, procurement quantity/unit cost, daily-log quantity, project contract/budget edit fields, and PMO snapshot variance now preserve unavailable values; regression assertions added. Continue scanning any remaining report surfaces during final review.
+- [x] Portfolio over-allocation KPI now remains unavailable when workload coverage is incomplete; dashboard resource rollups reject blank, invalid, non-finite, or negative allocation totals instead of interpreting them as spare capacity.
 - [x] Published presentation Team Workload rollups now withhold average utilization and over-allocation counts when allocation coverage is incomplete; individual incomplete resource rows display `Allocation Unavailable` rather than 0% free capacity.
 - [x] Published `Presentation.html` project-overview weighted-progress charts now preserve missing/invalid WBS and activity progress as chart gaps; earned-weight values are unavailable when either weight or progress is incomplete, cross-module work rows show missing progress as unavailable, and published progress-log tables and print views in both dashboard and published presentation paths display an em dash instead of zero; incomplete edit fields remain blank.
 - [x] Existing Phase 1 regression suite remains green.
 
 ## B. Automated validation
 
-- [x] Project Controls Tests: 100 passed, 0 failed — [run #46996091400](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996091400) — 115 passed, 0 failed.
-- [x] Project Health Tests: 109 passed, 0 failed — [run #46996091237](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996091237) — 124 passed, 0 failed.
-- [x] PMO Snapshot Insert Integrity: 155 passed, 0 failed — [run #46996091224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996091224) — 170 passed, 0 failed.
-- [x] Re-run all three CI workflows against the latest Phase 2 code head after the residual legacy-reporting changes; all three passed on `354d09e9e6c25e6368481d3ec91247845a000c56`.
+- [x] Project Controls Tests: 100 passed, 0 failed — [run #46996511748](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996511748) — 117 passed, 0 failed.
+- [x] Project Health Tests: 109 passed, 0 failed — [run #46996511926](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996511926) — 126 passed, 0 failed.
+- [x] PMO Snapshot Insert Integrity: 155 passed, 0 failed — [run #46996512038](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996512038) — 172 passed, 0 failed.
+- [x] Re-run all three CI workflows against the latest Phase 2 code head after the residual legacy-reporting changes; all three passed on `7a34974083005b3bf36da4e6733a576cde71e743`.
 - [ ] Apps Script deployment/runtime acceptance.
 - [ ] Permission tests with real staging identities and project assignments.
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
 - [ ] Browser/UI acceptance against the deployed staging web app.
 
-**Latest verified automated runs on code-tested commit `354d09e9e6c25e6368481d3ec91247845a000c56`:** 115 Project Controls, 124 Project Health, and 170 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
+**Latest verified automated runs on code-tested commit `7a34974083005b3bf36da4e6733a576cde71e743`:** 115 Project Controls, 124 Project Health, and 170 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
 
 ## C. Governance and data dependencies
 
