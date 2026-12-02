@@ -22,7 +22,8 @@
 - [x] Project-overview WBS charts, earned-weight rollup, donut chart, weekly narrative metrics, Gantt progress banner, Phase 8 KPIs, and portfolio progress chart preserve missing/invalid progress as unavailable.
 - [x] Apps Script project-overview and progress-report APIs preserve missing/invalid project and WBS progress, weights, and quantities as null; dependent earned-weight calculations are unavailable when source inputs are incomplete.
 - [x] Regression coverage for browser and server-side nullable progress behavior runs in all three CI workflows.
-- [ ] Audit the separate `Presentation.html` progress widgets and legacy executive/procurement financial summary APIs; these older paths still contain fallback-to-zero behavior and are not yet covered by the new strict controls model.
+- [x] Procurement & Financial Monitoring read-only API preserves incomplete financial amounts and totals as unavailable; UI formatting distinguishes unavailable from genuine zero.
+- [ ] Audit the separate `Presentation.html` progress widgets and legacy `apiGetExecutiveDashboardData` financial rollups; these older paths still contain fallback-to-zero behavior and are not yet covered by the strict controls model.
 - [x] Existing Phase 1 regression suite remains green.
 
 ## B. Automated validation
@@ -35,7 +36,7 @@
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
 - [ ] Browser/UI acceptance against the deployed staging web app.
 
-**Latest verified automated runs:** 84 Project Controls, 93 Project Health, and 144 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
+**Latest verified automated runs:** 88 Project Controls, 97 Project Health, and 144 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
 
 ## C. Governance and data dependencies
 
