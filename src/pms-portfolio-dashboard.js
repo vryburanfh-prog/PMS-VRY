@@ -14,6 +14,12 @@ function buildPmsPortfolioDashboardModel(portfolioData, projectControlReports) {
     throw new TypeError('A successful apiGetPortfolioData response is required');
   }
   const visibleProjects = portfolioData.projects;
+  const context = portfolioData.context || {};
+  const permissions = context.permissions || {};
+  const canViewSchedule = Boolean(context.isAdmin ||
+    (permissions.WBS_Schedule && permissions.WBS_Schedule.view === true));
+  const progressValue = value => value == null || String(value).trim() === '' || !Number.isFinite(Number(value))
+    ? null : Number(value);
   const visibleIds = new Set(visibleProjects.map(project => String(project.Project_ID || '').trim()).filter(Boolean));
   if (visibleIds.size !== visibleProjects.length) {
     throw new Error('Portfolio response contains missing or duplicate Project_ID values');
@@ -36,8 +42,8 @@ function buildPmsPortfolioDashboardModel(portfolioData, projectControlReports) {
       projectName: String(project.Project_Name || ''),
       projectStatus: String(project.Project_Status || ''),
       projectHealth: String(project.Project_Health || ''),
-      plannedProgress: Number(project.Overall_Planned_Progress) || 0,
-      actualProgress: Number(project.Overall_Actual_Progress) || 0,
+      plannedProgress: canViewSchedule ? progressValue(project.Overall_Planned_Progress) : null,
+      actualProgress: canViewSchedule ? progressValue(project.Overall_Actual_Progress) : null,
       controls: controlsProject,
       drilldown: report ? {
         statusDate: report.statusDate || null,
@@ -98,10 +104,16 @@ function buildPmsPortfolioDashboardModel(portfolioData, projectControlReports) {
     priorityCounts,
     moduleCoverage: coverageCounts
   };
+  const portfolioKpis = Object.assign({}, portfolioData.kpis || {});
+  if (!canViewSchedule) {
+    portfolioKpis.projectsAhead = null;
+    portfolioKpis.projectsBehind = null;
+    portfolioKpis.avgPortfolioProgress = null;
+  }
   return {
     success: true,
     source: 'authorized-apiGetPortfolioData',
-    portfolioKpis: portfolioData.kpis || {},
+    portfolioKpis,
     projectControls: controls,
     managementSummary,
     projects,
