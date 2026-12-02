@@ -1357,6 +1357,26 @@ function apiUpdateProject(projectId, updates, reason) {
   Object.keys(updates || {}).forEach(function (key) {
     if (allowedFields.indexOf(key) !== -1) cleanUpdates[key] = updates[key];
   });
+  ['Contract_Value', 'Approved_Budget'].forEach(function (field) {
+    if (!Object.prototype.hasOwnProperty.call(cleanUpdates, field)) return;
+    const raw = String(cleanUpdates[field] == null ? '' : cleanUpdates[field]).trim();
+    if (raw === '') cleanUpdates[field] = '';
+    else {
+      const parsed = nullableNonNegativeNumber_(raw);
+      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+      cleanUpdates[field] = parsed;
+    }
+  });
+  ['Overall_Planned_Progress', 'Overall_Actual_Progress'].forEach(function (field) {
+    if (!Object.prototype.hasOwnProperty.call(cleanUpdates, field)) return;
+    const raw = String(cleanUpdates[field] == null ? '' : cleanUpdates[field]).trim();
+    if (raw === '') cleanUpdates[field] = '';
+    else {
+      const parsed = nullableProgressPercent_(raw);
+      if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+      cleanUpdates[field] = parsed;
+    }
+  });
   cleanUpdates.Updated_At = getNowTimestamp_();
 
   const existing = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
