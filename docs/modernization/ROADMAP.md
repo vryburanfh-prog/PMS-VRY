@@ -155,3 +155,22 @@ This section supersedes the earlier progress statements in this roadmap that des
 - **Production deployment and live runtime acceptance:** not performed and not certified. The repository does not include an Apps Script manifest, clasp project link, or deployment workflow; target project identity, bound spreadsheet, Script Properties, execution identity, and access audience must be established from the intended Apps Script project.
 
 See [DEPLOYMENT_HANDOVER.md](DEPLOYMENT_HANDOVER.md), [PHASE1_RUNTIME_TEST_PLAN.md](PHASE1_RUNTIME_TEST_PLAN.md), and [BACKUP_RESTORE_RUNBOOK.md](BACKUP_RESTORE_RUNBOOK.md) for the remaining deployment/runtime gates. Do not describe Phase 1 as production-deployed until those gates have been completed.
+
+
+## Phase 2 implementation checkpoint — 2026-12-02
+
+Phase 2 has resumed on a clean branch based directly on the current Phase 1 `main`: `pms-modernization/phase2-mainline`. Draft PR [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) carries forward the earlier project-controls work without merging its stale, heavily diverged 110-commit branch wholesale.
+
+- [x] Dependency-free CPM/EVM calculation modules and explicit unavailable states.
+- [x] PMS schedule/baseline/progress/finance/risk/issue/milestone adapters.
+- [x] Permission-aware read-only Apps Script project-controls and portfolio summary endpoints.
+- [x] Authenticated API allowlist entries for the new endpoints.
+- [x] Portfolio Project Controls Watchlist and project-level read-only drill-down.
+- [x] Baseline snapshot quality/drift and synthetic CPM fixture coverage.
+- [x] Latest CI: Project Controls **62/62**, Project Health **66/66**, PMO Snapshot Insert Integrity **135/135** (runs [#46855640368](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640368), [#46855640449](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640449), [#46855640560](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640560)).
+- [ ] Finish PR review and keep the work unmerged until review/approval.
+- [ ] Define an approved time-phased cost baseline and control-period actual-cost source before calculating live PV/EV/SPI/CPI. Current budget/commitment/spend fields are not sufficient and must not be used to fabricate EVM.
+- [ ] Complete governed health thresholds, early-warning lifecycle, and forecast/reporting extensions.
+- [ ] Execute controlled staging validation. Production deployment, live data changes, and notifications remain out of scope.
+
+See [PHASE2_IMPLEMENTATION_STATUS.md](PHASE2_IMPLEMENTATION_STATUS.md) for implementation details and limitations. These CI runs are Node/mock/static tests, not live Apps Script or Google Sheets acceptance.
