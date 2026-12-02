@@ -221,6 +221,14 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.match(html, /pctClamped === null \? '—' : pctClamped \+ '%'/);
   assert.match(html, /Some schedule modules are excluded because view permission is not granted/);
 
+  const scheduleStart = codeGs.indexOf('function apiGetScheduleRiskData(activeProjectId, options)');
+  const scheduleEnd = codeGs.indexOf('\\n// ============================================================================\\n// PHASE 16:', scheduleStart);
+  const scheduleApi = codeGs.slice(scheduleStart, scheduleEnd);
+  assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart);
+  assert.match(scheduleApi, /permission: 'WBS_Schedule'/);
+  assert.match(scheduleApi, /rows: canViewModule\('WBS_Schedule'\) \?/);
+  assert.match(scheduleApi, /restrictedModules/);
+
   const crossStart = codeGs.indexOf('function apiGetCrossModuleWorkData(activeProjectId, options)');
   const crossEnd = codeGs.indexOf('\\n// ============================================================================\\n// PHASE 21:', crossStart);
   const crossApi = codeGs.slice(crossStart, crossEnd);
