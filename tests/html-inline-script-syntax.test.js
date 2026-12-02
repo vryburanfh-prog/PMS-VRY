@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-for (const file of ['Presentation.html', 'index.html']) {
+for (const file of ['Presentation.html', 'index.html', 'ClientDeck.html']) {
   test(file + ' inline JavaScript parses after Apps Script template substitution', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)]
