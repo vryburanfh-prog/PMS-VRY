@@ -230,7 +230,7 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.match(scheduleApi, /restrictedModules/);
 
   const crossStart = codeGs.indexOf('function apiGetCrossModuleWorkData(activeProjectId, options)');
-  const crossEnd = codeGs.indexOf('\\n// ============================================================================\\n// PHASE 21:', crossStart);
+  const crossEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 21:', crossStart);
   const crossApi = codeGs.slice(crossStart, crossEnd);
   assert.ok(crossStart >= 0 && crossEnd > crossStart);
   assert.match(crossApi, /permission: 'WBS_Schedule'/);
