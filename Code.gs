@@ -2612,9 +2612,12 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   }
 
   const logDate = String(payload.Log_Date || '').trim() || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const qtyDone = payload.Quantity_Accomplished !== '' && payload.Quantity_Accomplished !== undefined
-    ? Number(payload.Quantity_Accomplished) || 0
-    : 0;
+  const rawQuantity = String(payload.Quantity_Accomplished == null ? '' : payload.Quantity_Accomplished).trim();
+  const parsedQuantity = rawQuantity === '' ? null : nullableNonNegativeNumber_(rawQuantity);
+  if (rawQuantity !== '' && parsedQuantity === null) {
+    throw new Error('Quantity accomplished must be a non-negative number.');
+  }
+  const qtyDone = rawQuantity === '' ? '' : parsedQuantity;
   const rawProgressPct = String(payload.Reported_Progress_Pct == null ? '' : payload.Reported_Progress_Pct).trim();
   const parsedProgressPct = rawProgressPct === '' ? null : nullableProgressPercent_(rawProgressPct);
   if (rawProgressPct !== '' && parsedProgressPct === null) {
@@ -2718,7 +2721,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     if (mayApplyToSchedule && record.Activity_ID && activitySnapshot && pctVal !== '') {
       const actPatch = {
         Actual_Progress: pctVal,
-        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(activitySnapshot.Actual_Quantity) || 0),
+        Actual_Quantity: qtyDone !== '' ? qtyDone : (nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity) === null ? '' : nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity)),
         Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
       };
       if (!activitySnapshot.Actual_Start_Date && pctVal > 0) actPatch.Actual_Start_Date = logDate;
@@ -2832,10 +2835,11 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     if (activitySnapshot) {
       const pctVal = nullableProgressPercent_(existing.Reported_Progress_Pct);
       if (pctVal !== null) {
-        const qtyDone = Number(existing.Quantity_Accomplished) || 0;
+        const qtyDone = nullableNonNegativeNumber_(existing.Quantity_Accomplished);
+        const existingActualQuantity = nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity);
         const actPatch = {
           Actual_Progress: pctVal,
-          Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(activitySnapshot.Actual_Quantity) || 0),
+          Actual_Quantity: qtyDone !== null ? qtyDone : (existingActualQuantity === null ? '' : existingActualQuantity),
           Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
         };
         if (!activitySnapshot.Actual_Start_Date && pctVal > 0) {
