@@ -19,8 +19,10 @@ function number(value, label, fallback) {
 function date(value) {
   const raw = String(value || '').trim();
   if (!raw) return null;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(Date.parse(raw + 'T00:00:00Z'))) {
-    throw new TypeError('Dates must use YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new TypeError('Dates must use a real calendar date in YYYY-MM-DD format');
+  const parsed = new Date(raw + 'T00:00:00Z');
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== raw) {
+    throw new TypeError('Dates must use a real calendar date in YYYY-MM-DD format');
   }
   return raw;
 }
@@ -32,11 +34,25 @@ function isComplete(value) {
   return ['completed', 'complete', 'closed', 'achieved'].includes(String(value || '').trim().toLowerCase());
 }
 function weightedProgress(rows, field) {
-  const weighted = rows.reduce((sum, row) => sum + number(row.Activity_Weight, 'Activity_Weight', 0), 0);
+  if (!rows.length) return { available: false, value: null, reason: 'No active schedule activities are available' };
+  let weighted = 0;
+  let weightedScore = 0;
+  for (const row of rows) {
+    const rawWeight = row.Activity_Weight;
+    const rawProgress = row[field];
+    if (rawWeight == null || String(rawWeight).trim() === '' || !Number.isFinite(Number(rawWeight)) || Number(rawWeight) < 0) {
+      return { available: false, value: null, reason: 'One or more Activity_Weight values are missing or invalid' };
+    }
+    if (rawProgress == null || String(rawProgress).trim() === '' || !Number.isFinite(Number(rawProgress)) ||
+        Number(rawProgress) < 0 || Number(rawProgress) > 100) {
+      return { available: false, value: null, reason: 'One or more ' + field + ' values are missing or outside 0..100' };
+    }
+    const weight = Number(rawWeight);
+    weighted += weight;
+    weightedScore += weight * Number(rawProgress);
+  }
   if (weighted <= 0) return { available: false, value: null, reason: 'No positive Activity_Weight values are available' };
-  const score = rows.reduce((sum, row) =>
-    sum + number(row.Activity_Weight, 'Activity_Weight', 0) * number(row[field], field, 0), 0) / weighted;
-  return { available: true, value: score, reason: null, totalWeight: weighted };
+  return { available: true, value: weightedScore / weighted, reason: null, totalWeight: weighted };
 }
 
 /**
