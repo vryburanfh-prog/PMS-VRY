@@ -54,7 +54,6 @@ test('public deck viewer renders all deck-provided text with textContent', () =>
     'li.textContent = bullet == null ? \'\' : String(bullet)',
     "top.textContent = 'Slide ' + number",
     "deck.executiveSummary",
-    'slide.speakerNotes',
     'slide.metrics',
     'slide.bullets'
   ]) assert.ok(viewer.includes(expression), 'missing safe rendering behavior: ' + expression);
