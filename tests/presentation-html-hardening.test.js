@@ -245,7 +245,6 @@ test('dashboard summary and client deck renderers escape server-provided values'
 test('both templates escape dynamic status, count, and numeric form values', () => {
   for (const source of [presentation, indexHtml]) {
     for (const expression of [
-      'escapeHtmlSafe_(sum.overallBurnPct || 0)',
       'escapeHtmlSafe_(sum.procurementCount || 0)',
       'escapeHtmlSafe_(sum.openShipmentsCount || 0)',
       'escapeHtmlSafe_(sum.visibleProjectsCount || 0)',
@@ -264,6 +263,8 @@ test('both templates escape dynamic status, count, and numeric form values', () 
       'escapeHtmlSafe_(res.activeProjectTriggers || 0)'
     ]) assert.ok(source.includes(expression), 'missing numeric/status escaping: ' + expression);
   }
+  assert.ok(presentation.includes('escapeHtmlSafe_(sum.overallBurnPct || 0)'));
+  assert.ok(indexHtml.includes("sum.overallBurnPct == null ? '—' : escapeHtmlSafe_(sum.overallBurnPct)"));
 });
 
 test('schedule and trigger status labels escape dynamic numeric values in both templates', () => {
