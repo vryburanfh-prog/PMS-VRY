@@ -3336,11 +3336,23 @@ function apiSaveProcurementItem(projectId, payload) {
   const itemName = String(payload.Item_Description || '').trim();
   if (!itemName) throw new Error('Item Description is required.');
 
-  const qty = Math.max(0, Number(payload.Quantity) || 0);
-  const unitCost = Math.max(0, Number(payload.Unit_Cost) || 0);
-  const explicitTotal = payload.Total_Cost !== '' && payload.Total_Cost !== undefined
-    ? Math.max(0, Number(payload.Total_Cost) || 0)
-    : Number((qty * unitCost).toFixed(2));
+  const resolveProcurementInput = function (field) {
+    const rawValue = payload[field] === undefined && existing ? existing[field] : payload[field];
+    const raw = String(rawValue == null ? '' : rawValue).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const qty = resolveProcurementInput('Quantity');
+  const unitCost = resolveProcurementInput('Unit_Cost');
+  const rawTotalValue = payload.Total_Cost === undefined && existing ? existing.Total_Cost : payload.Total_Cost;
+  const rawTotal = String(rawTotalValue == null ? '' : rawTotalValue).trim();
+  const parsedTotal = rawTotal === '' ? null : nullableNonNegativeNumber_(rawTotal);
+  if (rawTotal !== '' && parsedTotal === null) throw new Error('Total_Cost must be a non-negative number.');
+  const explicitTotal = rawTotal !== ''
+    ? parsedTotal
+    : (qty !== '' && unitCost !== '' ? Number((qty * unitCost).toFixed(2)) : '');
 
   let procId = isUpdate ? rawId : '';
 
