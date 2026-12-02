@@ -909,7 +909,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             <section class="min-w-0 xl:col-span-4 h-[520px] flex flex-col items-center p-5 rounded-xl border border-slate-200 bg-white shadow-sm">
               <div class="w-full text-center"><h3 class="font-bold uppercase tracking-wide text-slate-800">Actual Project Completion</h3><p class="mt-1 text-[11px] text-slate-500">Measured against the full 100% project output</p></div>
               <div class="relative w-full flex-1 min-h-0"><canvas id="project-overall-progress-chart"></canvas></div>
-              <div class="w-full pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs"><span class="text-slate-500">Actual output</span><strong class="text-indigo-700 tabular-nums">${Number(p.Overall_Actual_Progress || 0).toFixed(1)}% / 100.0%</strong></div>
+              <div class="w-full pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs"><span class="text-slate-500">Actual output</span><strong class="text-indigo-700 tabular-nums">${formatOverviewProgress_(p.Overall_Actual_Progress, 1)} / 100.0%</strong></div>
             </section>
           </div>
           <div class="p-4 border rounded-lg bg-white">
@@ -926,8 +926,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                 <div class="flex flex-col items-end gap-2 shrink-0">
                   <span class="text-[11px] px-2 py-1 rounded ${r.Submitted ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${r.Submitted ? 'Submitted' : 'Report Not Submitted'}</span>
                   <div class="flex flex-wrap justify-end gap-2">
-                    <div class="min-w-[104px] rounded-md border border-indigo-100 bg-indigo-50/70 px-3 py-1.5 text-right"><div class="text-[10px] uppercase tracking-wide text-indigo-600">Actual Progress</div><div class="text-base font-bold text-indigo-700">${Number(r.Actual_Progress || 0).toFixed(1)}%</div></div>
-                    <div class="min-w-[150px] rounded-md border border-emerald-100 bg-emerald-50/70 px-3 py-1.5 text-right"><div class="text-[10px] uppercase tracking-wide text-emerald-700">Earned / Assigned Weight</div><div class="text-base font-bold text-emerald-700 tabular-nums">${Number(r.Earned_Weight || 0).toFixed(2)}% / ${Number(r.Assigned_Weight || 0).toFixed(2)}%</div></div>
+                    <div class="min-w-[104px] rounded-md border border-indigo-100 bg-indigo-50/70 px-3 py-1.5 text-right"><div class="text-[10px] uppercase tracking-wide text-indigo-600">Actual Progress</div><div class="text-base font-bold text-indigo-700">${formatOverviewProgress_(r.Actual_Progress, 1)}</div></div>
+                    <div class="min-w-[150px] rounded-md border border-emerald-100 bg-emerald-50/70 px-3 py-1.5 text-right"><div class="text-[10px] uppercase tracking-wide text-emerald-700">Earned / Assigned Weight</div><div class="text-base font-bold text-emerald-700 tabular-nums">${formatOverviewProgress_(r.Earned_Weight, 2)} / ${formatOverviewProgress_(r.Assigned_Weight, 2)}</div></div>
                   </div>
                 </div>
               </div>
@@ -946,9 +946,11 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
       if (APP_STATE.projectOverviewOverallChart) APP_STATE.projectOverviewOverallChart.destroy();
       if (APP_STATE.projectOverviewWbsChart) APP_STATE.projectOverviewWbsChart.destroy();
-      const actual = Math.max(0, Math.min(100, Number(p.Overall_Actual_Progress) || 0));
+      const actual = p.Overall_Actual_Progress == null || String(p.Overall_Actual_Progress).trim() === '' || !Number.isFinite(Number(p.Overall_Actual_Progress)) || Number(p.Overall_Actual_Progress) < 0 || Number(p.Overall_Actual_Progress) > 100 ? null : Number(p.Overall_Actual_Progress);
       const overallCanvas = document.getElementById('project-overall-progress-chart');
-      if (overallCanvas && window.Chart) APP_STATE.projectOverviewOverallChart = new Chart(overallCanvas, {
+      if (overallCanvas && actual === null) {
+        overallCanvas.parentElement.innerHTML = '<div class="h-full flex items-center justify-center text-sm text-slate-500">Progress unavailable — source value is missing or invalid.</div>';
+      } else if (overallCanvas && window.Chart) APP_STATE.projectOverviewOverallChart = new Chart(overallCanvas, {
         type: 'doughnut',
         data: { labels: ['Actual output', 'Remaining to 100%'], datasets: [{ data: [actual, 100 - actual], backgroundColor: ['#4f46e5', '#e8edf4'], borderWidth: 0, hoverOffset: 3 }] },
         options: { maintainAspectRatio: false, responsive: true, cutout: '76%', layout: { padding: 8 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 18 } }, tooltip: { callbacks: { label: c => c.label + ': ' + Number(c.raw || 0).toFixed(1) + '%' } } } }
@@ -956,10 +958,18 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const method = String(p.Progress_Method || 'Approved Activity Weights');
       const manualMode = method === 'Manually Approved WBS Weights';
       const earnedRows = getOverviewWeightedRows_('ALL_MAIN');
-      const earnedTotal = Math.max(0, Math.min(100, earnedRows.reduce((sum, row) => sum + (Number(row.earned) || 0), 0)));
+      const earnedTotal = earnedRows.length && earnedRows.every(row => row.earned !== null)
+        ? earnedRows.reduce((sum, row) => sum + row.earned, 0) : null;
       const earnedLabel = document.getElementById('overview-earned-weight');
-      if (earnedLabel) earnedLabel.textContent = earnedTotal.toFixed(2) + '%';
+      if (earnedLabel) earnedLabel.textContent = earnedTotal === null ? '—' : earnedTotal.toFixed(2) + '%';
       updateProjectMainWbsChart_();
+    }
+
+    function formatOverviewProgress_(value, digits) {
+      if (value == null || String(value).trim() === '') return '—';
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric) || numeric < 0 || numeric > 100) return '—';
+      return numeric.toFixed(Number.isInteger(digits) ? digits : 1) + '%';
     }
 
     function getOverviewWeightedRows_(selected) {
@@ -970,42 +980,79 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const byId = new Map(main.map(x => [String(x.id), x]));
       const subById = new Map(subs.map(x => [String(x.id), x]));
       const method = String((data.project || {}).Progress_Method || 'Approved Activity Weights');
+      const nonNegative = value => {
+        if (value == null || String(value).trim() === '') return null;
+        const numeric = Number(value);
+        return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+      };
+      const percent = value => {
+        const numeric = nonNegative(value);
+        return numeric !== null && numeric <= 100 ? numeric : null;
+      };
       const basis = (item, isActivity) => {
-        if (method === 'Quantity-Based Accomplishment') return Math.max(0, Number(item.targetQuantity ?? item.Target_Quantity) || 0);
-        if (method === 'Duration-Based Weighting') return Math.max(0, Number(item.baselineDuration ?? item.Baseline_Duration) || 0);
-        return Math.max(0, Number(isActivity ? (item.weight ?? item.Activity_Weight) : (item.weight ?? item.WBS_Weight)) || 0);
+        if (method === 'Quantity-Based Accomplishment') return nonNegative(item.targetQuantity ?? item.Target_Quantity);
+        if (method === 'Duration-Based Weighting') return nonNegative(item.baselineDuration ?? item.Baseline_Duration);
+        return nonNegative(isActivity ? (item.weight ?? item.Activity_Weight) : (item.weight ?? item.WBS_Weight));
       };
       const mainPeerShare = (item, mainId, isActivity) => {
         const peers = subs.filter(x => String(x.parentId) === String(mainId)).concat(activities.filter(x => {
           const linkedSub = subById.get(String(x.subWbsId || ''));
           return !String(x.subWbsId || '').trim() && String(x.mainWbsId || (linkedSub && linkedSub.parentId) || '') === String(mainId);
         }));
-        const total = peers.reduce((sum, peer) => sum + basis(peer, Boolean(peer.activityId || peer.id && peer.mainWbsId)), 0);
-        return total > 0 ? basis(item, isActivity) / total : 0;
+        if (!peers.length) return null;
+        const peerBases = peers.map(peer => basis(peer, Boolean(peer.activityId || peer.id && peer.mainWbsId)));
+        if (peerBases.some(value => value === null)) return null;
+        const total = peerBases.reduce((sum, value) => sum + value, 0);
+        const itemBasis = basis(item, isActivity);
+        return total > 0 && itemBasis !== null ? itemBasis / total : null;
+      };
+      const mainBasisValues = main.map(item => basis(item, false));
+      const mainBasisComplete = mainBasisValues.every(value => value !== null);
+      const mainBasisTotal = mainBasisComplete ? mainBasisValues.reduce((sum, value) => sum + value, 0) : null;
+      const effectiveMainWeight = item => {
+        if (method === 'Manually Approved WBS Weights') return percent(item.weight ?? item.WBS_Weight);
+        const itemBasis = basis(item, false);
+        return mainBasisTotal !== null && mainBasisTotal > 0 && itemBasis !== null
+          ? itemBasis / mainBasisTotal * 100 : null;
       };
       const effectiveActivityWeight = a => {
         const sub = subById.get(String(a.subWbsId || ''));
         const mainId = String(a.mainWbsId || (sub && sub.parentId) || '');
         const m = byId.get(mainId);
-        if (!m) return Number(a.weight) || 0;
+        if (!m) return nonNegative(a.weight ?? a.Activity_Weight);
         const mainWeight = effectiveMainWeight(m);
-        if (method === 'Manually Approved WBS Weights') return mainWeight * (sub ? Number(sub.weight || 0) / 100 : 1) * (Number(a.weight || 0) / 100);
+        if (mainWeight === null) return null;
+        if (method === 'Manually Approved WBS Weights') {
+          const subWeight = sub ? percent(sub.weight ?? sub.WBS_Weight) : 100;
+          const activityWeight = percent(a.weight ?? a.Activity_Weight);
+          return subWeight === null || activityWeight === null ? null
+            : mainWeight * subWeight / 100 * activityWeight / 100;
+        }
         if (sub) {
           const subShare = mainPeerShare(sub, mainId, false);
           const siblings = activities.filter(x => String(x.subWbsId || '') === String(sub.id));
-          const activityShare = siblings.reduce((sum, x) => sum + basis(x, true), 0);
-          return mainWeight * subShare * (activityShare > 0 ? basis(a, true) / activityShare : 0);
+          const siblingBases = siblings.map(x => basis(x, true));
+          if (subShare === null || !siblingBases.length || siblingBases.some(value => value === null)) return null;
+          const activityShareTotal = siblingBases.reduce((sum, value) => sum + value, 0);
+          const activityBasis = basis(a, true);
+          return activityShareTotal > 0 && activityBasis !== null
+            ? mainWeight * subShare * activityBasis / activityShareTotal : null;
         }
-        return mainWeight * mainPeerShare(a, mainId, true);
+        const peerShare = mainPeerShare(a, mainId, true);
+        return peerShare === null ? null : mainWeight * peerShare;
       };
-      const earned = (weight, progress) => Number(weight || 0) * Math.max(0, Math.min(100, Number(progress) || 0)) / 100;
-      const mainBasisTotal = main.reduce((sum, item) => sum + basis(item, false), 0);
-      const effectiveMainWeight = item => method === 'Manually Approved WBS Weights'
-        ? (Number(item.weight) || 0)
-        : (mainBasisTotal > 0 ? basis(item, false) / mainBasisTotal * 100 : 0);
+      const earned = (weight, progress) => {
+        const validProgress = percent(progress);
+        return weight === null || validProgress === null ? null : weight * validProgress / 100;
+      };
 
       if (selected === 'ALL_MAIN') {
-        return main.map(x => { const w = effectiveMainWeight(x); return { id: x.id, name: x.name || x.id, level: 'Main WBS', weight: w, earned: earned(w, x.progress), progress: Number(x.progress) || 0, status: x.status || '' }; });
+        return main.map(x => {
+          const weight = effectiveMainWeight(x);
+          const progress = percent(x.progress);
+          return { id: x.id, name: x.name || x.id, level: 'Main WBS', weight,
+            earned: earned(weight, progress), progress, status: x.status || '' };
+        });
       }
       if (selected.startsWith('MAIN:')) {
         const id = selected.slice(5);
@@ -1015,8 +1062,13 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         const rows = [];
         const mainWeight = effectiveMainWeight(m);
         childSubs.forEach(sub => {
-          const effectiveSubWeight = mainWeight * (method === 'Manually Approved WBS Weights' ? Number(sub.weight || 0) / 100 : mainPeerShare(sub, id, false));
-          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight, earned: earned(effectiveSubWeight, sub.progress), progress: Number(sub.progress) || 0, status: sub.status || '' });
+          const subWeight = method === 'Manually Approved WBS Weights'
+            ? percent(sub.weight ?? sub.WBS_Weight)
+            : mainPeerShare(sub, id, false);
+          const effectiveSubWeight = mainWeight === null || subWeight === null ? null : mainWeight * subWeight / 100;
+          const progress = percent(sub.progress);
+          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight,
+            earned: earned(effectiveSubWeight, progress), progress, status: sub.status || '' });
         });
         // Level 2 direct activities are peers of Sub WBS under the selected Main WBS.
         // Activities linked to a Sub WBS are Level 3 and appear only when that Sub WBS is selected.
@@ -1026,8 +1078,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           const activityMainId = String(a.mainWbsId || (linkedSub && linkedSub.parentId) || '').trim();
           return activityMainId === id && !linkedSubId;
         }).forEach(a => {
-          const effectiveWeight = effectiveActivityWeight(a);
-          rows.push({ id: a.id, name: a.name || a.id, level: 'Level 2 Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' });
+          const weight = effectiveActivityWeight(a);
+          const progress = percent(a.progress);
+          rows.push({ id: a.id, name: a.name || a.id, level: 'Level 2 Activity', weight,
+            earned: earned(weight, progress), progress, status: a.status || '' });
         });
         return rows;
       }
@@ -1036,8 +1090,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         const sub = subById.get(id);
         if (!sub) return [];
         return activities.filter(a => String(a.subWbsId) === id).map(a => {
-          const effectiveWeight = effectiveActivityWeight(a);
-          return { id: a.id, name: a.name || a.id, level: 'Level 3 Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' };
+          const weight = effectiveActivityWeight(a);
+          const progress = percent(a.progress);
+          return { id: a.id, name: a.name || a.id, level: 'Level 3 Activity', weight,
+            earned: earned(weight, progress), progress, status: a.status || '' };
         });
       }
       return [];
@@ -1056,14 +1112,14 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       if (canvas && window.Chart) {
         if (APP_STATE.projectOverviewWbsChart) APP_STATE.projectOverviewWbsChart.destroy();
         const datasets = actualMode
-          ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => Number(x.progress) || 0), backgroundColor: 'rgba(79,70,229,0.82)' }]
+          ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => x.progress), backgroundColor: 'rgba(79,70,229,0.82)' }]
           : [
-              { type: 'bar', label: 'Assigned Weighted Percentage', data: rows.map(x => Number(x.weight) || 0), backgroundColor: 'rgba(59,130,196,0.88)', order: 2 },
-              { type: 'line', label: 'Earned Weighted Progress', data: rows.map(x => Number(x.earned) || 0), borderColor: '#cc4b4b', backgroundColor: '#cc4b4b', pointRadius: 3, tension: 0.15, order: 1 }
+              { type: 'bar', label: 'Assigned Weighted Percentage', data: rows.map(x => x.weight), backgroundColor: 'rgba(59,130,196,0.88)', order: 2 },
+              { type: 'line', label: 'Earned Weighted Progress', data: rows.map(x => x.earned), borderColor: '#cc4b4b', backgroundColor: '#cc4b4b', pointRadius: 3, tension: 0.15, order: 1 }
             ];
         APP_STATE.projectOverviewWbsChart = new Chart(canvas, {
           data: { labels: rows.map(x => x.id), datasets: datasets },
-          options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + Number(c.raw || 0).toFixed(2) + '%' } } } }
+          options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + (c.raw == null ? '—' : Number(c.raw).toFixed(2) + '%') } } } }
         });
       }
     }
