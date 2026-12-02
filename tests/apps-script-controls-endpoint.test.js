@@ -304,6 +304,10 @@ test('runtime: inaccessible modules are not read and their indicators remain una
   assert.equal(result.criticalRisks, 1);
   for (const key of ['openIssues','overdueMilestones','delayedActivities']) assert.equal(result[key], null);
   assert.equal(result.projects[0].availability.issues, false);
+  assert.ok(result.projects[0].alerts.some(alert => alert.code === 'HIGH_CRITICAL_RISK'));
+  assert.ok(result.projects[0].alerts.some(alert => alert.code === 'ISSUES_UNAVAILABLE'));
+  assert.equal(result.totalActionableAlerts, 1);
+  assert.equal(result.warningCounts.info, 4);
   assert.equal(result.projects[0].overBudget, null);
   assert.equal(result.projectsOverBudget, null);
 });
