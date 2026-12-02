@@ -3996,6 +3996,9 @@ function apiGetScheduleRiskData(activeProjectId, options) {
   const lookaheadDays = Math.max(1, Math.min(90, Number(opts.lookaheadDays) || 7));
 
   const ctx = assertPermission_('Projects', 'view', pid || null);
+  const canViewModule = function (moduleName) {
+    return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+  };
 
   const projectsAll = safePhase15Rows_(resolvePhase15TabName_('projects'));
   const projectMap = {};
@@ -4018,7 +4021,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     {
       kind: 'Sub_WBS',
       label: 'WBS Task',
-      rows: safePhase15Rows_(resolvePhase15TabName_('sub_wbs')),
+      permission: 'WBS_Schedule',
+      rows: canViewModule('WBS_Schedule') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
       idField: 'Sub_WBS_ID',
       titleField: 'Task_Name',
       dateFields: ['Planned_Finish_Date', 'Target_End_Date', 'End_Date', 'Finish_Date', 'Due_Date'],
@@ -4027,7 +4031,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     {
       kind: 'Milestones',
       label: 'Milestone',
-      rows: safePhase15Rows_(resolvePhase15TabName_('milestones')),
+      permission: 'Milestones',
+      rows: canViewModule('Milestones') ? safePhase15Rows_(resolvePhase15TabName_('milestones')) : [],
       idField: 'Milestone_ID',
       titleField: 'Milestone_Name',
       dateFields: ['Target_Date', 'Due_Date', 'Planned_Date', 'Milestone_Date'],
@@ -4045,7 +4050,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     {
       kind: 'Permits',
       label: 'Permit',
-      rows: safePhase15Rows_(resolvePhase15TabName_('permits')),
+      permission: 'Permits',
+      rows: canViewModule('Permits') ? safePhase15Rows_(resolvePhase15TabName_('permits')) : [],
       idField: 'Permit_ID',
       titleField: 'Permit_Name',
       dateFields: ['Target_Date', 'Expiry_Date', 'Due_Date', 'Application_Deadline'],
@@ -4054,6 +4060,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
   ];
 
   const items = [];
+  const restrictedModules = sources.filter(src => src.permission && !canViewModule(src.permission)).map(src => src.kind);
 
   sources.forEach(src => {
     src.rows.forEach(r => {
@@ -4119,6 +4126,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     'SCHEDULE & DEADLINE RISK BRIEF',
     '==============================',
     'Lookahead Window: Next ' + lookaheadDays + ' day(s)',
+    restrictedModules.length ? 'Restricted modules not included: ' + restrictedModules.join(', ') : 'Module coverage: all permitted schedule modules included.',
     'Overdue Items: ' + overdueCount + ' | Due Soon: ' + dueSoonCount,
     ''
   ];
@@ -4139,6 +4147,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     activeProjectId: pid,
     lookaheadDays: lookaheadDays,
     items: items,
+    restrictedModules: restrictedModules,
     counts: {
       total: items.length,
       overdue: overdueCount,
