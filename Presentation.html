@@ -3292,11 +3292,11 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Planned %</label>
-                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-planned" value="${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-planned" value="${proj.Overall_Planned_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Planned_Progress)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Actual %</label>
-                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${proj.Overall_Actual_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Actual_Progress)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="md:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Accomplishments This Week</label>
