@@ -3182,13 +3182,18 @@ function apiGetProcurementFinancialData(projectId) {
     });
   });
 
-  const totalProcurementValue = procurementItems.reduce((sum, p) => {
-    const lineCost = Number(p.Total_Cost);
-    if (!isNaN(lineCost) && lineCost > 0) return sum + lineCost;
-    const qty = Number(p.Quantity) || 0;
-    const unit = Number(p.Unit_Cost) || 0;
-    return sum + (qty * unit);
-  }, 0);
+  const procurementLineValues = procurementItems.map(p => {
+    if (p.Total_Cost !== null && p.Total_Cost !== undefined && String(p.Total_Cost).trim() !== '') {
+      return nullableNonNegativeNumber_(p.Total_Cost);
+    }
+    const quantity = nullableNonNegativeNumber_(p.Quantity);
+    const unitCost = nullableNonNegativeNumber_(p.Unit_Cost);
+    if (quantity === null || unitCost === null) return null;
+    const lineValue = quantity * unitCost;
+    return Number.isFinite(lineValue) ? lineValue : null;
+  });
+  const totalProcurementValue = procurementLineValues.length && procurementLineValues.every(value => value !== null)
+    ? procurementLineValues.reduce((sum, value) => sum + value, 0) : null;
 
   const openShipmentsCount = procurementItems.filter(p => {
     const st = String(p.Delivery_Status || p.Status || '').trim().toLowerCase();
@@ -3216,7 +3221,7 @@ function apiGetProcurementFinancialData(projectId) {
     summary: {
       procurementCount: procurementItems.length,
       openShipmentsCount: openShipmentsCount,
-      totalProcurementValue: Number(totalProcurementValue.toFixed(2)),
+      totalProcurementValue: totalProcurementValue === null ? null : Number(totalProcurementValue.toFixed(2)),
       totalBudget: totalBudget === null ? null : Number(totalBudget.toFixed(2)),
       totalCommitted: totalCommitted === null ? null : Number(totalCommitted.toFixed(2)),
       totalActual: totalActual === null ? null : Number(totalActual.toFixed(2)),
