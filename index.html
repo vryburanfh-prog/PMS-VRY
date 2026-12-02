@@ -1812,7 +1812,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           const blSel = document.getElementById('gantt-baseline-select');
           blSel.innerHTML = '<option value="CURRENT">Current Schedule Baseline</option>' +
             (res.baselines || []).map(b =>
-              `<option value="${escapeHtmlSafe_(b.Baseline_ID)}">Rev ${Number(b.Revision_Number) || 0}: ${escapeHtmlSafe_(b.Baseline_Name)} (${escapeHtmlSafe_(b.Approved_Date)})</option>`
+              `<option value="${escapeHtmlSafe_(b.Baseline_ID)}">Rev ${b.Revision_Number == null || b.Revision_Number === '' ? '—' : escapeHtmlSafe_(b.Revision_Number)}: ${escapeHtmlSafe_(b.Baseline_Name)} (${escapeHtmlSafe_(b.Approved_Date)})</option>`
             ).join('');
           blSel.value = APP_STATE.selectedBaselineId || 'CURRENT';
 
