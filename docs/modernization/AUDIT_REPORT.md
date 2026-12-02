@@ -500,3 +500,20 @@ The generated share URL used `?page=deck&token=...`, but the prior `doGet()` bra
 ### Safe ancestry reconciliation proposal (2026-12-02)
 
 Opened [PR #103](https://github.com/vryburanfh-prog/PMS-VRY/pull/103) from `main` into `pms-modernization/phase-1-snapshot-integrity-fix`. GitHub confirms it is mergeable and changes only `PMS_Source Code.zip` (the obsolete archive deletion already present on `main`). This is a normal merge proposal; it does not rewrite history or modify application source. It remains open and unmerged. After it is reviewed/merged, re-check PR #102's base SHA and changed-file list. PR #100 and PR #102 remain open; neither has been merged.
+
+
+## Final Phase 1 integration status — 2026-12-02
+
+This section supersedes earlier status statements in this report that PRs #100/#102/#103 remained open or that ancestry reconciliation was pending.
+
+The Phase 1 integration is merged into `main`. PR #103 synchronized the obsolete archive deletion; PR #100 integrated the PMO snapshot-integrity foundation; PR #102 was synchronized directly to `main` with normal two-parent merge commits (no force push or history rewrite) and merged. Final PR #102 merge commit: `3a7698ee1cd9cb24d9db92596bee8ad5042c7e1f`.
+
+The final consolidated CI run on PR head `64cc6b37247bb8899e41a651757fe2c36f9a5bec` passed **135 tests, 135 passed, 0 failed**. Run [#46825491103](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46825491103). This validates the Node/mock/static regression suite only; it does not establish live Apps Script runtime, browser, Sheets/Drive, installable trigger, or backup/restore behavior.
+
+The obsolete `PMS_Source Code.zip` is removed from the integrated tree. The source includes the dedicated `ClientDeck.html` viewer and its regression tests. Public client-deck URLs remain bearer links without expiry; changing the corresponding row's Status to `ARCHIVED` blocks access. Do not publish confidential content through these links.
+
+### Deployment handover limitation
+
+The integrated repository tree does not contain `appsscript.json`, `.clasp.json`, or an Apps Script deployment workflow. The Apps Script project/script ID, deployment execution identity, and web-app access policy are therefore not established in source control. No deployment was attempted, and no production spreadsheet or Apps Script project was modified. A deployment-ready package still requires those project-specific settings and a verified backup/recovery plan; these values must not be inferred from the code.
+
+**Disposition:** Phase 1 source-code remediation and GitHub integration are complete. Production deployment and live runtime acceptance remain explicitly unverified.
