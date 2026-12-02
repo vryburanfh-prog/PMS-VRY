@@ -282,7 +282,7 @@ test('both templates escape dynamic status, count, and numeric form values', () 
       'escapeHtmlSafe_(res.activeProjectTriggers || 0)'
     ]) assert.ok(source.includes(expression), 'missing numeric/status escaping: ' + expression);
   }
-  assert.ok(presentation.includes('escapeHtmlSafe_(sum.overallBurnPct || 0)'));
+  assert.ok(presentation.includes("sum.overallBurnPct == null || !Number.isFinite(Number(sum.overallBurnPct)) ? '—'"));
   assert.ok(indexHtml.includes("sum.overallBurnPct == null ? '—' : escapeHtmlSafe_(sum.overallBurnPct)"));
 });
 
