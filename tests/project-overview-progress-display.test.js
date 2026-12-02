@@ -138,6 +138,17 @@ test('Apps Script adapters preserve missing, invalid and genuine zero progress v
   assert.equal(codeSandbox.nullableProgress('100'), 100);
 });
 
+test('project dashboard currency formatter preserves negative variance amounts', () => {
+  const match = html.match(/function formatCurrencyNum\(val\) \{[\s\S]*?\n    \}/);
+  assert.ok(match, 'project dashboard currency formatter must exist');
+  const formatter = new Function(match[0] + '; return formatCurrencyNum;')();
+  assert.equal(formatter(null), '—');
+  assert.equal(formatter(''), '—');
+  assert.equal(formatter('not-a-number'), '—');
+  assert.equal(formatter(0), '0.00');
+  assert.equal(formatter(-12.5), '-12.50');
+});
+
 test('executive financial aggregation rejects incomplete or invalid source rows', () => {
   assert.equal(codeSandbox.sumNullable([{ amount: 0 }, { amount: '0' }], 'amount'), 0);
   assert.equal(codeSandbox.sumNullable([{ amount: 12.5 }, { amount: 7.5 }], 'amount'), 20);
