@@ -32,6 +32,9 @@
 - [x] Legacy portfolio KPIs now withhold procurement and permit/approval metrics when their module permissions are absent, and withhold resource-utilization averages when workload access is denied or workload coverage is incomplete.
 - [x] Portfolio pending-deliverable metrics and legacy schedule-risk/cross-module deliverable rows are gated by the `Deliverables` view permission; restricted deliverable counts are returned as unavailable.
 - [x] Project Overview now enforces WBS Schedule, Milestones, Risks, Issues, Progress, and Weekly Reports view permissions before reading and returning their data; restricted sections render as unavailable rather than zero or empty-success metrics.
+- [x] The main interactive Gantt preserves missing/invalid progress in row and earned-weight displays; blank quick-edit progress stays blank and invalid nonblank progress is rejected.
+- [x] Executive dashboard and threshold alerts gate workload/procurement/progress data by module permission; incomplete workload allocations no longer generate false zero-utilization or under-allocation results.
+- [x] Team Workload rollups preserve missing/invalid allocation percentages as unavailable and withhold utilization/over-allocation conclusions when active allocation coverage is incomplete.
 - [x] Legacy threshold-alert financial calculations now reject missing, invalid, negative, or non-finite budget/actual values instead of converting them to zero; unavailable financial-row coverage is reported separately and does not become a budget alert.
 - [x] Presentation financial roll-up preserves null amounts/burn/variance, keeps financial edit fields blank when source values are missing, and displays valid negative variances.
 - [ ] Continue the residual legacy reporting audit for any remaining fallback-to-zero metrics outside the portfolio, executive finance, PMO snapshot, threshold-alert, and presentation views already covered.
