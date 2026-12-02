@@ -57,7 +57,8 @@ test('preserves real zero progress and reports missing progress as unavailable w
     context: { isAdmin: false, permissions: { WBS_Schedule: { view: true } } },
     projects: [
       { Project_ID: 'P-1', Overall_Planned_Progress: 0, Overall_Actual_Progress: '' },
-      { Project_ID: 'P-2', Overall_Planned_Progress: '25', Overall_Actual_Progress: '0' }
+      { Project_ID: 'P-2', Overall_Planned_Progress: '25', Overall_Actual_Progress: '0' },
+      { Project_ID: 'P-3', Overall_Planned_Progress: '101', Overall_Actual_Progress: '70%' }
     ],
     kpis: {}
   };
@@ -66,6 +67,8 @@ test('preserves real zero progress and reports missing progress as unavailable w
   assert.equal(model.projects[0].actualProgress, null);
   assert.equal(model.projects[1].plannedProgress, 25);
   assert.equal(model.projects[1].actualProgress, 0);
+  assert.equal(model.projects[2].plannedProgress, null);
+  assert.equal(model.projects[2].actualProgress, null);
 });
 
 test('rejects reports for projects outside the authorized portfolio', () => {
