@@ -19,13 +19,14 @@
 - [x] WBS Schedule permission gates portfolio progress data and progress rollups require complete visible-project coverage.
 - [x] Denied schedule modules remain unavailable across derived baseline, progress, and schedule metrics.
 - [x] Financial warnings do not coerce missing or invalid amounts to zero; weighted progress and calendar dates are strictly validated.
+- [ ] Make the legacy project-overview WBS charts, earned-weight rollup, donut chart, and weekly narrative progress metrics consistently display missing/invalid values as unavailable; add regression coverage.
 - [x] Existing Phase 1 regression suite remains green.
 
 ## B. Automated validation
 
-- [x] Project Controls Tests: 76 passed, 0 failed — [run #46889106984](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106984).
-- [x] Project Health Tests: 85 passed, 0 failed — [run #46889106973](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106973).
-- [x] PMO Snapshot Insert Integrity: 135 passed, 0 failed — [run #46889106951](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106951).
+- [x] Project Controls Tests: 76 passed, 0 failed — [run #46907834404](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106984).
+- [x] Project Health Tests: 85 passed, 0 failed — [run #46907834272](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106973).
+- [x] PMO Snapshot Insert Integrity: 135 passed, 0 failed — [run #46907834352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106951).
 - [ ] Apps Script deployment/runtime acceptance.
 - [ ] Permission tests with real staging identities and project assignments.
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
