@@ -104,6 +104,20 @@ test('progress formatter distinguishes zero, missing, invalid and out-of-range v
   assert.equal(sandbox.formatOverviewProgress(101, 1), '—');
 });
 
+test('published presentation charts and progress logs preserve unavailable progress', () => {
+  const presentation = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
+  assert.match(presentation, /presentationProgressValue_\(x\.progress\)/);
+  assert.match(presentation, /presentationProgressValue_\(a\.progress\)/);
+  assert.match(presentation, /validProgress === null \? null/);
+  assert.match(presentation, /data: rows\.map\(x => x\.progress\)/);
+  assert.match(presentation, /data: rows\.map\(x => x\.earned\)/);
+  assert.match(presentation, /l\.Reported_Progress_Pct, 1\)/);
+  assert.match(presentation, /r\.actualPct == null \? '—'/);
+  assert.doesNotMatch(presentation, /Number\(x\.progress\)\s*\|\|\s*0/);
+  assert.doesNotMatch(presentation, /Number\(x\.earned\)\s*\|\|\s*0/);
+  assert.doesNotMatch(presentation, /Reported_Progress_Pct\s*\|\|\s*0/);
+});
+
 test('project overview chart and narrative render paths do not coerce unavailable progress to zero', () => {
   assert.match(html, /Progress unavailable — source value is missing or invalid/);
   assert.match(html, /formatOverviewProgress_\(r\.Actual_Progress, 1\)/);
