@@ -150,12 +150,21 @@ test('adapts permission-aware Apps Script API data without treating denied modul
   const apiData = {
     success: true, project, statusDate: '2026-02-01',
     access: { schedule: false, milestones: false, risks: false, issues: true, financialMonitoring: false },
-    activities: null, dependencies: null, baselines: null, milestones: null, risks: null,
+    // Even if a caller accidentally supplies rows, denied module data must not
+    // be converted into schedule/baseline/progress measurements.
+    activities, dependencies, baselines: [baseline], milestones: null, risks: null,
     issues: [{ Project_ID: 'P-1', Issue_ID: 'I-1', Issue_Status: 'Open' }],
     financialItems: null
   };
   const report = buildPmsProjectControlsReportFromApi(apiData);
   assert.equal(report.schedule, null);
+  assert.equal(report.baseline, null);
+  assert.equal(report.baselineComparison, null);
+  assert.equal(report.progress.planned.available, false);
+  assert.equal(report.progress.planned.value, null);
+  assert.equal(report.progress.actual.available, false);
+  assert.equal(report.progress.variancePercentagePoints, null);
+  assert.equal(report.scheduleAlerts.delayedActivityCount, null);
   assert.equal(report.riskSummary, null);
   assert.equal(report.milestones, null);
   assert.equal(report.scheduleAlerts.overdueMilestoneCount, null);
