@@ -122,7 +122,7 @@ test('weekly report and workload sub-WBS renderer dynamic values are escaped', (
 test('weekly report progress inputs preserve missing values instead of defaulting to zero', () => {
   assert.ok(presentation.includes("proj.Overall_Planned_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Planned_Progress)"));
   assert.ok(presentation.includes("proj.Overall_Actual_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Actual_Progress)"));
-  assert.doesNotMatch(presentation, /Overall_(?:Planned|Actual)_Progress\\s*\\|\\|\\s*0/);
+  assert.doesNotMatch(presentation, /Overall_(?:Planned|Actual)_Progress\s*\|\|\s*0/);
 });
 
 test('admin user actions serialize identifiers with safe inline-argument helper', () => {
