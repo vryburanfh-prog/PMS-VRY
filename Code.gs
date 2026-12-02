@@ -989,6 +989,7 @@ function apiGetPortfolioData(filters) {
   const canViewSchedule = Boolean(ctx.isAdmin || (ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
   const canViewRisks = Boolean(ctx.isAdmin || (ctx.permissions['Risks'] && ctx.permissions['Risks'].view));
   const canViewIssues = Boolean(ctx.isAdmin || (ctx.permissions['Issues'] && ctx.permissions['Issues'].view));
+  const canViewDeliverables = Boolean(ctx.isAdmin || (ctx.permissions['Deliverables'] && ctx.permissions['Deliverables'].view));
   const canViewPermits = Boolean(ctx.isAdmin || (ctx.permissions['Permits'] && ctx.permissions['Permits'].view));
   const canViewApprovals = Boolean(ctx.isAdmin || (ctx.permissions['Approvals'] && ctx.permissions['Approvals'].view));
   const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
@@ -997,7 +998,7 @@ function apiGetPortfolioData(filters) {
   const milestones = canViewMilestones ? getTableRecords_(DB_CONFIG.TABS.MILESTONES) : [];
   const risks = canViewRisks ? getTableRecords_(DB_CONFIG.TABS.RISKS) : [];
   const issues = canViewIssues ? getTableRecords_(DB_CONFIG.TABS.ISSUES) : [];
-  const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES);
+  const deliverables = canViewDeliverables ? getTableRecords_(DB_CONFIG.TABS.DELIVERABLES) : [];
   const permits = canViewPermits ? getTableRecords_(DB_CONFIG.TABS.PERMITS) : [];
   const approvals = canViewApprovals ? getTableRecords_(DB_CONFIG.TABS.APPROVALS) : [];
   const workload = canViewWorkload ? getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD) : [];
@@ -1105,10 +1106,10 @@ function apiGetPortfolioData(filters) {
     !['Closed', 'Resolved'].includes(String(i.Issue_Status))
   ).length;
 
-  const pendingDeliverables = deliverables.filter(d =>
+  const pendingDeliverables = canViewDeliverables ? deliverables.filter(d =>
     visibleIds.has(String(d.Project_ID).trim()) &&
     !['Approved', 'Closed'].includes(String(d.General_Status))
-  ).length;
+  ).length : null;
 
   const permitApprovalVisible = canViewPermits || canViewApprovals;
   const pendingPermitsAndApprovals = permitApprovalVisible
@@ -1188,7 +1189,8 @@ function apiGetPortfolioData(filters) {
       financials: canViewFinancial,
       workload: canViewWorkload,
       permits: canViewPermits,
-      approvals: canViewApprovals
+      approvals: canViewApprovals,
+      deliverables: canViewDeliverables
     }
   };
 }
