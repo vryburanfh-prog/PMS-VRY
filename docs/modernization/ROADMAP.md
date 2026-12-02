@@ -177,4 +177,4 @@ Phase 2 has resumed on a clean branch based directly on the current Phase 1 `mai
 - [ ] Complete forecast/reporting extensions.
 - [ ] Execute controlled staging validation. Production deployment, live data changes, and notifications remain out of scope.
 
-See [PHASE2_IMPLEMENTATION_STATUS.md](PHASE2_IMPLEMENTATION_STATUS.md) for implementation details and limitations. These CI runs are Node/mock/static tests, not live Apps Script or Google Sheets acceptance.
+See [PHASE2_IMPLEMENTATION_STATUS.md](PHASE2_IMPLEMENTATION_STATUS.md) for implementation details and limitations. See [PHASE2_ACCEPTANCE_CHECKLIST.md](PHASE2_ACCEPTANCE_CHECKLIST.md), [PHASE2_ALERT_LIFECYCLE_DESIGN.md](PHASE2_ALERT_LIFECYCLE_DESIGN.md), and [PHASE2_EVM_DATA_REQUIREMENTS.md](PHASE2_EVM_DATA_REQUIREMENTS.md) for the release gates and governance requirements. These CI runs are Node/mock/static tests, not live Apps Script or Google Sheets acceptance.
