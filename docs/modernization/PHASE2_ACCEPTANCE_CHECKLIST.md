@@ -28,7 +28,7 @@
 - [x] Legacy portfolio and executive financial rollups use nullable sums for budget, committed, actual, and variance values; missing/invalid source amounts remain unavailable.
 - [x] PMO snapshot metrics preserve missing project finance and do not substitute portfolio totals for an incomplete selected project; snapshot text and unified digest label unavailable amounts.
 - [x] Legacy threshold-alert financial reads are gated by `Financial_Monitoring.view` permission.
-- [x] Legacy schedule-risk and cross-module work endpoints now gate WBS schedule, milestone, and permit rows by their module view permissions and disclose excluded modules instead of treating restricted data as empty.
+- [x] Legacy schedule-risk and cross-module work endpoints now gate WBS schedule, milestone, and permit rows by their module view permissions and disclose excluded modules instead of treating restricted data as empty. The schedule-risk digest also counts accessible records with missing/invalid target dates instead of silently omitting them from coverage.
 - [x] Legacy portfolio KPIs now withhold procurement and permit/approval metrics when their module permissions are absent, and withhold resource-utilization averages when workload access is denied or workload coverage is incomplete.
 - [x] Legacy threshold-alert financial calculations now reject missing, invalid, negative, or non-finite budget/actual values instead of converting them to zero; unavailable financial-row coverage is reported separately and does not become a budget alert.
 - [x] Presentation financial roll-up preserves null amounts/burn/variance, keeps financial edit fields blank when source values are missing, and displays valid negative variances.
