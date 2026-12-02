@@ -1604,13 +1604,36 @@ function apiSaveMainWbs(payload) {
     throw new Error('Project ID and Module Name are required for Main WBS.');
   }
 
-  const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
-    ? Number(payload.Baseline_Duration)
-    : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
-
-  const actDur = payload.Actual_Duration !== '' && payload.Actual_Duration !== undefined
-    ? Number(payload.Actual_Duration)
-    : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
+  const resolveNonNegativeInput = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const resolveProgressInput = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableProgressPercent_(raw);
+    if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+    return parsed;
+  };
+  const resolveDurationInput = function (field, startField, finishField) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw !== '') {
+      const parsed = nullableNonNegativeNumber_(raw);
+      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+      return parsed;
+    }
+    const startDate = String(payload[startField] || '').trim();
+    const finishDate = String(payload[finishField] || '').trim();
+    if (!startDate || !finishDate) return '';
+    const calculated = calculateDurationDays_(startDate, finishDate, false);
+    const parsedCalculated = nullableNonNegativeNumber_(calculated);
+    return parsedCalculated === null ? '' : parsedCalculated;
+  };
+  const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
+  const actDur = resolveDurationInput('Actual_Duration', 'Actual_Start_Date', 'Actual_Finish_Date');
 
   let mainWbsId = isUpdate ? String(payload.Main_WBS_ID).trim() : '';
   const mainWbsCode = String(payload.WBS_Code || mainWbsId).trim();
@@ -1632,15 +1655,15 @@ function apiSaveMainWbs(payload) {
     Module_Name: String(payload.Module_Name).trim(),
     Module_Description: String(payload.Module_Description || '').trim(),
     Responsible_Team_Lead: String(payload.Responsible_Team_Lead || '').trim(),
-    WBS_Weight: Number(payload.WBS_Weight) || 0,
+    WBS_Weight: resolveNonNegativeInput('WBS_Weight'),
     Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
     Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
     Baseline_Duration: baseDur,
     Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
     Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
     Actual_Duration: actDur,
-    Planned_Progress: Number(payload.Planned_Progress) || 0,
-    Actual_Progress: Number(payload.Actual_Progress) || 0,
+    Planned_Progress: resolveProgressInput('Planned_Progress'),
+    Actual_Progress: resolveProgressInput('Actual_Progress'),
     Status: String(payload.Status || 'Not Started').trim(),
     Is_Archived: 'FALSE',
     Remarks: String(payload.Remarks || '').trim()
@@ -1679,13 +1702,36 @@ function apiSaveSubWbs(payload) {
   const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Parent_Main_WBS_ID);
   assertRecordProjectOwnership_(parentMain, payload.Project_ID, 'Parent Main WBS');
 
-  const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
-    ? Number(payload.Baseline_Duration)
-    : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
-
-  const actDur = payload.Actual_Duration !== '' && payload.Actual_Duration !== undefined
-    ? Number(payload.Actual_Duration)
-    : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
+  const resolveNonNegativeInput = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const resolveProgressInput = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableProgressPercent_(raw);
+    if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+    return parsed;
+  };
+  const resolveDurationInput = function (field, startField, finishField) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw !== '') {
+      const parsed = nullableNonNegativeNumber_(raw);
+      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+      return parsed;
+    }
+    const startDate = String(payload[startField] || '').trim();
+    const finishDate = String(payload[finishField] || '').trim();
+    if (!startDate || !finishDate) return '';
+    const calculated = calculateDurationDays_(startDate, finishDate, false);
+    const parsedCalculated = nullableNonNegativeNumber_(calculated);
+    return parsedCalculated === null ? '' : parsedCalculated;
+  };
+  const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
+  const actDur = resolveDurationInput('Actual_Duration', 'Actual_Start_Date', 'Actual_Finish_Date');
 
   let subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : '';
   const subWbsCode = String(payload.WBS_Code || subWbsId).trim();
@@ -1709,7 +1755,7 @@ function apiSaveSubWbs(payload) {
     Task_Name: String(payload.Task_Name).trim(),
     Task_Description: String(payload.Task_Description || '').trim(),
     Responsible_Person: String(payload.Responsible_Person || '').trim(),
-    WBS_Weight: Number(payload.WBS_Weight) || 0,
+    WBS_Weight: resolveNonNegativeInput('WBS_Weight'),
     Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
     Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
     Baseline_Duration: baseDur,
@@ -1719,8 +1765,8 @@ function apiSaveSubWbs(payload) {
     Predecessor_Activity: String(payload.Predecessor_Activity || '').trim(),
     Dependency_Type: String(payload.Dependency_Type || 'FS').trim(),
     Lag_Or_Lead: Number(payload.Lag_Or_Lead) || 0,
-    Planned_Progress: Number(payload.Planned_Progress) || 0,
-    Actual_Progress: Number(payload.Actual_Progress) || 0,
+    Planned_Progress: resolveProgressInput('Planned_Progress'),
+    Actual_Progress: resolveProgressInput('Actual_Progress'),
     Status: String(payload.Status || 'Not Started').trim(),
     Is_Archived: 'FALSE',
     Remarks: String(payload.Remarks || '').trim()
@@ -1823,9 +1869,35 @@ function apiSaveActivity(payload) {
       if (isUpdate && predecessorId === String(existing.Activity_ID)) throw new Error('An activity cannot be its own predecessor.');
     }
   
-    const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
-      ? Number(payload.Baseline_Duration)
-      : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
+    const resolveNonNegativeInput = function (field) {
+      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      if (raw === '') return '';
+      const parsed = nullableNonNegativeNumber_(raw);
+      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+      return parsed;
+    };
+    const resolveProgressInput = function (field) {
+      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      if (raw === '') return '';
+      const parsed = nullableProgressPercent_(raw);
+      if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+      return parsed;
+    };
+    const resolveDurationInput = function (field, startField, finishField) {
+      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      if (raw !== '') {
+        const parsed = nullableNonNegativeNumber_(raw);
+        if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+        return parsed;
+      }
+      const startDate = String(payload[startField] || '').trim();
+      const finishDate = String(payload[finishField] || '').trim();
+      if (!startDate || !finishDate) return '';
+      const calculated = calculateDurationDays_(startDate, finishDate, false);
+      const parsedCalculated = nullableNonNegativeNumber_(calculated);
+      return parsedCalculated === null ? '' : parsedCalculated;
+    };
+    const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
   
     const refFinish = payload.Actual_Finish_Date || payload.Forecast_Finish_Date || '';
     const varianceDays = calculateScheduleVarianceDays_(payload.Baseline_Finish_Date, refFinish);
@@ -1844,9 +1916,9 @@ function apiSaveActivity(payload) {
       Updated_By_Email: String(ctx.email || '').trim().toLowerCase(),
       Activity_Name: String(payload.Activity_Name).trim(),
       Responsible_Person: String(payload.Responsible_Person || '').trim(),
-      Activity_Weight: Number(payload.Activity_Weight) || 0,
-      Target_Quantity: Number(payload.Target_Quantity) || 0,
-      Actual_Quantity: Number(payload.Actual_Quantity) || 0,
+      Activity_Weight: resolveNonNegativeInput('Activity_Weight'),
+      Target_Quantity: resolveNonNegativeInput('Target_Quantity'),
+      Actual_Quantity: resolveNonNegativeInput('Actual_Quantity'),
       Unit_Of_Measure: String(payload.Unit_Of_Measure || '').trim(),
       Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
       Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
@@ -1855,8 +1927,8 @@ function apiSaveActivity(payload) {
       Forecast_Finish_Date: String(payload.Forecast_Finish_Date || payload.Baseline_Finish_Date || '').trim(),
       Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
       Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
-      Planned_Progress: Number(payload.Planned_Progress) || 0,
-      Actual_Progress: Number(payload.Actual_Progress) || 0,
+      Planned_Progress: resolveProgressInput('Planned_Progress'),
+      Actual_Progress: resolveProgressInput('Actual_Progress'),
       Schedule_Variance_Days: varianceDays,
       Is_Critical: payload.Is_Critical ? 'TRUE' : 'FALSE',
       Status: String(payload.Status || 'Not Started').trim(),
