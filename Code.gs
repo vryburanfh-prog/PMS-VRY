@@ -2186,8 +2186,18 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
       Forecast_Start_Date: fStart, Forecast_Finish_Date: fEnd,
       Actual_Start_Date: aStart, Actual_Finish_Date: aEnd, Schedule_Variance_Days: varianceDays
     };
-    if (updates.Planned_Progress !== undefined) patch.Planned_Progress = Number(updates.Planned_Progress) || 0;
-    if (updates.Actual_Progress !== undefined) patch.Actual_Progress = Number(updates.Actual_Progress) || 0;
+    if (updates.Planned_Progress !== undefined) {
+      const rawPlanned = String(updates.Planned_Progress == null ? '' : updates.Planned_Progress).trim();
+      const planned = rawPlanned === '' ? null : nullableProgressPercent_(rawPlanned);
+      if (rawPlanned !== '' && planned === null) throw new Error('Planned progress must be a number between 0 and 100.');
+      patch.Planned_Progress = rawPlanned === '' ? '' : planned;
+    }
+    if (updates.Actual_Progress !== undefined) {
+      const rawActual = String(updates.Actual_Progress == null ? '' : updates.Actual_Progress).trim();
+      const actual = rawActual === '' ? null : nullableProgressPercent_(rawActual);
+      if (rawActual !== '' && actual === null) throw new Error('Actual progress must be a number between 0 and 100.');
+      patch.Actual_Progress = rawActual === '' ? '' : actual;
+    }
     if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
     if (updates.Is_Critical !== undefined) patch.Is_Critical = updates.Is_Critical ? 'TRUE' : 'FALSE';
     const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
