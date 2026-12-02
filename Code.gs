@@ -980,15 +980,18 @@ function apiGetPortfolioData(filters) {
   const canViewSchedule = Boolean(ctx.isAdmin || (ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
   const canViewRisks = Boolean(ctx.isAdmin || (ctx.permissions['Risks'] && ctx.permissions['Risks'].view));
   const canViewIssues = Boolean(ctx.isAdmin || (ctx.permissions['Issues'] && ctx.permissions['Issues'].view));
+  const canViewPermits = Boolean(ctx.isAdmin || (ctx.permissions['Permits'] && ctx.permissions['Permits'].view));
+  const canViewApprovals = Boolean(ctx.isAdmin || (ctx.permissions['Approvals'] && ctx.permissions['Approvals'].view));
+  const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
+  const canViewProcurement = Boolean(ctx.isAdmin || (ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view));
+  const canViewFinancial = Boolean(ctx.isAdmin || (ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view));
   const milestones = canViewMilestones ? getTableRecords_(DB_CONFIG.TABS.MILESTONES) : [];
   const risks = canViewRisks ? getTableRecords_(DB_CONFIG.TABS.RISKS) : [];
   const issues = canViewIssues ? getTableRecords_(DB_CONFIG.TABS.ISSUES) : [];
   const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES);
-  const permits = getTableRecords_(DB_CONFIG.TABS.PERMITS);
-  const approvals = getTableRecords_(DB_CONFIG.TABS.APPROVALS);
-  const workload = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD);
-  const canViewProcurement = Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view);
-  const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
+  const permits = canViewPermits ? getTableRecords_(DB_CONFIG.TABS.PERMITS) : [];
+  const approvals = canViewApprovals ? getTableRecords_(DB_CONFIG.TABS.APPROVALS) : [];
+  const workload = canViewWorkload ? getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD) : [];
   const procurement = canViewProcurement ? getTableRecords_(DB_CONFIG.TABS.PROCUREMENT) : [];
   const financials = canViewFinancial ? getTableRecords_(DB_CONFIG.TABS.FINANCIAL) : [];
 
@@ -1098,30 +1101,39 @@ function apiGetPortfolioData(filters) {
     !['Approved', 'Closed'].includes(String(d.General_Status))
   ).length;
 
-  const canViewPermits = Boolean(ctx.permissions['Permits'] && ctx.permissions['Permits'].view);
-  const canViewApprovals = Boolean(ctx.permissions['Approvals'] && ctx.permissions['Approvals'].view);
-  const pendingPermitsAndApprovals =
-    (canViewPermits ? permits.filter(pm => visibleIds.has(String(pm.Project_ID).trim()) && !['Approved', 'Issued', 'Closed'].includes(String(pm.Permit_Status))).length : 0) +
-    (canViewApprovals ? approvals.filter(ap => visibleIds.has(String(ap.Project_ID).trim()) && !['Approved', 'Closed'].includes(String(ap.Approval_Status))).length : 0);
+  const permitApprovalVisible = canViewPermits || canViewApprovals;
+  const pendingPermitsAndApprovals = permitApprovalVisible
+    ? (canViewPermits ? permits.filter(pm => visibleIds.has(String(pm.Project_ID).trim()) && !['Approved', 'Issued', 'Closed'].includes(String(pm.Permit_Status))).length : 0) +
+      (canViewApprovals ? approvals.filter(ap => visibleIds.has(String(ap.Project_ID).trim()) && !['Approved', 'Closed'].includes(String(ap.Approval_Status))).length : 0)
+    : null;
 
-  // Consolidate resource utilization without double-counting unique employees
+  // Consolidate resource utilization only when the caller can view complete, valid workload data.
   const empAllocMap = {};
-  workload.filter(w => visibleIds.has(String(w.Assigned_Project_ID).trim()) && String(w.Assignment_Status) !== 'Completed').forEach(w => {
+  let workloadCoverageComplete = canViewWorkload;
+  const activeWorkloadRows = workload.filter(w => visibleIds.has(String(w.Assigned_Project_ID).trim()) && String(w.Assignment_Status) !== 'Completed');
+  activeWorkloadRows.forEach(w => {
     const empKey = String(w.Employee_ID || w.Employee_Name || '').trim().toLowerCase();
-    const pct = parseFloat(w.Workload_Allocation_Pct) || 0;
-    if (!empKey) return;
+    const pct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
+    if (!empKey || pct === null) {
+      workloadCoverageComplete = false;
+      return;
+    }
     empAllocMap[empKey] = (empAllocMap[empKey] || 0) + pct;
   });
   const empKeys = Object.keys(empAllocMap);
-  const avgResourceUtilization = empKeys.length > 0
+  const avgResourceUtilization = workloadCoverageComplete && activeWorkloadRows.length > 0 && empKeys.length > 0
     ? Number((empKeys.reduce((acc, k) => acc + empAllocMap[k], 0) / empKeys.length).toFixed(1))
-    : 0;
+    : null;
 
-  const totalProcurementItems = procurement.filter(pr => visibleIds.has(String(pr.Project_ID).trim())).length;
-  const delayedProcurementItems = procurement.filter(pr =>
-    visibleIds.has(String(pr.Project_ID).trim()) &&
-    String(pr.Logistics_Status || '').toLowerCase().includes('delay')
-  ).length;
+  const totalProcurementItems = canViewProcurement
+    ? procurement.filter(pr => visibleIds.has(String(pr.Project_ID).trim())).length
+    : null;
+  const delayedProcurementItems = canViewProcurement
+    ? procurement.filter(pr =>
+        visibleIds.has(String(pr.Project_ID).trim()) &&
+        String(pr.Logistics_Status || '').toLowerCase().includes('delay')
+      ).length
+    : null;
 
   const visibleFinancialRows = financials.filter(f => visibleIds.has(String(f.Project_ID).trim()));
   const totalBudget = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Approved_Budget') : null;
@@ -1162,7 +1174,13 @@ function apiGetPortfolioData(filters) {
       totalBudget: totalBudget,
       totalActualSpend: totalActualSpend
     },
-    moduleVisibility: { procurement: canViewProcurement, financials: canViewFinancial }
+    moduleVisibility: {
+      procurement: canViewProcurement,
+      financials: canViewFinancial,
+      workload: canViewWorkload,
+      permits: canViewPermits,
+      approvals: canViewApprovals
+    }
   };
 }
 
