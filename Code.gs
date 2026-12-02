@@ -6366,7 +6366,8 @@ function apiGetPortfolioControlsSummary(filters) {
     success: true, statusDate: today, projectCount: 0,
     criticalRisks: 0, openIssues: 0, overdueMilestones: 0, delayedActivities: 0,
     baselineDriftActivities: 0, unbaselinedActivities: 0, snapshotOnlyActivities: 0, projectsWithBaselineDrift: 0,
-    projectsOverBudget: 0, projectsOverCommitted: 0, projects: []
+    projectsOverBudget: 0, projectsOverCommitted: 0, totalAlerts: 0, totalActionableAlerts: 0,
+    warningCounts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }, projects: []
   };
   const risks = readScoped(DB_CONFIG.TABS.RISKS, 'Risks', 'Project_ID', true);
   const issues = readScoped(DB_CONFIG.TABS.ISSUES, 'Issues', 'Project_ID', true);
@@ -6411,6 +6412,32 @@ function apiGetPortfolioControlsSummary(filters) {
     const budget = pFinancial && pFinancial.length ? pFinancial.reduce(function (sum, row) { return sum + (Number(row.Budget_Amount) || 0); }, 0) : null;
     const committed = pFinancial && pFinancial.length ? pFinancial.reduce(function (sum, row) { return sum + (Number(row.Committed_Amount) || 0); }, 0) : null;
     const actual = pFinancial && pFinancial.length ? pFinancial.reduce(function (sum, row) { return sum + (Number(row.Actual_Spend) || 0); }, 0) : null;
+    const alerts = [];
+    const addAlert = function (code, severity, metric, value, message) {
+      alerts.push({ id: pid + ':' + code, code: code, severity: severity, metric: metric, value: value, message: message });
+    };
+    if (pRisks === null) addAlert('RISKS_UNAVAILABLE', 'info', 'risks', null, 'Risk module data is unavailable to this account');
+    else if (criticalRisks > 0) addAlert('HIGH_CRITICAL_RISK', 'high', 'criticalRisks', criticalRisks, criticalRisks + ' open high/critical risk(s)');
+    if (pIssues === null) addAlert('ISSUES_UNAVAILABLE', 'info', 'issues', null, 'Issue module data is unavailable to this account');
+    else if (openIssues > 0) addAlert('OPEN_ISSUES', 'medium', 'openIssues', openIssues, openIssues + ' open issue(s)');
+    if (pMilestones === null) addAlert('MILESTONES_UNAVAILABLE', 'info', 'milestones', null, 'Milestone module data is unavailable to this account');
+    else if (overdueMilestones > 0) addAlert('OVERDUE_MILESTONE', 'high', 'overdueMilestones', overdueMilestones, overdueMilestones + ' overdue milestone(s)');
+    if (pActivities === null) addAlert('SCHEDULE_UNAVAILABLE', 'info', 'schedule', null, 'Schedule module data is unavailable to this account');
+    else if (delayedActivities > 0) addAlert('DELAYED_ACTIVITY', 'medium', 'delayedActivities', delayedActivities, delayedActivities + ' forecast-late activity(ies)');
+    if (pActivities !== null && pBaselines !== null) {
+      if (!baselineQuality || !baselineQuality.available) {
+        addAlert('BASELINE_UNAVAILABLE', 'info', 'baseline', null, (baselineQuality && baselineQuality.reason) || 'Approved baseline snapshot is unavailable');
+      } else if (baselineQuality.changedActivityCount > 0 || baselineQuality.missingActivityCount > 0 || baselineQuality.snapshotOnlyActivityCount > 0) {
+        const driftCount = baselineQuality.changedActivityCount + baselineQuality.missingActivityCount + baselineQuality.snapshotOnlyActivityCount;
+        addAlert('BASELINE_DRIFT', 'medium', 'baselineDriftActivities', driftCount, 'Baseline snapshot comparison found ' + driftCount + ' drift or coverage exception(s)');
+      }
+    }
+    if (pFinancial === null) addAlert('FINANCIAL_UNAVAILABLE', 'info', 'financialMonitoring', null, 'Financial Monitoring data is unavailable to this account');
+    else if (!pFinancial.length) addAlert('FINANCIAL_DATA_MISSING', 'info', 'financialMonitoring', null, 'No Financial Monitoring records are available');
+    else {
+      if (actual > budget) addAlert('BUDGET_OVERRUN', 'high', 'actualSpend', actual, 'Actual spending exceeds the recorded budget');
+      if (committed > budget) addAlert('OVER_COMMITMENT', 'high', 'committed', committed, 'Committed amounts exceed the recorded budget');
+    }
     return {
       projectId: pid,
       projectName: String(project.Project_Name || ''),
@@ -6428,6 +6455,7 @@ function apiGetPortfolioControlsSummary(filters) {
       baselineQualityReason: baselineQuality && !baselineQuality.available ? baselineQuality.reason : null,
       overBudget: budget === null ? null : actual > budget,
       overCommitment: budget === null ? null : committed > budget,
+      alerts: alerts,
       availability: {
         risks: pRisks !== null,
         issues: pIssues !== null,
@@ -6437,6 +6465,15 @@ function apiGetPortfolioControlsSummary(filters) {
       }
     };
   });
+  const warningCounts = rows.reduce(function (counts, row) {
+    (row.alerts || []).forEach(function (alert) {
+      const severity = String(alert.severity || 'info');
+      if (Object.prototype.hasOwnProperty.call(counts, severity)) counts[severity] += 1;
+    });
+    return counts;
+  }, { critical: 0, high: 0, medium: 0, low: 0, info: 0 });
+  const totalAlerts = Object.keys(warningCounts).reduce(function (sum, key) { return sum + warningCounts[key]; }, 0);
+  const totalActionableAlerts = totalAlerts - warningCounts.info;
   const total = function (key) {
     // A portfolio total is only reliable when every included project has this module's data.
     // Never present a partial sum as if it covered the full authorized portfolio.
@@ -6463,6 +6500,9 @@ function apiGetPortfolioControlsSummary(filters) {
       : rows.filter(function (row) { return row.overBudget === true; }).length,
     projectsOverCommitted: rows.some(function (row) { return row.overCommitment === null; }) ? null
       : rows.filter(function (row) { return row.overCommitment === true; }).length,
+    totalAlerts: totalAlerts,
+    totalActionableAlerts: totalActionableAlerts,
+    warningCounts: warningCounts,
     projects: rows
   };
 }
