@@ -1,0 +1,85 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const formatMatch = html.match(/    function formatOverviewProgress_\([\s\S]*?\n    }\n/);
+const rowsMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
+assert.ok(formatMatch, 'expected project overview progress formatter');
+assert.ok(rowsMatch, 'expected project overview weighted-row calculator');
+
+const sandbox = { APP_STATE: { projectOverviewData: {} } };
+vm.createContext(sandbox);
+vm.runInContext(formatMatch[0] + '\n' + rowsMatch[0].replace(/\n\n    function updateProjectMainWbsChart_[\s\S]*$/, '') +
+  '\nthis.formatOverviewProgress = formatOverviewProgress_; this.getOverviewWeightedRows = getOverviewWeightedRows_;', sandbox);
+
+test('project overview preserves a genuine zero and rejects missing or invalid progress', () => {
+  sandbox.APP_STATE.projectOverviewData = {
+    project: { Progress_Method: 'Manually Approved WBS Weights' },
+    mainWbs: [
+      { id: 'M-1', weight: 100, progress: 0 },
+      { id: 'M-2', weight: 0, progress: '' },
+      { id: 'M-3', weight: 0, progress: 120 }
+    ],
+    subWbs: [], activities: []
+  };
+  const rows = sandbox.getOverviewWeightedRows('ALL_MAIN');
+  assert.equal(rows[0].progress, 0);
+  assert.equal(rows[0].earned, 0);
+  assert.equal(rows[1].progress, null);
+  assert.equal(rows[1].earned, null);
+  assert.equal(rows[2].progress, null);
+  assert.equal(rows[2].earned, null);
+});
+
+test('earned-weight rollup inputs are unavailable when any main WBS progress is incomplete', () => {
+  sandbox.APP_STATE.projectOverviewData = {
+    project: { Progress_Method: 'Approved Activity Weights' },
+    mainWbs: [
+      { id: 'M-1', WBS_Weight: 60, progress: 50 },
+      { id: 'M-2', WBS_Weight: 40, progress: '' }
+    ],
+    subWbs: [], activities: []
+  };
+  const rows = sandbox.getOverviewWeightedRows('ALL_MAIN');
+  assert.equal(rows[0].weight, 60);
+  assert.equal(rows[0].earned, 30);
+  assert.equal(rows[1].weight, 40);
+  assert.equal(rows[1].earned, null);
+  assert.equal(rows.every(row => row.earned !== null), false);
+});
+
+test('missing weight basis does not become a zero-weight WBS contribution', () => {
+  sandbox.APP_STATE.projectOverviewData = {
+    project: { Progress_Method: 'Approved Activity Weights' },
+    mainWbs: [
+      { id: 'M-1', WBS_Weight: 60, progress: 50 },
+      { id: 'M-2', WBS_Weight: '', progress: 50 }
+    ],
+    subWbs: [], activities: []
+  };
+  const rows = sandbox.getOverviewWeightedRows('ALL_MAIN');
+  assert.equal(rows[0].weight, null);
+  assert.equal(rows[1].weight, null);
+  assert.equal(rows[0].earned, null);
+  assert.equal(rows[1].earned, null);
+});
+
+test('progress formatter distinguishes zero, missing, invalid and out-of-range values', () => {
+  assert.equal(sandbox.formatOverviewProgress(0, 1), '0.0%');
+  assert.equal(sandbox.formatOverviewProgress('', 1), '—');
+  assert.equal(sandbox.formatOverviewProgress('not-a-number', 1), '—');
+  assert.equal(sandbox.formatOverviewProgress(101, 1), '—');
+});
+
+test('project overview chart and narrative render paths do not coerce unavailable progress to zero', () => {
+  assert.match(html, /Progress unavailable — source value is missing or invalid/);
+  assert.match(html, /formatOverviewProgress_\(r\.Actual_Progress, 1\)/);
+  assert.match(html, /formatOverviewProgress_\(r\.Earned_Weight, 2\)/);
+  assert.match(html, /data: rows\.map\(x => x\.progress\)/);
+  assert.doesNotMatch(html, /data: rows\.map\(x => Number\(x\.progress\) \|\| 0\)/);
+});
