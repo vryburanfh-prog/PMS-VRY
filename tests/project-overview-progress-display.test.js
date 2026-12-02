@@ -117,6 +117,10 @@ test('published presentation charts and progress logs preserve unavailable progr
   assert.doesNotMatch(presentation, /Number\(x\.progress\)\s*\|\|\s*0/);
   assert.doesNotMatch(presentation, /Number\(x\.earned\)\s*\|\|\s*0/);
   assert.doesNotMatch(presentation, /Reported_Progress_Pct\s*\|\|\s*0/);
+  assert.ok(html.includes("formatOverviewProgress_(l.Reported_Progress_Pct, 1)"));
+  assert.ok(html.includes("log.Reported_Progress_Pct == null ? '' : log.Reported_Progress_Pct"));
+  assert.ok(html.includes("act.actualPct == null ? '' : act.actualPct"));
+  assert.doesNotMatch(html, /Reported_Progress_Pct\s*\|\|\s*0/);
 });
 
 test('project overview chart and narrative render paths do not coerce unavailable progress to zero', () => {
