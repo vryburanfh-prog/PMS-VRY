@@ -946,7 +946,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
       if (APP_STATE.projectOverviewOverallChart) APP_STATE.projectOverviewOverallChart.destroy();
       if (APP_STATE.projectOverviewWbsChart) APP_STATE.projectOverviewWbsChart.destroy();
-      const actual = p.Overall_Actual_Progress == null || String(p.Overall_Actual_Progress).trim() === '' || !Number.isFinite(Number(p.Overall_Actual_Progress)) || Number(p.Overall_Actual_Progress) < 0 || Number(p.Overall_Actual_Progress) > 100 ? null : Number(p.Overall_Actual_Progress);
+      const actual = overviewProgressValue_(p.Overall_Actual_Progress);
       const overallCanvas = document.getElementById('project-overall-progress-chart');
       if (overallCanvas && actual === null) {
         overallCanvas.parentElement.innerHTML = '<div class="h-full flex items-center justify-center text-sm text-slate-500">Progress unavailable — source value is missing or invalid.</div>';
@@ -965,12 +965,16 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       updateProjectMainWbsChart_();
     }
 
-    // Keep absent/invalid source metrics distinct from a measured 0% throughout the overview UI.
-    function formatOverviewProgress_(value, digits) {
-      if (value == null || String(value).trim() === '') return '—';
+    // Keep absent/invalid source metrics distinct from a measured 0% throughout progress views.
+    function overviewProgressValue_(value) {
+      if (value == null || String(value).trim() === '') return null;
       const numeric = Number(value);
-      if (!Number.isFinite(numeric) || numeric < 0 || numeric > 100) return '—';
-      return numeric.toFixed(Number.isInteger(digits) ? digits : 1) + '%';
+      return Number.isFinite(numeric) && numeric >= 0 && numeric <= 100 ? numeric : null;
+    }
+
+    function formatOverviewProgress_(value, digits) {
+      const numeric = overviewProgressValue_(value);
+      return numeric === null ? '—' : numeric.toFixed(Number.isInteger(digits) ? digits : 1) + '%';
     }
 
     function getOverviewWeightedRows_(selected) {
@@ -1693,10 +1697,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div id="gantt-progress-banner" class="flex flex-wrap items-center gap-4 text-xs">
               <span class="px-2.5 py-1 rounded bg-slate-100 font-semibold text-slate-700">
-                Planned: <strong id="gantt-planned-val">${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}%</strong>
+                Planned: <strong id="gantt-planned-val">${formatOverviewProgress_(proj.Overall_Planned_Progress, 1)}</strong>
               </span>
               <span class="px-2.5 py-1 rounded bg-indigo-50 font-semibold text-indigo-800">
-                Actual: <strong id="gantt-actual-val">${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}%</strong>
+                Actual: <strong id="gantt-actual-val">${formatOverviewProgress_(proj.Overall_Actual_Progress, 1)}</strong>
               </span>
               <span class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 font-semibold text-emerald-800">Total Earned Weight: <strong id="gantt-earned-weight-val">—</strong></span>
               <span class="flex items-center gap-3 text-[11px] text-slate-500">
@@ -1801,8 +1805,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             methodSel.value = res.project.Progress_Method;
           }
 
-          document.getElementById('gantt-planned-val').textContent = (res.project.Overall_Planned_Progress || 0) + '%';
-          document.getElementById('gantt-actual-val').textContent = (res.project.Overall_Actual_Progress || 0) + '%';
+          document.getElementById('gantt-planned-val').textContent = formatOverviewProgress_(res.project.Overall_Planned_Progress, 1);
+          document.getElementById('gantt-actual-val').textContent = formatOverviewProgress_(res.project.Overall_Actual_Progress, 1);
 
           const blSel = document.getElementById('gantt-baseline-select');
           blSel.innerHTML = '<option value="CURRENT">Current Schedule Baseline</option>' +
@@ -2258,8 +2262,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         data: {
           labels: topProj.map(p => p.Project_ID),
           datasets: [
-            { label: 'Planned %', data: topProj.map(p => Number(p.Overall_Planned_Progress) || 0), backgroundColor: '#94a3b8' },
-            { label: 'Actual %', data: topProj.map(p => Number(p.Overall_Actual_Progress) || 0), backgroundColor: '#10b981' }
+            { label: 'Planned %', data: topProj.map(p => overviewProgressValue_(p.Overall_Planned_Progress)), backgroundColor: '#94a3b8' },
+            { label: 'Actual %', data: topProj.map(p => overviewProgressValue_(p.Overall_Actual_Progress)), backgroundColor: '#10b981' }
           ]
         },
         options: { responsive: true, scales: { y: { max: 100, beginAtZero: true } } }
@@ -3414,8 +3418,8 @@ function renderProjectControlsKPIs(data) {
 
       const pendingLogs = st.logs.filter(l => String(l.Approval_Status || '').trim() === 'Submitted').length;
       const approvedLogs = st.logs.filter(l => String(l.Approval_Status || '').trim() === 'Approved').length;
-      const projPlanned = Number(st.project && st.project.Overall_Planned_Progress) || 0;
-      const projActual = Number(st.project && st.project.Overall_Actual_Progress) || 0;
+      const projPlanned = st.project ? overviewProgressValue_(st.project.Overall_Planned_Progress) : null;
+      const projActual = st.project ? overviewProgressValue_(st.project.Overall_Actual_Progress) : null;
 
       container.innerHTML = `
         <div class="space-y-5 text-xs">
@@ -3423,7 +3427,7 @@ function renderProjectControlsKPIs(data) {
           <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Project Planned / Actual</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${projPlanned}% <span class="text-xs font-normal text-slate-400">/</span> <span class="text-indigo-700">${projActual}%</span></div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${formatOverviewProgress_(projPlanned, 1)} <span class="text-xs font-normal text-slate-400">/</span> <span class="text-indigo-700">${formatOverviewProgress_(projActual, 1)}</span></div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Daily Progress Logs</div>
@@ -5390,7 +5394,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       if(!d.project){alert('Project Overview data is not loaded yet.');return;}
       const include=k=>document.getElementById('ov-inc-'+k)?.checked; const type=document.getElementById('ov-report-type').value;
       let body=reportHeader_(type==='executive'?'Executive Project Summary':type==='detailed'?'Detailed Project Controls Report':'Comprehensive Project Report',p);
-      if(include('kpis')) body+=`<h2>1. Project Performance Summary</h2><div class="kpis"><div class="kpi">Actual progress<strong>${Number(p.Overall_Actual_Progress||0).toFixed(1)}%</strong></div><div class="kpi">Planned progress<strong>${Number(p.Overall_Planned_Progress||0).toFixed(1)}%</strong></div><div class="kpi">Open risks<strong>${d.risks?.open||0}</strong></div><div class="kpi">Open issues<strong>${d.issues?.open||0}</strong></div></div><p><b>Project Status:</b> ${escapeHtmlSafe_(p.Project_Status||'—')} · <b>Health:</b> ${escapeHtmlSafe_(p.Project_Health||'—')}</p>`;
+      if(include('kpis')) body+=`<h2>1. Project Performance Summary</h2><div class="kpis"><div class="kpi">Actual progress<strong>${formatOverviewProgress_(p.Overall_Actual_Progress, 1)}</strong></div><div class="kpi">Planned progress<strong>${formatOverviewProgress_(p.Overall_Planned_Progress, 1)}</strong></div><div class="kpi">Open risks<strong>${d.risks?.open||0}</strong></div><div class="kpi">Open issues<strong>${d.issues?.open||0}</strong></div></div><p><b>Project Status:</b> ${escapeHtmlSafe_(p.Project_Status||'—')} · <b>Health:</b> ${escapeHtmlSafe_(p.Project_Health||'—')}</p>`;
       if(include('graphs')) { const canvases=['project-main-wbs-chart','project-overall-progress-chart']; const imgs=canvases.map(id=>{const c=document.getElementById(id);try{return c?`<div class="chart"><img src="${c.toDataURL('image/png')}"/></div>`:''}catch(e){return ''}}).join(''); body+='<h2>2. Progress Graphs</h2>'+imgs; }
       if(include('wbs')) {
         const rows=[];
