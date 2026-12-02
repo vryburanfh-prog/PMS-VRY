@@ -230,6 +230,7 @@ function runPortfolioControlsSummary(options) {
       { isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()) }
     ),
     Utilities: { formatDate: () => opts.today || '2026-11-25' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
     Date
   };
   return { result: vm.runInNewContext('(' + fn + ')', context)(opts.filters || {}), reads };
