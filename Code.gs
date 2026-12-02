@@ -3626,7 +3626,7 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
     const totVar = (totBudget - totActual).toFixed(2);
     lines.push('Portfolio Budget vs. Actual: ' + totBudget.toFixed(2) + ' / ' + totActual.toFixed(2) + ' (Variance: ' + totVar + ')');
   }
-  lines.push('Over-Allocated Team Members (>100%): ' + overallocatedPeople.length);
+  lines.push('Over-Allocated Team Members (>100%): ' + (Array.isArray(overallocatedPeople) ? overallocatedPeople.length : 'Not available (Team_Workload view permission or complete allocation data required)'));
   lines.push('');
 
   if (focusProject) {
@@ -3638,8 +3638,8 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
       const burn = focusProject.Burn_Pct === null ? 'Not available' : focusProject.Burn_Pct + '% burn';
       lines.push('- Budget / Actual / Variance: ' + focusProject.Budget_Amount.toFixed(2) + ' / ' + focusProject.Actual_Spend.toFixed(2) + ' / ' + focusProject.Variance_Amount.toFixed(2) + ' (' + burn + ')');
     }
-    lines.push('- Procurement Items: ' + focusProject.Procurement_Count + ' | Progress Logs: ' + focusProject.Progress_Logs_Count + ' | Weekly Reports: ' + focusProject.Weekly_Reports_Count);
-    lines.push('- Over-Allocated Resources on Project: ' + focusProject.Overallocated_Resources);
+    lines.push('- Procurement Items: ' + (focusProject.Procurement_Count == null ? 'Not available' : focusProject.Procurement_Count) + ' | Progress Logs: ' + (focusProject.Progress_Logs_Count == null ? 'Not available' : focusProject.Progress_Logs_Count) + ' | Weekly Reports: ' + (focusProject.Weekly_Reports_Count == null ? 'Not available' : focusProject.Weekly_Reports_Count));
+    lines.push('- Over-Allocated Resources on Project: ' + (focusProject.Overallocated_Resources == null ? 'Not available' : focusProject.Overallocated_Resources));
     lines.push('');
   }
 
@@ -3647,10 +3647,10 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
   projectRows.forEach(r => {
     const spend = r.Actual_Spend === null || r.Budget_Amount === null
       ? 'Not available' : r.Actual_Spend.toFixed(2) + '/' + r.Budget_Amount.toFixed(2);
-    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | Spend: ' + spend + ' | Over-Alloc: ' + r.Overallocated_Resources);
+    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | Spend: ' + spend + ' | Over-Alloc: ' + (r.Overallocated_Resources == null ? 'Not available' : r.Overallocated_Resources));
   });
 
-  if (overallocatedPeople.length) {
+  if (Array.isArray(overallocatedPeople) && overallocatedPeople.length) {
     lines.push('');
     lines.push('RESOURCE CAPACITY ALERTS (>100%):');
     overallocatedPeople.forEach(o => {
