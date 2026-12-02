@@ -183,19 +183,35 @@ function buildPmsProjectControlsReport(input) {
   const openIssues = issues.filter(row => row.isOpen);
 
   const financialRows = (input.financialItems || []).filter(row => String(row.Project_ID || '').trim() === projectId);
-  const finance = financialRows.length ? financialRows.reduce((sum, row) => ({
-    budget: sum.budget + number(row.Budget_Amount, 'Budget_Amount', 0),
-    committed: sum.committed + number(row.Committed_Amount, 'Committed_Amount', 0),
-    actualSpend: sum.actualSpend + number(row.Actual_Spend, 'Actual_Spend', 0)
-  }), { budget: 0, committed: 0, actualSpend: 0 }) : null;
+  const sumFinancialField = field => {
+    if (!financialRows.length) return null;
+    let total = 0;
+    for (const row of financialRows) {
+      const raw = row[field];
+      if (raw == null || String(raw).trim() === '' || !Number.isFinite(Number(raw)) || Number(raw) < 0) return null;
+      total += Number(raw);
+      if (!Number.isFinite(total)) return null;
+    }
+    return total;
+  };
+  const finance = financialRows.length ? {
+    budget: sumFinancialField('Budget_Amount'),
+    committed: sumFinancialField('Committed_Amount'),
+    actualSpend: sumFinancialField('Actual_Spend')
+  } : null;
   if (finance) {
-    finance.uncommittedBudget = finance.budget - finance.committed;
-    finance.remainingBudgetAfterActual = finance.budget - finance.actualSpend;
-    finance.budgetUtilizationPercent = finance.budget > 0 ? finance.actualSpend / finance.budget * 100 : null;
-    finance.overBudget = finance.actualSpend > finance.budget;
-    finance.overCommitment = finance.committed > finance.budget;
-    finance.uncommittedBudgetNegative = finance.uncommittedBudget < 0;
-    finance.remainingBudgetNegative = finance.remainingBudgetAfterActual < 0;
+    finance.uncommittedBudget = finance.budget == null || finance.committed == null
+      ? null : finance.budget - finance.committed;
+    finance.remainingBudgetAfterActual = finance.budget == null || finance.actualSpend == null
+      ? null : finance.budget - finance.actualSpend;
+    finance.budgetUtilizationPercent = finance.budget > 0 && finance.actualSpend != null
+      ? finance.actualSpend / finance.budget * 100 : null;
+    finance.overBudget = finance.budget == null || finance.actualSpend == null
+      ? null : finance.actualSpend > finance.budget;
+    finance.overCommitment = finance.budget == null || finance.committed == null
+      ? null : finance.committed > finance.budget;
+    finance.uncommittedBudgetNegative = finance.uncommittedBudget == null ? null : finance.uncommittedBudget < 0;
+    finance.remainingBudgetNegative = finance.remainingBudgetAfterActual == null ? null : finance.remainingBudgetAfterActual < 0;
     finance.currency = null; // Financial_Monitoring rows do not expose a verified currency field here.
   }
 
@@ -204,6 +220,7 @@ function buildPmsProjectControlsReport(input) {
   if (!baseline) warnings.push('No approved Project_Baselines snapshot was found');
   else if (baselineComparison.some(row => !row.hasSnapshotMatch)) warnings.push('Some active activities are absent from the latest approved baseline snapshot');
   if (!finance) warnings.push('No Financial_Monitoring rows are available');
+  else if (finance.budget == null || finance.committed == null || finance.actualSpend == null) warnings.push('Financial Monitoring records contain missing or invalid budget, commitment, or actual-spend amounts');
   if (criticalOpenRisks.length) warnings.push(criticalOpenRisks.length + ' open high/critical risks require management attention');
   if (openIssues.length) warnings.push(openIssues.length + ' open issues remain unresolved');
   if (delayedActivities.length) warnings.push(delayedActivities.length + ' activities are forecast late or have slipped beyond baseline finish');
@@ -311,8 +328,8 @@ function buildPmsPortfolioControlsSummary(reports) {
       : Number(report.scheduleAlerts && report.scheduleAlerts.overdueMilestoneCount) || 0;
     const delayedActivities = availability.schedule === false ? null
       : Number(report.scheduleAlerts && report.scheduleAlerts.delayedActivityCount) || 0;
-    const overBudget = finance ? Boolean(finance.overBudget) : null;
-    const overCommitment = finance ? Boolean(finance.overCommitment) : null;
+    const overBudget = finance && finance.overBudget != null ? Boolean(finance.overBudget) : null;
+    const overCommitment = finance && finance.overCommitment != null ? Boolean(finance.overCommitment) : null;
     const alertCount = [highRisk, openIssues, overdueMilestones, delayedActivities]
       .reduce((sum, value) => sum + (value == null ? 0 : value), 0) +
       Number(overBudget === true) + Number(overCommitment === true);
