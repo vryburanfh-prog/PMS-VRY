@@ -260,6 +260,22 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.match(deckApi, /actualPct: nullableProgressPercent_\(m\.Actual_Progress\)/);
 });
 
+test('team workload rollups preserve missing and invalid allocation values', () => {
+  const start = codeGs.indexOf('function apiGetTeamWorkloadData(projectId)');
+  const end = codeGs.indexOf('\\nfunction apiSaveTeamWorkloadAssignment', start);
+  const api = codeGs.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(api, /nullableNonNegativeNumber_\\(w\\.Workload_Allocation_Pct\\)/);
+  assert.match(api, /activeAllocationComplete/);
+  assert.match(api, /totalActiveAllocationPct: e\\.activeAllocationComplete \\?/);
+  assert.match(api, /allocationCoverage: \\{/);
+  assert.doesNotMatch(api, /parseFloat\\(w\\.Workload_Allocation_Pct\\) \\|\\| 0/);
+  assert.ok(html.includes("avgUtil === null ? '—'"));
+  assert.ok(html.includes("pct === null ? '—' : pct + '%'"));
+  assert.ok(html.includes('Allocation Unavailable'));
+  assert.ok(html.includes('Some active workload allocations are missing or invalid'));
+});
+
 test('executive and threshold alerts gate workload and procurement data by permission', () => {
   const execStart = codeGs.indexOf('function apiGetExecutiveDashboardData(activeProjectId)');
   const execEnd = codeGs.indexOf('\nfunction buildExecutiveReportText_', execStart);
