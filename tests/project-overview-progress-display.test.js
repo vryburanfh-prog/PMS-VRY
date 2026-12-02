@@ -330,6 +330,7 @@ test('project overview enforces schedule, milestone, risk, issue and weekly-repo
   assert.match(api, /const canViewMilestones = canViewModule\('Milestones'\)/);
   assert.match(api, /const canViewRisks = canViewModule\('Risks'\)/);
   assert.match(api, /const canViewIssues = canViewModule\('Issues'\)/);
+  assert.match(api, /const canViewDeliverables = canViewModule\('Deliverables'\)/);
   assert.match(api, /const canViewWeeklyReports = canViewModule\('Progress'\) && canViewModule\('Weekly_Reports'\)/);
   assert.match(api, /riskRecords: canViewRisks \? risks : null/);
   assert.match(api, /issueRecords: canViewIssues \? issues : null/);
@@ -337,6 +338,7 @@ test('project overview enforces schedule, milestone, risk, issue and weekly-repo
   assert.ok(html.includes("data.risks == null ? '—'"));
   assert.ok(html.includes("data.issues == null ? '—'"));
   assert.ok(html.includes("data.milestoneSummary == null ? '—'"));
+  assert.ok(html.includes("data.deliverables == null ? '—'"));
   assert.ok(html.includes("Some project overview sections are hidden because module view permission is not granted"));
 });
 
