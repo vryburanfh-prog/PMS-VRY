@@ -257,16 +257,16 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
 
 test('portfolio reporting withholds restricted or incomplete workload and procurement metrics', () => {
   const start = codeGs.indexOf('function apiGetPortfolioData(filters)');
-  const end = codeGs.indexOf('\\nfunction apiGetProjectRegisterData', start);
+  const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewWorkload = Boolean\\(ctx\\.isAdmin/);
-  assert.match(api, /const workload = canViewWorkload \\? getTableRecords_/);
-  assert.match(api, /nullableNonNegativeNumber_\\(w\\.Workload_Allocation_Pct\\)/);
-  assert.match(api, /avgResourceUtilization = workloadCoverageComplete[\\s\\S]*?\\: null/);
-  assert.match(api, /const totalProcurementItems = canViewProcurement[\\s\\S]*?\\: null/);
-  assert.match(api, /const pendingPermitsAndApprovals = permitApprovalVisible[\\s\\S]*?\\: null/);
-  assert.doesNotMatch(api, /parseFloat\\(w\\.Workload_Allocation_Pct\\) \\|\\| 0/);
+  assert.match(api, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
+  assert.match(api, /const workload = canViewWorkload \? getTableRecords_/);
+  assert.match(api, /nullableNonNegativeNumber_\(w\.Workload_Allocation_Pct\)/);
+  assert.match(api, /avgResourceUtilization = workloadCoverageComplete[\s\S]*?\: null/);
+  assert.match(api, /const totalProcurementItems = canViewProcurement[\s\S]*?\: null/);
+  assert.match(api, /const pendingPermitsAndApprovals = permitApprovalVisible[\s\S]*?\: null/);
+  assert.doesNotMatch(api, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
 });
 
 test('PMO snapshot metrics do not replace a selected project missing amount with portfolio totals', () => {
