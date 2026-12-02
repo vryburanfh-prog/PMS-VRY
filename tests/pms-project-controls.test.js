@@ -110,6 +110,30 @@ test('reports schedule slippage, overdue milestones and financial overruns', () 
   assert.ok(report.warnings.some(x => x.includes('Actual spending exceeds')));
 });
 
+test('project financial adapter keeps incomplete or invalid amounts unavailable', () => {
+  for (const invalid of ['', 'not-a-number', -1]) {
+    const report = buildPmsProjectControlsReport({
+      project, statusDate: '2026-02-01', activities,
+      financialItems: [{
+        Project_ID: 'P-1', Budget_Amount: invalid,
+        Committed_Amount: 50, Actual_Spend: 130
+      }]
+    });
+    assert.equal(report.finance.budget, null);
+    assert.equal(report.finance.overBudget, null);
+    assert.equal(report.finance.overCommitment, null);
+    assert.ok(report.warnings.some(message => message.includes('missing or invalid budget')));
+    const summary = buildPmsPortfolioControlsSummary([{
+      projectId: 'P-1', finance: report.finance,
+      availability: { schedule: true, milestones: true, risks: true, issues: true, financialMonitoring: true },
+      riskSummary: { highOrCriticalOpen: 0 }, issueSummary: { open: 0 },
+      scheduleAlerts: { delayedActivityCount: 0, overdueMilestoneCount: 0 }
+    }]);
+    assert.equal(summary.projects[0].overBudget, null);
+    assert.equal(summary.projects[0].overCommitment, null);
+  }
+});
+
 test('does not flag completed milestones as overdue', () => {
   const report = buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01', activities,
