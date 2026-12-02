@@ -1,7 +1,7 @@
 # Phase 1 Acceptance Checklist
 
 **Phase:** Stabilization, audit, security, data integrity  
-**Status:** Source-level remediation and regression coverage are substantially complete. Latest confirmed full regression run **#1095 passed 127 tests, 0 failures** at PR head `276bf708ef07cd669e6aecf8d3b01ea798ff6f94` ([run link](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46775560786)). Live Apps Script runtime/concurrency, browser XSS, and live backup/restore are waived by the user's zero-cost/no-live-testing decision; they remain unverified residual risks, not passed tests. Final consolidated source/diff review and branch ancestry reconciliation remain open.
+**Status:** Source-level remediation and regression coverage are substantially complete. Latest confirmed full regression run **#46791865845 passed 129 tests, 0 failures** on source/test commit `13c27d0554631829fb4f56acc62996cb6286052e` ([run link](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46791865845)); current PR #102 head includes subsequent documentation-only commits. Live Apps Script runtime/concurrency, browser XSS, and live backup/restore are waived by the user's zero-cost/no-live-testing decision; they remain unverified residual risks, not passed tests. Final consolidated source/diff review and branch ancestry reconciliation remain open.
 **Current branch:** `pms-modernization/phase1-atomic-id-inventory`  
 **Stack:** PR #100 (open, based on `main`) → PR #102 (open draft, consolidated Phase 1 remediation). PR #101 was closed unmerged as superseded by PR #102 on 2026-12-01. No PR has been merged and nothing has been deployed.
 
