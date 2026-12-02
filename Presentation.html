@@ -1163,9 +1163,9 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             </td>
             <td class="py-2 px-3">${escapeHtmlSafe_(m.Module_Name)}</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Responsible_Team_Lead || '-')}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(m.WBS_Weight || 0)}</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(m.WBS_Weight == null || m.WBS_Weight === '' ? '—' : m.WBS_Weight)}</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(m.Baseline_Finish_Date || '-')}</td>
-            <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Baseline_Duration || 0)}</td>
+            <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Baseline_Duration == null || m.Baseline_Duration === '' ? '—' : m.Baseline_Duration)}</td>
             <td class="py-2 px-3 font-normal">-</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Status || '-')}</td>
             <td class="py-2 px-3 text-right whitespace-nowrap">${APP_STATE.wbsData.canManageWbs ? `<button type="button" onclick="editMainWbs(${safeJsArg_(m.Main_WBS_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}</td>
@@ -1180,9 +1180,9 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                 <td class="py-1.5 px-3 pl-8 font-mono text-slate-600">↳ ${escapeHtmlSafe_(s.Sub_WBS_ID)}</td>
                 <td class="py-1.5 px-3 font-medium">${escapeHtmlSafe_(s.Task_Name)}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Responsible_Person || '-')}</td>
-                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.WBS_Weight || 0)}</td>
+                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.WBS_Weight == null || s.WBS_Weight === '' ? '—' : s.WBS_Weight)}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(s.Baseline_Finish_Date || '-')}</td>
-                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Duration || 0)}</td>
+                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Duration == null || s.Baseline_Duration === '' ? '—' : s.Baseline_Duration)}</td>
                 <td class="py-1.5 px-3">-</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Status || '-')}</td>
                 <td class="py-1.5 px-3 text-right whitespace-nowrap">${APP_STATE.wbsData.canManageWbs ? `<button type="button" onclick="editSubWbs(${safeJsArg_(s.Sub_WBS_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}</td>
@@ -1198,10 +1198,10 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                   <td class="py-1.5 px-3 pl-14 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight || 0)}</td>
+                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration || 0)}</td>
-                  <td class="py-1.5 px-3 ${Number(a.Schedule_Variance_Days) > 0 ? 'text-rose-600 font-semibold' : ''}">${escapeHtmlSafe_(a.Schedule_Variance_Days || 0)}d</td>
+                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td>
+                  <td class="py-1.5 px-3 ${Number(a.Schedule_Variance_Days) > 0 ? 'text-rose-600 font-semibold' : ''}">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td>
                   <td class="py-1.5 px-3 text-right whitespace-nowrap">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}</td>
                 </tr>
@@ -1211,7 +1211,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           const directMainActs = activities.filter(a => String(a.Main_WBS_ID) === String(m.Main_WBS_ID) && !a.Sub_WBS_ID);
           directMainActs.forEach(a => {
             const critBadge = String(a.Is_Critical).toUpperCase() === 'TRUE' ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
-            html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight || 0)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration || 0)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Schedule_Variance_Days || 0)}d</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}</td></tr>`;
+            html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}</td></tr>`;
           });
         }
       });
@@ -2041,8 +2041,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       document.getElementById('p-team').value = p.Project_Team || '';
       document.getElementById('p-location').value = p.Project_Location || '';
       document.getElementById('p-currency').value = p.Currency || 'USD';
-      document.getElementById('p-contract-val').value = p.Contract_Value || 0;
-      document.getElementById('p-budget').value = p.Approved_Budget || 0;
+      document.getElementById('p-contract-val').value = p.Contract_Value == null ? '' : p.Contract_Value;
+      document.getElementById('p-budget').value = p.Approved_Budget == null ? '' : p.Approved_Budget;
       document.getElementById('p-c-start').value = p.Contract_Start_Date || '';
       document.getElementById('p-c-end').value = p.Contract_Completion_Date || '';
       document.getElementById('p-a-start').value = p.Actual_Start_Date || '';
@@ -3172,7 +3172,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(l.Log_ID)}</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(l.Log_Date || '-')}</td>
             <td class="py-2 px-3 font-mono text-[11px]">${escapeHtmlSafe_(scopeLabel)}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(l.Quantity_Accomplished || 0)}</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : l.Quantity_Accomplished)}</td>
             <td class="py-2 px-3 font-bold text-indigo-700">${presentationFormatProgress_(l.Reported_Progress_Pct, 1)}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(l.Submitted_By || '-')}</td>
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-semibold ${badgeCls}">${escapeHtmlSafe_(status)}</span></td>
@@ -3195,7 +3195,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       document.getElementById('p8-log-sub').value = log.Sub_WBS_ID || '';
       onLogSubWbsChange(log.Sub_WBS_ID || '');
       document.getElementById('p8-log-act').value = log.Activity_ID || '';
-      document.getElementById('p8-log-qty').value = log.Quantity_Accomplished || 0;
+      document.getElementById('p8-log-qty').value = log.Quantity_Accomplished == null ? '' : log.Quantity_Accomplished;
       document.getElementById('p8-log-pct').value = log.Reported_Progress_Pct == null ? '' : log.Reported_Progress_Pct;
       document.getElementById('p8-log-by').value = log.Submitted_By || '';
       if (document.getElementById('p8-log-status')) {
@@ -3525,7 +3525,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                   <td>${escapeHtmlSafe_(l.Log_Date || '')}</td>
                   <td>${escapeHtmlSafe_(l.Activity_ID || '')}</td>
                   <td>${escapeHtmlSafe_([l.Main_WBS_ID, l.Sub_WBS_ID].filter(Boolean).join(' / '))}</td>
-                  <td>${escapeHtmlSafe_(l.Quantity_Accomplished || 0)}</td>
+                  <td>${escapeHtmlSafe_(l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : l.Quantity_Accomplished)}</td>
                   <td>${presentationFormatProgress_(l.Reported_Progress_Pct, 1)}</td>
                   <td>${escapeHtmlSafe_(l.Submitted_By || '')}</td>
                   <td>${escapeHtmlSafe_(l.Approval_Status || '')}</td>
@@ -3832,7 +3832,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <td class="py-2 px-3">${escapeHtmlSafe_([w.Position, w.Department_Or_Team].filter(Boolean).join(' • ') || '-')}</td>
             <td class="py-2 px-3 font-mono text-[11px]">${escapeHtmlSafe_(wbsStr)}</td>
             <td class="py-2 px-3 max-w-xs truncate" title="${escapeHtmlSafe_(w.Main_Scope_Of_Responsibility || '')}">${escapeHtmlSafe_(w.Main_Scope_Of_Responsibility || '-')}</td>
-            <td class="py-2 px-3 font-bold text-indigo-700">${escapeHtmlSafe_(w.Workload_Allocation_Pct || 0)}%</td>
+            <td class="py-2 px-3 font-bold text-indigo-700">${w.Workload_Allocation_Pct == null || w.Workload_Allocation_Pct === '' ? '—' : escapeHtmlSafe_(w.Workload_Allocation_Pct) + '%'}</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(dateStr)}</td>
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(w.Assignment_Status || 'Active')}</span></td>
             <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${editBtn}${delBtn}</td>
@@ -3894,7 +3894,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('wl-dept').value = w.Department_Or_Team || '';
       document.getElementById('wl-main-wbs').value = w.Main_WBS_ID || '';
       document.getElementById('wl-sub-wbs').value = w.Sub_WBS_ID || '';
-      document.getElementById('wl-alloc').value = w.Workload_Allocation_Pct || 0;
+      document.getElementById('wl-alloc').value = w.Workload_Allocation_Pct == null ? '' : w.Workload_Allocation_Pct;
       document.getElementById('wl-status').value = w.Assignment_Status || 'Active';
       document.getElementById('wl-start').value = w.Assignment_Start_Date || '';
       document.getElementById('wl-end').value = w.Assignment_End_Date || '';
@@ -4175,7 +4175,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                           <td class="py-2 px-3 font-mono">${escapeHtmlSafe_(p.PO_Or_Reference || '-')}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(p.Item_Description)}</td>
                           <td class="py-2 px-3">${escapeHtmlSafe_(p.Vendor_Or_Carrier || '-')}</td>
-                          <td class="py-2 px-3">${escapeHtmlSafe_(p.Quantity ?? 0)}</td>
+                          <td class="py-2 px-3">${escapeHtmlSafe_(p.Quantity == null || p.Quantity === '' ? '—' : p.Quantity)}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">${formatCurrencyNum(p.Total_Cost)}</td>
                           <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Expected_Delivery_Date || '-')}</td>
                           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Delivery_Status || 'Pending')}</span></td>
@@ -4313,8 +4313,8 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('proc-desc').value = p.Item_Description || '';
       document.getElementById('proc-wbs').value = p.Main_WBS_ID || '';
       document.getElementById('proc-vendor').value = p.Vendor_Or_Carrier || '';
-      document.getElementById('proc-qty').value = p.Quantity ?? 1;
-      document.getElementById('proc-unit-cost').value = p.Unit_Cost ?? 0;
+      document.getElementById('proc-qty').value = p.Quantity == null ? '' : p.Quantity;
+      document.getElementById('proc-unit-cost').value = p.Unit_Cost == null ? '' : p.Unit_Cost;
       document.getElementById('proc-total-cost').value = p.Total_Cost ?? '';
       document.getElementById('proc-eta').value = p.Expected_Delivery_Date || '';
       document.getElementById('proc-status').value = p.Delivery_Status || 'Pending';
