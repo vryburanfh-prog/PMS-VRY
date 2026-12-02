@@ -109,3 +109,26 @@ Priority classification also treats missing metric coverage or missing financial
 
 `buildPmsPortfolioDashboardModel()` now includes `managementSummary` with the number of visible projects, projects with/without detailed controls, project counts by exception-priority level, and per-module available/unavailable project counts for schedule, milestones, risks, issues, and financial monitoring. These are coverage and exception-priority counts, not a replacement for the existing portfolio KPIs or a fabricated overall health score. The summary is calculated only from the authorized project list and supplied project reports.
 
+
+## Deterministic early-warning output
+
+The native portfolio endpoint now returns an `alerts` array for each visible project and portfolio-wide `warningCounts`, `totalAlerts`, and `totalActionableAlerts` values. Each alert contains a stable `id` (`Project_ID:Rule_Code`), `code`, `severity`, `metric`, `value`, and a short aggregate `message`.
+
+Current rule mapping:
+- High: open High/Critical risk, overdue milestone, actual spend above recorded budget, or committed amount above budget.
+- Medium: delayed activity, open issue, or baseline snapshot drift/coverage exception.
+- Info: source module unavailable to the viewer, no financial records, or no approved baseline snapshot.
+
+The UI displays the first two messages per project and a count of additional alerts. Informational coverage gaps are excluded from `totalActionableAlerts`. Messages contain aggregate indicators only; raw risk/issue narratives and financial line items are not copied into the portfolio alert response.
+
+These are deterministic detection rules, not a persistent alert lifecycle. IDs are stable for deduplication design, but the current API does not store alert state, ownership, acknowledgement, resolution, audit transitions, or notifications. See [PHASE2_ALERT_LIFECYCLE_DESIGN.md](modernization/PHASE2_ALERT_LIFECYCLE_DESIGN.md).
+
+## Configurable health scoring
+
+`src/project-health.js` now also exports `assessWeightedProjectHealth(input)`. The caller must supply every dimension's metric direction, thresholds, positive weight, and red/amber/green score-point mapping. Weights must sum to 1. The model withholds the numeric score if any configured dimension is unavailable and returns an explicit incomplete state/coverage count instead.
+
+No organization threshold policy or weight allocation is assumed by the repository, and the model is not enabled as a production score in the Apps Script UI. The organization must approve the scoring policy before a numeric health score is displayed. The existing exception-priority watchlist remains a separate transparent rule-based view.
+
+## EVM data contract
+
+The EVM calculator is tested, but live PV/EV/SPI/CPI are not calculated from budget, commitment, actual-spend, or progress-percent fields alone. An approved time-phased cost baseline and control-period data contract is required first. See [PHASE2_EVM_DATA_REQUIREMENTS.md](modernization/PHASE2_EVM_DATA_REQUIREMENTS.md).
