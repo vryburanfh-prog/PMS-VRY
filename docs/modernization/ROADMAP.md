@@ -141,3 +141,17 @@ CSV export audit events now occur only after CSV conversion succeeds. Digest ema
 ### PR base ancestry review finding (2026-12-02)
 
 PR #102 reports base SHA `5684738cf29cd87bc65dd1aaf100348a90f5c374`, while the target base branch currently points to `2b99ee18699836bba9c27ebc2fe406d515b66a81`. The compare operation reports diverged history (head 473 commits ahead, 1 behind) although the PR file list is 25 files and GitHub reports `mergeable=true`, `mergeable_state=clean`. This discrepancy is not resolved; PR remains draft and unmerged. The archive deletion is present in both branch trees but still appears in the PR changed-file list due the stale base metadata. Resolve/refresh the PR base ancestry before considering merge.
+
+
+## Phase 1 final status correction — 2026-12-02
+
+This section supersedes the earlier progress statements in this roadmap that describe PRs #100/#102 as open, draft, or unmerged. Those statements were accurate at their original checkpoints but are now historical.
+
+- **PR #100:** merged into `main`.
+- **PR #102:** consolidated remediation retargeted to `main` and merged at `3a7698ee1cd9cb24d9db92596bee8ad5042c7e1f`.
+- **PR #103:** branch synchronization completed and merged.
+- **Final consolidated CI before merge:** run [#46825491103](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46825491103), 135 passed / 0 failed.
+- **Phase 1 source remediation and GitHub integration:** complete.
+- **Production deployment and live runtime acceptance:** not performed and not certified. The repository does not include an Apps Script manifest, clasp project link, or deployment workflow; target project identity, bound spreadsheet, Script Properties, execution identity, and access audience must be established from the intended Apps Script project.
+
+See [DEPLOYMENT_HANDOVER.md](DEPLOYMENT_HANDOVER.md), [PHASE1_RUNTIME_TEST_PLAN.md](PHASE1_RUNTIME_TEST_PLAN.md), and [BACKUP_RESTORE_RUNBOOK.md](BACKUP_RESTORE_RUNBOOK.md) for the remaining deployment/runtime gates. Do not describe Phase 1 as production-deployed until those gates have been completed.
