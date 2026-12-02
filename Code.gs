@@ -1123,12 +1123,9 @@ function apiGetPortfolioData(filters) {
     String(pr.Logistics_Status || '').toLowerCase().includes('delay')
   ).length;
 
-  let totalBudget = 0;
-  let totalActualSpend = 0;
-  financials.filter(f => visibleIds.has(String(f.Project_ID).trim())).forEach(f => {
-    totalBudget += parseFloat(f.Approved_Budget) || 0;
-    totalActualSpend += parseFloat(f.Actual_Expenditure) || 0;
-  });
+  const visibleFinancialRows = financials.filter(f => visibleIds.has(String(f.Project_ID).trim()));
+  const totalBudget = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Approved_Budget') : null;
+  const totalActualSpend = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Actual_Expenditure') : null;
 
   // Unique filter option lists from accessible projects
   const managers = [...new Set(visibleProjects.map(p => String(p.Project_Manager || '').trim()).filter(Boolean))];
@@ -3491,6 +3488,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     const pWeek = weeklyAll.filter(wr => String(wr.Project_ID || '').trim() === pId);
 
     const budget = sumNullableNonNegativeField_(pFin, 'Budget_Amount');
+    const committed = sumNullableNonNegativeField_(pFin, 'Committed_Amount');
     const actual = sumNullableNonNegativeField_(pFin, 'Actual_Spend');
     const variance = budget !== null && actual !== null ? Number((budget - actual).toFixed(2)) : null;
     const burnPct = budget !== null && actual !== null && budget > 0
@@ -3503,6 +3501,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       Project_Name: p.Project_Name || pId,
       Status: p.Status || p.Project_Status || 'Active',
       Budget_Amount: budget === null ? null : Number(budget.toFixed(2)),
+      Committed_Amount: committed === null ? null : Number(committed.toFixed(2)),
       Actual_Spend: actual === null ? null : Number(actual.toFixed(2)),
       Variance_Amount: variance,
       Burn_Pct: burnPct,
@@ -3536,6 +3535,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
   const reportTargetRow = projectRows.find(r => r.Project_ID === reportTargetId) || null;
   const reportText = buildExecutiveReportText_(projectRows, reportTargetRow, overallocatedPeople);
   const portfolioBudget = sumNullableNonNegativeField_(projectRows, 'Budget_Amount');
+  const portfolioCommitted = sumNullableNonNegativeField_(projectRows, 'Committed_Amount');
   const portfolioActual = sumNullableNonNegativeField_(projectRows, 'Actual_Spend');
   const portfolioVariance = portfolioBudget !== null && portfolioActual !== null
     ? Number((portfolioBudget - portfolioActual).toFixed(2)) : null;
@@ -3550,6 +3550,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     summary: {
       visibleProjectsCount: projectRows.length,
       portfolioBudget: portfolioBudget === null ? null : Number(portfolioBudget.toFixed(2)),
+      portfolioCommitted: portfolioCommitted === null ? null : Number(portfolioCommitted.toFixed(2)),
       portfolioActual: portfolioActual === null ? null : Number(portfolioActual.toFixed(2)),
       portfolioVariance: portfolioVariance,
       overallocatedCount: overallocatedPeople.length,
@@ -4171,9 +4172,11 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
     '1. PORTFOLIO & FINANCIAL SNAPSHOT',
     '- Accessible Projects: ' + (eSum.visibleProjectsCount || 0),
     '- Budget / Actual / Variance: ' +
-      Number(eSum.portfolioBudget || 0).toFixed(2) + ' / ' +
-      Number(eSum.portfolioActual || 0).toFixed(2) + ' / ' +
-      Number(eSum.portfolioVariance || 0).toFixed(2),
+      (eSum.portfolioBudget == null || eSum.portfolioActual == null || eSum.portfolioVariance == null
+        ? 'Not available (financial source data is missing, incomplete, or restricted)'
+        : Number(eSum.portfolioBudget).toFixed(2) + ' / ' +
+          Number(eSum.portfolioActual).toFixed(2) + ' / ' +
+          Number(eSum.portfolioVariance).toFixed(2)),
     '- Over-Allocated Team Members (> ' + maxAllocPct + '%): ' + (eSum.overallocatedCount || 0),
     '',
     '2. THRESHOLD & OPERATIONAL ALERTS (' + (aCounts.total || 0) + ')',
@@ -4765,30 +4768,27 @@ function computePhase19CurrentMetrics_(pid) {
     ? apiGetEscalationsData(pid)
     : { escalations: [], counts: { open: 0 } };
 
-  var budget = 0;
-  var committed = 0;
-  var actual = 0;
-  var variance = 0;
+  var budget = null;
+  var committed = null;
+  var actual = null;
+  var variance = null;
 
-  if (pid && execData.projectRows && execData.projectRows.length) {
-    var match = execData.projectRows.find(function(p) {
+  if (pid) {
+    var match = (execData.projectRows || []).find(function(p) {
       return String(p.projectId || p.Project_ID || '').trim() === pid;
     });
     if (match) {
-      budget = Number(match.budget || match.Budget_Amount || 0);
-      committed = Number(match.committed || match.Committed_Amount || 0);
-      actual = Number(match.actual || match.Actual_Spend || 0);
-      variance = Number((budget - actual).toFixed(2));
+      budget = match.Budget_Amount == null ? null : Number(match.Budget_Amount);
+      committed = match.Committed_Amount == null ? null : Number(match.Committed_Amount);
+      actual = match.Actual_Spend == null ? null : Number(match.Actual_Spend);
+      variance = match.Variance_Amount == null ? null : Number(match.Variance_Amount);
     }
-  }
-
-  if (!pid || (budget === 0 && actual === 0 && execData.summary)) {
+  } else {
     var s = execData.summary || {};
-    budget = Number(s.portfolioBudget || 0);
-    committed = Number(s.portfolioCommitted || 0);
-    actual = Number(s.portfolioActual || 0);
-    variance = Number(s.portfolioVariance !== undefined ? s.portfolioVariance : (budget - actual)).toFixed(2);
-    variance = Number(variance);
+    budget = s.portfolioBudget == null ? null : Number(s.portfolioBudget);
+    committed = s.portfolioCommitted == null ? null : Number(s.portfolioCommitted);
+    actual = s.portfolioActual == null ? null : Number(s.portfolioActual);
+    variance = s.portfolioVariance == null ? null : Number(s.portfolioVariance);
   }
 
   var overdueCount = (schedData.counts && schedData.counts.overdue !== undefined)
@@ -4810,10 +4810,10 @@ function computePhase19CurrentMetrics_(pid) {
       }).length;
 
   return {
-    totalBudget: Number(budget.toFixed(2)),
-    totalCommitted: Number(committed.toFixed(2)),
-    totalActual: Number(actual.toFixed(2)),
-    budgetVariance: Number(variance.toFixed(2)),
+    totalBudget: budget === null || !Number.isFinite(budget) ? null : Number(budget.toFixed(2)),
+    totalCommitted: committed === null || !Number.isFinite(committed) ? null : Number(committed.toFixed(2)),
+    totalActual: actual === null || !Number.isFinite(actual) ? null : Number(actual.toFixed(2)),
+    budgetVariance: variance === null || !Number.isFinite(variance) ? null : Number(variance.toFixed(2)),
     openEscalations: openEscCount,
     overdueItems: overdueCount,
     highAlerts: highAlertsCount
