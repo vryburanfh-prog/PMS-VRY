@@ -371,6 +371,7 @@ test('portfolio reporting withholds restricted or incomplete workload and procur
   assert.match(api, /const canViewDeliverables = Boolean\(ctx\.isAdmin/);
   assert.match(api, /const pendingDeliverables = canViewDeliverables[\s\S]*?\: null/);
   assert.doesNotMatch(api, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
+  assert.ok(html.includes("k.pendingDeliverables == null ? '—' : k.pendingDeliverables"));
 });
 
 test('PMO snapshot metrics do not replace a selected project missing amount with portfolio totals', () => {
