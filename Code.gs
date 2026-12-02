@@ -5078,20 +5078,21 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
         }
       }
 
-      var pct = 0;
+      var pct = null;
       for (var m = 0; m < sp.progressFields.length; m++) {
         if (r[sp.progressFields[m]] !== undefined && r[sp.progressFields[m]] !== '') {
-          pct = Number(r[sp.progressFields[m]]) || 0;
+          pct = nullableProgressPercent_(r[sp.progressFields[m]]);
           break;
         }
       }
-      if (done && pct === 0) pct = 100;
+      if (done && pct === null) pct = 100;
 
-      var riskState = 'ON_TRACK';
+      var riskState = 'DATA_UNAVAILABLE';
       var daysDelta = null;
       if (done) {
         riskState = 'DONE';
       } else if (endD) {
+        riskState = 'ON_TRACK';
         daysDelta = Math.round((endD.getTime() - today.getTime()) / 86400000);
         if (endD.getTime() < today.getTime()) {
           riskState = 'OVERDUE';
@@ -5130,7 +5131,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
       total: items.length,
       overdue: items.filter(function(x) { return x.riskState === 'OVERDUE'; }).length,
       dueSoon: items.filter(function(x) { return x.riskState === 'DUE_SOON'; }).length,
-      done: items.filter(function(x) { return x.riskState === 'DONE'; }).length
+      done: items.filter(function(x) { return x.riskState === 'DONE'; }).length,
+      dataUnavailable: items.filter(function(x) { return x.riskState === 'DATA_UNAVAILABLE'; }).length
     }
   };
 }
@@ -5517,14 +5519,14 @@ function apiGetPresentationScopeOptions(projectId) {
       id: m.Main_WBS_ID,
       name: m.Module_Name,
       status: m.Status || '',
-      progress: Number(m.Actual_Progress) || 0
+      progress: nullableProgressPercent_(m.Actual_Progress)
     })),
     subWbs: subWbs.map(s => ({
       id: s.Sub_WBS_ID,
       parentId: s.Parent_Main_WBS_ID,
       name: s.Task_Name,
       status: s.Status || '',
-      progress: Number(s.Actual_Progress) || 0
+      progress: nullableProgressPercent_(s.Actual_Progress)
     })),
     counts: {
       permits: permits.length,
@@ -5585,8 +5587,8 @@ function apiGenerateClientPresentation(config) {
       location: project.Project_Location,
       status: project.Project_Status,
       health: project.Project_Health,
-      plannedProgressPct: Number(project.Overall_Planned_Progress) || 0,
-      actualProgressPct: Number(project.Overall_Actual_Progress) || 0,
+      plannedProgressPct: nullableProgressPercent_(project.Overall_Planned_Progress),
+      actualProgressPct: nullableProgressPercent_(project.Overall_Actual_Progress),
       contractStart: project.Contract_Start_Date || '',
       contractFinish: project.Contract_Completion_Date || '',
       forecastFinish: project.Forecast_Completion_Date || ''
@@ -5599,8 +5601,8 @@ function apiGenerateClientPresentation(config) {
       id: m.Main_WBS_ID,
       name: m.Module_Name,
       weight: m.WBS_Weight,
-      plannedPct: m.Planned_Progress || 0,
-      actualPct: m.Actual_Progress || 0,
+      plannedPct: nullableProgressPercent_(m.Planned_Progress),
+      actualPct: nullableProgressPercent_(m.Actual_Progress),
       status: m.Status,
       baselineFinish: m.Baseline_Finish_Date
     }));
