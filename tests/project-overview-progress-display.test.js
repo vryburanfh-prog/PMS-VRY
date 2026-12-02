@@ -260,6 +260,25 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.match(deckApi, /actualPct: nullableProgressPercent_\(m\.Actual_Progress\)/);
 });
 
+test('interactive Gantt preserves unavailable progress and blank quick edits', () => {
+  assert.ok(html.includes('actualPct: overviewProgressValue_(m.Actual_Progress)'));
+  assert.ok(html.includes('actualPct: overviewProgressValue_(s.Actual_Progress)'));
+  assert.ok(html.includes('actualPct: overviewProgressValue_(a.Actual_Progress)'));
+  assert.ok(html.includes('r.earnedWeight = r.actualPct === null ? null : assigned * r.actualPct / 100'));
+  assert.ok(html.includes("totalEarnedProjectWeight === null ? '—'"));
+  assert.ok(html.includes("r.equivalentProgress === null ? '—'"));
+  assert.ok(html.includes("act.Actual_Progress == null ? '' : act.Actual_Progress"));
+
+  const start = codeGs.indexOf('function apiQuickUpdateGanttActivity(activityId, updates)');
+  const end = codeGs.indexOf('\\nfunction apiCreateProjectBaseline', start);
+  const api = codeGs.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(api.includes("patch.Planned_Progress = rawPlanned === '' ? '' : planned"));
+  assert.ok(api.includes("patch.Actual_Progress = rawActual === '' ? '' : actual"));
+  assert.ok(api.includes('nullableProgressPercent_(rawActual)'));
+  assert.doesNotMatch(api, /Number\\(updates\\.(?:Planned_Progress|Actual_Progress)\\) \\|\\| 0/);
+});
+
 test('project overview enforces schedule, milestone, risk, issue and weekly-report permissions', () => {
   const start = codeGs.indexOf('function apiGetProjectOverviewData(projectId)');
   const end = codeGs.indexOf('\nfunction apiGetPortfolioData(filters)', start);
