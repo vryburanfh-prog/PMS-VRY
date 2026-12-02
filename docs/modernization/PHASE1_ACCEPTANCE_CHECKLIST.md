@@ -279,3 +279,8 @@ GitHub Actions run [#46791865845](https://github.com/vryburanfh-prog/PMS-VRY/act
 ### Deployment packaging inspection (2026-12-02)
 
 The Phase 1 branch root currently contains the Apps Script source/templates, tests, documentation, and one Node regression workflow. It does not contain an `appsscript.json` manifest, a `.clasp.json` project link, or an Apps Script deployment workflow. The source tree can be packaged for review, but a self-contained/reproducible deployment bundle cannot be finalized from repository contents alone without confirming the target Apps Script project identity and deployment settings. Do not invent a Script ID, web-app access policy, execution identity, or manifest settings. This is a packaging/configuration gate, separate from the 129/129 source regression result. No deployment was attempted.
+
+
+### Public client-deck token lifecycle review (2026-12-02)
+
+The public deck endpoint accepts a 32-hex-character Share_Token (generated from a UUID), returns only a deck whose status is `PUBLISHED` (or blank/default PUBLISHED), and rejects invalid/missing tokens. The token functions as a bearer link and has no expiry field or in-app revocation API in the current source. The endpoint does honor `Status = ARCHIVED`, so an operator can revoke a link by changing the corresponding Client_Presentations row, but this is currently a manual sheet operation rather than a governed UI action. Treat published deck URLs as public to anyone possessing the link; do not include confidential information unless publication is intended. Add an audited archive/revoke action and expiry policy in a later hardening pass if business requirements need controlled revocation. No source change was made for this observation.
