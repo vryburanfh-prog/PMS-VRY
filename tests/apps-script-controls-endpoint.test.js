@@ -236,6 +236,13 @@ function runPortfolioControlsSummary(options) {
   return { result: vm.runInNewContext('(' + fn + ')', context)(opts.filters || {}), reads };
 }
 
+test('portfolio watchlist renders escaped early-warning summaries and severity classes', () => {
+  assert.match(indexSource, /Actionable Early Warnings/);
+  assert.match(indexSource, /severityClasses = \{ critical:/);
+  assert.match(indexSource, /escapeHtmlSafe_\(alert\.message/);
+  assert.match(indexSource, /Early Warnings/);
+});
+
 test('runtime: portfolio summary only reads authorized modules and scopes rows to authorized portfolio projects', () => {
   const projects = [{ Project_ID: 'P-1', Project_Name: 'Alpha' }];
   const datasets = {
@@ -265,6 +272,15 @@ test('runtime: portfolio summary only reads authorized modules and scopes rows t
   assert.equal(result.projectsOverBudget, 1);
   assert.equal(result.projectsOverCommitted, 1);
   assert.equal(result.projects[0].projectId, 'P-1');
+  assert.deepEqual(result.projects[0].alerts.map(alert => alert.code), [
+    'HIGH_CRITICAL_RISK', 'OPEN_ISSUES', 'OVERDUE_MILESTONE',
+    'DELAYED_ACTIVITY', 'BUDGET_OVERRUN', 'OVER_COMMITMENT'
+  ]);
+  assert.equal(result.projects[0].alerts[0].id, 'P-1:HIGH_CRITICAL_RISK');
+  assert.equal(result.totalActionableAlerts, 6);
+  assert.equal(result.warningCounts.high, 4);
+  assert.equal(result.warningCounts.medium, 2);
+  assert.equal(result.warningCounts.info, 0);
   assert.equal(JSON.stringify(result).includes('Risk_Rating'), false);
   assert.equal(JSON.stringify(result).includes('Issue_Status'), false);
 });
@@ -272,6 +288,8 @@ test('runtime: portfolio summary only reads authorized modules and scopes rows t
 test('runtime: portfolio summary performs no source-tab reads for an empty authorized portfolio', () => {
   const { result, reads } = runPortfolioControlsSummary({ projects: [] });
   assert.equal(result.projectCount, 0);
+  assert.equal(result.totalAlerts, 0);
+  assert.deepEqual(result.warningCounts, { critical: 0, high: 0, medium: 0, low: 0, info: 0 });
   assert.deepEqual(reads, []);
 });
 
