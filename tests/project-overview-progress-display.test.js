@@ -115,6 +115,16 @@ test('project overview chart and narrative render paths do not coerce unavailabl
 });
 
 
+test('portfolio, register, weekly report and print views do not coerce missing progress to zero', () => {
+  assert.ok(html.includes('formatOverviewProgress_(p.Overall_Planned_Progress, 1)'));
+  assert.ok(html.includes('formatOverviewProgress_(p.Overall_Actual_Progress, 1)'));
+  assert.ok(html.includes('formatOverviewProgress_(r.Overall_Planned_Progress, 1)'));
+  assert.ok(html.includes('formatOverviewProgress_(proj.Overall_Actual_Progress, 1)'));
+  assert.ok(html.includes("document.getElementById('p-planned').value = p.Overall_Planned_Progress == null ? '' : p.Overall_Planned_Progress;"));
+  assert.ok(html.includes("document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress == null ? '' : r.Overall_Actual_Progress;"));
+  assert.doesNotMatch(html, /Overall_(?:Planned|Actual)_Progress\\s*\\|\\|\\s*0/);
+});
+
 test('Apps Script adapters preserve missing, invalid and genuine zero progress values', () => {
   assert.equal(codeSandbox.nullableNumber(''), null);
   assert.equal(codeSandbox.nullableNumber(null), null);
