@@ -462,6 +462,11 @@ test('interactive Gantt preserves unavailable progress and blank quick edits', (
   assert.ok(html.includes('actualPct: overviewProgressValue_(s.Actual_Progress)'));
   assert.ok(html.includes('actualPct: overviewProgressValue_(a.Actual_Progress)'));
   assert.ok(html.includes('r.earnedWeight = r.actualPct === null ? null : assigned * r.actualPct / 100'));
+  assert.ok(html.includes('const nonNegativeBasis = value =>'));
+  assert.ok(html.includes('values.some(value => value === null)'));
+  assert.ok(html.includes('mainProjectWeights.every(value => value !== null)'));
+  assert.ok(html.includes("r.assignedWeight === null ? '—'"));
+  assert.doesNotMatch(html, /Number\(item\.(?:Target_Quantity|Baseline_Duration|Activity_Weight|WBS_Weight)\) \|\| 0/);
   assert.ok(html.includes("totalEarnedProjectWeight === null ? '—'"));
   assert.ok(html.includes("r.equivalentProgress === null ? '—'"));
   assert.ok(html.includes("act.Actual_Progress == null ? '' : act.Actual_Progress"));
