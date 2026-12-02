@@ -90,6 +90,47 @@ function runProjectControlsEndpoint(options) {
   return { result: vm.runInNewContext('(' + fn + ')', context)(opts.projectId || 'P-1'), reads };
 }
 
+function runProcurementFinancialData(options) {
+  const opts = options || {};
+  const datasets = opts.datasets || {};
+  const ctx = opts.context || {
+    permissions: {
+      Procurement_Logistics: { view: true, create: false, edit: false, delete: false },
+      Financial_Monitoring: { view: true, create: false, edit: false, delete: false }
+    }
+  };
+  const nullableNumber = value => {
+    if (value == null || String(value).trim() === '') return null;
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+  };
+  const sumField = (rows, field) => {
+    if (!Array.isArray(rows) || !rows.length) return null;
+    let total = 0;
+    for (const row of rows) {
+      const amount = nullableNumber(row && row[field]);
+      if (amount === null) return null;
+      total += amount;
+      if (!Number.isFinite(total)) return null;
+    }
+    return total;
+  };
+  const context = {
+    DB_CONFIG: { TABS: { MAIN_WBS: 'MainWbs' } },
+    assertPermission_: (moduleName, action, projectId) => {
+      assert.equal(action, 'view');
+      assert.equal(projectId, opts.projectId || 'P-1');
+      assert.ok(ctx.permissions[moduleName] && ctx.permissions[moduleName].view);
+      return ctx;
+    },
+    resolvePhase10TabName_: kind => kind === 'procurement' ? 'Procurement' : 'Financial',
+    safeGetRecordsBySheetName_: tab => datasets[tab] || [],
+    nullableNonNegativeNumber_: nullableNumber,
+    sumNullableNonNegativeField_: sumField
+  };
+  return vm.runInNewContext('(' + extractFunction('apiGetProcurementFinancialData') + ')', context)(opts.projectId || 'P-1');
+}
+
 test('project-controls endpoint is syntactically valid and read-only', () => {
   const fn = extractFunction('apiGetProjectControlsInputs');
   assert.doesNotThrow(() => new Function(fn));
@@ -671,4 +712,68 @@ test('portfolio baseline indicators remain unavailable when schedule permission 
   assert.equal(result.baselineDriftActivities, null);
   assert.equal(result.unbaselinedActivities, null);
   assert.equal(result.projectsWithBaselineDrift, null);
+});
+
+
+test('procurement financial API preserves valid zero and complete financial totals', () => {
+  const result = runProcurementFinancialData({
+    datasets: {
+      Financial: [
+        { Project_ID: 'P-1', Budget_Amount: 1000, Committed_Amount: 500, Actual_Spend: 300 },
+        { Project_ID: 'P-1', Budget_Amount: 0, Committed_Amount: 0, Actual_Spend: 0 }
+      ],
+      MainWbs: []
+    }
+  });
+  assert.equal(result.summary.totalBudget, 1000);
+  assert.equal(result.summary.totalCommitted, 500);
+  assert.equal(result.summary.totalActual, 300);
+  assert.equal(result.summary.totalVariance, 700);
+  assert.equal(result.summary.overallBurnPct, 30);
+  assert.equal(result.financialItems[1].Budget_Amount, 0);
+  assert.equal(result.financialItems[1].Burn_Pct, null);
+});
+
+test('procurement financial API withholds totals when any source amount is incomplete', () => {
+  const result = runProcurementFinancialData({
+    datasets: {
+      Financial: [
+        { Project_ID: 'P-1', Budget_Amount: '', Committed_Amount: 200, Actual_Spend: 50 },
+        { Project_ID: 'P-1', Budget_Amount: 100, Committed_Amount: 100, Actual_Spend: 25 }
+      ],
+      MainWbs: []
+    }
+  });
+  assert.equal(result.summary.totalBudget, null);
+  assert.equal(result.summary.totalCommitted, 300);
+  assert.equal(result.summary.totalActual, 75);
+  assert.equal(result.summary.totalVariance, null);
+  assert.equal(result.summary.overallBurnPct, null);
+  assert.equal(result.financialItems[0].Budget_Amount, null);
+  assert.equal(result.financialItems[0].Variance_Amount, null);
+  assert.equal(result.financialItems[0].Burn_Pct, null);
+});
+
+test('procurement financial API reports no records and invalid amounts as unavailable', () => {
+  const empty = runProcurementFinancialData({ datasets: { Financial: [], MainWbs: [] } });
+  assert.equal(empty.summary.totalBudget, null);
+  assert.equal(empty.summary.totalCommitted, null);
+  assert.equal(empty.summary.totalActual, null);
+  assert.equal(empty.summary.totalVariance, null);
+  assert.equal(empty.summary.overallBurnPct, null);
+
+  const invalid = runProcurementFinancialData({
+    datasets: { Financial: [{ Project_ID: 'P-1', Budget_Amount: -1, Committed_Amount: 'bad', Actual_Spend: 5 }], MainWbs: [] }
+  });
+  assert.equal(invalid.summary.totalBudget, null);
+  assert.equal(invalid.summary.totalCommitted, null);
+  assert.equal(invalid.summary.totalActual, 5);
+  assert.equal(invalid.financialItems[0].Budget_Amount, null);
+  assert.equal(invalid.financialItems[0].Committed_Amount, null);
+});
+
+test('financial UI displays unavailable amounts instead of formatting them as zero', () => {
+  assert.match(indexSource, /if \(val == null \|\| String\(val\)\.trim\(\) === ''\) return '—'/);
+  assert.match(indexSource, /sum\.overallBurnPct == null \? '—'/);
+  assert.match(indexSource, /f\.Burn_Pct == null \? '—'/);
 });
