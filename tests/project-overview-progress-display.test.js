@@ -69,6 +69,24 @@ test('missing weight basis does not become a zero-weight WBS contribution', () =
   assert.equal(rows[1].earned, null);
 });
 
+
+test('retains normalized peer shares when calculating child WBS weights', () => {
+  sandbox.APP_STATE.projectOverviewData = {
+    project: { Progress_Method: 'Approved Activity Weights' },
+    mainWbs: [{ id: 'M-1', WBS_Weight: 100, progress: 50 }],
+    subWbs: [
+      { id: 'S-1', parentId: 'M-1', WBS_Weight: 30, progress: 50 },
+      { id: 'S-2', parentId: 'M-1', WBS_Weight: 70, progress: 50 }
+    ],
+    activities: []
+  };
+  const rows = sandbox.getOverviewWeightedRows('MAIN:M-1');
+  assert.equal(rows[0].weight, 30);
+  assert.equal(rows[1].weight, 70);
+  assert.equal(rows[0].earned, 15);
+  assert.equal(rows[1].earned, 35);
+});
+
 test('progress formatter distinguishes zero, missing, invalid and out-of-range values', () => {
   assert.equal(sandbox.formatOverviewProgress(0, 1), '0.0%');
   assert.equal(sandbox.formatOverviewProgress('', 1), '—');
