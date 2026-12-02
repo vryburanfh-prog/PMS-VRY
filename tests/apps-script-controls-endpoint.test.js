@@ -42,7 +42,8 @@ function runPortfolioData(options) {
     assertPermission_: () => ctx,
     isPrivilegedProjectRole_: () => false,
     getTableRecords_: tab => (opts.datasets || {})[tab] || [],
-    Utilities: { formatDate: () => '2026-12-02' }
+    Utilities: { formatDate: () => '2026-12-02' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' }
   };
   return vm.runInNewContext('(' + fn + ')', context)(opts.filters || {});
 }
