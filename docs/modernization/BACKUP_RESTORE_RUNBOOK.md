@@ -89,3 +89,29 @@ If an import fails partway through:
 - Configured-tab import does not include auxiliary/custom tabs outside `DB_CONFIG.TABS`.
 - There is no automated restore/rollback endpoint; restore is currently an administrator-controlled import plus manual auxiliary-tab reconciliation.
 - Phase 1 acceptance requires a successful non-production restore rehearsal before any production deployment.
+
+## 9. Security/RBAC schema migration recovery boundary
+
+The `runPMSecurityMigration_()` routine creates a full copy of the master spreadsheet before it begins schema and data changes. It then checks that required existing tabs are present and applies additive headers/backfills/normalized assignment and dependency rows while holding the ScriptLock.
+
+**Important:** this migration does not automatically roll back if a later step fails. Its error handler logs the failure and rethrows an error directing the operator to inspect the backup and execution log. Therefore, a failure after migration writes begin can leave the working spreadsheet partially migrated. The backup is a manual recovery point, not a transaction.
+
+Before running the migration:
+
+1. Run only from the Apps Script editor as an authorized project maintainer, after reviewing the source and target spreadsheet.
+2. Confirm Drive permissions and available storage; the routine uses `DriveApp.makeCopy()`.
+3. Record the returned/logged backup spreadsheet name and ID. Open the copy and verify expected tabs and representative records before proceeding.
+4. Record the active master spreadsheet ID and current Script Properties separately. A spreadsheet copy does **not** back up Script Properties, Apps Script source/deployments, or installable triggers.
+5. Confirm the trusted Administrator bootstrap is configured separately. The migration does not infer trusted administrator identity from editable Users sheet roles.
+6. Do not proceed on production unless a recovery operator has agreed how to restore the spreadsheet and separately reinstate required Script Properties/triggers.
+
+If migration fails:
+
+1. Stop further migration attempts and normal writes until the current state is assessed.
+2. Preserve the execution log, error text, backup ID, target spreadsheet ID, and timestamp.
+3. Open the backup copy and compare it with the working spreadsheet on a separate test copy first.
+4. Decide whether to restore by controlled spreadsheet replacement/repointing or by a reviewed tab-level recovery. Do not overwrite the live spreadsheet blindly.
+5. Reconcile Script Properties and installable triggers separately; do not assume they were included in the spreadsheet backup.
+6. Re-run the migration only after the target state and recovery plan have been reviewed.
+
+The migration and restore procedure has not been live-tested in this cycle. Do not treat the existence of the backup file as proof that restoration is operationally verified.
