@@ -4079,6 +4079,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
 
   const items = [];
   const restrictedModules = sources.filter(src => src.permission && !canViewModule(src.permission)).map(src => src.kind);
+  let dataUnavailableCount = 0;
 
   sources.forEach(src => {
     src.rows.forEach(r => {
@@ -4098,7 +4099,10 @@ function apiGetScheduleRiskData(activeProjectId, options) {
           if (targetDate) break;
         }
       }
-      if (!targetDate) return;
+      if (!targetDate) {
+        dataUnavailableCount += 1;
+        return;
+      }
 
       const diffDays = Math.round((targetDate.getTime() - today.getTime()) / 86400000);
       let riskLevel = '';
@@ -4145,6 +4149,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     '==============================',
     'Lookahead Window: Next ' + lookaheadDays + ' day(s)',
     restrictedModules.length ? 'Restricted modules not included: ' + restrictedModules.join(', ') : 'Module coverage: all permitted schedule modules included.',
+    'Records with missing or invalid target dates: ' + dataUnavailableCount,
     'Overdue Items: ' + overdueCount + ' | Due Soon: ' + dueSoonCount,
     ''
   ];
@@ -4169,7 +4174,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     counts: {
       total: items.length,
       overdue: overdueCount,
-      dueSoon: dueSoonCount
+      dueSoon: dueSoonCount,
+      dataUnavailable: dataUnavailableCount
     },
     digestText: digestLines.join('\n')
   };
