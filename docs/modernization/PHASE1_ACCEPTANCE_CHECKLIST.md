@@ -294,3 +294,24 @@ The generated share URL used `?page=deck&token=...`, but the prior `doGet()` bra
 ### Safe ancestry reconciliation proposal (2026-12-02)
 
 Opened [PR #103](https://github.com/vryburanfh-prog/PMS-VRY/pull/103) from `main` into `pms-modernization/phase-1-snapshot-integrity-fix`. GitHub confirms it is mergeable and changes only `PMS_Source Code.zip` (the obsolete archive deletion already present on `main`). This is a normal merge proposal; it does not rewrite history or modify application source. It remains open and unmerged. After it is reviewed/merged, re-check PR #102's base SHA and changed-file list. PR #100 and PR #102 remain open; neither has been merged.
+
+
+## Final integration checkpoint — 2026-12-02
+
+- [x] PR #103 merged: Phase 1 base synchronized with main's obsolete archive deletion.
+- [x] PR #100 merged into `main`: PMO snapshot insert-integrity foundation.
+- [x] PR #102 synchronized to `main` using normal merge commits; no history rewrite.
+- [x] PR #102 merged into `main` at `3a7698ee1cd9cb24d9db92596bee8ad5042c7e1f`.
+- [x] Final consolidated GitHub Actions run [#46825491103](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46825491103): **135 passed, 0 failed** on the final PR head.
+- [x] Obsolete `PMS_Source Code.zip` removed from the integrated tree.
+- [x] Public client-deck route and data-minimization regression coverage included.
+
+### Acceptance limits — not passed / not performed
+
+- [ ] Live Apps Script execution and concurrency checks — waived; no live test performed.
+- [ ] Live Google Sheets/Drive integration and import/backup/restore rehearsal — waived; no live test performed.
+- [ ] Browser-based XSS and public share-link verification — not performed.
+- [ ] Installable trigger and production deployment verification — not performed.
+- [ ] Deployment bundle with project manifest and clasp project link — blocked: repository does not contain `appsscript.json`, `.clasp.json`, or deployment workflow. Project ID, execution identity, and web-app access policy are not available in the repository and were not guessed.
+
+**Status:** Phase 1 source remediation and GitHub integration are complete. Production deployment and live runtime acceptance are not certified by the automated tests and remain separate handover gates. No production system was changed.
