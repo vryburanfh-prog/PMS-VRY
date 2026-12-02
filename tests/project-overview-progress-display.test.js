@@ -608,3 +608,12 @@ test('PMO snapshot variance cards preserve unavailable financial variance', () =
     assert.doesNotMatch(source, /Number\(cur\.budgetVariance \|\| 0\)/);
   }
 });
+
+
+test('portfolio over-allocation cards preserve incomplete workload coverage', () => {
+  for (const source of [html, fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8')]) {
+    assert.ok(source.includes("sum.overallocatedCount == null || !Number.isFinite(Number(sum.overallocatedCount)) ? '—'"));
+    assert.ok(source.includes("sum.overallocatedCount == null || !Number.isFinite(Number(sum.overallocatedCount)) ? 'text-slate-500'"));
+    assert.doesNotMatch(source, /sum\.overallocatedCount\s*\|\|\s*0/);
+  }
+});
