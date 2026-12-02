@@ -171,6 +171,9 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Actual_Spend'\)/);
   assert.match(api, /sumNullableNonNegativeField_\(projectRows, 'Budget_Amount'\)/);
   assert.match(api, /sumNullableNonNegativeField_\(projectRows, 'Actual_Spend'\)/);
+  assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Committed_Amount'\)/);
+  assert.match(api, /portfolioCommitted: portfolioCommitted === null \? null/);
+  assert.ok(codeGs.includes('Not available (financial source data is missing, incomplete, or restricted)'));
   assert.doesNotMatch(api, /Number\([^\n]*(?:Budget_Amount|Actual_Spend|portfolioBudget|portfolioActual)[^\n]*\|\|\s*0/);
 });
 
