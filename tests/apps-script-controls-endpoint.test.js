@@ -131,6 +131,45 @@ function runProcurementFinancialData(options) {
   return vm.runInNewContext('(' + extractFunction('apiGetProcurementFinancialData') + ')', context)(opts.projectId || 'P-1');
 }
 
+function runExecutiveDashboardData(options) {
+  const opts = options || {};
+  const datasets = opts.datasets || {};
+  const ctx = opts.context || {
+    isGlobalViewer: true, isAdmin: false, assignedProjectIds: [], userEmail: '',
+    permissions: { Financial_Monitoring: { view: true }, Procurement_Logistics: { view: true } }
+  };
+  const nullableNumber = value => {
+    if (value == null || String(value).trim() === '') return null;
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+  };
+  const sumField = (rows, field) => {
+    if (!Array.isArray(rows) || !rows.length) return null;
+    let total = 0;
+    for (const row of rows) {
+      const amount = nullableNumber(row && row[field]);
+      if (amount === null) return null;
+      total += amount;
+      if (!Number.isFinite(total)) return null;
+    }
+    return total;
+  };
+  const context = {
+    assertPermission_: () => ctx,
+    resolvePhase11TabName_: kind => ({
+      projects: 'Projects', workload: 'Workload', financials: 'Financial',
+      procurement: 'Procurement', progress: 'Progress', weekly: 'Weekly', audit: 'Audit'
+    })[kind],
+    safePhase11Records_: tab => datasets[tab] || [],
+    nullableNonNegativeNumber_: nullableNumber,
+    sumNullableNonNegativeField_: sumField
+  };
+  context.buildExecutiveReportText_ = vm.runInNewContext(
+    '(' + extractFunction('buildExecutiveReportText_') + ')', context
+  );
+  return vm.runInNewContext('(' + extractFunction('apiGetExecutiveDashboardData') + ')', context)(opts.projectId || '');
+}
+
 test('project-controls endpoint is syntactically valid and read-only', () => {
   const fn = extractFunction('apiGetProjectControlsInputs');
   assert.doesNotThrow(() => new Function(fn));
@@ -795,4 +834,49 @@ test('financial UI displays unavailable amounts instead of formatting them as ze
   assert.match(indexSource, /if \(val == null \|\| String\(val\)\.trim\(\) === ''\) return '—'/);
   assert.match(indexSource, /sum\.overallBurnPct == null \? '—'/);
   assert.match(indexSource, /f\.Burn_Pct == null \? '—'/);
+});
+
+
+test('executive portfolio financial totals remain unavailable when source rows are incomplete', () => {
+  const result = runExecutiveDashboardData({
+    datasets: {
+      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }, { Project_ID: 'P-2', Project_Name: 'Beta' }],
+      Financial: [
+        { Project_ID: 'P-1', Budget_Amount: '', Actual_Spend: 50 },
+        { Project_ID: 'P-2', Budget_Amount: 200, Actual_Spend: 100 }
+      ]
+    }
+  });
+  assert.equal(result.projectRows[0].Budget_Amount, null);
+  assert.equal(result.projectRows[1].Budget_Amount, 200);
+  assert.equal(result.summary.portfolioBudget, null);
+  assert.equal(result.summary.portfolioActual, 150);
+  assert.equal(result.summary.portfolioVariance, null);
+  assert.match(result.reportText, /Portfolio Budget vs\. Actual: Not available/);
+  assert.match(result.reportText, /Budget \/ Actual \/ Variance: Not available/);
+});
+
+test('executive portfolio financial totals preserve genuine zero and complete sums', () => {
+  const result = runExecutiveDashboardData({
+    datasets: {
+      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }, { Project_ID: 'P-2', Project_Name: 'Beta' }],
+      Financial: [
+        { Project_ID: 'P-1', Budget_Amount: 100, Actual_Spend: 50 },
+        { Project_ID: 'P-2', Budget_Amount: 0, Actual_Spend: 0 }
+      ]
+    }
+  });
+  assert.equal(result.summary.portfolioBudget, 100);
+  assert.equal(result.summary.portfolioActual, 50);
+  assert.equal(result.summary.portfolioVariance, 50);
+  assert.equal(result.projectRows[1].Budget_Amount, 0);
+  assert.match(result.reportText, /Portfolio Budget vs\. Actual: 100\.00 \/ 50\.00/);
+});
+
+test('executive dashboard UI formats missing portfolio and project amounts as unavailable', () => {
+  assert.ok(indexSource.includes('formatCurrencyNum(sum.portfolioBudget)'));
+  assert.ok(indexSource.includes('formatCurrencyNum(sum.portfolioActual)'));
+  assert.ok(indexSource.includes('formatCurrencyNum(r.Budget_Amount)'));
+  assert.ok(indexSource.includes('formatCurrencyNum(r.Actual_Spend)'));
+  assert.ok(indexSource.includes("pVar === null ? 'text-slate-600'"));
 });
