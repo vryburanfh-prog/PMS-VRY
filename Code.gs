@@ -1006,6 +1006,12 @@ function apiGetPortfolioData(filters) {
 
   const visibleIds = new Set(visibleProjects.map(p => String(p.Project_ID).trim()));
   const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const validIsoDate = function (value) {
+    const raw = String(value || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+    const parsed = new Date(raw + 'T00:00:00Z');
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : null;
+  };
 
   const totalProjects = visibleProjects.length;
   const activeProjects = visibleProjects.filter(p => String(p.Project_Status) === 'Active').length;
@@ -1038,11 +1044,13 @@ function apiGetPortfolioData(filters) {
   const avgPortfolioProgress = progressCoverageComplete && totalProjects > 0
     ? Number((progressSum / progressCount).toFixed(2)) : null;
 
-  const delayedMilestones = milestones.filter(m =>
-    visibleIds.has(String(m.Project_ID).trim()) &&
-    String(m.Milestone_Status) !== 'Completed' &&
-    m.Forecast_Date && String(m.Forecast_Date) < todayStr
-  ).length;
+  const delayedMilestones = milestones.filter(m => {
+    const status = String(m.Milestone_Status || '').trim().toLowerCase();
+    const forecast = validIsoDate(m.Forecast_Date || m.Target_Date || m.Due_Date);
+    return visibleIds.has(String(m.Project_ID).trim()) &&
+      !['completed', 'complete', 'closed', 'achieved'].includes(status) &&
+      Boolean(forecast) && forecast < todayStr;
+  }).length;
 
   const criticalRisks = risks.filter(r =>
     visibleIds.has(String(r.Project_ID).trim()) &&
