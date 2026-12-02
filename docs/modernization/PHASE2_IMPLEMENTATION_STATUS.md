@@ -89,3 +89,14 @@ No production Apps Script project, Google Sheet, Script Property, trigger, basel
 - The legacy published `Presentation.html` Team Workload view previously treated null active allocation as zero in its average utilization and per-person table. It could consequently show false zero utilization or 100% available capacity when source allocations were incomplete.
 - The view now retains the API allocation coverage status, withholds average utilization and over-allocation totals unless coverage is complete, and marks incomplete individual allocations as unavailable.
 - Added regression assertions in `tests/project-overview-progress-display.test.js`. Repository-level CI has not yet reported a run for the latest branch head.
+
+
+### Additional legacy numeric availability pass — 2026-12-03
+- Corrected the WBS and Activity tables in both the dashboard and published presentation so missing weights and baseline durations display as unavailable rather than 0; missing schedule variance displays as an em dash, while valid zero and negative variance values remain intact.
+- Corrected Team Workload assignment tables and edit forms so missing allocation percentages display and remain blank rather than becoming 0%.
+- Corrected published Daily Progress Log quantity tables and edit forms so missing quantities remain unavailable/blank rather than becoming zero.
+- Corrected Procurement quantity display and edit defaults so missing quantity and unit cost remain unavailable/blank rather than being inserted as 0 or a fabricated quantity of 1.
+- Corrected project financial edit forms in the published presentation to preserve missing contract value and approved budget as blank.
+- Corrected PMO snapshot variance cards in both dashboard and published presentation so missing/non-finite budget variance displays as unavailable, not 0.00.
+- Added regression assertions to `tests/project-overview-progress-display.test.js` for these display and edit-form paths.
+- All changes remain on `pms-modernization/phase2-mainline`; latest-head CI must pass before these fixes can be treated as validated.
