@@ -27,6 +27,21 @@ test('published deck lookup requires a well-formed token and published status', 
   assert.ok(fn.includes("JSON.parse(found.Deck_JSON || '{}')"), 'stored snapshot must be returned as structured deck data');
 });
 
+test('public deck response projects client-facing fields and excludes internal raw metrics and presenter notes', () => {
+  const start = code.indexOf('function apiGetPublishedClientDeckByToken(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  const fn = code.slice(start, end);
+  assert.ok(fn.includes('const storedDeck = JSON.parse(found.Deck_JSON || \'{}\')'));
+  assert.ok(fn.includes('const publicSlides = Array.isArray(storedDeck.slides)'));
+  assert.ok(fn.includes('headlineTakeaway: slide.headlineTakeaway'));
+  assert.ok(fn.includes('metrics: Array.isArray(slide.metrics)'));
+  assert.ok(fn.includes('bullets: Array.isArray(slide.bullets)'));
+  assert.ok(!fn.includes('rawMetrics:'), 'public projection must not include raw project data');
+  assert.ok(!fn.includes('speakerNotes:'), 'public projection must not include presenter notes');
+  assert.ok(!fn.includes('deck: JSON.parse(found.Deck_JSON'), 'stored object must not be returned wholesale');
+  assert.ok(!viewer.includes('slide.speakerNotes'), 'public viewer must not render presenter notes');
+});
+
 test('public deck viewer transports JSON in an escaped textarea, not executable markup', () => {
   assert.ok(viewer.includes('<textarea id="deck-json" hidden><?= deckJson ?></textarea>'));
   assert.ok(!viewer.includes('innerHTML'), 'untrusted deck content must not be assigned through innerHTML');
