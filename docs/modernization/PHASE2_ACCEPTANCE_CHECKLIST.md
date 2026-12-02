@@ -1,6 +1,6 @@
 # Phase 2 Acceptance Checklist — Project Controls & Management Intelligence
 
-**Checkpoint:** 2026-12-02 (latest CI verification)  
+**Checkpoint:** 2026-12-03 (latest CI verification)  
 **Implementation PR:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104)  
 **Status:** In progress; draft PR, not merged or deployed.
 
@@ -18,21 +18,22 @@
 - [x] New endpoints are registered in the authenticated API allowlist.
 - [x] WBS Schedule permission gates portfolio progress data and progress rollups require complete visible-project coverage.
 - [x] Denied schedule modules remain unavailable across derived baseline, progress, and schedule metrics.
-- [x] Financial warnings do not coerce missing or invalid amounts to zero; weighted progress and calendar dates are strictly validated.
-- [ ] Make the legacy project-overview WBS charts, earned-weight rollup, donut chart, and weekly narrative progress metrics consistently display missing/invalid values as unavailable; add regression coverage.
+- [x] Financial warnings in the new Project Controls adapter do not coerce missing or invalid amounts to zero; weighted progress and calendar dates are strictly validated.
+- [x] Project-overview WBS charts, earned-weight rollup, donut chart, weekly narrative metrics, Gantt progress banner, Phase 8 KPIs, and portfolio progress chart preserve missing/invalid progress as unavailable; regression coverage is included in all three CI workflows.
+- [ ] Audit the separate `Presentation.html` progress widgets and legacy executive/procurement financial summary APIs; these older paths still contain fallback-to-zero behavior and are not yet covered by the new strict controls model.
 - [x] Existing Phase 1 regression suite remains green.
 
 ## B. Automated validation
 
-- [x] Project Controls Tests: 76 passed, 0 failed — [run #46907834404](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106984).
-- [x] Project Health Tests: 85 passed, 0 failed — [run #46907834272](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106973).
-- [x] PMO Snapshot Insert Integrity: 135 passed, 0 failed — [run #46907834352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106951).
+- [x] Project Controls Tests: 82 passed, 0 failed — [run #46924594554](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106984).
+- [x] Project Health Tests: 91 passed, 0 failed — [run #46924594224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106973).
+- [x] PMO Snapshot Insert Integrity: 142 passed, 0 failed — [run #46924594282](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106951).
 - [ ] Apps Script deployment/runtime acceptance.
 - [ ] Permission tests with real staging identities and project assignments.
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
 - [ ] Browser/UI acceptance against the deployed staging web app.
 
-**Latest verified automated total:** 296 passed, 0 failed. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
+**Latest verified automated runs:** 82 Project Controls, 91 Project Health, and 142 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
 
 ## C. Governance and data dependencies
 
