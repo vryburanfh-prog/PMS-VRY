@@ -169,7 +169,9 @@ Phase 2 has resumed on a clean branch based directly on the current Phase 1 `mai
 - [x] Baseline snapshot quality/drift and synthetic CPM fixture coverage.
 - [x] Deterministic read-only early-warning alerts with stable per-project IDs, severity counts, and coverage-gap indicators in the portfolio watchlist; no persistence or notifications.
 - [x] Generic weighted health scoring engine that requires explicit organization-supplied thresholds, weights, metric direction, and score-point mapping; score withheld for incomplete data.
-- [x] Latest CI: Project Controls **63/63**, Project Health **72/72**, PMO Snapshot Insert Integrity **135/135** (runs [#46856203111](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203111), [#46856203305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203305), [#46856203156](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203156)).
+- [x] Hardened module permission handling: denied schedule data remains unavailable throughout the report; portfolio progress fields/KPIs are withheld without WBS Schedule access.
+- [x] Financial warning calculations now treat missing/invalid amounts as incomplete rather than zero; weighted progress requires complete valid inputs and calendar dates are strictly validated.
+- [x] Latest CI: Project Controls **70/70**, Project Health **79/79**, PMO Snapshot Insert Integrity **135/135** (runs [#46858780083](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46858780083), [#46858780048](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46858780048), [#46858780032](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46858780032)).
 - [ ] Finish PR review and keep the work unmerged until review/approval.
 - [ ] Define an approved time-phased cost baseline and control-period actual-cost source before calculating live PV/EV/SPI/CPI. Current budget/commitment/spend fields are not sufficient and must not be used to fabricate EVM.
 - [ ] Obtain organization-approved health thresholds, weights, and score-point policy before enabling numerical health scores.
