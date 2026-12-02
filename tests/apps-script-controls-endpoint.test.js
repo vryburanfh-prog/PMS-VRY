@@ -199,6 +199,16 @@ test('portfolio progress rollups require complete values across all visible proj
   assert.equal(complete.kpis.projectsAhead, 1);
   assert.equal(complete.kpis.projectsBehind, 1);
   assert.equal(complete.kpis.avgPortfolioProgress, 50);
+
+  const invalid = runPortfolioData({
+    context,
+    datasets: { Projects: [
+      { Project_ID: 'P-1', Overall_Planned_Progress: '70%', Overall_Actual_Progress: 101 }
+    ] }
+  });
+  assert.equal(invalid.kpis.projectsAhead, null);
+  assert.equal(invalid.kpis.projectsBehind, null);
+  assert.equal(invalid.kpis.avgPortfolioProgress, null);
 });
 
 test('legacy portfolio endpoint gates schedule progress fields and KPIs by WBS permission', () => {
