@@ -171,12 +171,12 @@ Phase 2 has resumed on a clean branch based directly on the current Phase 1 `mai
 - [x] Generic weighted health scoring engine that requires explicit organization-supplied thresholds, weights, metric direction, and score-point mapping; score withheld for incomplete data.
 - [x] Hardened module permission handling: denied schedule data remains unavailable throughout the report; portfolio progress fields/KPIs are withheld without WBS Schedule access.
 - [x] Financial warning calculations now treat missing/invalid amounts as incomplete rather than zero; weighted progress requires complete valid inputs and calendar dates are strictly validated.
-- [x] Latest CI: Project Controls **75/75**, Project Health **84/84**, PMO Snapshot Insert Integrity **135/135** (runs [#46860123773](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46860123773), [#46860123708](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46860123708), [#46860123726](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46860123726)).
+- [x] Latest CI on branch head `13e1cb63d96f3ea47654958f79226f32bfe379a6`: Project Controls **76/76**, Project Health **85/85**, PMO Snapshot Insert Integrity **135/135** (runs [#46890905970](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46890905970), [#46890905131](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46890905131), [#46890904921](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46890904921)); **296 passed, 0 failed**. These are Node/mock/static checks, not live Apps Script/Sheets acceptance.
 - [ ] Finish PR review and keep the work unmerged until review/approval.
 - [ ] Define an approved time-phased cost baseline and control-period actual-cost source before calculating live PV/EV/SPI/CPI. Current budget/commitment/spend fields are not sufficient and must not be used to fabricate EVM.
 - [ ] Obtain organization-approved health thresholds, weights, and score-point policy before enabling numerical health scores.
 - [ ] Design persistent early-warning ownership, acknowledgment, aging, closure and audit lifecycle; notifications remain disabled by default.
-- [ ] Complete forecast/reporting extensions.
+- [ ] Complete forecast/reporting extensions (remaining implementation scope; do not treat the current CPM/EVM calculators as live integrated forecasting).
 - [ ] Execute controlled staging validation. Production deployment, live data changes, and notifications remain out of scope.
 
 See [PHASE2_IMPLEMENTATION_STATUS.md](PHASE2_IMPLEMENTATION_STATUS.md) for implementation details and limitations. See [PHASE2_ACCEPTANCE_CHECKLIST.md](PHASE2_ACCEPTANCE_CHECKLIST.md), [PHASE2_ALERT_LIFECYCLE_DESIGN.md](PHASE2_ALERT_LIFECYCLE_DESIGN.md), and [PHASE2_EVM_DATA_REQUIREMENTS.md](PHASE2_EVM_DATA_REQUIREMENTS.md) for the release gates and governance requirements. These CI runs are Node/mock/static tests, not live Apps Script or Google Sheets acceptance.
