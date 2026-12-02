@@ -15,15 +15,13 @@ assert.ok(valueMatch, 'expected project overview numeric validator');
 assert.ok(formatMatch, 'expected project overview progress formatter');
 assert.ok(rowsMatch, 'expected project overview weighted-row calculator');
 
-const nullableNumberMatch = codeGs.match(/function nullableNonNegativeNumber_\\([\\s\\S]*?\\n}\\n/);
-const nullableProgressMatch = codeGs.match(/function nullableProgressPercent_\\([\\s\\S]*?\\n}\\n/);
-assert.ok(nullableNumberMatch, 'expected Apps Script nullable number helper');
-assert.ok(nullableProgressMatch, 'expected Apps Script nullable progress helper');
+const nullableHelpersStart = codeGs.indexOf('function nullableNonNegativeNumber_(');
+const nullableHelpersEnd = codeGs.indexOf('function apiGetProjectOverviewData(projectId)', nullableHelpersStart);
+const nullableHelpers = codeGs.slice(nullableHelpersStart, nullableHelpersEnd);
+assert.ok(nullableHelpersStart >= 0 && nullableHelpersEnd > nullableHelpersStart, 'expected Apps Script nullable helpers');
 const codeSandbox = {};
 vm.createContext(codeSandbox);
-vm.runInContext(nullableNumberMatch[0] + '\\n' + nullableProgressMatch[0] +
-  '\\nthis.nullableNumber = nullableNonNegativeNumber_; this.nullableProgress = nullableProgressPercent_;', codeSandbox);
-
+vm.runInContext(nullableHelpers + '\nthis.nullableNumber = nullableNonNegativeNumber_; this.nullableProgress = nullableProgressPercent_;', codeSandbox);
 const sandbox = { APP_STATE: { projectOverviewData: {} } };
 vm.createContext(sandbox);
 vm.runInContext(valueMatch[0] + '\n' + formatMatch[0] + '\n' + rowsMatch[0].replace(/\n\n    function updateProjectMainWbsChart_[\s\S]*$/, '') +
