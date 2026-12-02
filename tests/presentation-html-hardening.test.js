@@ -96,8 +96,8 @@ test('daily progress log list output escapes every dynamic text field', () => {
   for (const expression of [
     "escapeHtmlSafe_(l.Log_Date || '-')",
     "escapeHtmlSafe_(scopeLabel)",
-    "escapeHtmlSafe_(l.Quantity_Accomplished || 0)",
-    "escapeHtmlSafe_(l.Reported_Progress_Pct || 0)",
+    "l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : escapeHtmlSafe_(l.Quantity_Accomplished)",
+    "presentationFormatProgress_(l.Reported_Progress_Pct, 1)",
     "escapeHtmlSafe_(l.Submitted_By || '-')",
     "escapeHtmlSafe_(status)",
     "escapeHtmlSafe_(l.Notes || '-')"
@@ -186,15 +186,15 @@ test('controls registry schema labels and module key are escaped or safely seria
 
 test('remaining WBS, schedule, baseline, progress, workload, procurement and financial outputs are escaped', () => {
   for (const expression of [
-    'escapeHtmlSafe_(m.WBS_Weight || 0)',
-    'escapeHtmlSafe_(s.WBS_Weight || 0)',
-    'escapeHtmlSafe_(a.Activity_Weight || 0)',
-    'escapeHtmlSafe_(a.Schedule_Variance_Days || 0)',
+    "escapeHtmlSafe_(m.WBS_Weight == null || m.WBS_Weight === '' ? '—' : m.WBS_Weight)",
+    "escapeHtmlSafe_(s.WBS_Weight == null || s.WBS_Weight === '' ? '—' : s.WBS_Weight)",
+    "escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)",
+    "a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'",
     'escapeHtmlSafe_(d.Lag_Or_Lead_Days || 0)',
     'escapeHtmlSafe_(b.Revision_Number)',
     'escapeHtmlSafe_(l.Notes || \'\')',
     'escapeHtmlSafe_(r.Accomplishments || \'-\')',
-    'escapeHtmlSafe_(w.Workload_Allocation_Pct || 0)',
+    "w.Workload_Allocation_Pct == null || w.Workload_Allocation_Pct === '' ? '—' : escapeHtmlSafe_(w.Workload_Allocation_Pct) + '%'",
     'escapeHtmlSafe_(p.Item_Description)',
     'escapeHtmlSafe_(p.Vendor_Or_Carrier || \'-\')',
     'escapeHtmlSafe_(f.Cost_Category)',
