@@ -18,6 +18,11 @@ function finiteNonNegative(value, label) {
   }
 }
 
+function finiteNonNegativeInteger(value, label) {
+  finiteNonNegative(value, label);
+  if (!Number.isInteger(value)) throw new TypeError(label + ' must be a whole-number working-day value');
+}
+
 function calculateCpm(input) {
   if (!Array.isArray(input) || input.length === 0) {
     throw new TypeError('activities must be a non-empty array');
@@ -29,7 +34,7 @@ function calculateCpm(input) {
       throw new TypeError('activity at index ' + index + ' must have a non-empty string id');
     }
     if (byId.has(item.id)) throw new Error('duplicate activity id: ' + item.id);
-    finiteNonNegative(item.duration, 'duration for ' + item.id);
+    finiteNonNegativeInteger(item.duration, 'duration for ' + item.id);
     const predecessors = item.predecessors == null ? [] : item.predecessors;
     if (!Array.isArray(predecessors)) throw new TypeError('predecessors for ' + item.id + ' must be an array');
     if (new Set(predecessors).size !== predecessors.length) {
@@ -119,7 +124,7 @@ function calculateEvm(input) {
   const durationForecast = input.baselineDuration == null
     ? metric(null, 'baselineDuration was not supplied')
     : (() => {
-        finiteNonNegative(input.baselineDuration, 'baselineDuration');
+        finiteNonNegativeInteger(input.baselineDuration, 'baselineDuration');
         return spi.available
           ? (spi.value > 0
               ? metric(input.baselineDuration / spi.value)
