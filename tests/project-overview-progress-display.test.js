@@ -114,6 +114,8 @@ test('published presentation charts and progress logs preserve unavailable progr
   assert.match(presentation, /data: rows\.map\(x => x\.earned\)/);
   assert.match(presentation, /l\.Reported_Progress_Pct, 1\)/);
   assert.match(presentation, /r\.actualPct == null \? '—'/);
+  assert.match(presentation, /presentationProgressValue_\(it\.progressPct\)/);
+  assert.match(presentation, /pctClamped === null \? '—'/);
   assert.doesNotMatch(presentation, /Number\(x\.progress\)\s*\|\|\s*0/);
   assert.doesNotMatch(presentation, /Number\(x\.earned\)\s*\|\|\s*0/);
   assert.doesNotMatch(presentation, /Reported_Progress_Pct\s*\|\|\s*0/);
