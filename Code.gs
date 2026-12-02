@@ -3100,9 +3100,15 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     throw new Error('Employee Name is required for a workload assignment.');
   }
 
-  const allocPct = payload.Workload_Allocation_Pct !== '' && payload.Workload_Allocation_Pct !== undefined
-    ? Math.max(0, Number(payload.Workload_Allocation_Pct) || 0)
-    : 0;
+  const rawAllocation = payload.Workload_Allocation_Pct === undefined && existing
+    ? existing.Workload_Allocation_Pct
+    : payload.Workload_Allocation_Pct;
+  const allocationText = String(rawAllocation == null ? '' : rawAllocation).trim();
+  const parsedAllocation = allocationText === '' ? null : nullableNonNegativeNumber_(allocationText);
+  if (allocationText !== '' && parsedAllocation === null) {
+    throw new Error('Workload allocation must be a non-negative number.');
+  }
+  const allocPct = allocationText === '' ? '' : parsedAllocation;
 
   let assignmentId = isUpdate ? rawId : '';
 
@@ -3402,9 +3408,17 @@ function apiSaveFinancialItem(projectId, payload) {
   const category = String(payload.Cost_Category || '').trim();
   if (!category) throw new Error('Cost Category is required.');
 
-  const budget = Math.max(0, Number(payload.Budget_Amount) || 0);
-  const committed = Math.max(0, Number(payload.Committed_Amount) || 0);
-  const actual = Math.max(0, Number(payload.Actual_Spend) || 0);
+  const resolveFinancialInput = function (field) {
+    const rawValue = payload[field] === undefined && existing ? existing[field] : payload[field];
+    const raw = String(rawValue == null ? '' : rawValue).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const budget = resolveFinancialInput('Budget_Amount');
+  const committed = resolveFinancialInput('Committed_Amount');
+  const actual = resolveFinancialInput('Actual_Spend');
   let finId = isUpdate ? rawId : '';
 
   const record = {
