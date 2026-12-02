@@ -5710,9 +5710,34 @@ function apiGetPublishedClientDeckByToken(token) {
   const found = decks.find(d => String(d.Share_Token) === cleanToken && String(d.Status || 'PUBLISHED') === 'PUBLISHED');
   if (!found) return { success: false, error: 'Presentation not found or link has been archived.' };
 
+  const storedDeck = JSON.parse(found.Deck_JSON || '{}');
+  const publicSlides = Array.isArray(storedDeck.slides) ? storedDeck.slides.map(function (slide) {
+    slide = slide && typeof slide === 'object' ? slide : {};
+    return {
+      slideNumber: slide.slideNumber,
+      layout: slide.layout,
+      title: slide.title,
+      headlineTakeaway: slide.headlineTakeaway,
+      metrics: Array.isArray(slide.metrics) ? slide.metrics.map(function (metric) {
+        metric = metric && typeof metric === 'object' ? metric : {};
+        return { label: metric.label, value: metric.value };
+      }) : [],
+      bullets: Array.isArray(slide.bullets) ? slide.bullets.map(function (bullet) { return String(bullet == null ? '' : bullet); }) : []
+    };
+  }) : [];
+
+  // Public bearer links expose only presentation-ready content. Internal rawMetrics
+  // and presenter-only speaker notes stay in the protected spreadsheet snapshot.
   return {
     success: true,
-    deck: JSON.parse(found.Deck_JSON || '{}')
+    deck: {
+      deckTitle: storedDeck.deckTitle || found.Deck_Title || 'Client Project Update',
+      subtitle: storedDeck.subtitle || '',
+      focusScope: storedDeck.focusScope || found.Focus_Scope || '',
+      generatedAt: storedDeck.generatedAt || found.Created_At || '',
+      executiveSummary: storedDeck.executiveSummary || '',
+      slides: publicSlides
+    }
   };
 }
 
