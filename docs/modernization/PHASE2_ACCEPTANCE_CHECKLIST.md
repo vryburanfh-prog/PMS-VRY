@@ -1,6 +1,6 @@
 # Phase 2 Acceptance Checklist — Project Controls & Management Intelligence
 
-**Checkpoint:** 2026-12-03 (latest CI verification)  
+**Checkpoint:** 2026-12-03 (latest source audit; CI results below are from the previously validated code commit)  
 **Implementation PR:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104)  
 **Status:** In progress; draft PR, not merged or deployed.
 
@@ -40,12 +40,13 @@
 - [x] Project Controls Tests: 100 passed, 0 failed — [run #46929722574](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722574).
 - [x] Project Health Tests: 109 passed, 0 failed — [run #46929722604](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722604).
 - [x] PMO Snapshot Insert Integrity: 155 passed, 0 failed — [run #46929722623](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722623).
+- [ ] Re-run all three CI workflows against the latest Phase 2 branch head after the residual legacy-reporting changes.
 - [ ] Apps Script deployment/runtime acceptance.
 - [ ] Permission tests with real staging identities and project assignments.
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
 - [ ] Browser/UI acceptance against the deployed staging web app.
 
-**Latest verified automated runs on the same PR head:** 100 Project Controls, 109 Project Health, and 155 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
+**Last verified automated runs on code-tested commit `236fddf2df7e7c6d5e1e21db0f352206471f2dbc`:** 100 Project Controls, 109 Project Health, and 155 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance. Fresh CI validation for the current branch head is pending.
 
 ## C. Governance and data dependencies
 
