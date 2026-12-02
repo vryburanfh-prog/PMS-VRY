@@ -4,7 +4,7 @@
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/phase2-mainline`  
 **Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — draft, not merged  
-**Disposition:** Phase 2 implementation in progress; no deployment performed. Current branch head: `8217e30dd19d0019c4a7625f7b133f556aac2dae`.
+**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest code-tested source commit: `8217e30dd19d0019c4a7625f7b133f556aac2dae` (subsequent commits update documentation only).
 
 ## What is implemented on this branch
 
@@ -31,7 +31,7 @@
 
 ## Automated validation
 
-Latest successful GitHub Actions runs on the current Phase 2 branch head (`8217e30dd19d0019c4a7625f7b133f556aac2dae`):
+Latest successful GitHub Actions runs on the latest code-tested source commit (`8217e30dd19d0019c4a7625f7b133f556aac2dae`):
 
 | Workflow | Run | Result |
 |---|---:|---:|
