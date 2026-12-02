@@ -129,7 +129,7 @@ test('executive portfolio financial roll-up preserves unavailable values', () =>
   assert.ok(presentation.includes("formatCurrencyNum(r.Actual_Spend)"));
   assert.ok(presentation.includes("f.Burn_Pct == null || !Number.isFinite(Number(f.Burn_Pct)) ? '—'"));
   assert.ok(presentation.includes("document.getElementById('fin-budget').value = f.Budget_Amount == null ? '' : f.Budget_Amount;"));
-  assert.doesNotMatch(presentation, /(?:portfolioBudget|portfolioActual|Budget_Amount|Actual_Spend|Variance_Amount)\\s*\\|\\|\\s*0/);
+  assert.doesNotMatch(presentation, /(?:portfolioBudget|portfolioActual|Budget_Amount|Actual_Spend|Variance_Amount)\s*\|\|\s*0/);
 });
 
 test('weekly report progress inputs preserve missing values instead of defaulting to zero', () => {
