@@ -617,6 +617,32 @@ test('portfolio baseline indicators count date drift, missing active rows and st
   assert.equal(result.projects[0].baselineQualityAvailable, true);
 });
 
+test('portfolio early warnings validate dates and recognize completed milestone statuses', () => {
+  const projects = [{ Project_ID: 'P-1', Project_Name: 'Alpha' }];
+  const permissions = Object.fromEntries(['Milestones', 'WBS_Schedule'].map(key => [key, { view: true }]));
+  const datasets = {
+    Milestones: [
+      { Project_ID: 'P-1', Milestone_ID: 'M-COMPLETE', Milestone_Status: 'Complete', Forecast_Date: '2026-11-01' },
+      { Project_ID: 'P-1', Milestone_ID: 'M-CLOSED', Milestone_Status: 'Closed', Forecast_Date: '2026-11-01' },
+      { Project_ID: 'P-1', Milestone_ID: 'M-FALLBACK', Milestone_Status: 'In Progress', Target_Date: '2026-11-20' },
+      { Project_ID: 'P-1', Milestone_ID: 'M-INVALID', Milestone_Status: 'In Progress', Forecast_Date: '2026-02-31' }
+    ],
+    Activities: [
+      { Project_ID: 'P-1', Activity_ID: 'A-COMPLETE', Status: 'Completed', Forecast_Finish_Date: '2026-11-01' },
+      { Project_ID: 'P-1', Activity_ID: 'A-INVALID', Status: 'In Progress', Forecast_Finish_Date: '2026-02-31' },
+      { Project_ID: 'P-1', Activity_ID: 'A-LATE', Status: 'In Progress', Forecast_Finish_Date: '2026-11-20' }
+    ],
+    Baselines: []
+  };
+  const { result } = runPortfolioControlsSummary({
+    projects, datasets, context: { isAdmin: false, permissions }, today: '2026-11-25'
+  });
+  assert.equal(result.overdueMilestones, 1);
+  assert.equal(result.delayedActivities, 1);
+  assert.equal(result.projects[0].alerts.filter(alert => alert.code === 'OVERDUE_MILESTONE').length, 1);
+  assert.equal(result.projects[0].alerts.filter(alert => alert.code === 'DELAYED_ACTIVITY').length, 1);
+});
+
 test('portfolio baseline indicators remain unavailable when schedule permission is missing', () => {
   const { result, reads } = runPortfolioControlsSummary({
     projects: [{ Project_ID: 'P-1' }],
