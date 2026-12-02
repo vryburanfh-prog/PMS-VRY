@@ -5085,8 +5085,6 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
           break;
         }
       }
-      if (done && pct === null) pct = 100;
-
       var riskState = 'DATA_UNAVAILABLE';
       var daysDelta = null;
       if (done) {
