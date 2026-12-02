@@ -378,6 +378,21 @@ test('Google login revalidates account status and trusted-admin role under lock 
 });
 
 
+test('database import checks administrator authorization before opening the source spreadsheet', () => {
+  const start = code.indexOf('function apiImportDatabaseFromGoogleSheet(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiImportDatabaseFromGoogleSheet must be present');
+  const body = code.slice(start, end);
+  const earlyAuthAt = body.indexOf('assertDatabaseTransferAdmin_();');
+  const openAt = body.indexOf('SpreadsheetApp.openById(sourceId[0])');
+  const lockAt = body.indexOf('lock.waitLock(30000)');
+  const lockedAuthAt = body.indexOf('ctx = assertDatabaseTransferAdmin_();');
+  assert.ok(earlyAuthAt >= 0 && openAt > earlyAuthAt,
+    'non-administrators must be rejected before the source spreadsheet is opened');
+  assert.ok(lockAt > openAt && lockedAuthAt > lockAt,
+    'administrator authorization must be refreshed inside the mutation lock before import reads/writes');
+});
+
 test('remaining project and operational write APIs use shared mutation locks', () => {
   for (const name of [
     'apiUpdateProject',
