@@ -38,6 +38,8 @@
 - [x] Weekly Report save paths now default only from valid project progress, preserve explicitly blank values, retain existing values when omitted on update, and reject invalid nonblank percentages.
 - [x] Executive dashboard and threshold alerts gate workload/procurement/progress data by module permission; incomplete workload allocations no longer generate false zero-utilization or under-allocation results.
 - [x] Team Workload rollups preserve missing/invalid allocation percentages as unavailable and withhold utilization/over-allocation conclusions when active allocation coverage is incomplete.
+- [x] Financial Monitoring and Procurement save paths preserve blank monetary/quantity inputs, validate nonblank non-negative amounts, and compute procurement totals only when both quantity and unit cost are available.
+- [x] Main WBS, Sub WBS, and Activity save paths preserve missing weights, quantities, durations, and progress instead of silently storing zero; invalid nonblank progress is rejected.
 - [x] Legacy threshold-alert financial calculations now reject missing, invalid, negative, or non-finite budget/actual values instead of converting them to zero; unavailable financial-row coverage is reported separately and does not become a budget alert.
 - [x] Presentation financial roll-up preserves null amounts/burn/variance, keeps financial edit fields blank when source values are missing, and displays valid negative variances.
 - [ ] Continue the residual legacy reporting audit for any remaining fallback-to-zero metrics outside the portfolio, executive finance, PMO snapshot, threshold-alert, and presentation views already covered.
