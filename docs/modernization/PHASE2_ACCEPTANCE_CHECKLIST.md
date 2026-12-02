@@ -16,13 +16,16 @@
 - [x] Early-warning alerts are stable, deterministic, aggregate-only, and distinguish actionable conditions from information/coverage gaps.
 - [x] Configurable weighted health scoring model requires explicit organization thresholds, directions, weights, and point mappings; incomplete inputs withhold the score.
 - [x] New endpoints are registered in the authenticated API allowlist.
+- [x] WBS Schedule permission gates portfolio progress data and progress rollups require complete visible-project coverage.
+- [x] Denied schedule modules remain unavailable across derived baseline, progress, and schedule metrics.
+- [x] Financial warnings do not coerce missing or invalid amounts to zero; weighted progress and calendar dates are strictly validated.
 - [x] Existing Phase 1 regression suite remains green.
 
 ## B. Automated validation
 
-- [x] Project Controls Tests: 63 passed, 0 failed — [run #46856203111](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203111).
-- [x] Project Health Tests: 72 passed, 0 failed — [run #46856203305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203305).
-- [x] PMO Snapshot Insert Integrity: 135 passed, 0 failed — [run #46856203156](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203156).
+- [x] Project Controls Tests: 70 passed, 0 failed — [run #46858780083](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46858780083).
+- [x] Project Health Tests: 79 passed, 0 failed — [run #46858780048](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46858780048).
+- [x] PMO Snapshot Insert Integrity: 135 passed, 0 failed — [run #46858780032](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46858780032).
 - [ ] Apps Script deployment/runtime acceptance.
 - [ ] Permission tests with real staging identities and project assignments.
 - [ ] Google Sheets schema/record validation in an isolated staging copy.
