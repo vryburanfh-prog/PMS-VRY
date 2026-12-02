@@ -251,6 +251,18 @@ function buildPmsProjectControlsReportFromApi(apiData) {
   if (!report.availability.milestones) unavailableWarnings.push(' milestones are overdue at the report status date');
   report.warnings = report.warnings.filter(message =>
     !unavailableWarnings.some(unavailable => message === unavailable || message.endsWith(unavailable)));
+  if (!report.availability.schedule) {
+    report.schedule = null;
+    report.baseline = null;
+    report.baselineComparison = null;
+    report.progress = {
+      planned: { available: false, value: null, reason: 'Schedule module data is unavailable to this account' },
+      actual: { available: false, value: null, reason: 'Schedule module data is unavailable to this account' },
+      variancePercentagePoints: null
+    };
+    report.scheduleAlerts.delayedActivityCount = null;
+    report.scheduleAlerts.delayedActivities = null;
+  }
   if (!report.availability.milestones) {
     report.milestones = null;
     report.scheduleAlerts.overdueMilestoneCount = null;
