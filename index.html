@@ -7179,7 +7179,9 @@ button, input, select, textarea { min-height: 2.25rem; }
                       : 'bg-slate-100 text-slate-700';
 
                     const windowStr = (it.startDate || '—') + ' → ' + (it.endDate || '—');
-                    const pctClamped = Math.max(0, Math.min(100, Number(it.progressPct) || 0));
+                    const pctClamped = it.progressPct === null || it.progressPct === undefined
+                      ? null
+                      : Math.max(0, Math.min(100, Number(it.progressPct)));
 
                     return `
                       <tr class="hover:bg-slate-50">
@@ -7195,9 +7197,9 @@ button, input, select, textarea { min-height: 2.25rem; }
                         <td class="py-2 px-3 whitespace-nowrap">
                           <div class="flex items-center gap-1.5">
                             <div class="w-16 bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                              <div class="bg-indigo-600 h-1.5" style="width:${pctClamped}%"></div>
+                              <div class="bg-indigo-600 h-1.5" style="width:${pctClamped === null ? 0 : pctClamped}%"></div>
                             </div>
-                            <span class="font-mono text-[10px] text-slate-700">${pctClamped}%</span>
+                            <span class="font-mono text-[10px] text-slate-700">${pctClamped === null ? '—' : pctClamped + '%'}</span>
                           </div>
                         </td>
                         <td class="py-2 px-3 whitespace-nowrap">
