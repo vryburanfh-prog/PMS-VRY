@@ -4633,7 +4633,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Over-Allocated Staff</div>
-              <div class="text-lg font-bold ${(sum.overallocatedCount || 0) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${escapeHtmlSafe_(sum.overallocatedCount || 0)}</div>
+              <div class="text-lg font-bold ${sum.overallocatedCount == null || !Number.isFinite(Number(sum.overallocatedCount)) ? 'text-slate-500' : Number(sum.overallocatedCount) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${sum.overallocatedCount == null || !Number.isFinite(Number(sum.overallocatedCount)) ? '—' : escapeHtmlSafe_(sum.overallocatedCount)}</div>
             </div>
           </div>
 
