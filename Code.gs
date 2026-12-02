@@ -3788,8 +3788,10 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   const workloadRows = safePhase14Rows_(resolvePhase14TabName_('workload'))
     .filter(w => visibleIds.has(String(w.Assigned_Project_ID || '').trim()));
 
-  const financialRows = safePhase14Rows_(resolvePhase14TabName_('financials'))
-    .filter(f => visibleIds.has(String(f.Project_ID || '').trim()));
+  const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
+  const financialRows = canViewFinancial
+    ? safePhase14Rows_(resolvePhase14TabName_('financials')).filter(f => visibleIds.has(String(f.Project_ID || '').trim()))
+    : [];
 
   const procurementRows = safePhase14Rows_(resolvePhase14TabName_('procurement'))
     .filter(pr => visibleIds.has(String(pr.Project_ID || '').trim()));
