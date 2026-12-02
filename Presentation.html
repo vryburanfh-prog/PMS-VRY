@@ -3611,6 +3611,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             projectId: res.projectId,
             assignments: res.assignments || [],
             resourceRollup: res.resourceRollup || [],
+            allocationCoverage: res.allocationCoverage || { status: 'unknown', unavailableRows: null },
             mainWbs: res.mainWbs || [],
             subWbs: res.subWbs || [],
             permissions: res.permissions || {}
@@ -3629,10 +3630,11 @@ button, input, select, textarea { min-height: 2.25rem; }
       const canWrite = st.permissions.create || st.permissions.edit;
 
       const uniquePeopleCount = st.resourceRollup.length;
-      const overallocatedCount = st.resourceRollup.filter(r => r.isOverallocated).length;
-      const avgUtil = uniquePeopleCount > 0
-        ? (st.resourceRollup.reduce((sum, r) => sum + (Number(r.totalActiveAllocationPct) || 0), 0) / uniquePeopleCount).toFixed(1)
-        : '0.0';
+      const allocationComplete = Boolean(st.allocationCoverage && st.allocationCoverage.status === 'available');
+      const overallocatedCount = allocationComplete ? st.resourceRollup.filter(r => r.isOverallocated === true).length : null;
+      const avgUtil = allocationComplete && uniquePeopleCount > 0
+        ? (st.resourceRollup.reduce((sum, r) => sum + Number(r.totalActiveAllocationPct), 0) / uniquePeopleCount).toFixed(1)
+        : null;
 
       const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
@@ -3653,11 +3655,11 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Avg Active Utilization</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${avgUtil}%</div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${avgUtil === null ? '—' : avgUtil + '%'}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Over-Allocated (&gt;100%)</div>
-              <div class="text-lg font-bold ${overallocatedCount > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${overallocatedCount}</div>
+              <div class="text-lg font-bold ${overallocatedCount === null ? 'text-slate-700' : overallocatedCount > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${overallocatedCount === null ? '—' : overallocatedCount}</div>
             </div>
           </div>
 
@@ -3857,8 +3859,12 @@ button, input, select, textarea { min-height: 2.25rem; }
       }
 
       tbody.innerHTML = list.map(r => {
-        const pct = Number(r.totalActiveAllocationPct) || 0;
-        const statusBadge = pct > 100
+        const rawPct = r.totalActiveAllocationPct;
+        const parsedPct = rawPct == null || String(rawPct).trim() === '' ? null : Number(rawPct);
+        const pct = Number.isFinite(parsedPct) && parsedPct >= 0 ? parsedPct : null;
+        const statusBadge = pct === null
+          ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">Allocation Unavailable</span>`
+          : pct > 100
           ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">Over-Allocated (+${(pct - 100).toFixed(0)}%)</span>`
           : pct === 100
           ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Full Capacity (100%)</span>`
@@ -3869,7 +3875,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(r.employeeName)} <span class="text-[10px] font-mono text-slate-400">${r.employeeId !== '-' ? '(' + escapeHtmlSafe_(r.employeeId) + ')' : ''}</span></td>
             <td class="py-2 px-3">${escapeHtmlSafe_([r.position, r.department].filter(Boolean).join(' • ') || '-')}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(r.activeProjectsSummary || 'None active')}</td>
-            <td class="py-2 px-3 font-bold ${pct > 100 ? 'text-rose-700' : 'text-slate-900'}">${pct}%</td>
+            <td class="py-2 px-3 font-bold ${pct === null ? 'text-slate-500' : pct > 100 ? 'text-rose-700' : 'text-slate-900'}">${pct === null ? '—' : pct + '%'}</td>
             <td class="py-2 px-3">${statusBadge}</td>
           </tr>
         `;
