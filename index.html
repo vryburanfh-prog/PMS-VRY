@@ -2307,8 +2307,20 @@ function renderProjectControlsKPIs(data) {
         }
         const count = rows => Array.isArray(rows) ? rows.length : null;
         const metric = value => value === null ? 'Not available' : String(value);
-        const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
-        const fmt = value => Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+        const sumFinancialField = field => {
+          if (!financeRows.length) return null;
+          let total = 0;
+          for (const row of financeRows) {
+            const raw = row[field];
+            if (raw == null || String(raw).trim() === '' || !Number.isFinite(Number(raw)) || Number(raw) < 0) return null;
+            total += Number(raw);
+            if (!Number.isFinite(total)) return null;
+          }
+          return total;
+        };
+        const fmt = value => value == null || value === '' || !Number.isFinite(Number(value))
+          ? 'Not available'
+          : Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
         const rowsFor = key => Array.isArray(res[key]) ? res[key] : [];
         const isOpen = value => !['closed', 'resolved', 'completed', 'complete', 'achieved'].includes(String(value || '').trim().toLowerCase());
         const overdue = (rows, dateField, statusField) => rows.filter(row =>
@@ -2345,9 +2357,9 @@ function renderProjectControlsKPIs(data) {
           return isOpen(status) && (rating.includes('HIGH') || rating.includes('CRITICAL') || score >= 10);
         }).length;
         const openIssues = issueRows.filter(row => isOpen(row.Issue_Status || row.Status)).length;
-        const budget = financeRows.reduce((sum, row) => sum + number(row.Budget_Amount), 0);
-        const committed = financeRows.reduce((sum, row) => sum + number(row.Committed_Amount), 0);
-        const actual = financeRows.reduce((sum, row) => sum + number(row.Actual_Spend), 0);
+        const budget = sumFinancialField('Budget_Amount');
+        const committed = sumFinancialField('Committed_Amount');
+        const actual = sumFinancialField('Actual_Spend');
         const sections = [
           { title: 'Schedule & baselines', allowed: res.access.schedule, value: res.access.schedule ? metric(count(res.activities)) : 'Restricted',
             detail: 'Activities · Planned: ' + (res.access.schedule ? weightedProgress(scheduleRows, 'Planned_Progress') : 'Restricted') +
