@@ -272,7 +272,7 @@ test('runtime: portfolio summary only reads authorized modules and scopes rows t
   assert.equal(result.projectsOverBudget, 1);
   assert.equal(result.projectsOverCommitted, 1);
   assert.equal(result.projects[0].projectId, 'P-1');
-  assert.deepEqual(result.projects[0].alerts.map(alert => alert.code), [
+  assert.deepEqual(JSON.parse(JSON.stringify(result.projects[0].alerts.map(alert => alert.code))), [
     'HIGH_CRITICAL_RISK', 'OPEN_ISSUES', 'OVERDUE_MILESTONE',
     'DELAYED_ACTIVITY', 'BUDGET_OVERRUN', 'OVER_COMMITMENT'
   ]);
@@ -289,7 +289,7 @@ test('runtime: portfolio summary performs no source-tab reads for an empty autho
   const { result, reads } = runPortfolioControlsSummary({ projects: [] });
   assert.equal(result.projectCount, 0);
   assert.equal(result.totalAlerts, 0);
-  assert.deepEqual(result.warningCounts, { critical: 0, high: 0, medium: 0, low: 0, info: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.warningCounts)), { critical: 0, high: 0, medium: 0, low: 0, info: 0 });
   assert.deepEqual(reads, []);
 });
 
