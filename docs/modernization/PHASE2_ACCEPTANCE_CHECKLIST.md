@@ -1,0 +1,51 @@
+# Phase 2 Acceptance Checklist — Project Controls & Management Intelligence
+
+**Checkpoint:** 2026-12-02  
+**Implementation PR:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104)  
+**Status:** In progress; draft PR, not merged or deployed.
+
+## A. Repository implementation
+
+- [x] CPM calculation engine validates activity IDs, durations, dependencies, cycles, and critical path/float.
+- [x] EVM calculation engine validates inputs and marks zero-denominator ratios unavailable.
+- [x] PMS adapter maps current schedule, dependency, baseline, progress, risk, issue, milestone, and financial record fields.
+- [x] Baseline snapshot comparison identifies changed, missing, and snapshot-only activities.
+- [x] Apps Script project-controls endpoint enforces project and module permissions and returns read-only, project-scoped data.
+- [x] Portfolio controls endpoint derives projects from the existing authorized portfolio API.
+- [x] Portfolio watchlist and project drill-down display aggregate controls indicators.
+- [x] Early-warning alerts are stable, deterministic, aggregate-only, and distinguish actionable conditions from information/coverage gaps.
+- [x] Configurable weighted health scoring model requires explicit organization thresholds, directions, weights, and point mappings; incomplete inputs withhold the score.
+- [x] New endpoints are registered in the authenticated API allowlist.
+- [x] Existing Phase 1 regression suite remains green.
+
+## B. Automated validation
+
+- [x] Project Controls Tests: 63 passed, 0 failed — [run #46856203111](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203111).
+- [x] Project Health Tests: 72 passed, 0 failed — [run #46856203305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203305).
+- [x] PMO Snapshot Insert Integrity: 135 passed, 0 failed — [run #46856203156](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203156).
+- [ ] Apps Script deployment/runtime acceptance.
+- [ ] Permission tests with real staging identities and project assignments.
+- [ ] Google Sheets schema/record validation in an isolated staging copy.
+- [ ] Browser/UI acceptance against the deployed staging web app.
+
+## C. Governance and data dependencies
+
+- [ ] Approve CPM relationship types, lag/lead semantics, project workweek, holiday calendar, and date conversion rules before extending beyond FS/zero-lag working-day calculations.
+- [ ] Approve the time-phased PV/EV/AC data contract and cost baseline provenance before enabling live SPI/CPI/EVM forecasts.
+- [ ] Approve health dimensions, threshold bands, weights, score points, and ownership before publishing a numerical project-health score.
+- [ ] Approve alert lifecycle, assignment, acknowledgement, resolution, recurrence, audit, and retention policy before creating a persistent alert register.
+- [ ] Approve recipients and escalation rules before enabling notifications.
+
+## D. Release boundary
+
+- [x] No production Apps Script deployment performed.
+- [x] No live Google Sheet data modified.
+- [x] No database schema migration performed.
+- [x] No triggers or notification dispatch enabled.
+- [ ] Review and merge PR #104 after required review and CI confirmation.
+- [ ] Prepare versioned Phase 2 source handover package after merge.
+- [ ] Complete controlled staging acceptance before production promotion.
+
+## Acceptance decision
+
+Phase 2 may be called **repository implementation complete** only after the PR is reviewed, merged, and the release package is produced. It may be called **deployment accepted** only after the staging checks in sections B and D pass. The data-governance items in section C must be resolved before the corresponding advanced capabilities are enabled.
