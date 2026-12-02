@@ -581,3 +581,21 @@ test('project overview and progress APIs return nullable progress and WBS inputs
   assert.match(progressApi, /Overall_Actual_Progress: progressPercent\(proj\.Overall_Actual_Progress\)/);
   assert.doesNotMatch(overviewApi, /Number\(project\.Overall_Actual_Progress\)\s*\|\|\s*0/);
 });
+
+
+test('legacy WBS, workload, procurement and daily-log views preserve unavailable numeric values', () => {
+  for (const source of [html, fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8')]) {
+    assert.ok(source.includes("m.WBS_Weight == null || m.WBS_Weight === '' ? '—'"));
+    assert.ok(source.includes("m.Baseline_Duration == null || m.Baseline_Duration === '' ? '—'"));
+    assert.ok(source.includes("a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—'"));
+    assert.ok(source.includes("w.Workload_Allocation_Pct == null || w.Workload_Allocation_Pct === '' ? '—'"));
+    assert.ok(source.includes("w.Workload_Allocation_Pct == null ? '' : w.Workload_Allocation_Pct"));
+    assert.ok(source.includes("l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—'"));
+    assert.ok(source.includes("log.Quantity_Accomplished == null ? '' : log.Quantity_Accomplished"));
+  }
+  assert.ok(html.includes("p.Quantity == null || p.Quantity === '' ? '—'"));
+  assert.ok(html.includes("p.Quantity == null ? '' : p.Quantity"));
+  assert.ok(html.includes("p.Unit_Cost == null ? '' : p.Unit_Cost"));
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8').includes("p.Contract_Value == null ? '' : p.Contract_Value"));
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8').includes("p.Approved_Budget == null ? '' : p.Approved_Budget"));
+});
