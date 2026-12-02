@@ -297,6 +297,8 @@ test('new project creation preserves missing financial and progress inputs', () 
   assert.match(api, /resolveOptionalProgress\('Overall_Planned_Progress'\)/);
   assert.match(api, /resolveOptionalProgress\('Overall_Actual_Progress'\)/);
   assert.doesNotMatch(api, /Number\(payload\.(?:Contract_Value|Approved_Budget|Overall_Planned_Progress|Overall_Actual_Progress)\) \|\| 0/);
+  assert.ok(html.includes("p.Contract_Value == null ? '' : p.Contract_Value"));
+  assert.ok(html.includes("p.Approved_Budget == null ? '' : p.Approved_Budget"));
 });
 
 test('WBS and activity saves preserve blank weights, quantities, durations and progress', () => {
