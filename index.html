@@ -5272,7 +5272,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       // Default: Portfolio Roll-Up
       const rows = data.projectRows || [];
-      const pVar = Number(sum.portfolioVariance || 0);
+      const pVar = sum.portfolioVariance == null || !Number.isFinite(Number(sum.portfolioVariance)) ? null : Number(sum.portfolioVariance);
       body.innerHTML = `
         <div class="space-y-4">
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -5282,13 +5282,13 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Portfolio Budget</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${Number(sum.portfolioBudget || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${formatCurrencyNum(sum.portfolioBudget)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual / Variance</div>
-              <div class="text-lg font-bold ${pVar < 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">
-                ${Number(sum.portfolioActual || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                <span class="text-xs font-semibold">(${pVar >= 0 ? '+' : ''}${pVar.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})</span>
+              <div class="text-lg font-bold ${pVar === null ? 'text-slate-600' : (pVar < 0 ? 'text-rose-700' : 'text-emerald-700')} mt-0.5">
+                ${formatCurrencyNum(sum.portfolioActual)}
+                <span class="text-xs font-semibold">(${pVar === null ? '' : (pVar >= 0 ? '+' : '')}${formatCurrencyNum(pVar)})</span>
               </div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
@@ -5315,15 +5315,15 @@ button, input, select, textarea { min-height: 2.25rem; }
                 ${!rows.length
                   ? `<tr><td colspan="8" class="py-5 text-center text-slate-400">No projects found in your access scope.</td></tr>`
                   : rows.map(r => {
-                      const v = Number(r.Variance_Amount || 0);
+                      const v = r.Variance_Amount == null || !Number.isFinite(Number(r.Variance_Amount)) ? null : Number(r.Variance_Amount);
                       return `
                         <tr class="hover:bg-slate-50">
                           <td class="py-2 px-3 font-mono font-semibold text-indigo-700">${escapeHtmlSafe_(r.Project_ID)}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(r.Project_Name)}</td>
                           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${escapeHtmlSafe_(r.Status)}</span></td>
-                          <td class="py-2 px-3">${Number(r.Budget_Amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                          <td class="py-2 px-3 font-semibold">${Number(r.Actual_Spend || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                          <td class="py-2 px-3 ${v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold'}">${v >= 0 ? '+' : ''}${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                          <td class="py-2 px-3">${formatCurrencyNum(r.Budget_Amount)}</td>
+                          <td class="py-2 px-3 font-semibold">${formatCurrencyNum(r.Actual_Spend)}</td>
+                          <td class="py-2 px-3 ${v === null ? 'text-slate-500' : (v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold')}">${v === null ? '' : (v >= 0 ? '+' : '')}${formatCurrencyNum(v)}</td>
                           <td class="py-2 px-3">${escapeHtmlSafe_(r.Latest_Progress)}</td>
                           <td class="py-2 px-3 font-bold ${r.Overallocated_Resources > 0 ? 'text-rose-700' : 'text-slate-600'}">${escapeHtmlSafe_(r.Overallocated_Resources)}</td>
                         </tr>
