@@ -196,13 +196,13 @@ test('legacy threshold alerts gate financial reads by Financial Monitoring permi
   assert.match(api, /const canViewFinancial = Boolean\(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)/);
   assert.match(api, /const financialRows = canViewFinancial\s*\?\s*safePhase14Rows_/);
   assert.match(api, /: \[\];/);
-  assert.match(api, /nullableNonNegativeNumber_\\(f\\.Budget_Amount\\)/);
-  assert.match(api, /nullableNonNegativeNumber_\\(f\\.Actual_Spend\\)/);
-  assert.match(api, /unavailableFinancialRows \\+= 1/);
-  assert.match(api, /financialData: \\{/);
-  assert.match(api, /status: !canViewFinancial \\? 'restricted'/);
-  assert.match(api, /unavailableRows: canViewFinancial \\? unavailableFinancialRows : null/);
-  assert.doesNotMatch(api, /Number\\(f\\.(?:Budget_Amount|Actual_Spend)\\) \\|\\| 0/);
+  assert.match(api, /nullableNonNegativeNumber_\(f\.Budget_Amount\)/);
+  assert.match(api, /nullableNonNegativeNumber_\(f\.Actual_Spend\)/);
+  assert.match(api, /unavailableFinancialRows \+= 1/);
+  assert.match(api, /financialData: \{/);
+  assert.match(api, /status: !canViewFinancial \? 'restricted'/);
+  assert.match(api, /unavailableRows: canViewFinancial \? unavailableFinancialRows : null/);
+  assert.doesNotMatch(api, /Number\(f\.(?:Budget_Amount|Actual_Spend)\) \|\| 0/);
 });
 
 test('PMO snapshot metrics do not replace a selected project missing amount with portfolio totals', () => {
