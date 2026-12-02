@@ -8,6 +8,7 @@
 
 - [x] CPM calculation engine validates activity IDs, durations, dependencies, cycles, and critical path/float.
 - [x] EVM calculation engine validates inputs and marks zero-denominator ratios unavailable.
+- [x] Current CPM calendar and forecasting limitations are documented separately, including unsupported date conversion, dependency/lag scope, and governance gates for future forecast enablement.
 - [x] PMS adapter maps current schedule, dependency, baseline, progress, risk, issue, milestone, and financial record fields.
 - [x] Baseline snapshot comparison identifies changed, missing, and snapshot-only activities.
 - [x] Apps Script project-controls endpoint enforces project and module permissions and returns read-only, project-scoped data.
