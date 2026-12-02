@@ -7,9 +7,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const formatMatch = html.match(/    function formatOverviewProgress_\([\s\S]*?\n    }\n/);
+const valueMatch = html.match(/    function overviewProgressValue_\([\s\S]*?\n    }\n/);\nconst formatMatch = html.match(/    function formatOverviewProgress_\([\s\S]*?\n    }\n/);
 const rowsMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
-assert.ok(formatMatch, 'expected project overview progress formatter');
+assert.ok(valueMatch, 'expected project overview numeric validator');\nassert.ok(formatMatch, 'expected project overview progress formatter');
 assert.ok(rowsMatch, 'expected project overview weighted-row calculator');
 
 const sandbox = { APP_STATE: { projectOverviewData: {} } };
