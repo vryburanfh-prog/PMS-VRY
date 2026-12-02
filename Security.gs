@@ -49,21 +49,46 @@ function getTrustedAdminEmails_() {
 }
 
 function setTrustedAdminEmails_(emails) {
-  const normalized = (emails || []).map(function (x) { return String(x || '').trim().toLowerCase(); })
-    .filter(function (x, i, all) { return x && all.indexOf(x) === i; });
-  PropertiesService.getScriptProperties().setProperty('PM_ADMIN_EMAILS', JSON.stringify(normalized));
-  return normalized;
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const normalized = (emails || []).map(function (x) { return String(x || '').trim().toLowerCase(); })
+      .filter(function (x, i, all) { return x && all.indexOf(x) === i; });
+    PropertiesService.getScriptProperties().setProperty('PM_ADMIN_EMAILS', JSON.stringify(normalized));
+    return normalized;
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
+
 
 function addTrustedAdminEmail_(email) {
   const normalized = String(email || '').trim().toLowerCase();
   if (!normalized) return getTrustedAdminEmails_();
-  return setTrustedAdminEmails_(getTrustedAdminEmails_().concat([normalized]));
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const current = getTrustedAdminEmails_();
+    if (current.indexOf(normalized) !== -1) return current;
+    return setTrustedAdminEmails_(current.concat([normalized]));
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
+
 
 function removeTrustedAdminEmail_(email) {
   const normalized = String(email || '').trim().toLowerCase();
-  return setTrustedAdminEmails_(getTrustedAdminEmails_().filter(function (x) { return x !== normalized; }));
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    return setTrustedAdminEmails_(getTrustedAdminEmails_().filter(function (x) { return x !== normalized; }));
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
 
 function isTrustedAdministratorEmail_(email) {
@@ -184,6 +209,10 @@ function getEffectiveRolePermissions_(roleName, configuredRows) {
  * overwritten. Missing role/module combinations are appended only.
  */
 function seedDefaultPermissions_() {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.ROLE_PERMISSIONS);
   if (!sheet) throw new Error('Sheet not found: ' + DB_CONFIG.TABS.ROLE_PERMISSIONS);
   const existingRows = getCachedTableRecords_(DB_CONFIG.TABS.ROLE_PERMISSIONS) || [];
@@ -233,6 +262,9 @@ function seedDefaultPermissions_() {
     });
   });
   return 'Role permission matrix checked for the six required roles. Added missing role/module combinations and initialized blank permission fields in ' + updated + ' rows; explicit permission settings and other roles were preserved.';
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -241,6 +273,10 @@ function seedDefaultPermissions_() {
  * after deploying this Security.gs. Project assignments remain enforced.
  */
 function applyManagementViewAllPagesPolicy_() {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const tabName = DB_CONFIG.TABS.ROLE_PERMISSIONS;
   const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
   if (!sheet) throw new Error('Sheet not found: ' + tabName + '. Run the database migration first.');
@@ -280,8 +316,8 @@ function applyManagementViewAllPagesPolicy_() {
         }
       });
     } else {
-      values.Permission_ID = generateNextId_(tabName, 'Permission_ID', 'PRM', 4);
-      insertRecord_(tabName, values);
+      values.Permission_ID = '';
+      insertRecordWithGeneratedId_(tabName, 'Permission_ID', 'PRM', 4, values);
       added++;
     }
   });
@@ -309,6 +345,9 @@ function applyManagementViewAllPagesPolicy_() {
     addedRows: added,
     note: 'Project assignment restrictions remain in force. Project Register, Users & Permissions, Audit Logs and Excel Import/Export remain unavailable.'
   };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /** Identifies the signed-in Google user. Never substitute the script owner identity. */
@@ -380,19 +419,27 @@ var AUTH_CREDENTIAL_HEADERS_ = ['Credential_ID','User_ID','Username','Password_S
 var AUTH_SESSION_HEADERS_ = ['Session_ID','Token_Hash','User_ID','Username','Identity_Email','Auth_Method','Created_At','Expires_At','Revoked_At'];
 
 function ensureHybridAuthTables_() {
-  const ss = getMasterSpreadsheet_();
-  [[DB_CONFIG.TABS.AUTH_CREDENTIALS, AUTH_CREDENTIAL_HEADERS_],[DB_CONFIG.TABS.AUTH_SESSIONS, AUTH_SESSION_HEADERS_]].forEach(function(pair) {
-    let sh = ss.getSheetByName(pair[0]);
-    if (!sh) { sh = ss.insertSheet(pair[0]); sh.getRange(1,1,1,pair[1].length).setValues([pair[1]]); sh.setFrozenRows(1); }
-    else if (sh.getLastRow() === 0) sh.getRange(1,1,1,pair[1].length).setValues([pair[1]]);
-    else {
-      const lastCol = Math.max(sh.getLastColumn(), 1);
-      const existing = sh.getRange(1,1,1,lastCol).getValues()[0].map(v => String(v || '').trim());
-      const missing = pair[1].filter(h => existing.indexOf(h) === -1);
-      if (missing.length) sh.getRange(1,lastCol+1,1,missing.length).setValues([missing]);
-    }
-  });
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const ss = getMasterSpreadsheet_();
+    [[DB_CONFIG.TABS.AUTH_CREDENTIALS, AUTH_CREDENTIAL_HEADERS_],[DB_CONFIG.TABS.AUTH_SESSIONS, AUTH_SESSION_HEADERS_]].forEach(function(pair) {
+      let sh = ss.getSheetByName(pair[0]);
+      if (!sh) { sh = ss.insertSheet(pair[0]); sh.getRange(1,1,1,pair[1].length).setValues([pair[1]]); sh.setFrozenRows(1); }
+      else if (sh.getLastRow() === 0) sh.getRange(1,1,1,pair[1].length).setValues([pair[1]]);
+      else {
+        const lastCol = Math.max(sh.getLastColumn(), 1);
+        const existing = sh.getRange(1,1,1,lastCol).getValues()[0].map(v => String(v || '').trim());
+        const missing = pair[1].filter(h => existing.indexOf(h) === -1);
+        if (missing.length) sh.getRange(1,lastCol+1,1,missing.length).setValues([missing]);
+      }
+    });
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
 }
+
 function authRandomToken_() { return Utilities.getUuid().replace(/-/g,'') + Utilities.getUuid().replace(/-/g,''); }
 function hashToken_(token) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token), Utilities.Charset.UTF_8)); }
 function hashPassword_(password, salt) {
@@ -409,11 +456,16 @@ function hashPassword_(password, salt) {
 function createPasswordCredential_(userId, username, password) {
   ensureHybridAuthTables_();
   const normalized = String(username || '').trim().toLowerCase();
-  const all = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  if (all.some(r => String(r.Username || '').trim().toLowerCase() === normalized)) throw new Error('Username is already registered.');
   const salt = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, authRandomToken_(), Utilities.Charset.UTF_8));
-  insertRecord_(DB_CONFIG.TABS.AUTH_CREDENTIALS, { Credential_ID: generateNextId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5), User_ID: userId, Username: normalized, Password_Salt: salt, Password_Hash: hashPassword_(password, salt), Is_Active: 'TRUE', Failed_Attempts: 0, Locked_Until: '', Created_At: getNowTimestamp_(), Updated_At: getNowTimestamp_() });
+  const credentialRecord = { Credential_ID: '', User_ID: userId, Username: normalized, Password_Salt: salt, Password_Hash: hashPassword_(password, salt), Is_Active: 'TRUE', Failed_Attempts: 0, Locked_Until: '', Created_At: getNowTimestamp_(), Updated_At: getNowTimestamp_() };
+  insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows) {
+    const usernameIndex = headers.indexOf('Username');
+    if (usernameIndex < 0) throw new Error('Credential Username column is missing.');
+    if (rows.some(row => String(row[usernameIndex] || '').trim().toLowerCase() === normalized)) throw new Error('Username is already registered.');
+    recordObj.Username = normalized;
+  });
 }
+
 function findValidAuthSession_(token) {
   const raw = String(token || '').trim();
   if (!raw) return null;
@@ -437,30 +489,160 @@ function findValidAuthSession_(token) {
   return record;
 }
 
+/**
+ * Reads or updates password-login failure state from the credential sheet
+ * under one script lock, so simultaneous failed logins cannot lose increments.
+ * mode: check | failure | reset
+ */
+function updatePasswordLoginState_(credentialId, mode) {
+  const action = String(mode || '').trim().toLowerCase();
+  if (['check', 'failure', 'reset'].indexOf(action) === -1) throw new Error('Invalid password-login state operation.');
+  const id = String(credentialId || '').trim();
+  if (!id) throw new Error('Credential_ID is required.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+    if (!sheet) throw new Error('Authentication credentials table is missing.');
+    const lastCol = sheet.getLastColumn();
+    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+    const idCol = headers.indexOf('Credential_ID') + 1;
+    const attemptsCol = headers.indexOf('Failed_Attempts') + 1;
+    const lockedCol = headers.indexOf('Locked_Until') + 1;
+    const updatedCol = headers.indexOf('Updated_At') + 1;
+    if (!idCol || !attemptsCol || !lockedCol || !updatedCol) throw new Error('Password-login state columns are missing.');
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) throw new Error('Credential not found.');
+    const ids = sheet.getRange(2, idCol, lastRow - 1, 1).getValues();
+    let rowNumber = -1;
+    for (let i = 0; i < ids.length; i++) if (String(ids[i][0] || '').trim() === id) { rowNumber = i + 2; break; }
+    if (rowNumber < 0) throw new Error('Credential not found.');
+    const attempts = Number(sheet.getRange(rowNumber, attemptsCol).getValue()) || 0;
+    const lockedUntil = String(sheet.getRange(rowNumber, lockedCol).getValue() || '');
+    const locked = lockedUntil && new Date(lockedUntil).getTime() > Date.now();
+    if (action === 'check') return { locked: Boolean(locked), lockedUntil: lockedUntil, attempts: attempts };
+    if (action === 'failure') {
+      if (locked) return { locked: true, lockedUntil: lockedUntil, attempts: attempts };
+      const nextAttempts = attempts + 1;
+      const nextLockedUntil = nextAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : '';
+      sheet.getRange(rowNumber, attemptsCol).setValue(nextAttempts);
+      sheet.getRange(rowNumber, lockedCol).setValue(nextLockedUntil);
+      sheet.getRange(rowNumber, updatedCol).setValue(getNowTimestamp_());
+      invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+      return { locked: Boolean(nextLockedUntil), lockedUntil: nextLockedUntil, attempts: nextAttempts };
+    }
+    sheet.getRange(rowNumber, attemptsCol).setValue(0);
+    sheet.getRange(rowNumber, lockedCol).setValue('');
+    sheet.getRange(rowNumber, updatedCol).setValue(getNowTimestamp_());
+    invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+    return { locked: false, lockedUntil: '', attempts: 0 };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function apiLoginWithPassword(username, password) {
   ensureHybridAuthTables_();
   const name = String(username || '').trim().toLowerCase();
   const pass = String(password || '');
   if (!name || !pass) return { success:false, error:'Enter your username and password.' };
-  const creds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  const cred = creds.find(r => String(r.Username || '').toLowerCase() === name && isTruthySheetFlag_(r.Is_Active));
-  if (!cred) { Utilities.sleep(500); return { success:false, error:'Invalid username or password.' }; }
-  if (cred.Locked_Until && new Date(cred.Locked_Until).getTime() > Date.now()) return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
-  const user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.User_ID) === String(cred.User_ID));
-  if (!user || !isTruthySheetFlag_(user.Is_Active) || normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') return { success:false, error:'This account is inactive or not eligible for password login.' };
-  const candidate = hashPassword_(pass, cred.Password_Salt);
-  if (candidate !== String(cred.Password_Hash || '')) {
-    const attempts = Number(cred.Failed_Attempts || 0) + 1;
-    updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', cred.Credential_ID, { Failed_Attempts: attempts, Locked_Until: attempts >= 5 ? new Date(Date.now()+15*60*1000).toISOString() : '', Updated_At: getNowTimestamp_() });
-    Utilities.sleep(500); return { success:false, error:'Invalid username or password.' };
+
+  const initialCreds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+  const initialCred = initialCreds.find(r => String(r.Username || '').trim().toLowerCase() === name);
+  if (!initialCred || !isTruthySheetFlag_(initialCred.Is_Active)) {
+    Utilities.sleep(500);
+    return { success:false, error:'Invalid username or password.' };
   }
-  updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', cred.Credential_ID, { Failed_Attempts:0, Locked_Until:'', Updated_At:getNowTimestamp_() });
-  const token = authRandomToken_();
-  const expiry = new Date(Date.now() + AUTH_SESSION_HOURS_*60*60*1000);
-  insertRecord_(DB_CONFIG.TABS.AUTH_SESSIONS, { Session_ID:generateNextId_(DB_CONFIG.TABS.AUTH_SESSIONS,'Session_ID','SES',6), Token_Hash:hashToken_(token), User_ID:user.User_ID, Username:name, Identity_Email:'', Auth_Method:'PASSWORD', Created_At:getNowTimestamp_(), Expires_At:expiry.toISOString(), Revoked_At:'' });
-  writeAuditLog_({email:'username:'+name,fullName:user.Full_Name,user:{email:'username:'+name,fullName:user.Full_Name}}, 'LOGIN', 'Authentication', user.User_ID, null, {Auth_Method:'PASSWORD'}, 'Password login');
-  return { success:true, token:token, expiresAt:expiry.toISOString(), user:{fullName:user.Full_Name, role:normalizeRoleName_(user.Role_Name || user.Role_ID)} };
+  if (initialCred.Locked_Until && new Date(initialCred.Locked_Until).getTime() > Date.now()) {
+    return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
+  }
+
+  // Hash outside the critical section, then re-read and compare the current hash under lock.
+  const candidate = hashPassword_(pass, initialCred.Password_Salt);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+
+  let outcome = 'invalid';
+  let authenticatedUser = null;
+  let token = '';
+  let expiry = null;
+  try {
+    invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+    invalidateTableCache_(DB_CONFIG.TABS.USERS);
+    const latestCreds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+    const current = latestCreds.find(r => String(r.Username || '').trim().toLowerCase() === name);
+
+    if (!current || !isTruthySheetFlag_(current.Is_Active)) {
+      outcome = 'invalid';
+    } else if (current.Locked_Until && new Date(current.Locked_Until).getTime() > Date.now()) {
+      outcome = 'locked';
+    } else if (candidate !== String(current.Password_Hash || '')) {
+      const attempts = Number(current.Failed_Attempts || 0) + 1;
+      updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', current.Credential_ID, {
+        Failed_Attempts: attempts,
+        Locked_Until: attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : '',
+        Updated_At: getNowTimestamp_()
+      });
+      outcome = 'invalid';
+    } else {
+      const users = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
+      const currentUser = users.find(u => String(u.User_ID) === String(current.User_ID));
+      if (!currentUser || !isTruthySheetFlag_(currentUser.Is_Active) ||
+          normalizeRoleName_(currentUser.Role_Name || currentUser.Role_ID) === 'Administrator') {
+        outcome = 'ineligible';
+      } else {
+        updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', current.Credential_ID, {
+          Failed_Attempts: 0,
+          Locked_Until: '',
+          Updated_At: getNowTimestamp_()
+        });
+
+        token = authRandomToken_();
+        expiry = new Date(Date.now() + AUTH_SESSION_HOURS_ * 60 * 60 * 1000);
+        const sessionRecord = {
+          Session_ID: '',
+          Token_Hash: hashToken_(token),
+          User_ID: currentUser.User_ID,
+          Username: name,
+          Identity_Email: '',
+          Auth_Method: 'PASSWORD',
+          Created_At: getNowTimestamp_(),
+          Expires_At: expiry.toISOString(),
+          Revoked_At: ''
+        };
+        // Session creation remains in the same lock as credential revalidation.
+        insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
+        authenticatedUser = currentUser;
+        outcome = 'success';
+      }
+    }
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+
+  if (outcome === 'locked') return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
+  if (outcome === 'ineligible') return { success:false, error:'This account is inactive or not eligible for password login.' };
+  if (outcome !== 'success') {
+    Utilities.sleep(500);
+    return { success:false, error:'Invalid username or password.' };
+  }
+
+  writeAuditLog_(
+    {email:'username:' + name, fullName:authenticatedUser.Full_Name,
+      user:{email:'username:' + name, fullName:authenticatedUser.Full_Name}},
+    'LOGIN', 'Authentication', authenticatedUser.User_ID, null,
+    {Auth_Method:'PASSWORD'}, 'Password login'
+  );
+  return {
+    success:true,
+    token:token,
+    expiresAt:expiry.toISOString(),
+    user:{fullName:authenticatedUser.Full_Name,
+      role:normalizeRoleName_(authenticatedUser.Role_Name || authenticatedUser.Role_ID)}
+  };
 }
+
 function apiLoginWithGoogleCredential(idToken) {
   ensureHybridAuthTables_();
   const clientId = String(PropertiesService.getScriptProperties().getProperty('GOOGLE_OAUTH_CLIENT_ID') || '').trim();
@@ -469,37 +651,91 @@ function apiLoginWithGoogleCredential(idToken) {
   if (!token || token.length > 10000) return { success:false, error:'Invalid Google sign-in response.' };
   const response = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token), { muteHttpExceptions:true });
   if (response.getResponseCode() !== 200) return { success:false, error:'Google could not verify this sign-in. Please try again.' };
-  const claims = JSON.parse(response.getContentText() || '{}');
+  let claims;
+  try { claims = JSON.parse(response.getContentText() || '{}'); } catch (e) { return { success:false, error:'Google identity verification failed.' }; }
+  if (!claims || typeof claims !== 'object') return { success:false, error:'Google identity verification failed.' };
   const email = String(claims.email || '').trim().toLowerCase();
   const issuer = String(claims.iss || '');
   const expires = Number(claims.exp || 0);
+  const issuedAt = Number(claims.iat || 0);
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const subject = String(claims.sub || '').trim();
+  const authorizedParty = String(claims.azp || '').trim();
   const verified = String(claims.email_verified || '').toLowerCase() === 'true';
-  if (String(claims.aud || '') !== clientId || !['accounts.google.com','https://accounts.google.com'].includes(issuer) || !verified || !email || expires <= Math.floor(Date.now()/1000)) {
+  if (String(claims.aud || '') !== clientId || (authorizedParty && authorizedParty !== clientId) || !['accounts.google.com','https://accounts.google.com'].includes(issuer) || !verified || !email || !subject || expires <= nowSeconds || issuedAt <= 0 || issuedAt > nowSeconds + 60 || nowSeconds - issuedAt > 3600) {
     return { success:false, error:'Google identity verification failed.' };
   }
-  const user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.Email || '').trim().toLowerCase() === email);
-  if (!user || !isTruthySheetFlag_(user.Is_Active)) return { success:false, error:'This Google account is not registered or is inactive.' };
-  const role = normalizeRoleName_(user.Role_Name || user.Role_ID);
-  const isAdmin = role === 'Administrator' && isTrustedAdministratorEmail_(email);
-  if (role === 'Administrator' && !isAdmin) return { success:false, error:'Administrator access requires a trusted Google account.' };
-  const bearer = authRandomToken_();
-  const expiry = new Date(Date.now() + AUTH_SESSION_HOURS_*60*60*1000);
-  insertRecord_(DB_CONFIG.TABS.AUTH_SESSIONS, { Session_ID:generateNextId_(DB_CONFIG.TABS.AUTH_SESSIONS,'Session_ID','SES',6), Token_Hash:hashToken_(bearer), User_ID:user.User_ID, Username:'', Identity_Email:email, Auth_Method:'GOOGLE_OAUTH', Created_At:getNowTimestamp_(), Expires_At:expiry.toISOString(), Revoked_At:'' });
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  let user = null;
+  let role = '';
+  let isAdmin = false;
+  let bearer = '';
+  let expiry = null;
+  let authError = '';
+  try {
+    invalidateTableCache_(DB_CONFIG.TABS.USERS);
+    user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.Email || '').trim().toLowerCase() === email);
+    if (!user || !isTruthySheetFlag_(user.Is_Active)) {
+      authError = 'This Google account is not registered or is inactive.';
+    } else {
+      role = normalizeRoleName_(user.Role_Name || user.Role_ID);
+      isAdmin = role === 'Administrator' && isTrustedAdministratorEmail_(email);
+      if (role === 'Administrator' && !isAdmin) {
+        authError = 'Administrator access requires a trusted Google account.';
+      } else {
+        bearer = authRandomToken_();
+        expiry = new Date(Date.now() + AUTH_SESSION_HOURS_*60*60*1000);
+        const sessionRecord = {
+          Session_ID: '',
+          Token_Hash: hashToken_(bearer),
+          User_ID: user.User_ID,
+          Username: '',
+          Identity_Email: email,
+          Auth_Method: 'GOOGLE_OAUTH',
+          Created_At: getNowTimestamp_(),
+          Expires_At: expiry.toISOString(),
+          Revoked_At: ''
+        };
+        // Revalidated user state and session insertion share one critical section.
+        insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
+      }
+    }
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+  if (authError) return { success:false, error:authError };
+
   writeAuditLog_({email:email,fullName:user.Full_Name,user:{email:email,fullName:user.Full_Name}}, 'LOGIN', 'Authentication', user.User_ID, null, {Auth_Method:'GOOGLE_OAUTH'}, 'Google OAuth login');
   return { success:true, token:bearer, expiresAt:expiry.toISOString(), user:{fullName:user.Full_Name,role:role,isAdmin:isAdmin} };
 }
 
 function apiLogout() {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const token = String(AUTH_CALL_TOKEN_ || '').trim();
   if (token) {
     const row = findValidAuthSession_(token);
     if (row) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', row.Session_ID, { Revoked_At:getNowTimestamp_() });
   }
   return { success:true };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 function revokeUserAuthSessions_(userId) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   ensureHybridAuthTables_();
   (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(r => String(r.User_ID) === String(userId) && !r.Revoked_At).forEach(r => updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', r.Session_ID, { Revoked_At:getNowTimestamp_() }));
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 function canonicalRoleIsAdmin_(roleName) { return normalizeRoleName_(roleName) === 'Administrator'; }
 
@@ -603,13 +839,12 @@ function writeAuditLog_(userCtx, action, moduleName, recordId, prevVal, newVal, 
     (userCtx && userCtx.email) || Session.getActiveUser().getEmail() || 'unknown';
   const actorName = (userCtx && userCtx.user && userCtx.user.fullName) ||
     (userCtx && userCtx.fullName) || actorEmail;
-  const auditId = generateNextId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5);
-  insertRecord_(DB_CONFIG.TABS.AUDIT_LOGS, {
-    Audit_ID: auditId, Timestamp: getNowTimestamp_(), User_Email: actorEmail,
+  const auditRecord = { Audit_ID: '', Timestamp: getNowTimestamp_(), User_Email: actorEmail,
     User_Name: actorName, Action: action, Module_Name: moduleName,
     Record_ID: recordId || '',
     Previous_Value: prevVal !== undefined && prevVal !== null ? JSON.stringify(prevVal) : '',
     Updated_Value: newVal !== undefined && newVal !== null ? JSON.stringify(newVal) : '',
     Reason_For_Change: reason || ''
-  });
+  };
+  insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5, auditRecord);
 }

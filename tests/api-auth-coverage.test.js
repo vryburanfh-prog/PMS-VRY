@@ -51,3 +51,389 @@ test('login and session context entry points are explicitly present', () => {
     assert.ok(apiNames.has(name), name + ' must remain in the API inventory');
   }
 });
+
+
+test('high-impact administrator APIs retain explicit administrator authorization', () => {
+  const protectedApis = [
+    'apiUpdateUser', 'apiAdminResetPassword', 'apiAdminDeleteUser',
+    'apiStartFreshDatabase', 'apiImportDatabaseFromGoogleSheet',
+    'apiCreateDatabaseBackupCopy', 'apiCreateDatabaseTemplateCopy'
+  ];
+  const source = code + security;
+  for (const name of protectedApis) {
+    const match = source.match(new RegExp('function\\s+' + name + '\\s*\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\}', 'm'));
+    assert.ok(match, name + ' must be present');
+    assert.ok(match[1].includes('assertAdministrator_(') || match[1].includes('assertDatabaseTransferAdmin_('), name + ' must explicitly require administrator access');
+  }
+});
+
+test('public client deck endpoint validates token format and published state', () => {
+  const start = code.indexOf('function apiGetPublishedClientDeckByToken(');
+  const end = code.indexOf('function testAuthorizeExternalRequest_(', start);
+  assert.ok(start >= 0 && end > start, 'public deck endpoint must be present');
+  const endpoint = code.slice(start, end);
+  assert.ok(endpoint.includes('!/^[a-f0-9]{32}$/i.test(cleanToken)'), 'token should be constrained to 32 hexadecimal characters');
+  assert.ok(endpoint.includes("String(d.Status || 'PUBLISHED') === 'PUBLISHED'"), 'endpoint should only return published decks');
+  assert.ok(endpoint.includes('Invalid presentation token.'), 'invalid tokens should fail closed');
+  assert.ok(endpoint.includes('Presentation not found or link has been archived.'), 'unknown and archived tokens should fail closed');
+});
+
+
+test('last trusted Administrator check is serialized with account deletion', () => {
+  const start = code.indexOf('function apiAdminDeleteUser(');
+  const end = code.indexOf('\nfunction ', start + 12);
+  assert.ok(start >= 0 && end > start, 'administrator deletion API must be present');
+  const endpoint = code.slice(start, end);
+  const lockAt = endpoint.indexOf('lock.waitLock(15000)');
+  const countAt = endpoint.indexOf('const activeAdmins =');
+  const deleteAt = endpoint.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id])");
+  assert.ok(lockAt >= 0 && countAt > lockAt && deleteAt > countAt,
+    'last-admin validation and user deletion must execute under the same script lock');
+  assert.ok(endpoint.includes('Re-read and validate under the same lock'),
+    'the target user must be re-read inside the critical section');
+  assert.match(endpoint, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/,
+    'the script lock must always be released');
+});
+
+
+test('trusted Administrator invariant is shared by deletion, deactivation, and role/email changes', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  const deletion = endpoint('apiAdminDeleteUser');
+  assert.ok(deletion.indexOf('lock.waitLock(15000)') < deletion.lastIndexOf('ctx = assertAdministrator_()'),
+    'delete must refresh Administrator authorization after acquiring the lock');
+  assert.ok(deletion.includes('isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)'),
+    'delete should only block removal of an active trusted Administrator');
+  assert.ok(deletion.includes('const activeAdmins ='), 'delete must count active trusted Administrators inside the lock');
+
+  const deactivation = endpoint('apiToggleUserStatus');
+  assert.ok(deactivation.indexOf('lock.waitLock(15000)') < deactivation.indexOf("assertPermission_('Users_Admin', 'edit', null)"),
+    'status changes must authorize inside the lock');
+  assert.ok(deactivation.includes('targetIsActiveTrustedAdmin'), 'status changes must identify active trusted Administrator targets');
+  assert.ok(deactivation.includes('const activeTrustedAdmins ='), 'deactivation must count remaining active trusted Administrators');
+  assert.ok(deactivation.indexOf('const activeTrustedAdmins =') < deactivation.indexOf('updateRecordById_'),
+    'last-admin check must precede status mutation');
+  assert.match(deactivation, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
+
+  const update = endpoint('apiUpdateUser');
+  assert.ok(update.indexOf('lock.waitLock(15000)') < update.indexOf('assertAdministrator_()'),
+    'profile/role changes must authorize inside the lock');
+  assert.ok(update.includes('const existing = findRecordRowById_'), 'profile changes must re-read the target inside the lock');
+  assert.ok(update.includes('const removesTrustedAdmin ='), 'role/email changes must detect removal of a trusted Administrator');
+  assert.ok(update.includes('const activeTrustedAdmins ='), 'role/email changes must count remaining active trusted Administrators');
+  assert.ok(update.indexOf('const activeTrustedAdmins =') < update.indexOf('const result = updateRecordById_'),
+    'last-admin check must precede profile mutation');
+  assert.match(update, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
+});
+
+
+test('user creation and administrator password reset refresh authorization inside the shared lock', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  const create = endpoint('apiCreateUser');
+  assert.ok(create.indexOf('lock.waitLock(15000)') < create.indexOf("assertPermission_('Users_Admin', 'create', null)"),
+    'user creation must authorize after acquiring the shared lock');
+  assert.match(create, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
+
+  const reset = endpoint('apiAdminResetPassword');
+  assert.ok(reset.indexOf('lock.waitLock(15000)') < reset.indexOf('assertAdministrator_()'),
+    'password reset must authorize after acquiring the shared lock');
+  assert.match(reset, /finally\s*\{\s*lock\.releaseLock\(\);\s*\}/);
+});
+
+
+test('database backup, template, reset, and import operations authorize inside their shared lock', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  for (const name of [
+    'apiCreateDatabaseBackupCopy',
+    'apiCreateDatabaseTemplateCopy',
+    'apiStartFreshDatabase',
+    'apiImportDatabaseFromGoogleSheet'
+  ]) {
+    const body = endpoint(name);
+    const lockAt = body.indexOf('lock.waitLock(30000)');
+    const authAt = body.lastIndexOf('assertDatabaseTransferAdmin_()');
+    assert.ok(lockAt >= 0 && authAt > lockAt, name + ' must re-authorize inside the database-operation lock');
+    assert.match(body, /finally\s*\{[\s\S]*lock\.releaseLock\(\)/, name + ' must release its lock');
+  }
+});
+
+
+test('project, WBS, activity, and progress multi-record mutations share one script-lock critical section', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  const cases = [
+    ['apiCreateProject', 'insertRecordWithGeneratedId_'],
+    ['apiSaveMainWbs', 'saveRecordAndAuditUnderLock_'],
+    ['apiSaveSubWbs', 'saveRecordAndAuditUnderLock_'],
+    ['apiSaveActivity', 'updateRecordById_'],
+    ['apiSaveProgressLog', 'updateRecordById_'],
+    ['apiReviewProgressLog', 'updateRecordById_']
+  ];
+
+  for (const [name, mutation] of cases) {
+    const body = endpoint(name);
+    const acquire = body.indexOf('mutationLock.waitLock(15000)');
+    const write = body.indexOf(mutation);
+    assert.ok(acquire >= 0, name + ' must acquire the shared script lock');
+    assert.ok(write > acquire, name + ' must perform its database mutation after acquiring the lock');
+    assert.match(body, /finally\s*\{\s*if\s*\(ownsMutationLock\)\s*mutationLock\.releaseLock\(\);\s*\}/,
+      name + ' must release only a lock it owns');
+  }
+});
+
+
+test('authentication schema and trusted Administrator allowlist mutations are lock-aware', () => {
+  function securityEndpoint(name) {
+    const start = security.indexOf('function ' + name + '(');
+    const end = security.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return security.slice(start, end);
+  }
+
+  for (const name of [
+    'ensureHybridAuthTables_',
+    'setTrustedAdminEmails_',
+    'addTrustedAdminEmail_',
+    'removeTrustedAdminEmail_'
+  ]) {
+    const body = securityEndpoint(name);
+    assert.match(body, /const ownsLock = !lock\.hasLock\(\);/, name + ' must detect caller-owned locks');
+    assert.match(body, /if \(ownsLock\) lock\.waitLock\(10000\);/, name + ' must acquire the lock only when needed');
+    assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/,
+      name + ' must release only a lock it owns');
+  }
+
+  const add = securityEndpoint('addTrustedAdminEmail_');
+  assert.ok(add.indexOf('const current = getTrustedAdminEmails_()') < add.indexOf('setTrustedAdminEmails_('),
+    'trusted-admin additions must read and update the allowlist within the same critical section');
+  const remove = securityEndpoint('removeTrustedAdminEmail_');
+  assert.match(remove, /setTrustedAdminEmails_\(getTrustedAdminEmails_\(\)\.filter/,
+    'trusted-admin removals must derive the replacement allowlist from a fresh read inside the locked operation');
+});
+
+
+test('project creation rolls back its primary row if creator-assignment insertion fails', () => {
+  const start = code.indexOf('function apiCreateProject(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiCreateProject must be present');
+  const body = code.slice(start, end);
+  const assignmentWrite = body.indexOf("insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS");
+  const rollback = body.indexOf("deleteRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId)", assignmentWrite);
+  assert.ok(assignmentWrite >= 0, 'creator assignment must use atomic generated-ID insertion');
+  assert.ok(rollback > assignmentWrite, 'failed assignment insertion must roll back the project row');
+  assert.match(body.slice(assignmentWrite, rollback), /catch\s*\(assignmentError\)/,
+    'project rollback must be limited to assignment insertion failure');
+});
+
+
+test('client deck initialization and publication use lock-protected collision checks and insertion', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return code.slice(start, end);
+  }
+
+  const initialize = endpoint('ensureClientPresentationsSheet_');
+  assert.match(initialize, /const ownsLock = !lock\.hasLock\(\);/);
+  assert.match(initialize, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+
+  const publish = endpoint('apiGenerateClientPresentation');
+  const lockAt = publish.indexOf('deckLock.waitLock(10000)');
+  const ensureAt = publish.indexOf('ensureClientPresentationsSheet_()');
+  const scanAt = publish.indexOf("headers.indexOf('Deck_ID')");
+  const insertAt = publish.indexOf('insertRecordWithProvidedId_');
+  assert.ok(lockAt >= 0 && ensureAt > lockAt && scanAt > ensureAt && insertAt > scanAt,
+    'sheet initialization, deck ID collision scan, and insertion must share the publication lock');
+  assert.match(publish, /finally\s*\{\s*if \(ownsDeckLock\) deckLock\.releaseLock\(\);\s*\}/);
+});
+
+test('digest trigger changes refresh administrator authorization inside the configuration lock', () => {
+  const start = code.indexOf('function apiSaveDigestTriggerConfig(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiSaveDigestTriggerConfig must be present');
+  const body = code.slice(start, end);
+  const lockAt = body.indexOf('configLock.waitLock(10000)');
+  const authAt = body.indexOf("ctx = assertPermission_('Projects', 'view', pid || null)");
+  const propertyAt = body.indexOf('setProperty(PHASE17_PROP_KEY_');
+  const triggerAt = body.indexOf('ScriptApp.deleteTrigger');
+  assert.ok(lockAt >= 0 && authAt > lockAt && propertyAt > authAt && triggerAt > propertyAt,
+    'permission refresh, config write, and trigger replacement must be serialized');
+  assert.match(body, /finally\s*\{\s*if \(ownsConfigLock\) configLock\.releaseLock\(\);\s*\}/);
+});
+
+
+test('activity and dependency writes restore prior state when dependency synchronization fails', () => {
+  const start = code.indexOf('function apiSaveActivity(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiSaveActivity must be present');
+  const body = code.slice(start, end);
+  assert.ok(body.includes('let activityAuditPrevious = null;'), 'activity audit snapshot must be retained until dependency sync succeeds');
+  assert.ok(body.includes('let dependencyRows = [];'), 'existing active dependencies must be captured for recovery');
+  assert.ok(body.includes('let createdDependencyId ='), 'a newly inserted dependency must be tracked for rollback');
+  const recoveryAt = body.indexOf('catch (dependencyError)');
+  assert.ok(recoveryAt > body.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.DEPENDENCIES'),
+    'dependency failure handler must surround dependency synchronization');
+  assert.ok(body.indexOf("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing)", recoveryAt) > recoveryAt,
+    'activity updates must restore the previous activity record');
+  assert.ok(body.indexOf("deleteRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId)", recoveryAt) > recoveryAt,
+    'new activity rows must be deleted if dependency synchronization fails');
+  assert.ok(body.indexOf('writeAuditLog_(') > recoveryAt,
+    'audit logging must occur only after dependency synchronization succeeds');
+});
+
+
+test('Phase 18 and Phase 19 sheet initialization is protected against concurrent schema creation', () => {
+  for (const name of ['ensurePhase18Sheet_', 'ensurePhase19Sheet_']) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    const body = code.slice(start, end);
+    assert.match(body, /const ownsLock = !lock\.hasLock\(\);|var ownsLock = !lock\.hasLock\(\)/);
+    assert.match(body, /if \(ownsLock\) lock\.waitLock\(10000\);/);
+    assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+  }
+});
+
+
+test('escalation upsert serializes ID checks and writes and preserves project ownership', () => {
+  const start = code.indexOf('function apiUpsertEscalationItem(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiUpsertEscalationItem must be present');
+  const body = code.slice(start, end);
+  const lockAt = body.indexOf('lock.waitLock(10000)');
+  const authAt = body.indexOf("assertPermission_('Projects', 'edit', targetPid || null)");
+  const scanAt = body.indexOf('rows.forEach(function(row)');
+  const writeAt = body.indexOf('insertRecordWithProvidedId_');
+  assert.ok(lockAt >= 0 && authAt > lockAt && scanAt > authAt && writeAt > scanAt,
+    'fresh authorization, ID scan, and insert must be serialized');
+  assert.ok(body.includes('existingMatches > 1'), 'ambiguous duplicate IDs must be rejected');
+  assert.ok(body.includes('project ownership cannot be changed'), 'an existing escalation cannot be moved between projects');
+  assert.ok(body.includes('previousRecord = existing ? Object.assign({}, existing) : null;'),
+    'the pre-update record must be captured for audit');
+  assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+});
+
+
+test('password login revalidates credential hash and user eligibility under the session-creation lock', () => {
+  const start = security.indexOf('function apiLoginWithPassword(');
+  const end = security.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiLoginWithPassword must be present');
+  const body = security.slice(start, end);
+  const lockAt = body.indexOf('lock.waitLock(10000)');
+  const rereadAt = body.indexOf('const latestCreds =');
+  const compareAt = body.indexOf("candidate !== String(current.Password_Hash || '')");
+  const userCheckAt = body.indexOf('const currentUser =');
+  const sessionAt = body.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS');
+  const releaseAt = body.indexOf('lock.releaseLock()');
+  assert.ok(lockAt >= 0 && rereadAt > lockAt && compareAt > rereadAt && userCheckAt > compareAt,
+    'credential hash and user eligibility must be revalidated after acquiring the lock');
+  assert.ok(sessionAt > userCheckAt && releaseAt > sessionAt,
+    'session insertion must complete before releasing the credential revalidation lock');
+  assert.ok(body.includes('Failed_Attempts: attempts'), 'failed attempts must be incremented from the freshly read credential');
+  assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+});
+
+
+test('Google login revalidates account status and trusted-admin role under lock before session creation', () => {
+  const start = security.indexOf('function apiLoginWithGoogleCredential(');
+  const end = security.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiLoginWithGoogleCredential must be present');
+  const body = security.slice(start, end);
+  const claimCheckAt = body.indexOf("claims.aud");
+  const lockAt = body.indexOf('lock.waitLock(10000)');
+  const invalidateAt = body.indexOf('invalidateTableCache_(DB_CONFIG.TABS.USERS)');
+  const userReadAt = body.indexOf('user = (getTableRecords_(DB_CONFIG.TABS.USERS)');
+  const sessionAt = body.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS');
+  const releaseAt = body.indexOf('lock.releaseLock()');
+  assert.ok(claimCheckAt >= 0 && lockAt > claimCheckAt && invalidateAt > lockAt && userReadAt > invalidateAt,
+    'verified token claims must be followed by a fresh locked user read');
+  assert.ok(sessionAt > userReadAt && releaseAt > sessionAt,
+    'Google session insertion must finish before releasing the user-state lock');
+  assert.ok(body.includes('isTrustedAdministratorEmail_(email)'),
+    'Administrator eligibility must be rechecked against the trusted allowlist under lock');
+  assert.match(body, /finally\s*\{\s*if \(ownsLock\) lock\.releaseLock\(\);\s*\}/);
+});
+
+
+test('database import checks administrator authorization before opening the source spreadsheet', () => {
+  const start = code.indexOf('function apiImportDatabaseFromGoogleSheet(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiImportDatabaseFromGoogleSheet must be present');
+  const body = code.slice(start, end);
+  const earlyAuthAt = body.indexOf('assertDatabaseTransferAdmin_();');
+  const openAt = body.indexOf('SpreadsheetApp.openById(sourceId[0])');
+  const lockAt = body.indexOf('lock.waitLock(30000)');
+  const lockedAuthAt = body.indexOf('ctx = assertDatabaseTransferAdmin_();');
+  assert.ok(earlyAuthAt >= 0 && openAt > earlyAuthAt,
+    'non-administrators must be rejected before the source spreadsheet is opened');
+  assert.ok(lockAt > openAt && lockedAuthAt > lockAt,
+    'administrator authorization must be refreshed inside the mutation lock before import reads/writes');
+});
+
+test('remaining project and operational write APIs use shared mutation locks', () => {
+  for (const name of [
+    'apiUpdateProject',
+    'apiArchiveProject',
+    'apiSetWbsRecordArchived',
+    'apiDeleteWbsRecord',
+    'apiRecalculateWeightedProgress',
+    'apiQuickUpdateGanttActivity',
+    'apiSaveProjectControlRecord',
+    'apiSaveWeeklyReport',
+    'apiSaveTeamWorkloadAssignment',
+    'apiSaveProcurementItem',
+    'apiSaveFinancialItem'
+  ]) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    const body = code.slice(start, end);
+    assert.ok(body.includes('mutationLock.waitLock(15000)'), name + ' must serialize its mutation path');
+    assert.match(body, /finally\s*\{\s*if \(ownsMutationLock\) mutationLock\.releaseLock\(\);\s*\}/,
+      name + ' must release only a lock it owns');
+  }
+});
+
+test('permission seeding, policy updates, session revocation, and project rollups are lock-aware', () => {
+  function securityEndpoint(name) {
+    const start = security.indexOf('function ' + name + '(');
+    const end = security.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return security.slice(start, end);
+  }
+  for (const name of ['seedDefaultPermissions_', 'applyManagementViewAllPagesPolicy_', 'apiLogout', 'revokeUserAuthSessions_']) {
+    const body = securityEndpoint(name);
+    assert.match(body, /mutationLock\.waitLock\(15000\)/);
+    assert.match(body, /finally\s*\{\s*if \(ownsMutationLock\) mutationLock\.releaseLock\(\);\s*\}/);
+  }
+  const database = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
+  const start = database.indexOf('function recalculateProjectProgressEngine_(');
+  const end = database.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'recalculateProjectProgressEngine_ must be present');
+  const rollup = database.slice(start, end);
+  assert.match(rollup, /mutationLock\.waitLock\(15000\)/);
+  assert.match(rollup, /finally\s*\{\s*if \(ownsMutationLock\) mutationLock\.releaseLock\(\);\s*\}/);
+});

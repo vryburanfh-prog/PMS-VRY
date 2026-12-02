@@ -268,6 +268,90 @@ function deleteRecordById_(tabName, idColumn, recordId) {
   }
 }
 
+/**
+ * Allocates a generated ID and appends the record while holding one script lock.
+ * This prevents concurrent create requests from choosing the same ID.
+ * The record object is updated with the generated ID and returned.
+ */
+function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, recordObj, prepareRecordFn) {
+  if (!recordObj || typeof recordObj !== 'object') throw new Error('A record object is required.');
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
+    if (!sheet) throw new Error('Database table not found: ' + tabName);
+    const lastCol = sheet.getLastColumn();
+    if (lastCol < 1) throw new Error('Database table has no header row: ' + tabName);
+    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim());
+    const idIndex = headers.indexOf(idColumn);
+    if (idIndex < 0) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
+    const lastRow = sheet.getLastRow();
+    const dataRows = lastRow > 1 && typeof prepareRecordFn === 'function'
+      ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues()
+      : [];
+    const existingIds = lastRow > 1
+      ? (typeof prepareRecordFn === 'function'
+          ? dataRows.map(r => String(r[idIndex] || '').trim())
+          : sheet.getRange(2, idIndex + 1, lastRow - 1, 1).getValues().map(r => String(r[0] || '').trim()))
+      : [];
+    if (typeof prepareRecordFn === 'function') prepareRecordFn(recordObj, headers, dataRows);
+    const regex = new RegExp('^' + String(prefix) + '-(\\d+)$');
+    let maxNum = 0;
+    existingIds.forEach(function(id) {
+      const match = id.match(regex);
+      if (match) maxNum = Math.max(maxNum, parseInt(match[1], 10) || 0);
+    });
+    let candidate;
+    do {
+      maxNum++;
+      candidate = String(prefix) + '-' + String(maxNum).padStart(padLength || 3, '0');
+    } while (existingIds.indexOf(candidate) !== -1);
+    recordObj[idColumn] = candidate;
+    const row = headers.map(header => recordObj[header] !== undefined ? recordObj[header] : '');
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length).setValues([row]);
+    invalidateTableCache_(tabName);
+    return candidate;
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+}
+
+/**
+ * Inserts a record with a caller-supplied ID while holding a script lock.
+ * The ID uniqueness check and append are performed in one critical section.
+ */
+function insertRecordWithProvidedId_(tabName, idColumn, providedId, recordObj) {
+  const id = String(providedId || '').trim();
+  if (!id) throw new Error('A caller-supplied ID is required.');
+  if (!recordObj || typeof recordObj !== 'object') throw new Error('A record object is required.');
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
+    if (!sheet) throw new Error('Database table not found: ' + tabName);
+    const lastCol = sheet.getLastColumn();
+    if (lastCol < 1) throw new Error('Database table has no header row: ' + tabName);
+    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim());
+    const idIndex = headers.indexOf(idColumn);
+    if (idIndex < 0) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
+    const lastRow = sheet.getLastRow();
+    const existingIds = lastRow > 1
+      ? sheet.getRange(2, idIndex + 1, lastRow - 1, 1).getValues().map(r => String(r[0] || '').trim())
+      : [];
+    if (existingIds.indexOf(id) !== -1) throw new Error('Duplicate ID "' + id + '" in ' + tabName);
+    recordObj[idColumn] = id;
+    const row = headers.map(header => recordObj[header] !== undefined ? recordObj[header] : '');
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length).setValues([row]);
+    invalidateTableCache_(tabName);
+    return id;
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+}
+
+
 function generateNextId_(tabName, idColumn, prefix, padLength) {
   const records = getTableRecords_(tabName);
   let maxNum = 0;
@@ -438,6 +522,11 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
  * according to the project's Progress_Method.
  */
 function recalculateProjectProgressEngine_(projectId) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  let progressSnapshots = null;
+  try {
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project) throw new Error('Project not found: ' + pid);
@@ -453,6 +542,23 @@ function recalculateProjectProgressEngine_(projectId) {
     .filter(s => String(s.Project_ID).trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE');
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID).trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
+
+  // Snapshot every table this roll-up mutates so a later write failure cannot
+  // leave Sub WBS, Main WBS, and Project progress values out of sync.
+  progressSnapshots = {
+    project: {
+      Project_ID: project.Project_ID,
+      Overall_Planned_Progress: project.Overall_Planned_Progress,
+      Overall_Actual_Progress: project.Overall_Actual_Progress,
+      Updated_At: project.Updated_At
+    },
+    mainWbs: mainWbsList.map(function (row) {
+      return { Main_WBS_ID: row.Main_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress };
+    }),
+    subWbs: subWbsList.map(function (row) {
+      return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress };
+    })
+  };;
 
   // Manual allocation method follows the BSCS workbook: child weights are
   // percentages of their immediate parent and must total exactly 100%.
@@ -658,6 +764,39 @@ function recalculateProjectProgressEngine_(projectId) {
     subUpdated: subUpdates.length,
     subSubUpdated: 0
   };
+  } catch (error) {
+    const rollbackErrors = [];
+    function attemptProgressRollback(label, action) {
+      try { action(); } catch (rollbackError) {
+        rollbackErrors.push(label + ': ' + rollbackError.message);
+      }
+    }
+    if (progressSnapshots) {
+      attemptProgressRollback('Sub WBS progress', function () {
+        if (progressSnapshots.subWbs.length) {
+          batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID',
+            progressSnapshots.subWbs.map(function (row) { return { id: row.Sub_WBS_ID, updates: row }; }));
+        }
+      });
+      attemptProgressRollback('Main WBS progress', function () {
+        if (progressSnapshots.mainWbs.length) {
+          batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
+            progressSnapshots.mainWbs.map(function (row) { return { id: row.Main_WBS_ID, updates: row }; }));
+        }
+      });
+      attemptProgressRollback('Project progress', function () {
+        updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID',
+          progressSnapshots.project.Project_ID, progressSnapshots.project);
+      });
+    }
+    if (rollbackErrors.length) {
+      throw new Error('Project progress recalculation failed and rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -680,10 +819,10 @@ function runPMSecurityMigration_() {
     const scriptProps = PropertiesService.getScriptProperties();
     if (!scriptProps.getProperty('PM_ADMIN_EMAILS')) {
       // Never bootstrap trusted administrator identity from editable sheet data.
-      // A project maintainer must explicitly establish the allowlist from the
-      // Apps Script editor using setPMSuperAdminEmails_([...]).
+      // A project maintainer must set PM_INITIAL_ADMIN_EMAILS in Script Properties
+      // and run initializeFirstAdministrator from the Apps Script editor.
       report.trustedAdminAllowlistSeeded = false;
-      report.trustedAdminWarning = "Trusted administrator allowlist is not configured. Before deployment, run setPMSuperAdminEmails_([\'authorized-admin@yourcompany.com\']) from the Apps Script editor as the trusted project maintainer. Database Role_Name values are not accepted as proof of administrator identity.";
+      report.trustedAdminWarning = "Trusted administrator allowlist is not configured. Before deployment, set the PM_INITIAL_ADMIN_EMAILS Script Property and run initializeFirstAdministrator from the Apps Script editor as the script owner. Database Role_Name values are not accepted as proof of administrator identity.";
     } else {
       report.trustedAdminAllowlistConfigured = true;
     }

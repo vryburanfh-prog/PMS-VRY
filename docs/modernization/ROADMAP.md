@@ -4,9 +4,10 @@
 Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases while preserving current functionality. Work is performed on feature branches, validated, and proposed through pull requests. No changes are applied to production/main without review and approval. Do not migrate platform or rewrite the UI until reliability/security and performance evidence justifies it.
 
 ## Phase 1 — Stabilization, audit, security, data integrity
-**Status:** Audit underway; first targeted remediation PR is open and CI-validated in a mocked test environment. Runtime validation and broader remediation remain pending.
+**Status:** Source remediation and automated mocked/static validation are substantially advanced. PR #101 was closed unmerged as superseded; PR #102 is the sole consolidated draft remediation PR, stacked on PR #100. Latest Phase 1 regression run [#1067](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771118693) passed **125 tests with 0 failures** at code/test commit `c65f6cd2f647f843b2c187554b2d2d6baf98f894`. Per the user's zero-cost decision, live Apps Script runtime/concurrency, browser XSS, and backup/restore tests are waived and remain explicitly unverified residual risks. Final consolidated source review remains in progress. PR #102 remains open/draft; neither PR #100 nor #102 has been merged or deployed.
 - Complete source audit: Security.gs, Database.gs, Code.gs, index.html, Presentation.html and module/API cross-check (in progress).
 - Targeted remediation PR #100: PMO snapshot insertion lock/header-aware collision scan; five project deletion paths refactored to ID-based locked deletion; bulk cache invalidation after bulk insert. Static and mocked-runtime CI tests pass. Not merged or deployed.
+- Consolidated PR #102 (stacked on PR #100; PR #101 closed as superseded): all 19 generated-ID call sites across Code.gs and Security.gs use atomic insertion helpers; mutation paths for project/WBS/activity/dependency/progress/report/workload/procurement/financial, authentication, trusted-admin, escalation, client-deck, digest-trigger, and database-transfer operations are serialized. Regression coverage includes mutation-lock scope, rollback/recovery, HTML hardening, and inline-script parsing. The latest security-hardening source commit `7f6740c65813348ac33c0c31c11b31a2fa5b7dc1` passed CI run #46684065393 with 102 tests, 0 failed, including PBKDF2 vectors, trusted-admin bootstrap tests, and public-source email-hygiene checks. PR #102 remains open/draft; no merge or deployment. Live Apps Script runtime/concurrency, browser XSS verification, and backup/restore rehearsal remain pending.
 - Security: token/session lifecycle, Google ID-token validation, authorization coverage, least privilege, admin allowlist, credential storage, login rate limiting, direct API protection, public deck token access.
 - Data integrity: ID generation concurrency, uniqueness, foreign-key/project ownership, update field allowlists, deletion and audit snapshots, validation/normalization, formula preservation.
 - Reliability: consistent errors and API responses, structured logs, backup/restore testing, rollback strategy.
@@ -52,3 +53,91 @@ Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases
 
 ## Current first-pass observations
 See [AUDIT_REPORT.md](AUDIT_REPORT.md). This is a preliminary review of retrieved source portions, not a completed full-code audit.
+
+
+- Additional HTML taint-scan follow-up: Project Planned / Actual Progress values are coerced to numbers before HTML interpolation in both served templates; regression coverage passed in run #46681293942.
+
+
+- Password hashing follow-up: the custom PBKDF2-HMAC-SHA256 implementation now has known-answer tests and a 120,000-iteration comparison against Node `crypto.pbkdf2Sync`; CI run #46682184941 passed 95/95. Live Apps Script runtime/performance validation remains open.
+
+- Trusted Administrator bootstrap: hardcoded addresses were removed from the current InitialSetup.gs; a one-time Script Property is now used and deleted after successful initialization. CI run #46683294908 passed 100/100. Historical Git commits still retain the previous literals.
+
+- Public-source email hygiene: hardcoded addresses removed from current setup/warning source and replaced with generic examples in both served HTML templates. CI run #46684065393 passed 102/102. Historical Git commits may retain prior email literals and the deleted archive blob; `PMS_Source Code.zip` was removed from `main` in commit `a6c78e65812a4622f0399defc78489d8dd6eaefa`. No Git history rewrite has been performed.
+
+
+### Phase 1 no-live-testing decision (2026-12-02)
+
+The user elected to complete Phase 1 without live Apps Script, Google Sheets, browser, or restore testing to avoid additional cost and manual test-environment work. Phase 1 evidence is limited to source review and automated Node/mock/static checks; the latest suite passed 105/105 in run #46695372163. This does not prove actual Apps Script runtime behavior, Google Sheets integration, browser XSS resistance, backup/restore, or PBKDF2 performance in Apps Script. Carry these limitations into the Phase 1 handover and do not claim live-runtime verification. apiUpdateUser() compensating rollback and its regression assertions were added in commits 3d199823b4797a68141646d6f8e1d3dd5c3d2db7 and e9eec835108f6f3cf876d7036af8367daac74dae.
+
+
+### Administrator deletion rollback follow-up (2026-12-02)
+
+apiAdminDeleteUser() now snapshots the user, credentials, sessions, related assignments, trusted-admin allowlist, and matching pre-existing deletion-audit IDs before destructive writes. On failure it attempts restoration under the same ScriptLock and removes the failed deletion audit entry. Regression assertions passed in run #46696350148: **106 tests, 0 failed**. This is automated source-level evidence only.
+
+### Obsolete archive branch cleanup (2026-12-02)
+
+PMS_Source Code.zip was removed from the PR #100 base branch and PR #102 head branch, in addition to main. The ZIP payload was not inspected before deletion; historical Git objects may remain.
+
+### Progress write-path compensation follow-up (2026-12-02)
+
+The project progress engine now compensates partial Sub WBS/Main WBS/Project roll-up writes, restoring only progress columns. Progress log create/update and review APIs now compensate the log/approval row, linked activity fields, and audit entries when schedule synchronization fails. GitHub Actions run #46698350502 passed **109 tests, 0 failed**. Evidence is Node/mock/static only; actual Apps Script runtime failure injection remains waived and unverified.
+
+
+### User status mutation rollback (2026-12-02)
+
+Activation/deactivation now snapshots and compensates the user status, auth sessions, trusted-admin allowlist, and new audit entry on failure. Automated source-level regression run #46766043671 passed **110 tests, 0 failures**; live runtime verification remains waived.
+
+
+### Project-scoped delete/audit transaction hardening (2026-12-02)
+
+Final source review found several delete APIs that deleted records then wrote audit logs without holding the shared ScriptLock or compensating if the audit write failed. The six WBS/control/report/workload/procurement/financial delete APIs now re-authenticate and re-read records while locked and use a shared rollback helper to restore deleted rows and remove newly-created failed audit entries. The WBS delete guardrails for child records/dependencies and its legacy response fields were preserved. Regression tests updated. GitHub Actions run [#46766643454](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46766643454) passed **111 tests, 0 failures**. Source/mock/static tests only; live failure injection waived.
+
+
+### Project/report/workload/procurement/financial save transaction hardening (2026-12-02)
+
+The shared save/audit compensation helper now handles create/update and audit failures for Weekly Reports, Team Workload, Procurement, and Financials. Project update now uses the same helper for its update/audit sequence. It restores the previous row on update failure, deletes a newly created row on create failure, removes newly-created audit entries, and surfaces incomplete rollback. Regression assertions added. GitHub Actions push run [#46767663922](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46767663922) passed **114 tests, 0 failures**. Node/mock/static evidence only; live Apps Script failure injection remains waived.
+
+
+### Project-control, archive, and Main/Sub WBS save rollback (2026-12-02)
+
+The shared save/audit compensation helper now also covers Project Controls registry create/update, Project archive/restore, and Main/Sub WBS create/update. The helper restores prior records or removes new rows and failed audit events on write failure. GitHub Actions run [#46768389936](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46768389936) passed **115 tests, 0 failures**. Source/mock/static only; live failure injection remains waived.
+
+
+### Activity dependency/audit rollback (2026-12-02)
+
+The activity create/update path already compensated dependency synchronization failures; it now also compensates if the audit write fails after schedule/dependency changes. It restores the activity and prior dependency rows, removes a newly created dependency and failed audit entries, and reports incomplete rollback. Regression assertions added. GitHub Actions run [#46768723075](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46768723075) passed **116 tests, 0 failures**. Source/mock/static only.
+
+
+### Digest trigger configuration rollback (2026-12-02)
+
+Digest trigger configuration now snapshots Script Properties and existing trigger count, performs configuration and audit under the shared ScriptLock, and compensates property/trigger/audit changes if any step fails. Regression assertion added. GitHub Actions run [#46769037166](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46769037166) passed **117 tests, 0 failures**. Source/mock/static only; Apps Script trigger restoration behavior not live-verified.
+
+
+### Database backup/template copy rollback (2026-12-02)
+
+Backup creation now trashes a newly created backup copy and removes its newly-written audit entry if later audit processing fails. Database template creation trashes the partial template if sheet-copy creation fails. Regression assertions added. GitHub Actions push run [#46769334171](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46769334171) passed **118 tests, 0 failures**. Source/mock/static only; actual Google Drive/App Script rollback behavior is not live-tested.
+
+
+### Password reset and WBS archive/restore rollback (2026-12-02)
+
+Administrator password reset now snapshots credentials and sessions and restores them/removes the failed audit event if later steps fail. WBS archive/restore now uses the shared save/audit rollback helper. Regression assertions added. GitHub Actions push run [#46769648761](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46769648761) passed **120 tests, 0 failures**. Source/mock/static only.
+
+
+### PMO snapshot and multi-tab database transfer rollback (2026-12-02)
+
+PMO snapshot capture now appends and audits under the shared lock and compensates the snapshot/audit on failure. Start-fresh and database-import now capture per-tab data/formula snapshots before destructive writes, restore the original tabs if an operation or audit fails, and retain the pre-operation backup if rollback fails. Regression assertions added. GitHub Actions run [#46770823158](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46770823158) passed **124 tests, 0 failures**. This is source/mock/static evidence; live Apps Script/Sheets/Drive restoration is unverified.
+
+
+### Weighted progress rollback (2026-12-02)
+
+Weighted progress recalculation now snapshots the project and Main/Sub WBS progress fields, serializes recalculation and audit, and compensates the snapshots plus failed audit if later steps fail. Regression assertions added. GitHub Actions run [#46771118693](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771118693) passed **125 tests, 0 failures**. Node/mock/static only.
+
+
+### Export audit timing and digest-send audit failure behavior (2026-12-02)
+
+CSV export audit events now occur only after CSV conversion succeeds. Digest email dispatch now returns an explicit audit warning if sending succeeded but audit logging failed, avoiding a thrown error that could prompt the caller to resend and duplicate email. Regression assertions added. GitHub Actions run [#46771653478](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771653478) passed **126 tests, 0 failures**. Source/mock/static only.
+
+
+### PR base ancestry review finding (2026-12-02)
+
+PR #102 reports base SHA `5684738cf29cd87bc65dd1aaf100348a90f5c374`, while the target base branch currently points to `2b99ee18699836bba9c27ebc2fe406d515b66a81`. The compare operation reports diverged history (head 473 commits ahead, 1 behind) although the PR file list is 25 files and GitHub reports `mergeable=true`, `mergeable_state=clean`. This discrepancy is not resolved; PR remains draft and unmerged. The archive deletion is present in both branch trees but still appears in the PR changed-file list due the stale base metadata. Resolve/refresh the PR base ancestry before considering merge.

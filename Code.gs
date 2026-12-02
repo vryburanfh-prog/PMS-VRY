@@ -9,8 +9,11 @@ function doGet(e) {
   }
 
   if (params.page === 'deck') {
-    const tpl = HtmlService.createTemplateFromFile('Presentation');
-    tpl.deckToken = String(params.token || '');
+    const result = apiGetPublishedClientDeckByToken(params.token);
+    const tpl = HtmlService.createTemplateFromFile('ClientDeck');
+    // HTML-template contextual escaping protects the JSON while it is placed in a textarea.
+    // The viewer reads the textarea value and renders all untrusted fields with textContent.
+    tpl.deckJson = JSON.stringify(result);
     return tpl.evaluate()
       .setTitle('Client Project Presentation');
   }
@@ -178,7 +181,14 @@ function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx) 
 }
 
 function apiCreateUser(userPayload) {
-  const ctx = assertPermission_('Users_Admin', 'create', null);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let createdUserId = '';
+  let trustedAdminEmailsBefore = null;
+  let createdTrustedAdminEmail = '';
+  let originalEmailAssignments = [];
+  try {
+    const ctx = assertPermission_('Users_Admin', 'create', null);
   userPayload = userPayload || {};
 
   const email = String(userPayload.email || '').trim().toLowerCase();
@@ -205,15 +215,8 @@ function apiCreateUser(userPayload) {
     throw new Error('Google email or password-login credentials, Full Name, and Role are required.');
   }
 
-  if (wantsPasswordLogin) {
-    ensureHybridAuthTables_();
-    const existingCredentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-    if (existingCredentials.some(r => String(r.Username || '').trim().toLowerCase() === username)) throw new Error('Username is already registered.');
-  }
-  const existingUsers = getTableRecords_(DB_CONFIG.TABS.USERS);
-  if (email && existingUsers.some(u => String(u.Email || '').trim().toLowerCase() === email)) {
-    throw new Error('A user with email "' + email + '" already exists.');
-  }
+  if (wantsPasswordLogin) ensureHybridAuthTables_();
+
   // Validate project references before creating the user row so an invalid
   // assignment cannot leave a partially-created account behind.
   const requestedAssignments = Array.isArray(userPayload.assignedProjectIds) ? userPayload.assignedProjectIds : [];
@@ -225,7 +228,7 @@ function apiCreateUser(userPayload) {
   });
 
   const newUser = {
-    User_ID: generateNextId_(DB_CONFIG.TABS.USERS, 'User_ID', 'USR', 3),
+    User_ID: '',
     Email: email,
     Full_Name: fullName,
     Position: posVal,
@@ -238,132 +241,467 @@ function apiCreateUser(userPayload) {
     Updated_At: getNowTimestamp_()
   };
 
-  insertRecord_(DB_CONFIG.TABS.USERS, newUser);
-  if (canonicalRole === 'Administrator') addTrustedAdminEmail_(email);
+  trustedAdminEmailsBefore = getTrustedAdminEmails_();
+  if (email) {
+    const assignmentSheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+    if (assignmentSheet) {
+      originalEmailAssignments = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [])
+        .filter(function (row) { return String(row.User_Email || '').trim().toLowerCase() === email; })
+        .map(function (row) { return Object.assign({}, row); });
+    }
+  }
+  insertRecordWithGeneratedId_(DB_CONFIG.TABS.USERS, 'User_ID', 'USR', 3, newUser, function(recordObj, headers, rows) {
+    const emailIndex = headers.indexOf('Email');
+    if (emailIndex < 0) throw new Error('User Email column is missing.');
+    if (email && rows.some(row => String(row[emailIndex] || '').trim().toLowerCase() === email)) throw new Error('A user with email "' + email + '" already exists.');
+  });
+  createdUserId = newUser.User_ID;
+  if (canonicalRole === 'Administrator') {
+    createdTrustedAdminEmail = email;
+    addTrustedAdminEmail_(email);
+  }
   if (wantsPasswordLogin) createPasswordCredential_(newUser.User_ID, username, initialPassword);
   const assignedProjectIds = syncUserProjectAssignments_(newUser, userPayload.assignedProjectIds || [], ctx);
   writeAuditLog_(ctx, 'CREATE_USER', 'Users_Admin', newUser.User_ID, null, newUser, 'Registered new system user');
 
   return { success: true, user: newUser, assignedProjectIds: assignedProjectIds };
+  } catch (error) {
+    // User creation spans multiple sheets and Script Properties. If any later
+    // step fails, compensate all records created for this new account while
+    // the same script lock is still held.
+    if (createdUserId) {
+      const rollbackErrors = [];
+      const attemptRollback = function (label, action) {
+        try { action(); }
+        catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + rollbackError.message);
+          Logger.log('User creation rollback step failed (' + label + ') for ' + createdUserId + ': ' + rollbackError.message);
+        }
+      };
+
+      attemptRollback('project assignments', function () {
+        const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+        if (!sheet) return;
+        const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+        const targetEmail = String(userPayload && userPayload.email || '').trim().toLowerCase();
+        const originalsById = {};
+        originalEmailAssignments.forEach(function (row) {
+          if (row.Assignment_ID) originalsById[String(row.Assignment_ID)] = row;
+        });
+        const rowsToDelete = [];
+        assignments.filter(function (row) {
+          return String(row.User_ID || '').trim() === createdUserId ||
+            (targetEmail && String(row.User_Email || '').trim().toLowerCase() === targetEmail);
+        }).forEach(function (row) {
+          const original = originalsById[String(row.Assignment_ID || '')];
+          if (original) {
+            const restored = Object.assign({}, original);
+            delete restored._rowIndex;
+            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', row.Assignment_ID, restored);
+          } else if (row.Assignment_ID) {
+            rowsToDelete.push(row.Assignment_ID);
+          }
+        });
+        deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', rowsToDelete);
+      });
+
+      attemptRollback('password credentials', function () {
+        const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+        if (!sheet) return;
+        const credentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentials.filter(function (row) {
+          return String(row.User_ID || '').trim() === createdUserId;
+        }).map(function (row) { return row.Credential_ID; }));
+      });
+
+      attemptRollback('user profile', function () {
+        deleteRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', createdUserId);
+      });
+
+      if (createdTrustedAdminEmail && trustedAdminEmailsBefore &&
+          trustedAdminEmailsBefore.indexOf(createdTrustedAdminEmail) === -1) {
+        attemptRollback('trusted Administrator allowlist', function () {
+          removeTrustedAdminEmail_(createdTrustedAdminEmail);
+        });
+      }
+
+      if (rollbackErrors.length) {
+        throw new Error('User creation failed and automatic rollback was incomplete. Original error: ' +
+          error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+    }
+    throw error;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function apiUpdateUser(userId, payload) {
-  const ctx = assertAdministrator_();
-  ensureHybridAuthTables_();
-  if (!userId) throw new Error('User_ID is required.');
-  payload = payload || {};
-  const existing = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
-  if (!existing) throw new Error('User not found.');
-  const email = String(payload.email !== undefined ? payload.email : existing.Email).trim().toLowerCase();
-  const fullName = String(payload.fullName !== undefined ? payload.fullName : existing.Full_Name).trim();
-  if (payload.assignedProjectIds !== undefined) {
-    const requested = Array.isArray(payload.assignedProjectIds) ? payload.assignedProjectIds : [];
-    const known = {};
-    (getTableRecords_(DB_CONFIG.TABS.PROJECTS) || []).forEach(function (p) { known[String(p.Project_ID || '').trim()] = true; });
-    requested.forEach(function (id) { const pid = String(id || '').trim(); if (pid && !known[pid]) throw new Error('Cannot assign user to unknown Project_ID: ' + pid); });
-  }
-  const roleName = normalizeRoleName_(payload.roleName !== undefined ? payload.roleName : existing.Role_Name);
-  const department = String(payload.department !== undefined ? payload.department : existing.Department || existing.Department_Or_Team || '').trim();
-  const position = String(payload.position !== undefined ? payload.position : existing.Position || '').trim();
-  const existingCredential = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).find(r => String(r.User_ID) === String(userId));
-  const hasPasswordCredential = Boolean(existingCredential && isTruthySheetFlag_(existingCredential.Is_Active));
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid Google email address.');
-  if (!email && (!hasPasswordCredential || roleName === 'Administrator')) throw new Error('A valid Google email is required unless this non-administrator has an active password login.');
-  if (!fullName) throw new Error('Full Name is required.');
-  if (REQUIRED_SYSTEM_ROLES.indexOf(roleName) === -1) throw new Error('Unsupported role.');
-  const isEditingSelf = String(existing.Email || '').trim().toLowerCase() === String(ctx.email || '').trim().toLowerCase();
-  if (isEditingSelf && (roleName !== 'Administrator' || email !== String(ctx.email || '').trim().toLowerCase())) {
-    throw new Error('For security, an Administrator cannot change their own role or sign-in email. Ask another trusted Administrator to make that change.');
-  }
-  const duplicate = email && (getTableRecords_(DB_CONFIG.TABS.USERS) || []).some(function (u) {
-    return String(u.User_ID) !== String(userId) && String(u.Email || '').trim().toLowerCase() === email;
-  });
-  if (duplicate) throw new Error('Another user already uses this email address.');
-  const patch = { Email: email, Full_Name: fullName, Role_Name: roleName, Role_ID: roleName, Department: department, Department_Or_Team: department, Position: position, Updated_At: getNowTimestamp_() };
-  const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, patch);
-  if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) {
-    updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, { Is_Active:'FALSE', Updated_At:getNowTimestamp_() });
-  }
-  if (roleName !== normalizeRoleName_(existing.Role_Name || existing.Role_ID) || email !== String(existing.Email || '').trim().toLowerCase()) revokeUserAuthSessions_(userId);
-  if (normalizeRoleName_(existing.Role_Name || existing.Role_ID) === 'Administrator' && (roleName !== 'Administrator' || email !== String(existing.Email || '').trim().toLowerCase())) removeTrustedAdminEmail_(existing.Email);
-  if (roleName === 'Administrator') addTrustedAdminEmail_(email);
-  // Keep legacy assignment rows in sync when an email address changes.
-  (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
-    if ((a.User_ID && String(a.User_ID).trim() === String(userId)) || String(a.User_Email || '').trim().toLowerCase() === String(existing.Email || '').trim().toLowerCase()) {
-      updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: getNowTimestamp_() });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let rollbackSnapshots = null;
+  try {
+    // Re-authenticate after acquiring the shared lock so a request authorized
+    // before another administrator change cannot continue with stale privileges.
+    const ctx = assertAdministrator_();
+    ensureHybridAuthTables_();
+    if (!userId) throw new Error('User_ID is required.');
+    payload = payload || {};
+
+    // Re-read the target while locked; all administrator mutations share this lock.
+    const existing = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
+    if (!existing) throw new Error('User not found.');
+    const email = String(payload.email !== undefined ? payload.email : existing.Email).trim().toLowerCase();
+    const fullName = String(payload.fullName !== undefined ? payload.fullName : existing.Full_Name).trim();
+    if (payload.assignedProjectIds !== undefined) {
+      const requested = Array.isArray(payload.assignedProjectIds) ? payload.assignedProjectIds : [];
+      const known = {};
+      (getTableRecords_(DB_CONFIG.TABS.PROJECTS) || []).forEach(function (p) { known[String(p.Project_ID || '').trim()] = true; });
+      requested.forEach(function (id) { const pid = String(id || '').trim(); if (pid && !known[pid]) throw new Error('Cannot assign user to unknown Project_ID: ' + pid); });
     }
-  });
-  const assigned = syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx);
-  writeAuditLog_(ctx, 'UPDATE_USER', 'Users_Admin', userId, result.previous, result.updated, 'Updated user profile and project assignments');
-  return { success: true, user: result.updated, assignedProjectIds: assigned };
-}
+    const roleName = normalizeRoleName_(payload.roleName !== undefined ? payload.roleName : existing.Role_Name);
+    const department = String(payload.department !== undefined ? payload.department : existing.Department || existing.Department_Or_Team || '').trim();
+    const position = String(payload.position !== undefined ? payload.position : existing.Position || '').trim();
+    const existingCredential = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).find(r => String(r.User_ID) === String(userId));
+    const hasPasswordCredential = Boolean(existingCredential && isTruthySheetFlag_(existingCredential.Is_Active));
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid Google email address.');
+    if (!email && (!hasPasswordCredential || roleName === 'Administrator')) throw new Error('A valid Google email is required unless this non-administrator has an active password login.');
+    if (!fullName) throw new Error('Full Name is required.');
+    if (REQUIRED_SYSTEM_ROLES.indexOf(roleName) === -1) throw new Error('Unsupported role.');
+    const isEditingSelf = String(existing.Email || '').trim().toLowerCase() === String(ctx.email || '').trim().toLowerCase();
+    if (isEditingSelf && (roleName !== 'Administrator' || email !== String(ctx.email || '').trim().toLowerCase())) {
+      throw new Error('For security, an Administrator cannot change their own role or sign-in email. Ask another trusted Administrator to make that change.');
+    }
+    const duplicate = email && (getTableRecords_(DB_CONFIG.TABS.USERS) || []).some(function (u) {
+      return String(u.User_ID) !== String(userId) && String(u.Email || '').trim().toLowerCase() === email;
+    });
+    if (duplicate) throw new Error('Another user already uses this email address.');
 
+    const oldRole = normalizeRoleName_(existing.Role_Name || existing.Role_ID);
+    const oldEmail = String(existing.Email || '').trim().toLowerCase();
+    const targetIsActiveTrustedAdmin = oldRole === 'Administrator' &&
+      isTruthySheetFlag_(existing.Is_Active) && isTrustedAdministratorEmail_(oldEmail);
+    const removesTrustedAdmin = targetIsActiveTrustedAdmin &&
+      (roleName !== 'Administrator' || email !== oldEmail);
+    if (removesTrustedAdmin) {
+      const activeTrustedAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (u) {
+        return normalizeRoleName_(u.Role_Name || u.Role_ID) === 'Administrator' &&
+          isTruthySheetFlag_(u.Is_Active) && isTrustedAdministratorEmail_(u.Email);
+      });
+      if (activeTrustedAdmins.length <= 1) {
+        throw new Error('The last active trusted Administrator cannot be demoted or have their sign-in email changed. Add and verify another trusted Administrator first.');
+      }
+    }
+
+    // Snapshot every related record that this operation can mutate before the
+    // first write. The same ScriptLock remains held through mutation and rollback.
+    const oldAssignments = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (a) {
+      const assignmentUserId = String(a.User_ID || '').trim();
+      const assignmentEmail = String(a.User_Email || '').trim().toLowerCase();
+      return assignmentUserId === String(userId) || assignmentEmail === oldEmail || (email && assignmentEmail === email);
+    }).map(function (a) { return Object.assign({}, a); });
+    const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
+      return String(r.User_ID || '') === String(userId);
+    }).map(function (r) { return Object.assign({}, r); });
+    const oldCredential = existingCredential ? Object.assign({}, existingCredential) : null;
+    const oldTrustedAdminEmails = getTrustedAdminEmails_().slice();
+    rollbackSnapshots = {
+      user: Object.assign({}, existing),
+      credential: oldCredential,
+      sessions: oldSessions,
+      assignments: oldAssignments,
+      trustedAdminEmails: oldTrustedAdminEmails
+    };
+
+    try {
+      const patch = { Email: email, Full_Name: fullName, Role_Name: roleName, Role_ID: roleName, Department: department, Department_Or_Team: department, Position: position, Updated_At: getNowTimestamp_() };
+      const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, patch);
+      if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) {
+        updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, { Is_Active:'FALSE', Updated_At:getNowTimestamp_() });
+      }
+      if (roleName !== oldRole || email !== oldEmail) revokeUserAuthSessions_(userId);
+      if (oldRole === 'Administrator' && (roleName !== 'Administrator' || email !== oldEmail)) removeTrustedAdminEmail_(existing.Email);
+      if (roleName === 'Administrator') addTrustedAdminEmail_(email);
+
+      // Keep legacy assignment rows in sync when an email address changes.
+      (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
+        if ((a.User_ID && String(a.User_ID).trim() === String(userId)) || String(a.User_Email || '').trim().toLowerCase() === oldEmail) {
+          updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: getNowTimestamp_() });
+        }
+      });
+      const assigned = syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx);
+      writeAuditLog_(ctx, 'UPDATE_USER', 'Users_Admin', userId, result.previous, result.updated, 'Updated user profile and project assignments');
+      return { success: true, user: result.updated, assignedProjectIds: assigned };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attemptRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + rollbackError.message);
+        }
+      }
+
+      attemptRollback('user profile', function () {
+        updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, rollbackSnapshots.user);
+      });
+
+      if (rollbackSnapshots.credential) {
+        attemptRollback('password credential', function () {
+          updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID',
+            rollbackSnapshots.credential.Credential_ID, rollbackSnapshots.credential);
+        });
+      }
+
+      attemptRollback('authentication sessions', function () {
+        rollbackSnapshots.sessions.forEach(function (session) {
+          updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', session.Session_ID, session);
+        });
+      });
+
+      attemptRollback('project assignments', function () {
+        const currentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+        const originalById = {};
+        rollbackSnapshots.assignments.forEach(function (row) {
+          originalById[String(row.Assignment_ID || '').trim()] = row;
+        });
+        const currentRelated = currentRows.filter(function (row) {
+          const rowId = String(row.User_ID || '').trim();
+          const rowEmail = String(row.User_Email || '').trim().toLowerCase();
+          return rowId === String(userId) || rowEmail === oldEmail || (email && rowEmail === email);
+        });
+        const createdIds = currentRelated.map(function (row) {
+          return String(row.Assignment_ID || '').trim();
+        }).filter(function (id) { return id && !originalById[id]; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds);
+
+        const afterDelete = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+        const currentIds = {};
+        afterDelete.forEach(function (row) { currentIds[String(row.Assignment_ID || '').trim()] = true; });
+        rollbackSnapshots.assignments.forEach(function (row) {
+          const id = String(row.Assignment_ID || '').trim();
+          if (id && currentIds[id]) {
+            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row);
+          } else {
+            insertRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [row]);
+          }
+        });
+      });
+
+      attemptRollback('trusted Administrator allowlist', function () {
+        setTrustedAdminEmails_(rollbackSnapshots.trustedAdminEmails);
+      });
+
+      if (rollbackErrors.length) {
+        throw new Error('User update failed and automatic rollback was incomplete. Original error: ' +
+          error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
 function apiAdminResetPassword(userId, newPassword) {
-  const ctx = assertAdministrator_();
-  const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
-  if (!user) throw new Error('User not found.');
-  if (normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') throw new Error('Administrator accounts must use Google authentication.');
-  if (String(newPassword || '').length < 12) throw new Error('Password must be at least 12 characters.');
-  const creds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  const credential = creds.find(r => String(r.User_ID) === String(userId));
-  if (!credential) throw new Error('This user does not have a password login.');
-  const salt = authRandomToken_();
-  updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, {
-    Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_()
-  });
-  revokeUserAuthSessions_(userId);
-  writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ctx = assertAdministrator_();
+    const user = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
+    if (!user) throw new Error('User not found.');
+    if (normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') throw new Error('Administrator accounts must use Google authentication.');
+    if (String(newPassword || '').length < 12) throw new Error('Password must be at least 12 characters.');
+    const creds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+    const credential = creds.find(r => String(r.User_ID) === String(userId));
+    if (!credential) throw new Error('This user does not have a password login.');
+    const oldCredential = Object.assign({}, credential);
+    const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function(row) {
+      return String(row.User_ID || '') === String(userId);
+    }).map(function(row) { return Object.assign({}, row); });
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === 'RESET_PASSWORD' &&
+        String(row.Module_Name || '') === 'Users_Admin' &&
+        String(row.Record_ID || '') === String(userId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      const salt = authRandomToken_();
+      updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, {
+        Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_()
+      });
+      revokeUserAuthSessions_(userId);
+      writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password');
+      return { success: true };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('password credential', function() {
+        updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, oldCredential);
+      });
+      attempt('auth sessions', function() {
+        const current = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+        const oldIds = {};
+        oldSessions.forEach(function(row) { oldIds[String(row.Session_ID || '').trim()] = row; });
+        current.filter(function(row) { return String(row.User_ID || '') === String(userId) && !oldIds[String(row.Session_ID || '').trim()]; })
+          .forEach(function(row) { deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [row.Session_ID]); });
+        oldSessions.forEach(function(row) {
+          const present = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).some(function(currentRow) {
+            return String(currentRow.Session_ID || '').trim() === String(row.Session_ID || '').trim();
+          });
+          if (present) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', row.Session_ID, row);
+          else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [row]);
+        });
+      });
+      attempt('failed reset audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === 'RESET_PASSWORD' &&
+            String(row.Module_Name || '') === 'Users_Admin' &&
+            String(row.Record_ID || '') === String(userId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Password reset failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
+  } finally {
+    lock.releaseLock();
+  }
 }
-
-/**
- * Permanently deletes a user account and its authentication/access records.
- * Historical audit-log entries and project records are intentionally retained.
- * Only a trusted Administrator may perform this operation.
- */
 function apiAdminDeleteUser(userId, confirmationText) {
-  const ctx = assertAdministrator_();
-  ensureHybridAuthTables_();
+  let ctx;
   const id = String(userId || '').trim();
   if (!id) throw new Error('User_ID is required.');
   if (String(confirmationText || '').trim() !== id) throw new Error('Deletion was not confirmed. Enter the exact User ID.');
 
-  const target = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', id);
-  if (!target) throw new Error('User not found. Refresh the user list and try again.');
-  const actorId = String(ctx.user && ctx.user.userId || '').trim();
-  if (actorId && actorId === id) throw new Error('You cannot delete your own Administrator account.');
-
-  const targetRole = normalizeRoleName_(target.Role_Name || target.Role_ID);
-  if (targetRole === 'Administrator') {
-    const activeAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (u) {
-      return normalizeRoleName_(u.Role_Name || u.Role_ID) === 'Administrator' && isTruthySheetFlag_(u.Is_Active) && isTrustedAdministratorEmail_(u.Email);
-    });
-    if (activeAdmins.length <= 1) throw new Error('The last active Administrator cannot be deleted. Add and verify another trusted Administrator first.');
-  }
-
-  const oldProfile = Object.assign({}, target);
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
+  let deletionSnapshots = null;
   try {
-    // Audit before removing the profile; the audit history is retained.
-    writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, oldProfile, null,
-      'Administrator permanently deleted user account and related access records');
+    // Refresh caller authorization after acquiring the lock shared by all admin mutations.
+    ctx = assertAdministrator_();
+    ensureHybridAuthTables_();
+    const actorId = String(ctx.user && ctx.user.userId || '').trim();
+    if (actorId && actorId === id) throw new Error('You cannot delete your own Administrator account.');
 
-    // Revoke active sessions first, then remove credential records.
-    const sessions = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
-    deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessions.filter(r => String(r.User_ID) === id).map(r => r.Session_ID));
+    // Re-read and validate under the same lock as deletion. In particular,
+    // checking the last trusted Administrator outside this lock permits two
+    // concurrent requests to each remove one of the final two administrators.
+    const target = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', id);
+    if (!target) throw new Error('User not found. Refresh the user list and try again.');
+    const targetRole = normalizeRoleName_(target.Role_Name || target.Role_ID);
+    if (targetRole === 'Administrator' && isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)) {
+      const activeAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (u) {
+        return normalizeRoleName_(u.Role_Name || u.Role_ID) === 'Administrator' &&
+          isTruthySheetFlag_(u.Is_Active) && isTrustedAdministratorEmail_(u.Email);
+      });
+      if (activeAdmins.length <= 1) {
+        throw new Error('The last active Administrator cannot be deleted. Add and verify another trusted Administrator first.');
+      }
+    }
 
-    const credentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-    deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentials.filter(r => String(r.User_ID) === id).map(r => r.Credential_ID));
-
-    const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
     const targetEmail = String(target.Email || '').trim().toLowerCase();
-    deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignments.filter(function (r) {
-      return String(r.User_ID || '').trim() === id || (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
-    }).map(r => r.Assignment_ID));
+    // Capture all records before the first destructive write. If any later
+    // delete or allowlist update fails, the original account can be restored.
+    const userSnapshot = Object.assign({}, target);
+    const credentialSnapshots = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (r) {
+      return String(r.User_ID || '') === id;
+    }).map(function (r) { return Object.assign({}, r); });
+    const sessionSnapshots = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
+      return String(r.User_ID || '') === id;
+    }).map(function (r) { return Object.assign({}, r); });
+    const assignmentSnapshots = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (r) {
+      return String(r.User_ID || '').trim() === id ||
+        (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
+    }).map(function (r) { return Object.assign({}, r); });
+    const trustedAdminEmails = getTrustedAdminEmails_().slice();
+    const priorDeleteAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
+      return String(r.Action || '') === 'DELETE_USER' &&
+        String(r.Module_Name || '') === 'Users_Admin' &&
+        String(r.Record_ID || '') === id;
+    }).map(function (r) { return String(r.Audit_ID || '').trim(); });
+    deletionSnapshots = {
+      user: userSnapshot,
+      credentials: credentialSnapshots,
+      sessions: sessionSnapshots,
+      assignments: assignmentSnapshots,
+      trustedAdminEmails: trustedAdminEmails,
+      priorDeleteAuditIds: priorDeleteAuditIds
+    };
 
-    deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]);
-    if (targetRole === 'Administrator') removeTrustedAdminEmail_(target.Email);
+    try {
+      // Audit before removing the profile; the audit history is retained.
+      writeAuditLog_(ctx, 'DELETE_USER', 'Users_Admin', id, userSnapshot, null,
+        'Administrator permanently deleted user account and related access records');
+
+      // Revoke active sessions first, then remove credential records.
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID',
+        sessionSnapshots.map(function (r) { return r.Session_ID; }));
+
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID',
+        credentialSnapshots.map(function (r) { return r.Credential_ID; }));
+
+      deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID',
+        assignmentSnapshots.map(function (r) { return r.Assignment_ID; }));
+
+      deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]);
+      if (targetRole === 'Administrator') removeTrustedAdminEmail_(target.Email);
+    } catch (error) {
+      const rollbackErrors = [];
+      function attemptRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + rollbackError.message);
+        }
+      }
+      function restoreRows(tabName, idColumn, snapshots) {
+        const rows = getTableRecords_(tabName) || [];
+        const currentById = {};
+        rows.forEach(function (row) { currentById[String(row[idColumn] || '').trim()] = true; });
+        snapshots.forEach(function (row) {
+          const recordId = String(row[idColumn] || '').trim();
+          if (!recordId) throw new Error('Cannot restore a record without ' + idColumn + ' in ' + tabName);
+          if (currentById[recordId]) {
+            updateRecordById_(tabName, idColumn, recordId, row);
+          } else {
+            insertRecords_(tabName, [row]);
+          }
+        });
+      }
+
+      attemptRollback('user profile', function () {
+        restoreRows(DB_CONFIG.TABS.USERS, 'User_ID', [deletionSnapshots.user]);
+      });
+      attemptRollback('authentication credentials', function () {
+        restoreRows(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', deletionSnapshots.credentials);
+      });
+      attemptRollback('authentication sessions', function () {
+        restoreRows(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', deletionSnapshots.sessions);
+      });
+      attemptRollback('project assignments', function () {
+        restoreRows(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', deletionSnapshots.assignments);
+      });
+      attemptRollback('trusted Administrator allowlist', function () {
+        setTrustedAdminEmails_(deletionSnapshots.trustedAdminEmails);
+      });
+      attemptRollback('failed deletion audit entry', function () {
+        const priorIds = {};
+        deletionSnapshots.priorDeleteAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
+        const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
+          return String(r.Action || '') === 'DELETE_USER' &&
+            String(r.Module_Name || '') === 'Users_Admin' &&
+            String(r.Record_ID || '') === id &&
+            !priorIds[String(r.Audit_ID || '').trim()];
+        }).map(function (r) { return r.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+      });
+
+      if (rollbackErrors.length) {
+        throw new Error('User deletion failed and automatic rollback was incomplete. Original error: ' +
+          error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
   } finally {
     lock.releaseLock();
   }
@@ -372,43 +710,116 @@ function apiAdminDeleteUser(userId, confirmationText) {
 }
 
 function apiToggleUserStatus(userId, setActive, reason) {
-  const ctx = assertPermission_('Users_Admin', 'edit', null);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    // Authorization, target read, invariant check, status write, and session
+    // revocation must be serialized with administrator deletion and updates.
+    const ctx = assertPermission_('Users_Admin', 'edit', null);
+    if (!userId) throw new Error('User ID is required.');
+    const id = String(userId).trim();
+    if (id === String(ctx.user.userId).trim() && !setActive) {
+      throw new Error('You cannot deactivate your own active Administrator account.');
+    }
 
-  if (!userId) {
-    throw new Error('User ID is required.');
+    const targetUser = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', id);
+    if (!targetUser) throw new Error('User not found.');
+    const targetRole = normalizeRoleName_(targetUser.Role_Name || targetUser.Role_ID);
+    const targetIsActiveTrustedAdmin = targetRole === 'Administrator' &&
+      isTruthySheetFlag_(targetUser.Is_Active) && isTrustedAdministratorEmail_(targetUser.Email);
+
+    if (!setActive && targetIsActiveTrustedAdmin) {
+      const activeTrustedAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (u) {
+        return normalizeRoleName_(u.Role_Name || u.Role_ID) === 'Administrator' &&
+          isTruthySheetFlag_(u.Is_Active) && isTrustedAdministratorEmail_(u.Email);
+      });
+      if (activeTrustedAdmins.length <= 1) {
+        throw new Error('The last active trusted Administrator cannot be deactivated. Add and verify another trusted Administrator first.');
+      }
+    }
+
+    const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
+      return String(r.User_ID || '') === id;
+    }).map(function (r) { return Object.assign({}, r); });
+    const oldTrustedAdminEmails = getTrustedAdminEmails_().slice();
+    const auditAction = setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
+      return String(r.Action || '') === auditAction &&
+        String(r.Module_Name || '') === 'Users_Admin' &&
+        String(r.Record_ID || '') === id;
+    }).map(function (r) { return String(r.Audit_ID || '').trim(); });
+    let result = null;
+    try {
+      if (setActive && targetRole === 'Administrator') addTrustedAdminEmail_(targetUser.Email);
+      const activeFlagStr = setActive ? 'TRUE' : 'FALSE';
+      result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, {
+        Is_Active: activeFlagStr,
+        Updated_At: getNowTimestamp_()
+      });
+      if (!setActive) revokeUserAuthSessions_(id);
+      writeAuditLog_(
+        ctx,
+        auditAction,
+        'Users_Admin',
+        id,
+        result.previous,
+        result.updated,
+        reason || (setActive ? 'Reactivated user account' : 'Deactivated/removed user access')
+      );
+      return { success: true, user: result.updated };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attemptRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + rollbackError.message);
+        }
+      }
+      attemptRollback('user active flag', function () {
+        updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, targetUser);
+      });
+      attemptRollback('authentication sessions', function () {
+        const current = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []);
+        const originalById = {};
+        oldSessions.forEach(function (session) { originalById[String(session.Session_ID || '').trim()] = session; });
+        current.filter(function (session) {
+          return String(session.User_ID || '') === id && !originalById[String(session.Session_ID || '').trim()];
+        }).forEach(function (session) {
+          deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [session.Session_ID]);
+        });
+        oldSessions.forEach(function (session) {
+          const present = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).some(function (row) {
+            return String(row.Session_ID || '').trim() === String(session.Session_ID || '').trim();
+          });
+          if (present) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', session.Session_ID, session);
+          else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session]);
+        });
+      });
+      attemptRollback('trusted Administrator allowlist', function () {
+        setTrustedAdminEmails_(oldTrustedAdminEmails);
+      });
+      attemptRollback('activation audit entry', function () {
+        const priorIds = {};
+        priorAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
+        const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
+          return String(r.Action || '') === auditAction &&
+            String(r.Module_Name || '') === 'Users_Admin' &&
+            String(r.Record_ID || '') === id &&
+            !priorIds[String(r.Audit_ID || '').trim()];
+        }).map(function (r) { return r.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+      });
+      if (rollbackErrors.length) {
+        throw new Error('User activation/deactivation failed and automatic rollback was incomplete. Original error: ' +
+          error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+    return { success: true, user: result.updated };
+  } finally {
+    lock.releaseLock();
   }
-
-  if (String(userId).trim() === String(ctx.user.userId).trim() && !setActive) {
-    throw new Error('You cannot deactivate your own active Administrator account.');
-  }
-
-  const targetUser = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
-  if (!targetUser) throw new Error('User not found.');
-  if (setActive && normalizeRoleName_(targetUser.Role_Name || targetUser.Role_ID) === 'Administrator') addTrustedAdminEmail_(targetUser.Email);
-  const activeFlagStr = setActive ? 'TRUE' : 'FALSE';
-  const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, {
-    Is_Active: activeFlagStr,
-    Updated_At: getNowTimestamp_()
-  });
-
-  if (!setActive) revokeUserAuthSessions_(userId);
-  writeAuditLog_(
-    ctx,
-    setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER',
-    'Users_Admin',
-    userId,
-    result.previous,
-    result.updated,
-    reason || (setActive ? 'Reactivated user account' : 'Deactivated/removed user access')
-  );
-
-  return { success: true, user: result.updated };
 }
 
-/**
- * Returns accessible projects, portfolio KPIs, and summary counts
- * from the master Google Sheet.
- */
 function assertPrivilegedManagementRole_(projectId) {
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error((ctx && ctx.error) || 'Authentication required.');
@@ -736,6 +1147,10 @@ function assertRecordProjectOwnership_(existing, requestedProjectId, recordLabel
 }
 
 function apiCreateProject(payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const ctx = assertPermission_('Projects', 'create', null);
   payload = payload || {};
 
@@ -745,14 +1160,10 @@ function apiCreateProject(payload) {
     throw new Error('Project Name is required.');
   }
 
-  const newId = payload.Project_ID && String(payload.Project_ID).trim()
-    ? String(payload.Project_ID).trim()
-    : generateNextId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', 'PRJ', 3);
+  let newId = payload.Project_ID && String(payload.Project_ID).trim() ? String(payload.Project_ID).trim() : '';
 
-  const existing = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId);
-  if (existing) {
-    throw new Error('A project with Project_ID "' + newId + '" already exists.');
-  }
+  const existing = newId ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId) : null;
+  if (existing) throw new Error('A project with Project_ID "' + newId + '" already exists.');
 
   const nowDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const nowTs = getNowTimestamp_();
@@ -787,12 +1198,15 @@ function apiCreateProject(payload) {
     Updated_At: nowTs
   };
 
-  insertRecord_(DB_CONFIG.TABS.PROJECTS, record);
+  if (newId) {
+    insertRecordWithProvidedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId, record);
+  } else {
+    newId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', 'PRJ', 3, record);
+  }
 
   // Assign creator automatically if not global admin/management
-  const assignId = generateNextId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4);
-  insertRecord_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, {
-    Assignment_ID: assignId,
+  const assignmentRecord = {
+    Assignment_ID: '',
     Project_ID: newId,
     User_ID: ctx.user.userId || '',
     User_Email: ctx.user.email,
@@ -804,16 +1218,30 @@ function apiCreateProject(payload) {
     Assignment_Date: nowDate,
     Last_Updated: nowTs,
     Is_Active: 'TRUE'
-  });
+  };
+  try {
+    insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4, assignmentRecord);
+  } catch (assignmentError) {
+    deleteRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId);
+    record.Project_ID = '';
+    throw assignmentError;
+  }
 
   writeAuditLog_(ctx, 'CREATE_PROJECT', 'Projects', newId, null, record, 'Created project record');
   return { success: true, project: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
  * Updates an existing project and logs previous/updated values in Audit_Logs.
  */
 function apiUpdateProject(projectId, updates, reason) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const ctx = assertPermission_('Projects', 'edit', projectId);
   updates = updates || {};
   if (!projectId) throw new Error('Project_ID is required.');
@@ -832,36 +1260,42 @@ function apiUpdateProject(projectId, updates, reason) {
   });
   cleanUpdates.Updated_At = getNowTimestamp_();
 
-  const result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, cleanUpdates);
-  writeAuditLog_(ctx, 'UPDATE_PROJECT', 'Projects', projectId, result.previous, result.updated, reason || 'Updated project details');
-
-  return { success: true, project: result.updated };
+  const existing = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  if (!existing) throw new Error('Project not found.');
+  saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', cleanUpdates, true, existing,
+    '', 0, ctx, '', 'UPDATE_PROJECT', 'Projects', '', reason || 'Updated project details');
+  const updatedProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  return { success: true, project: updatedProject };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
  * Archives or restores a project (soft-delete protection).
  */
 function apiArchiveProject(projectId, archiveFlag, reason) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const ctx = assertPermission_('Projects', 'edit', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
 
-  const result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, {
+  const existing = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  if (!existing) throw new Error('Project not found.');
+  const updates = {
     Is_Archived: archiveFlag ? 'TRUE' : 'FALSE',
     Project_Status: archiveFlag ? 'Archived' : 'Active',
     Updated_At: getNowTimestamp_()
-  });
-
-  writeAuditLog_(
-    ctx,
-    archiveFlag ? 'ARCHIVE_PROJECT' : 'RESTORE_PROJECT',
-    'Projects',
-    projectId,
-    result.previous,
-    result.updated,
-    reason || (archiveFlag ? 'Archived project' : 'Restored project')
-  );
-
-  return { success: true, project: result.updated };
+  };
+  saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', updates, true, existing,
+    '', 0, ctx, '', archiveFlag ? 'ARCHIVE_PROJECT' : 'RESTORE_PROJECT', 'Projects', '',
+    reason || (archiveFlag ? 'Archived project' : 'Restored project'));
+  return { success: true, project: findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId) };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -912,45 +1346,146 @@ function assertPrivilegedWbsRole_(projectId, action) {
 
 /** Archive or restore a Main WBS, Sub WBS, or Activity. */
 function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, reason) {
-  const ctx = assertPrivilegedWbsRole_(projectId, 'edit');
-  const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
-  const type = String(recordType || '').toLowerCase();
-  if (!types[type]) throw new Error('Invalid WBS record type.');
-  const cfg = types[type];
-  const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
-  assertRecordProjectOwnership_(existing, projectId, type + ' record');
-  const flag = archiveFlag ? 'TRUE' : 'FALSE';
-  const result = updateRecordById_(cfg[0], cfg[1], recordId, { Is_Archived: flag });
-  writeAuditLog_(ctx, archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD', 'WBS_Structure', recordId, result.previous, result.updated, reason || (archiveFlag ? 'Archived WBS record' : 'Restored WBS record'));
-  return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag) };
-}
-
-/** Permanently delete a WBS record only when no dependent records remain. */
-function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
-  const ctx = assertPrivilegedWbsRole_(projectId, 'delete');
-  const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
-  const type = String(recordType || '').toLowerCase();
-  if (!types[type]) throw new Error('Invalid WBS record type.');
-  const cfg = types[type];
-  const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
-  assertRecordProjectOwnership_(existing, projectId, type + ' record');
-  const pid = String(projectId).trim();
-  if (type === 'main') {
-    const hasSubs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).some(r => String(r.Project_ID) === pid && String(r.Parent_Main_WBS_ID) === String(recordId));
-    const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Main_WBS_ID) === String(recordId));
-    if (hasSubs || hasActs) throw new Error('Cannot delete this Main WBS because it still has Sub WBS or Activities. Archive it instead, or remove its child records first.');
-  } else if (type === 'sub') {
-    const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Sub_WBS_ID) === String(recordId));
-    if (hasActs) throw new Error('Cannot delete this Sub WBS because it still has Activities. Archive it instead, or remove its child activities first.');
-  } else {
-    const deps = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(d => String(d.Project_ID) === pid && isActiveDependencyRecord_(d));
-    if (deps.some(d => String(d.Predecessor_ID) === String(recordId) || String(d.Successor_ID) === String(recordId))) throw new Error('Cannot delete this Activity because it is referenced by a schedule dependency. Remove or update the dependency first.');
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
+    const ctx = assertPrivilegedWbsRole_(projectId, 'edit');
+    const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
+    const type = String(recordType || '').toLowerCase();
+    if (!types[type]) throw new Error('Invalid WBS record type.');
+    const cfg = types[type];
+    const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
+    assertRecordProjectOwnership_(existing, projectId, type + ' record');
+    const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE' };
+    const action = archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD';
+    saveRecordAndAuditUnderLock_(cfg[0], cfg[1], updates, true, existing, '', 0, ctx, '', action, 'WBS_Structure', '',
+      reason || (archiveFlag ? 'Archived WBS record' : 'Restored WBS record'));
+    return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag) };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
   }
-  const previous = deleteRecordById_(cfg[0], cfg[1], recordId);
-  writeAuditLog_(ctx, 'DELETE_WBS_RECORD', 'WBS_Structure', recordId, previous, null, reason || 'Deleted WBS record');
-  return { success: true, recordType: type, recordId: String(recordId) };
+}
+function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, existing, prefix, padLength,
+    ctx, createAction, updateAction, moduleName, createDescription, updateDescription) {
+  const lock = LockService.getScriptLock();
+  if (!lock.hasLock()) throw new Error('Save/audit transaction requires the ScriptLock.');
+  let recordId = isUpdate ? String(existing[idColumn] || '').trim() : '';
+  const action = isUpdate ? updateAction : createAction;
+  const snapshot = isUpdate ? Object.assign({}, existing) : null;
+  if (snapshot) delete snapshot._rowIndex;
+  let priorAuditIds = [];
+  try {
+    if (isUpdate) {
+      updateRecordById_(tabName, idColumn, recordId, record);
+    } else {
+      recordId = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record);
+    }
+    priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === String(action) &&
+        String(row.Module_Name || '') === String(moduleName) &&
+        String(row.Record_ID || '') === String(recordId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    writeAuditLog_(ctx, action, moduleName, recordId, snapshot, record, isUpdate ? updateDescription : createDescription);
+    return recordId;
+  } catch (error) {
+    const rollbackErrors = [];
+    function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+    if (recordId) {
+      attempt('saved record', function () {
+        if (isUpdate) updateRecordById_(tabName, idColumn, recordId, snapshot);
+        else deleteRecordsByIds_(tabName, idColumn, [recordId]);
+      });
+      attempt('failed audit entry', function () {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function (id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === String(action) &&
+            String(row.Module_Name || '') === String(moduleName) &&
+            String(row.Record_ID || '') === String(recordId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function (row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+    }
+    if (rollbackErrors.length) throw new Error('Record save failed and automatic rollback was incomplete. Original error: ' +
+      error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    throw error;
+  }
 }
 
+function deleteRecordWithAuditRollbackUnderLock_(tabName, idColumn, recordId, action, moduleName, ctx, existing, description) {
+  const lock = LockService.getScriptLock();
+  if (!lock.hasLock()) throw new Error('Delete/audit transaction requires the ScriptLock.');
+  const beforeAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+    return String(row.Action || '') === String(action) &&
+      String(row.Module_Name || '') === String(moduleName) &&
+      String(row.Record_ID || '') === String(recordId);
+  }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+  const snapshot = Object.assign({}, existing);
+  delete snapshot._rowIndex;
+  try {
+    deleteRecordsByIds_(tabName, idColumn, [recordId]);
+    writeAuditLog_(ctx, action, moduleName, recordId, snapshot, null, description);
+    return { success: true };
+  } catch (error) {
+    const rollbackErrors = [];
+    function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+    attempt('deleted record', function () {
+      const current = findRecordRowById_(tabName, idColumn, recordId);
+      if (current) updateRecordById_(tabName, idColumn, recordId, snapshot);
+      else insertRecords_(tabName, [snapshot]);
+    });
+    attempt('failed delete audit entry', function () {
+      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+      const prior = {};
+      beforeAuditIds.forEach(function (id) { prior[id] = true; });
+      const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === String(action) &&
+          String(row.Module_Name || '') === String(moduleName) &&
+          String(row.Record_ID || '') === String(recordId) &&
+          !prior[String(row.Audit_ID || '').trim()];
+      }).map(function (row) { return row.Audit_ID; });
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+    });
+    if (rollbackErrors.length) throw new Error('Record deletion failed and automatic rollback was incomplete. Original error: ' +
+      error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    throw error;
+  }
+}
+
+function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
+    const ctx = assertPrivilegedWbsRole_(projectId, 'delete');
+    const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
+    const type = String(recordType || '').toLowerCase();
+    if (!types[type]) throw new Error('Invalid WBS record type.');
+    const cfg = types[type];
+    const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
+    assertRecordProjectOwnership_(existing, projectId, type + ' record');
+    const pid = String(projectId).trim();
+    if (type === 'main') {
+      const hasSubs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).some(r => String(r.Project_ID) === pid && String(r.Parent_Main_WBS_ID) === String(recordId));
+      const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Main_WBS_ID) === String(recordId));
+      if (hasSubs || hasActs) throw new Error('Cannot delete this Main WBS because it still has Sub WBS or Activities. Archive it instead, or remove its child records first.');
+    } else if (type === 'sub') {
+      const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Sub_WBS_ID) === String(recordId));
+      if (hasActs) throw new Error('Cannot delete this Sub WBS because it still has Activities. Archive it instead, or remove its child activities first.');
+    } else {
+      const deps = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(d => String(d.Project_ID) === pid && isActiveDependencyRecord_(d));
+      if (deps.some(d => String(d.Predecessor_ID) === String(recordId) || String(d.Successor_ID) === String(recordId))) throw new Error('Cannot delete this Activity because it is referenced by a schedule dependency. Remove or update the dependency first.');
+    }
+    const deletion = deleteRecordWithAuditRollbackUnderLock_(cfg[0], cfg[1], recordId, 'DELETE_WBS_RECORD', 'WBS_Structure', ctx, existing,
+      reason || 'Deleted WBS record');
+    return Object.assign(deletion, { recordType: type, recordId: String(recordId) });
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
+}
 function assertScheduleActivityPermission_(projectId, action, existingActivity) {
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error((ctx && ctx.error) || 'Authentication required.');
@@ -967,6 +1502,10 @@ function assertScheduleActivityPermission_(projectId, action, existingActivity) 
 }
 
 function apiSaveMainWbs(payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const existing = payload.Main_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Main WBS record');
@@ -988,7 +1527,7 @@ function apiSaveMainWbs(payload) {
     ? Number(payload.Actual_Duration)
     : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
 
-  const mainWbsId = isUpdate ? String(payload.Main_WBS_ID).trim() : generateNextId_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', 'MWBS', 3);
+  let mainWbsId = isUpdate ? String(payload.Main_WBS_ID).trim() : '';
   const mainWbsCode = String(payload.WBS_Code || mainWbsId).trim();
   if (!mainWbsCode) throw new Error('Main WBS Code is required.');
   if ((getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).some(function (x) {
@@ -1022,21 +1561,24 @@ function apiSaveMainWbs(payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
-  if (isUpdate) {
-    const res = updateRecordById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID, record);
-    writeAuditLog_(ctx, 'UPDATE_MAIN_WBS', 'WBS_Schedule', record.Main_WBS_ID, res.previous, res.updated, 'Updated Main WBS');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.MAIN_WBS, record);
-    writeAuditLog_(ctx, 'CREATE_MAIN_WBS', 'WBS_Schedule', record.Main_WBS_ID, null, record, 'Created Main WBS');
-  }
+  mainWbsId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record, isUpdate, existing,
+    'MWBS', 3, ctx, 'CREATE_MAIN_WBS', 'UPDATE_MAIN_WBS', 'WBS_Schedule',
+    'Created Main WBS', 'Updated Main WBS');
 
   return { success: true, mainWbs: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
  * Creates or updates a Sub WBS task under a parent Main WBS.
  */
 function apiSaveSubWbs(payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const existing = payload.Sub_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Sub WBS record');
@@ -1060,7 +1602,7 @@ function apiSaveSubWbs(payload) {
     ? Number(payload.Actual_Duration)
     : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
 
-  const subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : generateNextId_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', 'SWBS', 3);
+  let subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : '';
   const subWbsCode = String(payload.WBS_Code || subWbsId).trim();
   if (!subWbsCode) throw new Error('Sub WBS Code is required.');
   if ((getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(function (x) {
@@ -1099,15 +1641,14 @@ function apiSaveSubWbs(payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
-  if (isUpdate) {
-    const res = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record.Sub_WBS_ID, record);
-    writeAuditLog_(ctx, 'UPDATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, res.previous, res.updated, 'Updated Sub WBS');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.SUB_WBS, record);
-    writeAuditLog_(ctx, 'CREATE_SUB_WBS', 'WBS_Schedule', record.Sub_WBS_ID, null, record, 'Created Sub WBS');
-  }
+  subWbsId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record, isUpdate, existing,
+    'SWBS', 3, ctx, 'CREATE_SUB_WBS', 'UPDATE_SUB_WBS', 'WBS_Schedule',
+    'Created Sub WBS', 'Updated Sub WBS');
 
   return { success: true, subWbs: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 function apiSaveProjectWbsDepth(projectId, depth) {
@@ -1152,130 +1693,192 @@ function wouldCreateDependencyCycle_(projectId, predecessorId, successorId) {
 }
 
 function apiSaveActivity(payload) {
-  const existing = payload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID) : null;
-  const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Activity record');
-  const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
-  // Preserve fields not exposed by the current edit form.
-  if (isUpdate) payload = Object.assign({}, existing, payload);
-
-  if (!payload.Project_ID || !String(payload.Activity_Name || '').trim()) {
-    throw new Error('Project ID and Activity Name are required.');
-  }
-  let activityMain = null;
-  let activitySub = null;
-  if (payload.Main_WBS_ID) {
-    activityMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
-    assertRecordProjectOwnership_(activityMain, payload.Project_ID, 'Activity Main WBS');
-  }
-  if (payload.Sub_WBS_ID) {
-    activitySub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
-    assertRecordProjectOwnership_(activitySub, payload.Project_ID, 'Activity Sub WBS');
-    if (payload.Main_WBS_ID && String(activitySub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Sub WBS does not belong to the selected Main WBS.');
-    if (!payload.Main_WBS_ID) payload.Main_WBS_ID = String(activitySub.Parent_Main_WBS_ID || '');
-  }
-  // A schedule activity may be assigned at either of the two WBS tiers.
-  // Main WBS is mandatory and Sub WBS is optional, allowing activities to be
-  // assigned directly to Main WBS or to its Sub WBS in the two-tier interface.
-  if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS for this Schedule Activity.');
-  const currentActivityDependencies = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
-    return String(d.Project_ID || '').trim() === String(payload.Project_ID).trim() && String(d.Successor_ID || '').trim() === String(isUpdate ? existing.Activity_ID : '').trim() && isActiveDependencyRecord_(d);
-  });
-  if (payload.Predecessor_ID || currentActivityDependencies.length || (isUpdate && existing.Predecessor_ID)) {
-    assertPermission_('Dependencies', isUpdate ? 'edit' : 'create', payload.Project_ID);
-  }
-  if (payload.Predecessor_ID) {
-    const predecessorId = String(payload.Predecessor_ID).trim();
-    assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', predecessorId), payload.Project_ID, 'Predecessor activity');
-    const successorIdForCycle = isUpdate ? String(existing.Activity_ID) : 'PENDING_NEW_ACTIVITY';
-    if (isUpdate && wouldCreateDependencyCycle_(payload.Project_ID, predecessorId, successorIdForCycle)) throw new Error('This dependency would create a circular schedule relationship.');
-    if (isUpdate && predecessorId === String(existing.Activity_ID)) throw new Error('An activity cannot be its own predecessor.');
-  }
-
-  const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
-    ? Number(payload.Baseline_Duration)
-    : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
-
-  const refFinish = payload.Actual_Finish_Date || payload.Forecast_Finish_Date || '';
-  const varianceDays = calculateScheduleVarianceDays_(payload.Baseline_Finish_Date, refFinish);
-
-  const actId = isUpdate
-    ? String(payload.Activity_ID).trim()
-    : generateNextId_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', 'ACT', 4);
-
-  const record = {
-    Activity_ID: actId,
-    Project_ID: String(payload.Project_ID).trim(),
-    Main_WBS_ID: String(payload.Main_WBS_ID || '').trim(),
-    Sub_WBS_ID: String(payload.Sub_WBS_ID || '').trim(),
-    Predecessor_ID: String(payload.Predecessor_ID || '').trim(),
-    Dependency_Type: String(payload.Dependency_Type || 'FS').trim(),
-    Lag_Or_Lead_Days: Number(payload.Lag_Or_Lead_Days) || 0,
-    Created_By_Email: isUpdate ? String(existing.Created_By_Email || ctx.email).trim().toLowerCase() : String(ctx.email || '').trim().toLowerCase(),
-    Updated_By_Email: String(ctx.email || '').trim().toLowerCase(),
-    Activity_Name: String(payload.Activity_Name).trim(),
-    Responsible_Person: String(payload.Responsible_Person || '').trim(),
-    Activity_Weight: Number(payload.Activity_Weight) || 0,
-    Target_Quantity: Number(payload.Target_Quantity) || 0,
-    Actual_Quantity: Number(payload.Actual_Quantity) || 0,
-    Unit_Of_Measure: String(payload.Unit_Of_Measure || '').trim(),
-    Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
-    Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
-    Baseline_Duration: baseDur,
-    Forecast_Start_Date: String(payload.Forecast_Start_Date || payload.Baseline_Start_Date || '').trim(),
-    Forecast_Finish_Date: String(payload.Forecast_Finish_Date || payload.Baseline_Finish_Date || '').trim(),
-    Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
-    Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
-    Planned_Progress: Number(payload.Planned_Progress) || 0,
-    Actual_Progress: Number(payload.Actual_Progress) || 0,
-    Schedule_Variance_Days: varianceDays,
-    Is_Critical: payload.Is_Critical ? 'TRUE' : 'FALSE',
-    Status: String(payload.Status || 'Not Started').trim(),
-    Remarks: String(payload.Remarks || '').trim()
-  };
-
-  if (isUpdate) {
-    const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, record);
-    writeAuditLog_(ctx, 'UPDATE_ACTIVITY', 'WBS_Schedule', actId, res.previous, res.updated, 'Updated schedule activity');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.ACTIVITIES, record);
-    writeAuditLog_(ctx, 'CREATE_ACTIVITY', 'WBS_Schedule', actId, null, record, 'Created schedule activity');
-  }
-
-  // Synchronize the activity's single predecessor relationship; keep removed links as inactive history.
-  const dependencyRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
-    return String(d.Project_ID || '').trim() === record.Project_ID && String(d.Successor_ID || '').trim() === actId && isActiveDependencyRecord_(d);
-  });
-  const selectedPredecessor = String(payload.Predecessor_ID || '').trim();
-  const dependencyType = String(payload.Dependency_Type || 'FS').trim();
-  const lagDays = Number(payload.Lag_Or_Lead_Days) || 0;
-  const sameDependency = selectedPredecessor ? dependencyRows.find(function (d) { return String(d.Predecessor_ID || '').trim() === selectedPredecessor; }) : null;
-  dependencyRows.forEach(function (d) {
-    if (!selectedPredecessor || String(d.Predecessor_ID || '').trim() !== selectedPredecessor) {
-      updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', d.Dependency_ID, { Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
+  
+    const existing = payload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID) : null;
+    const isUpdate = Boolean(existing);
+    if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Activity record');
+    const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
+    // Preserve fields not exposed by the current edit form.
+    if (isUpdate) payload = Object.assign({}, existing, payload);
+  
+    if (!payload.Project_ID || !String(payload.Activity_Name || '').trim()) {
+      throw new Error('Project ID and Activity Name are required.');
     }
-  });
-  if (selectedPredecessor) {
-    if (sameDependency) {
-      updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', sameDependency.Dependency_ID, { Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays, Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
+    let activityMain = null;
+    let activitySub = null;
+    if (payload.Main_WBS_ID) {
+      activityMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
+      assertRecordProjectOwnership_(activityMain, payload.Project_ID, 'Activity Main WBS');
+    }
+    if (payload.Sub_WBS_ID) {
+      activitySub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
+      assertRecordProjectOwnership_(activitySub, payload.Project_ID, 'Activity Sub WBS');
+      if (payload.Main_WBS_ID && String(activitySub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Sub WBS does not belong to the selected Main WBS.');
+      if (!payload.Main_WBS_ID) payload.Main_WBS_ID = String(activitySub.Parent_Main_WBS_ID || '');
+    }
+    // A schedule activity may be assigned at either of the two WBS tiers.
+    // Main WBS is mandatory and Sub WBS is optional, allowing activities to be
+    // assigned directly to Main WBS or to its Sub WBS in the two-tier interface.
+    if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS for this Schedule Activity.');
+    const currentActivityDependencies = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
+      return String(d.Project_ID || '').trim() === String(payload.Project_ID).trim() && String(d.Successor_ID || '').trim() === String(isUpdate ? existing.Activity_ID : '').trim() && isActiveDependencyRecord_(d);
+    });
+    if (payload.Predecessor_ID || currentActivityDependencies.length || (isUpdate && existing.Predecessor_ID)) {
+      assertPermission_('Dependencies', isUpdate ? 'edit' : 'create', payload.Project_ID);
+    }
+    if (payload.Predecessor_ID) {
+      const predecessorId = String(payload.Predecessor_ID).trim();
+      assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', predecessorId), payload.Project_ID, 'Predecessor activity');
+      const successorIdForCycle = isUpdate ? String(existing.Activity_ID) : 'PENDING_NEW_ACTIVITY';
+      if (isUpdate && wouldCreateDependencyCycle_(payload.Project_ID, predecessorId, successorIdForCycle)) throw new Error('This dependency would create a circular schedule relationship.');
+      if (isUpdate && predecessorId === String(existing.Activity_ID)) throw new Error('An activity cannot be its own predecessor.');
+    }
+  
+    const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
+      ? Number(payload.Baseline_Duration)
+      : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
+  
+    const refFinish = payload.Actual_Finish_Date || payload.Forecast_Finish_Date || '';
+    const varianceDays = calculateScheduleVarianceDays_(payload.Baseline_Finish_Date, refFinish);
+  
+    let actId = isUpdate ? String(payload.Activity_ID).trim() : '';
+  
+    const record = {
+      Activity_ID: actId,
+      Project_ID: String(payload.Project_ID).trim(),
+      Main_WBS_ID: String(payload.Main_WBS_ID || '').trim(),
+      Sub_WBS_ID: String(payload.Sub_WBS_ID || '').trim(),
+      Predecessor_ID: String(payload.Predecessor_ID || '').trim(),
+      Dependency_Type: String(payload.Dependency_Type || 'FS').trim(),
+      Lag_Or_Lead_Days: Number(payload.Lag_Or_Lead_Days) || 0,
+      Created_By_Email: isUpdate ? String(existing.Created_By_Email || ctx.email).trim().toLowerCase() : String(ctx.email || '').trim().toLowerCase(),
+      Updated_By_Email: String(ctx.email || '').trim().toLowerCase(),
+      Activity_Name: String(payload.Activity_Name).trim(),
+      Responsible_Person: String(payload.Responsible_Person || '').trim(),
+      Activity_Weight: Number(payload.Activity_Weight) || 0,
+      Target_Quantity: Number(payload.Target_Quantity) || 0,
+      Actual_Quantity: Number(payload.Actual_Quantity) || 0,
+      Unit_Of_Measure: String(payload.Unit_Of_Measure || '').trim(),
+      Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
+      Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
+      Baseline_Duration: baseDur,
+      Forecast_Start_Date: String(payload.Forecast_Start_Date || payload.Baseline_Start_Date || '').trim(),
+      Forecast_Finish_Date: String(payload.Forecast_Finish_Date || payload.Baseline_Finish_Date || '').trim(),
+      Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
+      Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
+      Planned_Progress: Number(payload.Planned_Progress) || 0,
+      Actual_Progress: Number(payload.Actual_Progress) || 0,
+      Schedule_Variance_Days: varianceDays,
+      Is_Critical: payload.Is_Critical ? 'TRUE' : 'FALSE',
+      Status: String(payload.Status || 'Not Started').trim(),
+      Remarks: String(payload.Remarks || '').trim()
+    };
+  
+    let activityAuditPrevious = null;
+    let activityAuditUpdated = record;
+    if (isUpdate) {
+      const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, record);
+      activityAuditPrevious = res.previous;
+      activityAuditUpdated = res.updated;
     } else {
-      const depId = generateNextId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4);
-      insertRecord_(DB_CONFIG.TABS.DEPENDENCIES, {
-        Dependency_ID: depId, Project_ID: record.Project_ID,
-        Predecessor_ID: selectedPredecessor, Successor_ID: actId,
-        Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays,
-        Is_Active: 'TRUE', Created_By: ctx.email, Created_At: getNowTimestamp_(),
-        Updated_By: ctx.email, Updated_At: getNowTimestamp_(), Remarks: 'Linked via WBS & Schedule'
-      });
+      insertRecordWithGeneratedId_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', 'ACT', 4, record);
+      actId = record.Activity_ID;
     }
+  
+    let dependencyRows = [];
+    let createdDependencyId = '';
+    try {
+      // Synchronize the activity's single predecessor relationship; keep removed links as inactive history.
+      dependencyRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
+        return String(d.Project_ID || '').trim() === record.Project_ID && String(d.Successor_ID || '').trim() === actId && isActiveDependencyRecord_(d);
+      });
+      const selectedPredecessor = String(payload.Predecessor_ID || '').trim();
+      const dependencyType = String(payload.Dependency_Type || 'FS').trim();
+      const lagDays = Number(payload.Lag_Or_Lead_Days) || 0;
+      const sameDependency = selectedPredecessor ? dependencyRows.find(function (d) { return String(d.Predecessor_ID || '').trim() === selectedPredecessor; }) : null;
+      dependencyRows.forEach(function (d) {
+        if (!selectedPredecessor || String(d.Predecessor_ID || '').trim() !== selectedPredecessor) {
+          updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', d.Dependency_ID, { Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
+        }
+      });
+      if (selectedPredecessor) {
+        if (sameDependency) {
+          updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', sameDependency.Dependency_ID, { Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays, Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
+        } else {
+          const dependencyRecord = {
+            Dependency_ID: '', Project_ID: record.Project_ID,
+            Predecessor_ID: selectedPredecessor, Successor_ID: actId,
+            Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays,
+            Is_Active: 'TRUE', Created_By: ctx.email, Created_At: getNowTimestamp_(),
+            Updated_By: ctx.email, Updated_At: getNowTimestamp_(), Remarks: 'Linked via WBS & Schedule'
+          };
+          insertRecordWithGeneratedId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4, dependencyRecord);
+          createdDependencyId = dependencyRecord.Dependency_ID;
+        }
+      }
+    
+    
+    } catch (dependencyError) {
+      if (createdDependencyId) deleteRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', createdDependencyId);
+      if (isUpdate) {
+        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing);
+        dependencyRows.forEach(function(previousDependency) {
+          updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', previousDependency.Dependency_ID, previousDependency);
+        });
+      } else if (actId) {
+        deleteRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId);
+      }
+      throw dependencyError;
+    }
+    const auditAction = isUpdate ? 'UPDATE_ACTIVITY' : 'CREATE_ACTIVITY';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === 'WBS_Schedule' &&
+        String(row.Record_ID || '') === String(actId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      writeAuditLog_(ctx, auditAction, 'WBS_Schedule', actId, activityAuditPrevious, activityAuditUpdated,
+        (isUpdate ? 'Updated' : 'Created') + ' schedule activity');
+    } catch (auditError) {
+      const rollbackErrors = [];
+      function attemptActivityRollback(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attemptActivityRollback('activity record', function () {
+        if (isUpdate) updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing);
+        else deleteRecordsByIds_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', [actId]);
+      });
+      attemptActivityRollback('dependency rows', function () {
+        if (createdDependencyId) deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId]);
+        dependencyRows.forEach(function (previousDependency) {
+          updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', previousDependency.Dependency_ID, previousDependency);
+        });
+      });
+      attemptActivityRollback('failed activity audit', function () {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function (id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === 'WBS_Schedule' &&
+            String(row.Record_ID || '') === String(actId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function (row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Activity save failed and automatic rollback was incomplete. Original error: ' +
+        auditError.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw auditError;
+    }
+    return { success: true, activity: record };
+  
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
   }
-
-  return { success: true, activity: record };
 }
 
-/**
- * Returns full Gantt dataset, saved baselines, and project weighting method.
- */
 function apiGetGanttAndBaselines(projectId) {
   const ctx = assertPermission_('Gantt_Chart', 'view', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -1317,188 +1920,233 @@ function apiGetGanttAndBaselines(projectId) {
 /**
  * Captures an immutable schedule baseline snapshot in Project_Baselines.
  */
-function apiCreateProjectBaseline(projectId, baselineName, remarks) {
-  const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
-  if (!projectId) throw new Error('Project_ID is required.');
-
-  const pid = String(projectId).trim();
-  const existingBaselines = getTableRecords_(DB_CONFIG.TABS.BASELINES)
-    .filter(b => String(b.Project_ID).trim() === pid);
-
-  const nextRev = existingBaselines.reduce((max, b) => Math.max(max, Number(b.Revision_Number) || 0), 0) + 1;
-  const baselineId = generateNextId_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', 'BL', 3);
-  const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID).trim() === pid);
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID).trim() === pid);
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID).trim() === pid);
-  const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
-
-  const snapshot = {
-    capturedAt: getNowTimestamp_(),
-    mainWbs: mainWbs,
-    subWbs: subWbs,
-    activities: activities,
-    dependencies: dependencies
-  };
-
-  const record = {
-    Baseline_ID: baselineId,
-    Project_ID: pid,
-    Revision_Number: nextRev,
-    Baseline_Name: String(baselineName || ('Baseline Rev ' + nextRev)).trim(),
-    Approved_By: ctx.user.fullName + ' (' + ctx.user.email + ')',
-    Approved_Date: todayStr,
-    Snapshot_JSON: JSON.stringify(snapshot),
-    Remarks: String(remarks || '').trim()
-  };
-
-  insertRecord_(DB_CONFIG.TABS.BASELINES, record);
-  writeAuditLog_(ctx, 'CREATE_BASELINE', 'WBS_Schedule', baselineId, null, { Baseline_ID: baselineId, Project_ID: pid, Revision_Number: nextRev }, record.Baseline_Name);
-
-  return { success: true, baseline: record };
-}
-
 /**
- * Triggers the weighted progress roll-up engine for a project and logs it.
+ * Captures the baseline source tables directly from the spreadsheet.
+ * Caller must hold ScriptLock; this avoids cache staleness and cross-table drift
+ * during the baseline snapshot capture.
  */
-function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
-  const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
-  if (!projectId) throw new Error('Project_ID is required.');
-
-  const pid = String(projectId).trim();
-  if (newProgressMethod) {
-    updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
-      Progress_Method: String(newProgressMethod).trim(),
-      Updated_At: getNowTimestamp_()
+function buildProjectBaselineSnapshotUnderLock_(projectId) {
+  const pid = String(projectId || '').trim();
+  const ss = getMasterSpreadsheet_();
+  const readRecords = function(tabName) {
+    const sheet = ss.getSheetByName(tabName);
+    if (!sheet) throw new Error('Baseline source table not found: ' + tabName);
+    const lastCol = sheet.getLastColumn();
+    const lastRow = sheet.getLastRow();
+    if (lastCol < 1 || lastRow < 2) return [];
+    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+    const rows = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+    return rows.map(row => {
+      const record = {};
+      headers.forEach((header, index) => { if (header) record[header] = row[index]; });
+      return record;
     });
-  }
-
-  const summary = recalculateProjectProgressEngine_(pid);
-  writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', pid, null, summary, 'Weighted progress roll-up executed');
-
-  return { success: true, summary: summary };
-}
-
-/**
- * Quick-updates an activity's dates, progress, or critical flag directly from the Gantt chart,
- * then automatically rolls up weighted progress.
- */
-function apiQuickUpdateGanttActivity(activityId, updates) {
-  const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
-  if (!existing) throw new Error('Activity not found: ' + activityId);
-
-  const ctx = assertPermission_('WBS_Schedule', 'edit', existing.Project_ID);
-
-  const bStart = updates.Baseline_Start_Date !== undefined ? updates.Baseline_Start_Date : existing.Baseline_Start_Date;
-  const bEnd = updates.Baseline_Finish_Date !== undefined ? updates.Baseline_Finish_Date : existing.Baseline_Finish_Date;
-  const fStart = updates.Forecast_Start_Date !== undefined ? updates.Forecast_Start_Date : existing.Forecast_Start_Date;
-  const fEnd = updates.Forecast_Finish_Date !== undefined ? updates.Forecast_Finish_Date : existing.Forecast_Finish_Date;
-  const aStart = updates.Actual_Start_Date !== undefined ? updates.Actual_Start_Date : existing.Actual_Start_Date;
-  const aEnd = updates.Actual_Finish_Date !== undefined ? updates.Actual_Finish_Date : existing.Actual_Finish_Date;
-
-  const baseDur = calculateDurationDays_(bStart, bEnd, false);
-  const refFinish = aEnd || fEnd || '';
-  const varianceDays = calculateScheduleVarianceDays_(bEnd, refFinish);
-
-  const patch = {
-    Baseline_Start_Date: bStart,
-    Baseline_Finish_Date: bEnd,
-    Baseline_Duration: baseDur,
-    Forecast_Start_Date: fStart,
-    Forecast_Finish_Date: fEnd,
-    Actual_Start_Date: aStart,
-    Actual_Finish_Date: aEnd,
-    Schedule_Variance_Days: varianceDays
   };
-
-  if (updates.Planned_Progress !== undefined) patch.Planned_Progress = Number(updates.Planned_Progress) || 0;
-  if (updates.Actual_Progress !== undefined) patch.Actual_Progress = Number(updates.Actual_Progress) || 0;
-  if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
-  if (updates.Is_Critical !== undefined) patch.Is_Critical = updates.Is_Critical ? 'TRUE' : 'FALSE';
-
-  const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, patch);
-  const rollSummary = recalculateProjectProgressEngine_(existing.Project_ID);
-
-  writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
-  return { success: true, activity: res.updated, rollSummary: rollSummary };
+  return {
+    capturedAt: getNowTimestamp_(),
+    mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
+    subWbs: readRecords(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
+    activities: readRecords(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
+    dependencies: readRecords(DB_CONFIG.TABS.DEPENDENCIES).filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r))
+  };
 }
 
-// ============================================================================
-// PHASE 7: PROJECT CONTROLS REGISTRIES (MILESTONES, DELIVERABLES, PERMITS,
-// RISKS W/ MATRIX, ISSUES, REPOSITORY LINKS & APPROVALS)
-// ============================================================================
-
-const CONTROLS_REGISTRY_CONFIG = {
-  'Milestones': {
-    tab: DB_CONFIG.TABS.MILESTONES,
-    module: 'Milestones',
-    idCol: 'Milestone_ID',
-    prefix: 'MLS',
-    pad: 4,
-    wbsMainCol: 'Main_WBS_ID',
-    wbsSubCol: 'Sub_WBS_ID'
-  },
-  'Deliverables': {
-    tab: DB_CONFIG.TABS.DELIVERABLES,
-    module: 'Deliverables',
-    idCol: 'Deliverable_ID',
-    prefix: 'DEL',
-    pad: 4,
-    wbsMainCol: 'Main_WBS_ID',
-    wbsSubCol: 'Sub_WBS_ID'
-  },
-  'Permits': {
-    tab: DB_CONFIG.TABS.PERMITS,
-    module: 'Permits',
-    idCol: 'Permit_ID',
-    prefix: 'PMT',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: 'Related_Sub_WBS_ID'
-  },
-  'Risks': {
-    tab: DB_CONFIG.TABS.RISKS,
-    module: 'Risks',
-    idCol: 'Risk_ID',
-    prefix: 'RSK',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: 'Related_Sub_WBS_ID'
-  },
-  'Issues': {
-    tab: DB_CONFIG.TABS.ISSUES,
-    module: 'Issues',
-    idCol: 'Issue_ID',
-    prefix: 'ISS',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: 'Related_Sub_WBS_ID'
-  },
-  'Repository': {
-    tab: DB_CONFIG.TABS.REPOSITORY,
-    module: 'Repository',
-    idCol: 'Repository_ID',
-    prefix: 'REP',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: ''
-  },
-  'Approvals': {
-    tab: DB_CONFIG.TABS.APPROVALS,
-    module: 'Approvals',
-    idCol: 'Approval_ID',
-    prefix: 'APR',
-    pad: 4,
-    wbsMainCol: 'Related_Main_WBS_ID',
-    wbsSubCol: 'Related_Sub_WBS_ID'
+function apiCreateProjectBaseline(projectId, baselineName, remarks) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
+    if (!projectId) throw new Error('Project_ID is required.');
+    const pid = String(projectId).trim();
+    let nextRev = 0;
+    const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    const record = {
+      Baseline_ID: '',
+      Project_ID: pid,
+      Revision_Number: nextRev,
+      Baseline_Name: String(baselineName || '').trim(),
+      Approved_By: ctx.user.fullName + ' (' + ctx.user.email + ')',
+      Approved_Date: todayStr,
+      Snapshot_JSON: '',
+      Remarks: String(remarks || '').trim()
+    };
+    const baselineId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', 'BL', 3, record, function(recordObj, headers, rows) {
+      const projectIndex = headers.indexOf('Project_ID');
+      const revisionIndex = headers.indexOf('Revision_Number');
+      if (projectIndex < 0 || revisionIndex < 0) throw new Error('Baseline project/revision columns are missing.');
+      nextRev = rows.reduce((max, row) => String(row[projectIndex] || '').trim() === pid ? Math.max(max, Number(row[revisionIndex]) || 0) : max, 0) + 1;
+      recordObj.Revision_Number = nextRev;
+      recordObj.Baseline_Name = String(baselineName || ('Baseline Rev ' + nextRev)).trim();
+      recordObj.Snapshot_JSON = JSON.stringify(buildProjectBaselineSnapshotUnderLock_(pid));
+    });
+    const auditAction = 'CREATE_BASELINE';
+    const auditModule = 'WBS_Schedule';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === auditModule &&
+        String(row.Record_ID || '') === String(baselineId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      writeAuditLog_(ctx, auditAction, auditModule, baselineId, null,
+        { Baseline_ID: baselineId, Project_ID: pid, Revision_Number: nextRev }, record.Baseline_Name);
+    } catch (error) {
+      const rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('baseline row', function () {
+        deleteRecordsByIds_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', [baselineId]);
+      });
+      attempt('failed baseline audit', function () {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function (id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === auditModule &&
+            String(row.Record_ID || '') === String(baselineId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function (row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Baseline creation failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
+    return { success: true, baseline: record };
+  } finally {
+    lock.releaseLock();
   }
-};
-
-/**
- * Fetches all records for a given Project Controls registry tab, scoped to projectId,
- * along with WBS lookup lists and the user's module permissions.
- */
+}
+function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
+    const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
+    if (!projectId) throw new Error('Project_ID is required.');
+    const pid = String(projectId).trim();
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+    if (!project) throw new Error('Project not found.');
+    const mainWbs = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+    const subWbs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+    const snapshots = {
+      project: { Project_ID: project.Project_ID, Progress_Method: project.Progress_Method, Updated_At: project.Updated_At,
+        Overall_Planned_Progress: project.Overall_Planned_Progress, Overall_Actual_Progress: project.Overall_Actual_Progress },
+      main: mainWbs.map(function(row) { return { Main_WBS_ID: row.Main_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; }),
+      sub: subWbs.map(function(row) { return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; })
+    };
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === 'RECALCULATE_PROGRESS' &&
+        String(row.Module_Name || '') === 'WBS_Schedule' && String(row.Record_ID || '') === pid;
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    let summary = null;
+    try {
+      if (newProgressMethod) updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+        Progress_Method: String(newProgressMethod).trim(), Updated_At: getNowTimestamp_()
+      });
+      summary = recalculateProjectProgressEngine_(pid);
+      writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', pid, null, summary, 'Weighted progress roll-up executed');
+      return { success: true, summary: summary };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('Project progress fields', function() {
+        updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, snapshots.project);
+      });
+      attempt('Main WBS progress fields', function() {
+        if (snapshots.main.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
+          snapshots.main.map(function(row) { return { id: row.Main_WBS_ID, updates: row }; }));
+      });
+      attempt('Sub WBS progress fields', function() {
+        if (snapshots.sub.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID',
+          snapshots.sub.map(function(row) { return { id: row.Sub_WBS_ID, updates: row }; }));
+      });
+      attempt('failed recalculation audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === 'RECALCULATE_PROGRESS' &&
+            String(row.Module_Name || '') === 'WBS_Schedule' &&
+            String(row.Record_ID || '') === pid && !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Weighted progress recalculation failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
+}
+function apiQuickUpdateGanttActivity(activityId, updates) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
+    if (!existing) throw new Error('Activity not found: ' + activityId);
+    const ctx = assertPermission_('WBS_Schedule', 'edit', existing.Project_ID);
+    updates = updates || {};
+    const bStart = updates.Baseline_Start_Date !== undefined ? updates.Baseline_Start_Date : existing.Baseline_Start_Date;
+    const bEnd = updates.Baseline_Finish_Date !== undefined ? updates.Baseline_Finish_Date : existing.Baseline_Finish_Date;
+    const fStart = updates.Forecast_Start_Date !== undefined ? updates.Forecast_Start_Date : existing.Forecast_Start_Date;
+    const fEnd = updates.Forecast_Finish_Date !== undefined ? updates.Forecast_Finish_Date : existing.Forecast_Finish_Date;
+    const aStart = updates.Actual_Start_Date !== undefined ? updates.Actual_Start_Date : existing.Actual_Start_Date;
+    const aEnd = updates.Actual_Finish_Date !== undefined ? updates.Actual_Finish_Date : existing.Actual_Finish_Date;
+    const baseDur = calculateDurationDays_(bStart, bEnd, false);
+    const refFinish = aEnd || fEnd || '';
+    const varianceDays = calculateScheduleVarianceDays_(bEnd, refFinish);
+    const patch = {
+      Baseline_Start_Date: bStart, Baseline_Finish_Date: bEnd, Baseline_Duration: baseDur,
+      Forecast_Start_Date: fStart, Forecast_Finish_Date: fEnd,
+      Actual_Start_Date: aStart, Actual_Finish_Date: aEnd, Schedule_Variance_Days: varianceDays
+    };
+    if (updates.Planned_Progress !== undefined) patch.Planned_Progress = Number(updates.Planned_Progress) || 0;
+    if (updates.Actual_Progress !== undefined) patch.Actual_Progress = Number(updates.Actual_Progress) || 0;
+    if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
+    if (updates.Is_Critical !== undefined) patch.Is_Critical = updates.Is_Critical ? 'TRUE' : 'FALSE';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === 'GANTT_UPDATE_ACTIVITY' &&
+        String(row.Module_Name || '') === 'WBS_Schedule' &&
+        String(row.Record_ID || '') === String(activityId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    let res = null;
+    let rollSummary = null;
+    try {
+      res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, patch);
+      rollSummary = recalculateProjectProgressEngine_(existing.Project_ID);
+      writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
+      return { success: true, activity: res.updated, rollSummary: rollSummary };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('activity record', function() {
+        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, existing);
+      });
+      attempt('project progress roll-up', function() {
+        recalculateProjectProgressEngine_(existing.Project_ID);
+      });
+      attempt('failed Gantt audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === 'GANTT_UPDATE_ACTIVITY' &&
+            String(row.Module_Name || '') === 'WBS_Schedule' &&
+            String(row.Record_ID || '') === String(activityId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Gantt update failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
+}
 function apiGetProjectControlRegistry(projectId, registryKey) {
   const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
@@ -1568,6 +2216,10 @@ function computeRiskRatingLabel_(probVal, impactVal) {
  * Creates or updates a record in any Phase 7 Project Controls registry tab.
  */
 function apiSaveProjectControlRecord(projectId, registryKey, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
   if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
   if (!projectId) throw new Error('Project_ID is required.');
@@ -1580,9 +2232,7 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
 
   const ctx = assertPermission_(cfg.module, isUpdate ? 'edit' : 'create', pid);
 
-  const recordId = isUpdate
-    ? rawId
-    : generateNextId_(cfg.tab, cfg.idCol, cfg.prefix, cfg.pad);
+  let recordId = isUpdate ? rawId : '';
 
   const cleanRecord = Object.assign({}, payload);
   delete cleanRecord._rowIndex;
@@ -1603,14 +2253,15 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
     }
   }
 
+  recordId = saveRecordAndAuditUnderLock_(cfg.tab, cfg.idCol, cleanRecord, isUpdate, existing,
+    cfg.prefix, cfg.pad, ctx, 'CREATE_' + cfg.module.toUpperCase(), 'UPDATE_' + cfg.module.toUpperCase(), cfg.module,
+    'Created ' + registryKey + ' record', 'Updated ' + registryKey + ' record');
   if (isUpdate) {
-    const res = updateRecordById_(cfg.tab, cfg.idCol, recordId, cleanRecord);
-    writeAuditLog_(ctx, 'UPDATE_' + cfg.module.toUpperCase(), cfg.module, recordId, res.previous, res.updated, 'Updated ' + registryKey + ' record');
-    return { success: true, record: res.updated };
-  } else {
-    insertRecord_(cfg.tab, cleanRecord);
-    writeAuditLog_(ctx, 'CREATE_' + cfg.module.toUpperCase(), cfg.module, recordId, null, cleanRecord, 'Created ' + registryKey + ' record');
-    return { success: true, record: cleanRecord };
+    return { success: true, record: findRecordRowById_(cfg.tab, cfg.idCol, recordId) };
+  }
+  return { success: true, record: cleanRecord };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
   }
 }
 
@@ -1619,33 +2270,22 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
  * and records the deleted snapshot in Audit_Logs.
  */
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
-  const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
-  if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
-  if (!projectId || !recordId) throw new Error('Project_ID and Record ID are required.');
-
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_(cfg.module, 'delete', pid);
-
-  const existing = findRecordRowById_(cfg.tab, cfg.idCol, recordId);
-  if (!existing) throw new Error('Record not found: ' + recordId);
-  if (String(existing.Project_ID || '').trim() !== pid) {
-    throw new Error('Record does not belong to the active project.');
-  }
-
-  deleteRecordsByIds_(cfg.tab, cfg.idCol, [recordId]);
-
-  writeAuditLog_(ctx, 'DELETE_' + cfg.module.toUpperCase(), cfg.module, recordId, existing, null, 'Deleted ' + registryKey + ' record');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
+    if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
+    if (!projectId || !recordId) throw new Error('Project_ID and Record ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_(cfg.module, 'delete', pid);
+    const existing = findRecordRowById_(cfg.tab, cfg.idCol, recordId);
+    if (!existing) throw new Error('Record not found: ' + recordId);
+    if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Record does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(cfg.tab, cfg.idCol, recordId,
+      'DELETE_' + cfg.module.toUpperCase(), cfg.module, ctx, existing, 'Deleted ' + registryKey + ' record');
+  } finally { lock.releaseLock(); }
 }
 
-// ============================================================================
-// PHASE 8: DAILY PROGRESS LOGS & WEEKLY PROJECT REPORTS
-// ============================================================================
-
-/**
- * Fetches Daily Progress Logs (Progress_Updates), Weekly Reports (Weekly_Reports),
- * and WBS/Activity reference options for a given project.
- */
 function apiGetProgressAndWeeklyReports(projectId) {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
@@ -1747,6 +2387,10 @@ function apiGetProgressAndWeeklyReports(projectId) {
  * and recalculates project weighted progress.
  */
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -1818,7 +2462,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     assertPermission_('Progress', 'approve', pid);
   }
 
-  const logId = isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', 'LOG', 4);
+  let logId = isUpdate ? rawId : '';
 
   const record = {
     Log_ID: logId,
@@ -1842,38 +2486,90 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     delete prevClean._rowIndex;
   }
 
-  if (isUpdate) {
-    updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, record);
-    writeAuditLog_(ctx, 'UPDATE_PROGRESS_LOG', 'Progress', logId, prevClean, record, 'Updated daily progress log');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.PROGRESS_UPDATES, record);
-    writeAuditLog_(ctx, 'CREATE_PROGRESS_LOG', 'Progress', logId, null, record, 'Submitted daily progress log');
-  }
+  // Snapshot the progress log and optional linked activity before any write.
+  const mayApplyToSchedule = isPrivilegedProjectRole_(ctx.role) && (applyToSchedule || statusVal === 'Approved');
+  const activitySnapshot = mayApplyToSchedule && progressActivity
+    ? Object.assign({}, progressActivity) : null;
+  const auditAction = isUpdate ? 'UPDATE_PROGRESS_LOG' : 'CREATE_PROGRESS_LOG';
+  const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+    return String(row.Action || '') === auditAction &&
+      String(row.Module_Name || '') === 'Progress' &&
+      String(row.Record_ID || '') === String(logId || '');
+  }).map(function (row) { return String(row.Audit_ID || '').trim(); });
 
   let rollupSummary = null;
-  // Team Members may submit/edit their own logs, but must never apply them
-  // directly to the live schedule before an authorized reviewer approves.
-  const mayApplyToSchedule = isPrivilegedProjectRole_(ctx.role) && (applyToSchedule || statusVal === 'Approved');
-  if (mayApplyToSchedule && record.Activity_ID) {
-    const act = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID);
-    if (act && String(act.Project_ID || '').trim() === pid) {
+  try {
+    if (isUpdate) {
+      updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, record);
+      writeAuditLog_(ctx, 'UPDATE_PROGRESS_LOG', 'Progress', logId, prevClean, record, 'Updated daily progress log');
+    } else {
+      logId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', 'LOG', 4, record);
+      writeAuditLog_(ctx, 'CREATE_PROGRESS_LOG', 'Progress', logId, null, record, 'Submitted daily progress log');
+    }
+
+    // Team Members may submit/edit their own logs, but must never apply them
+    // directly to the live schedule before an authorized reviewer approves.
+    if (mayApplyToSchedule && record.Activity_ID && activitySnapshot) {
       const actPatch = {
         Actual_Progress: pctVal,
-        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(act.Actual_Quantity) || 0),
-        Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : act.Status)
+        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(activitySnapshot.Actual_Quantity) || 0),
+        Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
       };
-      if (!act.Actual_Start_Date && pctVal > 0) {
-        actPatch.Actual_Start_Date = logDate;
-      }
-      if (pctVal >= 100 && !act.Actual_Finish_Date) {
-        actPatch.Actual_Finish_Date = logDate;
-      }
+      if (!activitySnapshot.Actual_Start_Date && pctVal > 0) actPatch.Actual_Start_Date = logDate;
+      if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) actPatch.Actual_Finish_Date = logDate;
       updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID, actPatch);
       rollupSummary = recalculateProjectProgressEngine_(pid);
     }
+  } catch (error) {
+    const rollbackErrors = [];
+    function attemptRollback(label, action) {
+      try { action(); } catch (rollbackError) {
+        rollbackErrors.push(label + ': ' + rollbackError.message);
+      }
+    }
+    if (isUpdate) {
+      attemptRollback('progress log', function () {
+        updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, existing);
+      });
+    } else if (logId) {
+      attemptRollback('new progress log', function () {
+        deleteRecordsByIds_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', [logId]);
+      });
+    }
+    if (activitySnapshot && record.Activity_ID) {
+      attemptRollback('linked activity', function () {
+        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID, {
+          Actual_Progress: activitySnapshot.Actual_Progress,
+          Actual_Quantity: activitySnapshot.Actual_Quantity,
+          Status: activitySnapshot.Status,
+          Actual_Start_Date: activitySnapshot.Actual_Start_Date,
+          Actual_Finish_Date: activitySnapshot.Actual_Finish_Date
+        });
+      });
+    }
+    attemptRollback('progress audit entry', function () {
+      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+      const priorIds = {};
+      priorAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
+      const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Module_Name || '') === 'Progress' &&
+          String(row.Record_ID || '') === String(logId || '') &&
+          String(row.Action || '') === auditAction &&
+          !priorIds[String(row.Audit_ID || '').trim()];
+      }).map(function (row) { return row.Audit_ID; });
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+    });
+    if (rollbackErrors.length) {
+      throw new Error('Progress log save failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
   }
 
   return { success: true, log: record, rollupSummary: rollupSummary };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -1881,6 +2577,10 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
  * Optionally applies approved progress to the linked Activity and recalculates project roll-up.
  */
 function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId || !logId) throw new Error('Project_ID and Log_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Progress', 'approve', pid);
@@ -1899,46 +2599,101 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   const prevClean = Object.assign({}, existing);
   delete prevClean._rowIndex;
 
+  const reviewActivity = normalized === 'Approved' && applyToSchedule && existing.Activity_ID
+    ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID) : null;
+  const activitySnapshot = reviewActivity && String(reviewActivity.Project_ID || '').trim() === pid
+    ? Object.assign({}, reviewActivity) : null;
+  const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+    return String(row.Action || '') === 'REVIEW_PROGRESS_LOG' &&
+      String(row.Module_Name || '') === 'Progress' &&
+      String(row.Record_ID || '') === String(logId || '');
+  }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+
   const patch = {
     Approval_Status: normalized,
     Approved_By: ctx.user.fullName + ' (' + ctx.user.email + ')'
   };
 
-  const res = updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, patch);
-  const updatedClean = Object.assign({}, res.updated);
-  delete updatedClean._rowIndex;
-
-  writeAuditLog_(ctx, 'REVIEW_PROGRESS_LOG', 'Progress', logId, prevClean, updatedClean, 'Progress log ' + normalized);
-
+  let updatedClean = null;
   let rollupSummary = null;
-  if (normalized === 'Approved' && applyToSchedule && existing.Activity_ID) {
-    const act = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID);
-    if (act && String(act.Project_ID || '').trim() === pid) {
+  try {
+    const res = updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, patch);
+    updatedClean = Object.assign({}, res.updated);
+    delete updatedClean._rowIndex;
+
+    writeAuditLog_(ctx, 'REVIEW_PROGRESS_LOG', 'Progress', logId, prevClean, updatedClean, 'Progress log ' + normalized);
+
+    if (activitySnapshot) {
       const pctVal = Math.min(100, Math.max(0, Number(existing.Reported_Progress_Pct) || 0));
       const qtyDone = Number(existing.Quantity_Accomplished) || 0;
       const actPatch = {
         Actual_Progress: pctVal,
-        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(act.Actual_Quantity) || 0),
-        Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : act.Status)
+        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(activitySnapshot.Actual_Quantity) || 0),
+        Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
       };
-      if (!act.Actual_Start_Date && pctVal > 0) {
+      if (!activitySnapshot.Actual_Start_Date && pctVal > 0) {
         actPatch.Actual_Start_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
       }
-      if (pctVal >= 100 && !act.Actual_Finish_Date) {
+      if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) {
         actPatch.Actual_Finish_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
       }
       updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, actPatch);
       rollupSummary = recalculateProjectProgressEngine_(pid);
     }
+  } catch (error) {
+    const rollbackErrors = [];
+    function attemptRollback(label, action) {
+      try { action(); } catch (rollbackError) {
+        rollbackErrors.push(label + ': ' + rollbackError.message);
+      }
+    }
+    attemptRollback('progress review decision', function () {
+      updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, existing);
+    });
+    if (activitySnapshot) {
+      attemptRollback('linked activity', function () {
+        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, {
+          Actual_Progress: activitySnapshot.Actual_Progress,
+          Actual_Quantity: activitySnapshot.Actual_Quantity,
+          Status: activitySnapshot.Status,
+          Actual_Start_Date: activitySnapshot.Actual_Start_Date,
+          Actual_Finish_Date: activitySnapshot.Actual_Finish_Date
+        });
+      });
+    }
+    attemptRollback('progress review audit entry', function () {
+      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+      const priorIds = {};
+      priorAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
+      const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === 'REVIEW_PROGRESS_LOG' &&
+          String(row.Module_Name || '') === 'Progress' &&
+          String(row.Record_ID || '') === String(logId) &&
+          !priorIds[String(row.Audit_ID || '').trim()];
+      }).map(function (row) { return row.Audit_ID; });
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+    });
+    if (rollbackErrors.length) {
+      throw new Error('Progress review failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
   }
 
   return { success: true, log: updatedClean, rollupSummary: rollupSummary };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
  * Creates or updates a Weekly Project Report in Weekly_Reports.
  */
 function apiSaveWeeklyReport(projectId, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -1967,7 +2722,7 @@ function apiSaveWeeklyReport(projectId, payload) {
     ? Number(payload.Overall_Actual_Progress) || 0
     : defaultActual;
 
-  const reportId = isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', 'WKR', 4);
+  let reportId = isUpdate ? rawId : '';
 
   const record = {
     Report_ID: reportId,
@@ -2003,48 +2758,34 @@ function apiSaveWeeklyReport(projectId, payload) {
     delete prevClean._rowIndex;
   }
 
-  if (isUpdate) {
-    updateRecordById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId, record);
-    writeAuditLog_(ctx, 'UPDATE_WEEKLY_REPORT', 'Weekly_Reports', reportId, prevClean, record, 'Updated weekly project report');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.WEEKLY_REPORTS, record);
-    writeAuditLog_(ctx, 'CREATE_WEEKLY_REPORT', 'Weekly_Reports', reportId, null, record, 'Created weekly project report');
-  }
+  reportId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', record, isUpdate, existing,
+    'WKR', 4, ctx, 'CREATE_WEEKLY_REPORT', 'UPDATE_WEEKLY_REPORT', 'Weekly_Reports',
+    'Created weekly project report', 'Updated weekly project report');
 
   return { success: true, report: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
  * Deletes a Weekly Project Report (requires Weekly_Reports delete permission) and logs to Audit_Logs.
  */
 function apiDeleteWeeklyReport(projectId, reportId) {
-  if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
-
-  const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
-  if (!existing) throw new Error('Weekly report not found: ' + reportId);
-  if (String(existing.Project_ID || '').trim() !== pid) {
-    throw new Error('Weekly report does not belong to the active project.');
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  deleteRecordsByIds_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', [reportId]);
-
-  writeAuditLog_(ctx, 'DELETE_WEEKLY_REPORT', 'Weekly_Reports', reportId, prevClean, null, 'Deleted weekly project report');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
+    const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
+    if (!existing) throw new Error('Weekly report not found: ' + reportId);
+    if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Weekly report does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId,
+      'DELETE_WEEKLY_REPORT', 'Weekly_Reports', ctx, existing, 'Deleted weekly project report');
+  } finally { lock.releaseLock(); }
 }
 
-// ============================================================================
-// PHASE 9: TEAM WORKLOAD & MULTI-PROJECT RESOURCE UTILIZATION
-// ============================================================================
-
-/**
- * Fetches project-scoped Team_Workload assignments plus deduplicated,
- * cross-project resource utilization across all projects accessible to the user.
- */
 function apiGetProjectReferenceNames(projectId) {
   const pid = String(projectId || '').trim();
   const ctx = getCurrentUserContext_();
@@ -2215,6 +2956,10 @@ function apiGetTeamWorkloadData(projectId) {
  * Creates or updates a Team_Workload assignment row and writes an Audit_Logs entry.
  */
 function apiSaveTeamWorkloadAssignment(projectId, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -2234,7 +2979,7 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     ? Math.max(0, Number(payload.Workload_Allocation_Pct) || 0)
     : 0;
 
-  const assignmentId = isUpdate ? rawId : generateNextId_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', 'WASG', 4);
+  let assignmentId = isUpdate ? rawId : '';
 
   const record = {
     Assignment_ID: assignmentId,
@@ -2260,15 +3005,14 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     delete prevClean._rowIndex;
   }
 
-  if (isUpdate) {
-    updateRecordById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId, record);
-    writeAuditLog_(ctx, 'UPDATE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, prevClean, record, 'Updated team workload assignment');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.TEAM_WORKLOAD, record);
-    writeAuditLog_(ctx, 'CREATE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, null, record, 'Created team workload assignment');
-  }
+  assignmentId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', record, isUpdate, existing,
+    'WASG', 4, ctx, 'CREATE_TEAM_WORKLOAD', 'UPDATE_TEAM_WORKLOAD', 'Team_Workload',
+    'Created team workload assignment', 'Updated team workload assignment');
 
   return { success: true, assignment: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
@@ -2276,28 +3020,19 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
  * and writes an Audit_Logs entry.
  */
 function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
-  if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Team_Workload', 'delete', pid);
-
-  const existing = findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId);
-  if (!existing) throw new Error('Workload assignment not found: ' + assignmentId);
-  if (String(existing.Assigned_Project_ID || '').trim() !== pid) {
-    throw new Error('Assignment does not belong to the active project.');
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  deleteRecordsByIds_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', [assignmentId]);
-
-  writeAuditLog_(ctx, 'DELETE_TEAM_WORKLOAD', 'Team_Workload', assignmentId, prevClean, null, 'Deleted team workload assignment');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_('Team_Workload', 'delete', pid);
+    const existing = findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId);
+    if (!existing) throw new Error('Workload assignment not found: ' + assignmentId);
+    if (String(existing.Assigned_Project_ID || '').trim() !== pid) throw new Error('Assignment does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId,
+      'DELETE_TEAM_WORKLOAD', 'Team_Workload', ctx, existing, 'Deleted team workload assignment');
+  } finally { lock.releaseLock(); }
 }
-
-// ============================================================================
-// PHASE 10: PROCUREMENT, LOGISTICS & FINANCIAL MONITORING MODULE
-// ============================================================================
 
 function resolvePhase10TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
@@ -2449,6 +3184,10 @@ function apiGetProcurementFinancialData(projectId) {
  * Creates or updates a Procurement & Logistics record and writes an Audit_Logs entry.
  */
 function apiSaveProcurementItem(projectId, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -2469,7 +3208,7 @@ function apiSaveProcurementItem(projectId, payload) {
     ? Math.max(0, Number(payload.Total_Cost) || 0)
     : Number((qty * unitCost).toFixed(2));
 
-  const procId = isUpdate ? rawId : generateNextId_(procTab, 'Procurement_ID', 'PRC', 4);
+  let procId = isUpdate ? rawId : '';
 
   const record = {
     Procurement_ID: procId,
@@ -2487,47 +3226,40 @@ function apiSaveProcurementItem(projectId, payload) {
   };
 
   let prevClean = null;
-  if (existing) {
-    prevClean = Object.assign({}, existing);
-    delete prevClean._rowIndex;
-    updateRecordById_(procTab, 'Procurement_ID', procId, record);
-    writeAuditLog_(ctx, 'UPDATE_PROCUREMENT', procTab, procId, prevClean, record, 'Updated procurement/logistics item');
-  } else {
-    insertRecord_(procTab, record);
-    writeAuditLog_(ctx, 'CREATE_PROCUREMENT', procTab, procId, null, record, 'Created procurement/logistics item');
-  }
+  procId = saveRecordAndAuditUnderLock_(procTab, 'Procurement_ID', record, isUpdate, existing,
+    'PRC', 4, ctx, 'CREATE_PROCUREMENT', 'UPDATE_PROCUREMENT', procTab,
+    'Created procurement/logistics item', 'Updated procurement/logistics item');
 
   return { success: true, item: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
  * Deletes a Procurement & Logistics record and writes an Audit_Logs entry.
  */
 function apiDeleteProcurementItem(projectId, procurementId) {
-  if (!projectId || !procurementId) throw new Error('Project_ID and Procurement_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Procurement', 'delete', pid);
-
-  const procTab = resolvePhase10TabName_('procurement');
-  const existing = findRecordRowById_(procTab, 'Procurement_ID', procurementId);
-  if (!existing) throw new Error('Procurement item not found: ' + procurementId);
-  if (String(existing.Project_ID || '').trim() !== pid) {
-    throw new Error('Procurement item does not belong to the active project.');
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  deleteRecordsByIds_(procTab, 'Procurement_ID', [procurementId]);
-
-  writeAuditLog_(ctx, 'DELETE_PROCUREMENT', procTab, procurementId, prevClean, null, 'Deleted procurement/logistics item');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!projectId || !procurementId) throw new Error('Project_ID and Procurement_ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_('Procurement', 'delete', pid);
+    const procTab = resolvePhase10TabName_('procurement');
+    const existing = findRecordRowById_(procTab, 'Procurement_ID', procurementId);
+    if (!existing) throw new Error('Procurement item not found: ' + procurementId);
+    if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Procurement item does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(procTab, 'Procurement_ID', procurementId,
+      'DELETE_PROCUREMENT', procTab, ctx, existing, 'Deleted procurement/logistics item');
+  } finally { lock.releaseLock(); }
 }
 
-/**
- * Creates or updates a Financial Monitoring record and writes an Audit_Logs entry.
- */
 function apiSaveFinancialItem(projectId, payload) {
+  const mutationLock = LockService.getScriptLock();
+  const ownsMutationLock = !mutationLock.hasLock();
+  if (ownsMutationLock) mutationLock.waitLock(15000);
+  try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -2545,7 +3277,7 @@ function apiSaveFinancialItem(projectId, payload) {
   const budget = Math.max(0, Number(payload.Budget_Amount) || 0);
   const committed = Math.max(0, Number(payload.Committed_Amount) || 0);
   const actual = Math.max(0, Number(payload.Actual_Spend) || 0);
-  const finId = isUpdate ? rawId : generateNextId_(finTab, 'Financial_ID', 'FIN', 4);
+  let finId = isUpdate ? rawId : '';
 
   const record = {
     Financial_ID: finId,
@@ -2561,46 +3293,34 @@ function apiSaveFinancialItem(projectId, payload) {
   };
 
   let prevClean = null;
-  if (existing) {
-    prevClean = Object.assign({}, existing);
-    delete prevClean._rowIndex;
-    updateRecordById_(finTab, 'Financial_ID', finId, record);
-    writeAuditLog_(ctx, 'UPDATE_FINANCIAL', finTab, finId, prevClean, record, 'Updated financial monitoring item');
-  } else {
-    insertRecord_(finTab, record);
-    writeAuditLog_(ctx, 'CREATE_FINANCIAL', finTab, finId, null, record, 'Created financial monitoring item');
-  }
+  finId = saveRecordAndAuditUnderLock_(finTab, 'Financial_ID', record, isUpdate, existing,
+    'FIN', 4, ctx, 'CREATE_FINANCIAL', 'UPDATE_FINANCIAL', finTab,
+    'Created financial monitoring item', 'Updated financial monitoring item');
 
   return { success: true, item: record };
+  } finally {
+    if (ownsMutationLock) mutationLock.releaseLock();
+  }
 }
 
 /**
  * Deletes a Financial Monitoring record and writes an Audit_Logs entry.
  */
 function apiDeleteFinancialItem(projectId, financialId) {
-  if (!projectId || !financialId) throw new Error('Project_ID and Financial_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Financials', 'delete', pid);
-
-  const finTab = resolvePhase10TabName_('financials');
-  const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
-  if (!existing) throw new Error('Financial item not found: ' + financialId);
-  if (String(existing.Project_ID || '').trim() !== pid) {
-    throw new Error('Financial item does not belong to the active project.');
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  deleteRecordsByIds_(finTab, 'Financial_ID', [financialId]);
-
-  writeAuditLog_(ctx, 'DELETE_FINANCIAL', finTab, financialId, prevClean, null, 'Deleted financial monitoring item');
-  return { success: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (!projectId || !financialId) throw new Error('Project_ID and Financial_ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_('Financials', 'delete', pid);
+    const finTab = resolvePhase10TabName_('financials');
+    const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
+    if (!existing) throw new Error('Financial item not found: ' + financialId);
+    if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Financial item does not belong to the active project.');
+    return deleteRecordWithAuditRollbackUnderLock_(finTab, 'Financial_ID', financialId,
+      'DELETE_FINANCIAL', finTab, ctx, existing, 'Deleted financial monitoring item');
+  } finally { lock.releaseLock(); }
 }
-
-// ============================================================================
-// PHASE 11: EXECUTIVE PORTFOLIO DASHBOARD, REPORTS & AUDIT TRAIL MODULE
-// ============================================================================
 
 function resolvePhase11TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
@@ -2885,63 +3605,34 @@ function apiGetRoleAccessAdminData(projectId) {
 function apiExportScopedDatasetCsv(datasetKey, projectId) {
   const key = String(datasetKey || '').trim().toLowerCase();
   const pid = projectId ? String(projectId).trim() : '';
-
-  let moduleName = 'Projects';
-  let rows = [];
-  let filename = 'export.csv';
-
+  let moduleName = 'Projects', rows = [], filename = 'export.csv', auditCtx = null, auditModule = '', auditRecordId = '', auditDescription = '';
   if (key === 'workload') {
     if (!pid) throw new Error('Project_ID is required to export Team Workload.');
-    moduleName = 'Team_Workload';
-    const ctx = assertPermission_('Team_Workload', 'export', pid);
-    rows = safePhase12Rows_(resolvePhase12TabName_('workload'))
-      .filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
-    filename = 'team_workload_' + pid + '.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Team_Workload', pid, null, { count: rows.length }, 'Exported team workload CSV');
+    moduleName = 'Team_Workload'; auditCtx = assertPermission_('Team_Workload', 'export', pid);
+    rows = safePhase12Rows_(resolvePhase12TabName_('workload')).filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
+    filename = 'team_workload_' + pid + '.csv'; auditModule = 'Team_Workload'; auditRecordId = pid; auditDescription = 'Exported team workload CSV';
   } else if (key === 'procurement') {
     if (!pid) throw new Error('Project_ID is required to export Procurement.');
-    moduleName = 'Procurement';
-    const ctx = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
-    rows = safePhase12Rows_(resolvePhase12TabName_('procurement'))
-      .filter(r => String(r.Project_ID || '').trim() === pid);
-    filename = 'procurement_' + pid + '.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Procurement', pid, null, { count: rows.length }, 'Exported procurement CSV');
+    moduleName = 'Procurement'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
+    rows = safePhase12Rows_(resolvePhase12TabName_('procurement')).filter(r => String(r.Project_ID || '').trim() === pid);
+    filename = 'procurement_' + pid + '.csv'; auditModule = 'Procurement'; auditRecordId = pid; auditDescription = 'Exported procurement CSV';
   } else if (key === 'financials') {
     if (!pid) throw new Error('Project_ID is required to export Financials.');
-    moduleName = 'Financials';
-    const ctx = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
-    rows = safePhase12Rows_(resolvePhase12TabName_('financials'))
-      .filter(r => String(r.Project_ID || '').trim() === pid);
-    filename = 'financials_' + pid + '.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Financials', pid, null, { count: rows.length }, 'Exported financials CSV');
+    moduleName = 'Financials'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
+    rows = safePhase12Rows_(resolvePhase12TabName_('financials')).filter(r => String(r.Project_ID || '').trim() === pid);
+    filename = 'financials_' + pid + '.csv'; auditModule = 'Financials'; auditRecordId = pid; auditDescription = 'Exported financials CSV';
   } else {
-    moduleName = 'Projects';
-    const ctx = assertPermission_('Projects', 'view', pid || null);
-    const p = ctx.permissions['Projects'] || {};
-    if (!isPhase12AdminCtx_(ctx) && p.export === false) {
-      throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
-    }
+    moduleName = 'Projects'; auditCtx = assertPermission_('Projects', 'view', pid || null);
+    const perms = auditCtx.permissions['Projects'] || {};
+    if (!isPhase12AdminCtx_(auditCtx) && perms.export === false) throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
     const allProjs = safePhase12Rows_(resolvePhase12TabName_('projects'));
-    rows = allProjs.filter(r => {
-      const pKey = String(r.Project_ID || '').trim();
-      if (!pKey) return false;
-      return ctx.isGlobalViewer || ctx.assignedProjectIds.includes(pKey);
-    });
-    filename = 'portfolio_projects_summary.csv';
-    writeAuditLog_(ctx, 'EXPORT_CSV', 'Projects', pid || 'PORTFOLIO', null, { count: rows.length }, 'Exported portfolio projects CSV');
+    rows = allProjs.filter(r => { const pKey = String(r.Project_ID || '').trim(); if (!pKey) return false; return auditCtx.isGlobalViewer || auditCtx.assignedProjectIds.includes(pKey); });
+    filename = 'portfolio_projects_summary.csv'; auditModule = 'Projects'; auditRecordId = pid || 'PORTFOLIO'; auditDescription = 'Exported portfolio projects CSV';
   }
-
   const csvText = convertRecordsToCsv_(rows);
-  return {
-    success: true,
-    dataset: key,
-    module: moduleName,
-    rowCount: rows.length,
-    filename: filename,
-    csvContent: csvText
-  };
+  if (auditCtx) writeAuditLog_(auditCtx, 'EXPORT_CSV', auditModule, auditRecordId, null, { count: rows.length }, auditDescription);
+  return { success: true, dataset: key, module: moduleName, rowCount: rows.length, filename: filename, csvContent: csvText };
 }
-
 function convertRecordsToCsv_(rows) {
   if (!rows || !rows.length) {
     return 'No_Records\n';
@@ -2961,7 +3652,7 @@ function convertRecordsToCsv_(rows) {
     if (val === null || val === undefined) return '';
     let str = String(val);
     // Spreadsheet formula injection defense for values beginning with =, +, -, or @.
-    if (/^[\s\u0000-\u001F]*[=+\-@]/.test(str)) str = "'" + str;
+    if (typeof val === 'string' && /^[\s\u0000-\u001F]*[=+\-@]/.test(str)) str = "'" + str;
     if (/[",\n\r]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
     return str;
   };
@@ -3469,62 +4160,28 @@ function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, acti
   const pid = activeProjectId ? String(activeProjectId).trim() : '';
   assertPrivilegedManagementRole_(pid || null);
   const ctx = assertPermission_('Projects', 'view', pid || null);
-
-  const toList = String(recipientEmail || '')
-    .split(/[,;\s]+/)
-    .map(s => s.trim())
-    .filter(Boolean);
-
-  if (!toList.length) {
-    throw new Error('Please enter at least one valid recipient email address.');
-  }
-
+  const toList = String(recipientEmail || '').split(/[,;\\s]+/).map(s => s.trim()).filter(Boolean);
+  if (!toList.length) throw new Error('Please enter at least one valid recipient email address.');
   const bodyText = String(digestBody || '').trim();
-  if (!bodyText) {
-    throw new Error('Digest content is empty.');
-  }
-
-  const subj = String(subjectLine || '').trim() ||
-    ('PMO Health & Escalation Digest' + (pid ? ' — ' + pid : ''));
-
+  if (!bodyText) throw new Error('Digest content is empty.');
+  const subj = String(subjectLine || '').trim() || ('PMO Health & Escalation Digest' + (pid ? ' — ' + pid : ''));
   try {
-    if (typeof MailApp !== 'undefined' && typeof MailApp.sendEmail === 'function') {
-      MailApp.sendEmail(toList.join(','), subj, bodyText);
-    } else if (typeof GmailApp !== 'undefined' && typeof GmailApp.sendEmail === 'function') {
-      GmailApp.sendEmail(toList.join(','), subj, bodyText);
-    } else {
-      throw new Error('Mail service is not available in this Apps Script environment.');
-    }
-  } catch (err) {
-    throw new Error('Unable to send email: ' + (err && err.message ? err.message : err));
-  }
-
+    if (typeof MailApp !== 'undefined' && typeof MailApp.sendEmail === 'function') MailApp.sendEmail(toList.join(','), subj, bodyText);
+    else if (typeof GmailApp !== 'undefined' && typeof GmailApp.sendEmail === 'function') GmailApp.sendEmail(toList.join(','), subj, bodyText);
+    else throw new Error('Mail service is not available in this Apps Script environment.');
+  } catch (err) { throw new Error('Unable to send email: ' + (err && err.message ? err.message : err)); }
+  var auditWarning = '';
   if (typeof writeAuditLog_ === 'function') {
-    writeAuditLog_(
-      ctx,
-      'SEND_PMO_DIGEST',
-      'PMO_Digest',
-      pid || 'PORTFOLIO',
-      null,
-      { recipients: toList, subject: subj },
-      'Dispatched PMO health & escalation digest'
-    );
+    try {
+      writeAuditLog_(ctx, 'SEND_PMO_DIGEST', 'PMO_Digest', pid || 'PORTFOLIO', null,
+        { recipients: toList, subject: subj }, 'Dispatched PMO health & escalation digest');
+    } catch (auditError) {
+      auditWarning = 'Email was sent successfully, but audit logging failed: ' + auditError.message;
+      if (typeof Logger !== 'undefined' && Logger.log) Logger.log(auditWarning);
+    }
   }
-
-  return {
-    success: true,
-    recipients: toList,
-    subject: subj
-  };
+  return { success: true, recipients: toList, subject: subj, auditWarning: auditWarning };
 }
-
-// ============================================================================
-// PHASE 17: AUTOMATED TIME-DRIVEN DIGEST TRIGGERS & RUN HISTORY
-// ============================================================================
-
-var PHASE17_TRIGGER_HANDLER_ = 'runScheduledPmoDigestTrigger';
-var PHASE17_PROP_KEY_ = 'PHASE17_DIGEST_SCHEDULE_CONFIG';
-
 function isPhase17Admin_(ctx) {
   if (!ctx) return false;
   if (ctx.isGlobalViewer) return true;
@@ -3631,68 +4288,87 @@ function apiGetDigestTriggerStatus(activeProjectId) {
  */
 function apiSaveDigestTriggerConfig(payload, activeProjectId) {
   var pid = activeProjectId ? String(activeProjectId).trim() : '';
-  var ctx = assertPermission_('Projects', 'view', pid || null);
-  if (!isPhase17Admin_(ctx)) {
-    throw new Error('Permission Denied: Only Administrators can configure scheduled digest triggers.');
-  }
-
   var p = payload || {};
   var enabled = Boolean(p.enabled);
   var frequency = p.frequency === 'DAILY' ? 'DAILY' : 'WEEKLY';
   var hourOfDay = Math.max(0, Math.min(23, Number(p.hourOfDay) || 8));
   var recipients = String(p.recipients || '').trim();
   var targetPid = String(p.projectId || '').trim();
-
-  if (enabled && !recipients) {
-    throw new Error('Please enter at least one recipient email before enabling the scheduled trigger.');
-  }
-
-  var nextCfg = {
-    enabled: enabled,
-    frequency: frequency,
-    hourOfDay: hourOfDay,
-    recipients: recipients,
-    projectId: targetPid
-  };
-
-  PropertiesService.getScriptProperties().setProperty(PHASE17_PROP_KEY_, JSON.stringify(nextCfg));
-
-  // Clear existing triggers for this handler before recreating
-  var triggers = ScriptApp.getProjectTriggers();
-  triggers.forEach(function(t) {
-    if (t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_) {
-      ScriptApp.deleteTrigger(t);
+  if (enabled && !recipients) throw new Error('Please enter at least one recipient email before enabling the scheduled trigger.');
+  var nextCfg = { enabled: enabled, frequency: frequency, hourOfDay: hourOfDay, recipients: recipients, projectId: targetPid };
+  var configLock = LockService.getScriptLock();
+  var ownsConfigLock = !configLock.hasLock();
+  if (ownsConfigLock) configLock.waitLock(10000);
+  try {
+    var ctx = assertPermission_('Projects', 'view', pid || null);
+    if (!isPhase17Admin_(ctx)) throw new Error('Permission Denied: Only Administrators can configure scheduled digest triggers.');
+    var properties = PropertiesService.getScriptProperties();
+    var oldRaw = properties.getProperty(PHASE17_PROP_KEY_);
+    var oldConfig = null;
+    if (oldRaw) { try { oldConfig = JSON.parse(oldRaw); } catch (parseError) { oldConfig = null; } }
+    var existingTriggers = ScriptApp.getProjectTriggers().filter(function(t) {
+      return t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_;
+    });
+    var oldTriggerCount = existingTriggers.length;
+    var auditAction = enabled ? 'ENABLE_DIGEST_TRIGGER' : 'DISABLE_DIGEST_TRIGGER';
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === 'PMO_Digest_Trigger' &&
+        String(row.Record_ID || '') === String(targetPid || 'PORTFOLIO');
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      properties.setProperty(PHASE17_PROP_KEY_, JSON.stringify(nextCfg));
+      existingTriggers.forEach(function(t) { ScriptApp.deleteTrigger(t); });
+      if (enabled) {
+        var builder = ScriptApp.newTrigger(PHASE17_TRIGGER_HANDLER_).timeBased();
+        if (frequency === 'DAILY') builder.everyDays(1).atHour(hourOfDay);
+        else builder.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(hourOfDay);
+        builder.create();
+      }
+      writeAuditLog_(ctx, auditAction, 'PMO_Digest_Trigger', targetPid || 'PORTFOLIO', null,
+        { enabled: enabled, frequency: frequency, hourOfDay: hourOfDay, recipients: recipients },
+        enabled ? 'Configured automated PMO digest trigger' : 'Disabled automated PMO digest trigger');
+      return apiGetDigestTriggerStatus(pid);
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('digest Script Property', function() {
+        if (oldRaw === null || oldRaw === undefined) properties.deleteProperty(PHASE17_PROP_KEY_);
+        else properties.setProperty(PHASE17_PROP_KEY_, oldRaw);
+      });
+      attempt('digest triggers', function() {
+        ScriptApp.getProjectTriggers().filter(function(t) {
+          return t.getHandlerFunction && t.getHandlerFunction() === PHASE17_TRIGGER_HANDLER_;
+        }).forEach(function(t) { ScriptApp.deleteTrigger(t); });
+        if (oldConfig && oldConfig.enabled && oldTriggerCount > 0) {
+          for (var i = 0; i < oldTriggerCount; i++) {
+            var builder = ScriptApp.newTrigger(PHASE17_TRIGGER_HANDLER_).timeBased();
+            if (oldConfig.frequency === 'DAILY') builder.everyDays(1).atHour(Number(oldConfig.hourOfDay) || 8);
+            else builder.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(Number(oldConfig.hourOfDay) || 8);
+            builder.create();
+          }
+        }
+      });
+      attempt('failed digest audit entry', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === 'PMO_Digest_Trigger' &&
+            String(row.Record_ID || '') === String(targetPid || 'PORTFOLIO') &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Digest trigger configuration failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
     }
-  });
-
-  if (enabled) {
-    var builder = ScriptApp.newTrigger(PHASE17_TRIGGER_HANDLER_).timeBased();
-    if (frequency === 'DAILY') {
-      builder.everyDays(1).atHour(hourOfDay);
-    } else {
-      builder.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(hourOfDay);
-    }
-    builder.create();
+  } finally {
+    if (ownsConfigLock) configLock.releaseLock();
   }
-
-  if (typeof writeAuditLog_ === 'function') {
-    writeAuditLog_(
-      ctx,
-      enabled ? 'ENABLE_DIGEST_TRIGGER' : 'DISABLE_DIGEST_TRIGGER',
-      'PMO_Digest_Trigger',
-      targetPid || 'PORTFOLIO',
-      null,
-      { enabled: enabled, frequency: frequency, hourOfDay: hourOfDay, recipients: recipients },
-      enabled ? 'Configured automated PMO digest trigger' : 'Disabled automated PMO digest trigger'
-    );
-  }
-
-  return apiGetDigestTriggerStatus(pid);
 }
-
-/**
- * Executed automatically by Apps Script time-driven trigger.
- */
 function runScheduledPmoDigestTrigger(e) {
   // This public trigger handler is callable by Apps Script time-driven
   // triggers, but must not become an unauthenticated browser/API endpoint.
@@ -3752,18 +4428,25 @@ function resolvePhase18TabName_() {
 }
 
 function ensurePhase18Sheet_() {
-  var ss = getMasterSpreadsheet_();
-  var tabName = resolvePhase18TabName_();
-  var sheet = ss.getSheetByName(tabName);
-  if (!sheet) {
-    sheet = ss.insertSheet(tabName);
-    sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
+  var lock = LockService.getScriptLock();
+  var ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    var ss = getMasterSpreadsheet_();
+    var tabName = resolvePhase18TabName_();
+    var sheet = ss.getSheetByName(tabName);
+    if (!sheet) {
+      sheet = ss.insertSheet(tabName);
+      sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
+      return sheet;
+    }
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
+    }
     return sheet;
+  } finally {
+    if (ownsLock) lock.releaseLock();
   }
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, PHASE18_HEADERS_.length).setValues([PHASE18_HEADERS_]);
-  }
-  return sheet;
 }
 
 function readPhase18RowsSafe_() {
@@ -3867,122 +4550,119 @@ function apiGetEscalationsData(activeProjectId) {
 function apiUpsertEscalationItem(payload, activeProjectId) {
   var p = payload || {};
   var targetPid = String(p.Project_ID || activeProjectId || '').trim();
-  assertPrivilegedManagementRole_(targetPid || null);
-  var ctx = assertPermission_('Projects', 'edit', targetPid || null);
-
   var title = String(p.Title || '').trim();
-  if (!title) {
-    throw new Error('Escalation title is required.');
-  }
-
-  var sheet = ensurePhase18Sheet_();
-  var lastRow = sheet.getLastRow();
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  var colIdx = {};
-  headers.forEach(function(h, i) { colIdx[String(h).trim()] = i + 1; });
-
-  var nowIso = new Date().toISOString();
-  var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
-  var escId = String(p.Escalation_ID || '').trim();
-
-  var existingRowIndex = -1;
-  if (escId && lastRow >= 2 && colIdx['Escalation_ID']) {
-    var ids = sheet.getRange(2, colIdx['Escalation_ID'], lastRow - 1, 1).getValues();
-    for (var r = 0; r < ids.length; r++) {
-      if (String(ids[r][0]).trim() === escId) {
-        existingRowIndex = r + 2;
-        break;
-      }
-    }
-  }
-
-  var record = {
-    Escalation_ID: escId || ('ESC-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'UTC', 'yyyyMMdd-HHmmss') + '-' + Math.floor(100 + Math.random() * 900)),
-    Project_ID: targetPid || 'PORTFOLIO',
-    Source_Type: String(p.Source_Type || 'MANUAL').trim().toUpperCase(),
-    Severity: String(p.Severity || 'HIGH').trim().toUpperCase(),
-    Title: title,
-    Owner_Email: String(p.Owner_Email || actor).trim(),
-    Status: String(p.Status || 'OPEN').trim().toUpperCase(),
-    Notes: String(p.Notes || '').trim(),
-    Created_By: actor,
-    Created_At: nowIso,
-    Updated_At: nowIso
-  };
-
-  if (existingRowIndex > 0) {
-    if (colIdx['Created_By']) {
-      record.Created_By = sheet.getRange(existingRowIndex, colIdx['Created_By']).getValue() || actor;
-    }
-    if (colIdx['Created_At']) {
-      record.Created_At = sheet.getRange(existingRowIndex, colIdx['Created_At']).getValue() || nowIso;
-    }
-    Object.keys(record).forEach(function(k) {
-      if (colIdx[k]) {
-        sheet.getRange(existingRowIndex, colIdx[k]).setValue(record[k]);
+  if (!title) throw new Error('Escalation title is required.');
+  var tabName = resolvePhase18TabName_();
+  var lock = LockService.getScriptLock();
+  var ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    assertPrivilegedManagementRole_(targetPid || null);
+    var ctx = assertPermission_('Projects', 'edit', targetPid || null);
+    var sheet = ensurePhase18Sheet_();
+    var lastCol = sheet.getLastColumn();
+    var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h).trim(); });
+    var idIndex = headers.indexOf('Escalation_ID');
+    if (idIndex < 0) throw new Error('Escalation_ID header is missing.');
+    var lastRow = sheet.getLastRow();
+    var rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : [];
+    var requestedId = String(p.Escalation_ID || '').trim();
+    var existing = null;
+    var existingMatches = 0;
+    rows.forEach(function(row) {
+      if (requestedId && String(row[idIndex] || '').trim() === requestedId) {
+        existingMatches++;
+        existing = {};
+        headers.forEach(function(h, col) { existing[h] = row[col]; });
       }
     });
-  } else {
-    var newRowValues = headers.map(function(h) {
-      var key = String(h).trim();
-      return record[key] !== undefined ? record[key] : '';
-    });
-    sheet.appendRow(newRowValues);
+    if (existingMatches > 1) throw new Error('Duplicate Escalation_ID rows detected; refusing ambiguous update.');
+    var isUpdate = Boolean(existing);
+    var previousRecord = existing ? Object.assign({}, existing) : null;
+    if (existing && String(existing.Project_ID || '').trim() !== (targetPid || 'PORTFOLIO')) {
+      throw new Error('Escalation does not belong to the target project; project ownership cannot be changed.');
+    }
+    var nowIso = new Date().toISOString();
+    var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
+    var escId = requestedId;
+    if (!escId) {
+      var existingIds = rows.map(function(row) { return String(row[idIndex] || '').trim(); });
+      var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'UTC', 'yyyyMMdd-HHmmss');
+      do { escId = 'ESC-' + stamp + '-' + Math.floor(100 + Math.random() * 900); }
+      while (existingIds.indexOf(escId) !== -1);
+    }
+    var record = {
+      Escalation_ID: escId, Project_ID: targetPid || 'PORTFOLIO',
+      Source_Type: String(p.Source_Type || 'MANUAL').trim().toUpperCase(),
+      Severity: String(p.Severity || 'HIGH').trim().toUpperCase(), Title: title,
+      Owner_Email: String(p.Owner_Email || actor).trim(), Status: String(p.Status || 'OPEN').trim().toUpperCase(),
+      Notes: String(p.Notes || '').trim(), Created_By: existing ? (existing.Created_By || actor) : actor,
+      Created_At: existing ? (existing.Created_At || nowIso) : nowIso, Updated_At: nowIso
+    };
+    var action = isUpdate ? 'UPDATE_ESCALATION' : 'CREATE_ESCALATION';
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === action &&
+        String(row.Module_Name || '') === 'Escalations' &&
+        String(row.Record_ID || '') === String(escId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      if (existing) updateRecordById_(tabName, 'Escalation_ID', escId, record);
+      else insertRecordWithProvidedId_(tabName, 'Escalation_ID', escId, record);
+      writeAuditLog_(ctx, action, 'Escalations', escId, previousRecord, record,
+        (isUpdate ? 'Updated' : 'Created') + ' escalation ' + escId);
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('escalation record', function() {
+        if (isUpdate) updateRecordById_(tabName, 'Escalation_ID', escId, previousRecord);
+        else deleteRecordsByIds_(tabName, 'Escalation_ID', [escId]);
+      });
+      attempt('failed escalation audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === action &&
+            String(row.Module_Name || '') === 'Escalations' &&
+            String(row.Record_ID || '') === String(escId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Escalation save failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
+    return apiGetEscalationsData(activeProjectId);
+  } finally {
+    if (ownsLock) lock.releaseLock();
   }
-
-  if (typeof writeAuditLog_ === 'function') {
-    writeAuditLog_(
-      ctx,
-      existingRowIndex > 0 ? 'UPDATE_ESCALATION' : 'CREATE_ESCALATION',
-      'Escalations',
-      record.Project_ID,
-      null,
-      record,
-      (existingRowIndex > 0 ? 'Updated' : 'Created') + ' escalation ' + record.Escalation_ID
-    );
-  }
-
-  return apiGetEscalationsData(activeProjectId);
 }
-
-// ============================================================================
-// PHASE 19: SNAPSHOT ARCHIVING & REPORTING TEMPLATES
-// ============================================================================
-
-var PHASE19_HEADERS_ = [
-  'Snapshot_ID',
-  'Project_ID',
-  'Label',
-  'Captured_By',
-  'Captured_At',
-  'Total_Budget',
-  'Total_Committed',
-  'Total_Actual',
-  'Budget_Variance',
-  'Open_Escalations',
-  'Overdue_Items',
-  'High_Alerts',
-  'Notes'
-];
-
 function resolvePhase19TabName_() {
   var tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   return tabs.PMO_SNAPSHOTS || tabs.SNAPSHOTS || 'PMO_Snapshots';
 }
 
 function ensurePhase19Sheet_() {
-  var ss = getMasterSpreadsheet_();
-  var tabName = resolvePhase19TabName_();
-  var sheet = ss.getSheetByName(tabName);
-  if (!sheet) {
-    sheet = ss.insertSheet(tabName);
-    sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
+  var lock = LockService.getScriptLock();
+  var ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    var ss = getMasterSpreadsheet_();
+    var tabName = resolvePhase19TabName_();
+    var sheet = ss.getSheetByName(tabName);
+    if (!sheet) {
+      sheet = ss.insertSheet(tabName);
+      sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
+      return sheet;
+    }
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
+    }
     return sheet;
+  } finally {
+    if (ownsLock) lock.releaseLock();
   }
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, PHASE19_HEADERS_.length).setValues([PHASE19_HEADERS_]);
-  }
-  return sheet;
 }
 
 function readPhase19RowsSafe_() {
@@ -4115,82 +4795,66 @@ function apiGetSnapshotsAndTemplatesData(activeProjectId) {
 function apiCapturePmoSnapshot(payload, activeProjectId) {
   var p = payload || {};
   var targetPid = String(p.Project_ID || activeProjectId || '').trim();
-  assertPrivilegedManagementRole_(targetPid || null);
-  var ctx = assertPermission_('Projects', 'edit', targetPid || null);
-
-  var sheet = ensurePhase19Sheet_();
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  var metrics = computePhase19CurrentMetrics_(targetPid);
-
-  var now = new Date();
-  var tz = Session.getScriptTimeZone() || 'UTC';
-  var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
-  var label = String(p.Label || '').trim() || ('Snapshot ' + Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm'));
-
-  var record = {
-    Snapshot_ID: '',
-    Project_ID: targetPid || 'PORTFOLIO',
-    Label: label,
-    Captured_By: actor,
-    Captured_At: now.toISOString(),
-    Total_Budget: metrics.totalBudget,
-    Total_Committed: metrics.totalCommitted,
-    Total_Actual: metrics.totalActual,
-    Budget_Variance: metrics.budgetVariance,
-    Open_Escalations: metrics.openEscalations,
-    Overdue_Items: metrics.overdueItems,
-    High_Alerts: metrics.highAlerts,
-    Notes: String(p.Notes || '').trim()
-  };
-
-  // Serialize ID allocation and append so concurrent captures cannot reuse an ID.
   var snapshotLock = LockService.getScriptLock();
-  snapshotLock.waitLock(30000);
+  var ownsSnapshotLock = !snapshotLock.hasLock();
+  if (ownsSnapshotLock) snapshotLock.waitLock(30000);
   try {
+    assertPrivilegedManagementRole_(targetPid || null);
+    var ctx = assertPermission_('Projects', 'edit', targetPid || null);
+    var sheet = ensurePhase19Sheet_();
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    var metrics = computePhase19CurrentMetrics_(targetPid);
+    var now = new Date();
+    var tz = Session.getScriptTimeZone() || 'UTC';
+    var actor = String((ctx && (ctx.userEmail || ctx.email)) || getSafeActiveUserEmail_() || 'system');
+    var label = String(p.Label || '').trim() || ('Snapshot ' + Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm'));
+    var record = {
+      Snapshot_ID: '', Project_ID: targetPid || 'PORTFOLIO', Label: label,
+      Captured_By: actor, Captured_At: now.toISOString(), Total_Budget: metrics.totalBudget,
+      Total_Committed: metrics.totalCommitted, Total_Actual: metrics.totalActual,
+      Budget_Variance: metrics.budgetVariance, Open_Escalations: metrics.openEscalations,
+      Overdue_Items: metrics.overdueItems, High_Alerts: metrics.highAlerts, Notes: String(p.Notes || '').trim()
+    };
     var idPrefix = 'SNP-' + Utilities.formatDate(now, tz, 'yyyyMMdd-HHmmss') + '-';
-    var snapshotIdColumn = headers.map(function(h) { return String(h).trim(); }).indexOf('Snapshot_ID') + 1;
-    if (snapshotIdColumn < 1) throw new Error('PMO snapshot sheet is missing Snapshot_ID header.');
+    var idColumn = headers.map(function(h) { return String(h).trim(); }).indexOf('Snapshot_ID') + 1;
+    if (idColumn < 1) throw new Error('PMO snapshot sheet is missing Snapshot_ID header.');
     var existingIds = [];
     var lastRow = sheet.getLastRow();
-    if (lastRow > 1) {
-      existingIds = sheet.getRange(2, snapshotIdColumn, lastRow - 1, 1).getValues().map(function(r) {
-        return String(r[0] || '').trim();
-      });
-    }
+    if (lastRow > 1) existingIds = sheet.getRange(2, idColumn, lastRow - 1, 1).getValues().map(function(r) { return String(r[0] || '').trim(); });
     var snapshotId;
-    do {
-      snapshotId = idPrefix + Math.floor(100000 + Math.random() * 900000);
-    } while (existingIds.indexOf(snapshotId) !== -1);
+    do { snapshotId = idPrefix + Math.floor(100000 + Math.random() * 900000); } while (existingIds.indexOf(snapshotId) !== -1);
     record.Snapshot_ID = snapshotId;
-
-    var rowValues = headers.map(function(h) {
-      var key = String(h).trim();
-      return record[key] !== undefined ? record[key] : '';
-    });
-    sheet.appendRow(rowValues);
+    var action = 'CAPTURE_SNAPSHOT', moduleName = 'PMO_Snapshots', recordId = record.Project_ID;
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName && String(row.Record_ID || '') === recordId;
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      sheet.appendRow(headers.map(function(h) { var key = String(h).trim(); return record[key] !== undefined ? record[key] : ''; }));
+      writeAuditLog_(ctx, action, moduleName, recordId, null, record,
+        'Captured PMO snapshot ' + record.Snapshot_ID + ' (' + record.Label + ')');
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      attempt('snapshot row', function() { deleteRecordsByIds_(sheet.getName(), 'Snapshot_ID', [snapshotId]); });
+      attempt('failed snapshot audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName &&
+            String(row.Record_ID || '') === recordId && !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('PMO snapshot capture failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
+    return apiGetSnapshotsAndTemplatesData(activeProjectId);
   } finally {
-    snapshotLock.releaseLock();
+    if (ownsSnapshotLock) snapshotLock.releaseLock();
   }
-
-  if (typeof writeAuditLog_ === 'function') {
-    writeAuditLog_(
-      ctx,
-      'CAPTURE_SNAPSHOT',
-      'PMO_Snapshots',
-      record.Project_ID,
-      null,
-      record,
-      'Captured PMO snapshot ' + record.Snapshot_ID + ' (' + record.Label + ')'
-    );
-  }
-
-  return apiGetSnapshotsAndTemplatesData(activeProjectId);
 }
-
-// ============================================================================
-// PHASE 20: INTERACTIVE WBS, GANTT & CROSS-MODULE DRILL-DOWNS
-// ============================================================================
-
 function parsePhase20DateSafe_(val) {
   if (!val) return null;
   if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
@@ -4676,14 +5340,24 @@ const CLIENT_DECKS_HEADERS_ = [
 ];
 
 function ensureClientPresentationsSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(CLIENT_DECKS_SHEET_);
-  if (!sh) {
-    sh = ss.insertSheet(CLIENT_DECKS_SHEET_);
-    sh.getRange(1, 1, 1, CLIENT_DECKS_HEADERS_.length).setValues([CLIENT_DECKS_HEADERS_]);
-    sh.setFrozenRows(1);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(10000);
+  try {
+    const ss = getMasterSpreadsheet_();
+    let sh = ss.getSheetByName(CLIENT_DECKS_SHEET_);
+    if (!sh) {
+      sh = ss.insertSheet(CLIENT_DECKS_SHEET_);
+      sh.getRange(1, 1, 1, CLIENT_DECKS_HEADERS_.length).setValues([CLIENT_DECKS_HEADERS_]);
+      sh.setFrozenRows(1);
+    } else if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, 1, CLIENT_DECKS_HEADERS_.length).setValues([CLIENT_DECKS_HEADERS_]);
+      sh.setFrozenRows(1);
+    }
+    return sh;
+  } finally {
+    if (ownsLock) lock.releaseLock();
   }
-  return sh;
 }
 
 function readSheetObjectsSafe_(sheetName) {
@@ -4899,8 +5573,7 @@ function apiGenerateClientPresentation(config) {
   const aiDeck = generateAiSlideDeckWithGemini_(factPacket, audienceTone, customPrompt);
   const deckTitle = String(cfg.deckTitle || aiDeck.deckTitle || `${project.Project_Name} — Client Status Update`).trim();
 
-  const sh = ensureClientPresentationsSheet_();
-  const deckId = 'DECK-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
+  let deckId = '';
   const shareToken = Utilities.getUuid().replace(/-/g, '');
   const nowIso = new Date().toISOString();
   const actor = ctx.user.email;
@@ -4918,21 +5591,44 @@ function apiGenerateClientPresentation(config) {
     rawMetrics: factPacket
   };
 
-  sh.appendRow([
-    deckId,
-    pid,
-    deckTitle,
-    focusScope,
-    JSON.stringify(selectedWbsIds),
-    audienceTone,
-    customPrompt,
-    JSON.stringify(fullDeckPayload),
-    shareToken,
-    actor,
-    nowIso,
-    nowIso,
-    'PUBLISHED'
-  ]);
+  const deckLock = LockService.getScriptLock();
+  const ownsDeckLock = !deckLock.hasLock();
+  if (ownsDeckLock) deckLock.waitLock(10000);
+  try {
+    const sh = ensureClientPresentationsSheet_();
+    const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
+    const idIndex = headers.indexOf('Deck_ID');
+    if (idIndex < 0) throw new Error('Client presentations sheet is missing Deck_ID header.');
+    const lastRow = sh.getLastRow();
+    const existingIds = lastRow > 1
+      ? sh.getRange(2, idIndex + 1, lastRow - 1, 1).getValues().map(row => String(row[0] || '').trim())
+      : [];
+    const baseId = 'DECK-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
+    deckId = baseId;
+    let suffix = 0;
+    while (existingIds.indexOf(deckId) !== -1) {
+      suffix++;
+      deckId = baseId + '-' + String(suffix).padStart(3, '0');
+    }
+    fullDeckPayload.deckId = deckId;
+    insertRecordWithProvidedId_(CLIENT_DECKS_SHEET_, 'Deck_ID', deckId, {
+      Deck_ID: deckId,
+      Project_ID: pid,
+      Deck_Title: deckTitle,
+      Focus_Scope: focusScope,
+      Selected_WBS_JSON: JSON.stringify(selectedWbsIds),
+      Audience_Tone: audienceTone,
+      Custom_Prompt: customPrompt,
+      Deck_JSON: JSON.stringify(fullDeckPayload),
+      Share_Token: shareToken,
+      Created_By: actor,
+      Created_At: nowIso,
+      Updated_At: nowIso,
+      Status: 'PUBLISHED'
+    });
+  } finally {
+    if (ownsDeckLock) deckLock.releaseLock();
+  }
 
   return {
     success: true,
@@ -5014,9 +5710,34 @@ function apiGetPublishedClientDeckByToken(token) {
   const found = decks.find(d => String(d.Share_Token) === cleanToken && String(d.Status || 'PUBLISHED') === 'PUBLISHED');
   if (!found) return { success: false, error: 'Presentation not found or link has been archived.' };
 
+  const storedDeck = JSON.parse(found.Deck_JSON || '{}');
+  const publicSlides = Array.isArray(storedDeck.slides) ? storedDeck.slides.map(function (slide) {
+    slide = slide && typeof slide === 'object' ? slide : {};
+    return {
+      slideNumber: slide.slideNumber,
+      layout: slide.layout,
+      title: slide.title,
+      headlineTakeaway: slide.headlineTakeaway,
+      metrics: Array.isArray(slide.metrics) ? slide.metrics.map(function (metric) {
+        metric = metric && typeof metric === 'object' ? metric : {};
+        return { label: metric.label, value: metric.value };
+      }) : [],
+      bullets: Array.isArray(slide.bullets) ? slide.bullets.map(function (bullet) { return String(bullet == null ? '' : bullet); }) : []
+    };
+  }) : [];
+
+  // Public bearer links expose only presentation-ready content. Internal rawMetrics
+  // and presenter-only speaker notes stay in the protected spreadsheet snapshot.
   return {
     success: true,
-    deck: JSON.parse(found.Deck_JSON || '{}')
+    deck: {
+      deckTitle: storedDeck.deckTitle || found.Deck_Title || 'Client Project Update',
+      subtitle: storedDeck.subtitle || '',
+      focusScope: storedDeck.focusScope || found.Focus_Scope || '',
+      generatedAt: storedDeck.generatedAt || found.Created_At || '',
+      executiveSummary: storedDeck.executiveSummary || '',
+      slides: publicSlides
+    }
   };
 }
 
@@ -5107,38 +5828,46 @@ function assertDatabaseTransferAdmin_() {
  * authentication, permissions, system configuration, and audit history.
  * A complete spreadsheet copy is created before any row is cleared.
  */
+/**
+ * Restore a sheet's captured data values and formulas after a failed multi-tab import/reset.
+ * The caller is expected to hold ScriptLock and to have a pre-operation backup.
+ */
+function restoreDatabaseSheetSnapshot_(snapshot) {
+  var sheet = snapshot.sheet;
+  var currentLast = sheet.getLastRow();
+  var lastCol = snapshot.lastCol;
+  if (currentLast > 1) sheet.getRange(2, 1, currentLast - 1, lastCol).clearContent();
+  var rowCount = snapshot.values.length;
+  if (rowCount) {
+    var requiredLast = rowCount + 1;
+    if (requiredLast > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), requiredLast - sheet.getMaxRows());
+    sheet.getRange(2, 1, rowCount, lastCol).setValues(snapshot.values);
+    snapshot.formulas.forEach(function(row, rowIndex) {
+      row.forEach(function(formula, colIndex) {
+        if (formula) sheet.getRange(rowIndex + 2, colIndex + 1).setFormula(formula);
+      });
+    });
+  }
+  if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(snapshot.name);
+}
+
 function apiStartFreshDatabase(confirmationText) {
-  var ctx = assertDatabaseTransferAdmin_();
   if (String(confirmationText || '').trim() !== 'START FRESH') {
     throw new Error('Confirmation text must be exactly START FRESH. No data was changed.');
   }
-
-  // Deliberate allowlist: never clear user/authentication/security/configuration tabs.
   var resetTabs = [
-    DB_CONFIG.TABS.PROJECT_ASSIGNMENTS,
-    DB_CONFIG.TABS.PROJECTS,
-    DB_CONFIG.TABS.MAIN_WBS,
-    DB_CONFIG.TABS.SUB_WBS,
-    DB_CONFIG.TABS.ACTIVITIES,
-    DB_CONFIG.TABS.DEPENDENCIES,
-    DB_CONFIG.TABS.BASELINES,
-    DB_CONFIG.TABS.PROGRESS_UPDATES,
-    DB_CONFIG.TABS.MILESTONES,
-    DB_CONFIG.TABS.DELIVERABLES,
-    DB_CONFIG.TABS.PERMITS,
-    DB_CONFIG.TABS.RISKS,
-    DB_CONFIG.TABS.ISSUES,
-    DB_CONFIG.TABS.REPOSITORY,
-    DB_CONFIG.TABS.WEEKLY_REPORTS,
-    DB_CONFIG.TABS.TEAM_WORKLOAD,
-    DB_CONFIG.TABS.APPROVALS,
-    DB_CONFIG.TABS.PROCUREMENT,
+    DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.MAIN_WBS,
+    DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES, DB_CONFIG.TABS.DEPENDENCIES,
+    DB_CONFIG.TABS.BASELINES, DB_CONFIG.TABS.PROGRESS_UPDATES, DB_CONFIG.TABS.MILESTONES,
+    DB_CONFIG.TABS.DELIVERABLES, DB_CONFIG.TABS.PERMITS, DB_CONFIG.TABS.RISKS,
+    DB_CONFIG.TABS.ISSUES, DB_CONFIG.TABS.REPOSITORY, DB_CONFIG.TABS.WEEKLY_REPORTS,
+    DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS, DB_CONFIG.TABS.PROCUREMENT,
     DB_CONFIG.TABS.FINANCIAL
   ];
-
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    var ctx = assertDatabaseTransferAdmin_();
     var ss = getMasterSpreadsheet_();
     var plan = resetTabs.map(function(name) {
       var sheet = ss.getSheetByName(name);
@@ -5146,80 +5875,149 @@ function apiStartFreshDatabase(confirmationText) {
       var lastCol = sheet.getLastColumn();
       if (lastCol < 1) throw new Error('Database tab has no header row: ' + name + '. No reset was applied.');
       var headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
-      if (!headers.some(function(h) { return String(h).trim() !== ''; })) {
-        throw new Error('Database tab has an empty header row: ' + name + '. No reset was applied.');
-      }
-      return { name: name, sheet: sheet, lastRow: sheet.getLastRow(), lastCol: lastCol };
+      if (!headers.some(function(h) { return String(h).trim() !== ''; })) throw new Error('Database tab has an empty header row: ' + name + '. No reset was applied.');
+      var lastRow = sheet.getLastRow();
+      var values = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : [];
+      var formulas = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getFormulas() : [];
+      return { name: name, sheet: sheet, lastRow: lastRow, lastCol: lastCol, values: values, formulas: formulas };
     });
-
-    // Backup must succeed before the first destructive operation.
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-    var backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_START_FRESH_BACKUP_' + stamp);
-    var cleared = [];
-    var totalRows = 0;
-    plan.forEach(function(item) {
-      var rowCount = Math.max(0, item.lastRow - 1);
-      if (rowCount > 0) {
-        var dataRange = item.sheet.getRange(2, 1, rowCount, item.lastCol);
-        var formulas = dataRange.getFormulas();
-        dataRange.clearContent();
-        // Preserve any calculated columns while removing stored operational values.
-        var hasFormula = formulas.some(function(row) { return row.some(function(f) { return Boolean(f); }); });
-        if (hasFormula) dataRange.setFormulas(formulas);
-        totalRows += rowCount;
-      }
-      cleared.push({ tab: item.name, rows: rowCount });
-      if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.name);
-    });
-
-    if (typeof writeAuditLog_ === 'function') {
-      writeAuditLog_(ctx, 'DATABASE_START_FRESH', 'Database', getMasterSpreadsheetId_(),
-        null, { backupId: backup.getId(), clearedTabs: cleared, rowsCleared: totalRows },
+    var action = 'DATABASE_START_FRESH', moduleName = 'Database', recordId = getMasterSpreadsheetId_();
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName && String(row.Record_ID || '') === String(recordId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    var backup = null, cleared = [], totalRows = 0;
+    try {
+      backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_START_FRESH_BACKUP_' + stamp);
+      plan.forEach(function(item) {
+        var rowCount = Math.max(0, item.lastRow - 1);
+        if (rowCount > 0) {
+          var dataRange = item.sheet.getRange(2, 1, rowCount, item.lastCol);
+          dataRange.clearContent();
+          item.formulas.forEach(function(row, rowIndex) {
+            row.forEach(function(formula, colIndex) {
+              if (formula) item.sheet.getRange(rowIndex + 2, colIndex + 1).setFormula(formula);
+            });
+          });
+          totalRows += rowCount;
+        }
+        cleared.push({ tab: item.name, rows: rowCount });
+        if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.name);
+      });
+      writeAuditLog_(ctx, action, moduleName, recordId, null,
+        { backupId: backup.getId(), clearedTabs: cleared, rowsCleared: totalRows },
         'Started fresh database: operational project records and project assignments cleared; user accounts, authentication, permissions, settings, and audit history preserved');
+      return { success: true, backupName: backup.getName(), backupUrl: backup.getUrl(), clearedTabs: cleared, rowsCleared: totalRows,
+        preserved: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'System_Settings', 'Audit_Logs'] };
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      plan.forEach(function(item) { attempt('restore ' + item.name, function() { restoreDatabaseSheetSnapshot_(item); }); });
+      attempt('failed start-fresh audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName &&
+            String(row.Record_ID || '') === String(recordId) && !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Start-fresh failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Backup retained if created. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
     }
-    return { success: true, backupName: backup.getName(), backupUrl: backup.getUrl(),
-      clearedTabs: cleared, rowsCleared: totalRows,
-      preserved: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'System_Settings', 'Audit_Logs'] };
+  } finally { lock.releaseLock(); }
+}
+function apiCreateDatabaseBackupCopy() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ctx = assertDatabaseTransferAdmin_();
+    var source = DriveApp.getFileById(getMasterSpreadsheetId_());
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
+    var backupName = 'PMO_DATABASE_BACKUP_' + stamp;
+    var copy = null;
+    var auditAction = 'DATABASE_EXPORT';
+    var auditModule = 'Database';
+    var auditRecordId = getMasterSpreadsheetId_();
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === auditModule &&
+        String(row.Record_ID || '') === String(auditRecordId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    try {
+      copy = source.makeCopy(backupName);
+      writeAuditLog_(ctx, auditAction, auditModule, auditRecordId, null,
+        { backupId: copy.getId(), name: copy.getName() }, 'Created full Google Sheets database backup');
+      return { success: true, id: copy.getId(), name: copy.getName(), url: copy.getUrl() };
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      if (copy) attempt('backup file', function() { copy.setTrashed(true); });
+      attempt('failed backup audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === auditModule &&
+            String(row.Record_ID || '') === String(auditRecordId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Database backup failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
   } finally {
     lock.releaseLock();
   }
 }
-
-function apiCreateDatabaseBackupCopy() {
-  var ctx = assertDatabaseTransferAdmin_();
-  var source = DriveApp.getFileById(getMasterSpreadsheetId_());
-  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-  var copy = source.makeCopy('PMO_DATABASE_BACKUP_' + stamp);
-  if (typeof writeAuditLog_ === 'function') writeAuditLog_(ctx, 'DATABASE_EXPORT', 'Database', getMasterSpreadsheetId_(), null, { backupId: copy.getId() }, 'Created full Google Sheets database backup');
-  return { success: true, id: copy.getId(), name: copy.getName(), url: copy.getUrl() };
-}
-
 function apiCreateDatabaseTemplateCopy() {
-  assertDatabaseTransferAdmin_();
-  var source = getMasterSpreadsheet_();
-  var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-  var template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
-  var first = template.getSheets()[0];
-  var usedFirst = false;
-  Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-    var name = DB_CONFIG.TABS[key];
-    var sourceSheet = source.getSheetByName(name);
-    if (!sourceSheet) return;
-    var lastCol = Math.max(1, sourceSheet.getLastColumn());
-    var headers = sourceSheet.getRange(1, 1, 1, lastCol).getValues();
-    var target;
-    if (!usedFirst) { target = first; target.setName(name); usedFirst = true; }
-    else target = template.insertSheet(name);
-    target.getRange(1, 1, 1, lastCol).setValues(headers);
-    target.setFrozenRows(1);
-  });
-  if (!usedFirst) first.setName('Template');
-  return { success: true, id: template.getId(), name: template.getName(), url: template.getUrl() };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    assertDatabaseTransferAdmin_();
+    var source = getMasterSpreadsheet_();
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
+    var template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
+    try {
+      var first = template.getSheets()[0];
+      var usedFirst = false;
+      Object.keys(DB_CONFIG.TABS).forEach(function(key) {
+        var name = DB_CONFIG.TABS[key];
+        var sourceSheet = source.getSheetByName(name);
+        if (!sourceSheet) return;
+        var lastCol = Math.max(1, sourceSheet.getLastColumn());
+        var headers = sourceSheet.getRange(1, 1, 1, lastCol).getValues();
+        var target;
+        if (!usedFirst) { target = first; target.setName(name); usedFirst = true; }
+        else target = template.insertSheet(name);
+        target.getRange(1, 1, 1, lastCol).setValues(headers);
+        target.setFrozenRows(1);
+      });
+      if (!usedFirst) first.setName('Template');
+      return { success: true, id: template.getId(), name: template.getName(), url: template.getUrl() };
+    } catch (error) {
+      try { DriveApp.getFileById(template.getId()).setTrashed(true); }
+      catch (rollbackError) {
+        throw new Error('Database template creation failed and automatic rollback was incomplete. Original error: ' +
+          error.message + '. Rollback error: ' + rollbackError.message);
+      }
+      throw error;
+    }
+  } finally {
+    lock.releaseLock();
+  }
 }
-
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
-  var ctx = assertDatabaseTransferAdmin_();
-  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
+  var ctx;
+  // Reject authenticated non-administrators before attempting to open an arbitrary Drive file.
+  // Re-authorize again inside the mutation lock before reading/importing spreadsheet data.
+  assertDatabaseTransferAdmin_();
+  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\\w]{25,}/);
   if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
   var source = SpreadsheetApp.openById(sourceId[0]);
   var target = getMasterSpreadsheet_();
@@ -5227,12 +6025,10 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    // Validate every matching tab before changing any destination data.
+    ctx = assertDatabaseTransferAdmin_();
     var plan = [];
     Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-      var tabName = DB_CONFIG.TABS[key];
-      var src = source.getSheetByName(tabName);
-      var dst = target.getSheetByName(tabName);
+      var tabName = DB_CONFIG.TABS[key], src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
       if (!src || !dst) return;
       var srcCols = src.getLastColumn(), dstCols = dst.getLastColumn();
       if (!srcCols || !dstCols) throw new Error('Missing header row in tab: ' + tabName);
@@ -5242,27 +6038,54 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
         throw new Error('Header mismatch in tab "' + tabName + '". No import was applied.');
       }
       var srcLast = src.getLastRow();
-      plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: srcLast > 1 ? src.getRange(2, 1, srcLast - 1, srcCols).getValues() : [] });
+      var rows = srcLast > 1 ? src.getRange(2, 1, srcLast - 1, srcCols).getValues() : [];
+      var dstLast = dst.getLastRow();
+      var snapshotValues = dstLast > 1 ? dst.getRange(2, 1, dstLast - 1, dstCols).getValues() : [];
+      var snapshotFormulas = dstLast > 1 ? dst.getRange(2, 1, dstLast - 1, dstCols).getFormulas() : [];
+      plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: rows,
+        lastRow: dstLast, lastCol: dstCols, values: snapshotValues, formulas: snapshotFormulas });
     });
     if (!plan.length) throw new Error('No matching database tabs were found in the source spreadsheet.');
-    // Always create a full backup only after all source headers have passed validation.
-    var backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_IMPORT_BACKUP_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss'));
-    var updated = [];
-    plan.forEach(function(item) {
-      var dstLast = item.dst.getLastRow();
-      if (dstLast > 1) item.dst.getRange(2, 1, dstLast - 1, item.cols).clearContent();
-      if (item.rows.length) {
-        var requiredLastRow = item.rows.length + 1;
-        if (requiredLastRow > item.dst.getMaxRows()) item.dst.insertRowsAfter(item.dst.getMaxRows(), requiredLastRow - item.dst.getMaxRows());
-        item.dst.getRange(2, 1, item.rows.length, item.cols).setValues(item.rows);
-      }
-      updated.push({ tab: item.tab, rows: item.rows.length });
-    });
-    writeAuditLog_(ctx, 'DATABASE_IMPORT', 'Database', sourceId[0], null, { tabs: updated, backupId: backup.getId() }, 'Imported matching tabs from Google Sheets source');
-    return { success: true, updated: updated, backupUrl: backup.getUrl(), backupId: backup.getId() };
+    var action = 'DATABASE_IMPORT', moduleName = 'Database', recordId = sourceId[0];
+    var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName && String(row.Record_ID || '') === String(recordId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    var backup = null, updated = [];
+    try {
+      backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_IMPORT_BACKUP_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss'));
+      plan.forEach(function(item) {
+        var dstLast = item.dst.getLastRow();
+        if (dstLast > 1) item.dst.getRange(2, 1, dstLast - 1, item.cols).clearContent();
+        if (item.rows.length) {
+          var requiredLast = item.rows.length + 1;
+          if (requiredLast > item.dst.getMaxRows()) item.dst.insertRowsAfter(item.dst.getMaxRows(), requiredLast - item.dst.getMaxRows());
+          item.dst.getRange(2, 1, item.rows.length, item.cols).setValues(item.rows);
+        }
+        updated.push({ tab: item.tab, rows: item.rows.length });
+        if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.tab);
+      });
+      writeAuditLog_(ctx, action, moduleName, recordId, null, { tabs: updated, backupId: backup.getId() }, 'Imported matching tabs from Google Sheets source');
+      return { success: true, updated: updated, backupUrl: backup.getUrl(), backupId: backup.getId() };
+    } catch (error) {
+      var rollbackErrors = [];
+      function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+      plan.forEach(function(item) { attempt('restore ' + item.tab, function() { restoreDatabaseSheetSnapshot_(item); }); });
+      attempt('failed import audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName &&
+            String(row.Record_ID || '') === String(recordId) && !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Database import failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Backup retained if created. Rollback errors: ' + rollbackErrors.join(' | '));
+      throw error;
+    }
   } finally { lock.releaseLock(); }
 }
-
 function apiGetProjectModuleReportData(projectId, moduleKey) {
   var pid = String(projectId || '').trim();
   var key = String(moduleKey || '').trim();
