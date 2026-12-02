@@ -2952,18 +2952,22 @@ function apiGetTeamWorkloadData(projectId) {
 
   // 2. Deduplicated cross-project utilization across accessible projects
   const empMap = {};
+  let unavailableAllocationRows = 0;
   allWorkload
     .filter(w => visibleProjectIds.has(String(w.Assigned_Project_ID || '').trim()))
     .forEach(w => {
       const empId = String(w.Employee_ID || '').trim();
       const empName = String(w.Employee_Name || '').trim();
       const empKey = (empId || empName).toLowerCase();
-      if (!empKey) return;
-
       const status = String(w.Assignment_Status || 'Active').trim();
       const isActiveAlloc = !['Completed', 'Cancelled', 'Released', 'Inactive'].includes(status);
-      const allocPct = parseFloat(w.Workload_Allocation_Pct) || 0;
+      const allocPct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
       const wProjId = String(w.Assigned_Project_ID || '').trim();
+      if (!empKey) {
+        if (isActiveAlloc) unavailableAllocationRows += 1;
+        return;
+      }
+      if (isActiveAlloc && allocPct === null) unavailableAllocationRows += 1;
 
       if (!empMap[empKey]) {
         empMap[empKey] = {
@@ -2975,6 +2979,7 @@ function apiGetTeamWorkloadData(projectId) {
           totalActiveAllocationPct: 0,
           totalAllAllocationPct: 0,
           activeAssignmentsCount: 0,
+          activeAllocationComplete: true,
           projectIdsSet: {},
           assignments: []
         };
@@ -2984,10 +2989,11 @@ function apiGetTeamWorkloadData(projectId) {
       if (!entry.position && w.Position) entry.position = String(w.Position).trim();
       if (!entry.department && w.Department_Or_Team) entry.department = String(w.Department_Or_Team).trim();
 
-      entry.totalAllAllocationPct = Number((entry.totalAllAllocationPct + allocPct).toFixed(1));
+      if (allocPct !== null) entry.totalAllAllocationPct = Number((entry.totalAllAllocationPct + allocPct).toFixed(1));
       if (isActiveAlloc) {
-        entry.totalActiveAllocationPct = Number((entry.totalActiveAllocationPct + allocPct).toFixed(1));
         entry.activeAssignmentsCount++;
+        if (allocPct === null) entry.activeAllocationComplete = false;
+        else entry.totalActiveAllocationPct = Number((entry.totalActiveAllocationPct + allocPct).toFixed(1));
         if (wProjId) entry.projectIdsSet[wProjId] = projectMap[wProjId] || wProjId;
       }
 
@@ -3017,8 +3023,8 @@ function apiGetTeamWorkloadData(projectId) {
         activeProjectsCount: activeProjectsList.length,
         activeProjectsSummary: activeProjectsList.join(', '),
         activeAssignmentsCount: e.activeAssignmentsCount,
-        totalActiveAllocationPct: e.totalActiveAllocationPct,
-        isOverallocated: e.totalActiveAllocationPct > 100,
+        totalActiveAllocationPct: e.activeAllocationComplete ? e.totalActiveAllocationPct : null,
+        isOverallocated: e.activeAllocationComplete ? e.totalActiveAllocationPct > 100 : null,
         assignments: e.assignments
       };
     })
@@ -3037,6 +3043,10 @@ function apiGetTeamWorkloadData(projectId) {
     projectId: pid,
     assignments: projectAssignments,
     resourceRollup: resourceRollup,
+    allocationCoverage: {
+      status: unavailableAllocationRows > 0 || resourceRollup.some(r => r.totalActiveAllocationPct === null) ? 'incomplete' : 'available',
+      unavailableRows: unavailableAllocationRows
+    },
     mainWbs: mainWbs,
     subWbs: subWbs,
     permissions: {
