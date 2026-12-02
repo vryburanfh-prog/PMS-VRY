@@ -1985,70 +1985,94 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const selectedMethod = String(APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method || document.getElementById('gantt-weight-method')?.value || 'Approved Activity Weights');
       const mainById = new Map(mainWbs.map(m => [String(m.Main_WBS_ID), m]));
       const subById = new Map(subWbs.map(s => [String(s.Sub_WBS_ID), s]));
+      const nonNegativeBasis = value => {
+        if (value === null || value === undefined || String(value).trim() === '') return null;
+        const parsed = Number(value);
+        return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+      };
       const basis = (item, isActivity) => {
-        if (selectedMethod === 'Quantity-Based Accomplishment') return Math.max(0, Number(item.Target_Quantity) || 0);
-        if (selectedMethod === 'Duration-Based Weighting') return Math.max(0, Number(item.Baseline_Duration) || 0);
-        return Math.max(0, Number(isActivity ? item.Activity_Weight : item.WBS_Weight) || 0);
+        if (selectedMethod === 'Quantity-Based Accomplishment') return nonNegativeBasis(item.Target_Quantity);
+        if (selectedMethod === 'Duration-Based Weighting') return nonNegativeBasis(item.Baseline_Duration);
+        return nonNegativeBasis(isActivity ? item.Activity_Weight : item.WBS_Weight);
       };
       const share = (item, siblings, isActivity) => {
-        const total = siblings.reduce((sum, sibling) => sum + basis(sibling, isActivity), 0);
-        return total > 0 ? basis(item, isActivity) / total : 0;
+        const values = siblings.map(sibling => basis(sibling, isActivity));
+        const itemBasis = basis(item, isActivity);
+        if (itemBasis === null || values.some(value => value === null)) return null;
+        const total = values.reduce((sum, value) => sum + value, 0);
+        return total > 0 ? itemBasis / total : null;
       };
       const mainPeerShare = (item, parent, isActivity) => {
         const peers = subWbs.filter(x => String(x.Parent_Main_WBS_ID) === String(parent.Main_WBS_ID))
           .concat(activities.filter(x => String(x.Main_WBS_ID) === String(parent.Main_WBS_ID) && !String(x.Sub_WBS_ID || '').trim()));
-        const total = peers.reduce((sum, peer) => sum + basis(peer, Boolean(peer.Activity_ID)), 0);
-        return total > 0 ? basis(item, isActivity) / total : 0;
+        const values = peers.map(peer => basis(peer, Boolean(peer.Activity_ID)));
+        const itemBasis = basis(item, isActivity);
+        if (itemBasis === null || values.some(value => value === null)) return null;
+        const total = values.reduce((sum, value) => sum + value, 0);
+        return total > 0 ? itemBasis / total : null;
       };
-      const mainBasisTotal = mainWbs.reduce((sum, m) => sum + basis(m, false), 0);
-      const projectMainWeight = m => selectedMethod === 'Manually Approved WBS Weights'
-        ? (Number(m.WBS_Weight) || 0)
-        : (mainBasisTotal > 0 ? basis(m, false) / mainBasisTotal * 100 : 0);
+      const mainBasisValues = mainWbs.map(m => basis(m, false));
+      const mainBasisComplete = mainWbs.length > 0 && mainBasisValues.every(value => value !== null);
+      const mainBasisTotal = mainBasisComplete ? mainBasisValues.reduce((sum, value) => sum + value, 0) : null;
+      const projectMainWeight = m => {
+        const value = basis(m, false);
+        if (value === null) return null;
+        if (selectedMethod === 'Manually Approved WBS Weights') return value;
+        return mainBasisTotal !== null && mainBasisTotal > 0 ? value / mainBasisTotal * 100 : null;
+      };
       const mainProgressValues = mainWbs.map(m => overviewProgressValue_(m.Actual_Progress));
-      let totalEarnedProjectWeight = mainWbs.length > 0 && mainProgressValues.every(value => value !== null) ? 0 : null;
+      const mainProjectWeights = mainWbs.map(projectMainWeight);
+      let totalEarnedProjectWeight = mainWbs.length > 0 &&
+        mainProgressValues.every(value => value !== null) &&
+        mainProjectWeights.every(value => value !== null)
+        ? 0
+        : null;
       if (totalEarnedProjectWeight !== null) {
         mainWbs.forEach((m, index) => {
-          totalEarnedProjectWeight += projectMainWeight(m) * mainProgressValues[index] / 100;
+          totalEarnedProjectWeight += mainProjectWeights[index] * mainProgressValues[index] / 100;
         });
       }
       rows.forEach(r => {
-        let assigned = 0;
-        if (r.type === 'MAIN') assigned = projectMainWeight(mainById.get(String(r.id)) || {});
-        else if (r.type === 'SUB') {
-          const sub = subById.get(String(r.id)); const parent = sub && mainById.get(String(sub.Parent_Main_WBS_ID));
+        let assigned = null;
+        if (r.type === 'MAIN') {
+          assigned = projectMainWeight(mainById.get(String(r.id)) || {});
+        } else if (r.type === 'SUB') {
+          const sub = subById.get(String(r.id));
+          const parent = sub && mainById.get(String(sub.Parent_Main_WBS_ID));
           if (parent) {
-            const directActs = activities.filter(a => String(a.Main_WBS_ID) === String(parent.Main_WBS_ID) && !String(a.Sub_WBS_ID || '').trim());
-            const peers = subWbs.filter(x => String(x.Parent_Main_WBS_ID) === String(parent.Main_WBS_ID)).concat(directActs);
+            const parentWeight = projectMainWeight(parent);
             const subShare = selectedMethod === 'Manually Approved WBS Weights'
-              ? (Number(sub.WBS_Weight) || 0) / 100
+              ? (basis(sub, false) === null ? null : basis(sub, false) / 100)
               : mainPeerShare(sub, parent, false);
-            assigned = projectMainWeight(parent) * subShare;
+            assigned = parentWeight === null || subShare === null ? null : parentWeight * subShare;
           }
         } else if (r.type === 'ACT') {
           const a = activities.find(x => String(x.Activity_ID) === String(r.id));
           const sub = a && subById.get(String(a.Sub_WBS_ID || ''));
           const parent = a && mainById.get(String(a.Main_WBS_ID || (sub || {}).Parent_Main_WBS_ID || ''));
           if (a && parent) {
-            const siblings = activities.filter(x => String(x.Sub_WBS_ID || '') === String(a.Sub_WBS_ID || '') && (a.Sub_WBS_ID || String(x.Main_WBS_ID) === String(parent.Main_WBS_ID)));
-            let peerShare = 1;
+            const parentWeight = projectMainWeight(parent);
             if (sub) {
               const subSiblings = activities.filter(x => String(x.Sub_WBS_ID) === String(sub.Sub_WBS_ID));
-              peerShare = selectedMethod === 'Manually Approved WBS Weights'
-                ? (Number(a.Activity_Weight) || 0) / 100
+              const peerShare = selectedMethod === 'Manually Approved WBS Weights'
+                ? (basis(a, true) === null ? null : basis(a, true) / 100)
                 : share(a, subSiblings, true);
-              const mainPeers = subWbs.filter(x => String(x.Parent_Main_WBS_ID) === String(parent.Main_WBS_ID)).concat(activities.filter(x => String(x.Main_WBS_ID) === String(parent.Main_WBS_ID) && !String(x.Sub_WBS_ID || '').trim()));
-              const subShare = selectedMethod === 'Manually Approved WBS Weights' ? (Number(sub.WBS_Weight) || 0) / 100 : mainPeerShare(sub, parent, false);
-              assigned = projectMainWeight(parent) * subShare * peerShare;
+              const subShare = selectedMethod === 'Manually Approved WBS Weights'
+                ? (basis(sub, false) === null ? null : basis(sub, false) / 100)
+                : mainPeerShare(sub, parent, false);
+              assigned = parentWeight === null || subShare === null || peerShare === null
+                ? null
+                : parentWeight * subShare * peerShare;
             } else {
               const directShare = selectedMethod === 'Manually Approved WBS Weights'
-                ? (Number(a.Activity_Weight) || 0) / 100
+                ? (basis(a, true) === null ? null : basis(a, true) / 100)
                 : mainPeerShare(a, parent, true);
-              assigned = projectMainWeight(parent) * directShare;
+              assigned = parentWeight === null || directShare === null ? null : parentWeight * directShare;
             }
           }
         }
         r.assignedWeight = assigned;
-        r.earnedWeight = r.actualPct === null ? null : assigned * r.actualPct / 100;
+        r.earnedWeight = assigned === null || r.actualPct === null ? null : assigned * r.actualPct / 100;
         r.equivalentProgress = r.actualPct;
       });
       const ganttEarnedEl = document.getElementById('gantt-earned-weight-val');
@@ -2130,7 +2154,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               <span class="font-mono text-[10px] text-slate-400 mr-1">${escapeHtmlSafe_(r.id)}</span>${escapeHtmlSafe_(r.label)}
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
             </div>
-            <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${r.assignedWeight.toFixed(2)}%</div>
+            <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${r.assignedWeight === null ? '—' : r.assignedWeight.toFixed(2) + '%'}</div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-emerald-700">${r.earnedWeight === null ? '—' : r.earnedWeight.toFixed(2) + '%'}</div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${r.equivalentProgress === null ? '—' : r.equivalentProgress.toFixed(1) + '%'}</div>
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
