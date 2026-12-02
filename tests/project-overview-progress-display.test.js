@@ -222,7 +222,7 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.match(html, /Some schedule modules are excluded because view permission is not granted/);
 
   const scheduleStart = codeGs.indexOf('function apiGetScheduleRiskData(activeProjectId, options)');
-  const scheduleEnd = codeGs.indexOf('\\n// ============================================================================\\n// PHASE 16:', scheduleStart);
+  const scheduleEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 16:', scheduleStart);
   const scheduleApi = codeGs.slice(scheduleStart, scheduleEnd);
   assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart);
   assert.match(scheduleApi, /permission: 'WBS_Schedule'/);
