@@ -4,7 +4,7 @@
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/phase2-mainline`  
 **Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — draft, not merged  
-**Disposition:** Phase 2 implementation in progress; no deployment performed. Latest code-tested source commit: `236fddf2df7e7c6d5e1e21db0f352206471f2dbc`.
+**Disposition:** Phase 2 implementation in progress; no deployment performed. Last CI-validated source commit: `236fddf2df7e7c6d5e1e21db0f352206471f2dbc`; subsequent legacy-audit commits are awaiting fresh CI validation.
 
 ## What is implemented on this branch
 
@@ -36,7 +36,7 @@
 
 ## Automated validation
 
-Latest successful GitHub Actions runs on the exact PR head `236fddf2df7e7c6d5e1e21db0f352206471f2dbc`:
+Last successful GitHub Actions runs on previously validated commit `236fddf2df7e7c6d5e1e21db0f352206471f2dbc` (before the subsequent legacy-audit changes):
 
 | Workflow | Run | Result |
 |---|---:|---:|
@@ -44,7 +44,7 @@ Latest successful GitHub Actions runs on the exact PR head `236fddf2df7e7c6d5e1e
 | Project Health Tests | [46929722604](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722604) | 109 passed, 0 failed |
 | PMO Snapshot Insert Integrity Tests | [46929722623](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46929722623) | 155 passed, 0 failed |
 
-**All three workflows passed: 100 + 109 + 155 test executions, 0 failures.** Workflow suites overlap; this is not a unique-test count. These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
+**All three workflows passed on that earlier commit: 100 + 109 + 155 test executions, 0 failures.** Workflow suites overlap; this is not a unique-test count. These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior. A fresh run for the current branch head is still pending.
 
 ## Calculation and data limitations
 
