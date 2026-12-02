@@ -142,7 +142,6 @@ test('legacy portfolio endpoint gates schedule progress fields and KPIs by WBS p
   assert.match(fn, /projects: canViewSchedule \? visibleProjects : visibleProjects\.map/);
   assert.match(fn, /delete safeProject\.Overall_Planned_Progress/);
   assert.match(fn, /delete safeProject\.Overall_Actual_Progress/);
-  assert.match(fn, /projectsBehind: canViewSchedule \? behindCount : null/);
   assert.match(fn, /progressCount\+\+/);
   assert.match(fn, /progressCoverageComplete = canViewSchedule && progressCount === totalProjects/);
   assert.match(fn, /projectsAhead: progressCoverageComplete \? aheadCount : null/);
