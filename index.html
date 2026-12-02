@@ -214,6 +214,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                   <th class="py-2 px-3">Unbaselined</th>
                   <th class="py-2 px-3">Budget Status</th>
                   <th class="py-2 px-3">Commitment Status</th>
+                  <th class="py-2 px-3">Early Warnings</th>
                   <th class="py-2 px-3">Drill-down</th>
                 </tr>
               </thead>
@@ -2215,7 +2216,7 @@ function renderProjectControlsKPIs(data) {
       if (!data || data.success !== true) {
         status.textContent = 'Project controls indicators are currently unavailable.';
         grid.innerHTML = '';
-        if (projectRows) projectRows.innerHTML = '<tr><td colspan="10" class="py-3 text-center text-slate-400">Controls data unavailable.</td></tr>';
+        if (projectRows) projectRows.innerHTML = '<tr><td colspan="11" class="py-3 text-center text-slate-400">Controls data unavailable.</td></tr>';
         return;
       }
       status.textContent = 'Read-only summary as of ' + (data.statusDate || 'the current reporting date') +
@@ -2229,7 +2230,8 @@ function renderProjectControlsKPIs(data) {
         { label: 'Activities with Baseline Date Changes', value: data.baselineDriftActivities, color: 'text-amber-700' },
         { label: 'Active Activities Missing from Baseline', value: data.unbaselinedActivities, color: 'text-orange-700' },
         { label: 'Projects Over Budget', value: data.projectsOverBudget, color: 'text-rose-700' },
-        { label: 'Projects Over-committed', value: data.projectsOverCommitted, color: 'text-amber-700' }
+        { label: 'Projects Over-committed', value: data.projectsOverCommitted, color: 'text-amber-700' },
+        { label: 'Actionable Early Warnings', value: data.totalActionableAlerts, color: 'text-rose-700' }
       ];
       grid.innerHTML = cards.map(function (card) {
         const value = card.value === null || card.value === undefined ? '—' : String(card.value);
@@ -2242,6 +2244,7 @@ function renderProjectControlsKPIs(data) {
         const projects = Array.isArray(data.projects) ? data.projects : [];
         const metric = value => value === null || value === undefined ? '—' : String(value);
         const flag = value => value === null || value === undefined ? '—' : (value ? 'Over limit' : 'Within limit');
+        const severityClasses = { critical: 'bg-rose-100 text-rose-800', high: 'bg-orange-100 text-orange-800', medium: 'bg-amber-100 text-amber-800', low: 'bg-slate-100 text-slate-700', info: 'bg-sky-100 text-sky-800' };
         projectRows.innerHTML = projects.length ? projects.map(function (project) {
           return '<tr class="hover:bg-slate-50">' +
             '<td class="py-2 px-3"><div class="font-mono text-slate-500">' + escapeHtmlSafe_(project.projectId) + '</div><div class="font-semibold text-slate-800">' + escapeHtmlSafe_(project.projectName || '') + '</div></td>' +
@@ -2253,9 +2256,10 @@ function renderProjectControlsKPIs(data) {
             '<td class="py-2 px-3">' + metric(project.unbaselinedActivities) + '</td>' +
             '<td class="py-2 px-3">' + flag(project.overBudget) + '</td>' +
             '<td class="py-2 px-3">' + flag(project.overCommitment) + '</td>' +
+            '<td class="py-2 px-3"><div class="flex flex-wrap gap-1">' + (Array.isArray(project.alerts) && project.alerts.length ? project.alerts.slice(0, 2).map(function (alert) { const severity = String(alert.severity || 'info'); return '<span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ' + (severityClasses[severity] || severityClasses.info) + '">' + escapeHtmlSafe_(alert.message || alert.code || 'Alert') + '</span>'; }).join('') + (project.alerts.length > 2 ? '<span class="text-[10px] text-slate-500">+' + (project.alerts.length - 2) + ' more</span>' : '') : '<span class="text-slate-400">None</span>') + '</div></td>' +
             '<td class="py-2 px-3"><button type="button" onclick="openProjectControlsDrilldown_(' + safeJsArg_(project.projectId) + ')" class="text-indigo-600 hover:underline font-semibold">Details</button></td>' +
             '</tr>';
-        }).join('') : '<tr><td colspan="10" class="py-3 text-center text-slate-400">No accessible projects in this portfolio.</td></tr>';
+        }).join('') : '<tr><td colspan="11" class="py-3 text-center text-slate-400">No accessible projects in this portfolio.</td></tr>';
       }
     }
 
