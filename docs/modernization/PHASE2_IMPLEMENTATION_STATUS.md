@@ -16,6 +16,8 @@
 - CPM and approved-baseline snapshot quality summaries in Apps Script.
 - Permission-aware Portfolio Project Controls Watchlist and per-project drill-down.
 - Baseline drift, unbaselined activity, snapshot-only activity, overdue milestone, delayed activity, high/critical risk, open issue, over-budget, and over-commitment indicators.
+- Deterministic read-only early-warning alerts per project, stable alert IDs, severity counts, and portfolio watchlist summaries. Informational data-coverage gaps are separated from actionable warnings; no alerts are persisted or emailed.
+- Configurable weighted multi-dimension health scoring engine. Every metric direction, threshold, weight, and status-point mapping is explicit; the score is withheld if any configured metric is unavailable.
 - Synthetic hand-calculated CPM staging fixture and regression tests.
 - Authenticated API allowlist updates and portfolio KPI unavailable-state handling.
 
@@ -25,9 +27,9 @@ Latest successful GitHub Actions runs on the current Phase 2 branch checkpoint:
 
 | Workflow | Run | Result |
 |---|---:|---:|
-| Project Controls Tests | [46855640368](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640368) | 62 passed, 0 failed |
-| Project Health Tests | [46855640449](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640449) | 66 passed, 0 failed |
-| PMO Snapshot Insert Integrity Tests | [46855640560](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46855640560) | 135 passed, 0 failed |
+| Project Controls Tests | [46856203111](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203111) | 63 passed, 0 failed |
+| Project Health Tests | [46856203305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203305) | 72 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [46856203156](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46856203156) | 135 passed, 0 failed |
 
 These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
 
@@ -45,8 +47,8 @@ These are GitHub Actions Node/mock/static regression results. They do not prove 
 1. Complete PR #104 review and final CI status verification; keep changes off `main` until review/approval.
 2. Extend CPM relationship/calendar support only with independently verified date and working-calendar rules.
 3. Define approved time-phased cost baseline and control-period actual-cost source requirements before wiring EVM to live PMS records.
-4. Complete explainable project/portfolio health scoring with configurable, governed thresholds and clear Unknown/Incomplete states.
-5. Add deterministic early-warning rules and alert lifecycle design; do not enable email or scheduled notifications by default.
+4. Approve organization-owned threshold, weight, direction and score-point configuration before enabling any numeric project-health score in the application. The generic scoring engine is implemented, but no production scoring policy is assumed.
+5. Add persistent alert lifecycle, ownership/acknowledgment, aging, closure and audit design; do not enable email or scheduled notifications by default.
 6. Extend baseline/current schedule comparison and forecast reporting without writing calculated values back to approved baseline or source records.
 7. Prepare controlled staging validation using synthetic data, permission test accounts, and an isolated Apps Script + spreadsheet copy. Production remains out of scope.
 
