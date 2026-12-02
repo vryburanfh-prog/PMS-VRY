@@ -7,12 +7,22 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const codeGs = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const valueMatch = html.match(/    function overviewProgressValue_\([\s\S]*?\n    }\n/);
 const formatMatch = html.match(/    function formatOverviewProgress_\([\s\S]*?\n    }\n/);
 const rowsMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
 assert.ok(valueMatch, 'expected project overview numeric validator');
 assert.ok(formatMatch, 'expected project overview progress formatter');
 assert.ok(rowsMatch, 'expected project overview weighted-row calculator');
+
+const nullableNumberMatch = codeGs.match(/function nullableNonNegativeNumber_\\([\\s\\S]*?\\n}\\n/);
+const nullableProgressMatch = codeGs.match(/function nullableProgressPercent_\\([\\s\\S]*?\\n}\\n/);
+assert.ok(nullableNumberMatch, 'expected Apps Script nullable number helper');
+assert.ok(nullableProgressMatch, 'expected Apps Script nullable progress helper');
+const codeSandbox = {};
+vm.createContext(codeSandbox);
+vm.runInContext(nullableNumberMatch[0] + '\\n' + nullableProgressMatch[0] +
+  '\\nthis.nullableNumber = nullableNonNegativeNumber_; this.nullableProgress = nullableProgressPercent_;', codeSandbox);
 
 const sandbox = { APP_STATE: { projectOverviewData: {} } };
 vm.createContext(sandbox);
@@ -104,4 +114,34 @@ test('project overview chart and narrative render paths do not coerce unavailabl
   assert.ok(html.includes('topProj.map(p => overviewProgressValue_(p.Overall_Planned_Progress))'));
   assert.ok(html.includes('formatOverviewProgress_(res.project.Overall_Actual_Progress, 1)'));
   assert.doesNotMatch(html, /data: rows\.map\(x => Number\(x\.progress\) \|\| 0\)/);
+});
+
+
+test('Apps Script adapters preserve missing, invalid and genuine zero progress values', () => {
+  assert.equal(codeSandbox.nullableNumber(''), null);
+  assert.equal(codeSandbox.nullableNumber(null), null);
+  assert.equal(codeSandbox.nullableNumber(-1), null);
+  assert.equal(codeSandbox.nullableNumber('0'), 0);
+  assert.equal(codeSandbox.nullableNumber('12.5'), 12.5);
+  assert.equal(codeSandbox.nullableProgress(''), null);
+  assert.equal(codeSandbox.nullableProgress('101'), null);
+  assert.equal(codeSandbox.nullableProgress('-1'), null);
+  assert.equal(codeSandbox.nullableProgress('0'), 0);
+  assert.equal(codeSandbox.nullableProgress('100'), 100);
+});
+
+test('project overview and progress APIs return nullable progress and WBS inputs', () => {
+  const overviewStart = codeGs.indexOf('function apiGetProjectOverviewData(projectId)');
+  const overviewEnd = codeGs.indexOf('\nfunction ', overviewStart + 10);
+  const overviewApi = codeGs.slice(overviewStart, overviewEnd);
+  const progressStart = codeGs.indexOf('function apiGetProgressAndWeeklyReports(projectId)');
+  const progressEnd = codeGs.indexOf('\nfunction ', progressStart + 10);
+  const progressApi = codeGs.slice(progressStart, progressEnd);
+  assert.match(overviewApi, /Overall_Actual_Progress: nullableProgressPercent_\(project\.Overall_Actual_Progress\)/);
+  assert.match(overviewApi, /progress: nullableProgressPercent_\(w\.Actual_Progress\)/);
+  assert.match(overviewApi, /weight: nullableNonNegativeNumber_\(w\.WBS_Weight\)/);
+  assert.match(overviewApi, /Earned_Weight:[\s\S]*?: null/);
+  assert.match(progressApi, /actualPct: progressPercent\(a\.Actual_Progress\)/);
+  assert.match(progressApi, /Overall_Actual_Progress: progressPercent\(proj\.Overall_Actual_Progress\)/);
+  assert.doesNotMatch(overviewApi, /Number\(project\.Overall_Actual_Progress\)\s*\|\|\s*0/);
 });
