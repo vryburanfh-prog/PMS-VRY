@@ -1866,8 +1866,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       document.getElementById('ge-b-start').value = act.Baseline_Start_Date || '';
       document.getElementById('ge-b-end').value = act.Baseline_Finish_Date || '';
       document.getElementById('ge-f-end').value = act.Forecast_Finish_Date || act.Baseline_Finish_Date || '';
-      document.getElementById('ge-planned').value = act.Planned_Progress || 0;
-      document.getElementById('ge-actual').value = act.Actual_Progress || 0;
+      document.getElementById('ge-planned').value = act.Planned_Progress == null ? '' : act.Planned_Progress;
+      document.getElementById('ge-actual').value = act.Actual_Progress == null ? '' : act.Actual_Progress;
       document.getElementById('ge-critical').checked = String(act.Is_Critical).toUpperCase() === 'TRUE';
 
       document.getElementById('gantt-edit-panel').classList.remove('hidden');
@@ -3125,7 +3125,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       onLogSubWbsChange(act.subWbsId || '');
       document.getElementById('p8-log-act').value = act.id;
       if (!document.getElementById('p8-log-pct').value) {
-        document.getElementById('p8-log-pct').value = act.actualPct || 0;
+        document.getElementById('p8-log-pct').value = act.actualPct == null ? '' : act.actualPct;
       }
     }
 
