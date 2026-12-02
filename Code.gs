@@ -3463,23 +3463,29 @@ function apiGetExecutiveDashboardData(activeProjectId) {
 
   const visibleIdSet = new Set(visibleProjects.map(p => String(p.Project_ID || '').trim()));
 
-  const workloadAll = safePhase11Records_(resolvePhase11TabName_('workload'))
-    .filter(w => visibleIdSet.has(String(w.Assigned_Project_ID || '').trim()));
-
-  const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
-  const canViewProcurement = Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view);
+  const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
+  const canViewFinancial = Boolean(ctx.isAdmin || (ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view));
+  const canViewProcurement = Boolean(ctx.isAdmin || (ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view));
+  const canViewProgress = Boolean(ctx.isAdmin || (ctx.permissions['Progress'] && ctx.permissions['Progress'].view));
+  const canViewWeeklyReports = canViewProgress && Boolean(ctx.isAdmin || (ctx.permissions['Weekly_Reports'] && ctx.permissions['Weekly_Reports'].view));
+  const workloadAll = canViewWorkload
+    ? safePhase11Records_(resolvePhase11TabName_('workload')).filter(w => visibleIdSet.has(String(w.Assigned_Project_ID || '').trim()))
+    : [];
   const finAll = canViewFinancial ? safePhase11Records_(resolvePhase11TabName_('financials')).filter(f => visibleIdSet.has(String(f.Project_ID || '').trim())) : [];
   const procAll = canViewProcurement ? safePhase11Records_(resolvePhase11TabName_('procurement')).filter(pr => visibleIdSet.has(String(pr.Project_ID || '').trim())) : [];
+  const progressAll = canViewProgress
+    ? safePhase11Records_(resolvePhase11TabName_('progress')).filter(pl => visibleIdSet.has(String(pl.Project_ID || '').trim()))
+    : [];
+  const weeklyAll = canViewWeeklyReports
+    ? safePhase11Records_(resolvePhase11TabName_('weekly')).filter(wr => visibleIdSet.has(String(wr.Project_ID || '').trim()))
+    : [];
 
-  const progressAll = safePhase11Records_(resolvePhase11TabName_('progress'))
-    .filter(pl => visibleIdSet.has(String(pl.Project_ID || '').trim()));
-
-  const weeklyAll = safePhase11Records_(resolvePhase11TabName_('weekly'))
-    .filter(wr => visibleIdSet.has(String(wr.Project_ID || '').trim()));
-
-  // Deduplicated active workload across visible projects
+  // Deduplicated active workload across visible projects; incomplete allocations
+  // suppress over-allocation conclusions instead of silently contributing zero.
   const empAllocMap = {};
   const projOverloadCount = {};
+  let workloadCoverageComplete = canViewWorkload;
+  let unavailableWorkloadRows = 0;
 
   workloadAll.forEach(w => {
     const empId = String(w.Employee_ID || '').trim();
@@ -3487,20 +3493,24 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     const empKey = (empId || empName).toLowerCase();
     const status = String(w.Assignment_Status || 'Active').trim();
     const isActive = !['Completed', 'Cancelled', 'Released', 'Inactive'].includes(status);
-    const pct = parseFloat(w.Workload_Allocation_Pct) || 0;
+    if (!isActive) return;
+    const pct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
     const wPid = String(w.Assigned_Project_ID || '').trim();
-
-    if (isActive && empKey) {
-      if (!empAllocMap[empKey]) {
-        empAllocMap[empKey] = {
-          employeeName: empName || empId,
-          totalPct: 0,
-          projects: new Set()
-        };
-      }
-      empAllocMap[empKey].totalPct = Number((empAllocMap[empKey].totalPct + pct).toFixed(1));
-      if (wPid) empAllocMap[empKey].projects.add(wPid);
+    if (!empKey || pct === null) {
+      workloadCoverageComplete = false;
+      unavailableWorkloadRows += 1;
+      return;
     }
+
+    if (!empAllocMap[empKey]) {
+      empAllocMap[empKey] = {
+        employeeName: empName || empId,
+        totalPct: 0,
+        projects: new Set()
+      };
+    }
+    empAllocMap[empKey].totalPct = Number((empAllocMap[empKey].totalPct + pct).toFixed(1));
+    if (wPid) empAllocMap[empKey].projects.add(wPid);
   });
 
   const overallocatedPeople = [];
@@ -3544,11 +3554,11 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       Actual_Spend: actual === null ? null : Number(actual.toFixed(2)),
       Variance_Amount: variance,
       Burn_Pct: burnPct,
-      Procurement_Count: pProc.length,
-      Progress_Logs_Count: pProg.length,
-      Weekly_Reports_Count: pWeek.length,
-      Latest_Progress: latestProgress,
-      Overallocated_Resources: projOverloadCount[pId] || 0
+      Procurement_Count: canViewProcurement ? pProc.length : null,
+      Progress_Logs_Count: canViewProgress ? pProg.length : null,
+      Weekly_Reports_Count: canViewWeeklyReports ? pWeek.length : null,
+      Latest_Progress: canViewProgress ? (pProg.length ? nullableProgressPercent_(pProg[pProg.length - 1].Completion_Pct ?? pProg[pProg.length - 1].Progress_Pct) : null) : null,
+      Overallocated_Resources: workloadCoverageComplete ? (projOverloadCount[pId] || 0) : null
     };
   });
 
@@ -3572,7 +3582,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     : (projectRows.length ? projectRows[0].Project_ID : '');
 
   const reportTargetRow = projectRows.find(r => r.Project_ID === reportTargetId) || null;
-  const reportText = buildExecutiveReportText_(projectRows, reportTargetRow, overallocatedPeople);
+  const reportText = buildExecutiveReportText_(projectRows, reportTargetRow, workloadCoverageComplete ? overallocatedPeople : null);
   const portfolioBudget = sumNullableNonNegativeField_(projectRows, 'Budget_Amount');
   const portfolioCommitted = sumNullableNonNegativeField_(projectRows, 'Committed_Amount');
   const portfolioActual = sumNullableNonNegativeField_(projectRows, 'Actual_Spend');
@@ -3583,7 +3593,11 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     success: true,
     activeProjectId: reportTargetId,
     projectRows: projectRows,
-    overallocatedPeople: overallocatedPeople,
+    overallocatedPeople: workloadCoverageComplete ? overallocatedPeople : null,
+    workloadData: {
+      status: !canViewWorkload ? 'restricted' : (workloadCoverageComplete ? 'available' : 'incomplete'),
+      unavailableRows: canViewWorkload ? unavailableWorkloadRows : null
+    },
     auditLogs: filteredAudit,
     reportText: reportText,
     summary: {
@@ -3592,7 +3606,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       portfolioCommitted: portfolioCommitted === null ? null : Number(portfolioCommitted.toFixed(2)),
       portfolioActual: portfolioActual === null ? null : Number(portfolioActual.toFixed(2)),
       portfolioVariance: portfolioVariance,
-      overallocatedCount: overallocatedPeople.length,
+      overallocatedCount: workloadCoverageComplete ? overallocatedPeople.length : null,
       auditEventsCount: filteredAudit.length
     }
   };
