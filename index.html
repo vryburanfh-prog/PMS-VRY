@@ -3697,7 +3697,7 @@ function renderProjectControlsKPIs(data) {
             <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(l.Log_ID)}</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(l.Log_Date || '-')}</td>
             <td class="py-2 px-3 font-mono text-[11px]">${escapeHtmlSafe_(scopeLabel)}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(l.Quantity_Accomplished || 0)}</td>
+            <td class="py-2 px-3">${l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : escapeHtmlSafe_(l.Quantity_Accomplished)}</td>
             <td class="py-2 px-3 font-bold text-indigo-700">${formatOverviewProgress_(l.Reported_Progress_Pct, 1)}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(l.Submitted_By || '-')}</td>
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-semibold ${badgeCls}">${escapeHtmlSafe_(status)}</span></td>
@@ -3726,7 +3726,7 @@ function renderProjectControlsKPIs(data) {
       document.getElementById('p8-log-sub').value = log.Sub_WBS_ID || '';
       onLogSubWbsChange(log.Sub_WBS_ID || '');
       document.getElementById('p8-log-act').value = log.Activity_ID || '';
-      document.getElementById('p8-log-qty').value = log.Quantity_Accomplished || 0;
+      document.getElementById('p8-log-qty').value = log.Quantity_Accomplished == null ? '' : log.Quantity_Accomplished;
       document.getElementById('p8-log-pct').value = log.Reported_Progress_Pct == null ? '' : log.Reported_Progress_Pct;
       document.getElementById('p8-log-by').value = log.Submitted_By || '';
       if (document.getElementById('p8-log-status')) {
