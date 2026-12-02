@@ -6916,7 +6916,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Current Variance</div>
-            <div class="text-lg font-bold ${Number(cur.budgetVariance || 0) < 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${Number(cur.budgetVariance || 0).toFixed(2)}</div>
+            <div class="text-lg font-bold ${cur.budgetVariance == null || !Number.isFinite(Number(cur.budgetVariance)) ? 'text-slate-500' : Number(cur.budgetVariance) < 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${cur.budgetVariance == null || !Number.isFinite(Number(cur.budgetVariance)) ? '—' : Number(cur.budgetVariance).toFixed(2)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Open Escalations</div>
