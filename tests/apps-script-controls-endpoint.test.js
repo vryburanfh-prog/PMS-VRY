@@ -722,6 +722,10 @@ test('procurement financial API preserves valid zero and complete financial tota
         { Project_ID: 'P-1', Budget_Amount: 1000, Committed_Amount: 500, Actual_Spend: 300 },
         { Project_ID: 'P-1', Budget_Amount: 0, Committed_Amount: 0, Actual_Spend: 0 }
       ],
+      Procurement: [
+        { Project_ID: 'P-1', Total_Cost: 250 },
+        { Project_ID: 'P-1', Total_Cost: '', Quantity: 2, Unit_Cost: 100 }
+      ],
       MainWbs: []
     }
   });
@@ -730,6 +734,7 @@ test('procurement financial API preserves valid zero and complete financial tota
   assert.equal(result.summary.totalActual, 300);
   assert.equal(result.summary.totalVariance, 700);
   assert.equal(result.summary.overallBurnPct, 30);
+  assert.equal(result.summary.totalProcurementValue, 450);
   assert.equal(result.financialItems[1].Budget_Amount, 0);
   assert.equal(result.financialItems[1].Burn_Pct, null);
 });
@@ -752,6 +757,20 @@ test('procurement financial API withholds totals when any source amount is incom
   assert.equal(result.financialItems[0].Budget_Amount, null);
   assert.equal(result.financialItems[0].Variance_Amount, null);
   assert.equal(result.financialItems[0].Burn_Pct, null);
+});
+
+test('procurement value rollup is unavailable when a source line cannot be measured', () => {
+  const result = runProcurementFinancialData({
+    datasets: {
+      Financial: [],
+      Procurement: [
+        { Project_ID: 'P-1', Total_Cost: 100 },
+        { Project_ID: 'P-1', Total_Cost: '', Quantity: '', Unit_Cost: 25 }
+      ],
+      MainWbs: []
+    }
+  });
+  assert.equal(result.summary.totalProcurementValue, null);
 });
 
 test('procurement financial API reports no records and invalid amounts as unavailable', () => {
