@@ -4428,7 +4428,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       }
 
       tbody.innerHTML = list.map(r => {
-        const pct = r.totalActiveAllocationPct == null ? null : Number(r.totalActiveAllocationPct);
+        const rawPct = r.totalActiveAllocationPct;
+        const parsedPct = rawPct == null || String(rawPct).trim() === '' ? null : Number(rawPct);
+        const pct = Number.isFinite(parsedPct) && parsedPct >= 0 ? parsedPct : null;
         const statusBadge = pct === null
           ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">Allocation Unavailable</span>`
           : pct > 100
