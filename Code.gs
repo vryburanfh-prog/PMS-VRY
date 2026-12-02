@@ -4986,6 +4986,9 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
   var lookaheadDays = Math.max(1, Math.min(90, Number(opts.lookaheadDays) || 7));
 
   var ctx = assertPermission_('Projects', 'view', pid || null);
+  var canViewModule = function(moduleName) {
+    return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+  };
 
   var allProjs = (typeof safePhase11Records_ === 'function')
     ? safePhase11Records_(resolvePhase11TabName_('projects'))
@@ -5010,7 +5013,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Sub_WBS',
       label: 'WBS Task',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
+      permission: 'WBS_Schedule',
+      rows: canViewModule('WBS_Schedule') ? (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [] : [],
       idField: 'Sub_WBS_ID',
       titleField: 'Task_Name',
       startFields: ['Planned_Start_Date', 'Start_Date', 'Actual_Start_Date'],
@@ -5022,7 +5026,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Milestones',
       label: 'Milestone',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('milestones')) : [],
+      permission: 'Milestones',
+      rows: canViewModule('Milestones') ? (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('milestones')) : [] : [],
       idField: 'Milestone_ID',
       titleField: 'Milestone_Name',
       startFields: ['Baseline_Date', 'Start_Date'],
@@ -5046,7 +5051,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Permits',
       label: 'Permit',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('permits')) : [],
+      permission: 'Permits',
+      rows: canViewModule('Permits') ? (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('permits')) : [] : [],
       idField: 'Permit_ID',
       titleField: 'Permit_Name',
       startFields: ['Submitted_Date', 'Start_Date'],
@@ -5058,6 +5064,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
   ];
 
   var items = [];
+  var restrictedModules = specs.filter(function(sp) { return sp.permission && !canViewModule(sp.permission); }).map(function(sp) { return sp.module; });
 
   specs.forEach(function(sp) {
     sp.rows.forEach(function(r) {
@@ -5134,6 +5141,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     activeProjectId: pid,
     lookaheadDays: lookaheadDays,
     items: items,
+    restrictedModules: restrictedModules,
     counts: {
       total: items.length,
       overdue: items.filter(function(x) { return x.riskState === 'OVERDUE'; }).length,
