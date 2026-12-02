@@ -1,10 +1,10 @@
 # Phase 2 Implementation Status
 
-**Checkpoint:** 2026-12-02  
+**Checkpoint:** 2026-12-03  
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `pms-modernization/phase2-mainline`  
 **Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — draft, not merged  
-**Disposition:** Phase 2 implementation in progress; no deployment performed. Current branch head: `57a3082f7d9c6ab7975674d9b6af1210a0d8f5f7`.
+**Disposition:** Phase 2 implementation in progress; no deployment performed. Current branch head: `8217e30dd19d0019c4a7625f7b133f556aac2dae`.
 
 ## What is implemented on this branch
 
@@ -25,19 +25,21 @@
 - Financial warning rules reject missing, negative, non-finite, or incomplete budget/commitment/actual-spend amounts instead of coercing them to zero. The Node project adapter applies the same unavailable-state rules.
 - Weighted progress requires complete, valid activity weights and 0–100 progress values; impossible calendar dates are rejected.
 - Portfolio milestone warnings recognize Complete/Closed/Achieved statuses, validate actual calendar dates, and support Target_Date/Due_Date fallbacks. The Phase 2 portfolio controls view renders unavailable progress as an em dash rather than a fabricated 0%.
+- Legacy project-overview progress displays were hardened: WBS weighted rows, earned-weight totals, overall completion donut, weekly narrative metrics, Gantt progress banner, Phase 8 progress KPIs, and the main portfolio progress chart now preserve missing/invalid/out-of-range progress as unavailable. Real zero remains valid. Invalid weight bases also withhold dependent earned-weight calculations.
+- Added `tests/project-overview-progress-display.test.js`; the regression is included in Project Controls, Project Health, and PMO Snapshot Integrity workflows.
 - **Remaining UI consistency issue identified during review:** the pre-existing project-overview WBS charts and weekly narrative cards in `index.html` still coerce some missing/invalid progress inputs to zero. The headline progress KPI handles blank/non-finite values, but the donut chart, WBS chart rows, earned-weight rollup, and narrative metrics are not yet consistently unavailable-aware. This legacy display path is not covered by the current Node/mock/static CI; do not treat the Phase 2 progress-display acceptance as complete until it is corrected and regression-tested.
 
 ## Automated validation
 
-Latest successful GitHub Actions runs on the current Phase 2 branch head (`57a3082f7d9c6ab7975674d9b6af1210a0d8f5f7`):
+Latest successful GitHub Actions runs on the current Phase 2 branch head (`8217e30dd19d0019c4a7625f7b133f556aac2dae`):
 
 | Workflow | Run | Result |
 |---|---:|---:|
-| Project Controls Tests | [46907834404](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106984) | 76 passed, 0 failed |
-| Project Health Tests | [46907834272](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106973) | 85 passed, 0 failed |
-| PMO Snapshot Insert Integrity Tests | [46907834352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46889106951) | 135 passed, 0 failed |
+| Project Controls Tests | [46907834404](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594554) | 76 passed, 0 failed |
+| Project Health Tests | [46907834272](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594224) | 85 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [46907834352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46924594282) | 135 passed, 0 failed |
 
-**Total: 296 passed, 0 failed.** These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
+**All three workflows passed: 82 + 91 + 142 test executions, 0 failures.** Workflow suites overlap; this is not a unique-test count. These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior.
 
 ## Calculation and data limitations
 
@@ -51,12 +53,13 @@ Latest successful GitHub Actions runs on the current Phase 2 branch head (`57a30
 ## Outstanding Phase 2 work
 
 1. Complete PR #104 review and final CI status verification; keep changes off `main` until review/approval.
-2. Extend CPM relationship/calendar support only with independently verified date and working-calendar rules.
-3. Define approved time-phased cost baseline and control-period actual-cost source requirements before wiring EVM to live PMS records.
-4. Approve organization-owned threshold, weight, direction and score-point configuration before enabling any numeric project-health score in the application. The generic scoring engine is implemented, but no production scoring policy is assumed.
-5. Add persistent alert lifecycle, ownership/acknowledgment, aging, closure and audit design; do not enable email or scheduled notifications by default.
-6. Extend baseline/current schedule comparison and forecast reporting without writing calculated values back to approved baseline or source records.
-7. Prepare controlled staging validation using synthetic data, permission test accounts, and an isolated Apps Script + spreadsheet copy. Production remains out of scope.
+2. Audit remaining legacy presentation/report and executive-finance paths. `Presentation.html` still has separate progress fallback-to-zero behavior; legacy `apiGetExecutiveDashboardData` and `apiGetProcurementFinancialData` still coerce incomplete financial amounts to zero. Do not treat those legacy paths as covered by the new strict project-controls adapter.
+3. Extend CPM relationship/calendar support only with independently verified date and working-calendar rules.
+4. Define approved time-phased cost baseline and control-period actual-cost source requirements before wiring EVM to live PMS records.
+5. Approve organization-owned threshold, weight, direction and score-point configuration before enabling any numeric project-health score in the application. The generic scoring engine is implemented, but no production scoring policy is assumed.
+6. Add persistent alert lifecycle, ownership/acknowledgment, aging, closure and audit design; do not enable email or scheduled notifications by default.
+7. Extend baseline/current schedule comparison and forecast reporting without writing calculated values back to approved baseline or source records.
+8. Prepare controlled staging validation using synthetic data, permission test accounts, and an isolated Apps Script + spreadsheet copy. Production remains out of scope.
 
 ## Safety boundary
 
