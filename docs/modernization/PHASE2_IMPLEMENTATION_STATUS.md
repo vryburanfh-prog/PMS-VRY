@@ -83,3 +83,9 @@ No production Apps Script project, Google Sheet, Script Property, trigger, basel
 - The presentation now validates weights and progress independently, leaves unavailable chart points as null gaps, and withholds earned-weight values when any required input is unavailable. Published progress-log rows and print views in both the dashboard and published presentation preserve unavailable progress as an em dash; cross-module work rows preserve null progress; editing incomplete log or Gantt records leaves the field blank rather than pre-filling zero.
 - Added regression assertions in `tests/project-overview-progress-display.test.js` for the published presentation path.
 - Static source review confirms the targeted presentation chart and log paths no longer use the identified fallback-to-zero expressions. A fresh CI run on the updated branch head is still required.
+
+
+### Published presentation workload coverage — 2026-12-03
+- The legacy published `Presentation.html` Team Workload view previously treated null active allocation as zero in its average utilization and per-person table. It could consequently show false zero utilization or 100% available capacity when source allocations were incomplete.
+- The view now retains the API allocation coverage status, withholds average utilization and over-allocation totals unless coverage is complete, and marks incomplete individual allocations as unavailable.
+- Added regression assertions in `tests/project-overview-progress-display.test.js`. Repository-level CI has not yet reported a run for the latest branch head.
