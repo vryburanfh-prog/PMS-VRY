@@ -55,3 +55,9 @@ These are GitHub Actions Node/mock/static regression results. They do not prove 
 ## Safety boundary
 
 No production Apps Script project, Google Sheet, Script Property, trigger, baseline, or deployment was modified. No schema migration or notification dispatch was performed. PR #104 remains draft and unmerged.
+
+## Acceptance and governance documents
+
+- [PHASE2_ACCEPTANCE_CHECKLIST.md](PHASE2_ACCEPTANCE_CHECKLIST.md) — repository, automated validation, staging, governance, and release gates.
+- [PHASE2_ALERT_LIFECYCLE_DESIGN.md](PHASE2_ALERT_LIFECYCLE_DESIGN.md) — proposed persistent alert lifecycle; not implemented.
+- [PHASE2_EVM_DATA_REQUIREMENTS.md](PHASE2_EVM_DATA_REQUIREMENTS.md) — required time-phased PV/EV/AC data contract; not yet available in the current PMS source schema.
