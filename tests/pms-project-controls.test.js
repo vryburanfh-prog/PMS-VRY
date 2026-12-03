@@ -41,7 +41,11 @@ test('EVM becomes available only with approved baseline, period values and evide
     project, statusDate: '2026-02-01', activities, dependencies,
     evmPeriod: {
       baseline: { baselineId: 'BL-COST-1', revision: 1, status: 'Approved',
-        timePhased: true, currencyCode: 'PHP', bac: 1000000 },
+        timePhased: true, currencyCode: 'PHP', bac: 1000000,
+        periods: [
+          { controlPeriod: '2026-02', startDate: '2026-02-01', endDate: '2026-02-28', plannedValue: 100000 },
+          { controlPeriod: '2026-03', startDate: '2026-03-01', endDate: '2026-03-31', plannedValue: 900000 }
+        ] },
       controlPeriod: '2026-02', periodStart: '2026-02-01', periodEnd: '2026-02-28',
       asOfDate: '2026-02-01', measurementMethod: 'Accepted Quantity',
       earnedValueEvidenceIds: ['QA-1'], actualCostSource: 'Approved cost ledger',
@@ -223,7 +227,11 @@ test('weighted progress is unavailable when any activity weight or progress valu
 test('API adapter withholds EVM when schedule or financial permission is absent', () => {
   const evmPeriod = {
     baseline: { baselineId: 'BL-COST-1', revision: 1, status: 'Approved',
-      timePhased: true, currencyCode: 'PHP', bac: 1000000 },
+      timePhased: true, currencyCode: 'PHP', bac: 1000000,
+      periods: [
+        { controlPeriod: '2026-02', startDate: '2026-02-01', endDate: '2026-02-28', plannedValue: 100000 },
+        { controlPeriod: '2026-03', startDate: '2026-03-01', endDate: '2026-03-31', plannedValue: 900000 }
+      ] },
     controlPeriod: '2026-02', periodStart: '2026-02-01', periodEnd: '2026-02-28',
     asOfDate: '2026-02-01', measurementMethod: 'Accepted Quantity',
     earnedValueEvidenceIds: ['QA-1'], actualCostSource: 'Approved cost ledger',
