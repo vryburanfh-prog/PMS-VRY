@@ -48,7 +48,7 @@ Impact assessment JSON must explicitly cover `scope, schedule, cost, resources, 
 
 `Change_Approvals`: `Change_Approval_ID, Project_ID, Change_Request_ID, Stage_Key, Stage_Order, Required_Role, Assigned_To, Status, Decision, Decision_By, Decision_At, Comments, Delegated_From, Due_At, Skip_Reason`.
 
-Approval stages are ordered and unique. Approved/rejected decisions require actor attribution. Skipping a stage requires a reason and authorized actor. A change is not approved until every required stage is approved or explicitly and validly skipped. Approval references a new immutable baseline revision; it never edits the source baseline.
+Approval stages are ordered and unique. Each stage must have a named active user assigned to the same project and an explicit required role. Approved/rejected decisions require actor attribution and are immutable. Skipping a stage requires a reason and authorized Administrator. A later approval cannot be recorded while an earlier stage is pending or rejected. Pending stages may be delegated only by the current assignee or an Administrator; the original assignee is retained in `Delegated_From`. A date-only `Due_At` is validated and overdue status is derived at read time in the Apps Script timezone, without a scheduled trigger. A change is not approved until every required stage is approved or explicitly and validly skipped. Approval references a new immutable baseline revision; it never edits the source baseline.
 
 ### Unified actions
 
