@@ -181,13 +181,18 @@ test('project calendar assignment uses compare-and-set assignment versions', () 
     Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(definition)
   }];
   const assignments = [];
+  const permissionCalls = [];
+  const assignmentCalls = [];
   const context = {
     DB_CONFIG: { TABS: {
       PROJECTS: 'Projects', PROJECT_CALENDARS: 'Project_Calendars',
       PROJECT_CALENDAR_ASSIGNMENTS: 'Project_Calendar_Assignments'
     } },
-    assertPermission_: () => ({ email: 'pm@example.test', assignedProjectIds: ['P-1'] }),
-    assertProjectAssignment_: () => true,
+    assertPermission_: (...args) => {
+      permissionCalls.push(args);
+      return { email: 'pm@example.test', assignedProjectIds: ['P-1'] };
+    },
+    assertProjectAssignment_: (...args) => { assignmentCalls.push(args); return true; },
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     findRecordRowById_: () => ({ Project_ID: 'P-1' }),
     getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
@@ -206,6 +211,8 @@ test('project calendar assignment uses compare-and-set assignment versions', () 
   const first = context.assignProjectCalendarToProject_('P-1', 'CAL-1', 2, 0);
   assert.equal(first.assignment.assignmentVersion, 1);
   assert.equal(assignments.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(permissionCalls[0])), ['WBS_Schedule', 'edit', 'P-1']);
+  assert.equal(assignmentCalls[0][1], 'P-1');
   assert.throws(() => context.assignProjectCalendarToProject_('P-1', 'CAL-1', 2, 0),
     /assignment changed/);
   const second = context.assignProjectCalendarToProject_('P-1', 'CAL-1', 2, 1);
