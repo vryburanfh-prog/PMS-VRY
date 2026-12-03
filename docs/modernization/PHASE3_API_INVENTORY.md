@@ -337,3 +337,36 @@ The following previously manual/intentional authorization paths now have focused
 - Database backup/template/reset/import operations retain Administrator authorization under their operation locks; the public client-deck endpoint remains a narrow bearer-token exception.
 
 Latest affected Project Controls CI passed **265/265** and PMO Snapshot Integrity passed **174/174** on commit `f500a714f0cf3682c9833f6fde3a434938698b48`; Project Health last passed **170/170** on the immediately preceding branch head. Counts overlap and are not unique tests. These checks do not replace real-identity Apps Script runtime verification.
+
+
+## 11. Canonical module ownership and API dependency map
+
+The integration model is an explicit, permission-aware call graph inside Apps Script. It does not require a paid API gateway, external event bus, or separate integration platform.
+
+| Owning source / record | Authoritative APIs | Consumers / derived views | Direction and invariant |
+|---|---|---|---|
+| Project calendar catalog + assignment history | `apiCreateProjectCalendarVersion`, `apiAssignProjectCalendar`, `apiGetProjectCalendar` | `apiGetGanttAndBaselines`, schedule baselines, Gantt renderers | Immutable calendar version → project assignment (compare-and-set) → CPM date mapping. No implicit workweek or default holidays. |
+| WBS activities + dependencies | `apiSaveMainWbs`, `apiSaveSubWbs`, `apiSaveActivity`, `apiGetProjectWbsAndSchedule` | CPM, Gantt, project controls, progress, baselines, reports | Activity/dependency rows are the schedule source of truth; relationship type and lag are explicit; cross-project links and cycles fail closed. |
+| Progress logs + accepted quantities | `apiSaveProgressLog`, `apiReviewProgressLog`, `apiRecordQualityAcceptance`, `apiRecalculateWeightedProgress` | Activity actuals, WBS/project roll-ups, Gantt, project controls, weekly reports | Progress is method-specific. Accepted quantity contributes only when explicitly selected and Quality Management permission is present; source acceptance rows are not rewritten by roll-up. |
+| Approved schedule baseline | `apiCreateProjectBaseline` | Baseline drift, schedule forecast, change control, project-controls summary | Immutable snapshot captures WBS, activities, active dependencies, and exact calendar identity/version/hash. New baseline revision does not mutate prior snapshots. |
+| Financial source records | `apiSaveFinancialItem`, `apiDeleteFinancialItem`, `apiGetProcurementFinancialData` | Portfolio financial controls; future EVM source adapter | Budget, commitment, and actual spend remain separate. Aggregate finance fields are not substitutes for time-phased PV, objective EV, or period AC. |
+| Approved time-phased EVM contract | `calculateApprovedEvmPeriod` (Node adapter only) | Project-controls calculation contract | Requires approved baseline revision, period PV from baseline, objective EV evidence, AC source, currency, and as-of date. No operational Apps Script EVM record source currently exists; EVM must remain unavailable rather than fabricated. |
+| Change request + approval stages | `apiSaveChangeRequest`, `apiRecordChangeApproval`, `apiTransitionChangeRequest` | Baseline linkage, action register, document/quality/schedule/financial impact review | Draft → Submitted → InReview → Approved/Rejected. Approval requires complete assigned stages and the next immutable baseline revision. **Approved status currently links a prepared baseline; it does not atomically apply a change set to source modules.** |
+| Document revisions + transmittals | `apiCreateDocumentRevision`, `apiSubmitDocumentRevisionForReview`, `apiApproveDocumentRevision`, `apiAcknowledgeDocumentTransmittal` | Change requests, inspection/NCR/CAPA/acceptance evidence, action register | Approved revisions are immutable; evidence references must resolve to a unique approved document revision in the same project. |
+| Meetings, risks, issues, approvals, quality | `apiSaveMeetingRecord`, `apiTransitionMeetingRecord`, `apiUpsertUnifiedAction`, quality lifecycle APIs | Unified Action Register, project reporting, progress acceptance | Actions are tracking projections linked to one owning source record; they do not replace or silently update the source module. |
+
+### Core schedule/progress call sequence
+
+1. `apiSaveActivity` validates the project/WBS identity and dependency contract, then persists the activity/dependency mutation under the shared lock.
+2. `buildAppsScriptCpmSummary_` computes FS/SS/FF/SF relationships, signed whole-working-day lag/lead, float, and critical membership from the authoritative activity/dependency rows.
+3. `apiGetGanttAndBaselines` resolves the assigned immutable calendar version and maps CPM offsets to date-only Gantt forecasts when a valid baseline anchor exists.
+4. `apiGetProjectWbsAndSchedule` and `apiGetProjectControlsInputs` expose permission-scoped schedule/progress inputs; clients must not calculate a second independent critical path or silently replace unavailable values.
+5. `apiSaveProgressLog` / `apiReviewProgressLog` and quality acceptance writes update their owning evidence records; `apiRecalculateWeightedProgress` derives WBS/project roll-ups using the selected method and compensates partial writes.
+6. `apiCreateProjectBaseline` captures an immutable schedule snapshot and exact calendar version; baseline drift and change control read this snapshot rather than rewriting it.
+
+### Remaining integration gates
+
+- Build and test a structured, versioned change-set payload plus a lock-protected compensating apply operation before claiming approved change propagation is implemented. The current impact assessment is a governance checklist, not a machine-executable patch set.
+- Add a governed time-phased cost baseline and period actual-cost/earned-value evidence source before enabling operational EVM in Apps Script.
+- Complete endpoint-specific nested request/response schemas, stable error codes, and idempotency/transaction metadata for the remaining legacy RPC families.
+- Rehearse the additive schema migration and all workflows on a disposable spreadsheet copy, then perform real-identity Apps Script and browser acceptance before production release. This gate remains waived/unperformed under the current no-live-testing constraint.
