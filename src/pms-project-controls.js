@@ -75,7 +75,7 @@ function weightedProgress(rows, field, method, weightField, strictAllocation) {
     else if (method === 'Duration-Based Weighting') weight = positiveProgressBasis(row.Baseline_Duration);
     else weight = nonNegativeProgressBasis(row[weightField]);
     if (weight === null) return unavailableProgress('One or more required ' +
-      (method === 'Quantity-Based Accomplishment' ? 'Target_Quantity' :
+      ((method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment') ? 'Target_Quantity' :
         method === 'Duration-Based Weighting' ? 'Baseline_Duration' : weightField) + ' values are missing or invalid');
     if (strictAllocation && weight > 100) return unavailableProgress('Manually approved sibling weights must be between 0 and 100%');
 
@@ -84,7 +84,7 @@ function weightedProgress(rows, field, method, weightField, strictAllocation) {
       const target = positiveProgressBasis(row.Target_Quantity);
       const actualQuantity = nonNegativeProgressBasis(row.Actual_Quantity);
       if (target === null || actualQuantity === null) {
-        return unavailableProgress('Actual_Quantity and Target_Quantity are required for quantity-based activity progress');
+        return unavailableProgress((method === 'Accepted Quantity-Based Accomplishment' ? 'Accepted quality quantity and Target_Quantity' : 'Actual_Quantity and Target_Quantity') + ' are required for activity progress');
       }
       progress = Math.min(100, Number(((actualQuantity / target) * 100).toFixed(2)));
     }
