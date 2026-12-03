@@ -1099,6 +1099,16 @@ test('approved and rejected Progress Log decisions cannot be reversed through or
   assert.throws(() => check('Rejected', 'Approved'), /controlled correction process/);
 });
 
+test('only approved Progress Logs can synchronize to the schedule', () => {
+  const fn = extractFunction('shouldApplyProgressLogToSchedule_');
+  const shouldApply = vm.runInNewContext('(' + fn + ')', {});
+  assert.equal(shouldApply(true, 'Submitted', true), false);
+  assert.equal(shouldApply(true, 'Approved', true), true);
+  assert.equal(shouldApply(true, 'Approved', false), false);
+  assert.equal(shouldApply(true, 'Approved', undefined), true);
+  assert.equal(shouldApply(false, 'Approved', true), false);
+});
+
 test('Progress Log save and review endpoints enforce the immutable scope and decision guards', () => {
   const saveFn = extractFunction('apiSaveProgressLog');
   const reviewFn = extractFunction('apiReviewProgressLog');
