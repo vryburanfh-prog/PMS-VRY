@@ -287,6 +287,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
               <select id="p-method" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 <option value="Approved Activity Weights">Approved Activity Weights</option>
                 <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
+                 <option value="Accepted Quantity-Based Accomplishment">Accepted Quantity-Based Accomplishment</option>
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
               </select>
@@ -852,7 +853,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         return numeric !== null && numeric <= 100 ? numeric : null;
       };
       const basis = (item, isActivity) => {
-        if (method === 'Quantity-Based Accomplishment') return nonNegative(item.targetQuantity ?? item.Target_Quantity);
+        if ((method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment')) return nonNegative(item.targetQuantity ?? item.Target_Quantity);
         if (method === 'Duration-Based Weighting') return nonNegative(item.baselineDuration ?? item.Baseline_Duration);
         return nonNegative(isActivity ? (item.weight ?? item.Activity_Weight) : (item.weight ?? item.WBS_Weight));
       };
