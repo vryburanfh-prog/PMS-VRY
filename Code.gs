@@ -2104,7 +2104,7 @@ function apiGetGanttAndBaselines(projectId) {
 
   return {
     success: true,
-    project: project,
+    project: project || { Project_ID: pid, Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null },
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
