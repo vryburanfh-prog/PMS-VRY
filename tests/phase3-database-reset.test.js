@@ -6,6 +6,22 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+function extractDatabaseFunction(name) {
+  const start = databaseSource.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, name + ' must exist');
+  const open = databaseSource.indexOf('{', start);
+  let depth = 0;
+  for (let index = open; index < databaseSource.length; index++) {
+    if (databaseSource[index] === '{') depth++;
+    if (databaseSource[index] === '}') {
+      depth--;
+      if (depth === 0) return databaseSource.slice(start, index + 1);
+    }
+  }
+  throw new Error('Unterminated function ' + name);
+}
+
 function extractFunction(name) {
   const start = source.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, name + ' must exist');
@@ -22,7 +38,7 @@ function extractFunction(name) {
 }
 
 test('Additive migration declares every Phase 3 calendar and governance sheet with stable IDs', () => {
-  const fn = extractFunction('runPMSecurityMigration_');
+  const fn = extractDatabaseFunction('runPMSecurityMigration_');
   const schemas = {
     PROJECT_CALENDARS: ['Calendar_Version_ID', 'Calendar_ID', 'Version', 'Definition_JSON', 'Definition_Hash'],
     PROJECT_CALENDAR_ASSIGNMENTS: ['Calendar_Assignment_ID', 'Project_ID', 'Calendar_ID', 'Calendar_Version', 'Assignment_Version'],
