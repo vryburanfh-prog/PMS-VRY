@@ -58,7 +58,7 @@ function runProjectControlsEndpoint(options) {
   const tabs = {
     PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies',
     BASELINES: 'Baselines', MILESTONES: 'Milestones', RISKS: 'Risks',
-    ISSUES: 'Issues', FINANCIAL: 'Financial'
+    ISSUES: 'Issues', FINANCIAL: 'Financial', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
   };
   const datasets = opts.datasets || {};
   const context = {
@@ -192,10 +192,10 @@ test('project-controls endpoint is syntactically valid and read-only', () => {
 
 test('project-controls endpoint independently gates every module dataset', () => {
   const fn = extractFunction('apiGetProjectControlsInputs');
-  for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Financial_Monitoring']) {
+  for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Financial_Monitoring', 'Quality_Management']) {
     assert.ok(fn.includes("canView('" + moduleName + "')"), 'missing permission gate: ' + moduleName);
   }
-  for (const tabName of ['MAIN_WBS', 'SUB_WBS', 'ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL']) {
+  for (const tabName of ['MAIN_WBS', 'SUB_WBS', 'ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL', 'QUALITY_ACCEPTANCE']) {
     assert.ok(fn.includes('DB_CONFIG.TABS.' + tabName), 'missing scoped dataset: ' + tabName);
   }
   assert.match(fn, /String\(row\.Project_ID \|\| ''\)\.trim\(\) === pid/);
@@ -216,7 +216,7 @@ test('runtime: project endpoint scopes every returned dataset and strips interna
   const { result } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: true, permissions: {} } });
   assert.equal(result.success, true);
   assert.equal(result.project.Progress_Method, 'Quantity-Based Accomplishment');
-  for (const key of ['mainWbs','subWbs','activities','dependencies','baselines','milestones','risks','issues','financialItems']) {
+  for (const key of ['mainWbs','subWbs','activities','dependencies','baselines','milestones','risks','issues','financialItems','qualityAcceptances']) {
     assert.equal(result[key].length, 1, key + ' must be project scoped');
     assert.equal(result[key][0]._rowIndex, undefined);
   }
@@ -225,13 +225,13 @@ test('runtime: project endpoint scopes every returned dataset and strips interna
 test('runtime: denied module permissions return null without reading that module', () => {
   const rows = { Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }], Activities: [{ Project_ID: 'P-1' }] };
   const { result, reads } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: false, permissions: { WBS_Schedule: { view: true } } } });
-  assert.equal(JSON.stringify(result.access), JSON.stringify({ schedule: true, milestones: false, risks: false, issues: false, financialMonitoring: false }));
+  assert.equal(JSON.stringify(result.access), JSON.stringify({ schedule: true, milestones: false, risks: false, issues: false, financialMonitoring: false, qualityManagement: false }));
   assert.equal(result.activities.length, 1);
   assert.equal(result.mainWbs.length, 0);
   assert.equal(result.subWbs.length, 0);
-  for (const key of ['milestones','risks','issues','financialItems']) assert.equal(result[key], null);
+  for (const key of ['milestones','risks','issues','financialItems','qualityAcceptances']) assert.equal(result[key], null);
   assert.ok(reads.includes('MainWbs') && reads.includes('SubWbs'));
-  assert.ok(!reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial'));
+  assert.ok(!reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial') && !reads.includes('Quality_Acceptance'));
 });
 
 test('runtime: archived rows and archived projects are excluded', () => {
