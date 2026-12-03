@@ -611,6 +611,9 @@ test('Apps Script CPM rejects invalid links, cycles and incomplete durations', (
   assert.throws(() => runAppsScriptCpm([
     { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: '' }
   ], []), /invalid Baseline_Duration/);
+  assert.throws(() => runAppsScriptCpm([
+    { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 1.5 }
+  ], []), /invalid Baseline_Duration/);
 });
 
 test('project controls API exposes CPM only when schedule permission is granted', () => {
