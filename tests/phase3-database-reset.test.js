@@ -45,7 +45,7 @@ test('Additive migration declares every Phase 3 calendar and governance sheet wi
     CHANGE_REQUESTS: ['Change_Request_ID', 'Project_ID', 'Source_Baseline_ID'],
     CHANGE_APPROVALS: ['Change_Approval_ID', 'Project_ID', 'Change_Request_ID', 'Stage_Key', 'Assigned_To'],
     UNIFIED_ACTIONS: ['Action_ID', 'Project_ID', 'Source_Module', 'Source_Record_ID'],
-    MEETINGS: ['Meeting_ID', 'Project_ID', 'Meeting_Type', 'Meeting_Date', 'Minutes'],
+    MEETINGS: ['Meeting_ID', 'Project_ID', 'Meeting_Type', 'Meeting_Date', 'Minutes', 'Cancellation_Reason'],
     DOCUMENT_REGISTER: ['Document_Record_ID', 'Project_ID', 'Document_Number', 'Revision'],
     QUALITY_INSPECTIONS: ['Inspection_ID', 'Project_ID'],
     QUALITY_NCR: ['NCR_ID', 'Project_ID'],
