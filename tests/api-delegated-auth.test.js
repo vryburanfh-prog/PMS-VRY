@@ -1,0 +1,118 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+function extract(name) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, name + ' must exist');
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error('Unterminated function ' + name);
+}
+
+test('session context endpoint fails closed for unauthenticated requests', () => {
+  const fn = extract('apiGetSessionContext');
+  const result = vm.runInNewContext('(' + fn + ')', {
+    getCurrentUserContext_: () => ({ authenticated: false, error: 'Session expired' })
+  })();
+  assert.equal(result.success, false);
+  assert.equal(result.error, 'Session expired');
+});
+
+test('bootstrap exposes only allowlisted settings and omits user data without Users Admin view', () => {
+  const fn = extract('apiGetBootstrapData');
+  let userReads = 0;
+  const result = vm.runInNewContext('(' + fn + ')', {
+    DB_CONFIG: { TABS: { SYSTEM_SETTINGS: 'Settings', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Assignments' } },
+    getCurrentUserContext_: () => ({
+      authenticated: true, email: 'pm@example.test', role: 'Project Manager',
+      isAdmin: false, isGlobalViewer: false, assignedProjectIds: [' P-1 '],
+      permissions: { Users_Admin: { view: false } }
+    }),
+    getCachedTableRecords_: () => [
+      { Setting_Key: 'enable_financial_module', Setting_Value: 'true' },
+      { Setting_Key: 'GOOGLE_OAUTH_CLIENT_ID', Setting_Value: 'secret-client-id' },
+      { Setting_Key: 'PM_ADMIN_EMAILS', Setting_Value: 'admin@example.test' }
+    ],
+    getTableRecords_: () => { userReads++; return []; },
+    isTruthySheetFlag_: value => value === true || String(value).toLowerCase() === 'true'
+  })();
+  assert.equal(result.success, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.settings)), { enable_financial_module: 'true' });
+  assert.deepEqual(JSON.parse(JSON.stringify(result.users)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.scope.assignedProjectIds)), ['P-1']);
+  assert.equal(userReads, 0);
+  assert.equal(JSON.stringify(result).includes('secret-client-id'), false);
+  assert.equal(JSON.stringify(result).includes('admin@example.test'), false);
+});
+
+test('bootstrap redacts credential fields and returns only active project assignments to authorized user administrators', () => {
+  const fn = extract('apiGetBootstrapData');
+  const result = vm.runInNewContext('(' + fn + ')', {
+    DB_CONFIG: { TABS: { SYSTEM_SETTINGS: 'Settings', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Assignments' } },
+    getCurrentUserContext_: () => ({
+      authenticated: true, email: 'admin@example.test', role: 'Administrator',
+      isAdmin: true, assignedProjectIds: [],
+      permissions: { Users_Admin: { view: true } }
+    }),
+    getCachedTableRecords_: () => [],
+    getTableRecords_: tab => tab === 'Users' ? [
+      { User_ID: 'U-1', Email: 'user@example.test', Full_Name: 'Project User', Password_Hash: 'hash-secret', Reset_Token: 'reset-secret' }
+    ] : [
+      { User_ID: 'U-1', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
+      { User_ID: 'U-1', Project_ID: 'P-2', Assignment_Status: 'Revoked', Is_Active: true },
+      { User_ID: 'U-1', Project_ID: 'P-3', Assignment_Status: 'Active', Is_Active: false }
+    ],
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value).toLowerCase())
+  })();
+  assert.equal(result.success, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.users[0].Assigned_Project_IDs)), ['P-1']);
+  assert.equal(Object.hasOwn(result.users[0], 'Password_Hash'), false);
+  assert.equal(Object.hasOwn(result.users[0], 'Reset_Token'), false);
+  assert.equal(JSON.stringify(result).includes('hash-secret'), false);
+  assert.equal(JSON.stringify(result).includes('reset-secret'), false);
+});
+
+test('legacy WBS depth endpoint remains read-only and requires the privileged WBS guard', () => {
+  const fn = extract('apiSaveProjectWbsDepth');
+  let guard = null, lookup = null;
+  const result = vm.runInNewContext('(' + fn + ')', {
+    assertPrivilegedWbsRole_: (...args) => { guard = args; },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
+    findRecordRowById_: (...args) => { lookup = args; return { Project_ID: 'P-1' }; }
+  })('P-1', 3);
+  assert.deepEqual(guard, ['P-1', 'edit']);
+  assert.deepEqual(lookup, ['Projects', 'Project_ID', 'P-1']);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { success: true, depth: 2, fixed: true });
+});
+
+test('portfolio controls delegates project scope to the portfolio authorization path', () => {
+  const fn = extract('apiGetPortfolioControlsSummary');
+  let portfolioArgs = null;
+  const result = vm.runInNewContext('(' + fn + ')', {
+    apiGetPortfolioData: filters => {
+      portfolioArgs = filters;
+      return { context: { isAdmin: false, permissions: {} }, projects: [] };
+    },
+    Utilities: { formatDate: () => '2026-12-04' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    DB_CONFIG: { TABS: {} },
+    getTableRecords_: () => { throw new Error('No module data should be read for an empty authorized portfolio'); }
+  })({ status: 'Active' });
+  assert.deepEqual(JSON.parse(JSON.stringify(portfolioArgs)), { status: 'Active' });
+  assert.equal(result.success, true);
+  assert.equal(result.projectCount, 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.projects)), []);
+});
