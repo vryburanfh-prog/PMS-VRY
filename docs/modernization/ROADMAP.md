@@ -221,3 +221,8 @@ The detailed charter, initial source inventory, cross-module map, safeguards, an
 - Automated regression tests cover cross-module calculations, permissions, synchronization, incomplete data, and rollback.
 
 **Delivery status:** this is an approved direction and workstream charter, not a claim that Phase 3 engineering or production acceptance is complete. The work is source-level and zero-paid-service; no live deployment or data migration is authorized.
+
+
+### Phase 3 implementation checkpoint — 2026-12-03
+
+Phase 3 work is active on PR #105. The branch now contains relationship-aware CPM integration across Node and Apps Script, explicit project-calendar versioning and calendar-aware Gantt forecast-date mapping, a canonical progress-method registry with hierarchy validation, an approved time-phased EVM input contract, and initial change/approval/action/document/quality APIs and schema definitions. The schema migration has not been run, the new governance UI/role configuration and approved-change cross-module transaction are not complete, and live Apps Script/Google Sheets behavior remains unverified. Phase 3 is therefore **not complete**.
