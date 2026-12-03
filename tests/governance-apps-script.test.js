@@ -185,6 +185,41 @@ test('change requester cannot approve their own change; assigned approver can li
   assert.equal(approver.getSaved()[2].Approved_Baseline_Revision, 4);
 });
 
+test('change approval baseline snapshots require complete schedule and calendar provenance', () => {
+  const context = runFunctions(['assertChangeApprovalBaselineSnapshot_'], {});
+  const valid = {
+    schemaVersion: 3, mainWbs: [], subWbs: [], activities: [], dependencies: [],
+    scheduleCalendar: {
+      status: 'unassigned', calendarId: null, version: null,
+      assignmentVersion: null, definitionHash: null, applied: false
+    }
+  };
+  assert.doesNotThrow(() => context.assertChangeApprovalBaselineSnapshot_({
+    Snapshot_JSON: JSON.stringify(valid)
+  }));
+  assert.throws(() => context.assertChangeApprovalBaselineSnapshot_({
+    Snapshot_JSON: JSON.stringify({ ...valid, schemaVersion: 2 })
+  }), /schema-version 3/);
+  assert.throws(() => context.assertChangeApprovalBaselineSnapshot_({
+    Snapshot_JSON: JSON.stringify({ ...valid, activities: undefined })
+  }), /activities must be an array/);
+  assert.throws(() => context.assertChangeApprovalBaselineSnapshot_({
+    Snapshot_JSON: JSON.stringify({
+      ...valid,
+      scheduleCalendar: {
+        status: 'assigned', calendarId: 'CAL-1', version: 1,
+        assignmentVersion: 2, definitionHash: 'short-hash', applied: true
+      }
+    })
+  }), /calendar provenance/);
+  assert.throws(() => context.assertChangeApprovalBaselineSnapshot_({
+    Snapshot_JSON: JSON.stringify({
+      ...valid,
+      scheduleCalendar: { ...valid.scheduleCalendar, applied: true }
+    })
+  }), /must not contain an inferred calendar/);
+});
+
 test('approval stage recording rejects a role or assignee mismatch', () => {
   const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'other@example.com', role: 'Project Manager', isAdmin: false }),
