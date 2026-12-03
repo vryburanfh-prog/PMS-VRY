@@ -148,6 +148,7 @@ test('project calendar assignment uses compare-and-set assignment versions', () 
     getTableRecords_: tab => tab === 'Project_Calendars' ? calendars : assignments,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     Utilities: { formatDate: () => '2026-12-03' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
     saveRecordAndAuditUnderLock_: (tab, key, record) => {
       const id = 'CALASG-' + String(assignments.length + 1).padStart(6, '0');
       assignments.push({ ...record, [key]: id });
