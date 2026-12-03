@@ -180,6 +180,52 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
   }), /role is not authorized/);
 });
 
+test('approval decisions require the assigned approver even when the caller is an Administrator', () => {
+  const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
+    assertPermission_: () => ({ email: 'admin@test', role: 'Administrator', isAdmin: true }),
+    normalizeRoleName_: value => String(value || '').trim(),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
+    getTableRecords_: tab => tab === 'Users' ? [
+      { User_ID: 'U-PM', Email: 'pm@test', Role_Name: 'Project Manager', Is_Active: true }
+    ] : tab === 'Project_Assignments' ? [
+      { User_ID: 'U-PM', User_Email: 'pm@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
+    ] : [],
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
+    assertRecordProjectOwnership_: () => true
+  });
+  assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
+    Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'Project Manager',
+    Assigned_To: 'pm@test', Status: 'Approved'
+  }), /Only the assigned approver can record/);
+});
+
+test('approval decision cannot skip an earlier pending stage', () => {
+  const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
+    assertPermission_: () => ({ email: 'stage2@test', role: 'Project Manager', isAdmin: false }),
+    normalizeRoleName_: value => String(value || '').trim(),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
+    getTableRecords_: tab => tab === 'Users' ? [
+      { User_ID: 'U-1', Email: 'stage1@test', Role_Name: 'Project Manager', Is_Active: true },
+      { User_ID: 'U-2', Email: 'stage2@test', Role_Name: 'Project Manager', Is_Active: true }
+    ] : tab === 'Project_Assignments' ? [
+      { User_ID: 'U-1', User_Email: 'stage1@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
+      { User_ID: 'U-2', User_Email: 'stage2@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
+    ] : [{ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'Stage1', Stage_Order: 1, Status: 'Pending' }],
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
+    assertRecordProjectOwnership_: () => true
+  });
+  assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
+    Stage_Key: 'Stage2', Stage_Order: 2, Required_Role: 'Project Manager',
+    Assigned_To: 'stage2@test', Status: 'Approved'
+  }), /earlier stage is still pending or rejected/);
+});
+
 test('pending approval delegation preserves source assignee and validates due dates', () => {
   let saved = null;
   const existing = {
