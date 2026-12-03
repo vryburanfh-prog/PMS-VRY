@@ -152,22 +152,27 @@ function calculateProjectProgress(input, field) {
     subProgress.set(sid, weightedProgress(children, field, method, 'Activity_Weight', manual));
   }
 
-  const mainProgressRows = mainWbs.map(main => {
+  const mainProgressResults = mainWbs.map(main => {
     const mid = String(main.Main_WBS_ID).trim();
+    const childSubs = subWbs.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
+    const incompleteSub = childSubs.map(sub => subProgress.get(String(sub.Sub_WBS_ID).trim()))
+      .find(result => !result || !result.available);
+    if (incompleteSub) return { main, result: incompleteSub };
     const children = [
-      ...subWbs.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid).map(sub => {
+      ...childSubs.map(sub => {
         const result = subProgress.get(String(sub.Sub_WBS_ID).trim());
-        return { ...sub, [field]: result && result.available ? result.value : null };
+        return { ...sub, [field]: result.value };
       }),
       ...activities.filter(activity => !String(activity.Sub_WBS_ID || '').trim() &&
         String(activity.Main_WBS_ID || '').trim() === mid).map(activity => ({
         ...activity, WBS_Weight: activity.Activity_Weight, __isActivity: true
       }))
     ];
-    const result = weightedProgress(children, field, method, 'WBS_Weight', manual);
-    return { ...main, [field]: result.available ? result.value : null };
+    return { main, result: weightedProgress(children, field, method, 'WBS_Weight', manual) };
   });
-
+  const incompleteMain = mainProgressResults.find(item => !item.result.available);
+  if (incompleteMain) return incompleteMain.result;
+  const mainProgressRows = mainProgressResults.map(item => ({ ...item.main, [field]: item.result.value }));
   return weightedProgress(mainProgressRows, field, method, 'WBS_Weight', manual);
 }
 
