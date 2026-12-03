@@ -204,6 +204,144 @@ function getProjectCalendarForProject_(projectIdValue) {
   };
 }
 
+function projectCalendarDefinitionHash_(definitionJson) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, definitionJson, Utilities.Charset.UTF_8);
+  return bytes.map(value => ('0' + (value & 255).toString(16)).slice(-2)).join('');
+}
+
+/** Creates an immutable calendar definition version under ScriptLock. */
+function createProjectCalendarVersion_(definitionValue, changeReasonValue, actorContext) {
+  const ctx = assertAdministrator_(actorContext);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const ss = getMasterSpreadsheet_();
+    const tab = DB_CONFIG.TABS.PROJECT_CALENDARS;
+    if (!ss.getSheetByName(tab)) throw new Error('Project calendar schema has not been migrated.');
+    const calendar = normalizeProjectCalendarDefinition_(definitionValue);
+    const rows = getTableRecords_(tab) || [];
+    const matching = rows.filter(row => String(row.Calendar_ID || '').trim() === calendar.calendarId &&
+      Number(row.Version) === calendar.version);
+    const definitionJson = JSON.stringify(calendar);
+    if (matching.length > 1) throw new Error('Calendar version key is duplicated.');
+    if (matching.length === 1) {
+      let stored;
+      try { stored = normalizeProjectCalendarDefinition_(JSON.parse(String(matching[0].Definition_JSON || ''))); }
+      catch (_) { throw new Error('Existing calendar version definition is invalid.'); }
+      if (JSON.stringify(stored) !== definitionJson) {
+        throw new Error('Calendar versions are immutable; create the next version instead.');
+      }
+      return { created: false, calendar: stored, recordId: matching[0].Calendar_Version_ID };
+    }
+    if (calendar.version > 1 && !rows.some(row =>
+      String(row.Calendar_ID || '').trim() === calendar.calendarId && Number(row.Version) === calendar.version - 1)) {
+      throw new Error('The previous calendar version must exist before creating this version.');
+    }
+    if (calendar.version === 1 && rows.some(row => String(row.Calendar_ID || '').trim() === calendar.calendarId)) {
+      throw new Error('Calendar version 1 already exists; create the next sequential version.');
+    }
+    const record = {
+      Calendar_ID: calendar.calendarId,
+      Version: calendar.version,
+      Definition_JSON: definitionJson,
+      Definition_Hash: projectCalendarDefinitionHash_(definitionJson),
+      Created_By: String(ctx.email || ''),
+      Created_At: getNowTimestamp_(),
+      Change_Reason: String(changeReasonValue || '').trim()
+    };
+    if (!record.Change_Reason) throw new Error('Calendar version change reason is required.');
+    const recordId = saveRecordAndAuditUnderLock_(
+      tab, 'Calendar_Version_ID', record, false, null, 'CALV', 6, ctx,
+      'CREATE_PROJECT_CALENDAR_VERSION', '', 'Project_Calendars',
+      'Created immutable project calendar version', ''
+    );
+    return { created: true, calendar: calendar, recordId: recordId, definitionHash: record.Definition_Hash };
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+}
+
+/** Appends a versioned project-calendar assignment using compare-and-set. */
+function assignProjectCalendarToProject_(projectIdValue, calendarIdValue, calendarVersionValue,
+    expectedAssignmentVersionValue, actorContext) {
+  const projectId = String(projectIdValue || '').trim();
+  if (!projectId) throw new Error('Project_ID is required.');
+  const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId)) {
+      throw new Error('Project not found: ' + projectId);
+    }
+    const calendarId = String(calendarIdValue || '').trim();
+    const calendarVersion = Number(calendarVersionValue);
+    if (!calendarId || calendarVersionValue == null || String(calendarVersionValue).trim() === '' ||
+        !Number.isInteger(calendarVersion) || calendarVersion < 1) {
+      throw new Error('A valid Calendar_ID and positive calendar version are required.');
+    }
+    const expectedVersion = expectedAssignmentVersionValue == null ? 0 : Number(expectedAssignmentVersionValue);
+    if (!Number.isInteger(expectedVersion) || expectedVersion < 0) {
+      throw new Error('Expected assignment version must be a non-negative integer.');
+    }
+    const ss = getMasterSpreadsheet_();
+    const calendarTab = DB_CONFIG.TABS.PROJECT_CALENDARS;
+    const assignmentTab = DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS;
+    if (!ss.getSheetByName(calendarTab) || !ss.getSheetByName(assignmentTab)) {
+      throw new Error('Project calendar schema has not been migrated.');
+    }
+    const calendarRows = getTableRecords_(calendarTab) || [];
+    const matchingCalendars = calendarRows.filter(row => String(row.Calendar_ID || '').trim() === calendarId &&
+      Number(row.Version) === calendarVersion);
+    if (matchingCalendars.length !== 1) throw new Error('Requested calendar version is missing or duplicated.');
+    let calendar;
+    try { calendar = normalizeProjectCalendarDefinition_(JSON.parse(String(matchingCalendars[0].Definition_JSON || ''))); }
+    catch (error) { throw new Error('Requested calendar definition is invalid: ' + error.message); }
+    if (calendar.calendarId !== calendarId || calendar.version !== calendarVersion) {
+      throw new Error('Requested calendar definition identity does not match its catalog key.');
+    }
+    const assignments = (getTableRecords_(assignmentTab) || []).filter(row =>
+      String(row.Project_ID || '').trim() === projectId);
+    const maxVersion = assignments.reduce((max, row) => Math.max(max, Number(row.Assignment_Version) || 0), 0);
+    if (assignments.some(row => Number(row.Assignment_Version) === maxVersion &&
+        assignments.filter(other => Number(other.Assignment_Version) === maxVersion).length > 1)) {
+      throw new Error('Project calendar assignment history is inconsistent.');
+    }
+    if (maxVersion !== expectedVersion) {
+      throw new Error('Project calendar assignment changed; reload before retrying.');
+    }
+    const previous = assignments.find(row => Number(row.Assignment_Version) === maxVersion) || null;
+    const record = {
+      Project_ID: projectId,
+      Calendar_ID: calendarId,
+      Calendar_Version: calendarVersion,
+      Assignment_Version: maxVersion + 1,
+      Status: 'Active',
+      Effective_From: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+      Effective_To: '',
+      Assigned_By: String(ctx.email || ''),
+      Assigned_At: getNowTimestamp_(),
+      Supersedes_Assignment_ID: previous ? String(previous.Calendar_Assignment_ID || '') : ''
+    };
+    const recordId = saveRecordAndAuditUnderLock_(
+      assignmentTab, 'Calendar_Assignment_ID', record, false, null, 'CALASG', 6, ctx,
+      'ASSIGN_PROJECT_CALENDAR', '', 'WBS_Schedule',
+      'Assigned project calendar version', ''
+    );
+    return {
+      assignment: {
+        projectId: projectId, calendarId: calendarId, calendarVersion: calendarVersion,
+        assignmentVersion: maxVersion + 1, assignmentId: recordId
+      },
+      calendar: calendar
+    };
+  } finally {
+    if (ownsLock) lock.releaseLock();
+  }
+}
+
 function insertRecord_(tabName, recordObj) {
   // Serialize row appends so simultaneous requests cannot race on the target row.
   const lock = LockService.getScriptLock();
