@@ -1046,8 +1046,9 @@ function apiTransitionQualityNcr(projectId, ncrId, nextStatus, evidenceIds, veri
       CorrectiveAction: ['Verification'], Verification: ['CorrectiveAction', 'Closed'], Closed: []
     };
     if (!allowed[from] || allowed[from].indexOf(to) === -1) throw new Error('Invalid NCR transition: ' + from + ' -> ' + to);
-    const ids = Array.isArray(evidenceIds) ? [...new Set(evidenceIds.map(value => governanceText_(value, 'evidenceId')))] : [];
-    if (to === 'Closed' && (verificationPassed !== true || !ids.length)) {
+    const ids = assertGovernanceDocumentEvidence_(projectId, evidenceIds,
+      'NCR closure evidence', to === 'Closed');
+    if (to === 'Closed' && verificationPassed !== true) {
       throw new Error('NCR closure requires passed verification and recorded evidence.');
     }
     const updates = { Status: to, Updated_At: getNowTimestamp_() };
