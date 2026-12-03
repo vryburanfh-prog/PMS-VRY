@@ -78,14 +78,18 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
       QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
       QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
     } },
-    getTableRecords_: () => [{ Project_ID: 'P-1', Record_ID: 'R-1', _rowIndex: 7 }]
+    getTableRecords_: () => [{ Project_ID: 'P-1', Record_ID: 'R-1', Status: 'Pending', Due_At: '2026-12-02', _rowIndex: 7 }],
+    Utilities: { formatDate: () => '2026-12-03' },
+    Session: { getScriptTimeZone: () => 'Asia/Hong_Kong' }
   });
   const result = context.apiGetGovernanceData('P-1');
   assert.equal(result.changeRequests.length, 1);
   assert.equal(Object.prototype.hasOwnProperty.call(result.changeRequests[0], '_rowIndex'), false);
   assert.equal(result.actions, null);
+  assert.equal(result.changeApprovals[0].Is_Overdue, true);
   assert.equal(result.changeApprovals, null);
   assert.equal(result.coverage.Change_Approvals, 'restricted');
+  assert.equal(result.changeApprovals, null);
 });
 
 test('change request create endpoint stores a Draft linked to the latest project baseline', () => {
