@@ -7,6 +7,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const indexSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const presentationSource = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
 
 function extractFunction(name) {
   const marker = 'function ' + name + '(';
