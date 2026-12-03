@@ -6520,7 +6520,7 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
     });
   }
   rows = rows.map(function(r) { var o = {}; Object.keys(r).forEach(function(k) { if (k !== '_rowIndex') o[k] = r[k]; }); return o; });
-  return { success: true, project: { id: project.Project_ID, name: project.Project_Name }, module: key, generatedAt: Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd HH:mm'), records: rows };
+  return { success: true, project: project ? { id: project.Project_ID, name: project.Project_Name } : { id: pid, name: '' }, module: key, generatedAt: Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd HH:mm'), records: rows };
 }
 
 /* Phase 2 read-only project controls endpoints and calculation summaries. */
