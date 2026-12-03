@@ -3,6 +3,7 @@
 const { calculateRelationshipCpm } = require('./relationship-cpm');
 const { normalizeProjectCalendar, mapCpmActivityDates } = require('./project-calendar');
 const { DEFAULT_PROGRESS_METHOD, normalizeProgressMethod } = require('./progress-methods');
+const { calculateApprovedEvmPeriod } = require('./evm-period');
 
 function text(value, label) {
   const result = String(value == null ? '' : value).trim();
@@ -378,7 +379,12 @@ function buildPmsProjectControlsReport(input) {
   if (delayedMilestones.length) warnings.push(delayedMilestones.length + ' milestones are overdue at the report status date');
   if (finance && finance.overBudget) warnings.push('Actual spending exceeds the recorded project budget');
   if (finance && finance.overCommitment) warnings.push('Committed amounts exceed the recorded project budget');
-  warnings.push('EVM PV and EV are not inferred from progress percentages or budget categories; provide approved time-phased valuation data before calculating SPI/CPI.');
+  let evm = { available: false, reason: 'No approved time-phased cost baseline and control-period valuation inputs were supplied.' };
+  if (input.evmPeriod) {
+    try { evm = calculateApprovedEvmPeriod(input.evmPeriod); }
+    catch (error) { evm = { available: false, reason: String(error && error.message || error) }; }
+  }
+  if (!evm.available) warnings.push('EVM is unavailable: ' + evm.reason);
 
   let schedule = null;
   if (cpm) {
@@ -413,7 +419,7 @@ function buildPmsProjectControlsReport(input) {
     milestones,
     riskSummary: { total: risks.length, open: openRisks.length, highOrCriticalOpen: criticalOpenRisks.length, records: risks },
     issueSummary: { total: issues.length, open: openIssues.length, records: issues },
-    finance, warnings
+    finance, evm, warnings
   };
 }
 
