@@ -660,7 +660,7 @@ function apiCreateQualityAction(projectId, payload) {
       findRecordRowById_(DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID', ncrId), projectId, 'Quality NCR'
     );
     const ownerEmail = governanceText_(input.Owner_Email || input.ownerEmail, 'Owner_Email').toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(ownerEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) {
       throw new Error('Owner_Email must be a valid email address.');
     }
     const record = {
