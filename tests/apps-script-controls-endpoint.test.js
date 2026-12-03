@@ -1413,6 +1413,8 @@ test('Gantt endpoint applies assigned calendar dates to CPM forecast fields', ()
 test('both Gantt views render calculated CPM criticality and float separately from manual flags', () => {
   for (const source of [indexSource, presentationSource]) {
     assert.match(source, /getGanttCpmActivity_\(activityId\)/);
+    assert.match(source, /cpmActivity && cpmActivity\.earlyStartDate/);
+    assert.match(source, /cpmActivity && cpmActivity\.earlyFinishDate/);
     assert.match(source, /Boolean\(cpmActivity && cpmActivity\.isCritical\)/);
     assert.match(source, /isManuallyMarkedCritical: String\(a\.Is_Critical\)/);
     assert.match(source, /CPM Critical/);
