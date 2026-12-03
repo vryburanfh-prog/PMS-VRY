@@ -83,12 +83,15 @@ function calculateApprovedEvmPeriod(input) {
     throw new Error('EVM period dates must match the approved cost baseline period');
   }
   const pv = selectedPeriod.plannedValue;
-  if (input.pv != null && Math.abs(nonNegative(input.pv, 'PV') - pv) > 0.01) {
-    throw new Error('PV must equal the approved time-phased baseline value for this control period');
-  }
+  const suppliedPv = input.pv == null ? null : nonNegative(input.pv, 'PV');
   const ev = nonNegative(input.ev, 'EV');
   const ac = nonNegative(input.ac, 'AC');
-  if (pv > bac || ev > bac) throw new RangeError('PV and EV cannot exceed the approved BAC without an approved scope/baseline revision');
+  if ((suppliedPv !== null && suppliedPv > bac) || ev > bac) {
+    throw new RangeError('PV and EV cannot exceed the approved BAC without an approved scope/baseline revision');
+  }
+  if (suppliedPv !== null && Math.abs(suppliedPv - pv) > 0.01) {
+    throw new Error('PV must equal the approved time-phased baseline value for this control period');
+  }
   const metrics = calculateEvm({
     bac, pv, ev, ac,
     baselineDuration: input.baselineDuration == null ? undefined : input.baselineDuration
