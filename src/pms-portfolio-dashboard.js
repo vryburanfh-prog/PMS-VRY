@@ -16,8 +16,10 @@ function buildPmsPortfolioDashboardModel(portfolioData, projectControlReports) {
   const visibleProjects = portfolioData.projects;
   const context = portfolioData.context || {};
   const permissions = context.permissions || {};
-  const canViewSchedule = Boolean(context.isAdmin ||
-    (permissions.WBS_Schedule && permissions.WBS_Schedule.view === true));
+  // Only an explicit boolean administrator flag grants the bypass.
+  // Truthy strings (for example "false") must not expose schedule metrics.
+  const canViewSchedule = context.isAdmin === true ||
+    (permissions.WBS_Schedule && permissions.WBS_Schedule.view === true);
   const progressValue = value => {
     if (value == null || String(value).trim() === '') return null;
     const numeric = Number(value);
