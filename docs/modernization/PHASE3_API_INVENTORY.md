@@ -324,3 +324,16 @@ A static scan of the current 92 top-level endpoint bodies found 82 with a direct
 | `apiGetPortfolioControlsSummary` | Delegates initial project scoping to `apiGetPortfolioData`, then derives module reads from the returned permission context. | Delegated authorization path; retain permission-denial and cross-project scoping tests. |
 
 This static scan does not establish actual Apps Script runtime identity behavior, spreadsheet-level isolation, or every delegated helper's full call graph. Dynamic registry configuration and controlled runtime verification remain residual audit items.
+
+
+## 10. Delegated and specialized authorization regression coverage — 2026-12-04
+
+The following previously manual/intentional authorization paths now have focused automated coverage in `tests/api-delegated-auth.test.js`, `tests/api-auth-coverage.test.js`, `tests/project-calendar-apps-script.test.js`, and `tests/phase3-database-reset.test.js`:
+
+- Session context and bootstrap fail closed for unauthenticated callers; bootstrap settings are allowlisted, user credentials are redacted, and user/assignment rows are omitted without `Users_Admin.view`.
+- The legacy fixed WBS-depth endpoint requires the privileged WBS guard and remains read-only.
+- Project calendar assignment delegates to the WBS Schedule edit permission and project-assignment check before its lock-protected compare-and-set write.
+- Portfolio controls delegates its project scope to `apiGetPortfolioData` and does not read project module records for an empty authorized portfolio.
+- Database backup/template/reset/import operations retain Administrator authorization under their operation locks; the public client-deck endpoint remains a narrow bearer-token exception.
+
+Latest affected Project Controls CI passed **265/265** and PMO Snapshot Integrity passed **174/174** on commit `f500a714f0cf3682c9833f6fde3a434938698b48`; Project Health last passed **170/170** on the immediately preceding branch head. Counts overlap and are not unique tests. These checks do not replace real-identity Apps Script runtime verification.
