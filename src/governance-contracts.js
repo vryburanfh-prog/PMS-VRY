@@ -53,12 +53,19 @@ function validateApprovalStages(stages) {
     if (!['Pending', 'Approved', 'Rejected', 'Skipped'].includes(status)) {
       throw new TypeError('Invalid approval stage status: ' + status);
     }
+    const decisionBy = stage.decisionBy ? requiredText(stage.decisionBy, 'decisionBy') : null;
+    if (['Approved', 'Rejected'].includes(status) && !decisionBy) {
+      throw new Error(status + ' approval stages require decisionBy audit attribution');
+    }
+    if (status === 'Skipped' && (!decisionBy || !String(stage.skipReason || '').trim())) {
+      throw new Error('Skipped approval stages require decisionBy and skipReason');
+    }
     if (seenKeys.has(key) || seenOrders.has(order)) {
       throw new Error('Approval stage keys and order values must be unique');
     }
     seenKeys.add(key);
     seenOrders.add(order);
-    return { stageKey: key, order, requiredRole: role, status, decisionBy: stage.decisionBy || null };
+    return { stageKey: key, order, requiredRole: role, status, decisionBy, skipReason: stage.skipReason || null };
   }).sort((a, b) => a.order - b.order);
   return {
     stages: ordered,
@@ -109,7 +116,7 @@ function transitionChangeRequest(currentValue, nextStatusValue, actorValue, cont
       revision: positiveInteger(target.revision, 'approvedBaseline.revision'),
       snapshotHash: requiredText(target.snapshotHash, 'approvedBaseline.snapshotHash')
     };
-    if (!event.baselineBefore || event.baselineAfter.revision <= event.baselineBefore.revision ||
+    if (!event.baselineBefore || event.baselineAfter.revision !== event.baselineBefore.revision + 1 ||
         event.baselineAfter.id === event.baselineBefore.id) {
       throw new Error('Approval must reference a new immutable baseline revision; the prior baseline cannot be overwritten');
     }
