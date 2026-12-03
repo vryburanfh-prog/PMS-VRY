@@ -1,6 +1,6 @@
 # Phase 3 Governance and Quality Data Model
 
-**Status:** Phase 3 schema and Apps Script endpoints are implemented on the feature branch; the additive migration has not been executed against a live spreadsheet.  
+**Status:** Phase 3 schema and Apps Script endpoints, including the project meeting register, are implemented on the feature branch; the additive migration has not been executed against a live spreadsheet.  
 **Branch:** `pms-modernization/phase3-scheduling-progress-api-foundation`  
 **Safety:** no production spreadsheet, tabs, records, triggers, or deployments are changed by this document.
 
@@ -24,6 +24,7 @@
 | `Change_Requests` | `Change_Request_ID` | Scope/schedule/cost/resource/risk/document/quality change record |
 | `Change_Approvals` | `Change_Approval_ID` | Ordered approval-stage decisions |
 | `Unified_Actions` | `Action_ID` | Common action register linked to source records |
+| `Meetings` | `Meeting_ID` | Project-scoped meeting schedule, agenda, attendees, minutes, decisions, and cancellation reason |
 | `Document_Register` | `Document_Record_ID` | Document revision and transmittal register |
 | `Quality_Inspections` | `Inspection_ID` | ITP/checklist/inspection request and inspection outcome |
 | `Quality_NCR` | `NCR_ID` | Non-conformance record and disposition |
@@ -54,7 +55,13 @@ Approval stages are ordered and unique. Each stage must have a named active user
 
 `Unified_Actions`: `Action_ID, Project_ID, Source_Module, Source_Record_ID, Action_Type, Title, Description, Owner_User_ID, Owner_Email, Priority, Due_Date, Status, Escalation_Level, Evidence_Document_IDs_JSON, Created_By, Created_At, Updated_By, Updated_At, Closed_By, Closed_At`.
 
-The source module/record pair provides traceability to the currently supported Risks, Issues, Change Requests, Change Approval stages, Document Control, Quality Management (inspection/NCR/CAPA/acceptance), WBS activities, and Weekly Reports. Additional source modules require an explicit owning record and validation mapping before they are offered. The unified action row is a tracking projection, not a replacement for the source module's owning record.
+The source module/record pair provides traceability to the currently supported Risks, Issues, Change Requests, Change Approval stages, Meetings, Document Control, Quality Management (inspection/NCR/CAPA/acceptance), WBS activities, and Weekly Reports. Additional source modules require an explicit owning record and validation mapping before they are offered. The unified action row is a tracking projection, not a replacement for the source module's owning record.
+
+### Meetings
+
+`Meetings`: `Meeting_ID, Project_ID, Meeting_Type, Title, Meeting_Date, Chair_Email, Attendees_JSON, Agenda_JSON, Minutes, Decisions_JSON, Status, Cancellation_Reason, Created_By, Created_At, Updated_By, Updated_At, Held_By, Held_At, Closed_By, Closed_At`.
+
+Meeting records are project-scoped. A chair, when supplied, must be an active registered user assigned to the project. Attendees are capped at 100 entries. The supported lifecycle is Scheduled → Held → Closed or Scheduled → Cancelled; Held/Closed requires minutes and cancellation requires a reason. Each transition records the actor and timestamp. Meeting records can be linked to unified actions using the `Meetings` source module and `Meeting_ID`.
 
 ### Document control
 
