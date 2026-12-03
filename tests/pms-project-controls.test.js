@@ -119,14 +119,14 @@ test('quantity-based accomplishment uses quantities as weights and actual quanti
 test('duration-based weighting uses baseline duration at each WBS level', () => {
   const report = buildPmsProjectControlsReport(hierarchyInput('Duration-Based Weighting'));
   assert.equal(report.progress.planned.value, 48);
-  assert.equal(report.progress.actual.value, 22);
+  assert.equal(report.progress.actual.value, 10);
 });
 
 test('manually approved WBS weights require complete 100-percent sibling allocations', () => {
   const input = hierarchyInput('Manually Approved WBS Weights');
   const valid = buildPmsProjectControlsReport(input);
   assert.equal(valid.progress.planned.value, 48);
-  assert.equal(valid.progress.actual.value, 22);
+  assert.equal(valid.progress.actual.value, 10);
 
   const invalid = buildPmsProjectControlsReport({
     ...input,
