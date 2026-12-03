@@ -1446,7 +1446,7 @@ function apiGetProjectWbsAndSchedule(projectId) {
       schemaVersion: 1,
       endpoint: 'project-wbs-and-schedule',
       wbsHierarchyDepth: 2,
-      calendarApplied: false
+      calendarApplied: calendarApplied
     },
     mainWbs: mainWbs,
     subWbs: subWbs,
@@ -2144,6 +2144,36 @@ function apiGetGanttAndBaselines(projectId) {
       scheduleCalendar = { assigned: false, assignment: null, calendar: null,
         reason: String(error && error.message || error) };
     }
+  }
+  let calendarApplied = false;
+  if (canViewSchedule && cpm.available && scheduleCalendar.assigned &&
+      scheduleCalendar.calendar && typeof mapAppsScriptCpmActivityDates_ === 'function') {
+    try {
+      const anchorDates = activities.map(row => String(row.Baseline_Start_Date || '').trim())
+        .filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value))
+        .sort();
+      if (!anchorDates.length) throw new Error('No valid baseline activity start date is available as the schedule calendar anchor.');
+      const projectStartDate = anchorDates[0];
+      const dateRows = mapAppsScriptCpmActivityDates_(cpm.activities, projectStartDate, scheduleCalendar.calendar);
+      const dateById = {};
+      dateRows.forEach(row => { dateById[row.activityId] = row; });
+      cpm.activities = cpm.activities.map(row => Object.assign({}, row, dateById[row.activityId] || {}));
+      cpm.calendar = {
+        available: true, calendarId: scheduleCalendar.calendar.calendarId,
+        version: scheduleCalendar.calendar.version, timeZone: scheduleCalendar.calendar.timeZone,
+        projectStartDate: projectStartDate
+      };
+      calendarApplied = true;
+    } catch (error) {
+      cpm.calendar = { available: false, reason: String(error && error.message || error) };
+    }
+  } else {
+    cpm.calendar = {
+      available: false,
+      reason: scheduleCalendar.assigned
+        ? 'A project calendar is assigned but CPM date mapping is unavailable.'
+        : (scheduleCalendar.reason || 'No explicit project calendar is assigned.')
+    };
   }
 
   return {
