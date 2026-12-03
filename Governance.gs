@@ -361,6 +361,40 @@ function apiUpsertUnifiedAction(projectId, payload) {
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
+function apiTransitionUnifiedAction(projectId, actionId, nextStatus) {
+  const ctx = assertPermission_('Action_Register', 'edit', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Action_ID', actionId);
+    assertRecordProjectOwnership_(existing, projectId, 'Unified Action');
+    const from = String(existing.Status || 'Open');
+    const to = governanceText_(nextStatus, 'nextStatus');
+    const allowed = {
+      Open: ['InProgress', 'Blocked', 'Cancelled'],
+      InProgress: ['Blocked', 'Completed', 'Cancelled'],
+      Blocked: ['InProgress', 'Cancelled'],
+      Completed: [], Cancelled: []
+    };
+    if (!allowed[from] || allowed[from].indexOf(to) === -1) {
+      throw new Error('Invalid action transition: ' + from + ' -> ' + to);
+    }
+    const updates = { Status: to, Updated_By: String(ctx.email || ''), Updated_At: getNowTimestamp_() };
+    if (to === 'Completed' || to === 'Cancelled') {
+      updates.Closed_By = String(ctx.email || '');
+      updates.Closed_At = getNowTimestamp_();
+    }
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Action_ID', updates, true, existing,
+      '', 0, ctx, '', 'TRANSITION_UNIFIED_ACTION', 'Action_Register', '',
+      'Changed unified action status to ' + to
+    );
+    return { success: true, actionId: String(actionId), status: to };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
 function apiCreateDocumentRevision(projectId, payload) {
   const ctx = assertPermission_('Document_Control', 'create', projectId);
   assertProjectAssignment_(ctx, projectId);
