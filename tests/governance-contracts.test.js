@@ -81,8 +81,8 @@ test('approval stages require unique keys and ordered stage numbers', () => {
       assignedTo: 'other@example.test', decisionBy: 'pmo@example.test' }
   ]), /assigned approver/);
   assert.throws(() => validateApprovalStages([
-    { stageKey: 'PMO', order: 1, requiredRole: 'PMO' },
-    { stageKey: 'Finance', order: 1, requiredRole: 'Finance' }
+    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', assignedTo: 'pmo@example.test' },
+    { stageKey: 'Finance', order: 1, requiredRole: 'Finance', assignedTo: 'finance@example.test' }
   ]), /must be unique/);
 });
 
