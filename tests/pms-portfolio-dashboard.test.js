@@ -51,6 +51,19 @@ test('hides schedule progress and progress KPIs when WBS schedule permission is 
   assert.equal(model.portfolioKpis.totalProjects, 1);
 });
 
+test('does not treat truthy non-boolean administrator flags as admin access', () => {
+  const restricted = {
+    success: true,
+    context: { isAdmin: 'false', permissions: {} },
+    projects: [{ Project_ID: 'P-1', Overall_Planned_Progress: 70, Overall_Actual_Progress: 55 }],
+    kpis: { avgPortfolioProgress: 55 }
+  };
+  const model = buildPmsPortfolioDashboardModel(restricted, []);
+  assert.equal(model.projects[0].plannedProgress, null);
+  assert.equal(model.projects[0].actualProgress, null);
+  assert.equal(model.portfolioKpis.avgPortfolioProgress, null);
+});
+
 test('preserves real zero progress and reports missing progress as unavailable when schedule access exists', () => {
   const allowed = {
     success: true,
