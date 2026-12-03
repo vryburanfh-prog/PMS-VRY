@@ -1,0 +1,172 @@
+# Phase 3 — Apps Script API and Module Integration Inventory
+
+**Baseline inspected:** `main` at `d1e2c704e7e906d88d9a3a4c29635e2243edc2ca`  
+**Inventory type:** Static source inventory of Apps Script RPC functions in `Code.gs` and authentication guards in `Security.gs`.  
+**Status:** Initial inventory; detailed per-endpoint request/response schemas and every dynamic permission path still require completion.
+
+## 1. API surface and security boundary
+
+The current application exposes **68 top-level `api*` functions in `Code.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
+
+Important distinctions:
+
+- These are primarily Google Apps Script client/server RPC functions, not a separately deployed public REST service.
+- Authentication wrapping is not a substitute for module-level authorization. Each endpoint or delegated helper must still enforce project assignment, module/action permission, privileged role, or administrator access.
+- `apiGetPublishedClientDeckByToken` is an intentional public tokenized exception; it must remain narrowly scoped to published client-deck content and validate its token/status.
+- `apiGetPortfolioControlsSummary` delegates to the permission-aware portfolio data path; it does not introduce a separate public permission bypass.
+- Project/module permissions and response shapes vary across legacy and newer endpoints. A future common contract must be additive and backwards-compatible, not a wholesale response rewrite.
+
+## 2. Endpoint inventory by domain
+
+### Identity, bootstrap, and administration
+- `apiGetSessionContext`
+- `apiGetBootstrapData`
+- `apiCreateUser`
+- `apiUpdateUser`
+- `apiAdminResetPassword`
+- `apiAdminDeleteUser`
+- `apiToggleUserStatus`
+- `apiGetUsersList`
+
+Primary guard families: authenticated session context, `Users_Admin` permissions, trusted Administrator checks, and database-transfer Administrator checks for sensitive administrative operations.
+
+### Project register and portfolio
+- `apiGetProjectOverviewData`
+- `apiGetPortfolioData`
+- `apiGetProjectRegisterData`
+- `apiCreateProject`
+- `apiUpdateProject`
+- `apiArchiveProject`
+
+Root identity: `Project_ID`. Project register access also uses page-access and project-ownership helpers. Portfolio and project overview reads must retain module-specific permission gates for their derived sections.
+
+### WBS, schedule, Gantt, and baselines
+- `apiGetProjectWbsAndSchedule`
+- `apiSetWbsRecordArchived`
+- `apiDeleteWbsRecord`
+- `apiSaveMainWbs`
+- `apiSaveSubWbs`
+- `apiSaveProjectWbsDepth`
+- `apiSaveActivity`
+- `apiGetGanttAndBaselines`
+- `apiCreateProjectBaseline`
+- `apiRecalculateWeightedProgress`
+- `apiQuickUpdateGanttActivity`
+
+Core identities: `Project_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, `Activity_ID`, `Baseline_ID`, and baseline revision. Dependencies link activities through `Predecessor_ID` and `Successor_ID` within a project. Mutating endpoints must validate project ownership and preserve the shared ScriptLock/rollback pattern.
+
+### Progress and weekly reporting
+- `apiGetProgressAndWeeklyReports`
+- `apiSaveProgressLog`
+- `apiReviewProgressLog`
+- `apiSaveWeeklyReport`
+- `apiDeleteWeeklyReport`
+
+Core identities: `Log_ID`, `Activity_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, and weekly report identity. Progress log review can update the linked activity and trigger WBS/project roll-up; this is a cross-module transaction and must remain auditable and compensating on failure.
+
+### Project reference data and team workload
+- `apiGetProjectReferenceNames`
+- `apiGetProjectEmployeeDirectory`
+- `apiGetTeamWorkloadData`
+- `apiSaveTeamWorkloadAssignment`
+- `apiDeleteTeamWorkloadAssignment`
+
+Reference reads must remain scoped to the assigned project and the source module permissions. Workload assignments must retain stable project/person/assignment identity and must not be treated as schedule progress unless a separately approved resource-performance rule exists.
+
+### Procurement and financial monitoring
+- `apiGetProcurementFinancialData`
+- `apiSaveProcurementItem`
+- `apiDeleteProcurementItem`
+- `apiSaveFinancialItem`
+- `apiDeleteFinancialItem`
+
+Core identities include project-scoped procurement and financial record IDs. The source contract must preserve explicit currency, quantity, unit cost, commitment, and actual-spend semantics. Financial Monitoring and Procurement permissions must be checked independently.
+
+### PMO reporting, controls, alerts, and presentation
+- `apiGetExecutiveDashboardData`
+- `apiGetRoleAccessAdminData`
+- `apiExportScopedDatasetCsv`
+- `apiGetAlertThresholdsData`
+- `apiGetScheduleRiskData`
+- `apiBuildUnifiedPmoDigest`
+- `apiDispatchPmoDigestEmail`
+- `apiGetDigestTriggerStatus`
+- `apiSaveDigestTriggerConfig`
+- `apiGetEscalationsData`
+- `apiUpsertEscalationItem`
+- `apiGetSnapshotsAndTemplatesData`
+- `apiCapturePmoSnapshot`
+- `apiGetCrossModuleWorkData`
+- `apiGetSystemReadinessStatus`
+- `apiGetPresentationScopeOptions`
+- `apiGenerateClientPresentation`
+- `apiGetPublishedClientDeckByToken`
+- `apiGetProjectModuleReportData`
+
+These endpoints combine source modules for reports, PMO snapshots, escalations, digest generation, exports, and client presentations. Their output must distinguish restricted, unavailable, empty, stale, and genuine zero values. Public client-deck access is token-limited and must not expose internal project records, raw metrics, or presenter-only notes.
+
+### Project-controls and portfolio intelligence
+- `apiGetProjectControlsInputs`
+- `apiGetPortfolioControlsSummary`
+- `apiGetProjectControlRegistry`
+- `apiSaveProjectControlRecord`
+- `apiDeleteProjectControlRecord`
+
+Phase 2 project-controls endpoints are read-only for calculations and explicitly carry module access/coverage metadata. Project-control registry mutations remain separate, permission-aware write operations.
+
+### Database transfer and backup
+- `apiStartFreshDatabase`
+- `apiCreateDatabaseBackupCopy`
+- `apiCreateDatabaseTemplateCopy`
+- `apiImportDatabaseFromGoogleSheet`
+
+These are privileged destructive/administrative operations. They require explicit database-transfer Administrator authorization under the operation lock and must preserve backup/rollback/audit guarantees.
+
+## 3. Existing cross-module write coupling
+
+The current source already has important integration paths that Phase 3 must preserve and formalize:
+
+| Operation | Source mutation | Downstream synchronization |
+|---|---|---|
+| Activity create/update | Activity and dependency rows | Dependency validation/synchronization, progress roll-up, audit |
+| Gantt quick update | Activity dates/progress/status | Project progress roll-up, audit |
+| Progress log save/review | Progress log and approval state | Linked activity quantity/progress/status/dates, WBS/project roll-up, audit |
+| Weighted progress recalculation | Sub WBS, Main WBS, Project progress | Multi-level derived progress and audit |
+| Baseline capture | Project_Baselines snapshot | Captures Main/Sub WBS, activities, active dependencies |
+| Approved change (future) | Change record and approval | Controlled scope/schedule/cost/risk/document/quality propagation; not yet implemented as one governed transaction |
+
+## 4. Common contract gaps to close
+
+The following are requirements for the Phase 3 API contract, not claims that every endpoint currently lacks every control:
+
+1. **Envelope:** define stable `success`, `data`, `error`, and `meta` semantics; keep legacy fields during migration.
+2. **Schema version:** define endpoint-specific request/response versions and backward-compatibility/deprecation policy.
+3. **Identity:** define canonical project-scoped record keys and parent/foreign-key ownership rules.
+4. **Permission metadata:** standardize which modules/actions were authorized and which sections are restricted; never infer permission from a client request.
+5. **Value semantics:** standardize absent, null/unavailable, empty list, false, and numeric zero; date-only strings, timezone, currency, and 0–100 percentage units.
+6. **Derived data:** identify source records, calculation method/version, baseline revision, and status date for every derived value.
+7. **Mutation contract:** define idempotency for retryable calls, lock scope, transaction/compensation boundary, audit event, and rollback failure reporting.
+8. **Cross-module synchronization:** define owning module and direction of each relationship; prevent circular writes and silent updates to approved baselines.
+9. **Coverage and freshness:** expose restricted, incomplete, stale, and missing-source counts separately from clean/zero values.
+10. **Testing:** add contract tests for authorization, project ownership, malformed keys, partial failures, rollback, and cross-module consistency.
+
+## 5. Initial architecture decisions
+
+- Keep Google Apps Script + Google Sheets as the current platform; do not introduce a paid integration platform, external database, API gateway, or third-party API.
+- Keep calculations pure and deterministic where practical, with thin Apps Script adapters for sheet reads/writes and permission checks.
+- Keep a single source of truth for each record. Consumers read through the owning module's authorized adapter; derived dashboards do not become alternate masters.
+- Use explicit orchestration for multi-module transactions. Avoid an event bus until actual scale/need justifies it.
+- Preserve current legacy endpoint names and response fields while introducing additive contract metadata and shared validation helpers.
+- Do not allow automatic baseline mutation. Only a future approved Change/Approval workflow may authorize baseline revision creation.
+
+## 6. Next audit tasks
+
+- [ ] Extract request fields, response fields, source tabs, and error semantics for all 68 application RPC endpoints.
+- [ ] Verify effective permission and project-ownership behavior for every endpoint, including dynamic registry/module configurations and delegated calls.
+- [ ] Trace record ID generation and foreign-key validation for each source/consumer relationship.
+- [ ] Document transaction/rollback/audit behavior for every mutating endpoint.
+- [ ] Build contract fixtures for the high-coupling paths: Activity ↔ Dependency ↔ Progress ↔ WBS ↔ Project ↔ Baseline.
+- [ ] Propose an additive common response envelope and endpoint schema version policy.
+- [ ] Add regression coverage before changing any legacy response shape or module call chain.
+
+**Important:** the inventory is a static source map. It does not establish live Google Sheets schema correctness, real-user authorization behavior, or deployed Apps Script runtime acceptance.
