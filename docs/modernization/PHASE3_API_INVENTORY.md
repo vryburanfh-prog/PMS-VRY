@@ -135,7 +135,17 @@ The current source already has important integration paths that Phase 3 must pre
 | Baseline capture | Project_Baselines snapshot | Captures Main/Sub WBS, activities, active dependencies |
 | Approved change (future) | Change record and approval | Controlled scope/schedule/cost/risk/document/quality propagation; not yet implemented as one governed transaction |
 
-## 4. Common contract gaps to close
+## 4. Versioned metadata introduced on modern controls endpoints
+
+The following endpoints now expose an additive `meta` object while preserving their existing top-level fields for current clients:
+
+- `apiGetGanttAndBaselines()`: contract `pms-vry.apps-script-rpc`, schemaVersion 1, endpoint key, CPM duration unit `working-days`, and `calendarApplied: false`.
+- `apiGetProjectControlsInputs()`: schemaVersion 1, as-of date, selected `Progress_Method`, percentage convention `percent-0-100`, CPM duration unit, and explicit no-calendar flag.
+- `apiGetPortfolioControlsSummary()`: schemaVersion 1 and as-of date, including its empty-portfolio response.
+
+This is an additive migration step only. It does not yet provide a universal `data/error` envelope, machine-readable error codes, or a schema registry for every legacy RPC method.
+
+## 5. Common contract gaps to close
 
 The following are requirements for the Phase 3 API contract, not claims that every endpoint currently lacks every control:
 
@@ -150,7 +160,7 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 9. **Coverage and freshness:** expose restricted, incomplete, stale, and missing-source counts separately from clean/zero values.
 10. **Testing:** add contract tests for authorization, project ownership, malformed keys, partial failures, rollback, and cross-module consistency.
 
-## 5. Initial architecture decisions
+## 6. Initial architecture decisions
 
 - Keep Google Apps Script + Google Sheets as the current platform; do not introduce a paid integration platform, external database, API gateway, or third-party API.
 - Keep calculations pure and deterministic where practical, with thin Apps Script adapters for sheet reads/writes and permission checks.
@@ -159,7 +169,7 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 - Preserve current legacy endpoint names and response fields while introducing additive contract metadata and shared validation helpers.
 - Do not allow automatic baseline mutation. Only a future approved Change/Approval workflow may authorize baseline revision creation.
 
-## 6. Next audit tasks
+## 7. Next audit tasks
 
 - [ ] Extract request fields, response fields, source tabs, and error semantics for all 68 application RPC endpoints.
 - [ ] Verify effective permission and project-ownership behavior for every endpoint, including dynamic registry/module configurations and delegated calls.
