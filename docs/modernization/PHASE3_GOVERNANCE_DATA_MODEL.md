@@ -1,6 +1,6 @@
 # Phase 3 Governance and Quality Data Model
 
-**Status:** schema design; not yet migrated or wired to live Apps Script endpoints.  
+**Status:** Phase 3 schema and Apps Script endpoints are implemented on the feature branch; the additive migration has not been executed against a live spreadsheet.  
 **Branch:** `pms-modernization/phase3-scheduling-progress-api-foundation`  
 **Safety:** no production spreadsheet, tabs, records, triggers, or deployments are changed by this document.
 
@@ -54,7 +54,7 @@ Approval stages are ordered and unique. Each stage must have a named active user
 
 `Unified_Actions`: `Action_ID, Project_ID, Source_Module, Source_Record_ID, Action_Type, Title, Description, Owner_User_ID, Owner_Email, Priority, Due_Date, Status, Escalation_Level, Evidence_Document_IDs_JSON, Created_By, Created_At, Updated_By, Updated_At, Closed_By, Closed_At`.
 
-The source module/record pair provides traceability to the currently supported Risks, Issues, Change Requests, Change Approval stages, Document Control, Quality Management (inspection/NCR/CAPA/acceptance), WBS activities, and Weekly Reports. Additional source modules such as Meetings require an explicit owning record and validation mapping before they are offered. The unified action row is a tracking projection, not a replacement for the source module's owning record.
+The source module/record pair provides traceability to the currently supported Risks, Issues, Change Requests, Change Approval stages, Document Control, Quality Management (inspection/NCR/CAPA/acceptance), WBS activities, and Weekly Reports. Additional source modules require an explicit owning record and validation mapping before they are offered. The unified action row is a tracking projection, not a replacement for the source module's owning record.
 
 ### Document control
 
@@ -97,4 +97,4 @@ No email, notification, or external integration is required for the core workflo
 
 ## 6. Current implementation boundary
 
-The pure state/validation rules in `src/governance-contracts.js` and Apps Script endpoints in `Governance.gs` now cover change-request creation and transitions, approval-stage recording, unified actions, document revision creation/approval, quality inspection requests and evidence-backed inspection results, NCR creation/transition, corrective/preventive quality actions with verification, and evidence-backed quantity acceptance. The schema migration routine defines the proposed sheets and the new endpoints are included in the authenticated private API allowlist. The migration has not been executed. Initial project navigation, list views, and create/transition forms are present, but full approval-policy configuration, document transmittal, quality checklist authoring, and complete record-level UI actions remain incomplete. No live records or tabs have been changed. Cross-module change propagation (mutating schedule/cost/risk/document/quality source records as one approved transaction) remains unimplemented and must not be implied by a change request's Approved status.
+The pure state/validation rules in `src/governance-contracts.js` and Apps Script endpoints in `Governance.gs` now cover project meeting records and minutes, change-request creation and transitions, approval-stage recording, unified actions, document revision creation/approval, quality inspection requests and evidence-backed inspection results, NCR creation/transition, corrective/preventive quality actions with verification, and evidence-backed quantity acceptance. The schema migration routine defines the proposed sheets and the new endpoints are included in the authenticated private API allowlist. The migration has not been executed. Initial project navigation, list views, and create/transition forms are present, but full approval-policy configuration, document transmittal, quality checklist authoring, and complete record-level UI actions remain incomplete. No live records or tabs have been changed. Cross-module change propagation (mutating schedule/cost/risk/document/quality source records as one approved transaction) remains unimplemented and must not be implied by a change request's Approved status.
