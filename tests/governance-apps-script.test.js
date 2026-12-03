@@ -196,7 +196,7 @@ test('pending approval delegation preserves source assignee and validates due da
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
     getTableRecords_: tab => tab === 'Users' ? [
       { User_ID: 'U-PMO', Email: 'pmo@example.com', Role_Name: 'Project Manager', Is_Active: true },
-      { User_ID: 'U-FIN', Email: 'finance@example.com', Role_Name: 'Finance', Is_Active: true }
+      { User_ID: 'U-FIN', Email: 'finance@example.com', Role_Name: 'Project Manager', Is_Active: true }
     ] : tab === 'Project_Assignments' ? [
       { User_ID: 'U-PMO', User_Email: 'pmo@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
       { User_ID: 'U-FIN', User_Email: 'finance@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
@@ -237,7 +237,7 @@ test('approval stage API rejects duplicate keys and order numbers before writing
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
     getTableRecords_: tab => tab === 'Users' ? [
       { User_ID: 'U-PMO', Email: 'pmo@example.com', Role_Name: 'Project Manager', Is_Active: true },
-      { User_ID: 'U-FIN', Email: 'finance@example.com', Role_Name: 'Project Manager', Is_Active: true }
+      { User_ID: 'U-FIN', Email: 'finance@example.com', Role_Name: 'Finance', Is_Active: true }
     ] : tab === 'Project_Assignments' ? [
       { User_ID: 'U-PMO', User_Email: 'pmo@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
       { User_ID: 'U-FIN', User_Email: 'finance@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
