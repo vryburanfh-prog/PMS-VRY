@@ -1,0 +1,119 @@
+'use strict';
+
+function evmDateOnly(value, label) {
+  const raw = String(value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new TypeError(label + ' must use YYYY-MM-DD');
+  const date = new Date(raw + 'T00:00:00Z');
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
+    throw new TypeError(label + ' must be a real YYYY-MM-DD date');
+  }
+  return raw;
+}
+function evmAmount(value, label) {
+  if (value == null || String(value).trim() === '') throw new TypeError(label + ' is required');
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) throw new TypeError(label + ' must be finite and non-negative');
+  return amount;
+}
+function normalizeStoredCostBaseline(record, projectId) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) throw new TypeError('Stored cost baseline is required');
+  if (String(record.Project_ID || '').trim() !== projectId) throw new Error('Cost baseline belongs to another project');
+  if (String(record.Status || '') !== 'Approved') throw new Error('EVM requires an approved cost baseline');
+  let periods;
+  try { periods = JSON.parse(String(record.Time_Phased_Periods_JSON || '')); }
+  catch (_) { throw new Error('Approved cost baseline time-phased periods are invalid JSON'); }
+  if (!Array.isArray(periods)) throw new Error('Approved cost baseline periods must be an array');
+  return {
+    baselineId: String(record.Cost_Baseline_ID || '').trim(),
+    revision: Number(record.Baseline_Revision),
+    status: String(record.Status),
+    timePhased: true,
+    currencyCode: String(record.Currency_Code || '').trim().toUpperCase(),
+    bac: record.Budget_At_Completion,
+    periods: periods
+  };
+}
+function collectApprovedPeriodSources(records, config) {
+  if (!Array.isArray(records)) throw new TypeError(config.collectionLabel + ' must be an array');
+  const seen = new Set();
+  const selected = [];
+  records.forEach(record => {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      throw new TypeError(config.collectionLabel + ' contains an invalid record');
+    }
+    if (String(record.Project_ID || '').trim() !== config.projectId) return;
+    if (String(record.Control_Period || '').trim() !== config.controlPeriod) return;
+    const id = String(record[config.idField] || '').trim();
+    if (!id) throw new Error(config.collectionLabel + ' record ID is required');
+    if (seen.has(id)) throw new Error(config.collectionLabel + ' contains duplicate record ID ' + id);
+    seen.add(id);
+    const date = evmDateOnly(record[config.dateField], config.dateField);
+    if (date < config.periodStart || date > config.asOfDate) {
+      throw new Error(config.collectionLabel + ' record date is outside the selected as-of period: ' + id);
+    }
+    if (String(record.Approval_Status || '') !== 'Approved') {
+      throw new Error(config.collectionLabel + ' contains unapproved evidence for the selected period: ' + id);
+    }
+    const currency = String(record.Currency_Code || '').trim().toUpperCase();
+    if (currency !== config.currencyCode) {
+      throw new Error(config.collectionLabel + ' currency does not match the approved cost baseline: ' + id);
+    }
+    const amount = evmAmount(record[config.amountField], config.amountField);
+    if (config.methodField && String(record[config.methodField] || '').trim() !== config.measurementMethod) {
+      throw new Error('Earned Value evidence measurement method is inconsistent: ' + id);
+    }
+    selected.push({ id, amount });
+  });
+  return selected;
+}
+function buildApprovedEvmPeriodInput(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new TypeError('EVM source input is required');
+  const projectId = String(input.projectId || '').trim();
+  if (!projectId) throw new TypeError('projectId is required');
+  const controlPeriod = String(input.controlPeriod || '').trim();
+  if (!controlPeriod) throw new TypeError('controlPeriod is required');
+  const periodStart = evmDateOnly(input.periodStart, 'periodStart');
+  const periodEnd = evmDateOnly(input.periodEnd, 'periodEnd');
+  const asOfDate = evmDateOnly(input.asOfDate, 'asOfDate');
+  if (periodEnd < periodStart || asOfDate < periodStart || asOfDate > periodEnd) {
+    throw new RangeError('EVM as-of date must fall within the selected control period');
+  }
+  const baseline = normalizeStoredCostBaseline(input.costBaseline, projectId);
+  const period = (baseline.periods || []).find(item => String(item.controlPeriod || '').trim() === controlPeriod);
+  if (!period) throw new Error('Selected control period is not present in the approved cost baseline');
+  if (String(period.startDate || '') !== periodStart || String(period.endDate || '') !== periodEnd) {
+    throw new Error('Selected period dates must match the approved time-phased baseline');
+  }
+  const measurementMethod = String(input.measurementMethod || '').trim();
+  if (!measurementMethod) throw new TypeError('measurementMethod is required');
+  const currencyCode = baseline.currencyCode;
+  const evidence = collectApprovedPeriodSources(input.earnedValueEvidence, {
+    collectionLabel: 'Earned Value evidence', projectId, controlPeriod, periodStart, asOfDate,
+    currencyCode, idField: 'EV_Evidence_ID', dateField: 'Evidence_Date',
+    amountField: 'Earned_Value_Amount', methodField: 'Measurement_Method', measurementMethod
+  });
+  if (!evidence.length) throw new Error('At least one approved objective Earned Value evidence record is required');
+  if (input.actualCostSourceComplete !== true) {
+    throw new Error('Actual Cost source completeness must be explicitly confirmed before period calculation');
+  }
+  const costs = collectApprovedPeriodSources(input.actualCostRecords, {
+    collectionLabel: 'Actual Cost ledger', projectId, controlPeriod, periodStart, asOfDate,
+    currencyCode, idField: 'Actual_Cost_ID', dateField: 'Cost_Date',
+    amountField: 'Actual_Cost_Amount'
+  });
+  return {
+    baseline,
+    controlPeriod,
+    periodStart,
+    periodEnd,
+    asOfDate,
+    measurementMethod,
+    earnedValueEvidenceIds: evidence.map(item => item.id),
+    actualCostSource: 'Approved EVM_Actual_Costs ledger; completeness confirmed',
+    ev: evidence.reduce((sum, item) => sum + item.amount, 0),
+    ac: costs.reduce((sum, item) => sum + item.amount, 0),
+    pv: evmAmount(period.plannedValue, 'baseline period plannedValue')
+  };
+}
+
+module.exports = { buildApprovedEvmPeriodInput };
