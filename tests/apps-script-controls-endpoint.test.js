@@ -1023,7 +1023,7 @@ test('Gantt endpoint withholds schedule and project details when their module vi
   };
   const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
   assert.deepEqual(reads, []);
-  assert.equal(result.project, null);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.project)), { Project_ID: 'P-1', Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null });
   for (const key of ['mainWbs', 'subWbs', 'activities', 'dependencies', 'baselines']) {
     assert.deepEqual(JSON.parse(JSON.stringify(result[key])), []);
   }
@@ -1046,7 +1046,7 @@ test('module report exports omit project metadata unless Projects view permissio
   }
   const restricted = run({ Progress: { view: true } });
   assert.deepEqual(restricted.reads, ['Progress']);
-  assert.equal(restricted.result.project, null);
+  assert.deepEqual(JSON.parse(JSON.stringify(restricted.result.project)), { id: 'P-1', name: '' });
   const allowed = run({ Progress: { view: true }, Projects: { view: true } });
   assert.deepEqual(allowed.reads, ['Projects:find', 'Progress']);
   assert.equal(allowed.result.project.name, 'Alpha');
