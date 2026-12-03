@@ -28,6 +28,12 @@ test('requires an explicit versioned calendar instead of assuming a default work
   assert.throws(() => normalizeProjectCalendar({ ...calendar, hoursPerDay: 0 }), /hoursPerDay/);
 });
 
+test('rejects malformed holiday and exception collections instead of silently ignoring them', () => {
+  assert.throws(() => normalizeProjectCalendar({ ...calendar, holidays: '2026-12-25' }), /holidays must be an array/);
+  assert.throws(() => normalizeProjectCalendar({ ...calendar, exceptions: { date: '2026-12-24', isWorkingDay: false } }), /exceptions must be an array/);
+  assert.throws(() => normalizeProjectCalendar({ ...calendar, exceptions: [null] }), /must include a boolean isWorkingDay/);
+});
+
 test('calendar exceptions override weekly workdays and holiday entries', () => {
   assert.equal(isWorkingDate('2026-12-24', calendar), false);
   assert.equal(isWorkingDate('2026-12-25', calendar), false);
