@@ -1,6 +1,7 @@
 'use strict';
 
 const { calculateCpm } = require('./project-controls');
+const { normalizeProjectCalendar, mapCpmActivityDates } = require('./project-calendar');
 
 function text(value, label) {
   const result = String(value == null ? '' : value).trim();
@@ -363,10 +364,33 @@ function buildPmsProjectControlsReport(input) {
   if (finance && finance.overBudget) warnings.push('Actual spending exceeds the recorded project budget');
   if (finance && finance.overCommitment) warnings.push('Committed amounts exceed the recorded project budget');
   warnings.push('EVM PV and EV are not inferred from progress percentages or budget categories; provide approved time-phased valuation data before calculating SPI/CPI.');
+
+  let schedule = null;
+  if (cpm) {
+    schedule = {
+      durationInWorkingDays: cpm.projectDuration,
+      criticalActivities: cpm.criticalActivities,
+      activities: cpm.activities,
+      calendar: { available: false, reason: 'No explicit versioned project calendar and projectStartDate were supplied; CPM remains in working-day offsets' }
+    };
+    if (input.calendar && input.projectStartDate) {
+      try {
+        const calendar = normalizeProjectCalendar(input.calendar);
+        schedule.calendarDates = mapCpmActivityDates(cpm.activities, input.projectStartDate, calendar);
+        schedule.calendar = {
+          available: true, calendarId: calendar.calendarId,
+          version: calendar.version, timeZone: calendar.timeZone
+        };
+      } catch (error) {
+        schedule.calendar = { available: false, reason: String(error && error.message || error) };
+      }
+    }
+  }
+
   return {
     projectId, projectName: String(project.Project_Name || ''),
     statusDate,
-    schedule: cpm ? { durationInWorkingDays: cpm.projectDuration, criticalActivities: cpm.criticalActivities, activities: cpm.activities } : null,
+    schedule,
     progress: { planned, actual, variancePercentagePoints: planned.available && actual.available ? actual.value - planned.value : null },
     baseline: baseline ? { id: baseline.Baseline_ID, revision: Number(baseline.Revision_Number) || null, name: baseline.Baseline_Name || '', approvedDate: date(baseline.Approved_Date) } : null,
     baselineComparison,
