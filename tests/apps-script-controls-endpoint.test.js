@@ -1073,6 +1073,32 @@ test('project control registry does not read WBS references without WBS schedule
   assert.deepEqual(JSON.parse(JSON.stringify(result.subWbs)), []);
 });
 
+test('Progress Log linkage is immutable after creation while omitted legacy fields are preserved', () => {
+  const scopeFn = extractFunction('assertProgressLogScopeImmutable_');
+  const scope = vm.runInNewContext('(' + scopeFn + ')', {})(
+    { Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1', Activity_ID: 'A-1' },
+    { Notes: 'Corrected note' }
+  );
+  assert.equal(scope.Main_WBS_ID, 'M-1');
+  assert.equal(scope.Sub_WBS_ID, 'S-1');
+  assert.equal(scope.Activity_ID, 'A-1');
+  assert.equal(scope.Notes, 'Corrected note');
+  assert.throws(() => vm.runInNewContext('(' + scopeFn + ')', {})(
+    { Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1', Activity_ID: 'A-1' },
+    { Activity_ID: 'A-2' }
+  ), /cannot be changed after a Progress Log is created/);
+});
+
+test('approved and rejected Progress Log decisions cannot be reversed through ordinary review or edit calls', () => {
+  const transitionFn = extractFunction('assertProgressLogDecisionTransition_');
+  const check = vm.runInNewContext('(' + transitionFn + ')', {});
+  assert.doesNotThrow(() => check('Submitted', 'Approved'));
+  assert.doesNotThrow(() => check('Approved', 'Approved'));
+  assert.doesNotThrow(() => check('Rejected', 'Rejected'));
+  assert.throws(() => check('Approved', 'Rejected'), /controlled correction process/);
+  assert.throws(() => check('Rejected', 'Approved'), /controlled correction process/);
+});
+
 test('WBS schedule RPC includes additive versioned metadata and a two-tier hierarchy', () => {
   const fn = extractFunction('apiGetProjectWbsAndSchedule');
   const context = {
