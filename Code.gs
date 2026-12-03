@@ -2294,17 +2294,26 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
       return record;
     });
   };
+  const calendarState = typeof getProjectCalendarForProject_ === 'function'
+    ? getProjectCalendarForProject_(pid)
+    : { assigned: false, reason: 'Project calendar service is unavailable.' };
+  const assignedCalendar = Boolean(calendarState && calendarState.assigned && calendarState.calendar);
+  if (calendarState && calendarState.assigned && !calendarState.calendar) {
+    throw new Error('Assigned project calendar is unavailable; baseline capture cannot preserve its schedule basis.');
+  }
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     capturedAt: getNowTimestamp_(),
-    // Calendar persistence/assignment is not implemented yet. Make that
-    // limitation explicit in every new baseline rather than implying that
-    // working-day CPM offsets are calendar-date reproducible.
+    // Preserve the exact immutable calendar version used by the schedule.
+    // An unassigned calendar remains explicit and never implies calendar dates.
     scheduleCalendar: {
-      status: 'unassigned',
-      calendarId: null,
-      version: null,
-      applied: false
+      status: assignedCalendar ? 'assigned' : 'unassigned',
+      calendarId: assignedCalendar ? calendarState.calendar.calendarId : null,
+      version: assignedCalendar ? calendarState.calendar.version : null,
+      assignmentVersion: assignedCalendar && calendarState.assignment
+        ? calendarState.assignment.assignmentVersion : null,
+      definitionHash: assignedCalendar ? calendarState.definitionHash : null,
+      applied: assignedCalendar
     },
     mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     subWbs: readRecords(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
