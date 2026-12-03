@@ -37,6 +37,7 @@ The migration should ensure these tabs exist:
 | `Change_Requests` | Change request, impact assessment, source/approved baseline linkage |
 | `Change_Approvals` | Ordered approval stages and immutable decision attribution |
 | `Unified_Actions` | Cross-module actions with source record linkage |
+| `Meetings` | Project meeting schedule, agenda, attendees, minutes, and decisions |
 | `Document_Register` | Controlled document revisions and review history |
 | `Quality_Inspections` | Inspection requests and results |
 | `Quality_NCR` | Non-conformance and closure evidence |
@@ -50,7 +51,7 @@ The `Project_Calendars` catalog is organization-level reference data. The Start 
 After running the migration on a test copy:
 
 - Confirm the returned backup ID opens the pre-migration copy.
-- Confirm all ten Phase 3 tabs exist and their header rows match the schema in `PHASE3_GOVERNANCE_DATA_MODEL.md` and `PHASE3_SCHEDULING_PROGRESS_API_ARCHITECTURE.md`.
+- Confirm all eleven Phase 3 tabs exist and their header rows match the schema in `PHASE3_GOVERNANCE_DATA_MODEL.md` and `PHASE3_SCHEDULING_PROGRESS_API_ARCHITECTURE.md`.
 - Confirm existing populated rows and values were preserved.
 - Confirm the role-permission catalog contains the four Phase 3 modules: Change Management, Action Register, Document Control, and Quality Management.
 - Confirm project assignment rows remain project-scoped and active users only see assigned projects.
