@@ -262,6 +262,26 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
+function assertUnifiedActionSource_(projectId, sourceModuleValue, sourceRecordIdValue) {
+  const sourceModule = governanceText_(sourceModuleValue, 'Source_Module');
+  const sourceRecordId = governanceText_(sourceRecordIdValue, 'Source_Record_ID');
+  const sources = {
+    Risks: [DB_CONFIG.TABS.RISKS, 'Risk_ID'],
+    Issues: [DB_CONFIG.TABS.ISSUES, 'Issue_ID'],
+    Change_Management: [DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID'],
+    Approvals: [DB_CONFIG.TABS.CHANGE_APPROVALS, 'Change_Approval_ID'],
+    Document_Control: [DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID'],
+    Quality_Management: [DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID'],
+    WBS_Schedule: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'],
+    Weekly_Reports: [DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID']
+  };
+  const config = sources[sourceModule];
+  if (!config) throw new Error('Unsupported unified action source module: ' + sourceModule);
+  const sourceRecord = findRecordRowById_(config[0], config[1], sourceRecordId);
+  assertRecordProjectOwnership_(sourceRecord, projectId, 'Unified Action source');
+  return sourceRecord;
+}
+
 function apiUpsertUnifiedAction(projectId, payload) {
   const input = payload || {};
   const actionId = String(input.Action_ID || input.actionId || '').trim();
@@ -273,10 +293,13 @@ function apiUpsertUnifiedAction(projectId, payload) {
   try {
     const status = String(input.Status || input.status || 'Open');
     if (!['Open', 'InProgress', 'Blocked', 'Completed', 'Cancelled'].includes(status)) throw new Error('Invalid action status.');
+    const sourceModule = governanceText_(input.Source_Module || input.sourceModule, 'Source_Module');
+    const sourceRecordId = governanceText_(input.Source_Record_ID || input.sourceRecordId, 'Source_Record_ID');
+    assertUnifiedActionSource_(projectId, sourceModule, sourceRecordId);
     const record = {
       Project_ID: String(projectId),
-      Source_Module: governanceText_(input.Source_Module || input.sourceModule, 'Source_Module'),
-      Source_Record_ID: governanceText_(input.Source_Record_ID || input.sourceRecordId, 'Source_Record_ID'),
+      Source_Module: sourceModule,
+      Source_Record_ID: sourceRecordId,
       Action_Type: String(input.Action_Type || input.actionType || 'FollowUp'),
       Title: governanceText_(input.Title || input.title, 'Title'),
       Description: String(input.Description || input.description || '').trim(),
