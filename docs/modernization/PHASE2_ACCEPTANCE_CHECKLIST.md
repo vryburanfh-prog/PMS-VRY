@@ -1,8 +1,8 @@
 # Phase 2 Acceptance Checklist — Project Controls & Management Intelligence
 
-**Checkpoint:** 2026-12-03 (latest source audit; CI results below are from the previously validated code commit)  
+**Checkpoint:** 2026-12-03 (merged repository implementation; deployment acceptance remains separate)  
 **Implementation PR:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104)  
-**Status:** In progress; draft PR, not merged or deployed.
+**Status:** Repository implementation complete and merged into `main`; not production-deployed.
 
 ## A. Repository implementation
 
@@ -58,10 +58,10 @@
 - [x] Project Health Tests: 109 passed, 0 failed — [run #46996511926](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996511926) — 126 passed, 0 failed.
 - [x] PMO Snapshot Insert Integrity: 155 passed, 0 failed — [run #46996512038](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996512038) — 172 passed, 0 failed.
 - [x] Re-run all three CI workflows against the latest Phase 2 code head after the residual legacy-reporting changes; all three passed on `7a34974083005b3bf36da4e6733a576cde71e743`.
-- [ ] Apps Script deployment/runtime acceptance.
-- [ ] Permission tests with real staging identities and project assignments.
-- [ ] Google Sheets schema/record validation in an isolated staging copy.
-- [ ] Browser/UI acceptance against the deployed staging web app.
+- [ ] Apps Script deployment/runtime acceptance (not performed by user direction).
+- [ ] Permission tests with real staging identities and project assignments (not performed).
+- [ ] Google Sheets schema/record validation in an isolated staging copy (not performed).
+- [ ] Browser/UI acceptance against the deployed staging web app (not performed).
 
 **Latest verified automated runs on code-tested commit `7a34974083005b3bf36da4e6733a576cde71e743`:** 115 Project Controls, 124 Project Health, and 170 PMO Snapshot test executions; all passed. Suites overlap, so this is not a unique-test count. These are repository-level Node/mock/static checks, not live Apps Script or Google Sheets acceptance.
 
@@ -79,13 +79,13 @@
 - [x] No live Google Sheet data modified.
 - [x] No database schema migration performed.
 - [x] No triggers or notification dispatch enabled.
-- [ ] Review and merge PR #104 after required review and CI confirmation.
-- [ ] Prepare versioned Phase 2 source handover package after merge.
-- [ ] Complete controlled staging acceptance before production promotion.
+- [x] PR #104 merged into `main` at `38af4be465685013cfa6165bb4cd7255b01542ac` after successful source-level CI.
+- [x] Versioned Phase 2 source handover package generated from `main`; artifact integrity verified.
+- [ ] Controlled staging acceptance before any future production promotion (not performed).
 
 ## Acceptance decision
 
-Phase 2 may be called **repository implementation complete** only after the PR is reviewed, merged, and the release package is produced. It may be called **deployment accepted** only after the staging checks in sections B and D pass. The data-governance items in section C must be resolved before the corresponding advanced capabilities are enabled.
+Phase 2 **repository implementation is complete**: PR #104 is merged and the source handover package has been produced. **Deployment acceptance is not complete** because staging/runtime checks were not performed. The data-governance items in section C must be resolved before the corresponding advanced capabilities are enabled. The data-governance items in section C must be resolved before the corresponding advanced capabilities are enabled.
 
 
 ### Latest permission-boundary validation — 2026-12-03
