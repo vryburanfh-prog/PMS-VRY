@@ -31,3 +31,9 @@ Before this contract can be used to apply an approved change, the Apps Script or
 8. Release the lock in `finally`.
 
 No production sheet writes, migration, deployment, or live testing are performed by the pure validator. Do not describe approved change requests as propagated until the execution boundary above is implemented and tested.
+
+## Tested transaction-orchestration reference implementation
+
+`src/change-set-transaction.js` now provides an adapter-driven execution engine with regression tests. It requires a lock provider, durable transaction lookup, approval/baseline readers, project-scoped record readers, journal persistence, CRUD operations, and audit persistence. It preflights all records before writes, checks project ownership and optimistic revisions, journals before mutation, increments record revisions, and treats a previously committed change-set ID as an idempotent replay. On write failure it compensates successful operations in reverse order and records either `Rolled_Back` or `Rollback_Failed`.
+
+**Integration limitation:** this is a tested Node-side orchestration contract with mocked adapters. The production Apps Script adapter that binds these methods to Google Sheets, the actual shared ScriptLock, durable journal sheet, source-module allowlist, and existing `saveRecordAndAuditUnderLock_`/authorization helpers has not yet been implemented. Therefore approved change requests are still not propagated by the deployed application. Do not call this feature operational until that adapter and Apps Script integration tests are complete.
