@@ -21,6 +21,26 @@ function extractFunction(name) {
   throw new Error('Unterminated function ' + name);
 }
 
+test('Additive migration declares every Phase 3 calendar and governance sheet with stable IDs', () => {
+  const fn = extractFunction('runPMSecurityMigration_');
+  const schemas = {
+    PROJECT_CALENDARS: ['Calendar_Version_ID', 'Calendar_ID', 'Version', 'Definition_JSON', 'Definition_Hash'],
+    PROJECT_CALENDAR_ASSIGNMENTS: ['Calendar_Assignment_ID', 'Project_ID', 'Calendar_ID', 'Calendar_Version', 'Assignment_Version'],
+    CHANGE_REQUESTS: ['Change_Request_ID', 'Project_ID', 'Source_Baseline_ID'],
+    CHANGE_APPROVALS: ['Change_Approval_ID', 'Project_ID', 'Change_Request_ID', 'Stage_Key', 'Assigned_To'],
+    UNIFIED_ACTIONS: ['Action_ID', 'Project_ID', 'Source_Module', 'Source_Record_ID'],
+    DOCUMENT_REGISTER: ['Document_Record_ID', 'Project_ID', 'Document_Number', 'Revision'],
+    QUALITY_INSPECTIONS: ['Inspection_ID', 'Project_ID'],
+    QUALITY_NCR: ['NCR_ID', 'Project_ID'],
+    QUALITY_ACTIONS: ['Quality_Action_ID', 'Project_ID', 'NCR_ID'],
+    QUALITY_ACCEPTANCE: ['Acceptance_ID', 'Project_ID', 'Activity_ID']
+  };
+  for (const [tab, headers] of Object.entries(schemas)) {
+    assert.match(fn, new RegExp('DB_CONFIG\\.TABS\\.' + tab));
+    for (const header of headers) assert.ok(fn.includes("'" + header + "'"), tab + ' missing header ' + header);
+  }
+});
+
 test('Start Fresh includes Phase 3 project-scoped records when their additive sheets exist', () => {
   const fn = extractFunction('apiStartFreshDatabase');
   for (const tab of [
