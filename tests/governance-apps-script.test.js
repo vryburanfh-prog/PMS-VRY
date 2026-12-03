@@ -337,6 +337,7 @@ test('document revision follows Draft → UnderReview → Approved and requires 
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => doc,
+    getTableRecords_: () => [doc],
     assertRecordProjectOwnership_: () => true,
     isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
@@ -345,7 +346,10 @@ test('document revision follows Draft → UnderReview → Approved and requires 
   const submit = runFunctions(['apiSubmitDocumentRevisionForReview'], { ...shared });
   const submitted = submit.apiSubmitDocumentRevisionForReview('P-1', 'DOC-1');
   assert.equal(submitted.status, 'UnderReview');
+  assert.equal(submitted.transmittalNumber, 'TR-DOC-1');
   assert.equal(saved[2].Status, 'UnderReview');
+  assert.equal(saved[2].Transmittal_Number, 'TR-DOC-1');
+  assert.equal(saved[2].Transmittal_Issued_By, 'reviewer@example.com');
 
   const draftApproval = runFunctions(['apiApproveDocumentRevision'], {
     ...shared, findRecordRowById_: () => ({ ...doc, Status: 'Draft' })
@@ -369,6 +373,44 @@ test('document revision follows Draft → UnderReview → Approved and requires 
   assert.equal(rejected.status, 'Rejected');
   assert.equal(saved[2].Reviewed_By, 'reviewer@example.com');
   assert.equal(saved[2].Approved_By, undefined);
+});
+
+test('document transmittal receipt is acknowledged only by the authenticated project recipient', () => {
+  let saved = null;
+  const doc = {
+    Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'UnderReview',
+    Transmittal_Number: 'TR-DOC-1', Transmittal_Issued_At: '2026-12-03T00:00:00Z'
+  };
+  const context = runFunctions([
+    'governanceText_', 'assertGovernanceProjectUser_', 'apiAcknowledgeDocumentTransmittal'
+  ], {
+    assertPermission_: () => ({ email: 'recipient@example.com', role: 'Project Manager', isAdmin: false }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { DOCUMENT_REGISTER: 'Document_Register', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    findRecordRowById_: () => doc,
+    getTableRecords_: tab => tab === 'Users'
+      ? [{ User_ID: 'U-RECIPIENT', Email: 'recipient@example.com', Is_Active: true }]
+      : tab === 'Project_Assignments'
+        ? [{ User_ID: 'U-RECIPIENT', User_Email: 'recipient@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }]
+        : [],
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
+    assertRecordProjectOwnership_: () => true,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'DOC-1'; }
+  });
+  assert.throws(() => context.apiAcknowledgeDocumentTransmittal(
+    'P-1', 'DOC-1', 'other@example.com', 'Received'
+  ), /Only the authenticated transmittal recipient/);
+  const result = context.apiAcknowledgeDocumentTransmittal(
+    'P-1', 'DOC-1', 'recipient@example.com', 'Received with review package'
+  );
+  assert.equal(result.transmittalNumber, 'TR-DOC-1');
+  assert.equal(saved[2].Transmittal_Received_By, 'recipient@example.com');
+  assert.equal(saved[2].Transmittal_Receipt_Comments, 'Received with review package');
+  assert.throws(() => context.apiAcknowledgeDocumentTransmittal(
+    'P-1', 'DOC-1', 'recipient@example.com', 'Duplicate'
+  ), /already been acknowledged/);
 });
 
 test('unified action updates follow allowed status transitions and record closure actor', () => {
