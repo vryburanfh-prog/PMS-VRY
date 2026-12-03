@@ -283,6 +283,29 @@ test('unified action transition API enforces terminal states and audit attributi
   assert.throws(() => context.apiTransitionUnifiedAction('P-1', 'ACT-1', 'Open'), /Invalid action transition/);
 });
 
+test('quality WBS references must resolve uniquely to the same project', () => {
+  const records = {
+    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+    Sub_WBS: [{ Project_ID: 'P-1', Sub_WBS_ID: 'SW-1' }]
+  };
+  const context = runFunctions(['assertGovernanceWbsReference_'], {
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+    findRecordRowById_: (tab, key, id) => (records[tab] || []).find(row => String(row[key]) === String(id)) || null,
+    assertRecordProjectOwnership_: (row, projectId, label) => {
+      if (!row || String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
+      return row;
+    }
+  });
+  assert.equal(context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS').Main_WBS_ID, 'MW-1');
+  assert.equal(context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS').Sub_WBS_ID, 'SW-1');
+  assert.equal(context.assertGovernanceWbsReference_('P-1', '', 'WBS'), null);
+  records.Sub_WBS.push({ Project_ID: 'P-1', Sub_WBS_ID: 'MW-1' });
+  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /ambiguous/);
+  records.Sub_WBS.pop();
+  records.Main_WBS[0].Project_ID = 'P-2';
+  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /project ownership mismatch/);
+});
+
 test('quality corrective action lifecycle requires NCR linkage and evidence-backed verification', () => {
   let saved = null;
   const shared = {
@@ -297,11 +320,12 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   };
   const create = runFunctions(['governanceText_', 'governanceDate_', 'apiCreateQualityAction'], { ...shared });
   const created = create.apiCreateQualityAction('P-1', {
-    NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Replace damaged duct',
+    NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Replace damaged duct', Owner_Email: 'owner@test',
     Due_Date: '2026-12-15', Verification_Method: 'Re-inspection'
   });
   assert.equal(created.status, 'Open');
   assert.equal(saved[2].NCR_ID, 'NCR-1');
+  assert.equal(saved[2].Owner_Email, 'owner@test');
 
   const transition = runFunctions(['governanceText_', 'apiTransitionQualityAction'], { ...shared });
   assert.equal(transition.apiTransitionQualityAction('P-1', 'QACT-1', 'InProgress').status, 'InProgress');
