@@ -382,3 +382,17 @@ This closes the payload-definition/validation foundation only. It does **not** i
 `src/api-contract.js` defines the version-1 common response contract and stable error-code vocabulary. Success responses preserve explicit `0`, `false`, `null`, and empty arrays in `data`; errors use `data: null` and a stable `error.code/message/retryable` object. Every envelope carries contract, schema version, and endpoint metadata. Four focused tests cover both paths and reject inconsistent envelopes.
 
 This is a pure Node-side contract helper. Existing Apps Script RPCs have **not** all been migrated to return it; legacy response shapes must remain compatible until each client call site is migrated and tested. Endpoint-specific nested request/response schemas, authorization mapping, idempotency, and transaction metadata remain required. Do not claim universal API contract completion based on this helper alone.
+
+
+## 12. Governed EVM spreadsheet schema foundation — 2026-12-04
+
+The additive `runPMSecurityMigration_` now provisions four EVM-specific tables after its existing pre-migration spreadsheet backup and required-sheet preflight:
+
+- `EVM_Cost_Baselines`: immutable approved cost-baseline identity/revision, explicit currency, BAC, and time-phased PV periods.
+- `EVM_Earned_Value_Evidence`: period-dated, method-labelled EV amounts with evidence references and an explicit approval lifecycle.
+- `EVM_Actual_Costs`: period-dated actual-cost transactions with currency, source linkage, evidence references, and an explicit approval lifecycle.
+- `EVM_Period_Snapshots`: persisted period calculation provenance and PV/EV/AC plus SPI/CPI, variance, and forecast outputs.
+
+These tables are intentionally separate from aggregate `Financial_Monitoring` totals. Existing financial records do not have sufficient period dates, transaction-level approval, or currency provenance to serve as EVM actual-cost inputs. Existing Quality Acceptance quantities are not converted into EV amounts without an approved measurement/value mapping.
+
+The migration is additive and repeatable under the existing backup-first migration function; it has **not** been run against a live spreadsheet. No EVM endpoint is enabled by this schema commit alone. Validation, approval, project scoping, idempotency, and atomic period-snapshot APIs remain implementation work.
