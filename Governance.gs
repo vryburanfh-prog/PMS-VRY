@@ -362,8 +362,8 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     if (!assignedTo) throw new Error('Approval stage must be assigned to a named approver.');
     const assignedUser = assertGovernanceProjectUser_(projectId, assignedTo, 'Approval assignee');
     const assignedRole = normalizeRoleName_(assignedUser.Role_Name || assignedUser.Role_ID);
-    if (!ctx.isAdmin && assignedRole !== requiredRole) {
-      throw new Error('Assigned approver role must match the approval stage Required_Role.');
+    if (assignedRole !== requiredRole) {
+      throw new Error('Assigned approver role must match the approval stage Required_Role, including when configured by an Administrator.');
     }
     if (decisionAction && !ctx.isAdmin && requiredRole !== String(ctx.role || '')) {
       throw new Error('The current role is not authorized for this approval stage.');
