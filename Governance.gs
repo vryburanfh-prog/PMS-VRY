@@ -171,7 +171,10 @@ function apiSaveChangeRequest(projectId, payload) {
 }
 
 function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
-  const ctx = assertPermission_('Approvals', 'approve', projectId);
+  const input = stagePayload || {};
+  const status = String(input.Status || input.status || 'Pending');
+  const decisionAction = ['Approved', 'Rejected', 'Skipped'].includes(status);
+  const ctx = assertPermission_('Approvals', decisionAction ? 'approve' : 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
@@ -180,19 +183,17 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     const change = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
     assertRecordProjectOwnership_(change, projectId, 'Change Request');
     if (String(change.Status || '') !== 'InReview') throw new Error('Change approvals can only be recorded while the request is InReview.');
-    const input = stagePayload || {};
     const stageKey = governanceText_(input.Stage_Key || input.stageKey, 'Stage_Key');
     const stageOrder = Number(input.Stage_Order != null ? input.Stage_Order : input.order);
     if (!Number.isInteger(stageOrder) || stageOrder < 1) throw new Error('Stage_Order must be a positive integer.');
-    const status = String(input.Status || input.status || 'Pending');
     if (!['Pending', 'Approved', 'Rejected', 'Skipped'].includes(status)) throw new Error('Invalid approval stage status.');
     const requiredRole = governanceText_(input.Required_Role || input.requiredRole, 'Required_Role');
     const assignedTo = String(input.Assigned_To || input.assignedTo || '').trim().toLowerCase();
-    if (!ctx.isAdmin && requiredRole !== String(ctx.role || '')) {
+    if (!assignedTo) throw new Error('Approval stage must be assigned to a named approver.');
+    if (decisionAction && !ctx.isAdmin && requiredRole !== String(ctx.role || '')) {
       throw new Error('The current role is not authorized for this approval stage.');
     }
-    if (!ctx.isAdmin && !assignedTo) throw new Error('Approval stage must be assigned to a named approver.');
-    if (!ctx.isAdmin && assignedTo !== String(ctx.email || '').toLowerCase()) {
+    if (decisionAction && !ctx.isAdmin && assignedTo !== String(ctx.email || '').toLowerCase()) {
       throw new Error('Only the assigned approver can record this stage decision.');
     }
     if (status === 'Skipped' && !ctx.isAdmin) throw new Error('Only an Administrator may skip a required approval stage.');
