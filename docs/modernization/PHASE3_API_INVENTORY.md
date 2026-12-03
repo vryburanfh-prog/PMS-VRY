@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current Phase 3 branch contains **89 top-level `api*` declarations across `Code.gs` and `Governance.gs`**: 90 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 91 names because it also includes `apiLoginWithGoogleCredential` from `Security.gs`; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
+The current Phase 3 branch contains **91 top-level `api*` declarations across `Code.gs` and `Governance.gs`**: 90 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 91 names because it also includes `apiLoginWithGoogleCredential` from `Security.gs`; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
 
 Important distinctions:
 
@@ -53,6 +53,8 @@ Root identity: `Project_ID`. Project register access also uses page-access and p
 - `apiAssignProjectCalendar`
 - `apiCreateProjectCalendarVersion`
 - `apiGetGovernanceData`
+- `apiSaveMeetingRecord`
+- `apiTransitionMeetingRecord`
 - `apiSaveChangeRequest`
 - `apiRecordChangeApproval`
 - `apiTransitionChangeRequest`
@@ -192,7 +194,7 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 
 ## 7. Next audit tasks
 
-- [ ] Extract request fields, response fields, source tabs, and error semantics for all 89 top-level application RPC declarations.
+- [ ] Extract request fields, response fields, source tabs, and error semantics for all 91 top-level application RPC declarations.
 - [ ] Verify effective permission and project-ownership behavior for every endpoint, including dynamic registry/module configurations and delegated calls.
 - [ ] Trace record ID generation and foreign-key validation for each source/consumer relationship.
 - [ ] Document transaction/rollback/audit behavior for every mutating endpoint.
@@ -204,7 +206,7 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 
 ## 8. Appendix A — RPC function signature index
 
-The following index was mechanically cross-checked against top-level `api*` declarations in `Code.gs` at the current Phase 3 branch head. It records JavaScript entry-point parameter names only; payload object properties, field types, required/optional rules, response schemas, error codes, and delegated authorization remain separate audit items.
+The following index was mechanically cross-checked against top-level `api*` declarations in `Code.gs` and `Governance.gs` at the current Phase 3 branch head. It records JavaScript entry-point parameter names only; payload object properties, field types, required/optional rules, response schemas, error codes, and delegated authorization remain separate audit items.
 
 | RPC endpoint | Entry-point parameters |
 |---|---|
@@ -233,6 +235,8 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiAssignProjectCalendar` | `projectId, calendarId, calendarVersion, expectedAssignmentVersion` |
 | `apiCreateProjectCalendarVersion` | `definition, changeReason` |
 | `apiGetGovernanceData` | `projectId` |
+| `apiSaveMeetingRecord` | `projectId, payload` |
+| `apiTransitionMeetingRecord` | `projectId, meetingId, nextStatus, payload` |
 | `apiSaveChangeRequest` | `projectId, payload` |
 | `apiRecordChangeApproval` | `projectId, changeRequestId, stagePayload` |
 | `apiTransitionChangeRequest` | `projectId, changeRequestId, nextStatus, reason, approvedBaselineId` |
@@ -298,7 +302,7 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiGetProjectControlsInputs` | `projectId` |
 | `apiGetPortfolioControlsSummary` | `filters` |
 
-**Completeness check:** 89 source declarations across `Code.gs` and `Governance.gs`, 89 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
+**Completeness check:** 91 source declarations across `Code.gs` and `Governance.gs`, 91 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
 
 ## 9. Appendix B — Direct guard-reference review
 
