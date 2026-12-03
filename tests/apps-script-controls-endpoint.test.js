@@ -1339,6 +1339,37 @@ test('Apps Script CPM applies all four relationship types and signed whole-worki
   }], 'P-1'), /whole working-day value/);
 });
 
+test('project calendar APIs enforce schedule and administrator authorization boundaries', () => {
+  const getFn = extractFunction('apiGetProjectCalendar');
+  let permission = null, assignmentCheck = null;
+  const getResult = vm.runInNewContext('(' + getFn + ')', {
+    assertPermission_: (moduleName, action, projectId) => {
+      permission = [moduleName, action, projectId];
+      return { isAdmin: false };
+    },
+    assertProjectAssignment_: (ctx, projectId) => { assignmentCheck = [ctx.isAdmin, projectId]; },
+    getProjectCalendarForProject_: projectId => ({ assigned: false, projectId })
+  })('P-1');
+  assert.deepEqual(permission, ['WBS_Schedule', 'view', 'P-1']);
+  assert.deepEqual(assignmentCheck, [false, 'P-1']);
+  assert.equal(getResult.scheduleCalendar.projectId, 'P-1');
+
+  const createFn = extractFunction('apiCreateProjectCalendarVersion');
+  let adminChecked = false;
+  const createResult = vm.runInNewContext('(' + createFn + ')', {
+    assertAdministrator_: () => { adminChecked = true; return { email: 'admin@example.test' }; },
+    createProjectCalendarVersion_: (definition, reason, ctx) => ({ definition, reason, actor: ctx.email })
+  })({ calendarId: 'CAL-1' }, 'New work calendar');
+  assert.equal(adminChecked, true);
+  assert.equal(createResult.result.actor, 'admin@example.test');
+
+  const assignFn = extractFunction('apiAssignProjectCalendar');
+  const assignResult = vm.runInNewContext('(' + assignFn + ')', {
+    assignProjectCalendarToProject_: (...args) => args
+  })('P-1', 'CAL-1', 2, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(assignResult.result)), ['P-1', 'CAL-1', 2, 3]);
+});
+
 test('both Gantt views render calculated CPM criticality and float separately from manual flags', () => {
   for (const source of [indexSource, presentationSource]) {
     assert.match(source, /getGanttCpmActivity_\(activityId\)/);
