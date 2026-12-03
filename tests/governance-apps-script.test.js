@@ -397,7 +397,7 @@ test('document transmittal receipt is acknowledged only by the authenticated pro
     isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
-    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'DOC-1'; }
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; Object.assign(doc, args[2]); return 'DOC-1'; }
   });
   assert.throws(() => context.apiAcknowledgeDocumentTransmittal(
     'P-1', 'DOC-1', 'other@example.com', 'Received'
