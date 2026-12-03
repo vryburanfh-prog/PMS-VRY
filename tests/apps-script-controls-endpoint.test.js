@@ -1073,6 +1073,35 @@ test('project control registry does not read WBS references without WBS schedule
   assert.deepEqual(JSON.parse(JSON.stringify(result.subWbs)), []);
 });
 
+test('WBS schedule RPC includes additive versioned metadata and a two-tier hierarchy', () => {
+  const fn = extractFunction('apiGetProjectWbsAndSchedule');
+  const context = {
+    DB_CONFIG: { TABS: { MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
+    assertPermission_: () => ({ role: 'Project Manager', permissions: {
+      WBS_Schedule: { view: true, create: true, edit: true }
+    } }),
+    getTableRecords_: tab => tab === 'MainWbs'
+      ? [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1' }]
+      : tab === 'SubWbs'
+        ? [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1' }]
+        : tab === 'Activities'
+          ? [{ Project_ID: 'P-1', Activity_ID: 'A-1' }]
+          : [{ Project_ID: 'P-1', Predecessor_ID: 'A-1', Successor_ID: 'A-2' }],
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => true
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(result.meta.contract, 'pms-vry.apps-script-rpc');
+  assert.equal(result.meta.schemaVersion, 1);
+  assert.equal(result.meta.endpoint, 'project-wbs-and-schedule');
+  assert.equal(result.meta.wbsHierarchyDepth, 2);
+  assert.equal(result.meta.calendarApplied, false);
+  assert.equal(result.mainWbs.length, 1);
+  assert.equal(result.subWbs.length, 1);
+  assert.equal(result.wbsHierarchyDepth, 2);
+});
+
 test('Gantt endpoint withholds schedule and project details when their module view permissions are absent', () => {
   const fn = extractFunction('apiGetGanttAndBaselines');
   const reads = [];
