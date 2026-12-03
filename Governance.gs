@@ -663,11 +663,32 @@ function apiCreateQualityAction(projectId, payload) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) {
       throw new Error('Owner_Email must be a valid email address.');
     }
+    const ownerUser = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(user =>
+      String(user.Email || '').trim().toLowerCase() === ownerEmail && isTruthySheetFlag_(user.Is_Active));
+    if (!ownerUser || !String(ownerUser.User_ID || '').trim()) {
+      throw new Error('Quality action owner must be an active registered PMS user.');
+    }
+    const ownerUserId = String(ownerUser.User_ID).trim();
+    const requestedOwnerUserId = String(input.Owner_User_ID || '').trim();
+    if (requestedOwnerUserId && requestedOwnerUserId !== ownerUserId) {
+      throw new Error('Owner_User_ID does not match Owner_Email.');
+    }
+    const ownerAssignment = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).some(assignment => {
+      const sameUser = String(assignment.User_ID || '').trim() === ownerUserId ||
+        String(assignment.User_Email || '').trim().toLowerCase() === ownerEmail;
+      const activeStatus = !['inactive', 'revoked', 'removed', 'false', '0'].includes(
+        String(assignment.Assignment_Status || 'Active').trim().toLowerCase());
+      const activeFlag = assignment.Is_Active == null || assignment.Is_Active === ''
+        ? true : isTruthySheetFlag_(assignment.Is_Active);
+      return sameUser && activeStatus && activeFlag &&
+        String(assignment.Project_ID || '').trim() === String(projectId);
+    });
+    if (!ownerAssignment) throw new Error('Quality action owner must be assigned to this project.');
     const record = {
       Project_ID: String(projectId), NCR_ID: ncrId,
       Action_Type: governanceText_(input.Action_Type || input.actionType, 'Action_Type'),
       Description: governanceText_(input.Description || input.description, 'Description'),
-      Owner_User_ID: String(input.Owner_User_ID || '').trim(),
+      Owner_User_ID: ownerUserId,
       Owner_Email: ownerEmail,
       Due_Date: governanceDate_(input.Due_Date || input.dueDate, 'Due_Date'),
       Status: 'Open',
