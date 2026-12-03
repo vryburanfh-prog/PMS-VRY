@@ -1081,6 +1081,9 @@ test('Gantt endpoint withholds schedule and project details when their module vi
   assert.deepEqual(JSON.parse(JSON.stringify(result.cpm)), {
     available: false, reason: 'WBS Schedule view permission is required'
   });
+  assert.equal(result.meta.schemaVersion, 1);
+  assert.equal(result.meta.endpoint, 'gantt-and-baselines');
+  assert.equal(result.meta.calendarApplied, false);
 });
 
 test('Gantt endpoint returns the server-calculated CPM summary when schedule permission is granted', () => {
@@ -1118,6 +1121,8 @@ test('Gantt endpoint returns the server-calculated CPM summary when schedule per
   assert.equal(result.cpm.available, true);
   assert.equal(result.cpm.activities[0].isCritical, true);
   assert.equal(result.cpm.activities[0].totalFloat, 0);
+  assert.equal(result.meta.schemaVersion, 1);
+  assert.equal(result.meta.cpmDurationUnit, 'working-days');
 });
 
 test('both Gantt views render calculated CPM criticality and float separately from manual flags', () => {
