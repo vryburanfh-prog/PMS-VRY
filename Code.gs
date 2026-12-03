@@ -2183,7 +2183,17 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
     });
   };
   return {
+    schemaVersion: 2,
     capturedAt: getNowTimestamp_(),
+    // Calendar persistence/assignment is not implemented yet. Make that
+    // limitation explicit in every new baseline rather than implying that
+    // working-day CPM offsets are calendar-date reproducible.
+    scheduleCalendar: {
+      status: 'unassigned',
+      calendarId: null,
+      version: null,
+      applied: false
+    },
     mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     subWbs: readRecords(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     activities: readRecords(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
