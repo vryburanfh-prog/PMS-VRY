@@ -264,26 +264,30 @@ function buildPmsProjectControlsReport(input) {
  * not be represented as a measured zero.
  */
 function buildPmsProjectControlsReportFromApi(apiData) {
-  if (!apiData || apiData.success !== true || !apiData.project || !apiData.access) {
+  if (!apiData || apiData.success !== true || !apiData.project ||
+      !apiData.access || typeof apiData.access !== 'object' || Array.isArray(apiData.access)) {
     throw new TypeError('A successful apiGetProjectControlsInputs response is required');
   }
+  // Treat only an explicit boolean true as authorization. Truthy strings such
+  // as "false" must never expose rows from a denied module.
+  const canView = key => apiData.access[key] === true;
   const report = buildPmsProjectControlsReport({
     project: apiData.project,
     statusDate: apiData.statusDate,
-    activities: apiData.access.schedule ? (apiData.activities || []) : [],
-    dependencies: apiData.access.schedule ? (apiData.dependencies || []) : [],
-    baselines: apiData.access.schedule ? (apiData.baselines || []) : [],
-    milestones: apiData.access.milestones ? (apiData.milestones || []) : [],
-    risks: apiData.access.risks ? (apiData.risks || []) : [],
-    issues: apiData.access.issues ? (apiData.issues || []) : [],
-    financialItems: apiData.access.financialMonitoring ? (apiData.financialItems || []) : []
+    activities: canView('schedule') ? (apiData.activities || []) : [],
+    dependencies: canView('schedule') ? (apiData.dependencies || []) : [],
+    baselines: canView('schedule') ? (apiData.baselines || []) : [],
+    milestones: canView('milestones') ? (apiData.milestones || []) : [],
+    risks: canView('risks') ? (apiData.risks || []) : [],
+    issues: canView('issues') ? (apiData.issues || []) : [],
+    financialItems: canView('financialMonitoring') ? (apiData.financialItems || []) : []
   });
   report.availability = {
-    schedule: Boolean(apiData.access.schedule),
-    milestones: Boolean(apiData.access.milestones),
-    risks: Boolean(apiData.access.risks),
-    issues: Boolean(apiData.access.issues),
-    financialMonitoring: Boolean(apiData.access.financialMonitoring)
+    schedule: canView('schedule'),
+    milestones: canView('milestones'),
+    risks: canView('risks'),
+    issues: canView('issues'),
+    financialMonitoring: canView('financialMonitoring')
   };
   const unavailableWarnings = [];
   if (!report.availability.schedule) unavailableWarnings.push(
