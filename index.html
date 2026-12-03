@@ -920,11 +920,118 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       } else {
         table = '<div class="p-4 rounded-lg border bg-slate-50 text-slate-600 text-xs">No records are available for this project yet.</div>';
       }
+      const moduleName = tabName === 'Change Management' ? 'Change_Management' :
+        tabName === 'Action Register' ? 'Action_Register' :
+        tabName === 'Document Control' ? 'Document_Control' : 'Quality_Management';
+      const modulePermissions = (APP_STATE.ctx && APP_STATE.ctx.permissions && APP_STATE.ctx.permissions[moduleName]) || {};
+      const canCreate = Boolean(APP_STATE.ctx && APP_STATE.ctx.isAdmin) || modulePermissions.create === true;
+      let formHtml = '';
+      if (!schemaMissing && !restricted && canCreate) {
+        if (tabName === 'Change Management') {
+          formHtml = '<form onsubmit="submitGovernanceForm_(event, \'change\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-change-title" required placeholder="Change title" class="border rounded px-2 py-2">' +
+            '<input id="gov-change-rationale" required placeholder="Rationale" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Draft Change</button></form>';
+        } else if (tabName === 'Action Register') {
+          formHtml = '<form onsubmit="submitGovernanceForm_(event, \'action\')" class="grid md:grid-cols-4 gap-2 p-3 border rounded-lg bg-white">' +
+            '<select id="gov-action-source" required class="border rounded px-2 py-2"><option value="">Source module</option><option>Risks</option><option>Issues</option><option>Change_Management</option><option>Approvals</option><option>Document_Control</option><option>Quality_Management</option><option>WBS_Schedule</option><option>Weekly_Reports</option></select>' +
+            '<input id="gov-action-source-id" required placeholder="Source record ID" class="border rounded px-2 py-2">' +
+            '<input id="gov-action-title" required placeholder="Action title" class="border rounded px-2 py-2">' +
+            '<input id="gov-action-owner" type="email" required placeholder="Owner email" class="border rounded px-2 py-2">' +
+            '<select id="gov-action-priority" class="border rounded px-2 py-2"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select>' +
+            '<input id="gov-action-due" type="date" required class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Action</button></form>';
+        } else if (tabName === 'Document Control') {
+          formHtml = '<form onsubmit="submitGovernanceForm_(event, \'document\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-doc-number" required placeholder="Document number" class="border rounded px-2 py-2">' +
+            '<input id="gov-doc-title" required placeholder="Document title" class="border rounded px-2 py-2">' +
+            '<input id="gov-doc-type" required placeholder="Document type" class="border rounded px-2 py-2">' +
+            '<input id="gov-doc-revision" type="number" min="1" value="1" required class="border rounded px-2 py-2">' +
+            '<input id="gov-doc-drive-id" required placeholder="Google Drive file ID" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Draft Revision</button></form>';
+        } else {
+          formHtml = '<div class="grid gap-3">' +
+            '<form onsubmit="submitGovernanceForm_(event, \'inspection\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-inspection-type" required placeholder="Inspection type / ITP reference" class="border rounded px-2 py-2">' +
+            '<input id="gov-inspection-activity" placeholder="Activity ID (optional)" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Request Inspection</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'ncr\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-ncr-description" required placeholder="Non-conformance description" class="border rounded px-2 py-2">' +
+            '<select id="gov-ncr-severity" class="border rounded px-2 py-2"><option>Minor</option><option selected>Major</option><option>Critical</option></select>' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Raise NCR</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'quality-action\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-quality-action-ncr" required placeholder="NCR ID" class="border rounded px-2 py-2">' +
+            '<input id="gov-quality-action-type" required placeholder="Corrective / Preventive" class="border rounded px-2 py-2">' +
+            '<input id="gov-quality-action-description" required placeholder="Action description" class="border rounded px-2 py-2">' +
+            '<input id="gov-quality-action-owner" required placeholder="Owner email" class="border rounded px-2 py-2">' +
+            '<input id="gov-quality-action-due" type="date" required class="border rounded px-2 py-2">' +
+            '<input id="gov-quality-action-method" required placeholder="Verification method" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Quality Action</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'acceptance\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-acceptance-activity" required placeholder="Activity ID" class="border rounded px-2 py-2">' +
+            '<input id="gov-acceptance-quantity" type="number" min="0.000001" step="any" required placeholder="Accepted quantity" class="border rounded px-2 py-2">' +
+            '<input id="gov-acceptance-unit" required placeholder="Unit" class="border rounded px-2 py-2">' +
+            '<input id="gov-acceptance-evidence" required placeholder="Evidence IDs (comma separated)" class="border rounded px-2 py-2">' +
+            '<input id="gov-acceptance-type" required placeholder="Acceptance type" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Record Acceptance</button></form></div>';
+        }
+      }
       const safeTab = tabName.replace(/[^A-Za-z ]/g, '');
       body.innerHTML = '<div class="space-y-3 text-xs"><div class="flex items-center justify-between gap-2"><div><h3 class="font-bold text-slate-900">' +
         escapeHtmlSafe_(config.title) + '</h3><p class="text-slate-500">Project-scoped records with permission-aware visibility and audit-linked workflows.</p></div>' +
         '<button onclick="openGovernanceModule(\'' + safeTab + '\')" class="px-3 py-1.5 border rounded bg-white hover:bg-slate-50 font-semibold">Refresh</button></div>' +
-        table + '</div>';
+        formHtml + table + '</div>';
+    }
+
+    function submitGovernanceForm_(event, kind) {
+      event.preventDefault();
+      const value = id => {
+        const element = document.getElementById(id);
+        return element ? String(element.value || '').trim() : '';
+      };
+      const projectId = APP_STATE.selectedProjectId;
+      const success = result => {
+        if (!result || result.success !== true) { alert('The request could not be completed.'); return; }
+        openGovernanceModule(APP_STATE.selectedProjectTab || 'Change Management');
+      };
+      const failure = error => alert(error && error.message ? error.message : 'Governance request failed.');
+      const runner = PMS_SERVER_RUN.withSuccessHandler(success).withFailureHandler(failure);
+      if (kind === 'change') {
+        runner.apiSaveChangeRequest(projectId, { Title: value('gov-change-title'), Rationale: value('gov-change-rationale'), Impact_Assessment_JSON: {} });
+      } else if (kind === 'action') {
+        runner.apiUpsertUnifiedAction(projectId, {
+          Source_Module: value('gov-action-source'), Source_Record_ID: value('gov-action-source-id'),
+          Title: value('gov-action-title'), Owner_Email: value('gov-action-owner'),
+          Priority: value('gov-action-priority'), Due_Date: value('gov-action-due'), Status: 'Open'
+        });
+      } else if (kind === 'document') {
+        runner.apiCreateDocumentRevision(projectId, {
+          Document_Number: value('gov-doc-number'), Title: value('gov-doc-title'),
+          Document_Type: value('gov-doc-type'), Revision: Number(value('gov-doc-revision')),
+          Drive_File_ID: value('gov-doc-drive-id')
+        });
+      } else if (kind === 'inspection') {
+        runner.apiSaveQualityInspection(projectId, {
+          Inspection_Type: value('gov-inspection-type'), Activity_ID: value('gov-inspection-activity')
+        });
+      } else if (kind === 'ncr') {
+        runner.apiCreateQualityNcr(projectId, {
+          Description: value('gov-ncr-description'), Severity: value('gov-ncr-severity')
+        });
+      } else if (kind === 'quality-action') {
+        runner.apiCreateQualityAction(projectId, {
+          NCR_ID: value('gov-quality-action-ncr'), Action_Type: value('gov-quality-action-type'),
+          Description: value('gov-quality-action-description'), Owner_Email: value('gov-quality-action-owner'),
+          Due_Date: value('gov-quality-action-due'), Verification_Method: value('gov-quality-action-method')
+        });
+      } else if (kind === 'acceptance') {
+        runner.apiRecordQualityAcceptance(projectId, {
+          Activity_ID: value('gov-acceptance-activity'), Accepted_Quantity: Number(value('gov-acceptance-quantity')),
+          Unit: value('gov-acceptance-unit'),
+          evidenceIds: value('gov-acceptance-evidence').split(',').map(item => item.trim()).filter(Boolean),
+          Acceptance_Type: value('gov-acceptance-type')
+        });
+      }
     }
 
     function loadProjectOverview_(silent) {
