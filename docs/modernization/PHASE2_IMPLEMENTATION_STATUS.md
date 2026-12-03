@@ -118,3 +118,17 @@ No production Apps Script project, Google Sheet, Script Property, trigger, basel
   - Project Health: 127 passed, 0 failed — [run #47004759295](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759295).
   - PMO Snapshot Integrity: 172 passed, 0 failed — [run #47004759340](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759340).
 - All three workflows passed on the same commit. The checks are Node/mock/static repository tests; they do not replace real Apps Script identity, browser, or isolated Google Sheets staging acceptance.
+
+
+### Cross-module reference permission follow-up — 2026-12-03
+- Continued the legacy read-endpoint audit and corrected additional secondary-data disclosure paths:
+  - `apiGetProgressAndWeeklyReports` now gates WBS/activity reference rows by `WBS_Schedule.view`, weekly rows by `Weekly_Reports.view`, and project details by `Projects.view`.
+  - `apiGetProjectControlRegistry` now reads WBS reference rows only when `WBS_Schedule.view` is granted.
+  - `apiGetGanttAndBaselines` now withholds schedule/baseline rows without `WBS_Schedule.view` and project metadata without `Projects.view`; a safe empty project metadata shape preserves the existing UI contract.
+  - `apiGetProjectModuleReportData` now omits project name metadata without `Projects.view` while preserving a safe response shape for report rendering.
+- Added regression tests in `tests/apps-script-controls-endpoint.test.js` to verify denied module reads are not performed and allowed modules still return their data.
+- Latest source/test head validated: `e7bb975d487c9a3ef06dc1f1cb33ab2082ef0ff4`.
+- Project Controls: 122 passed, 0 failed — [run #47005263492](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47005263492).
+- Project Health: 131 passed, 0 failed — [run #47005263449](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47005263449).
+- PMO Snapshot Integrity: 172 passed, 0 failed — [run #47005263530](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47005263530).
+- All three workflows passed on the same source/test head. These are repository-level Node/mock/static checks, not Apps Script runtime or live staging acceptance.
