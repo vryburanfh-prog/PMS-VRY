@@ -336,7 +336,7 @@ The following previously manual/intentional authorization paths now have focused
 - Portfolio controls delegates its project scope to `apiGetPortfolioData` and does not read project module records for an empty authorized portfolio.
 - Database backup/template/reset/import operations retain Administrator authorization under their operation locks; the public client-deck endpoint remains a narrow bearer-token exception.
 
-Latest affected Project Controls CI passed **265/265** and PMO Snapshot Integrity passed **174/174** on commit `f500a714f0cf3682c9833f6fde3a434938698b48`; Project Health last passed **170/170** on the immediately preceding branch head. Counts overlap and are not unique tests. These checks do not replace real-identity Apps Script runtime verification.
+Latest affected Project Controls CI passed **267/267** and PMO Snapshot Integrity passed **174/174** on commit `507f8411e25bd50ca0a4af454fcce7c920a30aaa`; Project Health last passed **170/170** on the immediately preceding branch head. Counts overlap and are not unique tests. These checks do not replace real-identity Apps Script runtime verification.
 
 
 ## 11. Canonical module ownership and API dependency map
