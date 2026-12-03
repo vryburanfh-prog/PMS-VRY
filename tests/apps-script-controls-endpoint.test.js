@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { calculateCpm } = require('../src/project-controls');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const indexSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -595,6 +596,43 @@ test('Apps Script CPM calculates duration, float and critical activities', () =>
   assert.equal(result.criticalActivityCount, 2);
   assert.deepEqual(Array.from(result.criticalActivityIds), ['A', 'B']);
   assert.equal(result.activities.find(row => row.activityId === 'C').totalFloat, 2);
+});
+
+test('Node and Apps Script CPM engines conform on normalized activity results', () => {
+  const activities = [
+    { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 3 },
+    { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Duration: 4 },
+    { Project_ID: 'P-1', Activity_ID: 'C', Baseline_Duration: 2 },
+    { Project_ID: 'P-1', Activity_ID: 'D', Baseline_Duration: 1 },
+    { Project_ID: 'P-1', Activity_ID: 'E', Baseline_Duration: 0 }
+  ];
+  const dependencies = [
+    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 },
+    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'C', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 },
+    { Project_ID: 'P-1', Predecessor_ID: 'B', Successor_ID: 'D', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 },
+    { Project_ID: 'P-1', Predecessor_ID: 'C', Successor_ID: 'D', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 }
+  ];
+  const nodeInput = activities.map(activity => ({
+    id: activity.Activity_ID,
+    duration: activity.Baseline_Duration,
+    predecessors: dependencies.filter(link => link.Successor_ID === activity.Activity_ID)
+      .map(link => link.Predecessor_ID)
+  }));
+  const node = calculateCpm(nodeInput);
+  const appsScript = runAppsScriptCpm(activities, dependencies);
+  assert.equal(appsScript.durationWorkingDays, node.projectDuration);
+  const nodeById = new Map(node.activities.map(row => [row.id, row]));
+  for (const row of appsScript.activities) {
+    const expected = nodeById.get(row.activityId);
+    assert.ok(expected, 'Apps Script activity must exist in Node CPM output');
+    assert.equal(row.earlyStart, expected.es, row.activityId + ' early start');
+    assert.equal(row.earlyFinish, expected.ef, row.activityId + ' early finish');
+    assert.equal(row.lateStart, expected.ls, row.activityId + ' late start');
+    assert.equal(row.lateFinish, expected.lf, row.activityId + ' late finish');
+    assert.equal(row.totalFloat, expected.totalFloat, row.activityId + ' total float');
+    assert.equal(row.isCritical, expected.critical, row.activityId + ' critical membership');
+  }
+  assert.deepEqual(Array.from(appsScript.criticalActivityIds).sort(), node.criticalActivities.slice().sort());
 });
 
 test('Apps Script CPM rejects invalid links, cycles and incomplete durations', () => {
