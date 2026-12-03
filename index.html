@@ -1935,6 +1935,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
     function renderGanttWorkspaceSkeleton() {
       const proj = APP_STATE.allProjects.find(p => String(p.Project_ID) === String(APP_STATE.selectedProjectId)) || {};
+      const canManageCalendar = Boolean(APP_STATE.ctx && APP_STATE.ctx.isAdmin);
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
           <!-- Top Control Bar: Weighting Method, Baseline Snapshot & Zoom -->
@@ -1966,6 +1967,25 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             </div>
           </div>
 
+          ${canManageCalendar ? `
+          <details class="border border-slate-200 rounded-lg bg-white">
+            <summary class="cursor-pointer px-3 py-2 font-semibold text-slate-700">Project Work Calendar — Administrator Setup</summary>
+            <div class="p-3 border-t space-y-2">
+              <p class="text-[11px] text-slate-500">No default workweek or holiday set is assumed. Enter the organization's approved calendar. New versions are immutable; assignment changes are version-checked.</p>
+              <div id="gantt-calendar-status" class="text-[11px] text-slate-600">Checking project calendar assignment...</div>
+              <form onsubmit="saveProjectCalendarFromGantt_(event)" class="grid md:grid-cols-4 gap-2">
+                <input id="gantt-calendar-id" required placeholder="Calendar ID" class="border rounded px-2 py-2">
+                <input id="gantt-calendar-version" type="number" min="1" required placeholder="Version" class="border rounded px-2 py-2">
+                <input id="gantt-calendar-timezone" required placeholder="IANA timezone" class="border rounded px-2 py-2">
+                <input id="gantt-calendar-hours" type="number" min="0.1" max="24" step="any" required placeholder="Hours per working day" class="border rounded px-2 py-2">
+                <input id="gantt-calendar-days" required placeholder="Working weekdays 0–6, comma separated" class="border rounded px-2 py-2 md:col-span-2">
+                <input id="gantt-calendar-holidays" placeholder="Holiday dates YYYY-MM-DD, comma separated" class="border rounded px-2 py-2 md:col-span-2">
+                <textarea id="gantt-calendar-exceptions" placeholder='Exceptions JSON, e.g. [{"date":"2026-12-26","isWorkingDay":true}]' class="border rounded px-2 py-2 md:col-span-3"></textarea>
+                <input id="gantt-calendar-reason" required placeholder="Reason for this calendar version" class="border rounded px-2 py-2">
+                <button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold md:col-span-4">Create Immutable Version & Assign to Project</button>
+              </form>
+            </div>
+          </details>` : ''}
           <!-- Rollup Summary Strip & Zoom Controls -->
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div id="gantt-progress-banner" class="flex flex-wrap items-center gap-4 text-xs">
@@ -2057,6 +2077,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           </div>
         </div>
       `;
+      if (canManageCalendar) loadProjectCalendarStatus_();
     }
 
     function loadGanttAndBaselines() {
