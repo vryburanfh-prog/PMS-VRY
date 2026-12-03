@@ -37,29 +37,29 @@ test('change request transitions require source baseline, full impact assessment
     Source_Baseline_ID: 'BL-1', Source_Baseline_Revision: 3,
     Impact_Assessment_JSON: JSON.stringify(impacts)
   };
-  assert.equal(context.governanceChangeTransition_(base, 'Submitted', 'pm@test', '', [], null).to, 'Submitted');
+  assert.equal(context.governanceChangeTransition_(base, 'Submitted', 'pm@example.com', '', [], null).to, 'Submitted');
   const approvals = [
-    { Stage_Key: 'PMO', Stage_Order: 1, Status: 'Approved', Assigned_To: 'pmo@test', Decision_By: 'pmo@test' },
-    { Stage_Key: 'Finance', Stage_Order: 2, Status: 'Approved', Assigned_To: 'finance@test', Decision_By: 'finance@test' }
+    { Stage_Key: 'PMO', Stage_Order: 1, Status: 'Approved', Assigned_To: 'pmo@example.com', Decision_By: 'pmo@example.com' },
+    { Stage_Key: 'Finance', Stage_Order: 2, Status: 'Approved', Assigned_To: 'finance@example.com', Decision_By: 'finance@example.com' }
   ];
   const approved = context.governanceChangeTransition_(
-    { ...base, Status: 'InReview' }, 'Approved', 'pmo@test', 'Approved',
+    { ...base, Status: 'InReview' }, 'Approved', 'pmo@example.com', 'Approved',
     approvals, { Baseline_ID: 'BL-2', Revision_Number: 4 }
   );
   assert.equal(approved.approvedBaselineId, 'BL-2');
   assert.equal(approved.approvedBaselineRevision, 4);
   assert.throws(() => context.governanceChangeTransition_(
     { ...base, Source_Baseline_ID: '', Source_Baseline_Revision: '' },
-    'Submitted', 'pm@test', '', [], null
+    'Submitted', 'pm@example.com', '', [], null
   ), /current approved source baseline/);
   assert.throws(() => context.governanceChangeTransition_(
-    { ...base, Status: 'InReview' }, 'Approved', 'pmo@test', 'Approved',
+    { ...base, Status: 'InReview' }, 'Approved', 'pmo@example.com', 'Approved',
     [{ ...approvals[0], Status: 'Pending' }], { Baseline_ID: 'BL-2', Revision_Number: 4 }
   ), /All required approval stages/);
   assert.throws(() => context.governanceApprovalSummary_([
-    { Stage_Key: 'PMO', Stage_Order: 1, Status: 'Pending', Assigned_To: 'pmo@test' },
+    { Stage_Key: 'PMO', Stage_Order: 1, Status: 'Pending', Assigned_To: 'pmo@example.com' },
     { Stage_Key: 'Finance', Stage_Order: 2, Status: 'Approved',
-      Assigned_To: 'finance@test', Decision_By: 'finance@test' }
+      Assigned_To: 'finance@example.com', Decision_By: 'finance@example.com' }
   ]), /completed in order/);
 });
 
@@ -98,7 +98,7 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
 test('change request create endpoint stores a Draft linked to the latest project baseline', () => {
   const writes = [];
   const context = runFunctions(['governanceText_', 'governanceObject_', 'apiSaveChangeRequest'], {
-    assertPermission_: () => ({ email: 'pm@test' }),
+    assertPermission_: () => ({ email: 'pm@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', BASELINES: 'Baselines', CHANGE_REQUESTS: 'Change_Requests' } },
@@ -122,13 +122,13 @@ test('change request create endpoint stores a Draft linked to the latest project
 test('change requester cannot approve their own change; assigned approver can link the next baseline', () => {
   const current = {
     Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'InReview',
-    Requested_By: 'requester@test', Source_Baseline_ID: 'BL-1', Source_Baseline_Revision: 3,
+    Requested_By: 'requester@example.com', Source_Baseline_ID: 'BL-1', Source_Baseline_Revision: 3,
     Title: 'Resequence', Rationale: 'Access restriction', Impact_Assessment_JSON: JSON.stringify(impacts)
   };
   const approvals = [{
     Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'PMO', Stage_Order: 1,
-    Required_Role: 'Project Manager', Assigned_To: 'approver@test',
-    Status: 'Approved', Decision_By: 'approver@test'
+    Required_Role: 'Project Manager', Assigned_To: 'approver@example.com',
+    Status: 'Approved', Decision_By: 'approver@example.com'
   }];
   function makeContext(email) {
     let saved = null;
@@ -141,7 +141,7 @@ test('change requester cannot approve their own change; assigned approver can li
       LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
       DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', BASELINES: 'Project_Baselines' } },
       findRecordRowById_: (tab, key, id) => tab === 'Project_Baselines'
-        ? { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 4, Approved_By: 'pmo@test',
+        ? { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 4, Approved_By: 'pmo@example.com',
             Approved_Date: '2026-12-03', Snapshot_JSON: '{}' }
         : current,
       getTableRecords_: () => approvals,
@@ -151,11 +151,11 @@ test('change requester cannot approve their own change; assigned approver can li
     });
     return { context, getSaved: () => saved };
   }
-  const requester = makeContext('requester@test');
+  const requester = makeContext('requester@example.com');
   assert.throws(() => requester.context.apiTransitionChangeRequest(
     'P-1', 'CR-1', 'Approved', 'Approved', 'BL-2'
   ), /cannot approve or reject their own/);
-  const approver = makeContext('approver@test');
+  const approver = makeContext('approver@example.com');
   const result = approver.context.apiTransitionChangeRequest(
     'P-1', 'CR-1', 'Approved', 'Approved', 'BL-2'
   );
@@ -166,7 +166,7 @@ test('change requester cannot approve their own change; assigned approver can li
 
 test('approval stage recording rejects a role or assignee mismatch', () => {
   const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
-    assertPermission_: () => ({ email: 'other@test', role: 'Project Manager', isAdmin: false }),
+    assertPermission_: () => ({ email: 'other@example.com', role: 'Project Manager', isAdmin: false }),
     normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
@@ -184,47 +184,47 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
 
 test('approval decisions require the assigned approver even when the caller is an Administrator', () => {
   const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
-    assertPermission_: () => ({ email: 'admin@test', role: 'Administrator', isAdmin: true }),
+    assertPermission_: () => ({ email: 'admin@example.com', role: 'Administrator', isAdmin: true }),
     normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
     getTableRecords_: tab => tab === 'Users' ? [
-      { User_ID: 'U-PM', Email: 'pm@test', Role_Name: 'Project Manager', Is_Active: true }
+      { User_ID: 'U-PM', Email: 'pm@example.com', Role_Name: 'Project Manager', Is_Active: true }
     ] : tab === 'Project_Assignments' ? [
-      { User_ID: 'U-PM', User_Email: 'pm@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
+      { User_ID: 'U-PM', User_Email: 'pm@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
     ] : [],
     isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true
   });
   assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
     Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'Project Manager',
-    Assigned_To: 'pm@test', Status: 'Approved'
+    Assigned_To: 'pm@example.com', Status: 'Approved'
   }), /Only the assigned approver can record/);
 });
 
 test('approval decision cannot skip an earlier pending stage', () => {
   const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
-    assertPermission_: () => ({ email: 'stage2@test', role: 'Project Manager', isAdmin: false }),
+    assertPermission_: () => ({ email: 'stage2@example.com', role: 'Project Manager', isAdmin: false }),
     normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
     getTableRecords_: tab => tab === 'Users' ? [
-      { User_ID: 'U-1', Email: 'stage1@test', Role_Name: 'Project Manager', Is_Active: true },
-      { User_ID: 'U-2', Email: 'stage2@test', Role_Name: 'Project Manager', Is_Active: true }
+      { User_ID: 'U-1', Email: 'stage1@example.com', Role_Name: 'Project Manager', Is_Active: true },
+      { User_ID: 'U-2', Email: 'stage2@example.com', Role_Name: 'Project Manager', Is_Active: true }
     ] : tab === 'Project_Assignments' ? [
-      { User_ID: 'U-1', User_Email: 'stage1@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
-      { User_ID: 'U-2', User_Email: 'stage2@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
+      { User_ID: 'U-1', User_Email: 'stage1@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
+      { User_ID: 'U-2', User_Email: 'stage2@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
     ] : [{ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'Stage1', Stage_Order: 1, Status: 'Pending' }],
     isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true
   });
   assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
     Stage_Key: 'Stage2', Stage_Order: 2, Required_Role: 'Project Manager',
-    Assigned_To: 'stage2@test', Status: 'Approved'
+    Assigned_To: 'stage2@example.com', Status: 'Approved'
   }), /earlier stage is still pending or rejected/);
 });
 
@@ -332,7 +332,7 @@ test('document revision follows Draft → UnderReview → Approved and requires 
   const doc = { Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'Draft', Drive_File_ID: 'file-1' };
   let saved = null;
   const shared = {
-    assertPermission_: () => ({ email: 'reviewer@test' }),
+    assertPermission_: () => ({ email: 'reviewer@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { DOCUMENT_REGISTER: 'Document_Register' } },
@@ -357,8 +357,8 @@ test('document revision follows Draft → UnderReview → Approved and requires 
   });
   const approved = approve.apiApproveDocumentRevision('P-1', 'DOC-1', 'Approved after review');
   assert.equal(approved.status, 'Approved');
-  assert.equal(saved[2].Approved_By, 'reviewer@test');
-  assert.equal(saved[2].Reviewed_By, 'reviewer@test');
+  assert.equal(saved[2].Approved_By, 'reviewer@example.com');
+  assert.equal(saved[2].Reviewed_By, 'reviewer@example.com');
   assert.equal(saved[2].Reviewer_Comments, 'Approved after review');
 
   const reject = runFunctions(['governanceText_', 'apiRejectDocumentRevision'], {
@@ -367,14 +367,14 @@ test('document revision follows Draft → UnderReview → Approved and requires 
   assert.throws(() => reject.apiRejectDocumentRevision('P-1', 'DOC-1', ''), /reviewerComments is required/);
   const rejected = reject.apiRejectDocumentRevision('P-1', 'DOC-1', 'Missing calibration certificate');
   assert.equal(rejected.status, 'Rejected');
-  assert.equal(saved[2].Reviewed_By, 'reviewer@test');
+  assert.equal(saved[2].Reviewed_By, 'reviewer@example.com');
   assert.equal(saved[2].Approved_By, undefined);
 });
 
 test('unified action updates follow allowed status transitions and record closure actor', () => {
   let saved = null;
   const context = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceProjectUser_', 'assertUnifiedActionSource_', 'apiUpsertUnifiedAction'], {
-    assertPermission_: () => ({ email: 'owner@test' }),
+    assertPermission_: () => ({ email: 'owner@example.com' }),
     normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
@@ -383,8 +383,8 @@ test('unified action updates follow allowed status transitions and record closur
       Project_ID: 'P-1', Action_ID: 'ACT-1', Status: 'InProgress'
     }),
     getTableRecords_: tab => tab === 'Risks' ? [{ Project_ID: 'P-1', Risk_ID: 'R-1' }] :
-      tab === 'Users' ? [{ User_ID: 'U-OWNER', Email: 'owner@test', Is_Active: true }] :
-      tab === 'Project_Assignments' ? [{ User_ID: 'U-OWNER', User_Email: 'owner@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }] : [],
+      tab === 'Users' ? [{ User_ID: 'U-OWNER', Email: 'owner@example.com', Is_Active: true }] :
+      tab === 'Project_Assignments' ? [{ User_ID: 'U-OWNER', User_Email: 'owner@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }] : [],
     isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
@@ -392,14 +392,14 @@ test('unified action updates follow allowed status transitions and record closur
   });
   const result = context.apiUpsertUnifiedAction('P-1', {
     Action_ID: 'ACT-1', Source_Module: 'Risks', Source_Record_ID: 'R-1',
-    Title: 'Close mitigation', Owner_Email: 'owner@test', Priority: 'High',
+    Title: 'Close mitigation', Owner_Email: 'owner@example.com', Priority: 'High',
     Due_Date: '2026-12-15', Status: 'Completed'
   });
   assert.equal(result.status, 'Completed');
-  assert.equal(saved[2].Closed_By, 'owner@test');
+  assert.equal(saved[2].Closed_By, 'owner@example.com');
   assert.throws(() => context.apiUpsertUnifiedAction('P-1', {
     Action_ID: 'ACT-1', Source_Module: 'Risks', Source_Record_ID: 'R-1',
-    Title: 'Reopen closed action', Owner_Email: 'owner@test', Priority: 'High',
+    Title: 'Reopen closed action', Owner_Email: 'owner@example.com', Priority: 'High',
     Due_Date: '2026-12-15', Status: 'Open'
   }), /Invalid action transition/);
 });
@@ -510,7 +510,7 @@ test('unified action source validation resolves every quality record type and re
 test('unified action transition API enforces terminal states and audit attribution', () => {
   let saved = null;
   const context = runFunctions(['governanceText_', 'apiTransitionUnifiedAction'], {
-    assertPermission_: () => ({ email: 'owner@test' }),
+    assertPermission_: () => ({ email: 'owner@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { UNIFIED_ACTIONS: 'Unified_Actions' } },
@@ -521,7 +521,7 @@ test('unified action transition API enforces terminal states and audit attributi
   });
   const result = context.apiTransitionUnifiedAction('P-1', 'ACT-1', 'Completed');
   assert.equal(result.status, 'Completed');
-  assert.equal(saved[2].Closed_By, 'owner@test');
+  assert.equal(saved[2].Closed_By, 'owner@example.com');
   assert.throws(() => context.apiTransitionUnifiedAction('P-1', 'ACT-1', 'Open'), /Invalid action transition/);
 });
 
@@ -551,7 +551,7 @@ test('quality WBS references must resolve uniquely to the same project', () => {
 test('quality corrective action lifecycle requires NCR linkage and evidence-backed verification', () => {
   let saved = null;
   const shared = {
-    assertPermission_: () => ({ email: 'qa@test' }),
+    assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: {
@@ -602,7 +602,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
 test('quality acceptance requires positive accepted quantity, activity ownership and evidence', () => {
   let saved = null;
   const context = runFunctions(['governanceText_', 'apiRecordQualityAcceptance'], {
-    assertPermission_: () => ({ email: 'qa@test' }),
+    assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', QUALITY_ACCEPTANCE: 'Quality_Acceptance' } },
@@ -630,7 +630,7 @@ test('quality acceptance requires positive accepted quantity, activity ownership
 test('quality inspection results require a valid date, allowed result and evidence', () => {
   let saved = null;
   const context = runFunctions(['governanceText_', 'governanceDate_', 'apiRecordQualityInspectionResult'], {
-    assertPermission_: () => ({ email: 'inspector@test' }),
+    assertPermission_: () => ({ email: 'inspector@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { QUALITY_INSPECTIONS: 'Quality_Inspections' } },
@@ -654,7 +654,7 @@ test('quality inspection results require a valid date, allowed result and eviden
 test('quality NCR closure requires verification and evidence before a transactional status update', () => {
   let saved = null;
   const context = runFunctions(['governanceText_', 'apiTransitionQualityNcr'], {
-    assertPermission_: () => ({ email: 'qa@test' }),
+    assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { QUALITY_NCR: 'Quality_NCR' } },
@@ -669,5 +669,5 @@ test('quality NCR closure requires verification and evidence before a transactio
   const result = context.apiTransitionQualityNcr('P-1', 'NCR-1', 'Closed', ['PHOTO-1'], true);
   assert.equal(result.status, 'Closed');
   assert.equal(saved[2].Status, 'Closed');
-  assert.equal(saved[2].Verified_By, 'qa@test');
+  assert.equal(saved[2].Verified_By, 'qa@example.com');
 });
