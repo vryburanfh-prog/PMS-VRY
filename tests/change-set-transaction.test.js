@@ -1,0 +1,100 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { executeApprovedChangeSet } = require('../src/change-set-transaction');
+const { CHANGE_SET_SCHEMA } = require('../src/change-set-contract');
+
+function fixture() {
+  const records = new Map([
+    ['schedule:ACT-1', { Project_ID: 'PRJ-1', Record_Revision: 2, finishDate: '2027-01-10' }],
+    ['risk:RISK-1', { Project_ID: 'PRJ-1', Record_Revision: 1, title: 'Existing risk' }]
+  ]);
+  const journals = [];
+  const audit = [];
+  const adapter = {
+    withLock(fn) { return fn(); },
+    getChangeRequest() { return { Project_ID: 'PRJ-1', Status: 'Approved' }; },
+    getApprovalSummary() { return { complete: true, rejected: false }; },
+    getBaseline(id) {
+      return id === 'BL-1' ? { Revision_Number: 4 } :
+        id === 'BL-2' ? { Revision_Number: 5, Status: 'Approved' } : null;
+    },
+    readRecord(domain, id) { return records.get(domain + ':' + id) || null; },
+    getTransaction() { return null; },
+    writeJournal(journal) { journals.push(structuredClone(journal)); },
+    createRecord(domain, id, value) {
+      const key = domain + ':' + id;
+      if (records.has(key)) throw new Error('duplicate');
+      records.set(key, structuredClone(value));
+    },
+    updateRecord(domain, id, value) {
+      const key = domain + ':' + id;
+      if (!records.has(key)) throw new Error('missing');
+      records.set(key, structuredClone(value));
+    },
+    deleteRecord(domain, id) { records.delete(domain + ':' + id); },
+    restoreRecord(domain, id, value) { records.set(domain + ':' + id, structuredClone(value)); },
+    writeAudit(event) { audit.push(structuredClone(event)); },
+    records, journals, audit
+  };
+  const changeSet = {
+    schema: CHANGE_SET_SCHEMA, schemaVersion: 1, changeSetId: 'CS-1',
+    projectId: 'PRJ-1', changeRequestId: 'CR-1',
+    sourceBaselineId: 'BL-1', sourceBaselineRevision: 4,
+    targetBaselineId: 'BL-2', targetBaselineRevision: 5,
+    operations: [
+      { operationId: 'OP-1', domain: 'schedule', action: 'update', recordId: 'ACT-1', expectedRevision: 2, payload: { finishDate: '2027-01-15' } },
+      { operationId: 'OP-2', domain: 'risk', action: 'create', recordId: 'RISK-2', payload: { title: 'New risk' } }
+    ]
+  };
+  return { adapter, changeSet };
+}
+
+test('applies approved operations under adapter lock with revision increment and audit', () => {
+  const { adapter, changeSet } = fixture();
+  const result = executeApprovedChangeSet(changeSet, 'user-1', adapter);
+  assert.equal(result.committed, true);
+  assert.equal(result.affectedCount, 2);
+  assert.equal(adapter.records.get('schedule:ACT-1').Record_Revision, 3);
+  assert.equal(adapter.records.get('risk:RISK-2').Record_Revision, 1);
+  assert.equal(adapter.journals.at(-1).Status, 'Committed');
+  assert.equal(adapter.audit.length, 1);
+});
+
+test('rejects unapproved requests and stale record revisions before writes', () => {
+  const a = fixture(); a.adapter.getChangeRequest = () => ({ Project_ID: 'PRJ-1', Status: 'InReview' });
+  assert.throws(() => executeApprovedChangeSet(a.changeSet, 'user-1', a.adapter), /approved change request/);
+  assert.equal(a.adapter.journals.length, 0);
+  const b = fixture(); b.changeSet.operations[0].expectedRevision = 99;
+  assert.throws(() => executeApprovedChangeSet(b.changeSet, 'user-1', b.adapter), /Stale record revision/);
+  assert.equal(b.adapter.journals.length, 0);
+});
+
+test('compensates prior writes in reverse order when a later operation fails', () => {
+  const { adapter, changeSet } = fixture();
+  const original = structuredClone(adapter.records.get('schedule:ACT-1'));
+  adapter.createRecord = () => { throw new Error('simulated second write failure'); };
+  assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), /all applied operations were rolled back/);
+  assert.deepEqual(adapter.records.get('schedule:ACT-1'), original);
+  assert.equal(adapter.journals.at(-1).Status, 'Rolled_Back');
+  assert.equal(adapter.audit.length, 0);
+});
+
+test('surfaces incomplete rollback as a distinct hard failure', () => {
+  const { adapter, changeSet } = fixture();
+  adapter.createRecord = () => { throw new Error('write failure'); };
+  adapter.restoreRecord = () => { throw new Error('restore failure'); };
+  assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), error =>
+    error.rollbackFailed === true && /rollback is incomplete/.test(error.message));
+  assert.equal(adapter.journals.at(-1).Status, 'Rollback_Failed');
+});
+
+test('rejects cross-project records and mismatched baseline provenance', () => {
+  const a = fixture();
+  a.adapter.readRecord = () => ({ Project_ID: 'OTHER', Record_Revision: 2 });
+  assert.throws(() => executeApprovedChangeSet(a.changeSet, 'user-1', a.adapter), /another project/);
+  const b = fixture();
+  b.adapter.getBaseline = () => ({ Revision_Number: 4, Status: 'Approved' });
+  assert.throws(() => executeApprovedChangeSet(b.changeSet, 'user-1', b.adapter), /baseline identity/);
+});
