@@ -180,3 +180,80 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 - [ ] Add regression coverage before changing any legacy response shape or module call chain.
 
 **Important:** the inventory is a static source map. It does not establish live Google Sheets schema correctness, real-user authorization behavior, or deployed Apps Script runtime acceptance.
+
+## 8. Appendix A — RPC function signature index
+
+The following index was mechanically cross-checked against top-level `api*` declarations in `Code.gs` at the current Phase 3 branch head. It records JavaScript entry-point parameter names only; payload object properties, field types, required/optional rules, response schemas, error codes, and delegated authorization remain separate audit items.
+
+| RPC endpoint | Entry-point parameters |
+|---|---|
+| `apiGetSessionContext` | `—` |
+| `apiGetBootstrapData` | `—` |
+| `apiCreateUser` | `userPayload` |
+| `apiUpdateUser` | `userId, payload` |
+| `apiAdminResetPassword` | `userId, newPassword` |
+| `apiAdminDeleteUser` | `userId, confirmationText` |
+| `apiToggleUserStatus` | `userId, setActive, reason` |
+| `apiGetProjectOverviewData` | `projectId` |
+| `apiGetPortfolioData` | `filters` |
+| `apiGetProjectRegisterData` | `filters` |
+| `apiCreateProject` | `payload` |
+| `apiUpdateProject` | `projectId, updates, reason` |
+| `apiArchiveProject` | `projectId, archiveFlag, reason` |
+| `apiGetProjectWbsAndSchedule` | `projectId` |
+| `apiSetWbsRecordArchived` | `recordType, recordId, projectId, archiveFlag, reason` |
+| `apiDeleteWbsRecord` | `recordType, recordId, projectId, reason` |
+| `apiSaveMainWbs` | `payload` |
+| `apiSaveSubWbs` | `payload` |
+| `apiSaveProjectWbsDepth` | `projectId, depth` |
+| `apiSaveActivity` | `payload` |
+| `apiGetGanttAndBaselines` | `projectId` |
+| `apiCreateProjectBaseline` | `projectId, baselineName, remarks` |
+| `apiRecalculateWeightedProgress` | `projectId, newProgressMethod` |
+| `apiQuickUpdateGanttActivity` | `activityId, updates` |
+| `apiGetProjectControlRegistry` | `projectId, registryKey` |
+| `apiSaveProjectControlRecord` | `projectId, registryKey, payload` |
+| `apiDeleteProjectControlRecord` | `projectId, registryKey, recordId` |
+| `apiGetProgressAndWeeklyReports` | `projectId` |
+| `apiSaveProgressLog` | `projectId, payload, applyToSchedule` |
+| `apiReviewProgressLog` | `projectId, logId, decision, applyToSchedule` |
+| `apiSaveWeeklyReport` | `projectId, payload` |
+| `apiDeleteWeeklyReport` | `projectId, reportId` |
+| `apiGetProjectReferenceNames` | `projectId` |
+| `apiGetProjectEmployeeDirectory` | `projectId` |
+| `apiGetTeamWorkloadData` | `projectId` |
+| `apiSaveTeamWorkloadAssignment` | `projectId, payload` |
+| `apiDeleteTeamWorkloadAssignment` | `projectId, assignmentId` |
+| `apiGetProcurementFinancialData` | `projectId` |
+| `apiSaveProcurementItem` | `projectId, payload` |
+| `apiDeleteProcurementItem` | `projectId, procurementId` |
+| `apiSaveFinancialItem` | `projectId, payload` |
+| `apiDeleteFinancialItem` | `projectId, financialId` |
+| `apiGetExecutiveDashboardData` | `activeProjectId` |
+| `apiGetRoleAccessAdminData` | `projectId` |
+| `apiExportScopedDatasetCsv` | `datasetKey, projectId` |
+| `apiGetAlertThresholdsData` | `activeProjectId, options` |
+| `apiGetScheduleRiskData` | `activeProjectId, options` |
+| `apiBuildUnifiedPmoDigest` | `activeProjectId, options` |
+| `apiDispatchPmoDigestEmail` | `recipientEmail, subjectLine, digestBody, activeProjectId` |
+| `apiGetDigestTriggerStatus` | `activeProjectId` |
+| `apiSaveDigestTriggerConfig` | `payload, activeProjectId` |
+| `apiGetEscalationsData` | `activeProjectId` |
+| `apiUpsertEscalationItem` | `payload, activeProjectId` |
+| `apiGetSnapshotsAndTemplatesData` | `activeProjectId` |
+| `apiCapturePmoSnapshot` | `payload, activeProjectId` |
+| `apiGetCrossModuleWorkData` | `activeProjectId, options` |
+| `apiGetSystemReadinessStatus` | `activeProjectId` |
+| `apiGetPresentationScopeOptions` | `projectId` |
+| `apiGenerateClientPresentation` | `config` |
+| `apiGetPublishedClientDeckByToken` | `token` |
+| `apiGetUsersList` | `—` |
+| `apiStartFreshDatabase` | `confirmationText` |
+| `apiCreateDatabaseBackupCopy` | `—` |
+| `apiCreateDatabaseTemplateCopy` | `—` |
+| `apiImportDatabaseFromGoogleSheet` | `sourceSpreadsheetId` |
+| `apiGetProjectModuleReportData` | `projectId, moduleKey` |
+| `apiGetProjectControlsInputs` | `projectId` |
+| `apiGetPortfolioControlsSummary` | `filters` |
+
+**Completeness check:** 68 source declarations, 68 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
