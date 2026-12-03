@@ -5,9 +5,9 @@
     "Security.gs"
   ],
   "generatedAt": "2026-12-03",
-  "applicationEndpointCount": 91,
+  "applicationEndpointCount": 92,
   "securityEntryPointCount": 4,
-  "count": 95,
+  "count": 96,
   "scope": "Static top-level function signatures and preliminary guard-path labels. This is not a runtime authorization certification.",
   "endpoints": [
     {
@@ -707,6 +707,17 @@
       "parameters": [
         "projectId",
         "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiAcknowledgeDocumentTransmittal",
+      "parameters": [
+        "projectId",
+        "documentRecordId",
+        "recipientEmail",
+        "receiptComments"
       ],
       "guard": "direct module permission guard"
     },
