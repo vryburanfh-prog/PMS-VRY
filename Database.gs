@@ -193,6 +193,11 @@ function getProjectCalendarForProject_(projectIdValue) {
   if (calendar.calendarId !== calendarId || calendar.version !== calendarVersion) {
     throw new Error('Stored project calendar identity does not match its catalog key.');
   }
+  const expectedHash = projectCalendarDefinitionHash_(JSON.stringify(calendar));
+  const storedHash = String(versions[0].Definition_Hash || '').trim();
+  if (!storedHash || storedHash !== expectedHash) {
+    throw new Error('Stored project calendar definition hash does not match its immutable catalog record.');
+  }
   return {
     assigned: true,
     assignment: {
