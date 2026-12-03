@@ -45,6 +45,7 @@ function governanceApprovalSummary_(rows) {
     keys.add(key); orders.add(order);
     const status = String(stage.Status || 'Pending');
     if (!['Pending', 'Approved', 'Rejected', 'Skipped'].includes(status)) throw new Error('Invalid approval stage status.');
+    if (!String(stage.Assigned_To || '').trim()) throw new Error('Every approval stage requires a named Assigned_To approver.');
     if (['Approved', 'Rejected'].includes(status) && !String(stage.Decision_By || '').trim()) {
       throw new Error('Approved/rejected approval stages require Decision_By.');
     }
