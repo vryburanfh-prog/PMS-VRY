@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current Phase 3 branch contains **91 top-level `api*` declarations across `Code.gs` and `Governance.gs`**: 90 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 91 names because it also includes `apiLoginWithGoogleCredential` from `Security.gs`; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
+The current Phase 3 branch contains **92 top-level `api*` declarations across `Code.gs` and `Governance.gs`**: 91 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 92 names because it also includes `apiLoginWithGoogleCredential` from `Security.gs`; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
 
 Important distinctions:
 
@@ -62,6 +62,7 @@ Root identity: `Project_ID`. Project register access also uses page-access and p
 - `apiTransitionUnifiedAction`
 - `apiCreateDocumentRevision`
 - `apiApproveDocumentRevision`
+- `apiAcknowledgeDocumentTransmittal`
 - `apiSubmitDocumentRevisionForReview`
 - `apiRejectDocumentRevision`
 - `apiSaveQualityInspection`
@@ -194,7 +195,7 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 
 ## 7. Next audit tasks
 
-- [ ] Extract request fields, response fields, source tabs, and error semantics for all 91 top-level application RPC declarations.
+- [ ] Extract request fields, response fields, source tabs, and error semantics for all 92 top-level application RPC declarations.
 - [ ] Verify effective permission and project-ownership behavior for every endpoint, including dynamic registry/module configurations and delegated calls.
 - [ ] Trace record ID generation and foreign-key validation for each source/consumer relationship.
 - [ ] Document transaction/rollback/audit behavior for every mutating endpoint.
@@ -244,6 +245,7 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiTransitionUnifiedAction` | `projectId, actionId, nextStatus` |
 | `apiCreateDocumentRevision` | `projectId, payload` |
 | `apiApproveDocumentRevision` | `projectId, documentRecordId, reviewerComments` |
+| `apiAcknowledgeDocumentTransmittal` | `projectId, documentRecordId, recipientEmail, receiptComments` |
 | `apiSubmitDocumentRevisionForReview` | `projectId, documentRecordId` |
 | `apiRejectDocumentRevision` | `projectId, documentRecordId, reviewerComments` |
 | `apiSaveQualityInspection` | `projectId, payload` |
@@ -302,11 +304,11 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiGetProjectControlsInputs` | `projectId` |
 | `apiGetPortfolioControlsSummary` | `filters` |
 
-**Completeness check:** 91 source declarations across `Code.gs` and `Governance.gs`, 91 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
+**Completeness check:** 92 source declarations across `Code.gs` and `Governance.gs`, 92 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
 
 ## 9. Appendix B — Direct guard-reference review
 
-A static scan of the current 91 top-level endpoint bodies found 81 with a direct recognized `assert*` authorization/ownership call and 10 requiring explicit delegated or intentional-path review. This is a triage aid, not a runtime security certification.
+A static scan of the current 92 top-level endpoint bodies found 82 with a direct recognized `assert*` authorization/ownership call and 10 requiring explicit delegated or intentional-path review. This is a triage aid, not a runtime security certification.
 
 | Endpoint | Observed source behavior | Review disposition |
 |---|---|---|
