@@ -324,4 +324,12 @@ test('validates status date and malformed baseline JSON', () => {
     project, statusDate: '2026-02-01', activities,
     baselines: [{ Project_ID: 'P-1', Revision_Number: 2, Snapshot_JSON: JSON.stringify({ activities: [{}] }) }]
   }), /without Activity_ID/);
+  assert.throws(() => buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities,
+    baselines: [{ Project_ID: 'P-1', Revision_Number: 2, Snapshot_JSON: 'null' }]
+  }), /snapshot is invalid/);
+  assert.throws(() => buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities,
+    baselines: [{ Project_ID: 'P-1', Revision_Number: 2, Snapshot_JSON: '' }]
+  }), /no Snapshot_JSON/);
 });
