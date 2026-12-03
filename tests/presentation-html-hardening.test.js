@@ -96,8 +96,8 @@ test('daily progress log list output escapes every dynamic text field', () => {
   for (const expression of [
     "escapeHtmlSafe_(l.Log_Date || '-')",
     "escapeHtmlSafe_(scopeLabel)",
-    "escapeHtmlSafe_(l.Quantity_Accomplished || 0)",
-    "escapeHtmlSafe_(l.Reported_Progress_Pct || 0)",
+    "escapeHtmlSafe_(l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : l.Quantity_Accomplished)",
+    "presentationFormatProgress_(l.Reported_Progress_Pct, 1)",
     "escapeHtmlSafe_(l.Submitted_By || '-')",
     "escapeHtmlSafe_(status)",
     "escapeHtmlSafe_(l.Notes || '-')"
@@ -112,12 +112,42 @@ test('weekly report and workload sub-WBS renderer dynamic values are escaped', (
     "escapeHtmlSafe_(proj.Project_Manager || '')",
     "escapeHtmlSafe_(r.Reporting_Week || 'Weekly Report')",
     "escapeHtmlSafe_(r.Reporting_Period || '-')",
-    "escapeHtmlSafe_(r.Overall_Planned_Progress || 0)",
-    "escapeHtmlSafe_(r.Overall_Actual_Progress || 0)",
+    "presentationFormatProgress_(r.Overall_Planned_Progress, 1)",
+    "presentationFormatProgress_(r.Overall_Actual_Progress, 1)",
     "escapeHtmlSafe_(r.Remarks)"
   ]) assert.ok(presentation.includes(expression), 'missing weekly/workload escaping: ' + expression);
 });
 
+
+test('executive portfolio financial roll-up preserves unavailable values', () => {
+  assert.ok(presentation.includes("if (val == null || String(val).trim() === '') return '—';"));
+  assert.ok(presentation.includes("const pVar = sum.portfolioVariance == null || !Number.isFinite(Number(sum.portfolioVariance)) ? null : Number(sum.portfolioVariance);"));
+  assert.ok(presentation.includes("formatCurrencyNum(sum.portfolioBudget)"));
+  assert.ok(presentation.includes("formatCurrencyNum(sum.portfolioActual)"));
+  assert.ok(presentation.includes("const v = r.Variance_Amount == null || !Number.isFinite(Number(r.Variance_Amount)) ? null : Number(r.Variance_Amount);"));
+  assert.ok(presentation.includes("formatCurrencyNum(r.Budget_Amount)"));
+  assert.ok(presentation.includes("formatCurrencyNum(r.Actual_Spend)"));
+  assert.ok(presentation.includes("f.Burn_Pct == null || !Number.isFinite(Number(f.Burn_Pct)) ? '—'"));
+  assert.ok(presentation.includes("document.getElementById('fin-budget').value = f.Budget_Amount == null ? '' : f.Budget_Amount;"));
+  assert.doesNotMatch(presentation, /(?:portfolioBudget|portfolioActual|Budget_Amount|Actual_Spend|Variance_Amount)\s*\|\|\s*0/);
+});
+
+test('currency formatting keeps valid negative variances visible while rejecting missing values', () => {
+  const match = presentation.match(/function formatCurrencyNum\(val\) \{[\s\S]*?\n    \}/);
+  assert.ok(match, 'presentation currency formatter must exist');
+  const formatter = new Function(match[0] + '; return formatCurrencyNum;')();
+  assert.equal(formatter(null), '—');
+  assert.equal(formatter(''), '—');
+  assert.equal(formatter('not-a-number'), '—');
+  assert.equal(formatter(0), '0.00');
+  assert.equal(formatter(-12.5), '-12.50');
+});
+
+test('weekly report progress inputs preserve missing values instead of defaulting to zero', () => {
+  assert.ok(presentation.includes("proj.Overall_Planned_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Planned_Progress)"));
+  assert.ok(presentation.includes("proj.Overall_Actual_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Actual_Progress)"));
+  assert.doesNotMatch(presentation, /Overall_(?:Planned|Actual)_Progress\s*\|\|\s*0/);
+});
 
 test('admin user actions serialize identifiers with safe inline-argument helper', () => {
   assert.ok(presentation.includes('handleToggleUserActive(\u0024{safeJsArg_(userId)}'), 'legacy user action must use safe argument serialization');
@@ -156,15 +186,15 @@ test('controls registry schema labels and module key are escaped or safely seria
 
 test('remaining WBS, schedule, baseline, progress, workload, procurement and financial outputs are escaped', () => {
   for (const expression of [
-    'escapeHtmlSafe_(m.WBS_Weight || 0)',
-    'escapeHtmlSafe_(s.WBS_Weight || 0)',
-    'escapeHtmlSafe_(a.Activity_Weight || 0)',
-    'escapeHtmlSafe_(a.Schedule_Variance_Days || 0)',
+    "escapeHtmlSafe_(m.WBS_Weight == null || m.WBS_Weight === '' ? '—' : m.WBS_Weight)",
+    "escapeHtmlSafe_(s.WBS_Weight == null || s.WBS_Weight === '' ? '—' : s.WBS_Weight)",
+    "escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)",
+    "a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'",
     'escapeHtmlSafe_(d.Lag_Or_Lead_Days || 0)',
     'escapeHtmlSafe_(b.Revision_Number)',
     'escapeHtmlSafe_(l.Notes || \'\')',
     'escapeHtmlSafe_(r.Accomplishments || \'-\')',
-    'escapeHtmlSafe_(w.Workload_Allocation_Pct || 0)',
+    "w.Workload_Allocation_Pct == null || w.Workload_Allocation_Pct === '' ? '—' : escapeHtmlSafe_(w.Workload_Allocation_Pct) + '%'",
     'escapeHtmlSafe_(p.Item_Description)',
     'escapeHtmlSafe_(p.Vendor_Or_Carrier || \'-\')',
     'escapeHtmlSafe_(f.Cost_Category)',
@@ -245,11 +275,10 @@ test('dashboard summary and client deck renderers escape server-provided values'
 test('both templates escape dynamic status, count, and numeric form values', () => {
   for (const source of [presentation, indexHtml]) {
     for (const expression of [
-      'escapeHtmlSafe_(sum.overallBurnPct || 0)',
       'escapeHtmlSafe_(sum.procurementCount || 0)',
       'escapeHtmlSafe_(sum.openShipmentsCount || 0)',
       'escapeHtmlSafe_(sum.visibleProjectsCount || 0)',
-      'escapeHtmlSafe_(sum.overallocatedCount || 0)',
+      "sum.overallocatedCount == null || !Number.isFinite(Number(sum.overallocatedCount)) ? '—' : escapeHtmlSafe_(sum.overallocatedCount)",
       'escapeHtmlSafe_(st.maxAllocPct)',
       'escapeHtmlSafe_(st.budgetWarnPct)',
       'escapeHtmlSafe_(st.lookaheadDays)',
@@ -264,6 +293,8 @@ test('both templates escape dynamic status, count, and numeric form values', () 
       'escapeHtmlSafe_(res.activeProjectTriggers || 0)'
     ]) assert.ok(source.includes(expression), 'missing numeric/status escaping: ' + expression);
   }
+  assert.ok(presentation.includes("sum.overallBurnPct == null || !Number.isFinite(Number(sum.overallBurnPct)) ? '—'"));
+  assert.ok(indexHtml.includes("sum.overallBurnPct == null ? '—' : escapeHtmlSafe_(sum.overallBurnPct)"));
 });
 
 test('schedule and trigger status labels escape dynamic numeric values in both templates', () => {
@@ -273,11 +304,16 @@ test('schedule and trigger status labels escape dynamic numeric values in both t
   }
 });
 
-test('project planned and actual progress KPIs are numeric before HTML interpolation', () => {
-  for (const source of [presentation, indexHtml]) {
-    assert.ok(source.includes('const projPlanned = Number(st.project && st.project.Overall_Planned_Progress) || 0;'));
-    assert.ok(source.includes('const projActual = Number(st.project && st.project.Overall_Actual_Progress) || 0;'));
-    assert.ok(source.includes('${projPlanned}%'));
-    assert.ok(source.includes('${projActual}%'));
-  }
+test('presentation progress KPI values preserve unavailable states before HTML interpolation', () => {
+  assert.ok(presentation.includes('const projPlanned = st.project ? presentationProgressValue_(st.project.Overall_Planned_Progress) : null;'));
+  assert.ok(presentation.includes('const projActual = st.project ? presentationProgressValue_(st.project.Overall_Actual_Progress) : null;'));
+  assert.ok(presentation.includes('${presentationFormatProgress_(projPlanned, 1)}'));
+  assert.ok(presentation.includes('${presentationFormatProgress_(projActual, 1)}'));
+});
+
+test('project dashboard progress KPI values preserve unavailable states', () => {
+  assert.ok(indexHtml.includes('const projPlanned = st.project ? overviewProgressValue_(st.project.Overall_Planned_Progress) : null;'));
+  assert.ok(indexHtml.includes('const projActual = st.project ? overviewProgressValue_(st.project.Overall_Actual_Progress) : null;'));
+  assert.ok(indexHtml.includes('${formatOverviewProgress_(projPlanned, 1)}'));
+  assert.ok(indexHtml.includes('${formatOverviewProgress_(projActual, 1)}'));
 });

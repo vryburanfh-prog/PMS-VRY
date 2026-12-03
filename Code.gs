@@ -828,18 +828,50 @@ function assertPrivilegedManagementRole_(projectId) {
   return ctx;
 }
 
+// Reporting rule: keep missing/invalid numeric inputs unavailable; do not silently coerce them to zero.
+// The same nullable contract is covered by the shared legacy reporting regression suite.
+function nullableNonNegativeNumber_(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+}
+
+function nullableProgressPercent_(value) {
+  const numeric = nullableNonNegativeNumber_(value);
+  return numeric !== null && numeric <= 100 ? numeric : null;
+}
+
+function sumNullableNonNegativeField_(rows, field) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  let total = 0;
+  for (let i = 0; i < rows.length; i += 1) {
+    const amount = nullableNonNegativeNumber_(rows[i] && rows[i][field]);
+    if (amount === null) return null;
+    total += amount;
+    if (!Number.isFinite(total)) return null;
+  }
+  return total;
+}
+
 function apiGetProjectOverviewData(projectId) {
   const ctx = assertPermission_('Projects', 'view', projectId);
   const pid = String(projectId || '').trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project || (isTruthySheetFlag_(project.Is_Archived) && !isPrivilegedProjectRole_(ctx.role))) throw new Error('Project not found or archived.');
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const risks = getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const milestoneRecords = getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); });
-  const milestoneSummary = { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length };
-  const weekly = getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS).filter(function (r) { return String(r.Project_ID || '').trim() === pid; });
+  const canViewModule = function (moduleName) { return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view)); };
+  const canViewSchedule = canViewModule('WBS_Schedule');
+  const canViewMilestones = canViewModule('Milestones');
+  const canViewRisks = canViewModule('Risks');
+  const canViewIssues = canViewModule('Issues');
+  const canViewDeliverables = canViewModule('Deliverables');
+  const canViewWeeklyReports = canViewModule('Progress') && canViewModule('Weekly_Reports');
+  const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }) : [];
+  const deliverables = canViewDeliverables ? getTableRecords_(DB_CONFIG.TABS.DELIVERABLES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }) : [];
+  const risks = canViewRisks ? getTableRecords_(DB_CONFIG.TABS.RISKS).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }) : [];
+  const issues = canViewIssues ? getTableRecords_(DB_CONFIG.TABS.ISSUES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }) : [];
+  const milestoneRecords = canViewMilestones ? getTableRecords_(DB_CONFIG.TABS.MILESTONES).filter(function (r) { return String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived); }) : [];
+  const milestoneSummary = canViewMilestones ? { total: milestoneRecords.length, achieved: milestoneRecords.filter(function (m) { return ['completed','achieved'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, delayed: milestoneRecords.filter(function (m) { return ['delayed','overdue'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length, ongoing: milestoneRecords.filter(function (m) { return ['in progress','ongoing'].includes(String(m.Milestone_Status || '').trim().toLowerCase()); }).length } : null;
+  const weekly = canViewWeeklyReports ? getTableRecords_(DB_CONFIG.TABS.WEEKLY_REPORTS).filter(function (r) { return String(r.Project_ID || '').trim() === pid; }) : [];
   // Current reporting week is based on the ISO-8601 calendar week in Philippine time,
   // not on whichever reporting week happens to have the latest submitted report.
   const currentLocalDate = Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd');
@@ -890,41 +922,51 @@ function apiGetProjectOverviewData(projectId) {
   // Completed Main WBS modules are omitted from the narrative panel. Their records
   // remain in the WBS hierarchy and all project progress calculations.
   const activeNarrativeMainWbs = mainWbs.filter(function (w) {
-    return (Number(w.Actual_Progress) || 0) < 100;
+    const progress = nullableProgressPercent_(w.Actual_Progress);
+    return progress === null || progress < 100;
   });
   const progressMethod = String(project.Progress_Method || 'Approved Activity Weights').trim();
   const mainBasis = function (w) {
-    if (progressMethod === 'Quantity-Based Accomplishment') return Math.max(0, Number(w.Target_Quantity) || 0);
-    if (progressMethod === 'Duration-Based Weighting') return Math.max(0, Number(w.Baseline_Duration) || 0);
-    return Math.max(0, Number(w.WBS_Weight) || 0);
+    if (progressMethod === 'Quantity-Based Accomplishment') return nullableNonNegativeNumber_(w.Target_Quantity);
+    if (progressMethod === 'Duration-Based Weighting') return nullableNonNegativeNumber_(w.Baseline_Duration);
+    return nullableNonNegativeNumber_(w.WBS_Weight);
   };
-  const mainBasisTotal = mainWbs.reduce(function (sum, w) { return sum + mainBasis(w); }, 0);
-  const mainAssignedShare = function (w) { return mainBasisTotal > 0 ? mainBasis(w) / mainBasisTotal * 100 : 0; };
+  const mainBasisValues = mainWbs.map(mainBasis);
+  const mainBasisComplete = mainBasisValues.every(function (value) { return value !== null; });
+  const mainBasisTotal = mainBasisComplete ? mainBasisValues.reduce(function (sum, value) { return sum + value; }, 0) : null;
+  const mainAssignedShare = function (w) {
+    const basis = mainBasis(w);
+    return mainBasisTotal !== null && mainBasisTotal > 0 && basis !== null ? basis / mainBasisTotal * 100 : null;
+  };
   const openDeliverables = deliverables.filter(function (d) { return !['approved', 'closed', 'completed'].includes(String(d.General_Status || d.Status || '').trim().toLowerCase()); });
   const openRisks = risks.filter(function (r) { return !['closed', 'resolved', 'accepted'].includes(String(r.Current_Status || r.Status || '').trim().toLowerCase()); });
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
+  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }) : [];
+  const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }) : [];
   return {
     success: true,
-    project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: Number(project.Overall_Planned_Progress) || 0, Overall_Actual_Progress: Number(project.Overall_Actual_Progress) || 0, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
-    mainWbs: mainWbs.map(function (w) { return { id: w.Main_WBS_ID, name: w.Module_Name, weight: Number(w.WBS_Weight) || 0, targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: Number(w.Actual_Progress) || 0, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
-    subWbs: getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }).map(function (w) { return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: Number(w.WBS_Weight) || 0, targetQuantity: Number(w.Target_Quantity) || 0, baselineDuration: Number(w.Baseline_Duration) || 0, progress: Number(w.Actual_Progress) || 0, planned: Number(w.Planned_Progress) || 0, status: w.Status || '' }; }),
-    activities: getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }).map(function (a) { return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '', subWbsId: a.Sub_WBS_ID || '', name: a.Activity_Name || '', weight: Number(a.Activity_Weight) || 0, targetQuantity: Number(a.Target_Quantity) || 0, baselineDuration: Number(a.Baseline_Duration) || 0, progress: Number(a.Actual_Progress) || 0, status: a.Status || '' }; }),
-    deliverables: { total: deliverables.length, pending: openDeliverables.length, statuses: openDeliverables.reduce(function (acc, d) { const k = String(d.General_Status || d.Status || 'Pending'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
+    project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Planned_Progress) : null, Overall_Actual_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Actual_Progress) : null, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
+    mainWbs: mainWbs.map(function (w) { return { id: w.Main_WBS_ID, name: w.Module_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
+    subWbs: subWbs.map(function (w) { return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
+    activities: activities.map(function (a) { return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '', subWbsId: a.Sub_WBS_ID || '', name: a.Activity_Name || '', weight: nullableNonNegativeNumber_(a.Activity_Weight), targetQuantity: nullableNonNegativeNumber_(a.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(a.Baseline_Duration), progress: nullableProgressPercent_(a.Actual_Progress), status: a.Status || '' }; }),
+    deliverables: canViewDeliverables ? { total: deliverables.length, pending: openDeliverables.length, statuses: openDeliverables.reduce(function (acc, d) { const k = String(d.General_Status || d.Status || 'Pending'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) } : null,
     milestoneSummary: milestoneSummary,
-    risks: { open: openRisks.length, statuses: openRisks.reduce(function (acc, r) { const k = String(r.Current_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
-    issues: { open: openIssues.length, statuses: openIssues.reduce(function (acc, r) { const k = String(r.Issue_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) },
-    deliverableRecords: deliverables,
-    riskRecords: risks,
-    issueRecords: issues,
+    risks: canViewRisks ? { open: openRisks.length, statuses: openRisks.reduce(function (acc, r) { const k = String(r.Current_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) } : null,
+    issues: canViewIssues ? { open: openIssues.length, statuses: openIssues.reduce(function (acc, r) { const k = String(r.Issue_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) } : null,
+    deliverableRecords: canViewDeliverables ? deliverables : null,
+    riskRecords: canViewRisks ? risks : null,
+    issueRecords: canViewIssues ? issues : null,
     currentReportingWeek: currentReportingWeek,
-    weeklyNarratives: activeNarrativeMainWbs.map(function (w) {
+    moduleVisibility: { schedule: canViewSchedule, milestones: canViewMilestones, risks: canViewRisks, issues: canViewIssues, deliverables: canViewDeliverables, weeklyReports: canViewWeeklyReports },
+    weeklyNarratives: canViewWeeklyReports && canViewSchedule ? activeNarrativeMainWbs.map(function (w) {
       const r = latestReportByMainWbs[String(w.Main_WBS_ID || '').trim()];
       return {
         Main_WBS_ID: w.Main_WBS_ID || '',
         Project_Module: w.Module_Name || '',
-        Actual_Progress: Number(w.Actual_Progress) || 0,
+        Actual_Progress: nullableProgressPercent_(w.Actual_Progress),
         Assigned_Weight: mainAssignedShare(w),
-        Earned_Weight: mainAssignedShare(w) * (Number(w.Actual_Progress) || 0) / 100,
+        Earned_Weight: mainAssignedShare(w) !== null && nullableProgressPercent_(w.Actual_Progress) !== null
+          ? mainAssignedShare(w) * nullableProgressPercent_(w.Actual_Progress) / 100 : null,
         Project_Module_Lead: r ? (r.Responsible_Team_Lead || '') : '',
         Reporting_Week: currentReportingWeek,
         Submitted: Boolean(r),
@@ -935,7 +977,7 @@ function apiGetProjectOverviewData(projectId) {
         Next_Steps: r ? (r.Next_Steps || r.Planned_Activities || r.Pending_Activities || '') : '',
         Submission_Date: r ? (r.Submission_Date || r.Created_At || '') : ''
       };
-    })
+    }) : []
   };
 }
 
@@ -946,15 +988,23 @@ function apiGetPortfolioData(filters) {
 
   const allProjects = getTableRecords_(DB_CONFIG.TABS.PROJECTS);
   const assignments = ctx.isAdmin ? getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) : [];
-  const milestones = getTableRecords_(DB_CONFIG.TABS.MILESTONES);
-  const risks = getTableRecords_(DB_CONFIG.TABS.RISKS);
-  const issues = getTableRecords_(DB_CONFIG.TABS.ISSUES);
-  const deliverables = getTableRecords_(DB_CONFIG.TABS.DELIVERABLES);
-  const permits = getTableRecords_(DB_CONFIG.TABS.PERMITS);
-  const approvals = getTableRecords_(DB_CONFIG.TABS.APPROVALS);
-  const workload = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD);
-  const canViewProcurement = Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view);
-  const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
+  const canViewMilestones = Boolean(ctx.isAdmin || (ctx.permissions['Milestones'] && ctx.permissions['Milestones'].view));
+  const canViewSchedule = Boolean(ctx.isAdmin || (ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
+  const canViewRisks = Boolean(ctx.isAdmin || (ctx.permissions['Risks'] && ctx.permissions['Risks'].view));
+  const canViewIssues = Boolean(ctx.isAdmin || (ctx.permissions['Issues'] && ctx.permissions['Issues'].view));
+  const canViewDeliverables = Boolean(ctx.isAdmin || (ctx.permissions['Deliverables'] && ctx.permissions['Deliverables'].view));
+  const canViewPermits = Boolean(ctx.isAdmin || (ctx.permissions['Permits'] && ctx.permissions['Permits'].view));
+  const canViewApprovals = Boolean(ctx.isAdmin || (ctx.permissions['Approvals'] && ctx.permissions['Approvals'].view));
+  const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
+  const canViewProcurement = Boolean(ctx.isAdmin || (ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view));
+  const canViewFinancial = Boolean(ctx.isAdmin || (ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view));
+  const milestones = canViewMilestones ? getTableRecords_(DB_CONFIG.TABS.MILESTONES) : [];
+  const risks = canViewRisks ? getTableRecords_(DB_CONFIG.TABS.RISKS) : [];
+  const issues = canViewIssues ? getTableRecords_(DB_CONFIG.TABS.ISSUES) : [];
+  const deliverables = canViewDeliverables ? getTableRecords_(DB_CONFIG.TABS.DELIVERABLES) : [];
+  const permits = canViewPermits ? getTableRecords_(DB_CONFIG.TABS.PERMITS) : [];
+  const approvals = canViewApprovals ? getTableRecords_(DB_CONFIG.TABS.APPROVALS) : [];
+  const workload = canViewWorkload ? getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD) : [];
   const procurement = canViewProcurement ? getTableRecords_(DB_CONFIG.TABS.PROCUREMENT) : [];
   const financials = canViewFinancial ? getTableRecords_(DB_CONFIG.TABS.FINANCIAL) : [];
 
@@ -1002,6 +1052,12 @@ function apiGetPortfolioData(filters) {
 
   const visibleIds = new Set(visibleProjects.map(p => String(p.Project_ID).trim()));
   const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const validIsoDate = function (value) {
+    const raw = String(value || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+    const parsed = new Date(raw + 'T00:00:00Z');
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : null;
+  };
 
   const totalProjects = visibleProjects.length;
   const activeProjects = visibleProjects.filter(p => String(p.Project_Status) === 'Active').length;
@@ -1012,22 +1068,35 @@ function apiGetPortfolioData(filters) {
   let aheadCount = 0;
   let behindCount = 0;
   let progressSum = 0;
+  let progressCount = 0;
 
-  visibleProjects.forEach(p => {
-    const planned = parseFloat(p.Overall_Planned_Progress) || 0;
-    const actual = parseFloat(p.Overall_Actual_Progress) || 0;
-    progressSum += actual;
-    if (actual > planned + 0.01) aheadCount++;
-    else if (actual < planned - 0.01) behindCount++;
-  });
+  if (canViewSchedule) {
+    visibleProjects.forEach(p => {
+      const plannedRaw = p.Overall_Planned_Progress;
+      const actualRaw = p.Overall_Actual_Progress;
+      if (plannedRaw == null || actualRaw == null || String(plannedRaw).trim() === '' || String(actualRaw).trim() === '') return;
+      const planned = Number(plannedRaw);
+      const actual = Number(actualRaw);
+      if (!Number.isFinite(planned) || !Number.isFinite(actual) ||
+          planned < 0 || planned > 100 || actual < 0 || actual > 100) return;
+      progressSum += actual;
+      progressCount++;
+      if (actual > planned + 0.01) aheadCount++;
+      else if (actual < planned - 0.01) behindCount++;
+    });
+  }
 
-  const avgPortfolioProgress = totalProjects > 0 ? Number((progressSum / totalProjects).toFixed(2)) : 0;
+  const progressCoverageComplete = canViewSchedule && progressCount === totalProjects;
+  const avgPortfolioProgress = progressCoverageComplete && totalProjects > 0
+    ? Number((progressSum / progressCount).toFixed(2)) : null;
 
-  const delayedMilestones = milestones.filter(m =>
-    visibleIds.has(String(m.Project_ID).trim()) &&
-    String(m.Milestone_Status) !== 'Completed' &&
-    m.Forecast_Date && String(m.Forecast_Date) < todayStr
-  ).length;
+  const delayedMilestones = milestones.filter(m => {
+    const status = String(m.Milestone_Status || '').trim().toLowerCase();
+    const forecast = validIsoDate(m.Forecast_Date || m.Target_Date || m.Due_Date);
+    return visibleIds.has(String(m.Project_ID).trim()) &&
+      !['completed', 'complete', 'closed', 'achieved'].includes(status) &&
+      Boolean(forecast) && forecast < todayStr;
+  }).length;
 
   const criticalRisks = risks.filter(r =>
     visibleIds.has(String(r.Project_ID).trim()) &&
@@ -1040,42 +1109,48 @@ function apiGetPortfolioData(filters) {
     !['Closed', 'Resolved'].includes(String(i.Issue_Status))
   ).length;
 
-  const pendingDeliverables = deliverables.filter(d =>
+  const pendingDeliverables = canViewDeliverables ? deliverables.filter(d =>
     visibleIds.has(String(d.Project_ID).trim()) &&
     !['Approved', 'Closed'].includes(String(d.General_Status))
-  ).length;
+  ).length : null;
 
-  const canViewPermits = Boolean(ctx.permissions['Permits'] && ctx.permissions['Permits'].view);
-  const canViewApprovals = Boolean(ctx.permissions['Approvals'] && ctx.permissions['Approvals'].view);
-  const pendingPermitsAndApprovals =
-    (canViewPermits ? permits.filter(pm => visibleIds.has(String(pm.Project_ID).trim()) && !['Approved', 'Issued', 'Closed'].includes(String(pm.Permit_Status))).length : 0) +
-    (canViewApprovals ? approvals.filter(ap => visibleIds.has(String(ap.Project_ID).trim()) && !['Approved', 'Closed'].includes(String(ap.Approval_Status))).length : 0);
+  const permitApprovalVisible = canViewPermits || canViewApprovals;
+  const pendingPermitsAndApprovals = permitApprovalVisible
+    ? (canViewPermits ? permits.filter(pm => visibleIds.has(String(pm.Project_ID).trim()) && !['Approved', 'Issued', 'Closed'].includes(String(pm.Permit_Status))).length : 0) +
+      (canViewApprovals ? approvals.filter(ap => visibleIds.has(String(ap.Project_ID).trim()) && !['Approved', 'Closed'].includes(String(ap.Approval_Status))).length : 0)
+    : null;
 
-  // Consolidate resource utilization without double-counting unique employees
+  // Consolidate resource utilization only when the caller can view complete, valid workload data.
   const empAllocMap = {};
-  workload.filter(w => visibleIds.has(String(w.Assigned_Project_ID).trim()) && String(w.Assignment_Status) !== 'Completed').forEach(w => {
+  let workloadCoverageComplete = canViewWorkload;
+  const activeWorkloadRows = workload.filter(w => visibleIds.has(String(w.Assigned_Project_ID).trim()) && String(w.Assignment_Status) !== 'Completed');
+  activeWorkloadRows.forEach(w => {
     const empKey = String(w.Employee_ID || w.Employee_Name || '').trim().toLowerCase();
-    const pct = parseFloat(w.Workload_Allocation_Pct) || 0;
-    if (!empKey) return;
+    const pct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
+    if (!empKey || pct === null) {
+      workloadCoverageComplete = false;
+      return;
+    }
     empAllocMap[empKey] = (empAllocMap[empKey] || 0) + pct;
   });
   const empKeys = Object.keys(empAllocMap);
-  const avgResourceUtilization = empKeys.length > 0
+  const avgResourceUtilization = workloadCoverageComplete && activeWorkloadRows.length > 0 && empKeys.length > 0
     ? Number((empKeys.reduce((acc, k) => acc + empAllocMap[k], 0) / empKeys.length).toFixed(1))
-    : 0;
+    : null;
 
-  const totalProcurementItems = procurement.filter(pr => visibleIds.has(String(pr.Project_ID).trim())).length;
-  const delayedProcurementItems = procurement.filter(pr =>
-    visibleIds.has(String(pr.Project_ID).trim()) &&
-    String(pr.Logistics_Status || '').toLowerCase().includes('delay')
-  ).length;
+  const totalProcurementItems = canViewProcurement
+    ? procurement.filter(pr => visibleIds.has(String(pr.Project_ID).trim())).length
+    : null;
+  const delayedProcurementItems = canViewProcurement
+    ? procurement.filter(pr =>
+        visibleIds.has(String(pr.Project_ID).trim()) &&
+        String(pr.Logistics_Status || '').toLowerCase().includes('delay')
+      ).length
+    : null;
 
-  let totalBudget = 0;
-  let totalActualSpend = 0;
-  financials.filter(f => visibleIds.has(String(f.Project_ID).trim())).forEach(f => {
-    totalBudget += parseFloat(f.Approved_Budget) || 0;
-    totalActualSpend += parseFloat(f.Actual_Expenditure) || 0;
-  });
+  const visibleFinancialRows = financials.filter(f => visibleIds.has(String(f.Project_ID).trim()));
+  const totalBudget = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Approved_Budget') : null;
+  const totalActualSpend = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Actual_Expenditure') : null;
 
   // Unique filter option lists from accessible projects
   const managers = [...new Set(visibleProjects.map(p => String(p.Project_Manager || '').trim()).filter(Boolean))];
@@ -1084,7 +1159,12 @@ function apiGetPortfolioData(filters) {
   return {
     success: true,
     context: { email: ctx.email, role: ctx.role, user: ctx.user, isAdmin: ctx.isAdmin, isGlobalViewer: ctx.isGlobalViewer, assignedProjectIds: ctx.assignedProjectIds, permissions: ctx.permissions, pageAccess: ctx.pageAccess },
-    projects: visibleProjects,
+    projects: canViewSchedule ? visibleProjects : visibleProjects.map(function (project) {
+      const safeProject = Object.assign({}, project);
+      delete safeProject.Overall_Planned_Progress;
+      delete safeProject.Overall_Actual_Progress;
+      return safeProject;
+    }),
     assignments: ctx.isAdmin ? assignments.filter(a => visibleIds.has(String(a.Project_ID).trim())) : [],
     filterOptions: { managers: managers, clients: clients },
     kpis: {
@@ -1093,12 +1173,12 @@ function apiGetPortfolioData(filters) {
       completedProjects: completedProjects,
       onHoldProjects: onHoldProjects,
       delayedProjects: delayedProjects,
-      projectsAhead: aheadCount,
-      projectsBehind: behindCount,
+      projectsAhead: progressCoverageComplete ? aheadCount : null,
+      projectsBehind: progressCoverageComplete ? behindCount : null,
       avgPortfolioProgress: avgPortfolioProgress,
-      delayedMilestones: delayedMilestones,
-      criticalRisks: criticalRisks,
-      openIssues: openIssues,
+      delayedMilestones: canViewMilestones ? delayedMilestones : null,
+      criticalRisks: canViewRisks ? criticalRisks : null,
+      openIssues: canViewIssues ? openIssues : null,
       pendingDeliverables: pendingDeliverables,
       pendingPermitsAndApprovals: pendingPermitsAndApprovals,
       avgResourceUtilization: avgResourceUtilization,
@@ -1107,7 +1187,14 @@ function apiGetPortfolioData(filters) {
       totalBudget: totalBudget,
       totalActualSpend: totalActualSpend
     },
-    moduleVisibility: { procurement: canViewProcurement, financials: canViewFinancial }
+    moduleVisibility: {
+      procurement: canViewProcurement,
+      financials: canViewFinancial,
+      workload: canViewWorkload,
+      permits: canViewPermits,
+      approvals: canViewApprovals,
+      deliverables: canViewDeliverables
+    }
   };
 }
 
@@ -1165,6 +1252,20 @@ function apiCreateProject(payload) {
   const existing = newId ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId) : null;
   if (existing) throw new Error('A project with Project_ID "' + newId + '" already exists.');
 
+  const resolveOptionalNonNegative = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const resolveOptionalProgress = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableProgressPercent_(raw);
+    if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+    return parsed;
+  };
   const nowDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const nowTs = getNowTimestamp_();
 
@@ -1177,8 +1278,8 @@ function apiCreateProject(payload) {
     Project_Manager: String(payload.Project_Manager || ctx.user.email).trim(),
     Project_Team: String(payload.Project_Team || '').trim(),
     Project_Location: String(payload.Project_Location || '').trim(),
-    Contract_Value: payload.Contract_Value !== '' && payload.Contract_Value !== undefined ? Number(payload.Contract_Value) : 0,
-    Approved_Budget: payload.Approved_Budget !== '' && payload.Approved_Budget !== undefined ? Number(payload.Approved_Budget) : 0,
+    Contract_Value: resolveOptionalNonNegative('Contract_Value'),
+    Approved_Budget: resolveOptionalNonNegative('Approved_Budget'),
     Currency: String(payload.Currency || 'USD').trim(),
     Contract_Start_Date: String(payload.Contract_Start_Date || '').trim(),
     Contract_Completion_Date: String(payload.Contract_Completion_Date || '').trim(),
@@ -1187,8 +1288,8 @@ function apiCreateProject(payload) {
     Actual_Completion_Date: String(payload.Actual_Completion_Date || '').trim(),
     Progress_Method: String(payload.Progress_Method || 'Approved Activity Weights').trim(),
     WBS_Hierarchy_Depth: Math.max(1, Math.min(3, Number(payload.WBS_Hierarchy_Depth) || 2)),
-    Overall_Planned_Progress: Number(payload.Overall_Planned_Progress) || 0,
-    Overall_Actual_Progress: Number(payload.Overall_Actual_Progress) || 0,
+    Overall_Planned_Progress: resolveOptionalProgress('Overall_Planned_Progress'),
+    Overall_Actual_Progress: resolveOptionalProgress('Overall_Actual_Progress'),
     Project_Status: String(payload.Project_Status || 'Planning').trim(),
     Project_Health: String(payload.Project_Health || 'On Track').trim(),
     Priority: String(payload.Priority || 'Medium').trim(),
@@ -1257,6 +1358,26 @@ function apiUpdateProject(projectId, updates, reason) {
   const cleanUpdates = {};
   Object.keys(updates || {}).forEach(function (key) {
     if (allowedFields.indexOf(key) !== -1) cleanUpdates[key] = updates[key];
+  });
+  ['Contract_Value', 'Approved_Budget'].forEach(function (field) {
+    if (!Object.prototype.hasOwnProperty.call(cleanUpdates, field)) return;
+    const raw = String(cleanUpdates[field] == null ? '' : cleanUpdates[field]).trim();
+    if (raw === '') cleanUpdates[field] = '';
+    else {
+      const parsed = nullableNonNegativeNumber_(raw);
+      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+      cleanUpdates[field] = parsed;
+    }
+  });
+  ['Overall_Planned_Progress', 'Overall_Actual_Progress'].forEach(function (field) {
+    if (!Object.prototype.hasOwnProperty.call(cleanUpdates, field)) return;
+    const raw = String(cleanUpdates[field] == null ? '' : cleanUpdates[field]).trim();
+    if (raw === '') cleanUpdates[field] = '';
+    else {
+      const parsed = nullableProgressPercent_(raw);
+      if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+      cleanUpdates[field] = parsed;
+    }
   });
   cleanUpdates.Updated_At = getNowTimestamp_();
 
@@ -1519,13 +1640,36 @@ function apiSaveMainWbs(payload) {
     throw new Error('Project ID and Module Name are required for Main WBS.');
   }
 
-  const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
-    ? Number(payload.Baseline_Duration)
-    : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
-
-  const actDur = payload.Actual_Duration !== '' && payload.Actual_Duration !== undefined
-    ? Number(payload.Actual_Duration)
-    : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
+  const resolveNonNegativeInput = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const resolveProgressInput = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableProgressPercent_(raw);
+    if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+    return parsed;
+  };
+  const resolveDurationInput = function (field, startField, finishField) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw !== '') {
+      const parsed = nullableNonNegativeNumber_(raw);
+      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+      return parsed;
+    }
+    const startDate = String(payload[startField] || '').trim();
+    const finishDate = String(payload[finishField] || '').trim();
+    if (!startDate || !finishDate) return '';
+    const calculated = calculateDurationDays_(startDate, finishDate, false);
+    const parsedCalculated = nullableNonNegativeNumber_(calculated);
+    return parsedCalculated === null ? '' : parsedCalculated;
+  };
+  const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
+  const actDur = resolveDurationInput('Actual_Duration', 'Actual_Start_Date', 'Actual_Finish_Date');
 
   let mainWbsId = isUpdate ? String(payload.Main_WBS_ID).trim() : '';
   const mainWbsCode = String(payload.WBS_Code || mainWbsId).trim();
@@ -1547,15 +1691,15 @@ function apiSaveMainWbs(payload) {
     Module_Name: String(payload.Module_Name).trim(),
     Module_Description: String(payload.Module_Description || '').trim(),
     Responsible_Team_Lead: String(payload.Responsible_Team_Lead || '').trim(),
-    WBS_Weight: Number(payload.WBS_Weight) || 0,
+    WBS_Weight: resolveNonNegativeInput('WBS_Weight'),
     Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
     Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
     Baseline_Duration: baseDur,
     Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
     Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
     Actual_Duration: actDur,
-    Planned_Progress: Number(payload.Planned_Progress) || 0,
-    Actual_Progress: Number(payload.Actual_Progress) || 0,
+    Planned_Progress: resolveProgressInput('Planned_Progress'),
+    Actual_Progress: resolveProgressInput('Actual_Progress'),
     Status: String(payload.Status || 'Not Started').trim(),
     Is_Archived: 'FALSE',
     Remarks: String(payload.Remarks || '').trim()
@@ -1594,13 +1738,36 @@ function apiSaveSubWbs(payload) {
   const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Parent_Main_WBS_ID);
   assertRecordProjectOwnership_(parentMain, payload.Project_ID, 'Parent Main WBS');
 
-  const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
-    ? Number(payload.Baseline_Duration)
-    : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
-
-  const actDur = payload.Actual_Duration !== '' && payload.Actual_Duration !== undefined
-    ? Number(payload.Actual_Duration)
-    : calculateDurationDays_(payload.Actual_Start_Date, payload.Actual_Finish_Date, false);
+  const resolveNonNegativeInput = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const resolveProgressInput = function (field) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw === '') return '';
+    const parsed = nullableProgressPercent_(raw);
+    if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+    return parsed;
+  };
+  const resolveDurationInput = function (field, startField, finishField) {
+    const raw = String(payload[field] == null ? '' : payload[field]).trim();
+    if (raw !== '') {
+      const parsed = nullableNonNegativeNumber_(raw);
+      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+      return parsed;
+    }
+    const startDate = String(payload[startField] || '').trim();
+    const finishDate = String(payload[finishField] || '').trim();
+    if (!startDate || !finishDate) return '';
+    const calculated = calculateDurationDays_(startDate, finishDate, false);
+    const parsedCalculated = nullableNonNegativeNumber_(calculated);
+    return parsedCalculated === null ? '' : parsedCalculated;
+  };
+  const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
+  const actDur = resolveDurationInput('Actual_Duration', 'Actual_Start_Date', 'Actual_Finish_Date');
 
   let subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : '';
   const subWbsCode = String(payload.WBS_Code || subWbsId).trim();
@@ -1624,7 +1791,7 @@ function apiSaveSubWbs(payload) {
     Task_Name: String(payload.Task_Name).trim(),
     Task_Description: String(payload.Task_Description || '').trim(),
     Responsible_Person: String(payload.Responsible_Person || '').trim(),
-    WBS_Weight: Number(payload.WBS_Weight) || 0,
+    WBS_Weight: resolveNonNegativeInput('WBS_Weight'),
     Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
     Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
     Baseline_Duration: baseDur,
@@ -1634,8 +1801,8 @@ function apiSaveSubWbs(payload) {
     Predecessor_Activity: String(payload.Predecessor_Activity || '').trim(),
     Dependency_Type: String(payload.Dependency_Type || 'FS').trim(),
     Lag_Or_Lead: Number(payload.Lag_Or_Lead) || 0,
-    Planned_Progress: Number(payload.Planned_Progress) || 0,
-    Actual_Progress: Number(payload.Actual_Progress) || 0,
+    Planned_Progress: resolveProgressInput('Planned_Progress'),
+    Actual_Progress: resolveProgressInput('Actual_Progress'),
     Status: String(payload.Status || 'Not Started').trim(),
     Is_Archived: 'FALSE',
     Remarks: String(payload.Remarks || '').trim()
@@ -1738,9 +1905,35 @@ function apiSaveActivity(payload) {
       if (isUpdate && predecessorId === String(existing.Activity_ID)) throw new Error('An activity cannot be its own predecessor.');
     }
   
-    const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
-      ? Number(payload.Baseline_Duration)
-      : calculateDurationDays_(payload.Baseline_Start_Date, payload.Baseline_Finish_Date, false);
+    const resolveNonNegativeInput = function (field) {
+      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      if (raw === '') return '';
+      const parsed = nullableNonNegativeNumber_(raw);
+      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+      return parsed;
+    };
+    const resolveProgressInput = function (field) {
+      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      if (raw === '') return '';
+      const parsed = nullableProgressPercent_(raw);
+      if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+      return parsed;
+    };
+    const resolveDurationInput = function (field, startField, finishField) {
+      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      if (raw !== '') {
+        const parsed = nullableNonNegativeNumber_(raw);
+        if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+        return parsed;
+      }
+      const startDate = String(payload[startField] || '').trim();
+      const finishDate = String(payload[finishField] || '').trim();
+      if (!startDate || !finishDate) return '';
+      const calculated = calculateDurationDays_(startDate, finishDate, false);
+      const parsedCalculated = nullableNonNegativeNumber_(calculated);
+      return parsedCalculated === null ? '' : parsedCalculated;
+    };
+    const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
   
     const refFinish = payload.Actual_Finish_Date || payload.Forecast_Finish_Date || '';
     const varianceDays = calculateScheduleVarianceDays_(payload.Baseline_Finish_Date, refFinish);
@@ -1759,9 +1952,9 @@ function apiSaveActivity(payload) {
       Updated_By_Email: String(ctx.email || '').trim().toLowerCase(),
       Activity_Name: String(payload.Activity_Name).trim(),
       Responsible_Person: String(payload.Responsible_Person || '').trim(),
-      Activity_Weight: Number(payload.Activity_Weight) || 0,
-      Target_Quantity: Number(payload.Target_Quantity) || 0,
-      Actual_Quantity: Number(payload.Actual_Quantity) || 0,
+      Activity_Weight: resolveNonNegativeInput('Activity_Weight'),
+      Target_Quantity: resolveNonNegativeInput('Target_Quantity'),
+      Actual_Quantity: resolveNonNegativeInput('Actual_Quantity'),
       Unit_Of_Measure: String(payload.Unit_Of_Measure || '').trim(),
       Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
       Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
@@ -1770,8 +1963,8 @@ function apiSaveActivity(payload) {
       Forecast_Finish_Date: String(payload.Forecast_Finish_Date || payload.Baseline_Finish_Date || '').trim(),
       Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
       Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
-      Planned_Progress: Number(payload.Planned_Progress) || 0,
-      Actual_Progress: Number(payload.Actual_Progress) || 0,
+      Planned_Progress: resolveProgressInput('Planned_Progress'),
+      Actual_Progress: resolveProgressInput('Actual_Progress'),
       Schedule_Variance_Days: varianceDays,
       Is_Critical: payload.Is_Critical ? 'TRUE' : 'FALSE',
       Status: String(payload.Status || 'Not Started').trim(),
@@ -1884,28 +2077,34 @@ function apiGetGanttAndBaselines(projectId) {
   if (!projectId) throw new Error('Project_ID is required.');
 
   const pid = String(projectId).trim();
-  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project) throw new Error('Project not found: ' + pid);
+  const canViewSchedule = Boolean(ctx.isAdmin ||
+    (ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
+  const canViewProjects = Boolean(ctx.isAdmin ||
+    (ctx.permissions && ctx.permissions['Projects'] && ctx.permissions['Projects'].view));
+  const project = canViewProjects
+    ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)
+    : null;
+  if (canViewProjects && !project) throw new Error('Project not found: ' + pid);
 
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
-  const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
-    .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
+  const dependencies = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
+    .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r)) : [];
 
-  const baselines = getTableRecords_(DB_CONFIG.TABS.BASELINES)
+  const baselines = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.BASELINES)
     .filter(r => String(r.Project_ID).trim() === pid)
-    .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0));
+    .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0)) : [];
 
   return {
     success: true,
-    project: project,
+    project: project || { Project_ID: pid, Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null },
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
@@ -2102,8 +2301,18 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
       Forecast_Start_Date: fStart, Forecast_Finish_Date: fEnd,
       Actual_Start_Date: aStart, Actual_Finish_Date: aEnd, Schedule_Variance_Days: varianceDays
     };
-    if (updates.Planned_Progress !== undefined) patch.Planned_Progress = Number(updates.Planned_Progress) || 0;
-    if (updates.Actual_Progress !== undefined) patch.Actual_Progress = Number(updates.Actual_Progress) || 0;
+    if (updates.Planned_Progress !== undefined) {
+      const rawPlanned = String(updates.Planned_Progress == null ? '' : updates.Planned_Progress).trim();
+      const planned = rawPlanned === '' ? null : nullableProgressPercent_(rawPlanned);
+      if (rawPlanned !== '' && planned === null) throw new Error('Planned progress must be a number between 0 and 100.');
+      patch.Planned_Progress = rawPlanned === '' ? '' : planned;
+    }
+    if (updates.Actual_Progress !== undefined) {
+      const rawActual = String(updates.Actual_Progress == null ? '' : updates.Actual_Progress).trim();
+      const actual = rawActual === '' ? null : nullableProgressPercent_(rawActual);
+      if (rawActual !== '' && actual === null) throw new Error('Actual progress must be a number between 0 and 100.');
+      patch.Actual_Progress = rawActual === '' ? '' : actual;
+    }
     if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
     if (updates.Is_Critical !== undefined) patch.Is_Critical = updates.Is_Critical ? 'TRUE' : 'FALSE';
     const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
@@ -2158,13 +2367,15 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
   const records = getTableRecords_(cfg.tab)
     .filter(r => String(r.Project_ID || '').trim() === pid);
 
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+  const canViewSchedule = Boolean(ctx.isAdmin ||
+    (ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
+  const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
+    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
+    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
 
   const modPerms = ctx.permissions[cfg.module] || {};
 
@@ -2287,11 +2498,17 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
 }
 
 function apiGetProgressAndWeeklyReports(projectId) {
+  const progressPercent = nullableProgressPercent_;
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
   const progCtx = assertPermission_('Progress', 'view', pid);
-  const canViewWeekly = Boolean(progCtx.permissions['Weekly_Reports'] && progCtx.permissions['Weekly_Reports'].view);
+  const canViewModule = function (moduleName) {
+    return Boolean(progCtx.isAdmin || (progCtx.permissions && progCtx.permissions[moduleName] && progCtx.permissions[moduleName].view));
+  };
+  const canViewWeekly = canViewModule('Weekly_Reports');
+  const canViewSchedule = canViewModule('WBS_Schedule');
+  const canViewProjects = canViewModule('Projects');
 
   const isTeamMember = normalizeRoleName_(progCtx.role) === 'Project Team Member';
   const logs = getTableRecords_(DB_CONFIG.TABS.PROGRESS_UPDATES)
@@ -2321,30 +2538,31 @@ function apiGetProgressAndWeeklyReports(projectId) {
       .sort((a, b) => String(b.Reporting_Week || '').localeCompare(String(a.Reporting_Week || '')) || String(b.Report_ID || '').localeCompare(String(a.Report_ID || '')));
   }
 
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+  const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
+    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
+    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
 
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+  const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 && Number(a.Actual_Progress || 0) < 100)
+    .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 &&
+      (progressPercent(a.Actual_Progress) === null || progressPercent(a.Actual_Progress) < 100))
     .map(a => ({
       id: a.Activity_ID,
       name: a.Activity_Name,
       mainWbsId: a.Main_WBS_ID,
       subWbsId: a.Sub_WBS_ID,
-      targetQty: Number(a.Target_Quantity) || 0,
-      actualQty: Number(a.Actual_Quantity) || 0,
+      targetQty: nullableNonNegativeNumber_(a.Target_Quantity),
+      actualQty: nullableNonNegativeNumber_(a.Actual_Quantity),
       uom: a.Unit_Of_Measure || '',
-      actualPct: Number(a.Actual_Progress) || 0,
+      actualPct: progressPercent(a.Actual_Progress),
       status: a.Status || 'Not Started'
-    }));
+    })) : [];
 
-  const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  const proj = canViewProjects ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid) : null;
 
   const progPerms = progCtx.permissions['Progress'] || {};
   const wkPerms = progCtx.permissions['Weekly_Reports'] || {};
@@ -2356,8 +2574,8 @@ function apiGetProgressAndWeeklyReports(projectId) {
       Project_Name: proj.Project_Name,
       Client: proj.Client,
       Project_Manager: proj.Project_Manager,
-      Overall_Planned_Progress: Number(proj.Overall_Planned_Progress) || 0,
-      Overall_Actual_Progress: Number(proj.Overall_Actual_Progress) || 0,
+      Overall_Planned_Progress: progressPercent(proj.Overall_Planned_Progress),
+      Overall_Actual_Progress: progressPercent(proj.Overall_Actual_Progress),
       Project_Status: proj.Project_Status,
       Project_Health: proj.Project_Health
     } : null,
@@ -2409,12 +2627,18 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   }
 
   const logDate = String(payload.Log_Date || '').trim() || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const qtyDone = payload.Quantity_Accomplished !== '' && payload.Quantity_Accomplished !== undefined
-    ? Number(payload.Quantity_Accomplished) || 0
-    : 0;
-  const pctVal = payload.Reported_Progress_Pct !== '' && payload.Reported_Progress_Pct !== undefined
-    ? Math.min(100, Math.max(0, Number(payload.Reported_Progress_Pct) || 0))
-    : 0;
+  const rawQuantity = String(payload.Quantity_Accomplished == null ? '' : payload.Quantity_Accomplished).trim();
+  const parsedQuantity = rawQuantity === '' ? null : nullableNonNegativeNumber_(rawQuantity);
+  if (rawQuantity !== '' && parsedQuantity === null) {
+    throw new Error('Quantity accomplished must be a non-negative number.');
+  }
+  const qtyDone = rawQuantity === '' ? '' : parsedQuantity;
+  const rawProgressPct = String(payload.Reported_Progress_Pct == null ? '' : payload.Reported_Progress_Pct).trim();
+  const parsedProgressPct = rawProgressPct === '' ? null : nullableProgressPercent_(rawProgressPct);
+  if (rawProgressPct !== '' && parsedProgressPct === null) {
+    throw new Error('Reported progress must be a number between 0 and 100.');
+  }
+  const pctVal = rawProgressPct === '' ? '' : parsedProgressPct;
 
   let progressActivity = null;
   if (payload.Main_WBS_ID) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID), pid, 'Progress Main WBS');
@@ -2509,10 +2733,10 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
 
     // Team Members may submit/edit their own logs, but must never apply them
     // directly to the live schedule before an authorized reviewer approves.
-    if (mayApplyToSchedule && record.Activity_ID && activitySnapshot) {
+    if (mayApplyToSchedule && record.Activity_ID && activitySnapshot && pctVal !== '') {
       const actPatch = {
         Actual_Progress: pctVal,
-        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(activitySnapshot.Actual_Quantity) || 0),
+        Actual_Quantity: qtyDone !== '' ? qtyDone : (nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity) === null ? '' : nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity)),
         Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
       };
       if (!activitySnapshot.Actual_Start_Date && pctVal > 0) actPatch.Actual_Start_Date = logDate;
@@ -2624,21 +2848,26 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     writeAuditLog_(ctx, 'REVIEW_PROGRESS_LOG', 'Progress', logId, prevClean, updatedClean, 'Progress log ' + normalized);
 
     if (activitySnapshot) {
-      const pctVal = Math.min(100, Math.max(0, Number(existing.Reported_Progress_Pct) || 0));
-      const qtyDone = Number(existing.Quantity_Accomplished) || 0;
-      const actPatch = {
-        Actual_Progress: pctVal,
-        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(activitySnapshot.Actual_Quantity) || 0),
-        Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
-      };
-      if (!activitySnapshot.Actual_Start_Date && pctVal > 0) {
-        actPatch.Actual_Start_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      const pctVal = nullableProgressPercent_(existing.Reported_Progress_Pct);
+      if (pctVal !== null) {
+        const qtyDone = nullableNonNegativeNumber_(existing.Quantity_Accomplished);
+        const existingActualQuantity = nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity);
+        const actPatch = {
+          Actual_Progress: pctVal,
+          Actual_Quantity: qtyDone !== null ? qtyDone : (existingActualQuantity === null ? '' : existingActualQuantity),
+          Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
+        };
+        if (!activitySnapshot.Actual_Start_Date && pctVal > 0) {
+          actPatch.Actual_Start_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+        }
+        if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) {
+          actPatch.Actual_Finish_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+        }
+        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, actPatch);
+        rollupSummary = recalculateProjectProgressEngine_(pid);
+      } else {
+        rollupSummary = { status: 'not_applied', message: 'Reported progress is unavailable; the linked activity was not changed.' };
       }
-      if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) {
-        actPatch.Actual_Finish_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-      }
-      updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, actPatch);
-      rollupSummary = recalculateProjectProgressEngine_(pid);
     }
   } catch (error) {
     const rollbackErrors = [];
@@ -2711,16 +2940,27 @@ function apiSaveWeeklyReport(projectId, payload) {
     throw new Error('Reporting Week or Reporting Period is required.');
   }
 
+  payload = payload || {};
   const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  const defaultPlanned = proj ? (Number(proj.Overall_Planned_Progress) || 0) : 0;
-  const defaultActual = proj ? (Number(proj.Overall_Actual_Progress) || 0) : 0;
-
-  const plannedPct = payload.Overall_Planned_Progress !== '' && payload.Overall_Planned_Progress !== undefined
-    ? Number(payload.Overall_Planned_Progress) || 0
-    : defaultPlanned;
-  const actualPct = payload.Overall_Actual_Progress !== '' && payload.Overall_Actual_Progress !== undefined
-    ? Number(payload.Overall_Actual_Progress) || 0
-    : defaultActual;
+  const resolveWeeklyProgress = function (field, projectField) {
+    if (payload[field] !== undefined) {
+      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      if (raw === '') return '';
+      const parsed = nullableProgressPercent_(raw);
+      if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
+      return parsed;
+    }
+    if (existing) {
+      const existingRaw = String(existing[field] == null ? '' : existing[field]).trim();
+      if (existingRaw === '') return '';
+      const existingValue = nullableProgressPercent_(existingRaw);
+      return existingValue === null ? '' : existingValue;
+    }
+    const defaultValue = nullableProgressPercent_(proj ? proj[projectField] : null);
+    return defaultValue === null ? '' : defaultValue;
+  };
+  const plannedPct = resolveWeeklyProgress('Overall_Planned_Progress', 'Overall_Planned_Progress');
+  const actualPct = resolveWeeklyProgress('Overall_Actual_Progress', 'Overall_Actual_Progress');
 
   let reportId = isUpdate ? rawId : '';
 
@@ -2788,14 +3028,36 @@ function apiDeleteWeeklyReport(projectId, reportId) {
 
 function apiGetProjectReferenceNames(projectId) {
   const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
   assertProjectAssignment_(ctx, pid);
-  const main = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const sub = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const acts = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const employees = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD).filter(r => String(r.Assigned_Project_ID) === pid);
-  const projects = getTableRecords_(DB_CONFIG.TABS.PROJECTS).filter(r => String(r.Project_ID) === pid);
+
+  // Assignment to a project does not grant access to every module's reference data.
+  // Avoid reading restricted sheets and return empty maps for modules the caller cannot view.
+  const canViewModule = function (moduleName) {
+    return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+  };
+  const canViewProjects = canViewModule('Projects');
+  const canViewSchedule = canViewModule('WBS_Schedule');
+  const canViewWorkload = canViewModule('Team_Workload');
+
+  const projects = canViewProjects
+    ? getTableRecords_(DB_CONFIG.TABS.PROJECTS).filter(r => String(r.Project_ID) === pid)
+    : [];
+  const main = canViewSchedule
+    ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const sub = canViewSchedule
+    ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const acts = canViewSchedule
+    ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const employees = canViewWorkload
+    ? getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD).filter(r => String(r.Assigned_Project_ID) === pid)
+    : [];
+
   return {
     project: Object.fromEntries(projects.map(r => [String(r.Project_ID), String(r.Project_Name || r.Project_ID)])),
     mainWbs: Object.fromEntries(main.map(r => [String(r.Main_WBS_ID), String(r.Module_Name || r.Main_WBS_ID)])),
@@ -2856,18 +3118,22 @@ function apiGetTeamWorkloadData(projectId) {
 
   // 2. Deduplicated cross-project utilization across accessible projects
   const empMap = {};
+  let unavailableAllocationRows = 0;
   allWorkload
     .filter(w => visibleProjectIds.has(String(w.Assigned_Project_ID || '').trim()))
     .forEach(w => {
       const empId = String(w.Employee_ID || '').trim();
       const empName = String(w.Employee_Name || '').trim();
       const empKey = (empId || empName).toLowerCase();
-      if (!empKey) return;
-
       const status = String(w.Assignment_Status || 'Active').trim();
       const isActiveAlloc = !['Completed', 'Cancelled', 'Released', 'Inactive'].includes(status);
-      const allocPct = parseFloat(w.Workload_Allocation_Pct) || 0;
+      const allocPct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
       const wProjId = String(w.Assigned_Project_ID || '').trim();
+      if (!empKey) {
+        if (isActiveAlloc) unavailableAllocationRows += 1;
+        return;
+      }
+      if (isActiveAlloc && allocPct === null) unavailableAllocationRows += 1;
 
       if (!empMap[empKey]) {
         empMap[empKey] = {
@@ -2879,6 +3145,7 @@ function apiGetTeamWorkloadData(projectId) {
           totalActiveAllocationPct: 0,
           totalAllAllocationPct: 0,
           activeAssignmentsCount: 0,
+          activeAllocationComplete: true,
           projectIdsSet: {},
           assignments: []
         };
@@ -2888,10 +3155,11 @@ function apiGetTeamWorkloadData(projectId) {
       if (!entry.position && w.Position) entry.position = String(w.Position).trim();
       if (!entry.department && w.Department_Or_Team) entry.department = String(w.Department_Or_Team).trim();
 
-      entry.totalAllAllocationPct = Number((entry.totalAllAllocationPct + allocPct).toFixed(1));
+      if (allocPct !== null) entry.totalAllAllocationPct = Number((entry.totalAllAllocationPct + allocPct).toFixed(1));
       if (isActiveAlloc) {
-        entry.totalActiveAllocationPct = Number((entry.totalActiveAllocationPct + allocPct).toFixed(1));
         entry.activeAssignmentsCount++;
+        if (allocPct === null) entry.activeAllocationComplete = false;
+        else entry.totalActiveAllocationPct = Number((entry.totalActiveAllocationPct + allocPct).toFixed(1));
         if (wProjId) entry.projectIdsSet[wProjId] = projectMap[wProjId] || wProjId;
       }
 
@@ -2921,8 +3189,8 @@ function apiGetTeamWorkloadData(projectId) {
         activeProjectsCount: activeProjectsList.length,
         activeProjectsSummary: activeProjectsList.join(', '),
         activeAssignmentsCount: e.activeAssignmentsCount,
-        totalActiveAllocationPct: e.totalActiveAllocationPct,
-        isOverallocated: e.totalActiveAllocationPct > 100,
+        totalActiveAllocationPct: e.activeAllocationComplete ? e.totalActiveAllocationPct : null,
+        isOverallocated: e.activeAllocationComplete ? e.totalActiveAllocationPct > 100 : null,
         assignments: e.assignments
       };
     })
@@ -2941,6 +3209,10 @@ function apiGetTeamWorkloadData(projectId) {
     projectId: pid,
     assignments: projectAssignments,
     resourceRollup: resourceRollup,
+    allocationCoverage: {
+      status: unavailableAllocationRows > 0 || resourceRollup.some(r => r.totalActiveAllocationPct === null) ? 'incomplete' : 'available',
+      unavailableRows: unavailableAllocationRows
+    },
     mainWbs: mainWbs,
     subWbs: subWbs,
     permissions: {
@@ -2975,9 +3247,15 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     throw new Error('Employee Name is required for a workload assignment.');
   }
 
-  const allocPct = payload.Workload_Allocation_Pct !== '' && payload.Workload_Allocation_Pct !== undefined
-    ? Math.max(0, Number(payload.Workload_Allocation_Pct) || 0)
-    : 0;
+  const rawAllocation = payload.Workload_Allocation_Pct === undefined && existing
+    ? existing.Workload_Allocation_Pct
+    : payload.Workload_Allocation_Pct;
+  const allocationText = String(rawAllocation == null ? '' : rawAllocation).trim();
+  const parsedAllocation = allocationText === '' ? null : nullableNonNegativeNumber_(allocationText);
+  if (allocationText !== '' && parsedAllocation === null) {
+    throw new Error('Workload allocation must be a non-negative number.');
+  }
+  const allocPct = allocationText === '' ? '' : parsedAllocation;
 
   let assignmentId = isUpdate ? rawId : '';
 
@@ -3105,20 +3383,13 @@ function apiGetProcurementFinancialData(projectId) {
   const financialItems = safeGetRecordsBySheetName_(finTab)
     .filter(item => String(item.Project_ID || '').trim() === pid);
 
-  let totalBudget = 0;
-  let totalCommitted = 0;
-  let totalActual = 0;
-
   const enrichedFinancials = financialItems.map(f => {
-    const budget = Number(f.Budget_Amount) || 0;
-    const committed = Number(f.Committed_Amount) || 0;
-    const actual = Number(f.Actual_Spend) || 0;
-    const variance = Number((budget - actual).toFixed(2));
-    const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 0;
-
-    totalBudget += budget;
-    totalCommitted += committed;
-    totalActual += actual;
+    const budget = nullableNonNegativeNumber_(f.Budget_Amount);
+    const committed = nullableNonNegativeNumber_(f.Committed_Amount);
+    const actual = nullableNonNegativeNumber_(f.Actual_Spend);
+    const variance = budget !== null && actual !== null ? Number((budget - actual).toFixed(2)) : null;
+    const burnPct = budget !== null && actual !== null && budget > 0
+      ? Number(((actual / budget) * 100).toFixed(1)) : null;
 
     return Object.assign({}, f, {
       Budget_Amount: budget,
@@ -3129,21 +3400,31 @@ function apiGetProcurementFinancialData(projectId) {
     });
   });
 
-  const totalProcurementValue = procurementItems.reduce((sum, p) => {
-    const lineCost = Number(p.Total_Cost);
-    if (!isNaN(lineCost) && lineCost > 0) return sum + lineCost;
-    const qty = Number(p.Quantity) || 0;
-    const unit = Number(p.Unit_Cost) || 0;
-    return sum + (qty * unit);
-  }, 0);
+  const procurementLineValues = procurementItems.map(p => {
+    if (p.Total_Cost !== null && p.Total_Cost !== undefined && String(p.Total_Cost).trim() !== '') {
+      return nullableNonNegativeNumber_(p.Total_Cost);
+    }
+    const quantity = nullableNonNegativeNumber_(p.Quantity);
+    const unitCost = nullableNonNegativeNumber_(p.Unit_Cost);
+    if (quantity === null || unitCost === null) return null;
+    const lineValue = quantity * unitCost;
+    return Number.isFinite(lineValue) ? lineValue : null;
+  });
+  const totalProcurementValue = procurementLineValues.length && procurementLineValues.every(value => value !== null)
+    ? procurementLineValues.reduce((sum, value) => sum + value, 0) : null;
 
   const openShipmentsCount = procurementItems.filter(p => {
     const st = String(p.Delivery_Status || p.Status || '').trim().toLowerCase();
     return !['delivered', 'received', 'completed', 'closed', 'cancelled'].includes(st);
   }).length;
 
-  const totalVariance = Number((totalBudget - totalActual).toFixed(2));
-  const overallBurnPct = totalBudget > 0 ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : 0;
+  const totalBudget = sumNullableNonNegativeField_(financialItems, 'Budget_Amount');
+  const totalCommitted = sumNullableNonNegativeField_(financialItems, 'Committed_Amount');
+  const totalActual = sumNullableNonNegativeField_(financialItems, 'Actual_Spend');
+  const totalVariance = totalBudget !== null && totalActual !== null
+    ? Number((totalBudget - totalActual).toFixed(2)) : null;
+  const overallBurnPct = totalBudget !== null && totalActual !== null && totalBudget > 0
+    ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : null;
 
   const mainWbs = safeGetRecordsBySheetName_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
@@ -3158,10 +3439,10 @@ function apiGetProcurementFinancialData(projectId) {
     summary: {
       procurementCount: procurementItems.length,
       openShipmentsCount: openShipmentsCount,
-      totalProcurementValue: Number(totalProcurementValue.toFixed(2)),
-      totalBudget: Number(totalBudget.toFixed(2)),
-      totalCommitted: Number(totalCommitted.toFixed(2)),
-      totalActual: Number(totalActual.toFixed(2)),
+      totalProcurementValue: totalProcurementValue === null ? null : Number(totalProcurementValue.toFixed(2)),
+      totalBudget: totalBudget === null ? null : Number(totalBudget.toFixed(2)),
+      totalCommitted: totalCommitted === null ? null : Number(totalCommitted.toFixed(2)),
+      totalActual: totalActual === null ? null : Number(totalActual.toFixed(2)),
       totalVariance: totalVariance,
       overallBurnPct: overallBurnPct
     },
@@ -3202,11 +3483,23 @@ function apiSaveProcurementItem(projectId, payload) {
   const itemName = String(payload.Item_Description || '').trim();
   if (!itemName) throw new Error('Item Description is required.');
 
-  const qty = Math.max(0, Number(payload.Quantity) || 0);
-  const unitCost = Math.max(0, Number(payload.Unit_Cost) || 0);
-  const explicitTotal = payload.Total_Cost !== '' && payload.Total_Cost !== undefined
-    ? Math.max(0, Number(payload.Total_Cost) || 0)
-    : Number((qty * unitCost).toFixed(2));
+  const resolveProcurementInput = function (field) {
+    const rawValue = payload[field] === undefined && existing ? existing[field] : payload[field];
+    const raw = String(rawValue == null ? '' : rawValue).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const qty = resolveProcurementInput('Quantity');
+  const unitCost = resolveProcurementInput('Unit_Cost');
+  const rawTotalValue = payload.Total_Cost === undefined && existing ? existing.Total_Cost : payload.Total_Cost;
+  const rawTotal = String(rawTotalValue == null ? '' : rawTotalValue).trim();
+  const parsedTotal = rawTotal === '' ? null : nullableNonNegativeNumber_(rawTotal);
+  if (rawTotal !== '' && parsedTotal === null) throw new Error('Total_Cost must be a non-negative number.');
+  const explicitTotal = rawTotal !== ''
+    ? parsedTotal
+    : (qty !== '' && unitCost !== '' ? Number((qty * unitCost).toFixed(2)) : '');
 
   let procId = isUpdate ? rawId : '';
 
@@ -3274,9 +3567,17 @@ function apiSaveFinancialItem(projectId, payload) {
   const category = String(payload.Cost_Category || '').trim();
   if (!category) throw new Error('Cost Category is required.');
 
-  const budget = Math.max(0, Number(payload.Budget_Amount) || 0);
-  const committed = Math.max(0, Number(payload.Committed_Amount) || 0);
-  const actual = Math.max(0, Number(payload.Actual_Spend) || 0);
+  const resolveFinancialInput = function (field) {
+    const rawValue = payload[field] === undefined && existing ? existing[field] : payload[field];
+    const raw = String(rawValue == null ? '' : rawValue).trim();
+    if (raw === '') return '';
+    const parsed = nullableNonNegativeNumber_(raw);
+    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
+    return parsed;
+  };
+  const budget = resolveFinancialInput('Budget_Amount');
+  const committed = resolveFinancialInput('Committed_Amount');
+  const actual = resolveFinancialInput('Actual_Spend');
   let finId = isUpdate ? rawId : '';
 
   const record = {
@@ -3364,23 +3665,29 @@ function apiGetExecutiveDashboardData(activeProjectId) {
 
   const visibleIdSet = new Set(visibleProjects.map(p => String(p.Project_ID || '').trim()));
 
-  const workloadAll = safePhase11Records_(resolvePhase11TabName_('workload'))
-    .filter(w => visibleIdSet.has(String(w.Assigned_Project_ID || '').trim()));
-
-  const canViewFinancial = Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view);
-  const canViewProcurement = Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view);
+  const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
+  const canViewFinancial = Boolean(ctx.isAdmin || (ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view));
+  const canViewProcurement = Boolean(ctx.isAdmin || (ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view));
+  const canViewProgress = Boolean(ctx.isAdmin || (ctx.permissions['Progress'] && ctx.permissions['Progress'].view));
+  const canViewWeeklyReports = canViewProgress && Boolean(ctx.isAdmin || (ctx.permissions['Weekly_Reports'] && ctx.permissions['Weekly_Reports'].view));
+  const workloadAll = canViewWorkload
+    ? safePhase11Records_(resolvePhase11TabName_('workload')).filter(w => visibleIdSet.has(String(w.Assigned_Project_ID || '').trim()))
+    : [];
   const finAll = canViewFinancial ? safePhase11Records_(resolvePhase11TabName_('financials')).filter(f => visibleIdSet.has(String(f.Project_ID || '').trim())) : [];
   const procAll = canViewProcurement ? safePhase11Records_(resolvePhase11TabName_('procurement')).filter(pr => visibleIdSet.has(String(pr.Project_ID || '').trim())) : [];
+  const progressAll = canViewProgress
+    ? safePhase11Records_(resolvePhase11TabName_('progress')).filter(pl => visibleIdSet.has(String(pl.Project_ID || '').trim()))
+    : [];
+  const weeklyAll = canViewWeeklyReports
+    ? safePhase11Records_(resolvePhase11TabName_('weekly')).filter(wr => visibleIdSet.has(String(wr.Project_ID || '').trim()))
+    : [];
 
-  const progressAll = safePhase11Records_(resolvePhase11TabName_('progress'))
-    .filter(pl => visibleIdSet.has(String(pl.Project_ID || '').trim()));
-
-  const weeklyAll = safePhase11Records_(resolvePhase11TabName_('weekly'))
-    .filter(wr => visibleIdSet.has(String(wr.Project_ID || '').trim()));
-
-  // Deduplicated active workload across visible projects
+  // Deduplicated active workload across visible projects; incomplete allocations
+  // suppress over-allocation conclusions instead of silently contributing zero.
   const empAllocMap = {};
   const projOverloadCount = {};
+  let workloadCoverageComplete = canViewWorkload;
+  let unavailableWorkloadRows = 0;
 
   workloadAll.forEach(w => {
     const empId = String(w.Employee_ID || '').trim();
@@ -3388,20 +3695,24 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     const empKey = (empId || empName).toLowerCase();
     const status = String(w.Assignment_Status || 'Active').trim();
     const isActive = !['Completed', 'Cancelled', 'Released', 'Inactive'].includes(status);
-    const pct = parseFloat(w.Workload_Allocation_Pct) || 0;
+    if (!isActive) return;
+    const pct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
     const wPid = String(w.Assigned_Project_ID || '').trim();
-
-    if (isActive && empKey) {
-      if (!empAllocMap[empKey]) {
-        empAllocMap[empKey] = {
-          employeeName: empName || empId,
-          totalPct: 0,
-          projects: new Set()
-        };
-      }
-      empAllocMap[empKey].totalPct = Number((empAllocMap[empKey].totalPct + pct).toFixed(1));
-      if (wPid) empAllocMap[empKey].projects.add(wPid);
+    if (!empKey || pct === null) {
+      workloadCoverageComplete = false;
+      unavailableWorkloadRows += 1;
+      return;
     }
+
+    if (!empAllocMap[empKey]) {
+      empAllocMap[empKey] = {
+        employeeName: empName || empId,
+        totalPct: 0,
+        projects: new Set()
+      };
+    }
+    empAllocMap[empKey].totalPct = Number((empAllocMap[empKey].totalPct + pct).toFixed(1));
+    if (wPid) empAllocMap[empKey].projects.add(wPid);
   });
 
   const overallocatedPeople = [];
@@ -3419,10 +3730,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     }
   });
 
-  // Per-project roll-up rows
-  let portfolioBudget = 0;
-  let portfolioActual = 0;
-
+  // Per-project roll-up rows. Missing or invalid financial source values remain unavailable.
   const projectRows = visibleProjects.map(p => {
     const pId = String(p.Project_ID || '').trim();
     const pFin = finAll.filter(f => String(f.Project_ID || '').trim() === pId);
@@ -3430,13 +3738,12 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     const pProg = progressAll.filter(pl => String(pl.Project_ID || '').trim() === pId);
     const pWeek = weeklyAll.filter(wr => String(wr.Project_ID || '').trim() === pId);
 
-    const budget = pFin.reduce((s, f) => s + (Number(f.Budget_Amount) || 0), 0);
-    const actual = pFin.reduce((s, f) => s + (Number(f.Actual_Spend) || 0), 0);
-    const variance = Number((budget - actual).toFixed(2));
-    const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 0;
-
-    portfolioBudget += budget;
-    portfolioActual += actual;
+    const budget = sumNullableNonNegativeField_(pFin, 'Budget_Amount');
+    const committed = sumNullableNonNegativeField_(pFin, 'Committed_Amount');
+    const actual = sumNullableNonNegativeField_(pFin, 'Actual_Spend');
+    const variance = budget !== null && actual !== null ? Number((budget - actual).toFixed(2)) : null;
+    const burnPct = budget !== null && actual !== null && budget > 0
+      ? Number(((actual / budget) * 100).toFixed(1)) : null;
 
     const latestProgress = pProg.length ? (pProg[pProg.length - 1].Completion_Pct ?? pProg[pProg.length - 1].Progress_Pct ?? '-') : '-';
 
@@ -3444,15 +3751,16 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       Project_ID: pId,
       Project_Name: p.Project_Name || pId,
       Status: p.Status || p.Project_Status || 'Active',
-      Budget_Amount: Number(budget.toFixed(2)),
-      Actual_Spend: Number(actual.toFixed(2)),
+      Budget_Amount: budget === null ? null : Number(budget.toFixed(2)),
+      Committed_Amount: committed === null ? null : Number(committed.toFixed(2)),
+      Actual_Spend: actual === null ? null : Number(actual.toFixed(2)),
       Variance_Amount: variance,
       Burn_Pct: burnPct,
-      Procurement_Count: pProc.length,
-      Progress_Logs_Count: pProg.length,
-      Weekly_Reports_Count: pWeek.length,
-      Latest_Progress: latestProgress,
-      Overallocated_Resources: projOverloadCount[pId] || 0
+      Procurement_Count: canViewProcurement ? pProc.length : null,
+      Progress_Logs_Count: canViewProgress ? pProg.length : null,
+      Weekly_Reports_Count: canViewWeeklyReports ? pWeek.length : null,
+      Latest_Progress: canViewProgress ? (pProg.length ? nullableProgressPercent_(pProg[pProg.length - 1].Completion_Pct ?? pProg[pProg.length - 1].Progress_Pct) : null) : null,
+      Overallocated_Resources: workloadCoverageComplete ? (projOverloadCount[pId] || 0) : null
     };
   });
 
@@ -3476,21 +3784,31 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     : (projectRows.length ? projectRows[0].Project_ID : '');
 
   const reportTargetRow = projectRows.find(r => r.Project_ID === reportTargetId) || null;
-  const reportText = buildExecutiveReportText_(projectRows, reportTargetRow, overallocatedPeople);
+  const reportText = buildExecutiveReportText_(projectRows, reportTargetRow, workloadCoverageComplete ? overallocatedPeople : null);
+  const portfolioBudget = sumNullableNonNegativeField_(projectRows, 'Budget_Amount');
+  const portfolioCommitted = sumNullableNonNegativeField_(projectRows, 'Committed_Amount');
+  const portfolioActual = sumNullableNonNegativeField_(projectRows, 'Actual_Spend');
+  const portfolioVariance = portfolioBudget !== null && portfolioActual !== null
+    ? Number((portfolioBudget - portfolioActual).toFixed(2)) : null;
 
   return {
     success: true,
     activeProjectId: reportTargetId,
     projectRows: projectRows,
-    overallocatedPeople: overallocatedPeople,
+    overallocatedPeople: workloadCoverageComplete ? overallocatedPeople : null,
+    workloadData: {
+      status: !canViewWorkload ? 'restricted' : (workloadCoverageComplete ? 'available' : 'incomplete'),
+      unavailableRows: canViewWorkload ? unavailableWorkloadRows : null
+    },
     auditLogs: filteredAudit,
     reportText: reportText,
     summary: {
       visibleProjectsCount: projectRows.length,
-      portfolioBudget: Number(portfolioBudget.toFixed(2)),
-      portfolioActual: Number(portfolioActual.toFixed(2)),
-      portfolioVariance: Number((portfolioBudget - portfolioActual).toFixed(2)),
-      overallocatedCount: overallocatedPeople.length,
+      portfolioBudget: portfolioBudget === null ? null : Number(portfolioBudget.toFixed(2)),
+      portfolioCommitted: portfolioCommitted === null ? null : Number(portfolioCommitted.toFixed(2)),
+      portfolioActual: portfolioActual === null ? null : Number(portfolioActual.toFixed(2)),
+      portfolioVariance: portfolioVariance,
+      overallocatedCount: workloadCoverageComplete ? overallocatedPeople.length : null,
       auditEventsCount: filteredAudit.length
     }
   };
@@ -3502,42 +3820,47 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
   lines.push('==========================================');
   lines.push('Visible Projects: ' + projectRows.length);
 
-  const totBudget = projectRows.reduce((s, r) => s + (Number(r.Budget_Amount) || 0), 0);
-  const totActual = projectRows.reduce((s, r) => s + (Number(r.Actual_Spend) || 0), 0);
-  const totVar = (totBudget - totActual).toFixed(2);
-  lines.push('Portfolio Budget vs. Actual: ' + totBudget.toFixed(2) + ' / ' + totActual.toFixed(2) + ' (Variance: ' + totVar + ')');
-  lines.push('Over-Allocated Team Members (>100%): ' + overallocatedPeople.length);
+  const totBudget = sumNullableNonNegativeField_(projectRows, 'Budget_Amount');
+  const totActual = sumNullableNonNegativeField_(projectRows, 'Actual_Spend');
+  if (totBudget === null || totActual === null) {
+    lines.push('Portfolio Budget vs. Actual: Not available (financial source data is missing or incomplete)');
+  } else {
+    const totVar = (totBudget - totActual).toFixed(2);
+    lines.push('Portfolio Budget vs. Actual: ' + totBudget.toFixed(2) + ' / ' + totActual.toFixed(2) + ' (Variance: ' + totVar + ')');
+  }
+  lines.push('Over-Allocated Team Members (>100%): ' + (Array.isArray(overallocatedPeople) ? overallocatedPeople.length : 'Not available (Team_Workload view permission or complete allocation data required)'));
   lines.push('');
 
   if (focusProject) {
     lines.push('ACTIVE PROJECT FOCUS: ' + focusProject.Project_ID + ' — ' + focusProject.Project_Name);
     lines.push('- Status: ' + focusProject.Status);
-    lines.push('- Budget / Actual / Variance: ' + focusProject.Budget_Amount.toFixed(2) + ' / ' + focusProject.Actual_Spend.toFixed(2) + ' / ' + focusProject.Variance_Amount.toFixed(2) + ' (' + focusProject.Burn_Pct + '% burn)');
-    lines.push('- Procurement Items: ' + focusProject.Procurement_Count + ' | Progress Logs: ' + focusProject.Progress_Logs_Count + ' | Weekly Reports: ' + focusProject.Weekly_Reports_Count);
-    lines.push('- Over-Allocated Resources on Project: ' + focusProject.Overallocated_Resources);
+    if (focusProject.Budget_Amount === null || focusProject.Actual_Spend === null || focusProject.Variance_Amount === null) {
+      lines.push('- Budget / Actual / Variance: Not available (financial source data is missing or incomplete)');
+    } else {
+      const burn = focusProject.Burn_Pct === null ? 'Not available' : focusProject.Burn_Pct + '% burn';
+      lines.push('- Budget / Actual / Variance: ' + focusProject.Budget_Amount.toFixed(2) + ' / ' + focusProject.Actual_Spend.toFixed(2) + ' / ' + focusProject.Variance_Amount.toFixed(2) + ' (' + burn + ')');
+    }
+    lines.push('- Procurement Items: ' + (focusProject.Procurement_Count == null ? 'Not available' : focusProject.Procurement_Count) + ' | Progress Logs: ' + (focusProject.Progress_Logs_Count == null ? 'Not available' : focusProject.Progress_Logs_Count) + ' | Weekly Reports: ' + (focusProject.Weekly_Reports_Count == null ? 'Not available' : focusProject.Weekly_Reports_Count));
+    lines.push('- Over-Allocated Resources on Project: ' + (focusProject.Overallocated_Resources == null ? 'Not available' : focusProject.Overallocated_Resources));
     lines.push('');
   }
 
   lines.push('PORTFOLIO BREAKDOWN:');
   projectRows.forEach(r => {
-    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | Spend: ' + r.Actual_Spend.toFixed(2) + '/' + r.Budget_Amount.toFixed(2) + ' | Over-Alloc: ' + r.Overallocated_Resources);
+    const spend = r.Actual_Spend === null || r.Budget_Amount === null
+      ? 'Not available' : r.Actual_Spend.toFixed(2) + '/' + r.Budget_Amount.toFixed(2);
+    lines.push('* [' + r.Project_ID + '] ' + r.Project_Name + ' | Status: ' + r.Status + ' | Spend: ' + spend + ' | Over-Alloc: ' + (r.Overallocated_Resources == null ? 'Not available' : r.Overallocated_Resources));
   });
 
-  if (overallocatedPeople.length) {
+  if (Array.isArray(overallocatedPeople) && overallocatedPeople.length) {
     lines.push('');
     lines.push('RESOURCE CAPACITY ALERTS (>100%):');
     overallocatedPeople.forEach(o => {
       lines.push('* ' + o.employeeName + ' — ' + o.totalPct + '% across [' + o.projects.join(', ') + ']');
     });
   }
-
   return lines.join('\n');
 }
-
-// ============================================================================
-// PHASE 12: ROLE & ACCESS ADMIN, SCOPED CSV EXPORT & PRODUCTION HARDENING
-// ============================================================================
-
 function resolvePhase12TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   if (kind === 'roles') return tabs.ROLE_PERMISSIONS || tabs.PERMISSIONS || 'Role_Permissions';
@@ -3717,14 +4040,21 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     }
   });
 
-  const workloadRows = safePhase14Rows_(resolvePhase14TabName_('workload'))
-    .filter(w => visibleIds.has(String(w.Assigned_Project_ID || '').trim()));
-
-  const financialRows = safePhase14Rows_(resolvePhase14TabName_('financials'))
-    .filter(f => visibleIds.has(String(f.Project_ID || '').trim()));
-
-  const procurementRows = safePhase14Rows_(resolvePhase14TabName_('procurement'))
-    .filter(pr => visibleIds.has(String(pr.Project_ID || '').trim()));
+  const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
+  const canViewFinancial = Boolean(ctx.isAdmin || (ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view));
+  const canViewProcurement = Boolean(ctx.isAdmin || (ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view));
+  const workloadRows = canViewWorkload
+    ? safePhase14Rows_(resolvePhase14TabName_('workload')).filter(w => visibleIds.has(String(w.Assigned_Project_ID || '').trim()))
+    : [];
+  const financialRows = canViewFinancial
+    ? safePhase14Rows_(resolvePhase14TabName_('financials')).filter(f => visibleIds.has(String(f.Project_ID || '').trim()))
+    : [];
+  const procurementRows = canViewProcurement
+    ? safePhase14Rows_(resolvePhase14TabName_('procurement')).filter(pr => visibleIds.has(String(pr.Project_ID || '').trim()))
+    : [];
+  let unavailableFinancialRows = 0;
+  let unavailableWorkloadRows = 0;
+  let workloadCoverageComplete = canViewWorkload;
 
   const alerts = [];
 
@@ -3738,10 +4068,13 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     const empId = String(w.Employee_ID || '').trim();
     const empName = String(w.Employee_Name || '').trim();
     const key = (empId || empName).toLowerCase();
-    if (!key) return;
-
-    const pct = parseFloat(w.Workload_Allocation_Pct) || 0;
+    const pct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
     const wPid = String(w.Assigned_Project_ID || '').trim();
+    if (!key || pct === null) {
+      workloadCoverageComplete = false;
+      unavailableWorkloadRows += 1;
+      return;
+    }
 
     if (!empMap[key]) {
       empMap[key] = {
@@ -3754,31 +4087,42 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     if (wPid) empMap[key].projects.add(wPid);
   });
 
-  Object.keys(empMap).forEach(k => {
-    const emp = empMap[k];
-    if (emp.totalPct > maxAllocPct) {
-      const projList = Array.from(emp.projects);
-      const isFocus = pid && projList.includes(pid);
-      alerts.push({
-        severity: 'HIGH',
-        category: 'Resource Capacity',
-        projectId: projList.join(', '),
-        isFocus: Boolean(isFocus),
-        title: emp.name + ' at ' + emp.totalPct + '% active allocation (cap: ' + maxAllocPct + '%)',
-        detail: 'Assigned across: ' + projList.map(id => id + (projectMap[id] ? ' (' + projectMap[id] + ')' : '')).join(', ')
-      });
-    }
-  });
+  if (workloadCoverageComplete) {
+    Object.keys(empMap).forEach(k => {
+      const emp = empMap[k];
+      if (emp.totalPct > maxAllocPct) {
+        const projList = Array.from(emp.projects);
+        const isFocus = pid && projList.includes(pid);
+        alerts.push({
+          severity: 'HIGH',
+          category: 'Resource Capacity',
+          projectId: projList.join(', '),
+          isFocus: Boolean(isFocus),
+          title: emp.name + ' at ' + emp.totalPct + '% active allocation (cap: ' + maxAllocPct + '%)',
+          detail: 'Assigned across: ' + projList.map(id => id + (projectMap[id] ? ' (' + projectMap[id] + ')' : '')).join(', ')
+        });
+      }
+    });
+  }
 
   // 2. Financial overrun & high burn threshold check
   financialRows.forEach(f => {
     const fPid = String(f.Project_ID || '').trim();
-    const budget = Number(f.Budget_Amount) || 0;
-    const actual = Number(f.Actual_Spend) || 0;
+    const budget = nullableNonNegativeNumber_(f.Budget_Amount);
+    const actual = nullableNonNegativeNumber_(f.Actual_Spend);
+    if (budget === null || actual === null) {
+      unavailableFinancialRows += 1;
+      return;
+    }
     if (budget <= 0 && actual <= 0) return;
 
     const variance = Number((budget - actual).toFixed(2));
-    const burnPct = budget > 0 ? Number(((actual / budget) * 100).toFixed(1)) : 999;
+    const rawBurnPct = budget > 0 ? (actual / budget) * 100 : 999;
+    if (!Number.isFinite(variance) || !Number.isFinite(rawBurnPct)) {
+      unavailableFinancialRows += 1;
+      return;
+    }
+    const burnPct = Number(rawBurnPct.toFixed(1));
     const label = (f.Financial_ID ? f.Financial_ID + ': ' : '') + (f.Cost_Category || f.Line_Item_Description || 'Budget Item');
 
     if (variance < 0) {
@@ -3824,14 +4168,24 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     'PMO ALERTS & THRESHOLD DIGEST',
     '==============================',
     'Thresholds: Max Allocation ' + maxAllocPct + '% | Budget Burn Warning ' + budgetWarnPct + '%',
+    canViewWorkload
+      ? 'Workload coverage: ' + (workloadCoverageComplete ? 'complete' : unavailableWorkloadRows + ' active row(s) unavailable due to missing, invalid, or out-of-range allocations.')
+      : 'Workload coverage: restricted (Team_Workload.view permission required).',
+    canViewFinancial
+      ? 'Financial coverage: ' + unavailableFinancialRows + ' row(s) unavailable due to missing, invalid, or out-of-range amounts.'
+      : 'Financial coverage: restricted (Financial_Monitoring.view permission required).',
+    canViewProcurement ? 'Procurement coverage: available.' : 'Procurement coverage: restricted (Procurement_Logistics.view permission required).',
     'Total Alerts: ' + alerts.length + ' (High: ' + alerts.filter(a => a.severity === 'HIGH').length +
       ', Medium: ' + alerts.filter(a => a.severity === 'MEDIUM').length +
-      ', Open Procurement: ' + alerts.filter(a => a.severity === 'LOW').length + ')',
+      ', Open Procurement: ' + (canViewProcurement ? alerts.filter(a => a.severity === 'LOW').length : 'Not available') + ')',
     ''
   ];
 
   if (!alerts.length) {
-    digestLines.push('No threshold exceptions or open procurement items detected.');
+    const incompleteSources = !canViewWorkload || !workloadCoverageComplete || !canViewFinancial || unavailableFinancialRows > 0 || !canViewProcurement;
+    digestLines.push(incompleteSources
+      ? 'No alert was produced for restricted or incomplete sources; review the data-coverage notes above.'
+      : 'No threshold exceptions or open procurement items detected.');
   } else {
     alerts.forEach(a => {
       digestLines.push('[' + a.severity + '] [' + a.category + '] ' + a.title + ' — ' + a.detail);
@@ -3842,12 +4196,21 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     success: true,
     activeProjectId: pid,
     thresholds: { maxAllocPct: maxAllocPct, budgetWarnPct: budgetWarnPct },
+    workloadData: {
+      status: !canViewWorkload ? 'restricted' : (workloadCoverageComplete ? 'available' : 'incomplete'),
+      unavailableRows: canViewWorkload ? unavailableWorkloadRows : null
+    },
+    financialData: {
+      status: !canViewFinancial ? 'restricted' : (unavailableFinancialRows > 0 ? 'incomplete' : (financialRows.length ? 'available' : 'no_records')),
+      unavailableRows: canViewFinancial ? unavailableFinancialRows : null
+    },
+    procurementData: { status: canViewProcurement ? 'available' : 'restricted' },
     alerts: alerts,
     counts: {
       total: alerts.length,
       high: alerts.filter(a => a.severity === 'HIGH').length,
       medium: alerts.filter(a => a.severity === 'MEDIUM').length,
-      openProcurement: alerts.filter(a => a.severity === 'LOW').length
+      openProcurement: canViewProcurement ? alerts.filter(a => a.severity === 'LOW').length : null
     },
     digestText: digestLines.join('\n')
   };
@@ -3909,6 +4272,9 @@ function apiGetScheduleRiskData(activeProjectId, options) {
   const lookaheadDays = Math.max(1, Math.min(90, Number(opts.lookaheadDays) || 7));
 
   const ctx = assertPermission_('Projects', 'view', pid || null);
+  const canViewModule = function (moduleName) {
+    return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+  };
 
   const projectsAll = safePhase15Rows_(resolvePhase15TabName_('projects'));
   const projectMap = {};
@@ -3931,7 +4297,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     {
       kind: 'Sub_WBS',
       label: 'WBS Task',
-      rows: safePhase15Rows_(resolvePhase15TabName_('sub_wbs')),
+      permission: 'WBS_Schedule',
+      rows: canViewModule('WBS_Schedule') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
       idField: 'Sub_WBS_ID',
       titleField: 'Task_Name',
       dateFields: ['Planned_Finish_Date', 'Target_End_Date', 'End_Date', 'Finish_Date', 'Due_Date'],
@@ -3940,7 +4307,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     {
       kind: 'Milestones',
       label: 'Milestone',
-      rows: safePhase15Rows_(resolvePhase15TabName_('milestones')),
+      permission: 'Milestones',
+      rows: canViewModule('Milestones') ? safePhase15Rows_(resolvePhase15TabName_('milestones')) : [],
       idField: 'Milestone_ID',
       titleField: 'Milestone_Name',
       dateFields: ['Target_Date', 'Due_Date', 'Planned_Date', 'Milestone_Date'],
@@ -3949,7 +4317,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     {
       kind: 'Deliverables',
       label: 'Deliverable',
-      rows: safePhase15Rows_(resolvePhase15TabName_('deliverables')),
+      permission: 'Deliverables',
+      rows: canViewModule('Deliverables') ? safePhase15Rows_(resolvePhase15TabName_('deliverables')) : [],
       idField: 'Deliverable_ID',
       titleField: 'Deliverable_Name',
       dateFields: ['Due_Date', 'Target_Date', 'Submission_Date', 'End_Date'],
@@ -3958,7 +4327,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     {
       kind: 'Permits',
       label: 'Permit',
-      rows: safePhase15Rows_(resolvePhase15TabName_('permits')),
+      permission: 'Permits',
+      rows: canViewModule('Permits') ? safePhase15Rows_(resolvePhase15TabName_('permits')) : [],
       idField: 'Permit_ID',
       titleField: 'Permit_Name',
       dateFields: ['Target_Date', 'Expiry_Date', 'Due_Date', 'Application_Deadline'],
@@ -3967,6 +4337,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
   ];
 
   const items = [];
+  const restrictedModules = sources.filter(src => src.permission && !canViewModule(src.permission)).map(src => src.kind);
+  let dataUnavailableCount = 0;
 
   sources.forEach(src => {
     src.rows.forEach(r => {
@@ -3986,7 +4358,10 @@ function apiGetScheduleRiskData(activeProjectId, options) {
           if (targetDate) break;
         }
       }
-      if (!targetDate) return;
+      if (!targetDate) {
+        dataUnavailableCount += 1;
+        return;
+      }
 
       const diffDays = Math.round((targetDate.getTime() - today.getTime()) / 86400000);
       let riskLevel = '';
@@ -4032,6 +4407,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     'SCHEDULE & DEADLINE RISK BRIEF',
     '==============================',
     'Lookahead Window: Next ' + lookaheadDays + ' day(s)',
+    restrictedModules.length ? 'Restricted modules not included: ' + restrictedModules.join(', ') : 'Module coverage: all permitted schedule modules included.',
+    'Records with missing or invalid target dates: ' + dataUnavailableCount,
     'Overdue Items: ' + overdueCount + ' | Due Soon: ' + dueSoonCount,
     ''
   ];
@@ -4052,10 +4429,12 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     activeProjectId: pid,
     lookaheadDays: lookaheadDays,
     items: items,
+    restrictedModules: restrictedModules,
     counts: {
       total: items.length,
       overdue: overdueCount,
-      dueSoon: dueSoonCount
+      dueSoon: dueSoonCount,
+      dataUnavailable: dataUnavailableCount
     },
     digestText: digestLines.join('\n')
   };
@@ -4104,18 +4483,25 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
     '1. PORTFOLIO & FINANCIAL SNAPSHOT',
     '- Accessible Projects: ' + (eSum.visibleProjectsCount || 0),
     '- Budget / Actual / Variance: ' +
-      Number(eSum.portfolioBudget || 0).toFixed(2) + ' / ' +
-      Number(eSum.portfolioActual || 0).toFixed(2) + ' / ' +
-      Number(eSum.portfolioVariance || 0).toFixed(2),
-    '- Over-Allocated Team Members (> ' + maxAllocPct + '%): ' + (eSum.overallocatedCount || 0),
+      (eSum.portfolioBudget == null || eSum.portfolioActual == null || eSum.portfolioVariance == null
+        ? 'Not available (financial source data is missing, incomplete, or restricted)'
+        : Number(eSum.portfolioBudget).toFixed(2) + ' / ' +
+          Number(eSum.portfolioActual).toFixed(2) + ' / ' +
+          Number(eSum.portfolioVariance).toFixed(2)),
+    '- Over-Allocated Team Members (> ' + maxAllocPct + '%): ' + (eSum.overallocatedCount == null ? 'Not available' : eSum.overallocatedCount),
+    '- Executive workload coverage: ' + ((execData.workloadData || {}).status || 'unknown'),
     '',
     '2. THRESHOLD & OPERATIONAL ALERTS (' + (aCounts.total || 0) + ')',
     '- High Severity: ' + (aCounts.high || 0) +
       ' | Budget Burn Warnings (>= ' + budgetWarnPct + '%): ' + (aCounts.medium || 0) +
-      ' | Open Procurement: ' + (aCounts.openProcurement || 0),
+      ' | Open Procurement: ' + (aCounts.openProcurement == null ? 'Not available' : aCounts.openProcurement),
+    '- Workload coverage: ' + ((alertData.workloadData || {}).status || 'unknown') +
+      ' | Financial coverage: ' + ((alertData.financialData || {}).status || 'unknown') +
+      ' | Procurement coverage: ' + ((alertData.procurementData || {}).status || 'unknown'),
     '',
     '3. SCHEDULE & DEADLINE RISKS (Next ' + lookaheadDays + 'd: ' + (sCounts.total || 0) + ')',
-    '- Overdue Items: ' + (sCounts.overdue || 0) + ' | Due Soon: ' + (sCounts.dueSoon || 0),
+    '- Overdue Items: ' + (sCounts.overdue || 0) + ' | Due Soon: ' + (sCounts.dueSoon || 0) +
+      ' | Missing/Invalid Target Dates: ' + (sCounts.dataUnavailable || 0),
     ''
   ];
 
@@ -4147,7 +4533,13 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
       alerts: aCounts.total || 0,
       highAlerts: aCounts.high || 0,
       overdue: sCounts.overdue || 0,
-      dueSoon: sCounts.dueSoon || 0
+      dueSoon: sCounts.dueSoon || 0,
+      dataUnavailable: sCounts.dataUnavailable || 0,
+      overallocated: eSum.overallocatedCount == null ? null : eSum.overallocatedCount,
+      openProcurement: aCounts.openProcurement == null ? null : aCounts.openProcurement,
+      workloadCoverage: (alertData.workloadData || {}).status || 'unknown',
+      financialCoverage: (alertData.financialData || {}).status || 'unknown',
+      procurementCoverage: (alertData.procurementData || {}).status || 'unknown'
     }
   };
 }
@@ -4698,30 +5090,27 @@ function computePhase19CurrentMetrics_(pid) {
     ? apiGetEscalationsData(pid)
     : { escalations: [], counts: { open: 0 } };
 
-  var budget = 0;
-  var committed = 0;
-  var actual = 0;
-  var variance = 0;
+  var budget = null;
+  var committed = null;
+  var actual = null;
+  var variance = null;
 
-  if (pid && execData.projectRows && execData.projectRows.length) {
-    var match = execData.projectRows.find(function(p) {
+  if (pid) {
+    var match = (execData.projectRows || []).find(function(p) {
       return String(p.projectId || p.Project_ID || '').trim() === pid;
     });
     if (match) {
-      budget = Number(match.budget || match.Budget_Amount || 0);
-      committed = Number(match.committed || match.Committed_Amount || 0);
-      actual = Number(match.actual || match.Actual_Spend || 0);
-      variance = Number((budget - actual).toFixed(2));
+      budget = match.Budget_Amount == null ? null : Number(match.Budget_Amount);
+      committed = match.Committed_Amount == null ? null : Number(match.Committed_Amount);
+      actual = match.Actual_Spend == null ? null : Number(match.Actual_Spend);
+      variance = match.Variance_Amount == null ? null : Number(match.Variance_Amount);
     }
-  }
-
-  if (!pid || (budget === 0 && actual === 0 && execData.summary)) {
+  } else {
     var s = execData.summary || {};
-    budget = Number(s.portfolioBudget || 0);
-    committed = Number(s.portfolioCommitted || 0);
-    actual = Number(s.portfolioActual || 0);
-    variance = Number(s.portfolioVariance !== undefined ? s.portfolioVariance : (budget - actual)).toFixed(2);
-    variance = Number(variance);
+    budget = s.portfolioBudget == null ? null : Number(s.portfolioBudget);
+    committed = s.portfolioCommitted == null ? null : Number(s.portfolioCommitted);
+    actual = s.portfolioActual == null ? null : Number(s.portfolioActual);
+    variance = s.portfolioVariance == null ? null : Number(s.portfolioVariance);
   }
 
   var overdueCount = (schedData.counts && schedData.counts.overdue !== undefined)
@@ -4743,10 +5132,10 @@ function computePhase19CurrentMetrics_(pid) {
       }).length;
 
   return {
-    totalBudget: Number(budget.toFixed(2)),
-    totalCommitted: Number(committed.toFixed(2)),
-    totalActual: Number(actual.toFixed(2)),
-    budgetVariance: Number(variance.toFixed(2)),
+    totalBudget: budget === null || !Number.isFinite(budget) ? null : Number(budget.toFixed(2)),
+    totalCommitted: committed === null || !Number.isFinite(committed) ? null : Number(committed.toFixed(2)),
+    totalActual: actual === null || !Number.isFinite(actual) ? null : Number(actual.toFixed(2)),
+    budgetVariance: variance === null || !Number.isFinite(variance) ? null : Number(variance.toFixed(2)),
     openEscalations: openEscCount,
     overdueItems: overdueCount,
     highAlerts: highAlertsCount
@@ -4891,6 +5280,9 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
   var lookaheadDays = Math.max(1, Math.min(90, Number(opts.lookaheadDays) || 7));
 
   var ctx = assertPermission_('Projects', 'view', pid || null);
+  var canViewModule = function(moduleName) {
+    return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+  };
 
   var allProjs = (typeof safePhase11Records_ === 'function')
     ? safePhase11Records_(resolvePhase11TabName_('projects'))
@@ -4915,7 +5307,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Sub_WBS',
       label: 'WBS Task',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
+      permission: 'WBS_Schedule',
+      rows: canViewModule('WBS_Schedule') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
       idField: 'Sub_WBS_ID',
       titleField: 'Task_Name',
       startFields: ['Planned_Start_Date', 'Start_Date', 'Actual_Start_Date'],
@@ -4927,7 +5320,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Milestones',
       label: 'Milestone',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('milestones')) : [],
+      permission: 'Milestones',
+      rows: canViewModule('Milestones') ? safePhase15Rows_(resolvePhase15TabName_('milestones')) : [],
       idField: 'Milestone_ID',
       titleField: 'Milestone_Name',
       startFields: ['Baseline_Date', 'Start_Date'],
@@ -4939,7 +5333,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Deliverables',
       label: 'Deliverable',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('deliverables')) : [],
+      permission: 'Deliverables',
+      rows: canViewModule('Deliverables') ? safePhase15Rows_(resolvePhase15TabName_('deliverables')) : [],
       idField: 'Deliverable_ID',
       titleField: 'Deliverable_Name',
       startFields: ['Start_Date'],
@@ -4951,7 +5346,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     {
       module: 'Permits',
       label: 'Permit',
-      rows: (typeof safePhase15Rows_ === 'function') ? safePhase15Rows_(resolvePhase15TabName_('permits')) : [],
+      permission: 'Permits',
+      rows: canViewModule('Permits') ? safePhase15Rows_(resolvePhase15TabName_('permits')) : [],
       idField: 'Permit_ID',
       titleField: 'Permit_Name',
       startFields: ['Submitted_Date', 'Start_Date'],
@@ -4963,6 +5359,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
   ];
 
   var items = [];
+  var restrictedModules = specs.filter(function(sp) { return sp.permission && !canViewModule(sp.permission); }).map(function(sp) { return sp.module; });
 
   specs.forEach(function(sp) {
     sp.rows.forEach(function(r) {
@@ -4992,20 +5389,19 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
         }
       }
 
-      var pct = 0;
+      var pct = null;
       for (var m = 0; m < sp.progressFields.length; m++) {
         if (r[sp.progressFields[m]] !== undefined && r[sp.progressFields[m]] !== '') {
-          pct = Number(r[sp.progressFields[m]]) || 0;
+          pct = nullableProgressPercent_(r[sp.progressFields[m]]);
           break;
         }
       }
-      if (done && pct === 0) pct = 100;
-
-      var riskState = 'ON_TRACK';
+      var riskState = 'DATA_UNAVAILABLE';
       var daysDelta = null;
       if (done) {
         riskState = 'DONE';
       } else if (endD) {
+        riskState = 'ON_TRACK';
         daysDelta = Math.round((endD.getTime() - today.getTime()) / 86400000);
         if (endD.getTime() < today.getTime()) {
           riskState = 'OVERDUE';
@@ -5040,11 +5436,13 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     activeProjectId: pid,
     lookaheadDays: lookaheadDays,
     items: items,
+    restrictedModules: restrictedModules,
     counts: {
       total: items.length,
       overdue: items.filter(function(x) { return x.riskState === 'OVERDUE'; }).length,
       dueSoon: items.filter(function(x) { return x.riskState === 'DUE_SOON'; }).length,
-      done: items.filter(function(x) { return x.riskState === 'DONE'; }).length
+      done: items.filter(function(x) { return x.riskState === 'DONE'; }).length,
+      dataUnavailable: items.filter(function(x) { return x.riskState === 'DATA_UNAVAILABLE'; }).length
     }
   };
 }
@@ -5431,14 +5829,14 @@ function apiGetPresentationScopeOptions(projectId) {
       id: m.Main_WBS_ID,
       name: m.Module_Name,
       status: m.Status || '',
-      progress: Number(m.Actual_Progress) || 0
+      progress: nullableProgressPercent_(m.Actual_Progress)
     })),
     subWbs: subWbs.map(s => ({
       id: s.Sub_WBS_ID,
       parentId: s.Parent_Main_WBS_ID,
       name: s.Task_Name,
       status: s.Status || '',
-      progress: Number(s.Actual_Progress) || 0
+      progress: nullableProgressPercent_(s.Actual_Progress)
     })),
     counts: {
       permits: permits.length,
@@ -5499,8 +5897,8 @@ function apiGenerateClientPresentation(config) {
       location: project.Project_Location,
       status: project.Project_Status,
       health: project.Project_Health,
-      plannedProgressPct: Number(project.Overall_Planned_Progress) || 0,
-      actualProgressPct: Number(project.Overall_Actual_Progress) || 0,
+      plannedProgressPct: nullableProgressPercent_(project.Overall_Planned_Progress),
+      actualProgressPct: nullableProgressPercent_(project.Overall_Actual_Progress),
       contractStart: project.Contract_Start_Date || '',
       contractFinish: project.Contract_Completion_Date || '',
       forecastFinish: project.Forecast_Completion_Date || ''
@@ -5513,8 +5911,8 @@ function apiGenerateClientPresentation(config) {
       id: m.Main_WBS_ID,
       name: m.Module_Name,
       weight: m.WBS_Weight,
-      plannedPct: m.Planned_Progress || 0,
-      actualPct: m.Actual_Progress || 0,
+      plannedPct: nullableProgressPercent_(m.Planned_Progress),
+      actualPct: nullableProgressPercent_(m.Actual_Progress),
       status: m.Status,
       baselineFinish: m.Baseline_Finish_Date
     }));
@@ -6107,8 +6505,12 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   var spec = map[key];
   if (!spec) throw new Error('Report export is not available for this module.');
   var reportCtx = assertPermission_(spec[0], 'view', pid);
-  var project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project) throw new Error('Project not found.');
+  var canViewProject = Boolean(reportCtx.isAdmin ||
+    (reportCtx.permissions && reportCtx.permissions['Projects'] && reportCtx.permissions['Projects'].view));
+  var project = canViewProject
+    ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)
+    : null;
+  if (canViewProject && !project) throw new Error('Project not found.');
   var rows = getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; });
   if (key === 'Project Progress' && normalizeRoleName_(reportCtx.role) === 'Project Team Member') {
     rows = rows.filter(function(r) {
@@ -6118,5 +6520,418 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
     });
   }
   rows = rows.map(function(r) { var o = {}; Object.keys(r).forEach(function(k) { if (k !== '_rowIndex') o[k] = r[k]; }); return o; });
-  return { success: true, project: { id: project.Project_ID, name: project.Project_Name }, module: key, generatedAt: Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd HH:mm'), records: rows };
+  return { success: true, project: project ? { id: project.Project_ID, name: project.Project_Name } : { id: pid, name: '' }, module: key, generatedAt: Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd HH:mm'), records: rows };
 }
+
+/* Phase 2 read-only project controls endpoints and calculation summaries. */
+
+function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
+  const rows = (activities || []).filter(function (row) {
+    return String(row.Project_ID || '').trim() === String(projectId) &&
+      !isTruthySheetFlag_(row.Is_Archived);
+  });
+  if (!rows.length) return { available: false, reason: 'No active schedule activities are available' };
+  const byId = {};
+  const indegree = {};
+  const successors = {};
+  const predecessors = {};
+  rows.forEach(function (row) {
+    const id = String(row.Activity_ID || '').trim();
+    const duration = Number(row.Baseline_Duration);
+    if (!id || byId[id]) throw new Error('CPM unavailable: missing or duplicate Activity_ID');
+    if (String(row.Baseline_Duration == null ? '' : row.Baseline_Duration).trim() === '' || !Number.isFinite(duration) || duration < 0 || !Number.isInteger(duration)) throw new Error('CPM unavailable: invalid Baseline_Duration for ' + id);
+    byId[id] = { id: id, duration: duration, row: row };
+    indegree[id] = 0;
+    successors[id] = [];
+    predecessors[id] = [];
+  });
+  const addLink = function (from, to, type, lag) {
+    if (!byId[from] || !byId[to]) throw new Error('CPM unavailable: dependency references an activity outside this project schedule');
+    if (String(type || 'FS').trim().toUpperCase() !== 'FS' || Number(lag || 0) !== 0) {
+      throw new Error('CPM unavailable: only Finish-to-Start dependencies with zero lag are supported');
+    }
+    if (from === to || predecessors[to].indexOf(from) !== -1) throw new Error('CPM unavailable: self or duplicate dependency');
+    predecessors[to].push(from);
+    successors[from].push(to);
+    indegree[to] += 1;
+  };
+  const activeLinks = (dependencies || []).filter(function (row) {
+    return String(row.Project_ID || '').trim() === String(projectId) &&
+      !['false', '0', 'no', 'inactive'].includes(String(row.Is_Active == null ? 'true' : row.Is_Active).trim().toLowerCase());
+  });
+  const represented = {};
+  activeLinks.forEach(function (row) {
+    addLink(String(row.Predecessor_ID || '').trim(), String(row.Successor_ID || '').trim(),
+      row.Dependency_Type, row.Lag_Or_Lead_Days);
+    represented[String(row.Successor_ID || '').trim()] = true;
+  });
+  rows.forEach(function (row) {
+    const id = String(row.Activity_ID).trim();
+    const legacy = String(row.Predecessor_ID || '').trim();
+    if (legacy && !represented[id]) addLink(legacy, id, row.Dependency_Type, row.Lag_Or_Lead_Days);
+  });
+  const queue = Object.keys(byId).filter(function (id) { return indegree[id] === 0; }).sort();
+  const order = [];
+  while (queue.length) {
+    const id = queue.shift();
+    order.push(id);
+    successors[id].forEach(function (next) {
+      indegree[next] -= 1;
+      if (indegree[next] === 0) { queue.push(next); queue.sort(); }
+    });
+  }
+  if (order.length !== rows.length) throw new Error('CPM unavailable: dependency cycle detected');
+  const es = {}, ef = {}, ls = {}, lf = {};
+  order.forEach(function (id) {
+    es[id] = predecessors[id].reduce(function (max, pred) { return Math.max(max, ef[pred]); }, 0);
+    ef[id] = es[id] + byId[id].duration;
+  });
+  const projectDuration = order.reduce(function (max, id) { return Math.max(max, ef[id]); }, 0);
+  order.slice().reverse().forEach(function (id) {
+    lf[id] = successors[id].length ? successors[id].reduce(function (min, next) { return Math.min(min, ls[next]); }, Infinity) : projectDuration;
+    ls[id] = lf[id] - byId[id].duration;
+  });
+  const critical = order.filter(function (id) { return Math.abs(ls[id] - es[id]) < 1e-9; });
+  return {
+    available: true,
+    durationWorkingDays: projectDuration,
+    activityCount: rows.length,
+    criticalActivityCount: critical.length,
+    criticalActivityIds: critical,
+    activities: order.map(function (id) {
+      return { activityId: id, earlyStart: es[id], earlyFinish: ef[id], lateStart: ls[id], lateFinish: lf[id], totalFloat: ls[id] - es[id], isCritical: critical.indexOf(id) !== -1 };
+    }),
+    calendarNote: 'Durations are baseline working-day units; weekends, holidays, and resource calendars are not applied.'
+  };
+}
+
+
+/**
+ * Compare the active schedule against the latest stored baseline snapshot.
+ * This is diagnostic only; it does not approve, revise, or write a baseline.
+ */
+
+function buildAppsScriptBaselineSummary_(activities, baselines, projectId) {
+  const candidates = (baselines || []).filter(function (row) {
+    return String(row.Project_ID || '').trim() === String(projectId);
+  }).sort(function (a, b) {
+    const revision = Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0);
+    if (revision) return revision;
+    return String(b.Approved_Date || '').localeCompare(String(a.Approved_Date || ''));
+  });
+  if (!candidates.length) return { available: false, reason: 'No baseline snapshot is recorded' };
+  const latest = candidates[0];
+  if (!latest.Snapshot_JSON) return { available: false, reason: 'Latest baseline has no Snapshot_JSON' };
+  let snapshot;
+  try { snapshot = JSON.parse(latest.Snapshot_JSON); }
+  catch (error) { return { available: false, reason: 'Latest baseline Snapshot_JSON is invalid' }; }
+  if (!snapshot || !Array.isArray(snapshot.activities)) {
+    return { available: false, reason: 'Latest baseline snapshot has no activities array' };
+  }
+  const saved = {};
+  for (let i = 0; i < snapshot.activities.length; i += 1) {
+    const row = snapshot.activities[i] || {};
+    const id = String(row.Activity_ID || '').trim();
+    if (!id) return { available: false, reason: 'Latest baseline snapshot contains an activity without Activity_ID' };
+    if (saved[id]) return { available: false, reason: 'Latest baseline snapshot contains duplicate Activity_ID values' };
+    saved[id] = row;
+  }
+  const active = (activities || []).filter(function (row) {
+    return String(row.Project_ID || '').trim() === String(projectId) &&
+      !isTruthySheetFlag_(row.Is_Archived);
+  });
+  let matched = 0, missing = 0, changedStart = 0, changedFinish = 0, changedActivities = 0;
+  active.forEach(function (row) {
+    const baseline = saved[String(row.Activity_ID || '').trim()];
+    if (!baseline) { missing += 1; return; }
+    matched += 1;
+    const startChanged = String(row.Baseline_Start_Date || '') !== String(baseline.Baseline_Start_Date || '');
+    const finishChanged = String(row.Baseline_Finish_Date || '') !== String(baseline.Baseline_Finish_Date || '');
+    if (startChanged) changedStart += 1;
+    if (finishChanged) changedFinish += 1;
+    if (startChanged || finishChanged) changedActivities += 1;
+  });
+  return {
+    available: true,
+    baselineId: String(latest.Baseline_ID || ''),
+    revision: Number(latest.Revision_Number) || null,
+    name: String(latest.Baseline_Name || ''),
+    approvedDate: String(latest.Approved_Date || ''),
+    snapshotActivityCount: snapshot.activities.length,
+    activeActivityCount: active.length,
+    matchedActivityCount: matched,
+    missingActivityCount: missing,
+    snapshotOnlyActivityCount: Object.keys(saved).filter(function (id) {
+      return !active.some(function (row) { return String(row.Activity_ID || '').trim() === id; });
+    }).length,
+    changedBaselineStartCount: changedStart,
+    changedBaselineFinishCount: changedFinish,
+    changedActivityCount: changedActivities
+  };
+}
+
+function apiGetProjectControlsInputs(projectId) {
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
+  const ctx = assertPermission_('Projects', 'view', pid);
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
+
+  const canView = function (moduleName) {
+    if (ctx.isAdmin === true) return true;
+    const permissions = ctx.permissions || {};
+    return Boolean(permissions[moduleName] && permissions[moduleName].view === true);
+  };
+  const readRows = function (tabName, permitted, excludeArchived) {
+    if (!permitted) return null;
+    return (getTableRecords_(tabName) || []).filter(function (row) {
+      return String(row.Project_ID || '').trim() === pid &&
+        (!excludeArchived || !isTruthySheetFlag_(row.Is_Archived));
+    }).map(function (row) {
+      const clean = {};
+      Object.keys(row).forEach(function (key) {
+        if (key !== '_rowIndex') clean[key] = row[key];
+      });
+      return clean;
+    });
+  };
+
+  const scheduleAllowed = canView('WBS_Schedule');
+  const milestonesAllowed = canView('Milestones');
+  const risksAllowed = canView('Risks');
+  const issuesAllowed = canView('Issues');
+  const financeAllowed = canView('Financial_Monitoring');
+
+  const activities = readRows(DB_CONFIG.TABS.ACTIVITIES, scheduleAllowed, true);
+  const dependencies = readRows(DB_CONFIG.TABS.DEPENDENCIES, scheduleAllowed, false);
+  const baselines = readRows(DB_CONFIG.TABS.BASELINES, scheduleAllowed, false);
+  const milestones = readRows(DB_CONFIG.TABS.MILESTONES, milestonesAllowed, true);
+  const risks = readRows(DB_CONFIG.TABS.RISKS, risksAllowed, true);
+  const issues = readRows(DB_CONFIG.TABS.ISSUES, issuesAllowed, true);
+  const financialItems = readRows(DB_CONFIG.TABS.FINANCIAL, financeAllowed, false);
+  let cpm = null;
+  let baselineSummary = null;
+  if (scheduleAllowed) {
+    try { cpm = buildAppsScriptCpmSummary_(activities, dependencies, pid); }
+    catch (error) { cpm = { available: false, reason: String(error && error.message || error) }; }
+    baselineSummary = buildAppsScriptBaselineSummary_(activities, baselines, pid);
+  }
+
+  return {
+    success: true,
+    project: {
+      Project_ID: project.Project_ID,
+      Project_Name: project.Project_Name || '',
+      Project_Status: project.Project_Status || '',
+      Project_Health: project.Project_Health || ''
+    },
+    statusDate: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+    access: {
+      schedule: scheduleAllowed,
+      milestones: milestonesAllowed,
+      risks: risksAllowed,
+      issues: issuesAllowed,
+      financialMonitoring: financeAllowed
+    },
+    activities: activities,
+    dependencies: dependencies,
+    baselines: baselines,
+    milestones: milestones,
+    risks: risks,
+    issues: issues,
+    financialItems: financialItems,
+    cpm: cpm,
+    baselineSummary: baselineSummary
+  };
+}
+
+function apiGetPortfolioControlsSummary(filters) {
+  const portfolio = apiGetPortfolioData(filters || {});
+  const ctx = portfolio.context;
+  const projects = portfolio.projects || [];
+  const ids = new Set(projects.map(function (project) { return String(project.Project_ID || '').trim(); }));
+  const canView = function (moduleName) {
+    return Boolean(ctx && (ctx.isAdmin === true || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true)));
+  };
+  const readScoped = function (tabName, moduleName, projectField, excludeArchived) {
+    if (!canView(moduleName)) return null;
+    return (getTableRecords_(tabName) || []).filter(function (row) {
+      const id = String(row[projectField || 'Project_ID'] || '').trim();
+      return ids.has(id) && (!excludeArchived || !isTruthySheetFlag_(row.Is_Archived));
+    });
+  };
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const validIsoDate = function (value) {
+    const raw = String(value || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+    const parsed = new Date(raw + 'T00:00:00Z');
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : null;
+  };
+  if (!ids.size) return {
+    success: true, statusDate: today, projectCount: 0,
+    criticalRisks: 0, openIssues: 0, overdueMilestones: 0, delayedActivities: 0,
+    baselineDriftActivities: 0, unbaselinedActivities: 0, snapshotOnlyActivities: 0, projectsWithBaselineDrift: 0,
+    projectsOverBudget: 0, projectsOverCommitted: 0, totalAlerts: 0, totalActionableAlerts: 0,
+    warningCounts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }, projects: []
+  };
+  const risks = readScoped(DB_CONFIG.TABS.RISKS, 'Risks', 'Project_ID', true);
+  const issues = readScoped(DB_CONFIG.TABS.ISSUES, 'Issues', 'Project_ID', true);
+  const milestones = readScoped(DB_CONFIG.TABS.MILESTONES, 'Milestones', 'Project_ID', true);
+  const activities = readScoped(DB_CONFIG.TABS.ACTIVITIES, 'WBS_Schedule', 'Project_ID', true);
+  const baselines = readScoped(DB_CONFIG.TABS.BASELINES, 'WBS_Schedule', 'Project_ID', false);
+  const financial = readScoped(DB_CONFIG.TABS.FINANCIAL, 'Financial_Monitoring', 'Project_ID', false);
+  const byProject = function (rows, pid) {
+    return rows ? rows.filter(function (row) { return String(row.Project_ID || '').trim() === pid; }) : null;
+  };
+  const rows = projects.map(function (project) {
+    const pid = String(project.Project_ID || '').trim();
+    const pRisks = byProject(risks, pid);
+    const pIssues = byProject(issues, pid);
+    const pMilestones = byProject(milestones, pid);
+    const pActivities = byProject(activities, pid);
+    const pBaselines = byProject(baselines, pid);
+    const pFinancial = byProject(financial, pid);
+    const baselineQuality = pActivities !== null && pBaselines !== null
+      ? buildAppsScriptBaselineSummary_(pActivities, pBaselines, pid) : null;
+    const criticalRisks = pRisks ? pRisks.filter(function (row) {
+      const status = String(row.Current_Status || row.Status || '').trim().toLowerCase();
+      const rating = String(row.Risk_Rating || '').trim().toUpperCase();
+      const scoreMatch = rating.match(/^\s*(\d+(?:\.\d+)?)/);
+      const score = scoreMatch ? Number(scoreMatch[1]) : null;
+      return !['closed', 'resolved', 'accepted'].includes(status) &&
+        (rating.indexOf('CRITICAL') !== -1 || rating.indexOf('HIGH') !== -1 || (score !== null && score >= 10));
+    }).length : null;
+    const openIssues = pIssues ? pIssues.filter(function (row) {
+      return !['closed', 'resolved'].includes(String(row.Issue_Status || row.Status || '').trim().toLowerCase());
+    }).length : null;
+    const overdueMilestones = pMilestones ? pMilestones.filter(function (row) {
+      const status = String(row.Milestone_Status || '').trim().toLowerCase();
+      const forecast = validIsoDate(row.Forecast_Date || row.Target_Date || row.Due_Date);
+      return !['completed', 'complete', 'closed', 'achieved'].includes(status) && Boolean(forecast) && forecast < today;
+    }).length : null;
+    const delayedActivities = pActivities ? pActivities.filter(function (row) {
+      const status = String(row.Status || '').trim().toLowerCase();
+      const forecast = validIsoDate(row.Forecast_Finish_Date);
+      return !['completed', 'complete', 'closed', 'achieved'].includes(status) && Boolean(forecast) && forecast < today;
+    }).length : null;
+    const sumFinancialAmount = function (rows, field) {
+      if (!rows || !rows.length) return null;
+      let total = 0;
+      for (let i = 0; i < rows.length; i += 1) {
+        const raw = rows[i][field];
+        if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+        const amount = Number(raw);
+        if (!Number.isFinite(amount) || amount < 0) return null;
+        total += amount;
+        if (!Number.isFinite(total)) return null;
+      }
+      return total;
+    };
+    const budget = sumFinancialAmount(pFinancial, 'Budget_Amount');
+    const committed = sumFinancialAmount(pFinancial, 'Committed_Amount');
+    const actual = sumFinancialAmount(pFinancial, 'Actual_Spend');
+    const alerts = [];
+    const addAlert = function (code, severity, metric, value, message) {
+      alerts.push({ id: pid + ':' + code, code: code, severity: severity, metric: metric, value: value, message: message });
+    };
+    if (pRisks === null) addAlert('RISKS_UNAVAILABLE', 'info', 'risks', null, 'Risk module data is unavailable to this account');
+    else if (criticalRisks > 0) addAlert('HIGH_CRITICAL_RISK', 'high', 'criticalRisks', criticalRisks, criticalRisks + ' open high/critical risk(s)');
+    if (pIssues === null) addAlert('ISSUES_UNAVAILABLE', 'info', 'issues', null, 'Issue module data is unavailable to this account');
+    else if (openIssues > 0) addAlert('OPEN_ISSUES', 'medium', 'openIssues', openIssues, openIssues + ' open issue(s)');
+    if (pMilestones === null) addAlert('MILESTONES_UNAVAILABLE', 'info', 'milestones', null, 'Milestone module data is unavailable to this account');
+    else if (overdueMilestones > 0) addAlert('OVERDUE_MILESTONE', 'high', 'overdueMilestones', overdueMilestones, overdueMilestones + ' overdue milestone(s)');
+    if (pActivities === null) addAlert('SCHEDULE_UNAVAILABLE', 'info', 'schedule', null, 'Schedule module data is unavailable to this account');
+    else if (delayedActivities > 0) addAlert('DELAYED_ACTIVITY', 'medium', 'delayedActivities', delayedActivities, delayedActivities + ' forecast-late activity(ies)');
+    if (pActivities !== null && pBaselines !== null) {
+      if (!baselineQuality || !baselineQuality.available) {
+        addAlert('BASELINE_UNAVAILABLE', 'info', 'baseline', null, (baselineQuality && baselineQuality.reason) || 'Approved baseline snapshot is unavailable');
+      } else if (baselineQuality.changedActivityCount > 0 || baselineQuality.missingActivityCount > 0 || baselineQuality.snapshotOnlyActivityCount > 0) {
+        const driftCount = baselineQuality.changedActivityCount + baselineQuality.missingActivityCount + baselineQuality.snapshotOnlyActivityCount;
+        addAlert('BASELINE_DRIFT', 'medium', 'baselineDriftActivities', driftCount, 'Baseline snapshot comparison found ' + driftCount + ' drift or coverage exception(s)');
+      }
+    }
+    if (pFinancial === null) addAlert('FINANCIAL_UNAVAILABLE', 'info', 'financialMonitoring', null, 'Financial Monitoring data is unavailable to this account');
+    else if (!pFinancial.length) addAlert('FINANCIAL_DATA_MISSING', 'info', 'financialMonitoring', null, 'No Financial Monitoring records are available');
+    else {
+      if (actual !== null && budget !== null && actual > budget) addAlert('BUDGET_OVERRUN', 'high', 'actualSpend', actual, 'Actual spending exceeds the recorded budget');
+      if (committed !== null && budget !== null && committed > budget) addAlert('OVER_COMMITMENT', 'high', 'committed', committed, 'Committed amounts exceed the recorded budget');
+      if (budget === null || committed === null || actual === null) {
+        addAlert('FINANCIAL_DATA_INCOMPLETE', 'info', 'financialMonitoring', null,
+          'One or more budget, commitment, or actual-spend amounts are missing or invalid');
+      }
+    }
+    return {
+      projectId: pid,
+      projectName: String(project.Project_Name || ''),
+      criticalRisks: criticalRisks,
+      openIssues: openIssues,
+      overdueMilestones: overdueMilestones,
+      delayedActivities: delayedActivities,
+      baselineDriftActivities: baselineQuality && baselineQuality.available
+        ? baselineQuality.changedActivityCount : null,
+      unbaselinedActivities: baselineQuality && baselineQuality.available
+        ? baselineQuality.missingActivityCount : null,
+      snapshotOnlyActivities: baselineQuality && baselineQuality.available
+        ? baselineQuality.snapshotOnlyActivityCount : null,
+      baselineQualityAvailable: baselineQuality ? baselineQuality.available : null,
+      baselineQualityReason: baselineQuality && !baselineQuality.available ? baselineQuality.reason : null,
+      overBudget: budget === null || actual === null ? null : actual > budget,
+      overCommitment: budget === null || committed === null ? null : committed > budget,
+      alerts: alerts,
+      availability: {
+        risks: pRisks !== null,
+        issues: pIssues !== null,
+        milestones: pMilestones !== null,
+        schedule: pActivities !== null,
+        financialMonitoring: pFinancial !== null
+      }
+    };
+  });
+  const warningCounts = rows.reduce(function (counts, row) {
+    (row.alerts || []).forEach(function (alert) {
+      const severity = String(alert.severity || 'info');
+      if (Object.prototype.hasOwnProperty.call(counts, severity)) counts[severity] += 1;
+    });
+    return counts;
+  }, { critical: 0, high: 0, medium: 0, low: 0, info: 0 });
+  const totalAlerts = Object.keys(warningCounts).reduce(function (sum, key) { return sum + warningCounts[key]; }, 0);
+  const totalActionableAlerts = totalAlerts - warningCounts.info;
+  const total = function (key) {
+    // A portfolio total is only reliable when every included project has this module's data.
+    // Never present a partial sum as if it covered the full authorized portfolio.
+    if (rows.some(function (row) { return row[key] === null; })) return null;
+    return rows.reduce(function (sum, row) { return sum + row[key]; }, 0);
+  };
+  return {
+    success: true,
+    statusDate: today,
+    projectCount: rows.length,
+    criticalRisks: total('criticalRisks'),
+    openIssues: total('openIssues'),
+    overdueMilestones: total('overdueMilestones'),
+    delayedActivities: total('delayedActivities'),
+    baselineDriftActivities: rows.some(function (row) { return row.baselineDriftActivities === null; })
+      ? null : rows.reduce(function (sum, row) { return sum + row.baselineDriftActivities; }, 0),
+    unbaselinedActivities: rows.some(function (row) { return row.unbaselinedActivities === null; })
+      ? null : rows.reduce(function (sum, row) { return sum + row.unbaselinedActivities; }, 0),
+    snapshotOnlyActivities: rows.some(function (row) { return row.snapshotOnlyActivities === null; })
+      ? null : rows.reduce(function (sum, row) { return sum + row.snapshotOnlyActivities; }, 0),
+    projectsWithBaselineDrift: rows.some(function (row) { return row.baselineQualityAvailable === null; })
+      ? null : rows.filter(function (row) { return row.baselineDriftActivities > 0 || row.unbaselinedActivities > 0 || row.snapshotOnlyActivities > 0; }).length,
+    projectsOverBudget: rows.some(function (row) { return row.overBudget === null; }) ? null
+      : rows.filter(function (row) { return row.overBudget === true; }).length,
+    projectsOverCommitted: rows.some(function (row) { return row.overCommitment === null; }) ? null
+      : rows.filter(function (row) { return row.overCommitment === true; }).length,
+    totalAlerts: totalAlerts,
+    totalActionableAlerts: totalActionableAlerts,
+    warningCounts: warningCounts,
+    projects: rows
+  };
+}
+
+
+/**
+ * Read-only CPM summary for the project controls view.
+ * Supports Finish-to-Start links with zero lag and baseline durations in working-day units.
+ * Invalid/incomplete networks are reported as unavailable; no guessed calendar is applied.
+ */

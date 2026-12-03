@@ -355,9 +355,9 @@ test('WBS, baseline, portfolio, project register, and filter renderers escape dy
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const required = [
     "escapeHtmlSafe_(m.Main_WBS_ID)",
-    "escapeHtmlSafe_(m.WBS_Weight || 0)",
-    "escapeHtmlSafe_(s.WBS_Weight || 0)",
-    "escapeHtmlSafe_(a.Activity_Weight || 0)",
+    "escapeHtmlSafe_(m.WBS_Weight == null || m.WBS_Weight === '' ? '—' : m.WBS_Weight)",
+    "escapeHtmlSafe_(s.WBS_Weight == null || s.WBS_Weight === '' ? '—' : s.WBS_Weight)",
+    "escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)",
     "escapeHtmlSafe_(d.Lag_Or_Lead_Days || 0)",
     "escapeHtmlSafe_(b.Approved_By || '-')",
     "escapeHtmlSafe_(b.Remarks || '-')",
@@ -375,8 +375,8 @@ test('WBS, baseline, portfolio, project register, and filter renderers escape dy
 
 test('remaining Gantt and registry labels escape dynamic values', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.ok(html.includes("escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)"));
-  assert.ok(html.includes("escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)"));
+  assert.ok(html.includes("formatOverviewProgress_(proj.Overall_Planned_Progress, 1)"));
+  assert.ok(html.includes("formatOverviewProgress_(proj.Overall_Actual_Progress, 1)"));
   assert.ok(html.includes("escapeHtmlSafe_(r.bStart)"));
   assert.ok(html.includes("escapeHtmlSafe_(r.bEnd)"));
   assert.ok(html.includes("Loading ${escapeHtmlSafe_(registryKey)} registry"));
@@ -389,9 +389,11 @@ test('progress-log table escapes data fields and notes attribute', () => {
   const start = html.indexOf('function renderDailyLogsTable(');
   const end = html.indexOf('\nfunction ', start + 1);
   const fn = html.slice(start, end < 0 ? html.length : end);
-  for (const field of ['Log_Date','Quantity_Accomplished','Reported_Progress_Pct','Submitted_By','Notes']) {
+  for (const field of ['Log_Date','Submitted_By','Notes']) {
     assert.ok(fn.includes('escapeHtmlSafe_(l.' + field), 'progress table must escape ' + field);
   }
+  assert.ok(fn.includes("l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : escapeHtmlSafe_(l.Quantity_Accomplished)"));
+  assert.ok(fn.includes('formatOverviewProgress_(l.Reported_Progress_Pct, 1)'));
   assert.ok(fn.includes('escapeHtmlSafe_(scopeLabel)'));
   assert.ok(fn.includes('escapeHtmlSafe_(status)'));
 });

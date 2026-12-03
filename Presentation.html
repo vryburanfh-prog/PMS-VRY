@@ -731,6 +731,22 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
   }
 }
 
+    function presentationNonNegativeNumber_(value) {
+      if (value == null || String(value).trim() === '') return null;
+      const numeric = Number(value);
+      return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+    }
+
+    function presentationProgressValue_(value) {
+      const numeric = presentationNonNegativeNumber_(value);
+      return numeric !== null && numeric <= 100 ? numeric : null;
+    }
+
+    function presentationFormatProgress_(value, digits) {
+      const numeric = presentationProgressValue_(value);
+      return numeric === null ? '—' : numeric.toFixed(Number.isInteger(digits) ? digits : 1) + '%';
+    }
+
     function loadProjectOverview_(silent) {
       const body = document.getElementById('ws-tab-content');
       if (!silent) body.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs">Loading project dashboard...</div>';
@@ -757,7 +773,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       body.innerHTML = `
         <div class="space-y-5 text-xs">
           <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            <div class="p-3 rounded border bg-slate-50"><div class="text-slate-500">Overall Project Progress</div><div class="text-2xl font-bold text-indigo-700">${Number(p.Overall_Actual_Progress || 0).toFixed(1)}%</div><div class="text-slate-400">Planned ${Number(p.Overall_Planned_Progress || 0).toFixed(1)}%</div></div>
+            <div class="p-3 rounded border bg-slate-50"><div class="text-slate-500">Overall Project Progress</div><div class="text-2xl font-bold text-indigo-700">${presentationFormatProgress_(p.Overall_Actual_Progress, 1)}</div><div class="text-slate-400">Planned ${presentationFormatProgress_(p.Overall_Planned_Progress, 1)}</div></div>
             <div class="p-3 rounded border bg-slate-50"><div class="text-slate-500">Pending Deliverables</div><div class="text-2xl font-bold">${escapeHtmlSafe_(data.deliverables.pending || 0)}</div><div class="text-slate-400">${escapeHtmlSafe_(data.deliverables.total || 0)} total · ${escapeHtmlSafe_(Object.entries(data.deliverables.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No pending status')}</div></div>
             <div class="p-3 rounded border bg-slate-50"><div class="text-slate-500">Open Risks</div><div class="text-2xl font-bold">${escapeHtmlSafe_(data.risks.open || 0)}</div><div class="text-slate-400">${escapeHtmlSafe_(Object.entries(data.risks.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open risks')}</div></div>
             <div class="p-3 rounded border bg-slate-50"><div class="text-slate-500">Open Issues</div><div class="text-2xl font-bold">${escapeHtmlSafe_(data.issues.open || 0)}</div><div class="text-slate-400">${escapeHtmlSafe_(Object.entries(data.issues.statuses || {}).map(([k,v]) => k + ': ' + v).join(', ') || 'No open issues')}</div></div>
@@ -788,7 +804,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             <div class="p-3 border rounded-lg bg-white min-w-0 flex flex-col xl:col-span-3 h-[520px]">
               <h3 class="font-bold mb-3 text-center uppercase tracking-wide">Overall Project Completion</h3>
               <div class="flex-1 min-h-0 relative"><canvas id="project-overall-progress-chart"></canvas></div>
-              <div class="mt-2 text-center text-slate-500">Earned physical progress: <strong class="text-indigo-700">${Number(p.Overall_Actual_Progress || 0).toFixed(1)}%</strong></div>
+              <div class="mt-2 text-center text-slate-500">Earned physical progress: <strong class="text-indigo-700">${presentationFormatProgress_(p.Overall_Actual_Progress, 1)}</strong></div>
             </div>
           </div>
           <div class="p-4 border rounded-lg bg-white">
@@ -805,9 +821,11 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       if (APP_STATE.projectOverviewOverallChart) APP_STATE.projectOverviewOverallChart.destroy();
       if (APP_STATE.projectOverviewWbsChart) APP_STATE.projectOverviewWbsChart.destroy();
       if (APP_STATE.projectOverviewWeightChart) APP_STATE.projectOverviewWeightChart.destroy();
-      const actual = Math.max(0, Math.min(100, Number(p.Overall_Actual_Progress) || 0));
+      const actual = presentationProgressValue_(p.Overall_Actual_Progress);
       const overallCanvas = document.getElementById('project-overall-progress-chart');
-      if (overallCanvas && window.Chart) APP_STATE.projectOverviewOverallChart = new Chart(overallCanvas, {
+      if (overallCanvas && actual === null) {
+        overallCanvas.parentElement.innerHTML = '<div class="h-full flex items-center justify-center text-sm text-slate-500">Progress unavailable — source value is missing or invalid.</div>';
+      } else if (overallCanvas && window.Chart) APP_STATE.projectOverviewOverallChart = new Chart(overallCanvas, {
         type: 'doughnut',
         data: { labels: ['Completed', 'Remaining'], datasets: [{ data: [actual, 100 - actual], backgroundColor: ['#4f46e5', '#e5e7eb'], borderWidth: 0 }] },
         options: { maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => c.label + ': ' + Number(c.raw || 0).toFixed(1) + '%' } } } }
@@ -827,13 +845,21 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         const sub = subById.get(String(a.subWbsId || ''));
         const mainId = String(a.mainWbsId || (sub && sub.parentId) || '');
         const m = byId.get(mainId);
-        if (!m) return Number(a.weight) || 0;
-        return Number(m.weight || 0) * (sub ? Number(sub.weight || 0) / 100 : 1) * (Number(a.weight || 0) / 100);
+        if (!m) return null;
+        const mainWeight = presentationNonNegativeNumber_(m.weight);
+        const subWeight = sub ? presentationNonNegativeNumber_(sub.weight) : 100;
+        const activityWeight = presentationNonNegativeNumber_(a.weight);
+        if (mainWeight === null || subWeight === null || activityWeight === null) return null;
+        return mainWeight * (subWeight / 100) * (activityWeight / 100);
       };
-      const earned = (weight, progress) => Number(weight || 0) * Math.max(0, Math.min(100, Number(progress) || 0)) / 100;
+      const earned = (weight, progress) => {
+        const validWeight = presentationNonNegativeNumber_(weight);
+        const validProgress = presentationProgressValue_(progress);
+        return validWeight === null || validProgress === null ? null : validWeight * validProgress / 100;
+      };
 
       if (selected === 'ALL_MAIN') {
-        return main.map(x => ({ id: x.id, name: x.name || x.id, level: 'Main WBS', weight: Number(x.weight) || 0, earned: earned(x.weight, x.progress), progress: Number(x.progress) || 0, status: x.status || '' }));
+        return main.map(x => ({ id: x.id, name: x.name || x.id, level: 'Main WBS', weight: presentationNonNegativeNumber_(x.weight), earned: earned(x.weight, x.progress), progress: presentationProgressValue_(x.progress), status: x.status || '' }));
       }
       if (selected.startsWith('MAIN:')) {
         const id = selected.slice(5);
@@ -842,15 +868,17 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         const childSubs = subs.filter(x => String(x.parentId) === id);
         const rows = [];
         childSubs.forEach(sub => {
-          const effectiveSubWeight = Number(m.weight || 0) * Number(sub.weight || 0) / 100;
-          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight, earned: earned(effectiveSubWeight, sub.progress), progress: Number(sub.progress) || 0, status: sub.status || '' });
+          const mainWeight = presentationNonNegativeNumber_(m.weight);
+          const subWeight = presentationNonNegativeNumber_(sub.weight);
+          const effectiveSubWeight = mainWeight === null || subWeight === null ? null : mainWeight * subWeight / 100;
+          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight, earned: earned(effectiveSubWeight, sub.progress), progress: presentationProgressValue_(sub.progress), status: sub.status || '' });
         });
         activities.filter(a => {
           const linkedSub = subById.get(String(a.subWbsId || ''));
           return String(a.mainWbsId || (linkedSub && linkedSub.parentId) || '') === id;
         }).forEach(a => {
           const effectiveWeight = effectiveActivityWeight(a);
-          rows.push({ id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' });
+          rows.push({ id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: presentationProgressValue_(a.progress), status: a.status || '' });
         });
         return rows;
       }
@@ -860,7 +888,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         if (!sub) return [];
         return activities.filter(a => String(a.subWbsId) === id).map(a => {
           const effectiveWeight = effectiveActivityWeight(a);
-          return { id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' };
+          return { id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: presentationProgressValue_(a.progress), status: a.status || '' };
         });
       }
       return [];
@@ -875,14 +903,14 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       if (canvas && window.Chart) {
         if (APP_STATE.projectOverviewWbsChart) APP_STATE.projectOverviewWbsChart.destroy();
         const datasets = actualMode
-          ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => Number(x.progress) || 0), backgroundColor: 'rgba(79,70,229,0.82)' }]
+          ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => x.progress), backgroundColor: 'rgba(79,70,229,0.82)' }]
           : [
-              { type: 'bar', label: 'Assigned Weighted Percentage', data: rows.map(x => Number(x.weight) || 0), backgroundColor: 'rgba(59,130,196,0.88)', order: 2 },
-              { type: 'line', label: 'Earned Weighted Progress', data: rows.map(x => Number(x.earned) || 0), borderColor: '#cc4b4b', backgroundColor: '#cc4b4b', pointRadius: 3, tension: 0.15, order: 1 }
+              { type: 'bar', label: 'Assigned Weighted Percentage', data: rows.map(x => x.weight), backgroundColor: 'rgba(59,130,196,0.88)', order: 2 },
+              { type: 'line', label: 'Earned Weighted Progress', data: rows.map(x => x.earned), borderColor: '#cc4b4b', backgroundColor: '#cc4b4b', pointRadius: 3, tension: 0.15, spanGaps: false, order: 1 }
             ];
         APP_STATE.projectOverviewWbsChart = new Chart(canvas, {
           data: { labels: rows.map(x => x.id), datasets: datasets },
-          options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + Number(c.raw || 0).toFixed(2) + '%' } } } }
+          options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, max: actualMode ? 100 : undefined, ticks: { callback: v => Number(v).toFixed(1) + '%' } } }, plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: items => { const r = rows[items[0].dataIndex]; return r ? r.level + ' — ' + r.name + ' (' + r.id + ')' : ''; }, label: c => c.dataset.label + ': ' + (c.raw == null ? '—' : Number(c.raw).toFixed(2) + '%') } } } }
         });
       }
       updateProjectAssignedWeightChart_();
@@ -902,15 +930,15 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         data: {
           labels: isAllMain ? ['Assigned Weighted Percentage'] : rows.map(x => x.name),
           datasets: isAllMain
-            ? rows.map((x,i) => ({ label: x.name, data: [Number(x.weight)||0], backgroundColor: colors[i % colors.length], stack: 'weighted' }))
-            : [{ label: 'Assigned Weighted Percentage', data: rows.map(x => Number(x.weight)||0), backgroundColor: rows.map((x,i) => colors[i % colors.length]) }]
+            ? rows.map((x,i) => ({ label: x.name, data: [x.weight], backgroundColor: colors[i % colors.length], stack: 'weighted' }))
+            : [{ label: 'Assigned Weighted Percentage', data: rows.map(x => x.weight), backgroundColor: rows.map((x,i) => colors[i % colors.length]) }]
         },
         options: {
           indexAxis: 'y', maintainAspectRatio: false,
           scales: isAllMain
             ? { x: { stacked: true, min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { stacked: true, display: false } }
             : { x: { beginAtZero: true, ticks: { callback: v => Number(v).toFixed(1) + '%' } }, y: { ticks: { autoSkip: false } } },
-          plugins: { legend: { display: isAllMain, position: 'bottom' }, tooltip: { callbacks: { label: c => (isAllMain ? c.dataset.label : rows[c.dataIndex]?.level + ' — ' + c.label) + ': ' + Number(c.raw||0).toFixed(2) + '%' } } }
+          plugins: { legend: { display: isAllMain, position: 'bottom' }, tooltip: { callbacks: { label: c => (isAllMain ? c.dataset.label : rows[c.dataIndex]?.level + ' — ' + c.label) + ': ' + (c.raw == null ? '—' : Number(c.raw).toFixed(2) + '%') } } }
         }
       });
     }
@@ -1135,9 +1163,9 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             </td>
             <td class="py-2 px-3">${escapeHtmlSafe_(m.Module_Name)}</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Responsible_Team_Lead || '-')}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(m.WBS_Weight || 0)}</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(m.WBS_Weight == null || m.WBS_Weight === '' ? '—' : m.WBS_Weight)}</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(m.Baseline_Finish_Date || '-')}</td>
-            <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Baseline_Duration || 0)}</td>
+            <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Baseline_Duration == null || m.Baseline_Duration === '' ? '—' : m.Baseline_Duration)}</td>
             <td class="py-2 px-3 font-normal">-</td>
             <td class="py-2 px-3 font-normal">${escapeHtmlSafe_(m.Status || '-')}</td>
             <td class="py-2 px-3 text-right whitespace-nowrap">${APP_STATE.wbsData.canManageWbs ? `<button type="button" onclick="editMainWbs(${safeJsArg_(m.Main_WBS_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}</td>
@@ -1152,9 +1180,9 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                 <td class="py-1.5 px-3 pl-8 font-mono text-slate-600">↳ ${escapeHtmlSafe_(s.Sub_WBS_ID)}</td>
                 <td class="py-1.5 px-3 font-medium">${escapeHtmlSafe_(s.Task_Name)}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Responsible_Person || '-')}</td>
-                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.WBS_Weight || 0)}</td>
+                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.WBS_Weight == null || s.WBS_Weight === '' ? '—' : s.WBS_Weight)}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(s.Baseline_Finish_Date || '-')}</td>
-                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Duration || 0)}</td>
+                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Duration == null || s.Baseline_Duration === '' ? '—' : s.Baseline_Duration)}</td>
                 <td class="py-1.5 px-3">-</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Status || '-')}</td>
                 <td class="py-1.5 px-3 text-right whitespace-nowrap">${APP_STATE.wbsData.canManageWbs ? `<button type="button" onclick="editSubWbs(${safeJsArg_(s.Sub_WBS_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}</td>
@@ -1170,10 +1198,10 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                   <td class="py-1.5 px-3 pl-14 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight || 0)}</td>
+                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration || 0)}</td>
-                  <td class="py-1.5 px-3 ${Number(a.Schedule_Variance_Days) > 0 ? 'text-rose-600 font-semibold' : ''}">${escapeHtmlSafe_(a.Schedule_Variance_Days || 0)}d</td>
+                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td>
+                  <td class="py-1.5 px-3 ${Number(a.Schedule_Variance_Days) > 0 ? 'text-rose-600 font-semibold' : ''}">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td>
                   <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td>
                   <td class="py-1.5 px-3 text-right whitespace-nowrap">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}</td>
                 </tr>
@@ -1183,7 +1211,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           const directMainActs = activities.filter(a => String(a.Main_WBS_ID) === String(m.Main_WBS_ID) && !a.Sub_WBS_ID);
           directMainActs.forEach(a => {
             const critBadge = String(a.Is_Critical).toUpperCase() === 'TRUE' ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
-            html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight || 0)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration || 0)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Schedule_Variance_Days || 0)}d</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}</td></tr>`;
+            html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}</td></tr>`;
           });
         }
       });
@@ -1422,10 +1450,10 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div id="gantt-progress-banner" class="flex flex-wrap items-center gap-4 text-xs">
               <span class="px-2.5 py-1 rounded bg-slate-100 font-semibold text-slate-700">
-                Planned: <strong id="gantt-planned-val">${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}%</strong>
+                Planned: <strong id="gantt-planned-val">${presentationFormatProgress_(proj.Overall_Planned_Progress, 1)}</strong>
               </span>
               <span class="px-2.5 py-1 rounded bg-indigo-50 font-semibold text-indigo-800">
-                Actual: <strong id="gantt-actual-val">${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}%</strong>
+                Actual: <strong id="gantt-actual-val">${presentationFormatProgress_(proj.Overall_Actual_Progress, 1)}</strong>
               </span>
               <span class="flex items-center gap-3 text-[11px] text-slate-500">
                 <span><span class="inline-block w-3 h-1.5 bg-slate-400 rounded mr-1"></span>Baseline</span>
@@ -1529,13 +1557,13 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             methodSel.value = res.project.Progress_Method;
           }
 
-          document.getElementById('gantt-planned-val').textContent = (res.project.Overall_Planned_Progress || 0) + '%';
-          document.getElementById('gantt-actual-val').textContent = (res.project.Overall_Actual_Progress || 0) + '%';
+          document.getElementById('gantt-planned-val').textContent = presentationFormatProgress_(res.project.Overall_Planned_Progress, 1);
+          document.getElementById('gantt-actual-val').textContent = presentationFormatProgress_(res.project.Overall_Actual_Progress, 1);
 
           const blSel = document.getElementById('gantt-baseline-select');
           blSel.innerHTML = '<option value="CURRENT">Current Schedule Baseline</option>' +
             (res.baselines || []).map(b =>
-              `<option value="${escapeHtmlSafe_(b.Baseline_ID)}">Rev ${Number(b.Revision_Number) || 0}: ${escapeHtmlSafe_(b.Baseline_Name)} (${escapeHtmlSafe_(b.Approved_Date)})</option>`
+              `<option value="${escapeHtmlSafe_(b.Baseline_ID)}">Rev ${b.Revision_Number == null || b.Revision_Number === '' ? '—' : escapeHtmlSafe_(b.Revision_Number)}: ${escapeHtmlSafe_(b.Baseline_Name)} (${escapeHtmlSafe_(b.Approved_Date)})</option>`
             ).join('');
           blSel.value = APP_STATE.selectedBaselineId || 'CURRENT';
 
@@ -1663,7 +1691,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           bEnd: bl.end,
           fStart: m.Actual_Start_Date || m.Baseline_Start_Date,
           fEnd: m.Actual_Finish_Date || m.Baseline_Finish_Date,
-          actualPct: Number(m.Actual_Progress) || 0,
+          actualPct: presentationProgressValue_(m.Actual_Progress),
           status: m.Status,
           isCritical: false,
           depText: ''
@@ -1680,7 +1708,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             bEnd: sBl.end,
             fStart: s.Actual_Start_Date || s.Baseline_Start_Date,
             fEnd: s.Actual_Finish_Date || s.Baseline_Finish_Date,
-            actualPct: Number(s.Actual_Progress) || 0,
+            actualPct: presentationProgressValue_(s.Actual_Progress),
             status: s.Status,
             isCritical: false,
             depText: s.Predecessor_Activity ? `${s.Predecessor_Activity} (${s.Dependency_Type || 'FS'})` : ''
@@ -1782,15 +1810,15 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
             </div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">
-              ${escapeHtmlSafe_(Number(r.actualPct) || 0)}%
+              ${r.actualPct == null ? '—' : escapeHtmlSafe_(r.actualPct) + '%'}
             </div>
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
               ${baseSpan ? `<div title="Baseline: ${escapeHtmlSafe_(r.bStart)} → ${escapeHtmlSafe_(r.bEnd)}" class="absolute top-1.5 h-1.5 bg-slate-400 rounded-sm opacity-80" style="left:${baseSpan.left}px; width:${baseSpan.width}px;"></div>` : ''}
               ${foreSpan ? `
-                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${Number(r.actualPct) || 0}%)"
+                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${r.actualPct == null ? '—' : escapeHtmlSafe_(r.actualPct) + '%'})"
                   class="absolute top-4 h-3.5 ${barColor} rounded-sm shadow-sm flex items-center overflow-hidden"
                   style="left:${foreSpan.left}px; width:${foreSpan.width}px;">
-                  <div class="h-full bg-black/20" style="width:${Math.min(100, r.actualPct)}%;"></div>
+                  <div class="h-full bg-black/20" style="width:${r.actualPct == null ? 0 : Math.min(100, r.actualPct)}%;"></div>
                 </div>
               ` : ''}
             </div>
@@ -1822,7 +1850,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         bEnd: bl.end,
         fStart: a.Actual_Start_Date || a.Forecast_Start_Date || a.Baseline_Start_Date,
         fEnd: a.Actual_Finish_Date || a.Forecast_Finish_Date || a.Baseline_Finish_Date,
-        actualPct: Number(a.Actual_Progress) || 0,
+        actualPct: presentationProgressValue_(a.Actual_Progress),
         status: a.Status,
         isCritical: String(a.Is_Critical).toUpperCase() === 'TRUE',
         depText: depText
@@ -1838,8 +1866,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       document.getElementById('ge-b-start').value = act.Baseline_Start_Date || '';
       document.getElementById('ge-b-end').value = act.Baseline_Finish_Date || '';
       document.getElementById('ge-f-end').value = act.Forecast_Finish_Date || act.Baseline_Finish_Date || '';
-      document.getElementById('ge-planned').value = act.Planned_Progress || 0;
-      document.getElementById('ge-actual').value = act.Actual_Progress || 0;
+      document.getElementById('ge-planned').value = act.Planned_Progress == null ? '' : act.Planned_Progress;
+      document.getElementById('ge-actual').value = act.Actual_Progress == null ? '' : act.Actual_Progress;
       document.getElementById('ge-critical').checked = String(act.Is_Critical).toUpperCase() === 'TRUE';
 
       document.getElementById('gantt-edit-panel').classList.remove('hidden');
@@ -1917,8 +1945,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         data: {
           labels: topProj.map(p => p.Project_ID),
           datasets: [
-            { label: 'Planned %', data: topProj.map(p => Number(p.Overall_Planned_Progress) || 0), backgroundColor: '#94a3b8' },
-            { label: 'Actual %', data: topProj.map(p => Number(p.Overall_Actual_Progress) || 0), backgroundColor: '#10b981' }
+            { label: 'Planned %', data: topProj.map(p => presentationProgressValue_(p.Overall_Planned_Progress)), backgroundColor: '#94a3b8' },
+            { label: 'Actual %', data: topProj.map(p => presentationProgressValue_(p.Overall_Actual_Progress)), backgroundColor: '#10b981' }
           ]
         },
         options: { responsive: true, scales: { y: { max: 100, beginAtZero: true } } }
@@ -1937,8 +1965,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(p.Project_Name)}</td>
           <td class="py-2 px-3">${escapeHtmlSafe_(p.Client || '-')}</td>
           <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Manager || '-')}</td>
-          <td class="py-2 px-3">${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
-          <td class="py-2 px-3 font-semibold">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}%</td>
+          <td class="py-2 px-3">${presentationFormatProgress_(p.Overall_Planned_Progress, 1)}</td>
+          <td class="py-2 px-3 font-semibold">${presentationFormatProgress_(p.Overall_Actual_Progress, 1)}</td>
           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Project_Status || '-')}</span></td>
           <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
           <td class="py-2 px-3 text-right">
@@ -1964,7 +1992,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Location || '-')}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Status || '-')}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(p.Project_Health || '-')}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(p.Overall_Actual_Progress || 0)}% / ${escapeHtmlSafe_(p.Overall_Planned_Progress || 0)}%</td>
+            <td class="py-2 px-3">${presentationFormatProgress_(p.Overall_Actual_Progress, 1)} / ${presentationFormatProgress_(p.Overall_Planned_Progress, 1)}</td>
             <td class="py-2 px-3 text-right space-x-2">
               <button onclick='startEditProject(${safeJsArg_(JSON.stringify(p))})' class="text-indigo-600 hover:underline font-medium">Edit</button>
               <button onclick="archiveProject(${safeJsArg_(p.Project_ID)}, ${!archived})" class="text-amber-700 hover:underline font-medium">${archived ? 'Restore' : 'Archive'}</button>
@@ -2013,16 +2041,16 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       document.getElementById('p-team').value = p.Project_Team || '';
       document.getElementById('p-location').value = p.Project_Location || '';
       document.getElementById('p-currency').value = p.Currency || 'USD';
-      document.getElementById('p-contract-val').value = p.Contract_Value || 0;
-      document.getElementById('p-budget').value = p.Approved_Budget || 0;
+      document.getElementById('p-contract-val').value = p.Contract_Value == null ? '' : p.Contract_Value;
+      document.getElementById('p-budget').value = p.Approved_Budget == null ? '' : p.Approved_Budget;
       document.getElementById('p-c-start').value = p.Contract_Start_Date || '';
       document.getElementById('p-c-end').value = p.Contract_Completion_Date || '';
       document.getElementById('p-a-start').value = p.Actual_Start_Date || '';
       document.getElementById('p-f-end').value = p.Forecast_Completion_Date || '';
       document.getElementById('p-a-end').value = p.Actual_Completion_Date || '';
       document.getElementById('p-method').value = p.Progress_Method || 'Approved Activity Weights';
-      document.getElementById('p-planned').value = p.Overall_Planned_Progress || 0;
-      document.getElementById('p-actual').value = p.Overall_Actual_Progress || 0;
+      document.getElementById('p-planned').value = p.Overall_Planned_Progress == null ? '' : p.Overall_Planned_Progress;
+      document.getElementById('p-actual').value = p.Overall_Actual_Progress == null ? '' : p.Overall_Actual_Progress;
       document.getElementById('p-status').value = p.Project_Status || 'Planning';
       document.getElementById('p-health').value = p.Project_Health || 'On Track';
       document.getElementById('p-priority').value = p.Priority || 'Medium';
@@ -2872,8 +2900,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
       const pendingLogs = st.logs.filter(l => String(l.Approval_Status || '').trim() === 'Submitted').length;
       const approvedLogs = st.logs.filter(l => String(l.Approval_Status || '').trim() === 'Approved').length;
-      const projPlanned = Number(st.project && st.project.Overall_Planned_Progress) || 0;
-      const projActual = Number(st.project && st.project.Overall_Actual_Progress) || 0;
+      const projPlanned = st.project ? presentationProgressValue_(st.project.Overall_Planned_Progress) : null;
+      const projActual = st.project ? presentationProgressValue_(st.project.Overall_Actual_Progress) : null;
 
       container.innerHTML = `
         <div class="space-y-5 text-xs">
@@ -2881,7 +2909,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Project Planned / Actual</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${projPlanned}% <span class="text-xs font-normal text-slate-400">/</span> <span class="text-indigo-700">${projActual}%</span></div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${presentationFormatProgress_(projPlanned, 1)} <span class="text-xs font-normal text-slate-400">/</span> <span class="text-indigo-700">${presentationFormatProgress_(projActual, 1)}</span></div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Daily Progress Logs</div>
@@ -3097,7 +3125,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       onLogSubWbsChange(act.subWbsId || '');
       document.getElementById('p8-log-act').value = act.id;
       if (!document.getElementById('p8-log-pct').value) {
-        document.getElementById('p8-log-pct').value = act.actualPct || 0;
+        document.getElementById('p8-log-pct').value = act.actualPct == null ? '' : act.actualPct;
       }
     }
 
@@ -3144,8 +3172,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(l.Log_ID)}</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(l.Log_Date || '-')}</td>
             <td class="py-2 px-3 font-mono text-[11px]">${escapeHtmlSafe_(scopeLabel)}</td>
-            <td class="py-2 px-3">${escapeHtmlSafe_(l.Quantity_Accomplished || 0)}</td>
-            <td class="py-2 px-3 font-bold text-indigo-700">${escapeHtmlSafe_(l.Reported_Progress_Pct || 0)}%</td>
+            <td class="py-2 px-3">${escapeHtmlSafe_(l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : l.Quantity_Accomplished)}</td>
+            <td class="py-2 px-3 font-bold text-indigo-700">${presentationFormatProgress_(l.Reported_Progress_Pct, 1)}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(l.Submitted_By || '-')}</td>
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded font-semibold ${badgeCls}">${escapeHtmlSafe_(status)}</span></td>
             <td class="py-2 px-3 max-w-xs truncate" title="${escapeHtmlSafe_(l.Notes || '')}">${escapeHtmlSafe_(l.Notes || '-')}</td>
@@ -3167,8 +3195,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       document.getElementById('p8-log-sub').value = log.Sub_WBS_ID || '';
       onLogSubWbsChange(log.Sub_WBS_ID || '');
       document.getElementById('p8-log-act').value = log.Activity_ID || '';
-      document.getElementById('p8-log-qty').value = log.Quantity_Accomplished || 0;
-      document.getElementById('p8-log-pct').value = log.Reported_Progress_Pct || 0;
+      document.getElementById('p8-log-qty').value = log.Quantity_Accomplished == null ? '' : log.Quantity_Accomplished;
+      document.getElementById('p8-log-pct').value = log.Reported_Progress_Pct == null ? '' : log.Reported_Progress_Pct;
       document.getElementById('p8-log-by').value = log.Submitted_By || '';
       if (document.getElementById('p8-log-status')) {
         document.getElementById('p8-log-status').value = log.Approval_Status || 'Submitted';
@@ -3274,11 +3302,11 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Planned %</label>
-                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-planned" value="${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-planned" value="${proj.Overall_Planned_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Planned_Progress)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Actual %</label>
-                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
+                  <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${proj.Overall_Actual_Progress == null ? '' : escapeHtmlSafe_(proj.Overall_Actual_Progress)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="md:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Accomplishments This Week</label>
@@ -3339,7 +3367,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                     ${r.Main_WBS_ID ? `<span class="ml-2 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">${escapeHtmlSafe_(r.Main_WBS_ID)}</span>` : ''}
                   </div>
                   <div class="flex items-center gap-3">
-                    <span class="font-semibold text-indigo-700">Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%</span>
+                    <span class="font-semibold text-indigo-700">Planned: ${presentationFormatProgress_(r.Overall_Planned_Progress, 1)} | Actual: ${presentationFormatProgress_(r.Overall_Actual_Progress, 1)}</span>
                     ${st.permissions.weeklyEdit ? `<button onclick="editWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>` : ''}
                     ${st.permissions.weeklyDelete ? `<button onclick="deleteWeeklyReport(${safeJsArg_(r.Report_ID)})" class="text-rose-600 hover:underline font-medium">Delete</button>` : ''}
                   </div>
@@ -3371,8 +3399,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       document.getElementById('p8-wk-period').value = r.Reporting_Period || '';
       document.getElementById('p8-wk-main').value = r.Main_WBS_ID || '';
       document.getElementById('p8-wk-lead').value = r.Responsible_Team_Lead || '';
-      document.getElementById('p8-wk-planned').value = r.Overall_Planned_Progress || 0;
-      document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress || 0;
+      document.getElementById('p8-wk-planned').value = r.Overall_Planned_Progress == null ? '' : r.Overall_Planned_Progress;
+      document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress == null ? '' : r.Overall_Actual_Progress;
       document.getElementById('p8-wk-acc').value = r.Accomplishments || '';
       document.getElementById('p8-wk-ongoing').value = r.Ongoing_Activities || '';
       document.getElementById('p8-wk-pending').value = r.Pending_Activities || '';
@@ -3497,8 +3525,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
                   <td>${escapeHtmlSafe_(l.Log_Date || '')}</td>
                   <td>${escapeHtmlSafe_(l.Activity_ID || '')}</td>
                   <td>${escapeHtmlSafe_([l.Main_WBS_ID, l.Sub_WBS_ID].filter(Boolean).join(' / '))}</td>
-                  <td>${escapeHtmlSafe_(l.Quantity_Accomplished || 0)}</td>
-                  <td>${escapeHtmlSafe_(l.Reported_Progress_Pct || 0)}%</td>
+                  <td>${escapeHtmlSafe_(l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : l.Quantity_Accomplished)}</td>
+                  <td>${presentationFormatProgress_(l.Reported_Progress_Pct, 1)}</td>
                   <td>${escapeHtmlSafe_(l.Submitted_By || '')}</td>
                   <td>${escapeHtmlSafe_(l.Approval_Status || '')}</td>
                   <td>${escapeHtmlSafe_(l.Notes || '')}</td>
@@ -3512,7 +3540,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           ${st.weeklyReports.map(r => `
             <div style="border:1px solid #cbd5e1;padding:12px;margin-bottom:14px;border-radius:6px;font-size:12px;">
               <div style="font-weight:bold;font-size:14px;margin-bottom:6px;">
-                ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Planned: ${escapeHtmlSafe_(r.Overall_Planned_Progress || 0)}% / Actual: ${escapeHtmlSafe_(r.Overall_Actual_Progress || 0)}%
+                ${escapeHtmlSafe_(r.Report_ID)} — ${escapeHtmlSafe_(r.Reporting_Week || '')} (${escapeHtmlSafe_(r.Reporting_Period || '')}) | Planned: ${presentationFormatProgress_(r.Overall_Planned_Progress, 1)} / Actual: ${presentationFormatProgress_(r.Overall_Actual_Progress, 1)}
               </div>
               <p><strong>Accomplishments:</strong> ${escapeHtmlSafe_(r.Accomplishments || '-')}</p>
               <p><strong>Ongoing Activities:</strong> ${escapeHtmlSafe_(r.Ongoing_Activities || '-')}</p>
@@ -3549,7 +3577,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         <body>
           <h1>${escapeHtmlSafe_(proj.Project_ID || '')} — ${escapeHtmlSafe_(proj.Project_Name || '')}</h1>
           <div style="font-size:12px;color:#475569;margin-bottom:18px;">
-            Client: ${escapeHtmlSafe_(proj.Client || '-')} | PM: ${escapeHtmlSafe_(proj.Project_Manager || '-')} | Planned: ${escapeHtmlSafe_(proj.Overall_Planned_Progress || 0)}% | Actual: ${escapeHtmlSafe_(proj.Overall_Actual_Progress || 0)}%
+            Client: ${escapeHtmlSafe_(proj.Client || '-')} | PM: ${escapeHtmlSafe_(proj.Project_Manager || '-')} | Planned: ${presentationFormatProgress_(proj.Overall_Planned_Progress, 1)} | Actual: ${presentationFormatProgress_(proj.Overall_Actual_Progress, 1)}
           </div>
           ${bodyHtml}
           <script>window.onload = function() { window.print(); };<\/script>
@@ -3583,6 +3611,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             projectId: res.projectId,
             assignments: res.assignments || [],
             resourceRollup: res.resourceRollup || [],
+            allocationCoverage: res.allocationCoverage || { status: 'unknown', unavailableRows: null },
             mainWbs: res.mainWbs || [],
             subWbs: res.subWbs || [],
             permissions: res.permissions || {}
@@ -3601,10 +3630,11 @@ button, input, select, textarea { min-height: 2.25rem; }
       const canWrite = st.permissions.create || st.permissions.edit;
 
       const uniquePeopleCount = st.resourceRollup.length;
-      const overallocatedCount = st.resourceRollup.filter(r => r.isOverallocated).length;
-      const avgUtil = uniquePeopleCount > 0
-        ? (st.resourceRollup.reduce((sum, r) => sum + (Number(r.totalActiveAllocationPct) || 0), 0) / uniquePeopleCount).toFixed(1)
-        : '0.0';
+      const allocationComplete = Boolean(st.allocationCoverage && st.allocationCoverage.status === 'available');
+      const overallocatedCount = allocationComplete ? st.resourceRollup.filter(r => r.isOverallocated === true).length : null;
+      const avgUtil = allocationComplete && uniquePeopleCount > 0
+        ? (st.resourceRollup.reduce((sum, r) => sum + Number(r.totalActiveAllocationPct), 0) / uniquePeopleCount).toFixed(1)
+        : null;
 
       const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
@@ -3625,11 +3655,11 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Avg Active Utilization</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${avgUtil}%</div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${avgUtil === null ? '—' : avgUtil + '%'}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Over-Allocated (&gt;100%)</div>
-              <div class="text-lg font-bold ${overallocatedCount > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${overallocatedCount}</div>
+              <div class="text-lg font-bold ${overallocatedCount === null ? 'text-slate-700' : overallocatedCount > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${overallocatedCount === null ? '—' : overallocatedCount}</div>
             </div>
           </div>
 
@@ -3802,7 +3832,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <td class="py-2 px-3">${escapeHtmlSafe_([w.Position, w.Department_Or_Team].filter(Boolean).join(' • ') || '-')}</td>
             <td class="py-2 px-3 font-mono text-[11px]">${escapeHtmlSafe_(wbsStr)}</td>
             <td class="py-2 px-3 max-w-xs truncate" title="${escapeHtmlSafe_(w.Main_Scope_Of_Responsibility || '')}">${escapeHtmlSafe_(w.Main_Scope_Of_Responsibility || '-')}</td>
-            <td class="py-2 px-3 font-bold text-indigo-700">${escapeHtmlSafe_(w.Workload_Allocation_Pct || 0)}%</td>
+            <td class="py-2 px-3 font-bold text-indigo-700">${w.Workload_Allocation_Pct == null || w.Workload_Allocation_Pct === '' ? '—' : escapeHtmlSafe_(w.Workload_Allocation_Pct) + '%'}</td>
             <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(dateStr)}</td>
             <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(w.Assignment_Status || 'Active')}</span></td>
             <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${editBtn}${delBtn}</td>
@@ -3829,8 +3859,12 @@ button, input, select, textarea { min-height: 2.25rem; }
       }
 
       tbody.innerHTML = list.map(r => {
-        const pct = Number(r.totalActiveAllocationPct) || 0;
-        const statusBadge = pct > 100
+        const rawPct = r.totalActiveAllocationPct;
+        const parsedPct = rawPct == null || String(rawPct).trim() === '' ? null : Number(rawPct);
+        const pct = Number.isFinite(parsedPct) && parsedPct >= 0 ? parsedPct : null;
+        const statusBadge = pct === null
+          ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">Allocation Unavailable</span>`
+          : pct > 100
           ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">Over-Allocated (+${(pct - 100).toFixed(0)}%)</span>`
           : pct === 100
           ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Full Capacity (100%)</span>`
@@ -3841,7 +3875,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(r.employeeName)} <span class="text-[10px] font-mono text-slate-400">${r.employeeId !== '-' ? '(' + escapeHtmlSafe_(r.employeeId) + ')' : ''}</span></td>
             <td class="py-2 px-3">${escapeHtmlSafe_([r.position, r.department].filter(Boolean).join(' • ') || '-')}</td>
             <td class="py-2 px-3">${escapeHtmlSafe_(r.activeProjectsSummary || 'None active')}</td>
-            <td class="py-2 px-3 font-bold ${pct > 100 ? 'text-rose-700' : 'text-slate-900'}">${pct}%</td>
+            <td class="py-2 px-3 font-bold ${pct === null ? 'text-slate-500' : pct > 100 ? 'text-rose-700' : 'text-slate-900'}">${pct === null ? '—' : pct + '%'}</td>
             <td class="py-2 px-3">${statusBadge}</td>
           </tr>
         `;
@@ -3860,7 +3894,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('wl-dept').value = w.Department_Or_Team || '';
       document.getElementById('wl-main-wbs').value = w.Main_WBS_ID || '';
       document.getElementById('wl-sub-wbs').value = w.Sub_WBS_ID || '';
-      document.getElementById('wl-alloc').value = w.Workload_Allocation_Pct || 0;
+      document.getElementById('wl-alloc').value = w.Workload_Allocation_Pct == null ? '' : w.Workload_Allocation_Pct;
       document.getElementById('wl-status').value = w.Assignment_Status || 'Active';
       document.getElementById('wl-start').value = w.Assignment_Start_Date || '';
       document.getElementById('wl-end').value = w.Assignment_End_Date || '';
@@ -3943,7 +3977,9 @@ button, input, select, textarea { min-height: 2.25rem; }
     };
 
     function formatCurrencyNum(val) {
-      const n = Number(val) || 0;
+      if (val == null || String(val).trim() === '') return '—';
+      const n = Number(val);
+      if (!Number.isFinite(n)) return '—';
       return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
@@ -3983,8 +4019,8 @@ button, input, select, textarea { min-height: 2.25rem; }
       const container = document.getElementById('ws-tab-content');
       const activeSub = st.subtab || 'procurement';
 
-      const variance = Number(sum.totalVariance || 0);
-      const varianceColor = variance < 0 ? 'text-rose-700' : 'text-emerald-700';
+      const variance = sum.totalVariance == null || !Number.isFinite(Number(sum.totalVariance)) ? null : Number(sum.totalVariance);
+      const varianceColor = variance === null ? 'text-slate-600' : (variance < 0 ? 'text-rose-700' : 'text-emerald-700');
       const sectionTitle = activeSub === 'financials' ? 'Financial Monitoring' : 'Procurement & Logistics';
 
       container.innerHTML = `
@@ -3999,12 +4035,12 @@ button, input, select, textarea { min-height: 2.25rem; }
               <div class="text-base font-bold text-indigo-700 mt-0.5">${formatCurrencyNum(sum.totalCommitted)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual Spend (${escapeHtmlSafe_(sum.overallBurnPct || 0)}%)</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual Spend (${sum.overallBurnPct == null || !Number.isFinite(Number(sum.overallBurnPct)) ? '—' : escapeHtmlSafe_(sum.overallBurnPct) + '%'})</div>
               <div class="text-base font-bold text-slate-900 mt-0.5">${formatCurrencyNum(sum.totalActual)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Budget Variance</div>
-              <div class="text-base font-bold ${varianceColor} mt-0.5">${variance >= 0 ? '+' : ''}${formatCurrencyNum(variance)}</div>
+              <div class="text-base font-bold ${varianceColor} mt-0.5">${variance === null ? '' : (variance >= 0 ? '+' : '')}${formatCurrencyNum(variance)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Procurement / Open</div>
@@ -4139,7 +4175,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                           <td class="py-2 px-3 font-mono">${escapeHtmlSafe_(p.PO_Or_Reference || '-')}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(p.Item_Description)}</td>
                           <td class="py-2 px-3">${escapeHtmlSafe_(p.Vendor_Or_Carrier || '-')}</td>
-                          <td class="py-2 px-3">${escapeHtmlSafe_(p.Quantity ?? 0)}</td>
+                          <td class="py-2 px-3">${escapeHtmlSafe_(p.Quantity == null || p.Quantity === '' ? '—' : p.Quantity)}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">${formatCurrencyNum(p.Total_Cost)}</td>
                           <td class="py-2 px-3 whitespace-nowrap">${escapeHtmlSafe_(p.Expected_Delivery_Date || '-')}</td>
                           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">${escapeHtmlSafe_(p.Delivery_Status || 'Pending')}</span></td>
@@ -4239,8 +4275,8 @@ button, input, select, textarea { min-height: 2.25rem; }
                 ${!st.financialItems.length
                   ? `<tr><td colspan="9" class="py-4 text-center text-slate-400">No financial line items recorded for this project yet.</td></tr>`
                   : st.financialItems.map(f => {
-                      const v = Number(f.Variance_Amount || 0);
-                      const vCls = v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
+                      const v = f.Variance_Amount == null || !Number.isFinite(Number(f.Variance_Amount)) ? null : Number(f.Variance_Amount);
+                      const vCls = v === null ? 'text-slate-500' : (v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold');
                       const editBtn = st.permissions.financials.edit
                         ? `<button onclick="editFinancialItem(${safeJsArg_(f.Financial_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>`
                         : '';
@@ -4255,8 +4291,8 @@ button, input, select, textarea { min-height: 2.25rem; }
                           <td class="py-2 px-3">${formatCurrencyNum(f.Budget_Amount)}</td>
                           <td class="py-2 px-3">${formatCurrencyNum(f.Committed_Amount)}</td>
                           <td class="py-2 px-3 font-semibold">${formatCurrencyNum(f.Actual_Spend)}</td>
-                          <td class="py-2 px-3 ${vCls}">${v >= 0 ? '+' : ''}${formatCurrencyNum(v)}</td>
-                          <td class="py-2 px-3 font-medium">${escapeHtmlSafe_(f.Burn_Pct ?? 0)}%</td>
+                          <td class="py-2 px-3 ${vCls}">${v === null ? '' : (v >= 0 ? '+' : '')}${formatCurrencyNum(v)}</td>
+                          <td class="py-2 px-3 font-medium">${f.Burn_Pct == null || !Number.isFinite(Number(f.Burn_Pct)) ? '—' : escapeHtmlSafe_(f.Burn_Pct) + '%'}</td>
                           <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${editBtn}${delBtn}</td>
                         </tr>
                       `;
@@ -4277,8 +4313,8 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('proc-desc').value = p.Item_Description || '';
       document.getElementById('proc-wbs').value = p.Main_WBS_ID || '';
       document.getElementById('proc-vendor').value = p.Vendor_Or_Carrier || '';
-      document.getElementById('proc-qty').value = p.Quantity ?? 1;
-      document.getElementById('proc-unit-cost').value = p.Unit_Cost ?? 0;
+      document.getElementById('proc-qty').value = p.Quantity == null ? '' : p.Quantity;
+      document.getElementById('proc-unit-cost').value = p.Unit_Cost == null ? '' : p.Unit_Cost;
       document.getElementById('proc-total-cost').value = p.Total_Cost ?? '';
       document.getElementById('proc-eta').value = p.Expected_Delivery_Date || '';
       document.getElementById('proc-status').value = p.Delivery_Status || 'Pending';
@@ -4349,9 +4385,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('fin-cat').value = f.Cost_Category || '';
       document.getElementById('fin-desc').value = f.Line_Item_Description || '';
       document.getElementById('fin-wbs').value = f.Main_WBS_ID || '';
-      document.getElementById('fin-budget').value = f.Budget_Amount ?? 0;
-      document.getElementById('fin-committed').value = f.Committed_Amount ?? 0;
-      document.getElementById('fin-actual').value = f.Actual_Spend ?? 0;
+      document.getElementById('fin-budget').value = f.Budget_Amount == null ? '' : f.Budget_Amount;
+      document.getElementById('fin-committed').value = f.Committed_Amount == null ? '' : f.Committed_Amount;
+      document.getElementById('fin-actual').value = f.Actual_Spend == null ? '' : f.Actual_Spend;
       document.getElementById('fin-status').value = f.Financial_Status || 'On Track';
       document.getElementById('fin-remarks').value = f.Remarks || '';
       document.getElementById('fin-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -4576,7 +4612,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       // Default: Portfolio Roll-Up
       const rows = data.projectRows || [];
-      const pVar = Number(sum.portfolioVariance || 0);
+      const pVar = sum.portfolioVariance == null || !Number.isFinite(Number(sum.portfolioVariance)) ? null : Number(sum.portfolioVariance);
       body.innerHTML = `
         <div class="space-y-4">
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -4586,18 +4622,18 @@ button, input, select, textarea { min-height: 2.25rem; }
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Portfolio Budget</div>
-              <div class="text-lg font-bold text-slate-900 mt-0.5">${Number(sum.portfolioBudget || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              <div class="text-lg font-bold text-slate-900 mt-0.5">${formatCurrencyNum(sum.portfolioBudget)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Actual / Variance</div>
-              <div class="text-lg font-bold ${pVar < 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">
-                ${Number(sum.portfolioActual || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                <span class="text-xs font-semibold">(${pVar >= 0 ? '+' : ''}${pVar.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})</span>
+              <div class="text-lg font-bold ${pVar === null ? 'text-slate-600' : (pVar < 0 ? 'text-rose-700' : 'text-emerald-700')} mt-0.5">
+                ${formatCurrencyNum(sum.portfolioActual)}
+                <span class="text-xs font-semibold">(${pVar === null ? '' : (pVar >= 0 ? '+' : '') + formatCurrencyNum(pVar)})</span>
               </div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
               <div class="text-[11px] text-slate-400 uppercase font-semibold">Over-Allocated Staff</div>
-              <div class="text-lg font-bold ${(sum.overallocatedCount || 0) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${escapeHtmlSafe_(sum.overallocatedCount || 0)}</div>
+              <div class="text-lg font-bold ${sum.overallocatedCount == null || !Number.isFinite(Number(sum.overallocatedCount)) ? 'text-slate-500' : Number(sum.overallocatedCount) > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${sum.overallocatedCount == null || !Number.isFinite(Number(sum.overallocatedCount)) ? '—' : escapeHtmlSafe_(sum.overallocatedCount)}</div>
             </div>
           </div>
 
@@ -4619,15 +4655,15 @@ button, input, select, textarea { min-height: 2.25rem; }
                 ${!rows.length
                   ? `<tr><td colspan="8" class="py-5 text-center text-slate-400">No projects found in your access scope.</td></tr>`
                   : rows.map(r => {
-                      const v = Number(r.Variance_Amount || 0);
+                      const v = r.Variance_Amount == null || !Number.isFinite(Number(r.Variance_Amount)) ? null : Number(r.Variance_Amount);
                       return `
                         <tr class="hover:bg-slate-50">
                           <td class="py-2 px-3 font-mono font-semibold text-indigo-700">${escapeHtmlSafe_(r.Project_ID)}</td>
                           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(r.Project_Name)}</td>
                           <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${escapeHtmlSafe_(r.Status)}</span></td>
-                          <td class="py-2 px-3">${Number(r.Budget_Amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                          <td class="py-2 px-3 font-semibold">${Number(r.Actual_Spend || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                          <td class="py-2 px-3 ${v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold'}">${v >= 0 ? '+' : ''}${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                          <td class="py-2 px-3">${formatCurrencyNum(r.Budget_Amount)}</td>
+                          <td class="py-2 px-3 font-semibold">${formatCurrencyNum(r.Actual_Spend)}</td>
+                          <td class="py-2 px-3 ${v === null ? 'text-slate-500' : (v < 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold')}">${v === null ? '' : (v >= 0 ? '+' : '') + formatCurrencyNum(v)}</td>
                           <td class="py-2 px-3">${escapeHtmlSafe_(r.Latest_Progress)}</td>
                           <td class="py-2 px-3 font-bold ${r.Overallocated_Resources > 0 ? 'text-rose-700' : 'text-slate-600'}">${escapeHtmlSafe_(r.Overallocated_Resources)}</td>
                         </tr>
@@ -6020,10 +6056,12 @@ button, input, select, textarea { min-height: 2.25rem; }
     function buildPhase19TemplateText_(templateKey, current, pid) {
       const scope = pid || 'PORTFOLIO';
       const c = current || {};
-      const budget = Number(c.totalBudget || 0).toFixed(2);
-      const committed = Number(c.totalCommitted || 0).toFixed(2);
-      const actual = Number(c.totalActual || 0).toFixed(2);
-      const variance = Number(c.budgetVariance || 0).toFixed(2);
+      const formatMetric = value => value == null || !Number.isFinite(Number(value))
+        ? 'Not available' : Number(value).toFixed(2);
+      const budget = formatMetric(c.totalBudget);
+      const committed = formatMetric(c.totalCommitted);
+      const actual = formatMetric(c.totalActual);
+      const variance = formatMetric(c.budgetVariance);
       const openEsc = Number(c.openEscalations || 0);
       const overdue = Number(c.overdueItems || 0);
       const highAlerts = Number(c.highAlerts || 0);
@@ -6089,7 +6127,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Current Variance</div>
-            <div class="text-lg font-bold ${Number(cur.budgetVariance || 0) < 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${Number(cur.budgetVariance || 0).toFixed(2)}</div>
+            <div class="text-lg font-bold ${cur.budgetVariance == null || !Number.isFinite(Number(cur.budgetVariance)) ? 'text-slate-500' : Number(cur.budgetVariance) < 0 ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${cur.budgetVariance == null || !Number.isFinite(Number(cur.budgetVariance)) ? '—' : Number(cur.budgetVariance).toFixed(2)}</div>
           </div>
           <div class="p-3 bg-slate-50 rounded border border-slate-200">
             <div class="text-[10px] text-slate-400 uppercase font-semibold">Open Escalations</div>
@@ -6391,7 +6429,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                       : 'bg-slate-100 text-slate-700';
 
                     const windowStr = (it.startDate || '—') + ' → ' + (it.endDate || '—');
-                    const pctClamped = Math.max(0, Math.min(100, Number(it.progressPct) || 0));
+                    const pctClamped = presentationProgressValue_(it.progressPct);
 
                     return `
                       <tr class="hover:bg-slate-50">
@@ -6409,7 +6447,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                             <div class="w-16 bg-slate-200 rounded-full h-1.5 overflow-hidden">
                               <div class="bg-indigo-600 h-1.5" style="width:${pctClamped}%"></div>
                             </div>
-                            <span class="font-mono text-[10px] text-slate-700">${pctClamped}%</span>
+                            <span class="font-mono text-[10px] text-slate-700">${pctClamped === null ? '—' : pctClamped + '%'}</span>
                           </div>
                         </td>
                         <td class="py-2 px-3 whitespace-nowrap">
