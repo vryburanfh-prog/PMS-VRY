@@ -1,6 +1,6 @@
 # Phase 3 — Scheduling, Progress Standards and API Architecture
 
-**Status:** Workstream charter and initial source inventory. No application behavior or production data changed.  
+**Status:** Phase 3 implementation is substantially advanced on this feature branch. Automated source/mock validation is passing; controlled live Apps Script/Sheets migration and runtime acceptance have not been performed. No production deployment or live data changes have been made.  
 **Baseline:** `main` at `d1e2c704e7e906d88d9a3a4c29635e2243edc2ca` (2026-12-03).  
 **Branch:** `pms-modernization/phase3-scheduling-progress-api-foundation`
 
@@ -77,7 +77,7 @@ Relationship support must be explicit. FS/zero-lag is the current safe baseline.
 
 A project calendar must be versioned and identify timezone, workweek, workday hours, holidays, exceptions, and calendar precedence. If no valid calendar is assigned, date conversion and date-based forecasts are unavailable. The schedule engine must not silently assume Monday–Friday or a generic holiday set.
 
-#### Project-calendar data contract (design; not yet connected to Sheets)
+#### Project-calendar data contract (implemented in source; live migration not executed)
 
 The new pure calendar module accepts this explicit versioned definition:
 
@@ -91,7 +91,7 @@ The new pure calendar module accepts this explicit versioned definition:
 | `holidays` | Optional array of valid ISO `YYYY-MM-DD` dates |
 | `exceptions` | Optional array of unique date overrides with explicit `isWorkingDay` booleans; overrides the weekly pattern and holiday list |
 
-The current pure module validates this definition and maps whole-working-day CPM offsets to inclusive Gantt date ranges. The schedule-entry API accepts the four standard relationship codes (FS, SS, FF, SF) and signed whole-working-day lag/lead values; malformed codes and fractional/non-numeric lag values are rejected rather than silently coerced to FS/zero. **The current CPM calculation engine still computes only FS with zero lag** and returns an explicit unavailable result for the other valid stored relationship definitions. This is a deliberate safe limitation until the full relationship mathematics, negative-lag boundary behavior, and cross-engine parity tests are implemented. The Sub WBS legacy predecessor fields are stored separately and are not currently part of the activity-level CPM network. Date-only values are treated as calendar-local ISO dates; the timezone is validated and carried as calendar identity metadata, not used to reinterpret a UTC timestamp. It does not yet load or persist calendars in Apps Script, assign calendars to Projects, or alter deployed Gantt dates.
+The pure calendar module validates this definition and maps whole-working-day CPM offsets to inclusive Gantt date ranges. Both the Node adapter and Apps Script Gantt CPM path support FS, SS, FF, and SF relationships with signed whole-working-day lead/lag, forward/backward passes, float, critical-path membership, and cycle/dependency validation. Cross-runtime fixtures cover all relationship types and positive/negative lag. Apps Script calendar catalog and project assignment APIs are implemented; the Gantt endpoint applies calendar dates only when a valid assigned version and schedule anchor are available. Legacy predecessor strings remain FS/zero-lag. Sub-WBS legacy predecessor fields remain outside the activity-level CPM network. Date-only values use strict ISO dates and UTC date arithmetic; the IANA timezone is validated and retained as calendar metadata.
 
 A pure repository-backed store contract now exists in `src/project-calendar-store.js`. It requires an injected persistence adapter, stores immutable calendar ID/version definitions, requires sequential versions, assigns an exact calendar version to a project using compare-and-set assignment revisions, and fails closed when an assigned version is missing. This contract is covered by an in-memory adapter test only; it is not yet connected to Apps Script or Google Sheets and does not create or migrate any tabs.\n\nThe relationship-aware CPM engine at `src/relationship-cpm.js` supports FS, SS, FF, and SF constraints with signed whole-working-day lag/lead values, a topological forward pass, a relationship-aware backward pass, cycle detection, and a project-start lower bound. It is now integrated into the Node PMS project-controls adapter and the Apps Script `buildAppsScriptCpmSummary_()` used by the permission-gated Gantt endpoint. Both paths retain legacy predecessor strings as FS/zero-lag by default and normalize explicit relationship fields. Automated conformance tests cover SS/FF/FS lead examples, supported-type validation, and whole-working-day lag/lead validation. Calendar-aware date conversion remains a separate capability: the Gantt still uses stored date fields until a project calendar is explicitly assigned and versioned.\n\nBefore integration, add a controlled calendar catalog and an explicit project-to-calendar/version assignment. The approved baseline snapshot must preserve the exact calendar ID/version (and enough immutable calendar definition to reproduce the calculation). Calendar edits must create a new version rather than silently changing an approved baseline's date logic. No Monday–Friday default or organization holiday set is to be applied when assignment is missing. No sheet/tab migration is included in this PR.
 
@@ -332,7 +332,7 @@ The advanced relationship engine is no longer isolated to a Node-only module:
 - Legacy `Activity.Predecessor_ID` records remain backward-compatible: absent type defaults to FS and absent lag defaults to zero. A normalized dependency-table record remains authoritative for a successor, including when that record is inactive.
 - Added adapter and Apps Script regression tests for SS/FF, FS lead, invalid relationship types, and fractional lag/lead rejection.
 
-The CPM engines are intended to be mathematically equivalent, but parity is not certified until the updated CI suites pass on the same branch head. Calendar-aware dates are not implied by this integration: the engine still computes working-day offsets; Gantt date conversion still requires a real, explicitly assigned calendar version. Live Apps Script execution remains unverified.
+Node and Apps Script CPM implementations now share conformance fixtures for FS, SS, FF, and SF, including positive lag and negative lead. Latest CI results are recorded against the current branch head below; live Apps Script execution remains unverified. Calendar date conversion remains conditional on a real, explicitly assigned immutable calendar version.
 
 
 ## 14. Cross-runtime CPM and governance-contract checkpoint — 2026-12-03
@@ -353,7 +353,7 @@ A dependency-free `src/governance-contracts.js` module and `tests/governance-con
 - Immutable document revisions with sequential revision numbers and explicit supersession links.
 - NCR progression through containment, corrective action, verification, and evidence-backed closure.
 
-**Important integration limit:** these are pure validation/state-transition contracts, not yet sheet-backed Apps Script endpoints, UI workflows, permission gates, or database migrations. No new tabs are created and no live records are changed. The next governance step is to design a migration-safe schema and implement permission-aware repository/API adapters with transaction and audit behavior before enabling these workflows.
+These pure contracts have been extended with sheet-backed Apps Script endpoints, additive schema definitions in `runPMSecurityMigration_()`, project-scoped permission checks, lock-protected mutations, audit-linked persistence, and an initial project workspace UI. The migration remains unexecuted and no live tabs or records have been changed.
 
 
 ## 15. Apps Script project-calendar repository/API checkpoint — 2026-12-03
@@ -365,7 +365,7 @@ A dependency-free `src/governance-contracts.js` module and `tests/governance-con
 - Added authenticated APIs: `apiGetProjectCalendar` (WBS Schedule view), `apiAssignProjectCalendar` (WBS Schedule edit), and `apiCreateProjectCalendarVersion` (Administrator only). Added them to the private API allowlist.
 - `apiGetGanttAndBaselines` now reports explicit calendar assignment metadata and applies the assigned calendar to CPM working-day offsets when a valid baseline schedule anchor exists. The anchor is the earliest valid activity `Baseline_Start_Date` in the authorized project schedule. Calendar-derived inclusive early start/finish dates are added to CPM activities, and both Gantt renderers use them as fallback forecast dates without overwriting actual dates, stored forecasts, or approved baseline dates. `calendarApplied` is true only when this mapping succeeds.
 
-**Remaining calendar integration:** strengthen end-to-end conformance for multiple projects and calendar revisions, validate schedule-anchor governance, and execute the schema migration only after a controlled backup/preflight. The administrator calendar configuration panel is now present in the Gantt workspace. The schema migration has not been executed and no live spreadsheet records or tabs have been changed.
+**Remaining calendar integration:** add broader multi-project and historical-revision fixtures, document the schedule-anchor governance rule, and prepare a controlled migration/rollback runbook. The administrator calendar configuration panel is present. The schema migration has not been executed; no live spreadsheet records or tabs have been changed.
 
 
 ### Calendar-aware Gantt date mapping follow-up — 2026-12-03
@@ -377,17 +377,17 @@ The calendar assignment is now consumed by the Apps Script Gantt endpoint. The m
 
 A new pure adapter at `src/evm-period.js` gates EVM calculation on a specific approved time-phased cost baseline and control-period inputs. Required provenance includes baseline ID/revision/status, currency code, BAC, PV, EV, AC, control-period dates, as-of date, measurement method, earned-value evidence IDs, and actual-cost source mapping. PV/EV above BAC are rejected unless a new approved baseline revision exists. The project-controls adapter reports EVM unavailable when the contract is missing or invalid, and only accepts the period when both schedule and Financial Monitoring permissions are granted.
 
-This does not fabricate EVM from aggregate project budget, commitments, actual spend, or overall progress. The current Apps Script endpoint does not yet source approved time-phased PV/EV/AC records, so live EVM remains unavailable until that data ownership and approval workflow is implemented. The new module is a tested input contract, not evidence of live EVM availability.
+This does not fabricate EVM from aggregate project budget, commitments, actual spend, or overall progress. The current Apps Script project does not yet source approved time-phased PV/EV/AC records, so operational EVM remains explicitly unavailable until that data ownership and approval workflow is implemented. The new module is a tested input contract, not evidence of live EVM availability.
 
 
 ## 17. Governance and quality Apps Script API checkpoint — 2026-12-03
 
 - Added additive schema definitions for Change Requests, Change Approvals, Unified Actions, Document Register, Quality Inspections, Quality NCR, Quality Actions, and Quality Acceptance. The existing migration routine is not executed; no live tabs or records are created.
 - Added permission-aware governance APIs for change request creation/transitions, approval-stage decisions, unified action upsert, document revision creation/submission/approval/rejection, inspection requests, NCR creation/transitions, corrective/preventive action lifecycle, verification, and accepted quantity evidence.
-- New APIs are included in the private authenticated API allowlist; API inventory is expanded to 87 endpoints across `Code.gs` and `Governance.gs`.
+- New APIs are included in the private authenticated API allowlist; the current static inventory contains 89 top-level `api*` declarations across `Code.gs` and `Governance.gs` (88 private methods plus the intentionally public tokenized client-deck reader).
 - Source-level state/validation tests cover impact assessment, role/assignee checks, document revision sequencing, action status transitions, NCR closure evidence, CAPA verification, and quality acceptance evidence.
 
-**Remaining governance integration:** add UI workflows and role/permission configuration for the new module keys; complete source-record validation for every action/document/quality link; implement one lock-protected compensating transaction that applies approved change scope/schedule/cost/risk/document/quality effects and creates/links a new immutable baseline; add quality acceptance to quantity-based progress only through an explicit approved method; complete endpoint-by-endpoint authorization/schema audit; and validate migration/runtime behavior in a controlled test spreadsheet before production use. Initial project navigation, record tables, and create/transition forms are now present for the new governance workspaces. The current Approved change transition links an already-created next baseline revision but does not itself propagate changes to source modules.
+**Remaining governance integration:** complete approval-policy/stage configuration and decision UI, document review/transmittal actions, quality inspection/NCR/CAPA lifecycle UI, and broader record-link validation; implement one lock-protected compensating transaction that applies approved change scope/schedule/cost/risk/document/quality effects and creates/links an immutable baseline; finish endpoint-by-endpoint schema and delegated-authorization review; and prepare a controlled migration/rollback runbook. Initial project navigation, scoped list views, and create forms are present. An Approved change currently links an already-created next baseline revision; it does not yet propagate changes to source modules. Quality acceptance is available as an explicit project progress method and is not silently substituted for other progress methods.
 
 
 ## 18. Quality acceptance to progress integration — 2026-12-03
