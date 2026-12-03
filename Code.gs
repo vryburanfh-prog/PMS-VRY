@@ -6574,20 +6574,28 @@ function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
     successors[from].push(to);
     indegree[to] += 1;
   };
-  const activeLinks = (dependencies || []).filter(function (row) {
-    return String(row.Project_ID || '').trim() === String(projectId) &&
-      !['false', '0', 'no', 'inactive'].includes(String(row.Is_Active == null ? 'true' : row.Is_Active).trim().toLowerCase());
+  const projectLinks = (dependencies || []).filter(function (row) {
+    return String(row.Project_ID || '').trim() === String(projectId);
   });
-  const represented = {};
+  // Once a successor has any normalized dependency record, that table is
+  // authoritative for the successor. In particular, an inactive normalized
+  // link must not be resurrected from the legacy Activity.Predecessor_ID field.
+  const normalizedSuccessors = {};
+  projectLinks.forEach(function (row) {
+    const successorId = String(row.Successor_ID || '').trim();
+    if (successorId) normalizedSuccessors[successorId] = true;
+  });
+  const activeLinks = projectLinks.filter(function (row) {
+    return !['false', '0', 'no', 'inactive'].includes(String(row.Is_Active == null ? 'true' : row.Is_Active).trim().toLowerCase());
+  });
   activeLinks.forEach(function (row) {
     addLink(String(row.Predecessor_ID || '').trim(), String(row.Successor_ID || '').trim(),
       row.Dependency_Type, row.Lag_Or_Lead_Days);
-    represented[String(row.Successor_ID || '').trim()] = true;
   });
   rows.forEach(function (row) {
     const id = String(row.Activity_ID).trim();
     const legacy = String(row.Predecessor_ID || '').trim();
-    if (legacy && !represented[id]) addLink(legacy, id, row.Dependency_Type, row.Lag_Or_Lead_Days);
+    if (legacy && !normalizedSuccessors[id]) addLink(legacy, id, row.Dependency_Type, row.Lag_Or_Lead_Days);
   });
   const queue = Object.keys(byId).filter(function (id) { return indegree[id] === 0; }).sort();
   const order = [];
