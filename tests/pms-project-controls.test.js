@@ -68,15 +68,36 @@ test('invalid project calendar is reported unavailable without inventing calenda
   assert.equal(report.schedule.calendarDates, undefined);
 });
 
-test('rejects cross-project dependency and unsupported relationship types', () => {
+test('rejects cross-project dependencies and unsupported relationship types', () => {
   assert.throws(() => buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01', activities,
     dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'OTHER', Successor_ID: 'B', Dependency_Type: 'FS' }]
   }), /outside the active project schedule/);
   assert.throws(() => buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01', activities,
-    dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'SS' }]
-  }), /supports Finish-to-Start/);
+    dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'XX' }]
+  }), /must be FS, SS, FF, or SF/);
+});
+
+test('project controls adapter applies relationship types and signed whole-working-day lag/lead', () => {
+  const ss = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities,
+    dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+      Dependency_Type: 'SS', Lag_Or_Lead_Days: 1 }]
+  });
+  const ssById = new Map(ss.schedule.activities.map(item => [item.id, item]));
+  assert.equal(ss.schedule.durationInWorkingDays, 4);
+  assert.equal(ssById.get('B').es, 1);
+  assert.equal(ssById.get('B').ef, 4);
+
+  const fsLead = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities,
+    dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+      Dependency_Type: 'FS', Lag_Or_Lead_Days: -1 }]
+  });
+  const leadById = new Map(fsLead.schedule.activities.map(item => [item.id, item]));
+  assert.equal(leadById.get('B').es, 1);
+  assert.equal(fsLead.schedule.durationInWorkingDays, 4);
 });
 
 test('isolates projects and ignores archived activities and inactive dependencies', () => {
