@@ -246,6 +246,7 @@ test('Administrator cannot configure an approval stage for a user with a mismatc
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
+    assertRecordProjectOwnership_: () => true,
     getTableRecords_: tab => tab === 'Users' ? [
       { User_ID: 'U-PM', Email: 'pm@example.com', Role_Name: 'Project Manager', Is_Active: true }
     ] : tab === 'Project_Assignments' ? [
