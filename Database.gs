@@ -110,6 +110,100 @@ function getTableRecords_(tabName) {
   return records;
 }
 
+function normalizeProjectCalendarDefinition_(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Calendar definition must be an object.');
+  const calendarId = String(value.calendarId || '').trim();
+  const version = Number(value.version);
+  const timeZone = String(value.timeZone || '').trim();
+  if (!calendarId || !Number.isInteger(version) || version < 1) throw new Error('Calendar identity and positive version are required.');
+  if (!timeZone) throw new Error('Calendar IANA timezone is required.');
+  try { Utilities.formatDate(new Date(0), timeZone, 'yyyy-MM-dd'); }
+  catch (error) { throw new Error('Calendar timezone is invalid: ' + timeZone); }
+  if (!Array.isArray(value.workingDays) || !value.workingDays.length) throw new Error('Calendar workingDays must be a non-empty weekday array.');
+  const workingDays = value.workingDays.map(Number);
+  if (workingDays.some(day => !Number.isInteger(day) || day < 0 || day > 6) ||
+      new Set(workingDays).size !== workingDays.length) {
+    throw new Error('Calendar workingDays must contain unique weekday numbers from 0 to 6.');
+  }
+  const hoursPerDay = Number(value.hoursPerDay);
+  if (!Number.isFinite(hoursPerDay) || hoursPerDay <= 0 || hoursPerDay > 24) {
+    throw new Error('Calendar hoursPerDay must be greater than 0 and no more than 24.');
+  }
+  const validDate = date => /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) &&
+    !Number.isNaN(Date.parse(String(date) + 'T00:00:00Z')) &&
+    new Date(String(date) + 'T00:00:00Z').toISOString().slice(0, 10) === String(date);
+  const holidays = Array.isArray(value.holidays) ? value.holidays.map(String) : [];
+  if (holidays.some(date => !validDate(date)) || new Set(holidays).size !== holidays.length) {
+    throw new Error('Calendar holidays must be unique real YYYY-MM-DD dates.');
+  }
+  const exceptions = Array.isArray(value.exceptions) ? value.exceptions.map(item => {
+    if (!item || typeof item !== 'object' || typeof item.isWorkingDay !== 'boolean' || !validDate(item.date)) {
+      throw new Error('Calendar exceptions require a real date and boolean isWorkingDay.');
+    }
+    return { date: String(item.date), isWorkingDay: item.isWorkingDay };
+  }) : [];
+  if (new Set(exceptions.map(item => item.date)).size !== exceptions.length) {
+    throw new Error('Calendar exception dates must be unique.');
+  }
+  return {
+    calendarId: calendarId, version: version, timeZone: timeZone,
+    workingDays: workingDays.slice().sort((a, b) => a - b),
+    hoursPerDay: hoursPerDay, holidays: holidays.slice().sort(),
+    exceptions: exceptions.slice().sort((a, b) => a.date.localeCompare(b.date))
+  };
+}
+
+/**
+ * Reads the latest explicit project calendar assignment. Missing schema or
+ * missing assignment is represented as unassigned; no default workweek is used.
+ */
+function getProjectCalendarForProject_(projectIdValue) {
+  const projectId = String(projectIdValue || '').trim();
+  if (!projectId) throw new Error('Project_ID is required.');
+  const ss = getMasterSpreadsheet_();
+  const calendarTab = DB_CONFIG.TABS.PROJECT_CALENDARS;
+  const assignmentTab = DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS;
+  if (!ss.getSheetByName(calendarTab) || !ss.getSheetByName(assignmentTab)) {
+    return { assigned: false, assignment: null, calendar: null, reason: 'Project calendar schema has not been migrated.' };
+  }
+  const assignments = (getTableRecords_(assignmentTab) || [])
+    .filter(row => String(row.Project_ID || '').trim() === projectId)
+    .sort((a, b) => Number(b.Assignment_Version || 0) - Number(a.Assignment_Version || 0));
+  if (!assignments.length) {
+    return { assigned: false, assignment: null, calendar: null, reason: 'No explicit project calendar is assigned.' };
+  }
+  const latestVersion = Number(assignments[0].Assignment_Version);
+  if (!Number.isInteger(latestVersion) || latestVersion < 1 ||
+      assignments.filter(row => Number(row.Assignment_Version) === latestVersion).length !== 1) {
+    throw new Error('Project calendar assignment history is inconsistent.');
+  }
+  const assignment = assignments[0];
+  if (String(assignment.Status || '').trim() !== 'Active') {
+    return { assigned: false, assignment: assignment, calendar: null, reason: 'The latest project calendar assignment is not active.' };
+  }
+  const calendarId = String(assignment.Calendar_ID || '').trim();
+  const calendarVersion = Number(assignment.Calendar_Version);
+  const versions = (getTableRecords_(calendarTab) || []).filter(row =>
+    String(row.Calendar_ID || '').trim() === calendarId && Number(row.Version) === calendarVersion);
+  if (versions.length !== 1) throw new Error('Assigned project calendar version is missing or duplicated.');
+  let definition;
+  try { definition = JSON.parse(String(versions[0].Definition_JSON || '')); }
+  catch (_) { throw new Error('Stored project calendar definition is invalid JSON.'); }
+  const calendar = normalizeProjectCalendarDefinition_(definition);
+  if (calendar.calendarId !== calendarId || calendar.version !== calendarVersion) {
+    throw new Error('Stored project calendar identity does not match its catalog key.');
+  }
+  return {
+    assigned: true,
+    assignment: {
+      projectId: projectId, calendarId: calendarId, calendarVersion: calendarVersion,
+      assignmentVersion: latestVersion, assignmentId: assignment.Calendar_Assignment_ID
+    },
+    calendar: calendar,
+    definitionHash: String(versions[0].Definition_Hash || '')
+  };
+}
+
 function insertRecord_(tabName, recordObj) {
   // Serialize row appends so simultaneous requests cannot race on the target row.
   const lock = LockService.getScriptLock();
