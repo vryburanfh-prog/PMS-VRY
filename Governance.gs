@@ -225,10 +225,15 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     if (status === 'Skipped' && !ctx.isAdmin) throw new Error('Only an Administrator may skip a required approval stage.');
     if (['Approved', 'Rejected'].includes(status) && !String(ctx.email || '').trim()) throw new Error('Decision actor attribution is required.');
     if (status === 'Skipped' && !String(input.Skip_Reason || input.skipReason || '').trim()) throw new Error('Skipped approval stage requires a reason.');
-    const existing = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).find(row =>
+    const stageRows = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(row =>
       String(row.Project_ID || '').trim() === String(projectId) &&
-      String(row.Change_Request_ID || '').trim() === String(changeRequestId) &&
-      String(row.Stage_Key || '').trim() === stageKey);
+      String(row.Change_Request_ID || '').trim() === String(changeRequestId));
+    const matchingKeyStages = stageRows.filter(row => String(row.Stage_Key || '').trim() === stageKey);
+    if (matchingKeyStages.length > 1) throw new Error('Approval stage key is duplicated for this change request.');
+    const existing = matchingKeyStages[0] || null;
+    const conflictingOrder = stageRows.some(row =>
+      String(row.Stage_Key || '').trim() !== stageKey && Number(row.Stage_Order) === stageOrder);
+    if (conflictingOrder) throw new Error('Approval stage order is already assigned to another stage.');
     if (existing && ['Approved', 'Rejected', 'Skipped'].includes(String(existing.Status || ''))) {
       throw new Error('Recorded approval decisions are immutable; create a new change request or approval stage for a new decision.');
     }
