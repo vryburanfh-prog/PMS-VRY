@@ -10,12 +10,12 @@ on:
       - 'src/project-controls.js'
       - 'src/project-controls-adapter.js'
       - 'src/pms-project-controls.js'
-      - 'src/project-calendar.js'
+      - 'src/project-calendar.js'\n      - 'src/project-calendar-store.js'
       - 'src/pms-portfolio-dashboard.js'
       - 'tests/project-controls.test.js'
       - 'tests/project-controls-adapter.test.js'
       - 'tests/pms-project-controls.test.js'
-      - 'tests/project-calendar.test.js'
+      - 'tests/project-calendar.test.js'\n      - 'tests/project-calendar-store.test.js'
       - 'tests/pms-portfolio-dashboard.test.js'
       - 'tests/project-overview-progress-display.test.js'
       - 'tests/progress-rollup-engine.test.js'
@@ -63,4 +63,4 @@ jobs:
         with:
           node-version: 20
       - name: Run project-controls and adapter tests
-        run: node --test tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/project-calendar.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/progress-rollup-engine.test.js tests/apps-script-controls-endpoint.test.js
+        run: node --test tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/project-calendar.test.js tests/project-calendar-store.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/progress-rollup-engine.test.js tests/apps-script-controls-endpoint.test.js
