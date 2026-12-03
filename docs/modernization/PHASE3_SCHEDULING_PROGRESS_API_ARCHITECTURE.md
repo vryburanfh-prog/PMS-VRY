@@ -353,3 +353,15 @@ A dependency-free `src/governance-contracts.js` module and `tests/governance-con
 - NCR progression through containment, corrective action, verification, and evidence-backed closure.
 
 **Important integration limit:** these are pure validation/state-transition contracts, not yet sheet-backed Apps Script endpoints, UI workflows, permission gates, or database migrations. No new tabs are created and no live records are changed. The next governance step is to design a migration-safe schema and implement permission-aware repository/API adapters with transaction and audit behavior before enabling these workflows.
+
+
+## 15. Apps Script project-calendar repository/API checkpoint — 2026-12-03
+
+- Added additive `Project_Calendars` and `Project_Calendar_Assignments` sheet definitions to the existing schema migration routine. The migration is source code only and has not been executed against a live spreadsheet.
+- Added Apps Script calendar definition validation and a read-only assignment resolver. Missing schema or assignment remains explicitly unassigned; missing/duplicate catalog versions fail closed.
+- Added lock-protected immutable calendar version creation with sequential versions, SHA-256 definition hash, idempotent identical saves, conflict rejection, and the existing save/audit compensation helper.
+- Added lock-protected project calendar assignment using expected assignment version compare-and-set; assignment history is appended with a supersession link rather than rewriting old assignment records.
+- Added authenticated APIs: `apiGetProjectCalendar` (WBS Schedule view), `apiAssignProjectCalendar` (WBS Schedule edit), and `apiCreateProjectCalendarVersion` (Administrator only). Added them to the private API allowlist.
+- `apiGetGanttAndBaselines` now reports explicit calendar assignment metadata, while `calendarApplied` remains false. This is intentional: the calendar has not yet been applied to Gantt forecast-date mapping or the browser renderers.
+
+**Remaining calendar integration:** connect CPM offsets to inclusive Gantt forecast dates using the assigned immutable calendar; keep actual and approved baseline dates unchanged; test both Gantt views, timezone/date-only boundaries, and missing-calendar behavior. No calendar schema migration or live write has been executed.
