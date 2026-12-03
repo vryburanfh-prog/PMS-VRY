@@ -2,7 +2,7 @@
 
 function parseIsoDate(value, label) {
   const raw = String(value == null ? '' : value).trim();
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) throw new TypeError((label || 'date') + ' must use YYYY-MM-DD');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new TypeError((label || 'date') + ' must use YYYY-MM-DD');
   const date = new Date(raw + 'T00:00:00.000Z');
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
     throw new TypeError((label || 'date') + ' is not a valid calendar date');
