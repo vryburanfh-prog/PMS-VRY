@@ -24,8 +24,9 @@ function positiveInteger(value, label) {
 }
 function isoDate(value, label) {
   const result = requiredText(value, label);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(result) ||
-      new Date(result + 'T00:00:00Z').toISOString().slice(0, 10) !== result) {
+  let normalized = '';
+  try { normalized = new Date(result + 'T00:00:00Z').toISOString().slice(0, 10); } catch (_) {}
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(result) || normalized !== result) {
     throw new TypeError(label + ' must be a real YYYY-MM-DD date');
   }
   return result;
@@ -41,7 +42,8 @@ function validateImpactAssessment(value) {
 }
 function validateApprovalStages(stages) {
   if (!Array.isArray(stages) || !stages.length) throw new TypeError('At least one approval stage is required');
-  const seen = new Set();
+  const seenKeys = new Set();
+  const seenOrders = new Set();
   const ordered = stages.map(stage => {
     record(stage, 'approval stage');
     const key = requiredText(stage.stageKey, 'stageKey');
@@ -51,11 +53,11 @@ function validateApprovalStages(stages) {
     if (!['Pending', 'Approved', 'Rejected', 'Skipped'].includes(status)) {
       throw new TypeError('Invalid approval stage status: ' + status);
     }
-    if (seen.has(key) || [...seen].some(item => item === String(order))) {
+    if (seenKeys.has(key) || seenOrders.has(order)) {
       throw new Error('Approval stage keys and order values must be unique');
     }
-    seen.add(key);
-    seen.add(String(order));
+    seenKeys.add(key);
+    seenOrders.add(order);
     return { stageKey: key, order, requiredRole: role, status, decisionBy: stage.decisionBy || null };
   }).sort((a, b) => a.order - b.order);
   return {
