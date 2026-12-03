@@ -90,7 +90,8 @@ test('quantity-based progress is unavailable when actual quantity is missing', (
   const { result, tables } = runRollup({
     method: 'Quantity-Based Accomplishment',
     main: { Target_Quantity: 10 },
-    activities: [{ Activity_ID: 'A-1', Activity_Weight: 10, Target_Quantity: 10, Actual_Quantity: '', Planned_Progress: 20, Actual_Progress: 20 }]
+    sub: [{ Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-1', Target_Quantity: 10 }],
+    activities: [{ Activity_ID: 'A-1', Sub_WBS_ID: 'S-1', Activity_Weight: 10, Target_Quantity: 10, Actual_Quantity: '', Planned_Progress: 20, Actual_Progress: 20 }]
   });
   assert.equal(result.overallPlanned, 20);
   assert.equal(result.overallActual, null);
