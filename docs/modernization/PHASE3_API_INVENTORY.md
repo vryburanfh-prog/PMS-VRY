@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current Phase 3 branch contains **89 top-level `api*` declarations across `Code.gs` and `Governance.gs`**: 88 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 89 names because it also includes `apiLoginWithGoogleCredential` from `Security.gs`; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
+The current Phase 3 branch contains **89 top-level `api*` declarations across `Code.gs` and `Governance.gs`**: 90 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 91 names because it also includes `apiLoginWithGoogleCredential` from `Security.gs`; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
 
 Important distinctions:
 
@@ -302,7 +302,7 @@ The following index was mechanically cross-checked against top-level `api*` decl
 
 ## 9. Appendix B — Direct guard-reference review
 
-A static scan of the current 89 top-level endpoint bodies found 79 with a direct recognized `assert*` authorization/ownership call and 10 requiring explicit delegated or intentional-path review. This is a triage aid, not a runtime security certification.
+A static scan of the current 91 top-level endpoint bodies found 81 with a direct recognized `assert*` authorization/ownership call and 10 requiring explicit delegated or intentional-path review. This is a triage aid, not a runtime security certification.
 
 | Endpoint | Observed source behavior | Review disposition |
 |---|---|---|
