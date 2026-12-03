@@ -120,6 +120,71 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
   }), /role is not authorized/);
 });
 
+test('document revision follows Draft → UnderReview → Approved and requires reviewer attribution', () => {
+  const doc = { Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'Draft', Drive_File_ID: 'file-1' };
+  let saved = null;
+  const shared = {
+    assertPermission_: () => ({ email: 'reviewer@test' }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { DOCUMENT_REGISTER: 'Document_Register' } },
+    findRecordRowById_: () => doc,
+    assertRecordProjectOwnership_: () => true,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'DOC-1'; }
+  };
+  const submit = runFunctions(['apiSubmitDocumentRevisionForReview'], { ...shared });
+  const submitted = submit.apiSubmitDocumentRevisionForReview('P-1', 'DOC-1');
+  assert.equal(submitted.status, 'UnderReview');
+  assert.equal(saved[2].Status, 'UnderReview');
+
+  const draftApproval = runFunctions(['apiApproveDocumentRevision'], {
+    ...shared, findRecordRowById_: () => ({ ...doc, Status: 'Draft' })
+  });
+  assert.throws(() => draftApproval.apiApproveDocumentRevision('P-1', 'DOC-1', 'Reviewed'), /Only UnderReview/);
+
+  const approve = runFunctions(['apiApproveDocumentRevision'], {
+    ...shared, findRecordRowById_: () => ({ ...doc, Status: 'UnderReview' })
+  });
+  const approved = approve.apiApproveDocumentRevision('P-1', 'DOC-1', 'Approved after review');
+  assert.equal(approved.status, 'Approved');
+  assert.equal(saved[2].Approved_By, 'reviewer@test');
+  assert.equal(saved[2].Reviewer_Comments, 'Approved after review');
+
+  const reject = runFunctions(['apiRejectDocumentRevision'], {
+    ...shared, findRecordRowById_: () => ({ ...doc, Status: 'UnderReview' })
+  });
+  assert.throws(() => reject.apiRejectDocumentRevision('P-1', 'DOC-1', ''), /reviewerComments is required/);
+});
+
+test('unified action updates follow allowed status transitions and record closure actor', () => {
+  let saved = null;
+  const context = runFunctions(['apiUpsertUnifiedAction'], {
+    assertPermission_: () => ({ email: 'owner@test' }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { UNIFIED_ACTIONS: 'Unified_Actions' } },
+    findRecordRowById_: () => ({
+      Project_ID: 'P-1', Action_ID: 'ACT-1', Status: 'InProgress'
+    }),
+    assertRecordProjectOwnership_: () => true,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'ACT-1'; }
+  });
+  const result = context.apiUpsertUnifiedAction('P-1', {
+    Action_ID: 'ACT-1', Source_Module: 'Risks', Source_Record_ID: 'R-1',
+    Title: 'Close mitigation', Owner_Email: 'owner@test', Priority: 'High',
+    Due_Date: '2026-12-15', Status: 'Completed'
+  });
+  assert.equal(result.status, 'Completed');
+  assert.equal(saved[2].Closed_By, 'owner@test');
+  assert.throws(() => context.apiUpsertUnifiedAction('P-1', {
+    Action_ID: 'ACT-1', Source_Module: 'Risks', Source_Record_ID: 'R-1',
+    Title: 'Reopen closed action', Owner_Email: 'owner@test', Priority: 'High',
+    Due_Date: '2026-12-15', Status: 'Open'
+  }), /Invalid action transition/);
+});
+
 test('quality NCR closure requires verification and evidence before a transactional status update', () => {
   let saved = null;
   const context = runFunctions(['apiTransitionQualityNcr'], {
