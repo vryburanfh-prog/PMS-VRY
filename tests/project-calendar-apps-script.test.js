@@ -117,6 +117,19 @@ test('Apps Script CPM date mapping applies explicit workdays, holidays and excep
   assert.throws(() => context.mapAppsScriptCpmActivityDates_([], '2026-02-30', calendar), /real YYYY-MM-DD/);
 });
 
+test('calendar definition hash mismatch fails closed and migration defines additive calendar sheets', () => {
+  const sourceText = source;
+  assert.match(sourceText, /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.PROJECT_CALENDARS/);
+  assert.match(sourceText, /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.PROJECT_CALENDAR_ASSIGNMENTS/);
+  const context = calendarContext([
+    { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-1', Calendar_ID: 'CAL-1',
+      Calendar_Version: 2, Assignment_Version: 1, Status: 'Active' }
+  ], [
+    { Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(definition), Definition_Hash: 'incorrect-hash' }
+  ]);
+  assert.throws(() => context.getProjectCalendarForProject_('P-1'), /definition hash does not match/);
+});
+
 test('calendar version creation is immutable, sequential and idempotent', () => {
   const functions = [
     extract('normalizeProjectCalendarDefinition_'),
