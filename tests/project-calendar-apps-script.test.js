@@ -214,6 +214,37 @@ test('project calendar assignment uses compare-and-set assignment versions', () 
   assert.equal(assignments[1].Supersedes_Assignment_ID, 'CALASG-000001');
 });
 
+test('calendar assignments resolve project-isolated historical immutable versions', () => {
+  const versionOne = { ...definition, version: 1, holidays: [] };
+  const versionTwo = { ...definition, version: 2, holidays: ['2026-12-25'] };
+  const assignments = [
+    { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-P1-1', Calendar_ID: 'CAL-1',
+      Calendar_Version: 1, Assignment_Version: 1, Status: 'Superseded' },
+    { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-P1-2', Calendar_ID: 'CAL-1',
+      Calendar_Version: 2, Assignment_Version: 2, Status: 'Active' },
+    { Project_ID: 'P-2', Calendar_Assignment_ID: 'CA-P2-1', Calendar_ID: 'CAL-1',
+      Calendar_Version: 1, Assignment_Version: 1, Status: 'Active' }
+  ];
+  const calendars = [
+    { Calendar_ID: 'CAL-1', Version: 1, Definition_JSON: JSON.stringify(versionOne), Definition_Hash: '010203' },
+    { Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(versionTwo), Definition_Hash: '010203' }
+  ];
+  const context = calendarContext(assignments, calendars);
+  const projectOne = context.getProjectCalendarForProject_('P-1');
+  const projectTwo = context.getProjectCalendarForProject_('P-2');
+  assert.equal(projectOne.assigned, true);
+  assert.equal(projectOne.assignment.assignmentVersion, 2);
+  assert.equal(projectOne.calendar.version, 2);
+  assert.deepEqual(Array.from(projectOne.calendar.holidays), ['2026-12-25']);
+  assert.equal(projectTwo.assigned, true);
+  assert.equal(projectTwo.assignment.assignmentVersion, 1);
+  assert.equal(projectTwo.calendar.version, 1);
+  assert.deepEqual(Array.from(projectTwo.calendar.holidays), []);
+  assert.equal(assignments[0].Status, 'Superseded');
+  assert.equal(assignments[2].Status, 'Active');
+  assert.equal(calendars.length, 2);
+});
+
 test('Apps Script calendar adapter fails closed on missing or duplicate catalog versions', () => {
   const missing = calendarContext([
     { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-1', Calendar_ID: 'CAL-1', Calendar_Version: 9, Assignment_Version: 1, Status: 'Active' }
