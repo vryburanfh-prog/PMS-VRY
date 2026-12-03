@@ -391,6 +391,8 @@ function buildPmsProjectControlsReportFromApi(apiData) {
   const report = buildPmsProjectControlsReport({
     project: apiData.project,
     statusDate: apiData.statusDate,
+    mainWbs: canView('schedule') ? (apiData.mainWbs || []) : [],
+    subWbs: canView('schedule') ? (apiData.subWbs || []) : [],
     activities: canView('schedule') ? (apiData.activities || []) : [],
     dependencies: canView('schedule') ? (apiData.dependencies || []) : [],
     baselines: canView('schedule') ? (apiData.baselines || []) : [],
