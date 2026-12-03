@@ -145,6 +145,27 @@ function assertGovernanceWbsReference_(projectId, wbsIdValue, label) {
   return record;
 }
 
+function assertGovernanceDocumentEvidence_(projectId, evidenceIdsValue, label, required) {
+  const raw = evidenceIdsValue == null ? [] : evidenceIdsValue;
+  if (!Array.isArray(raw)) throw new Error(label + ' must be an array of Document_Record_ID values.');
+  const ids = raw.map(value => governanceText_(value, label + ' Document_Record_ID'));
+  if (new Set(ids).size !== ids.length) throw new Error(label + ' contains duplicate document references.');
+  if (required && !ids.length) throw new Error(label + ' requires at least one approved document reference.');
+  const documents = getTableRecords_(DB_CONFIG.TABS.DOCUMENT_REGISTER) || [];
+  ids.forEach(id => {
+    const matches = documents.filter(row => String(row.Document_Record_ID || '').trim() === id);
+    if (matches.length !== 1) {
+      throw new Error(label + ' document ' + id + ' is missing or duplicated.');
+    }
+    const document = matches[0];
+    assertRecordProjectOwnership_(document, projectId, label + ' document');
+    if (String(document.Status || '') !== 'Approved') {
+      throw new Error(label + ' document ' + id + ' must be an approved revision.');
+    }
+  });
+  return ids;
+}
+
 function apiGetGovernanceData(projectId) {
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
@@ -306,7 +327,7 @@ function apiSaveChangeRequest(projectId, payload) {
       Rationale: rationale, Status: 'Draft',
       Requested_By: String(ctx.email || ''), Requested_At: now,
       Impact_Assessment_JSON: impactJson,
-      Supporting_Document_IDs_JSON: JSON.stringify(Array.isArray(input.supportingDocumentIds) ? input.supportingDocumentIds : []),
+      Supporting_Document_IDs_JSON: JSON.stringify(assertGovernanceDocumentEvidence_(pid, input.supportingDocumentIds, 'Change Request supporting evidence', false)),
       Source_Baseline_ID: sourceBaseline ? sourceBaseline.Baseline_ID : '',
       Source_Baseline_Revision: sourceBaseline ? Number(sourceBaseline.Revision_Number) : '',
       Created_At: now, Updated_At: now
@@ -536,7 +557,7 @@ function apiUpsertUnifiedAction(projectId, payload) {
       Due_Date: governanceDate_(input.Due_Date || input.dueDate, 'Due_Date'),
       Status: status,
       Escalation_Level: String(input.Escalation_Level || 'None'),
-      Evidence_Document_IDs_JSON: JSON.stringify(Array.isArray(input.evidenceIds) ? input.evidenceIds : []),
+      Evidence_Document_IDs_JSON: JSON.stringify(assertGovernanceDocumentEvidence_(projectId, input.evidenceIds, 'Unified Action evidence', false)),
       Updated_By: String(ctx.email || ''), Updated_At: getNowTimestamp_()
     };
     let existing = null;
@@ -796,7 +817,7 @@ function apiSaveQualityInspection(projectId, payload) {
       Inspection_Date: input.Inspection_Date ? governanceDate_(input.Inspection_Date, 'Inspection_Date') : '',
       Inspector: String(input.Inspector || '').trim(),
       Result: '',
-      Evidence_Document_IDs_JSON: JSON.stringify(Array.isArray(input.evidenceIds) ? input.evidenceIds : []),
+      Evidence_Document_IDs_JSON: JSON.stringify(assertGovernanceDocumentEvidence_(projectId, input.evidenceIds, 'Inspection evidence', false)),
       Status: 'Requested'
     };
     const id = saveRecordAndAuditUnderLock_(
@@ -821,8 +842,7 @@ function apiRecordQualityInspectionResult(projectId, inspectionId, resultValue, 
     }
     const result = governanceText_(resultValue, 'inspectionResult');
     if (!['Pass', 'Fail', 'Conditional'].includes(result)) throw new Error('Inspection result must be Pass, Fail, or Conditional.');
-    const ids = Array.isArray(evidenceIds) ? [...new Set(evidenceIds.map(value => governanceText_(value, 'evidenceId')))] : [];
-    if (!ids.length) throw new Error('Inspection result requires evidence references.');
+    const ids = assertGovernanceDocumentEvidence_(projectId, evidenceIds, 'Inspection result evidence', true);
     const updates = {
       Status: 'Completed', Result: result,
       Inspection_Date: governanceDate_(inspectionDate, 'inspectionDate'),
@@ -955,8 +975,8 @@ function apiVerifyQualityAction(projectId, qualityActionId, evidenceIds, verific
     if (String(existing.Status || '') !== 'ReadyForVerification') {
       throw new Error('Only ReadyForVerification quality actions can be verified.');
     }
-    const ids = Array.isArray(evidenceIds) ? [...new Set(evidenceIds.map(value => governanceText_(value, 'evidenceId')))] : [];
-    if (verificationPassed !== true || !ids.length) {
+    const ids = assertGovernanceDocumentEvidence_(projectId, evidenceIds, 'Quality action verification evidence', true);
+    if (verificationPassed !== true) {
       throw new Error('Quality action verification requires a passed result and evidence.');
     }
     const updates = {
@@ -991,9 +1011,8 @@ function apiRecordQualityAcceptance(projectId, payload) {
     if (quantityValue == null || String(quantityValue).trim() === '' || !Number.isFinite(quantity) || quantity <= 0) {
       throw new Error('Accepted_Quantity must be a finite positive number.');
     }
-    const evidenceIds = Array.isArray(input.evidenceIds)
-      ? [...new Set(input.evidenceIds.map(value => governanceText_(value, 'evidenceId')))] : [];
-    if (!evidenceIds.length) throw new Error('Quality acceptance requires evidence references.');
+    const evidenceIds = assertGovernanceDocumentEvidence_(projectId, input.evidenceIds,
+      'Quality acceptance evidence', true);
     const record = {
       Project_ID: String(projectId), Activity_ID: activityId,
       WBS_ID: wbsId,
