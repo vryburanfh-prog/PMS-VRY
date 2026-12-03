@@ -5,6 +5,7 @@ on:
     paths:
       - 'Code.gs'
       - 'Governance.gs'
+      - 'Security.gs'
       - 'Database.gs'
       - 'index.html'
       - 'Presentation.html'
@@ -27,6 +28,7 @@ on:
       - 'tests/relationship-cpm.test.js'
       - 'tests/governance-contracts.test.js'
       - 'tests/governance-apps-script.test.js'
+      - 'tests/governance-role-permissions.test.js'
       - 'tests/progress-methods.test.js'
       - 'tests/evm-period.test.js'
       - 'tests/pms-portfolio-dashboard.test.js'
@@ -41,6 +43,7 @@ on:
     paths:
       - 'Code.gs'
       - 'Governance.gs'
+      - 'Security.gs'
       - 'Database.gs'
       - 'index.html'
       - 'Presentation.html'
@@ -55,6 +58,7 @@ on:
       - 'src/evm-period.js'
       - 'tests/governance-contracts.test.js'
       - 'tests/governance-apps-script.test.js'
+      - 'tests/governance-role-permissions.test.js'
       - 'tests/progress-methods.test.js'
       - 'tests/evm-period.test.js'
       - 'src/relationship-cpm.js'
@@ -89,4 +93,4 @@ jobs:
         with:
           node-version: 20
       - name: Run project-controls and adapter tests
-        run: node --test tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/project-calendar.test.js tests/project-calendar-store.test.js tests/project-calendar-apps-script.test.js tests/relationship-cpm.test.js tests/governance-contracts.test.js tests/governance-apps-script.test.js tests/progress-methods.test.js tests/evm-period.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/progress-rollup-engine.test.js tests/apps-script-controls-endpoint.test.js
+        run: node --test tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/project-calendar.test.js tests/project-calendar-store.test.js tests/project-calendar-apps-script.test.js tests/relationship-cpm.test.js tests/governance-contracts.test.js tests/governance-apps-script.test.js tests/governance-role-permissions.test.js tests/progress-methods.test.js tests/evm-period.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/progress-rollup-engine.test.js tests/apps-script-controls-endpoint.test.js
