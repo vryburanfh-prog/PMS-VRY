@@ -131,6 +131,17 @@ test('published presentation charts and progress logs preserve unavailable progr
   assert.doesNotMatch(html, /Reported_Progress_Pct\s*\|\|\s*0/);
 });
 
+test('published presentation uses the same method-aware WBS weighting algorithm as the main app', () => {
+  const mainMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
+  const presentationMatch = presentation.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
+  assert.ok(mainMatch, 'main app weighted-row algorithm must exist');
+  assert.ok(presentationMatch, 'published presentation weighted-row algorithm must exist');
+  assert.equal(presentationMatch[0], mainMatch[0]);
+  for (const method of ['Manually Approved WBS Weights', 'Quantity-Based Accomplishment', 'Duration-Based Weighting']) {
+    assert.ok(presentationMatch[0].includes(method), method + ' must use the selected progress method');
+  }
+});
+
 test('project overview chart and narrative render paths do not coerce unavailable progress to zero', () => {
   assert.match(html, /Progress unavailable — source value is missing or invalid/);
   assert.match(html, /formatOverviewProgress_\(r\.Actual_Progress, 1\)/);
