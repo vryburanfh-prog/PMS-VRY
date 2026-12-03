@@ -661,7 +661,7 @@ test('project progress recalculation snapshots and restores project and WBS roll
   assert.ok(fn.includes('progressSnapshots = {'));
   assert.ok(fn.includes('Project_ID: project.Project_ID'));
   assert.ok(fn.includes('Overall_Planned_Progress: project.Overall_Planned_Progress'));
-  assert.ok(fn.includes('Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress'));
+  assert.match(fn, /Planned_Progress:\s*row\.Planned_Progress,\s*Actual_Progress:\s*row\.Actual_Progress/);
   assert.ok(fn.includes('mainWbs: mainWbsList.map'));
   assert.ok(fn.includes('subWbs: subWbsList.map'));
   assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"));
