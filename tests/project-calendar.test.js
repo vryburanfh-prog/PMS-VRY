@@ -27,7 +27,7 @@ test('requires an explicit versioned calendar instead of assuming a default work
   assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [1, 1, 2] }), /unique weekday/);
   assert.throws(() => normalizeProjectCalendar({ ...calendar, hoursPerDay: 0 }), /hoursPerDay/);
   assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [null, 1] }), /workingDays.*is required/);
-  assert.throws(() => normalizeProjectCalendar({ ...calendar, version: null }), /calendar version is required/);
+  assert.throws(() => normalizeProjectCalendar({ ...calendar, version: null }), /calendar version is required/);\n  assert.throws(() => normalizeProjectCalendar({ ...calendar, version: true }), /calendar version must be a number/);\n  assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [true, 1] }), /workingDays\\[0\\] must be a number/);
 });
 
 test('rejects malformed holiday and exception collections instead of silently ignoring them', () => {
@@ -49,7 +49,7 @@ test('working-day offsets normalize a non-working start date and skip holidays',
   assert.equal(addWorkingDays('2026-12-24', 2, calendar), '2026-12-29');
   assert.throws(() => addWorkingDays('2026-12-24', 1.5, calendar), /whole number/);
   assert.throws(() => addWorkingDays('2026-12-24', null, calendar), /working-day offset is required/);
-  assert.throws(() => addWorkingDays('2026-12-24', '', calendar), /working-day offset is required/);
+  assert.throws(() => addWorkingDays('2026-12-24', '', calendar), /working-day offset is required/);\n  assert.throws(() => addWorkingDays('2026-12-24', true, calendar), /working-day offset must be a number/);
 });
 
 test('inclusive working-day count respects holidays and calendar exceptions', () => {
@@ -78,7 +78,7 @@ test('calendar mapping does not coerce missing or invalid CPM float into zero', 
   const mapped = mapCpmActivityDates([
     { id: 'A', duration: 1, es: 0, ef: 1, ls: 0, lf: 1 }
   ], '2026-12-01', calendar);
-  assert.equal(mapped[0].totalFloatWorkingDays, null);
+  assert.equal(mapped[0].totalFloatWorkingDays, null);\n  assert.throws(() => mapCpmActivityDates([{ id: 'A', duration: 1, es: 0, ef: 1, ls: 0, lf: 1, totalFloat: true }], '2026-12-01', calendar), /total float for A must be a number/);
   assert.throws(() => mapCpmActivityDates([
     { id: 'A', duration: 1, es: 0, ef: 1, ls: 0, lf: 1, totalFloat: -1 }
   ], '2026-12-01', calendar), /total float must be a non-negative whole working-day value/);
