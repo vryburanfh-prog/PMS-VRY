@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current application exposes **81 top-level `api*` functions across `Code.gs` and `Governance.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
+The current application exposes **83 top-level `api*` functions across `Code.gs` and `Governance.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
 
 Important distinctions:
 
@@ -59,6 +59,8 @@ Root identity: `Project_ID`. Project register access also uses page-access and p
 - `apiUpsertUnifiedAction`
 - `apiCreateDocumentRevision`
 - `apiApproveDocumentRevision`
+- `apiSubmitDocumentRevisionForReview`
+- `apiRejectDocumentRevision`
 - `apiSaveQualityInspection`
 - `apiCreateQualityNcr`
 - `apiTransitionQualityNcr`
@@ -231,6 +233,8 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiUpsertUnifiedAction` | `projectId, payload` |
 | `apiCreateDocumentRevision` | `projectId, payload` |
 | `apiApproveDocumentRevision` | `projectId, documentRecordId, reviewerComments` |
+| `apiSubmitDocumentRevisionForReview` | `projectId, documentRecordId` |
+| `apiRejectDocumentRevision` | `projectId, documentRecordId, reviewerComments` |
 | `apiSaveQualityInspection` | `projectId, payload` |
 | `apiCreateQualityNcr` | `projectId, payload` |
 | `apiTransitionQualityNcr` | `projectId, ncrId, nextStatus, evidenceIds, verificationPassed` |
@@ -282,7 +286,7 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiGetProjectControlsInputs` | `projectId` |
 | `apiGetPortfolioControlsSummary` | `filters` |
 
-**Completeness check:** 81 source declarations across `Code.gs` and `Governance.gs`, 81 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
+**Completeness check:** 83 source declarations across `Code.gs` and `Governance.gs`, 83 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
 
 ## 9. Appendix B — Direct guard-reference review
 
@@ -295,4 +299,4 @@ A static scan of the 68 top-level endpoint bodies found four endpoints without a
 | `apiGetPublishedClientDeckByToken` | Validates a 32-character hexadecimal bearer token, requires `PUBLISHED` status, and projects only presentation fields, omitting `rawMetrics` and speaker notes. | Intentional public tokenized exception; keep token lifecycle, status, projection, and HTML-hardening tests. |
 | `apiGetPortfolioControlsSummary` | Delegates initial project scoping to `apiGetPortfolioData`; derives per-module reads from returned permission context and returns `null` when a module is unavailable. | Delegated authorization path; keep permission-denial and cross-project scoping tests. |
 
-All other 64 endpoint bodies contain at least one direct guard/helper reference matching the static scan. This does **not** prove effective authorization: each guard's implementation, project assignment checks, dynamic registry configuration, and delegated helper call graph still require endpoint-by-endpoint review. The scan is intentionally conservative and may miss guards implemented through differently named helpers.
+The earlier static guard scan covered the original 68-endpoint Code.gs surface and found 64 direct guard/helper references. It has not yet been rerun against the expanded 83-endpoint surface. The new calendar and governance endpoints include explicit permission/project-assignment checks or delegate to guarded internal helpers, but this does **not** replace a complete endpoint-by-endpoint authorization review. Dynamic registry configuration and delegated helper call graphs remain to be verified.
