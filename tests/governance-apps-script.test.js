@@ -64,11 +64,11 @@ test('change request transitions require source baseline, full impact assessment
 });
 
 test('governance read endpoint distinguishes restricted, available and unmigrated modules', () => {
-  const tabs = new Set(['Change_Requests', 'Unified_Actions']);
+  const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions']);
   const context = runFunctions(['apiGetGovernanceData'], {
     getCurrentUserContext_: () => ({
       authenticated: true, isAdmin: false, assignedProjectIds: ['P-1'],
-      permissions: { Change_Management: { view: true }, Action_Register: { view: false } }
+      permissions: { Change_Management: { view: true }, Approvals: { view: true }, Action_Register: { view: false }, Quality_Management: { view: true } }
     }),
     assertProjectAssignment_: () => true,
     getMasterSpreadsheet_: () => ({ getSheetByName: name => tabs.has(name) ? {} : null }),
@@ -87,9 +87,10 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
   assert.equal(Object.prototype.hasOwnProperty.call(result.changeRequests[0], '_rowIndex'), false);
   assert.equal(result.actions, null);
   assert.equal(result.changeApprovals[0].Is_Overdue, true);
-  assert.equal(result.changeApprovals, null);
-  assert.equal(result.coverage.Change_Approvals, 'restricted');
-  assert.equal(result.changeApprovals, null);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.changeApprovals[0], '_rowIndex'), false);
+  assert.equal(result.coverage.Change_Approvals, 'available');
+  assert.equal(result.ncrs, null);
+  assert.equal(result.coverage.Quality_NCR, 'schema-not-migrated');
 });
 
 test('change request create endpoint stores a Draft linked to the latest project baseline', () => {
