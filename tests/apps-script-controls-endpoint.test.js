@@ -79,6 +79,7 @@ function runProjectControlsEndpoint(options) {
       return value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase());
     },
     getTableRecords_: function (tab) { reads.push(tab); return datasets[tab] || []; },
+    getMasterSpreadsheet_: function () { return { getSheetByName: function (name) { return Object.prototype.hasOwnProperty.call(datasets, name) ? {} : null; } }; },
     Utilities: { formatDate: () => '2026-11-25' },
     Session: { getScriptTimeZone: () => 'Asia/Manila' }
   };
@@ -207,7 +208,7 @@ test('project-controls endpoint independently gates every module dataset', () =>
 
 test('runtime: project endpoint scopes every returned dataset and strips internal row metadata', () => {
   const rows = { Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Progress_Method: 'Quantity-Based Accomplishment', Is_Archived: false }] };
-  for (const tab of ['MainWbs','SubWbs','Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial']) {
+  for (const tab of ['MainWbs','SubWbs','Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial','Quality_Acceptance']) {
     rows[tab] = [
       { Project_ID: 'P-1', Record_ID: tab + '-1', Is_Archived: false, _rowIndex: 9 },
       { Project_ID: 'P-2', Record_ID: tab + '-2', Is_Archived: false, _rowIndex: 10 }
