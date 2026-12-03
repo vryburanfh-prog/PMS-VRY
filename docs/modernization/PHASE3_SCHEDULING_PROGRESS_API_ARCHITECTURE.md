@@ -1,0 +1,149 @@
+# Phase 3 — Scheduling, Progress Standards and API Architecture
+
+**Status:** Workstream charter and initial source inventory. No application behavior or production data changed.  
+**Baseline:** `main` at `d1e2c704e7e906d88d9a3a4c29635e2243edc2ca` (2026-12-03).  
+**Branch:** `pms-modernization/phase3-scheduling-progress-api-foundation`
+
+## 1. Objective and sequencing
+
+The first Phase 3 workstream establishes a coherent, testable contract across schedule calculation, progress measurement, earned-value inputs, and inter-module APIs. Workflow, change control, approvals, document control, and quality modules must build on these contracts rather than introduce independent calculations or duplicate record identities.
+
+Work sequence:
+
+1. Inventory current source-of-truth fields, Gantt and schedule paths, progress writers/readers, CPM implementations, EVM inputs, API endpoints, permission gates, and tests.
+2. Define canonical schedule, progress, baseline, and API contracts without changing live data.
+3. Add pure calculation/validation functions and regression fixtures.
+4. Adapt existing Apps Script endpoints and UI views to consume shared, versioned contracts.
+5. Integrate change/approval/action/quality workflows only after their data ownership and propagation rules are explicit.
+
+## 2. Initial source inventory (verified from current main)
+
+### 2.1 Schedule and CPM
+
+- The repository contains a dependency-free Node module at `src/project-controls.js` exporting `calculateCpm` and `calculateEvm`.
+- The Node CPM engine validates unique activity IDs, whole-number non-negative durations, predecessor references, duplicate/self dependencies, and dependency cycles. It computes early/late offsets, total float, and critical activities.
+- Its documented unit is whole working-day offsets; it does not itself convert offsets to calendar dates.
+- The PMS adapter at `src/pms-project-controls.js` reads `Activities_Schedule`-style rows and `Schedule_Dependencies`-style relationships, and currently accepts Finish-to-Start (FS), zero-lag relationships only.
+- The Node adapter also reads approved baseline snapshots and exposes baseline/current/forecast/actual date comparisons separately from CPM offsets.
+- The Phase 2 calendar limitation document explicitly states that the native Apps Script CPM summary and Node CPM module are separately implemented. They are not yet one shared runtime engine.
+- The existing Phase 2 work does not establish project workweek, holiday, exception, resource-calendar, timezone conversion, SS/FF/SF, lead/lag, or constraint semantics.
+
+**Phase 3 finding:** the current calculation foundation is useful but not yet an industry-grade, calendar-aware scheduling contract. Do not derive calendar finish dates from CPM offsets until calendar and relationship policies are versioned and tested.
+
+### 2.2 Progress measurement
+
+- The PMS project-controls adapter currently computes planned and actual project progress as weighted activity progress using `Activity_Weight`.
+- That aggregation withholds the result when rows are missing/invalid or outside the 0–100 range, and requires a positive total weight.
+- The legacy PMS has additional Main WBS, Sub WBS, Activity, Daily Progress Log, and report write/read paths. Phase 2 hardened many of these paths to preserve missing values rather than coerce them to zero.
+- The Phase 2 implementation status confirms that a genuine 0% remains valid and that unavailable/invalid progress remains unavailable across major dashboard, Gantt, register, weekly report, presentation, and print surfaces.
+- No single configurable measurement-method registry has yet been established across every progress-bearing module.
+
+**Phase 3 finding:** weighted activity progress is one supported method, not a universal formula. Each WBS/activity must have an explicit measurement basis and a documented roll-up rule. Schedule elapsed time must never be substituted for physical progress.
+
+### 2.3 EVM and financial integration
+
+- The pure EVM calculator exists in `src/project-controls.js`.
+- The repository explicitly blocks live PV/EV/SPI/CPI/EAC/ETC/VAC inference from aggregate budget, commitment, and actual-spend totals.
+- Live EVM requires a versioned, approved, time-phased cost baseline, earned-value measurement rules, actual-cost mapping, control-period cutoff, currency convention, provenance, and approval ownership.
+- Missing or zero denominators remain unavailable.
+
+**Phase 3 finding:** connect progress to EV only through an approved objective measurement method and time-phased budget. Do not relabel progress percentage, budget burn, or commitments as earned value.
+
+### 2.4 API and module integration
+
+- Phase 2 added read-only Apps Script endpoints `apiGetProjectControlsInputs(projectId)` and `apiGetPortfolioControlsSummary(filters)`.
+- Those endpoints are permission-aware and project-scoped; their new names are registered in the authenticated API allowlist.
+- Node adapters remain separate from Apps Script runtime code. Adapters own mapping from source rows to calculation inputs.
+- Phase 2 reports preserve unavailable values and suppress schedule/finance-derived fields when the relevant module permission is denied.
+
+**Phase 3 finding:** a common API contract is not yet demonstrated across all legacy and newer modules. The API inventory must cover endpoint name, request schema, response envelope, source modules, record key, permission, read/write behavior, transaction boundary, and tests.
+
+## 3. Required canonical standards
+
+### 3.1 Schedule contract
+
+Every schedule activity must have a stable project-scoped identity and explicit source fields for duration, duration unit, schedule calendar, relationship references, actual dates, forecast dates, and baseline revision. The contract must distinguish:
+
+- Working-day duration from calendar-day duration and elapsed hours.
+- Calculated CPM offsets from calendar dates.
+- Baseline dates from current forecast and actual dates.
+- Approved baseline revisions from working/reforecast data.
+- Missing/invalid dates from genuine zero-duration milestones.
+
+Relationship support must be explicit. FS/zero-lag is the current safe baseline. SS, FF, SF, lead/lag, constraints, and resource calendars may be added only with approved semantics and hand-calculated tests. Dependency cycles, cross-project links, duplicate links, self-links, dangling references, and incompatible calendars must fail validation.
+
+A project calendar must be versioned and identify timezone, workweek, workday hours, holidays, exceptions, and calendar precedence. If no valid calendar is assigned, date conversion and date-based forecasts are unavailable. The schedule engine must not silently assume Monday–Friday or a generic holiday set.
+
+### 3.2 Progress contract
+
+Each measurable WBS/activity item must identify its method, measurement unit, weight basis, source evidence, status date/control period, and responsible update path. Supported methods may include:
+
+- Weighted milestones / weighted steps.
+- Units completed (quantity installed or accepted divided by approved total quantity).
+- Physical percent complete based on objective field measurement.
+- Effort-based completion only where effort is a valid measure of deliverable completion.
+- Earned-value credit only under the approved EVM rules and time-phased baseline.
+
+The selected method must be configured per work package/activity where appropriate; methods must not be mixed in a roll-up unless an explicit normalization and governance rule exists. Roll-ups must validate scope membership, duplicate IDs, weight completeness, denominator positivity, project ownership, and as-of date. They must avoid double counting parent and child progress. Missing/invalid inputs make the dependent roll-up unavailable; true 0% is a valid measurement.
+
+Planned progress, actual physical progress, earned progress (EV), and schedule performance (SPI) are separate metrics with separate definitions and provenance.
+
+### 3.3 API contract
+
+New and revised endpoints must use a documented common envelope with:
+
+- Explicit success/failure state and stable machine-readable error code.
+- Data payload and data-coverage/unavailable metadata.
+- Request/response schema version.
+- Project-scoped stable record IDs and declared parent/foreign-key relationships.
+- ISO calendar-date and timezone semantics; explicit currency code; percentages in a documented 0–100 convention.
+- Distinction among absent, null/unavailable, empty collection, and genuine zero/false.
+- Server-side authorization for every source module; no client-supplied permission claims.
+- Defined read/write behavior, idempotency strategy where retries are possible, and transaction/rollback boundary for mutations.
+- Audit provenance for changes and source references for derived calculations.
+- Backward-compatibility and deprecation rules.
+
+Avoid a speculative event bus or external integration platform. Use existing Apps Script/Sheets capabilities and explicit in-process orchestration. Cross-module derived values must be read-only until approved change workflows explicitly authorize baseline/source updates.
+
+## 4. Cross-module relationship map
+
+| Source / owning module | Consumers | Required integration rule |
+|---|---|---|
+| Project Register | All modules | Canonical Project_ID, ownership, lifecycle, access scope |
+| WBS / Activities / Dependencies | Gantt, CPM, progress, EVM, reports | Stable hierarchy, schedule links, baseline revision |
+| Progress Monitoring / Daily Logs | WBS roll-ups, Gantt, dashboard, EV, reports | Method-specific evidence, status date, approval state |
+| Financial Monitoring | EVM, cost dashboard, forecasts | Currency, control period, actual-cost provenance |
+| Risk / Issue / Action | Schedule and portfolio alerts, reports | Project/record link, owner, due date, state |
+| Procurement / Resources | Schedule, cost, workload, forecasts | Project/activity allocation and period mapping |
+| Change Management | WBS, Gantt, financial baseline, risk, documents | Approved change only; linked impact assessment and immutable prior baseline |
+| Quality / Inspection / NCR | Progress evidence, action register, acceptance | Accepted quantities/hold points drive credit only by approved method |
+| Document Control | Change, quality, progress, approvals | Stable document/revision identity and access checks |
+| Approval Workflow | Change, baseline, document, quality, progress | Authorized decision, immutable decision history, transition guard |
+
+## 5. Acceptance criteria for this workstream
+
+- [ ] One authoritative scheduling contract and consistent results across Node, Apps Script, Gantt, and reports.
+- [ ] Dependency validation covers project ownership, duplicates, cycles, unsupported types, lag units, and calendar compatibility.
+- [ ] Calendar-based date calculations use an explicitly versioned project calendar and timezone.
+- [ ] Baseline/current/forecast/actual schedule values remain distinct and traceable to baseline revision and status date.
+- [ ] One configurable progress framework supports approved measurement methods without conflating physical progress, planned progress, and EV.
+- [ ] Parent/child roll-ups are complete, non-duplicative, and preserve unavailable versus genuine zero.
+- [ ] Progress values reconcile across WBS, Gantt, dashboards, EVM inputs, weekly reports, presentation, and exports.
+- [ ] PV/EV/AC and EVM ratios are available only when their approved time-phased source contract is satisfied.
+- [ ] API endpoints have documented schemas, common error semantics, stable IDs, permissions, and transaction boundaries.
+- [ ] Cross-module synchronization tests prove project scoping, authorization, rollback, and no unintended baseline mutation.
+- [ ] Regression tests include hand-calculated fixtures and incomplete/invalid data cases.
+
+## 6. Non-goals and release safeguards
+
+This charter does not authorize a schema migration, production deployment, live spreadsheet writes, new triggers, notifications, external services, paid APIs, or automatic baseline changes. Implementation remains source-level and automated-test driven. Runtime behavior in Apps Script, real Google identities, live Sheets, and deployed browsers remains unverified unless separately and safely tested.
+
+## 7. Initial audit tasks
+
+- [ ] Inventory all Gantt renderers and schedule date calculations in `index.html` and `Presentation.html`.
+- [ ] Inventory all progress calculations and writes in `Code.gs`, `index.html`, and `Presentation.html`.
+- [ ] Compare native Apps Script CPM with `src/project-controls.js` using identical fixtures.
+- [ ] Enumerate API functions, allowlist entries, source sheets, permission checks, and response shapes.
+- [ ] Map all project/WBS/activity/dependency/baseline/progress/financial foreign keys and ownership validation.
+- [ ] Identify duplicated calculations and drift between legacy and Phase 2 surfaces.
+- [ ] Produce a findings register with severity, evidence, safe remediation, and regression coverage before broad refactoring.
