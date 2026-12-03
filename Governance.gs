@@ -251,6 +251,11 @@ function apiTransitionMeetingRecord(projectId, meetingId, nextStatus, payload) {
       Updated_By: String(ctx.email || ''),
       Updated_At: getNowTimestamp_()
     };
+    if (targetStatus === 'Cancelled') {
+      updates.Cancellation_Reason = governanceText_(
+        input.Cancellation_Reason || input.cancellationReason, 'Cancellation_Reason'
+      );
+    }
     if (targetStatus === 'Held' || targetStatus === 'Closed') {
       const minutes = String(input.Minutes || input.minutes || existing.Minutes || '').trim();
       if (!minutes) throw new Error('Meeting minutes are required before marking a meeting Held or Closed.');
