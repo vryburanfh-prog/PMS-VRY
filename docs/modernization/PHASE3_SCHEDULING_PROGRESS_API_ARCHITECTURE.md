@@ -73,7 +73,7 @@ Every schedule activity must have a stable project-scoped identity and explicit 
 - Approved baseline revisions from working/reforecast data.
 - Missing/invalid dates from genuine zero-duration milestones.
 
-Relationship support must be explicit. FS/zero-lag is the current safe baseline. SS, FF, SF, lead/lag, constraints, and resource calendars may be added only with approved semantics and hand-calculated tests. Dependency cycles, cross-project links, duplicate links, self-links, dangling references, and incompatible calendars must fail validation.
+Relationship support is explicit: the activity CPM engines currently support FS, SS, FF, and SF relationships with signed whole-working-day lead/lag, validated project-scoped links, cycle detection, and cross-runtime conformance fixtures. Legacy predecessor strings remain FS/zero-lag. Resource calendars/resource leveling and richer constraints beyond the four relationship types are not implemented; they must not be inferred from calendar-day display dates.
 
 A project calendar must be versioned and identify timezone, workweek, workday hours, holidays, exceptions, and calendar precedence. If no valid calendar is assigned, date conversion and date-based forecasts are unavailable. The schedule engine must not silently assume Monday–Friday or a generic holiday set.
 
