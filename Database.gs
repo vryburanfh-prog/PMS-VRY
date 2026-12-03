@@ -527,243 +527,250 @@ function recalculateProjectProgressEngine_(projectId) {
   if (ownsMutationLock) mutationLock.waitLock(15000);
   let progressSnapshots = null;
   try {
-  const pid = String(projectId).trim();
-  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project) throw new Error('Project not found: ' + pid);
+    const pid = String(projectId || '').trim();
+    if (!pid) throw new Error('Project_ID is required.');
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+    if (!project) throw new Error('Project not found: ' + pid);
 
-  // Preserve the project's existing Progress_Method setting and behavior.
-  // The roll-up hierarchy is two-tier: Main WBS -> Sub WBS -> Activities,
-  // with direct activities also allowed under Main WBS.
-  const method = String(project.Progress_Method || 'Approved Activity Weights').trim();
+    // Progress method selects the measurement/weight basis; it never changes
+    // the meaning of a missing progress value or creates an implicit weight.
+    const method = String(project.Progress_Method || 'Approved Activity Weights').trim();
+    const mainWbsList = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [])
+      .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
+    const subWbsList = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])
+      .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE');
+    const activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
+      .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
 
-  const mainWbsList = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID).trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
-  const subWbsList = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(s => String(s.Project_ID).trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE');
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(a => String(a.Project_ID).trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
-
-  // Snapshot every table this roll-up mutates so a later write failure cannot
-  // leave Sub WBS, Main WBS, and Project progress values out of sync.
-  progressSnapshots = {
-    project: {
-      Project_ID: project.Project_ID,
-      Overall_Planned_Progress: project.Overall_Planned_Progress,
-      Overall_Actual_Progress: project.Overall_Actual_Progress,
-      Updated_At: project.Updated_At
-    },
-    mainWbs: mainWbsList.map(function (row) {
-      return { Main_WBS_ID: row.Main_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress };
-    }),
-    subWbs: subWbsList.map(function (row) {
-      return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress };
-    })
-  };;
-
-  // Manual allocation method follows the BSCS workbook: child weights are
-  // percentages of their immediate parent and must total exactly 100%.
-  if (method === 'Manually Approved WBS Weights') {
-    const pct = v => Math.max(0, Math.min(100, Number(v) || 0));
-    const weight = (item, field) => Number(item[field] || 0);
-    const assert100 = (items, field, label, required) => {
-      if (!items.length) return;
-      const total = items.reduce((sum, item) => sum + weight(item, field), 0);
-      if (items.some(item => item[field] === null || item[field] === undefined || String(item[field]).trim() === '' || !Number.isFinite(Number(item[field])) || Number(item[field]) < 0 || Number(item[field]) > 100)) {
-        throw new Error(label + ': weights must be numeric values between 0 and 100%.');
-      }
-      if (required && Math.abs(total - 100) > 0.01) {
-        throw new Error(label + ': manually assigned sibling weights total ' + total.toFixed(2) + '%. They must total exactly 100%. No automatic normalization was applied.');
-      }
+    progressSnapshots = {
+      project: {
+        Project_ID: project.Project_ID,
+        Overall_Planned_Progress: project.Overall_Planned_Progress,
+        Overall_Actual_Progress: project.Overall_Actual_Progress,
+        Updated_At: project.Updated_At
+      },
+      mainWbs: mainWbsList.map(row => ({
+        Main_WBS_ID: row.Main_WBS_ID,
+        Planned_Progress: row.Planned_Progress,
+        Actual_Progress: row.Actual_Progress
+      })),
+      subWbs: subWbsList.map(row => ({
+        Sub_WBS_ID: row.Sub_WBS_ID,
+        Planned_Progress: row.Planned_Progress,
+        Actual_Progress: row.Actual_Progress
+      }))
     };
-    assert100(mainWbsList, 'WBS_Weight', 'Main WBS allocation', true);
-    mainWbsList.forEach(main => {
-      const mid = String(main.Main_WBS_ID || '').trim();
-      const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
-      const directActs = activities.filter(a => String(a.Main_WBS_ID || '').trim() === mid && !String(a.Sub_WBS_ID || '').trim());
-      directActs.forEach(a => { if (a.Activity_Weight === null || a.Activity_Weight === undefined || String(a.Activity_Weight).trim() === '' || !Number.isFinite(Number(a.Activity_Weight)) || Number(a.Activity_Weight) < 0 || Number(a.Activity_Weight) > 100) throw new Error('Activity ' + a.Activity_ID + ': weight must be a numeric value between 0 and 100%.'); });
-      // Direct activities use Activity_Weight, Sub WBS uses WBS_Weight.
-      childSubs.forEach(sub => {
-        const sw = Number(sub.WBS_Weight);
-        if (sub.WBS_Weight === null || sub.WBS_Weight === undefined || String(sub.WBS_Weight).trim() === '' || !Number.isFinite(sw) || sw < 0 || sw > 100) throw new Error('Sub WBS ' + sub.Sub_WBS_ID + ': weight must be a numeric value between 0 and 100%.');
-      });
-      const directTotal = directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight'), 0);
-      const subTotal = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight'), 0);
-      if (directActs.length + childSubs.length && Math.abs(directTotal + subTotal - 100) > 0.01) {
-        throw new Error('Children of Main WBS ' + mid + ': direct activity and Sub WBS weights total ' + (directTotal + subTotal).toFixed(2) + '%. They must total exactly 100%.');
-      }
-      childSubs.forEach(sub => {
-        const acts = activities.filter(a => String(a.Sub_WBS_ID || '').trim() === String(sub.Sub_WBS_ID || '').trim());
-        assert100(acts, 'Activity_Weight', 'Activities under Sub WBS ' + sub.Sub_WBS_ID, true);
-      });
-    });
 
-    const weightedChildren = (items, field) => items.reduce((sum, item) => sum + weight(item, 'Activity_Weight') * pct(item[field]) / 100, 0);
+    const progressValue = value => {
+      if (value === null || value === undefined || String(value).trim() === '') return null;
+      const numeric = Number(value);
+      return Number.isFinite(numeric) && numeric >= 0 && numeric <= 100 ? numeric : null;
+    };
+    const nonNegativeValue = value => {
+      if (value === null || value === undefined || String(value).trim() === '') return null;
+      const numeric = Number(value);
+      return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+    };
+    const positiveValue = value => {
+      const numeric = nonNegativeValue(value);
+      return numeric !== null && numeric > 0 ? numeric : null;
+    };
+
+    // A weighted metric is unavailable if any included child lacks either
+    // its required weight or its measured progress. Zero is a valid value.
+    const weightedMetric = (items, weightField, progressField) => {
+      if (!items || !items.length) return null;
+      let weightSum = 0;
+      let earned = 0;
+      for (const item of items) {
+        const weight = nonNegativeValue(item && item[weightField]);
+        const progress = progressValue(item && item[progressField]);
+        if (weight === null || progress === null) return null;
+        weightSum += weight;
+        earned += weight * progress;
+      }
+      if (!Number.isFinite(weightSum) || weightSum <= 0 || !Number.isFinite(earned)) return null;
+      return Number((earned / weightSum).toFixed(2));
+    };
+
+    if (method === 'Manually Approved WBS Weights') {
+      // Sibling allocations are percentages of their immediate parent.
+      const assert100 = (items, field, label) => {
+        if (!items.length) return;
+        let total = 0;
+        for (const item of items) {
+          const value = nonNegativeValue(item && item[field]);
+          if (value === null || value > 100) {
+            throw new Error(label + ': weights must be numeric values between 0 and 100%.');
+          }
+          total += value;
+        }
+        if (!Number.isFinite(total) || Math.abs(total - 100) > 0.01) {
+          throw new Error(label + ': manually assigned sibling weights total ' +
+            total.toFixed(2) + '%. They must total exactly 100%. No automatic normalization was applied.');
+        }
+      };
+
+      assert100(mainWbsList, 'WBS_Weight', 'Main WBS allocation');
+      const subUpdates = [];
+      subWbsList.forEach(sub => {
+        const sid = String(sub.Sub_WBS_ID || '').trim();
+        const childActs = activities.filter(a => String(a.Sub_WBS_ID || '').trim() === sid);
+        if (!childActs.length) {
+          sub.Planned_Progress = null;
+          sub.Actual_Progress = null;
+        } else {
+          assert100(childActs, 'Activity_Weight', 'Activities under Sub WBS ' + sid);
+          sub.Planned_Progress = weightedMetric(childActs, 'Activity_Weight', 'Planned_Progress');
+          sub.Actual_Progress = weightedMetric(childActs, 'Activity_Weight', 'Actual_Progress');
+        }
+        subUpdates.push({ id: sub.Sub_WBS_ID, updates: {
+          Planned_Progress: sub.Planned_Progress, Actual_Progress: sub.Actual_Progress
+        }});
+      });
+      if (subUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subUpdates);
+
+      const mainUpdates = [];
+      mainWbsList.forEach(main => {
+        const mid = String(main.Main_WBS_ID || '').trim();
+        const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
+        const directActs = activities.filter(a =>
+          String(a.Main_WBS_ID || '').trim() === mid && !String(a.Sub_WBS_ID || '').trim());
+        const childRows = [
+          ...childSubs.map(sub => ({
+            weight: sub.WBS_Weight,
+            planned: sub.Planned_Progress,
+            actual: sub.Actual_Progress
+          })),
+          ...directActs.map(activity => ({
+            weight: activity.Activity_Weight,
+            planned: activity.Planned_Progress,
+            actual: activity.Actual_Progress
+          }))
+        ];
+        if (childRows.length) {
+          assert100(childRows, 'weight', 'Children of Main WBS ' + mid);
+          main.Planned_Progress = weightedMetric(childRows.map(row => ({
+            weight: row.weight, progress: row.planned
+          })), 'weight', 'progress');
+          main.Actual_Progress = weightedMetric(childRows.map(row => ({
+            weight: row.weight, progress: row.actual
+          })), 'weight', 'progress');
+        } else {
+          main.Planned_Progress = null;
+          main.Actual_Progress = null;
+        }
+        mainUpdates.push({ id: main.Main_WBS_ID, updates: {
+          Planned_Progress: main.Planned_Progress, Actual_Progress: main.Actual_Progress
+        }});
+      });
+      if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
+
+      const overallPlanned = weightedMetric(mainWbsList, 'WBS_Weight', 'Planned_Progress');
+      const overallActual = weightedMetric(mainWbsList, 'WBS_Weight', 'Actual_Progress');
+      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+        Overall_Planned_Progress: overallPlanned,
+        Overall_Actual_Progress: overallActual,
+        Updated_At: getNowTimestamp_()
+      });
+      return {
+        projectId: pid, method: method,
+        overallPlanned: overallPlanned, overallActual: overallActual,
+        overallEarnedWeight: overallActual,
+        mainUpdated: mainUpdates.length, subUpdated: subUpdates.length, subSubUpdated: 0
+      };
+    }
+
+    const getItemWeight = (item, isActivity) => {
+      if (method === 'Quantity-Based Accomplishment') return positiveValue(item && item.Target_Quantity);
+      if (method === 'Duration-Based Weighting') return positiveValue(item && item.Baseline_Duration);
+      return nonNegativeValue(item && (isActivity ? item.Activity_Weight : item.WBS_Weight));
+    };
+
+    const computeWeightedAvg = (items, isActivity) => {
+      if (!items || !items.length) return null;
+      const calculate = field => {
+        let weightSum = 0;
+        let weighted = 0;
+        for (const item of items) {
+          const weight = getItemWeight(item, isActivity);
+          if (weight === null) return null;
+          let progress = progressValue(item && item[field]);
+          if (field === 'Actual_Progress' && isActivity &&
+              method === 'Quantity-Based Accomplishment') {
+            const target = positiveValue(item && item.Target_Quantity);
+            const actualQuantity = nonNegativeValue(item && item.Actual_Quantity);
+            if (target === null || actualQuantity === null) return null;
+            progress = Math.min(100, Number(((actualQuantity / target) * 100).toFixed(2)));
+          }
+          if (progress === null) return null;
+          weightSum += weight;
+          weighted += progress * weight;
+        }
+        if (!Number.isFinite(weightSum) || weightSum <= 0 || !Number.isFinite(weighted)) return null;
+        return Number((weighted / weightSum).toFixed(2));
+      };
+      return { planned: calculate('Planned_Progress'), actual: calculate('Actual_Progress') };
+    };
+
+    // Activities -> Sub WBS. Missing or invalid inputs propagate as unavailable.
     const subUpdates = [];
     subWbsList.forEach(sub => {
-      const childActs = activities.filter(a => String(a.Sub_WBS_ID || '').trim() === String(sub.Sub_WBS_ID || '').trim());
-      if (!childActs.length) return;
-      const actual = weightedChildren(childActs, 'Actual_Progress');
-      const planned = weightedChildren(childActs, 'Planned_Progress');
-      sub.Actual_Progress = Number(actual.toFixed(2));
-      sub.Planned_Progress = Number(planned.toFixed(2));
-      subUpdates.push({ id: sub.Sub_WBS_ID, updates: { Actual_Progress: sub.Actual_Progress, Planned_Progress: sub.Planned_Progress } });
+      const sid = String(sub.Sub_WBS_ID || '').trim();
+      const childActs = activities.filter(a => String(a.Sub_WBS_ID || '').trim() === sid);
+      const roll = computeWeightedAvg(childActs, true);
+      sub.Planned_Progress = roll ? roll.planned : null;
+      sub.Actual_Progress = roll ? roll.actual : null;
+      subUpdates.push({ id: sub.Sub_WBS_ID, updates: {
+        Planned_Progress: sub.Planned_Progress, Actual_Progress: sub.Actual_Progress
+      }});
     });
-    batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subUpdates);
+    if (subUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subUpdates);
 
+    // Sub WBS + direct Main WBS activities -> Main WBS.
     const mainUpdates = [];
     mainWbsList.forEach(main => {
       const mid = String(main.Main_WBS_ID || '').trim();
       const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
-      const directActs = activities.filter(a => String(a.Main_WBS_ID || '').trim() === mid && !String(a.Sub_WBS_ID || '').trim());
-      const earned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * pct(sub.Actual_Progress) / 100, 0)
-        + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Actual_Progress) / 100, 0);
-      const planned = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight') * pct(sub.Planned_Progress) / 100, 0)
-        + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Planned_Progress) / 100, 0);
-      main.Actual_Progress = Number(earned.toFixed(2));
-      main.Planned_Progress = Number(planned.toFixed(2));
-      mainUpdates.push({ id: main.Main_WBS_ID, updates: { Actual_Progress: main.Actual_Progress, Planned_Progress: main.Planned_Progress } });
+      const directActs = activities.filter(a =>
+        String(a.Main_WBS_ID || '').trim() === mid && !String(a.Sub_WBS_ID || '').trim());
+      const combined = [
+        ...childSubs.map(sub => ({
+          Planned_Progress: sub.Planned_Progress, Actual_Progress: sub.Actual_Progress,
+          WBS_Weight: sub.WBS_Weight, Target_Quantity: sub.Target_Quantity,
+          Baseline_Duration: sub.Baseline_Duration
+        })),
+        ...directActs.map(activity => ({
+          Planned_Progress: activity.Planned_Progress, Actual_Progress: activity.Actual_Progress,
+          WBS_Weight: activity.Activity_Weight, Target_Quantity: activity.Target_Quantity,
+          Baseline_Duration: activity.Baseline_Duration
+        }))
+      ];
+      const roll = computeWeightedAvg(combined, false);
+      main.Planned_Progress = roll ? roll.planned : null;
+      main.Actual_Progress = roll ? roll.actual : null;
+      mainUpdates.push({ id: main.Main_WBS_ID, updates: {
+        Planned_Progress: main.Planned_Progress, Actual_Progress: main.Actual_Progress
+      }});
     });
-    batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
+    if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
 
-    const overallEarned = mainWbsList.reduce((sum, main) => sum + weight(main, 'WBS_Weight') * pct(main.Actual_Progress) / 100, 0);
-    const overallPlanned = mainWbsList.reduce((sum, main) => sum + weight(main, 'WBS_Weight') * pct(main.Planned_Progress) / 100, 0);
-    const overallProgress = overallEarned; // With 100% project-level allocation, this equals the weighted roll-up.
+    // Main WBS -> Project. No active work or incomplete inputs means unavailable,
+    // not a stale value or an invented zero.
+    let projectRoll = computeWeightedAvg(mainWbsList, false);
+    if (!mainWbsList.length && activities.length) projectRoll = computeWeightedAvg(activities, true);
+    const finalPlanned = projectRoll ? projectRoll.planned : null;
+    const finalActual = projectRoll ? projectRoll.actual : null;
     updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
-      Overall_Planned_Progress: Number(overallPlanned.toFixed(2)),
-      Overall_Actual_Progress: Number(overallProgress.toFixed(2)),
+      Overall_Planned_Progress: finalPlanned,
+      Overall_Actual_Progress: finalActual,
       Updated_At: getNowTimestamp_()
     });
-    return { projectId: pid, method: method, overallPlanned: Number(overallPlanned.toFixed(2)),
-      overallActual: Number(overallProgress.toFixed(2)), overallEarnedWeight: Number(overallEarned.toFixed(2)),
-      mainUpdated: mainUpdates.length, subUpdated: subUpdates.length, subSubUpdated: 0 };
-  }
-
-  // Keep the existing Progress_Method weight basis unchanged for all other methods.
-  const getItemWeight = (item, isActivity) => {
-    if (method === 'Quantity-Based Accomplishment') {
-      const tq = parseFloat(item.Target_Quantity);
-      if (!isNaN(tq) && tq > 0) return tq;
-    }
-    if (method === 'Duration-Based Weighting') {
-      const dur = parseFloat(item.Baseline_Duration);
-      if (!isNaN(dur) && dur > 0) return dur;
-    }
-    const w = isActivity ? parseFloat(item.Activity_Weight) : parseFloat(item.WBS_Weight);
-    return (!isNaN(w) && w > 0) ? w : 1;
-  };
-
-  const computeWeightedAvg = (items, isActivity) => {
-    if (!items || !items.length) return null;
-    let weightSum = 0;
-    let plannedWeighted = 0;
-    let actualWeighted = 0;
-
-    items.forEach(it => {
-      const w = getItemWeight(it, isActivity);
-      const pPct = Math.min(100, Math.max(0, parseFloat(it.Planned_Progress) || 0));
-      let aPct = Math.min(100, Math.max(0, parseFloat(it.Actual_Progress) || 0));
-
-      // Preserve the configured quantity-based accomplishment calculation.
-      if (isActivity && method === 'Quantity-Based Accomplishment') {
-        const tq = parseFloat(it.Target_Quantity) || 0;
-        const aq = parseFloat(it.Actual_Quantity) || 0;
-        if (tq > 0 && aq > 0) {
-          aPct = Math.min(100, Number(((aq / tq) * 100).toFixed(2)));
-        }
-      }
-
-      if (String(it.Status).trim() === 'Completed' && aPct === 0) aPct = 100;
-      weightSum += w;
-      plannedWeighted += pPct * w;
-      actualWeighted += aPct * w;
-    });
-
-    if (weightSum <= 0) return { planned: 0, actual: 0 };
     return {
-      planned: Number((plannedWeighted / weightSum).toFixed(2)),
-      actual: Number((actualWeighted / weightSum).toFixed(2))
+      projectId: pid, method: method,
+      overallPlanned: finalPlanned, overallActual: finalActual,
+      mainUpdated: mainUpdates.length, subUpdated: subUpdates.length, subSubUpdated: 0
     };
-  };
-
-  // 1. Activities -> Sub WBS.
-  const subUpdates = [];
-  subWbsList.forEach(sub => {
-    const sid = String(sub.Sub_WBS_ID || '').trim();
-    const childActs = activities.filter(a => String(a.Sub_WBS_ID || '').trim() === sid);
-    const roll = computeWeightedAvg(childActs, true);
-    if (roll) {
-      sub.Planned_Progress = roll.planned;
-      sub.Actual_Progress = roll.actual;
-      subUpdates.push({
-        id: sub.Sub_WBS_ID,
-        updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual }
-      });
-    }
-  });
-  batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subUpdates);
-
-  // 2. Sub WBS + direct Main WBS activities -> Main WBS.
-  const mainUpdates = [];
-  mainWbsList.forEach(main => {
-    const mid = String(main.Main_WBS_ID || '').trim();
-    const childSubs = subWbsList.filter(s => String(s.Parent_Main_WBS_ID || '').trim() === mid);
-    const directActs = activities.filter(a => {
-      if (String(a.Main_WBS_ID || '').trim() !== mid) return false;
-      const subId = String(a.Sub_WBS_ID || '').trim();
-      return !subId || !subWbsList.some(s => String(s.Sub_WBS_ID || '').trim() === subId);
-    });
-
-    const combined = [
-      ...childSubs.map(s => ({
-        Planned_Progress: s.Planned_Progress,
-        Actual_Progress: s.Actual_Progress,
-        WBS_Weight: s.WBS_Weight,
-        Baseline_Duration: s.Baseline_Duration,
-        Status: s.Status
-      })),
-      ...directActs.map(a => ({
-        Planned_Progress: a.Planned_Progress,
-        Actual_Progress: a.Actual_Progress,
-        WBS_Weight: a.Activity_Weight,
-        Baseline_Duration: a.Baseline_Duration,
-        Status: a.Status
-      }))
-    ];
-
-    const roll = computeWeightedAvg(combined, false);
-    if (roll) {
-      main.Planned_Progress = roll.planned;
-      main.Actual_Progress = roll.actual;
-      mainUpdates.push({
-        id: main.Main_WBS_ID,
-        updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual }
-      });
-    }
-  });
-  batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
-
-  // 3. Main WBS -> Project, using the same configured Progress_Method.
-  let projRoll = computeWeightedAvg(mainWbsList, false);
-  if (!projRoll && activities.length > 0) projRoll = computeWeightedAvg(activities, true);
-
-  const finalPlanned = projRoll ? projRoll.planned : (parseFloat(project.Overall_Planned_Progress) || 0);
-  const finalActual = projRoll ? projRoll.actual : (parseFloat(project.Overall_Actual_Progress) || 0);
-
-  updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
-    Overall_Planned_Progress: finalPlanned,
-    Overall_Actual_Progress: finalActual,
-    Updated_At: getNowTimestamp_()
-  });
-
-  return {
-    projectId: pid,
-    method: method,
-    overallPlanned: finalPlanned,
-    overallActual: finalActual,
-    mainUpdated: mainUpdates.length,
-    subUpdated: subUpdates.length,
-    subSubUpdated: 0
-  };
   } catch (error) {
     const rollbackErrors = [];
     function attemptProgressRollback(label, action) {
