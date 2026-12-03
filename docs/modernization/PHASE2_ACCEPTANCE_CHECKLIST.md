@@ -102,3 +102,14 @@ Phase 2 may be called **repository implementation complete** only after the PR i
 - [x] PMO Snapshot Insert Integrity: 172 passed, 0 failed — [run #47005263530](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47005263530).
 - [x] All three workflows passed on source/test head `e7bb975d487c9a3ef06dc1f1cb33ab2082ef0ff4`.
 - [ ] Apps Script runtime, real-identity permission, isolated Sheets, and deployed browser acceptance remain outstanding.
+
+### CPM whole-working-day validation follow-up — 2026-12-03
+
+- [x] Final CPM consistency review found that the Apps Script CPM adapter accepted fractional `Baseline_Duration` values although the calculation module and documented contract require whole-number working-day durations.
+- [x] Updated `buildAppsScriptCpmSummary_` to reject fractional baseline durations as unavailable/invalid rather than calculating a fractional working-day network.
+- [x] Added a regression case using a 1.5-day duration to `tests/apps-script-controls-endpoint.test.js`.
+- [x] All three GitHub Actions workflows passed against the exact source/test head `9e158dca3d0cd1c34cd2c329af5da27fee2cd79f`:
+  - Project Controls Tests: 122 passed, 0 failed — [run #47083333103](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083333103).
+  - Project Health Tests: 131 passed, 0 failed — [run #47083333134](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083333134).
+  - PMO Snapshot Insert Integrity: 172 passed, 0 failed — [run #47083333248](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083333248).
+- [ ] Apps Script runtime, real-identity permission tests, isolated Google Sheets staging, and deployed browser acceptance remain outstanding; repository CI does not replace those checks.
