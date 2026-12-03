@@ -989,3 +989,65 @@ test('progress reports do not read schedule, weekly-report, or project data with
   assert.equal(projectAccess.result.project.Project_Name, 'Alpha');
   assert.deepEqual(JSON.parse(JSON.stringify(projectAccess.result.mainWbs)), []);
 });
+
+
+test('project control registry does not read WBS references without WBS schedule view permission', () => {
+  const fn = extractFunction('apiGetProjectControlRegistry');
+  const reads = [];
+  const context = {
+    CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
+    DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs' } },
+    assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true } } }),
+    getTableRecords_: tab => { reads.push(tab); return [{ Project_ID: 'P-1', Risk_ID: 'R-1' }]; }
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1', 'risk');
+  assert.deepEqual(reads, ['Risks']);
+  assert.equal(result.records.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.mainWbs)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.subWbs)), []);
+});
+
+test('Gantt endpoint withholds schedule and project details when their module view permissions are absent', () => {
+  const fn = extractFunction('apiGetGanttAndBaselines');
+  const reads = [];
+  const context = {
+    DB_CONFIG: { TABS: {
+      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
+      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+    } },
+    assertPermission_: () => ({ isAdmin: false, role: 'Viewer', permissions: { Gantt_Chart: { view: true } } }),
+    findRecordRowById_: tab => { reads.push(tab + ':find'); return { Project_ID: 'P-1', Project_Name: 'Alpha' }; },
+    getTableRecords_: tab => { reads.push(tab); return [{ Project_ID: 'P-1' }]; },
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => false
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.deepEqual(reads, []);
+  assert.equal(result.project, null);
+  for (const key of ['mainWbs', 'subWbs', 'activities', 'dependencies', 'baselines']) {
+    assert.deepEqual(JSON.parse(JSON.stringify(result[key])), []);
+  }
+  assert.equal(result.canEdit, false);
+});
+
+test('module report exports omit project metadata unless Projects view permission is granted', () => {
+  const fn = extractFunction('apiGetProjectModuleReportData');
+  function run(permissions) {
+    const reads = [];
+    const context = {
+      DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress', PROJECTS: 'Projects' } },
+      assertPermission_: () => ({ isAdmin: false, role: 'Viewer', email: 'viewer@example.test', permissions }),
+      findRecordRowById_: tab => { reads.push(tab + ':find'); return { Project_ID: 'P-1', Project_Name: 'Alpha' }; },
+      getTableRecords_: tab => { reads.push(tab); return [{ Project_ID: 'P-1', Log_ID: 'L-1' }]; },
+      normalizeRoleName_: role => role,
+      Utilities: { formatDate: () => '2026-12-03 00:00' }
+    };
+    return { result: vm.runInNewContext('(' + fn + ')', context)('P-1', 'Project Progress'), reads };
+  }
+  const restricted = run({ Progress: { view: true } });
+  assert.deepEqual(restricted.reads, ['Progress']);
+  assert.equal(restricted.result.project, null);
+  const allowed = run({ Progress: { view: true }, Projects: { view: true } });
+  assert.deepEqual(allowed.reads, ['Projects:find', 'Progress']);
+  assert.equal(allowed.result.project.name, 'Alpha');
+});
