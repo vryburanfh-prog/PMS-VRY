@@ -21,6 +21,13 @@ const PROGRESS_METHODS = Object.freeze({
     measurement: 'accepted-or-recorded-quantity-divided-by-target',
     actualSource: 'Actual_Quantity'
   }),
+  'Accepted Quantity-Based Accomplishment': Object.freeze({
+    key: 'accepted-quantity-based-accomplishment',
+    weightBasis: 'Target_Quantity',
+    measurement: 'approved-accepted-quantity-divided-by-target',
+    actualSource: 'Quality_Acceptance.Accepted_Quantity',
+    requiresQualityAcceptance: true
+  }),
   'Duration-Based Weighting': Object.freeze({
     key: 'duration-based-weighting',
     weightBasis: 'Baseline_Duration',
