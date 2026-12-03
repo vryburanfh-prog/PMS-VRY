@@ -55,6 +55,20 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], 
   return { result, error, tables };
 }
 
+test('unsupported progress methods fail closed without mutating stored progress', () => {
+  const { result, error, tables } = runRollup({
+    method: 'Unapproved Progress Formula',
+    main: { Planned_Progress: 12, Actual_Progress: 13 },
+    activities: [{ Activity_ID: 'A-1', Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 60 }]
+  });
+  assert.equal(result, null);
+  assert.match(error && error.message, /Unsupported Progress_Method/);
+  assert.equal(tables.Main_WBS[0].Planned_Progress, 12);
+  assert.equal(tables.Main_WBS[0].Actual_Progress, 13);
+  assert.equal(tables.Projects[0].Overall_Planned_Progress, 88);
+  assert.equal(tables.Projects[0].Overall_Actual_Progress, 77);
+});
+
 test('partial WBS write failure restores prior Sub WBS, Main WBS and Project progress values', () => {
   const { error, tables } = runRollup({
     main: { Planned_Progress: 12, Actual_Progress: 13 },
