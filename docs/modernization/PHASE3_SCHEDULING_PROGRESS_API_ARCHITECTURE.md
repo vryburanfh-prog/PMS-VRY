@@ -408,3 +408,13 @@ The method is available in the project progress-method selectors and both the Ap
 - The fixture also guards against a cross-project assignment leak when projects use the same `Calendar_ID` but different versions.
 - Project Controls workflow passed **260/260** and PMO Snapshot Integrity passed **174/174** on commit `66e8b6038c49944e085854a6d6dcafee8744b0f9`. Project Health was unchanged by this calendar-only test update and last passed **170/170** on the immediately preceding branch head. Workflow suites overlap; counts are not unique test totals.
 - This remains source/mock evidence. The schema migration and Apps Script/Sheets runtime acceptance have not been performed.
+
+
+## 20. Change-approval baseline provenance and approver-role hardening — 2026-12-04
+
+- Change approval now rejects a baseline snapshot unless it is valid JSON with schema version 3 and explicit `mainWbs`, `subWbs`, `activities`, and `dependencies` arrays.
+- The snapshot must preserve an explicit assigned/unassigned calendar state. Assigned calendars require calendar ID/version, assignment revision, SHA-256 definition hash, and `applied: true`; unassigned snapshots must contain no inferred calendar identity or version.
+- Approval-stage configuration now requires the assigned user's registered project role to match `Required_Role`, including when an Administrator configures the stage. The assigned approver remains the only non-Administrator who may decide that stage; an Administrator may skip only with a reason.
+- Regression tests cover malformed/incomplete baseline snapshots, calendar provenance, requester/approver separation, and Administrator-configured role mismatch.
+- Latest PR CI on `507f8411e25bd50ca0a4af454fcce7c920a30aaa`: Project Controls **267/267**, Project Health **170/170**, and PMO Snapshot Integrity **174/174**. Suites overlap and counts are not unique test totals.
+- These are source/mock checks. No live Apps Script/Sheets migration or deployment was performed.
