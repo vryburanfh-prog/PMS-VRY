@@ -142,12 +142,18 @@ function apiGetGovernanceData(projectId) {
         return clean;
       });
   };
+  const approvalRows = read(canView('Approvals'), DB_CONFIG.TABS.CHANGE_APPROVALS);
+  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const changeApprovals = Array.isArray(approvalRows) ? approvalRows.map(row => Object.assign({}, row, {
+    Is_Overdue: String(row.Status || 'Pending') === 'Pending' &&
+      Boolean(String(row.Due_At || '').trim()) && String(row.Due_At).slice(0, 10) < today
+  })) : approvalRows;
   return {
     success: true,
     meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'governance-data' },
     coverage: coverage,
     changeRequests: read(canView('Change_Management'), DB_CONFIG.TABS.CHANGE_REQUESTS),
-    changeApprovals: read(canView('Approvals'), DB_CONFIG.TABS.CHANGE_APPROVALS),
+    changeApprovals: changeApprovals,
     actions: read(canView('Action_Register'), DB_CONFIG.TABS.UNIFIED_ACTIONS),
     documents: read(canView('Document_Control'), DB_CONFIG.TABS.DOCUMENT_REGISTER),
     inspections: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_INSPECTIONS),
