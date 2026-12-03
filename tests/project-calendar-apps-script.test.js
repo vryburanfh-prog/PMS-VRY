@@ -84,6 +84,35 @@ test('Apps Script calendar adapter resolves only the latest active project assig
   assert.equal(result.definitionHash, 'sha256:abc');
 });
 
+test('Apps Script CPM date mapping applies explicit workdays, holidays and exception overrides', () => {
+  const functions = [
+    extract('normalizeProjectCalendarDefinition_'),
+    extract('parseCalendarDateOnly_'),
+    extract('isWorkingCalendarDate_'),
+    extract('addWorkingDaysForCalendar_'),
+    extract('mapAppsScriptCpmActivityDates_')
+  ].join('\n');
+  const context = {
+    Utilities: { formatDate: (date, zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone }).format(date) }
+  };
+  vm.createContext(context);
+  vm.runInContext(functions, context);
+  const calendar = {
+    calendarId: 'CAL-1', version: 1, timeZone: 'Asia/Manila',
+    workingDays: [1, 2, 3, 4, 5], hoursPerDay: 8,
+    holidays: ['2026-12-25'], exceptions: [{ date: '2026-12-26', isWorkingDay: true }]
+  };
+  const mapped = context.mapAppsScriptCpmActivityDates_([
+    { activityId: 'A', earlyStart: 0, earlyFinish: 2, lateStart: 1, lateFinish: 3 },
+    { activityId: 'M', earlyStart: 2, earlyFinish: 2, lateStart: 2, lateFinish: 2 }
+  ], '2026-12-24', calendar);
+  assert.equal(mapped[0].earlyStartDate, '2026-12-24');
+  assert.equal(mapped[0].earlyFinishDate, '2026-12-26');
+  assert.equal(mapped[1].earlyStartDate, '2026-12-28');
+  assert.equal(mapped[1].earlyFinishDate, '2026-12-28');
+  assert.throws(() => context.mapAppsScriptCpmActivityDates_([], '2026-02-30', calendar), /real YYYY-MM-DD/);
+});
+
 test('calendar version creation is immutable, sequential and idempotent', () => {
   const functions = [
     extract('normalizeProjectCalendarDefinition_'),
