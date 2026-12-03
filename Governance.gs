@@ -106,6 +106,31 @@ function governanceChangeTransition_(current, nextStatus, actor, reason, approva
   return result;
 }
 
+function assertGovernanceProjectUser_(projectId, emailValue, label) {
+  const email = String(emailValue || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error(label + ' must be a valid email address.');
+  }
+  const user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(row =>
+    String(row.Email || '').trim().toLowerCase() === email && isTruthySheetFlag_(row.Is_Active));
+  if (!user || !String(user.User_ID || '').trim()) {
+    throw new Error(label + ' must be an active registered PMS user.');
+  }
+  const userId = String(user.User_ID).trim();
+  const assigned = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).some(row => {
+    const sameUser = String(row.User_ID || '').trim() === userId ||
+      String(row.User_Email || '').trim().toLowerCase() === email;
+    const activeStatus = !['inactive', 'revoked', 'removed', 'false', '0'].includes(
+      String(row.Assignment_Status || 'Active').trim().toLowerCase());
+    const activeFlag = row.Is_Active == null || row.Is_Active === ''
+      ? true : isTruthySheetFlag_(row.Is_Active);
+    return sameUser && activeStatus && activeFlag &&
+      String(row.Project_ID || '').trim() === String(projectId);
+  });
+  if (!assigned) throw new Error(label + ' must be assigned to this project.');
+  return user;
+}
+
 function assertGovernanceWbsReference_(projectId, wbsIdValue, label) {
   const wbsId = String(wbsIdValue || '').trim();
   if (!wbsId) return null;
@@ -222,6 +247,7 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     const requiredRole = governanceText_(input.Required_Role || input.requiredRole, 'Required_Role');
     const assignedTo = String(input.Assigned_To || input.assignedTo || '').trim().toLowerCase();
     if (!assignedTo) throw new Error('Approval stage must be assigned to a named approver.');
+    assertGovernanceProjectUser_(projectId, assignedTo, 'Approval assignee');
     if (decisionAction && !ctx.isAdmin && requiredRole !== String(ctx.role || '')) {
       throw new Error('The current role is not authorized for this approval stage.');
     }
@@ -703,27 +729,12 @@ function apiCreateQualityAction(projectId, payload) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) {
       throw new Error('Owner_Email must be a valid email address.');
     }
-    const ownerUser = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(user =>
-      String(user.Email || '').trim().toLowerCase() === ownerEmail && isTruthySheetFlag_(user.Is_Active));
-    if (!ownerUser || !String(ownerUser.User_ID || '').trim()) {
-      throw new Error('Quality action owner must be an active registered PMS user.');
-    }
+    const ownerUser = assertGovernanceProjectUser_(projectId, ownerEmail, 'Quality action owner');
     const ownerUserId = String(ownerUser.User_ID).trim();
     const requestedOwnerUserId = String(input.Owner_User_ID || '').trim();
     if (requestedOwnerUserId && requestedOwnerUserId !== ownerUserId) {
       throw new Error('Owner_User_ID does not match Owner_Email.');
     }
-    const ownerAssignment = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).some(assignment => {
-      const sameUser = String(assignment.User_ID || '').trim() === ownerUserId ||
-        String(assignment.User_Email || '').trim().toLowerCase() === ownerEmail;
-      const activeStatus = !['inactive', 'revoked', 'removed', 'false', '0'].includes(
-        String(assignment.Assignment_Status || 'Active').trim().toLowerCase());
-      const activeFlag = assignment.Is_Active == null || assignment.Is_Active === ''
-        ? true : isTruthySheetFlag_(assignment.Is_Active);
-      return sameUser && activeStatus && activeFlag &&
-        String(assignment.Project_ID || '').trim() === String(projectId);
-    });
-    if (!ownerAssignment) throw new Error('Quality action owner must be assigned to this project.');
     const record = {
       Project_ID: String(projectId), NCR_ID: ncrId,
       Action_Type: governanceText_(input.Action_Type || input.actionType, 'Action_Type'),
