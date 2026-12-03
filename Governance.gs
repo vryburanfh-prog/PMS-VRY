@@ -1,0 +1,362 @@
+'use strict';
+
+function governanceText_(value, label) {
+  const result = String(value == null ? '' : value).trim();
+  if (!result) throw new Error(label + ' is required.');
+  return result;
+}
+function governanceObject_(value, label) {
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch (_) { throw new Error(label + ' must be valid JSON.'); }
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(label + ' must be an object.');
+  return value;
+}
+function governanceDate_(value, label) {
+  const raw = governanceText_(value, label);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new Error(label + ' must use YYYY-MM-DD.');
+  const parsed = new Date(raw + 'T00:00:00Z');
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== raw) {
+    throw new Error(label + ' must be a real YYYY-MM-DD date.');
+  }
+  return raw;
+}
+function governanceImpactAssessment_(value) {
+  const impacts = governanceObject_(value, 'Impact_Assessment_JSON');
+  const areas = ['scope', 'schedule', 'cost', 'resources', 'risk', 'documents', 'quality'];
+  const missing = areas.filter(area => {
+    const item = impacts[area];
+    return !item || typeof item !== 'object' || typeof item.affected !== 'boolean' ||
+      !String(item.summary || '').trim();
+  });
+  return { impacts: impacts, complete: missing.length === 0, missingAreas: missing };
+}
+function governanceApprovalSummary_(rows) {
+  const stages = (rows || []).slice().sort((a, b) => Number(a.Stage_Order) - Number(b.Stage_Order));
+  if (!stages.length) throw new Error('At least one approval stage is required.');
+  const keys = new Set(), orders = new Set();
+  stages.forEach(stage => {
+    const key = governanceText_(stage.Stage_Key, 'Stage_Key');
+    const order = Number(stage.Stage_Order);
+    if (!Number.isInteger(order) || order < 1 || keys.has(key) || orders.has(order)) {
+      throw new Error('Approval stage keys and order values must be unique positive integers.');
+    }
+    keys.add(key); orders.add(order);
+    const status = String(stage.Status || 'Pending');
+    if (!['Pending', 'Approved', 'Rejected', 'Skipped'].includes(status)) throw new Error('Invalid approval stage status.');
+    if (['Approved', 'Rejected'].includes(status) && !String(stage.Decision_By || '').trim()) {
+      throw new Error('Approved/rejected approval stages require Decision_By.');
+    }
+    if (status === 'Skipped' && (!String(stage.Decision_By || '').trim() || !String(stage.Skip_Reason || '').trim())) {
+      throw new Error('Skipped approval stages require Decision_By and Skip_Reason.');
+    }
+  });
+  return {
+    complete: stages.every(stage => ['Approved', 'Skipped'].includes(String(stage.Status || 'Pending'))),
+    rejected: stages.some(stage => String(stage.Status || '') === 'Rejected'),
+    pending: stages.filter(stage => String(stage.Status || 'Pending') === 'Pending')
+  };
+}
+function governanceChangeTransition_(current, nextStatus, actor, reason, approvals, approvedBaseline) {
+  const from = String(current.Status || 'Draft');
+  const to = governanceText_(nextStatus, 'nextStatus');
+  const allowed = {
+    Draft: ['Submitted', 'Withdrawn'],
+    Submitted: ['InReview', 'Withdrawn'],
+    InReview: ['Approved', 'Rejected', 'Withdrawn'],
+    Approved: [], Rejected: [], Withdrawn: []
+  };
+  if (!allowed[from] || allowed[from].indexOf(to) === -1) throw new Error('Invalid change request transition: ' + from + ' -> ' + to);
+  const result = { from: from, to: to, actor: governanceText_(actor, 'actor'), reason: String(reason || '').trim() };
+  if (to === 'Submitted') {
+    governanceText_(current.Title, 'Title');
+    governanceText_(current.Rationale, 'Rationale');
+    const assessment = governanceImpactAssessment_(current.Impact_Assessment_JSON);
+    if (!assessment.complete) throw new Error('Impact assessment is incomplete: ' + assessment.missingAreas.join(', '));
+  }
+  if (to === 'Rejected' && !result.reason) throw new Error('A rejection reason is required.');
+  if (to === 'Approved') {
+    const summary = governanceApprovalSummary_(approvals);
+    if (summary.rejected || !summary.complete) throw new Error('All required approval stages must be approved before change approval.');
+    const target = governanceObject_(approvedBaseline, 'approvedBaseline');
+    const targetId = governanceText_(target.Baseline_ID || target.id, 'approvedBaseline.Baseline_ID');
+    const targetRevision = Number(target.Revision_Number != null ? target.Revision_Number : target.revision);
+    const sourceRevision = Number(current.Source_Baseline_Revision);
+    if (!Number.isInteger(sourceRevision) || sourceRevision < 1 ||
+        !Number.isInteger(targetRevision) || targetRevision !== sourceRevision + 1 ||
+        targetId === String(current.Source_Baseline_ID || '')) {
+      throw new Error('Approval must reference the next immutable baseline revision.');
+    }
+    result.approvedBaselineId = targetId;
+    result.approvedBaselineRevision = targetRevision;
+  }
+  return result;
+}
+
+function apiGetGovernanceData(projectId) {
+  const ctx = getCurrentUserContext_();
+  if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
+  assertProjectAssignment_(ctx, projectId);
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
+  const canView = moduleName => Boolean(ctx.isAdmin ||
+    (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+  const read = (allowed, tab) => allowed
+    ? (getTableRecords_(tab) || []).filter(row => String(row.Project_ID || '').trim() === pid)
+    : null;
+  return {
+    success: true,
+    meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'governance-data' },
+    changeRequests: read(canView('Change_Management'), DB_CONFIG.TABS.CHANGE_REQUESTS),
+    changeApprovals: read(canView('Approvals'), DB_CONFIG.TABS.CHANGE_APPROVALS),
+    actions: read(canView('Action_Register'), DB_CONFIG.TABS.UNIFIED_ACTIONS),
+    documents: read(canView('Document_Control'), DB_CONFIG.TABS.DOCUMENT_REGISTER),
+    inspections: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_INSPECTIONS),
+    ncrs: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_NCR),
+    qualityActions: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_ACTIONS),
+    acceptances: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_ACCEPTANCE)
+  };
+}
+
+function apiSaveChangeRequest(projectId, payload) {
+  const ctx = assertPermission_('Change_Management', 'create', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const pid = String(projectId || '').trim();
+    if (!pid) throw new Error('Project_ID is required.');
+    if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)) throw new Error('Project not found.');
+    const input = payload || {};
+    const title = governanceText_(input.Title || input.title, 'Title');
+    const rationale = governanceText_(input.Rationale || input.rationale, 'Rationale');
+    const impact = input.Impact_Assessment_JSON || input.impactAssessment || {};
+    const impactJson = JSON.stringify(governanceObject_(impact, 'Impact_Assessment_JSON'));
+    const baselines = (getTableRecords_(DB_CONFIG.TABS.BASELINES) || [])
+      .filter(row => String(row.Project_ID || '').trim() === pid)
+      .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0));
+    const sourceBaseline = baselines[0] || null;
+    const now = getNowTimestamp_();
+    const record = {
+      Project_ID: pid, Title: title,
+      Description: String(input.Description || input.description || '').trim(),
+      Rationale: rationale, Status: 'Draft',
+      Requested_By: String(ctx.email || ''), Requested_At: now,
+      Impact_Assessment_JSON: impactJson,
+      Supporting_Document_IDs_JSON: JSON.stringify(Array.isArray(input.supportingDocumentIds) ? input.supportingDocumentIds : []),
+      Source_Baseline_ID: sourceBaseline ? sourceBaseline.Baseline_ID : '',
+      Source_Baseline_Revision: sourceBaseline ? Number(sourceBaseline.Revision_Number) : '',
+      Created_At: now, Updated_At: now
+    };
+    const id = saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', record, false, null, 'CR', 5, ctx,
+      'CREATE_CHANGE_REQUEST', '', 'Change_Management', 'Created change request', ''
+    );
+    return { success: true, changeRequestId: id, status: 'Draft' };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
+  const ctx = assertPermission_('Approvals', 'approve', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const change = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
+    assertRecordProjectOwnership_(change, projectId, 'Change Request');
+    if (String(change.Status || '') !== 'InReview') throw new Error('Change approvals can only be recorded while the request is InReview.');
+    const input = stagePayload || {};
+    const stageKey = governanceText_(input.Stage_Key || input.stageKey, 'Stage_Key');
+    const stageOrder = Number(input.Stage_Order != null ? input.Stage_Order : input.order);
+    if (!Number.isInteger(stageOrder) || stageOrder < 1) throw new Error('Stage_Order must be a positive integer.');
+    const status = String(input.Status || input.status || 'Pending');
+    if (!['Pending', 'Approved', 'Rejected', 'Skipped'].includes(status)) throw new Error('Invalid approval stage status.');
+    if (['Approved', 'Rejected'].includes(status) && !String(ctx.email || '').trim()) throw new Error('Decision actor attribution is required.');
+    if (status === 'Skipped' && !String(input.Skip_Reason || input.skipReason || '').trim()) throw new Error('Skipped approval stage requires a reason.');
+    const existing = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).find(row =>
+      String(row.Project_ID || '').trim() === String(projectId) &&
+      String(row.Change_Request_ID || '').trim() === String(changeRequestId) &&
+      String(row.Stage_Key || '').trim() === stageKey);
+    const record = {
+      Project_ID: String(projectId), Change_Request_ID: String(changeRequestId),
+      Stage_Key: stageKey, Stage_Order: stageOrder,
+      Required_Role: governanceText_(input.Required_Role || input.requiredRole, 'Required_Role'),
+      Assigned_To: String(input.Assigned_To || input.assignedTo || '').trim(),
+      Status: status, Decision: String(input.Decision || input.decision || '').trim(),
+      Decision_By: ['Approved', 'Rejected', 'Skipped'].includes(status) ? String(ctx.email || '') : '',
+      Decision_At: ['Approved', 'Rejected', 'Skipped'].includes(status) ? getNowTimestamp_() : '',
+      Comments: String(input.Comments || input.comments || '').trim(),
+      Delegated_From: String(input.Delegated_From || '').trim(),
+      Due_At: String(input.Due_At || '').trim(),
+      Skip_Reason: String(input.Skip_Reason || input.skipReason || '').trim()
+    };
+    const id = saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.CHANGE_APPROVALS, 'Change_Approval_ID', record, Boolean(existing), existing,
+      'CHGAPP', 5, ctx, 'CREATE_CHANGE_APPROVAL', 'UPDATE_CHANGE_APPROVAL', 'Approvals',
+      'Created change approval stage', 'Updated change approval stage'
+    );
+    return { success: true, approvalId: id, status: status };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reason, approvedBaselineId) {
+  const action = String(nextStatus || '').trim() === 'Approved' || String(nextStatus || '').trim() === 'Rejected'
+    ? 'approve' : 'edit';
+  const moduleName = action === 'approve' ? 'Approvals' : 'Change_Management';
+  const ctx = assertPermission_(moduleName, action, projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const current = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
+    assertRecordProjectOwnership_(current, projectId, 'Change Request');
+    const approvals = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(row =>
+      String(row.Project_ID || '').trim() === String(projectId) &&
+      String(row.Change_Request_ID || '').trim() === String(changeRequestId));
+    let baseline = null;
+    if (String(nextStatus) === 'Approved') {
+      baseline = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', approvedBaselineId);
+      assertRecordProjectOwnership_(baseline, projectId, 'Approved baseline');
+      if (!baseline.Approved_By || !baseline.Approved_Date || !baseline.Snapshot_JSON) {
+        throw new Error('Approved baseline must include approver, date, and immutable snapshot.');
+      }
+    }
+    const transition = governanceChangeTransition_(current, nextStatus, ctx.email,
+      reason, approvals, baseline && {
+        Baseline_ID: baseline.Baseline_ID, Revision_Number: baseline.Revision_Number
+      });
+    const updates = {
+      Status: transition.to, Decision: transition.reason,
+      Decision_By: transition.actor, Decision_At: getNowTimestamp_(), Updated_At: getNowTimestamp_()
+    };
+    if (transition.to === 'Approved') {
+      updates.Approved_Baseline_ID = transition.approvedBaselineId;
+      updates.Approved_Baseline_Revision = transition.approvedBaselineRevision;
+    }
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', updates, true, current,
+      '', 0, ctx, '', 'TRANSITION_CHANGE_REQUEST', 'Change_Management', '',
+      'Changed status to ' + transition.to + ': ' + transition.reason
+    );
+    return { success: true, changeRequestId: String(changeRequestId), status: transition.to };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiUpsertUnifiedAction(projectId, payload) {
+  const input = payload || {};
+  const actionId = String(input.Action_ID || input.actionId || '').trim();
+  const ctx = assertPermission_('Action_Register', actionId ? 'edit' : 'create', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const status = String(input.Status || input.status || 'Open');
+    if (!['Open', 'InProgress', 'Blocked', 'Completed', 'Cancelled'].includes(status)) throw new Error('Invalid action status.');
+    const record = {
+      Project_ID: String(projectId),
+      Source_Module: governanceText_(input.Source_Module || input.sourceModule, 'Source_Module'),
+      Source_Record_ID: governanceText_(input.Source_Record_ID || input.sourceRecordId, 'Source_Record_ID'),
+      Action_Type: String(input.Action_Type || input.actionType || 'FollowUp'),
+      Title: governanceText_(input.Title || input.title, 'Title'),
+      Description: String(input.Description || input.description || '').trim(),
+      Owner_User_ID: String(input.Owner_User_ID || '').trim(),
+      Owner_Email: governanceText_(input.Owner_Email || input.owner, 'Owner_Email'),
+      Priority: governanceText_(input.Priority || input.priority, 'Priority'),
+      Due_Date: governanceDate_(input.Due_Date || input.dueDate, 'Due_Date'),
+      Status: status,
+      Escalation_Level: String(input.Escalation_Level || 'None'),
+      Evidence_Document_IDs_JSON: JSON.stringify(Array.isArray(input.evidenceIds) ? input.evidenceIds : []),
+      Updated_By: String(ctx.email || ''), Updated_At: getNowTimestamp_()
+    };
+    let existing = null;
+    if (actionId) {
+      existing = findRecordRowById_(DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Action_ID', actionId);
+      assertRecordProjectOwnership_(existing, projectId, 'Unified Action');
+    } else {
+      record.Created_By = String(ctx.email || '');
+      record.Created_At = getNowTimestamp_();
+    }
+    const id = saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Action_ID', record, Boolean(existing), existing,
+      'ACT', 5, ctx, 'CREATE_UNIFIED_ACTION', 'UPDATE_UNIFIED_ACTION', 'Action_Register',
+      'Created unified action', 'Updated unified action'
+    );
+    return { success: true, actionId: id, status: status };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiCreateDocumentRevision(projectId, payload) {
+  const ctx = assertPermission_('Document_Control', 'create', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const input = payload || {};
+    const documentNumber = governanceText_(input.Document_Number || input.documentNumber, 'Document_Number');
+    const rows = (getTableRecords_(DB_CONFIG.TABS.DOCUMENT_REGISTER) || []).filter(row =>
+      String(row.Project_ID || '').trim() === String(projectId) &&
+      String(row.Document_Number || '').trim() === documentNumber);
+    const approved = rows.filter(row => String(row.Status || '') === 'Approved')
+      .sort((a, b) => Number(b.Revision || 0) - Number(a.Revision || 0))[0] || null;
+    const revision = Number(input.Revision != null ? input.Revision : input.revision);
+    const expected = approved ? Number(approved.Revision) + 1 : 1;
+    if (!Number.isInteger(revision) || revision !== expected) throw new Error('Document revision must be the next sequential revision: ' + expected);
+    const record = {
+      Project_ID: String(projectId), Document_Number: documentNumber,
+      Title: governanceText_(input.Title || input.title, 'Title'),
+      Document_Type: governanceText_(input.Document_Type || input.documentType, 'Document_Type'),
+      Revision: revision, Status: 'Draft',
+      Transmittal_Number: String(input.Transmittal_Number || '').trim(),
+      Reviewer_Comments: '',
+      Expiry_Date: input.Expiry_Date ? governanceDate_(input.Expiry_Date, 'Expiry_Date') : '',
+      Drive_File_ID: governanceText_(input.Drive_File_ID || input.driveFileId, 'Drive_File_ID'),
+      Supersedes_Document_Record_ID: approved ? approved.Document_Record_ID : '',
+      Created_By: String(ctx.email || ''), Created_At: getNowTimestamp_(), Updated_At: getNowTimestamp_()
+    };
+    const id = saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', record, false, null, 'DOC', 6, ctx,
+      'CREATE_DOCUMENT_REVISION', '', 'Document_Control', 'Created document revision', ''
+    );
+    return { success: true, documentRecordId: id, revision: revision };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiTransitionQualityNcr(projectId, ncrId, nextStatus, evidenceIds, verificationPassed) {
+  const ctx = assertPermission_('Quality_Management', nextStatus === 'Closed' ? 'approve' : 'edit', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID', ncrId);
+    assertRecordProjectOwnership_(existing, projectId, 'Quality NCR');
+    const from = String(existing.Status || 'Open');
+    const to = governanceText_(nextStatus, 'nextStatus');
+    const allowed = {
+      Open: ['Containment'], Containment: ['CorrectiveAction'],
+      CorrectiveAction: ['Verification'], Verification: ['CorrectiveAction', 'Closed'], Closed: []
+    };
+    if (!allowed[from] || allowed[from].indexOf(to) === -1) throw new Error('Invalid NCR transition: ' + from + ' -> ' + to);
+    const ids = Array.isArray(evidenceIds) ? [...new Set(evidenceIds.map(value => governanceText_(value, 'evidenceId')))] : [];
+    if (to === 'Closed' && (verificationPassed !== true || !ids.length)) {
+      throw new Error('NCR closure requires passed verification and recorded evidence.');
+    }
+    const updates = { Status: to, Updated_At: getNowTimestamp_() };
+    if (to === 'Closed') {
+      updates.Verified_By = String(ctx.email || '');
+      updates.Verified_At = getNowTimestamp_();
+      updates.Closure_Evidence_JSON = JSON.stringify(ids);
+    }
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID', updates, true, existing,
+      '', 0, ctx, '', 'TRANSITION_QUALITY_NCR', 'Quality_Management', '',
+      'Changed NCR status to ' + to
+    );
+    return { success: true, ncrId: String(ncrId), status: to };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
