@@ -1,0 +1,100 @@
+# Phase 3 Governance and Quality Data Model
+
+**Status:** schema design; not yet migrated or wired to live Apps Script endpoints.  
+**Branch:** `pms-modernization/phase3-scheduling-progress-api-foundation`  
+**Safety:** no production spreadsheet, tabs, records, triggers, or deployments are changed by this document.
+
+## 1. Design rules
+
+1. Every record has a stable primary ID and a required `Project_ID` except organization-level reference data.
+2. Child references are validated against records in the same project; a matching ID in another project is not a valid parent.
+3. Approved records are immutable. Corrections create a new revision or a linked correction record.
+4. Every state transition records actor, timestamp, previous state, next state, reason/comment, and source record.
+5. Multi-module propagation occurs only after approval and inside a lock-protected, compensating transaction.
+6. A derived value never overwrites the owning module's source record or an approved baseline.
+7. All date-only values use ISO `YYYY-MM-DD`; timestamps use ISO 8601; currency fields require an explicit currency code; percentages use 0–100.
+8. Missing, unavailable, empty, false, and numeric zero remain distinct.
+
+## 2. Proposed sheets and keys
+
+| Sheet | Primary key | Purpose |
+|---|---|---|
+| `Project_Calendars` | `Calendar_Version_ID` | Immutable versioned work calendar definitions |
+| `Project_Calendar_Assignments` | `Calendar_Assignment_ID` | Project-to-calendar/version assignment history |
+| `Change_Requests` | `Change_Request_ID` | Scope/schedule/cost/resource/risk/document/quality change record |
+| `Change_Approvals` | `Change_Approval_ID` | Ordered approval-stage decisions |
+| `Unified_Actions` | `Action_ID` | Common action register linked to source records |
+| `Document_Register` | `Document_Record_ID` | Document revision and transmittal register |
+| `Quality_Inspections` | `Inspection_ID` | ITP/checklist/inspection request and inspection outcome |
+| `Quality_NCR` | `NCR_ID` | Non-conformance record and disposition |
+| `Quality_Actions` | `Quality_Action_ID` | Corrective/preventive action with verification |
+| `Quality_Acceptance` | `Acceptance_ID` | Punch-list/hold-point/acceptance evidence |
+
+## 3. Core fields
+
+### Project calendars
+
+`Project_Calendars`: `Calendar_Version_ID, Calendar_ID, Version, Time_Zone, Working_Days_JSON, Hours_Per_Day, Holidays_JSON, Exceptions_JSON, Definition_JSON, Created_By, Created_At, Change_Reason, Definition_Hash`.
+
+`Project_Calendar_Assignments`: `Calendar_Assignment_ID, Project_ID, Calendar_ID, Calendar_Version, Assignment_Version, Effective_From, Effective_To, Assigned_By, Assigned_At, Supersedes_Assignment_ID, Status`.
+
+Calendar versions are immutable. Assignment changes append a new assignment version; the previous assignment remains auditable. Approved baselines store the exact calendar ID, version, and definition hash used by the schedule calculation.
+
+### Change requests and approvals
+
+`Change_Requests`: `Change_Request_ID, Project_ID, Title, Description, Rationale, Status, Requested_By, Requested_At, Impact_Assessment_JSON, Supporting_Document_IDs_JSON, Source_Baseline_ID, Source_Baseline_Revision, Approved_Baseline_ID, Approved_Baseline_Revision, Decision, Decision_By, Decision_At, Created_At, Updated_At`.
+
+Impact assessment JSON must explicitly cover `scope, schedule, cost, resources, risk, documents, quality`. Each area contains an `affected` boolean, a summary, and supporting record references. An unassessed area is not equivalent to “no impact”.
+
+`Change_Approvals`: `Change_Approval_ID, Project_ID, Change_Request_ID, Stage_Key, Stage_Order, Required_Role, Assigned_To, Status, Decision, Decision_By, Decision_At, Comments, Delegated_From, Due_At, Skip_Reason`.
+
+Approval stages are ordered and unique. Approved/rejected decisions require actor attribution. Skipping a stage requires a reason and authorized actor. A change is not approved until every required stage is approved or explicitly and validly skipped. Approval references a new immutable baseline revision; it never edits the source baseline.
+
+### Unified actions
+
+`Unified_Actions`: `Action_ID, Project_ID, Source_Module, Source_Record_ID, Action_Type, Title, Description, Owner_User_ID, Owner_Email, Priority, Due_Date, Status, Escalation_Level, Evidence_Document_IDs_JSON, Created_By, Created_At, Updated_By, Updated_At, Closed_By, Closed_At`.
+
+The source module/record pair provides traceability to Risks, Issues, Meetings, Reports, Approvals, Change Requests, and Quality records. The unified action row is a tracking projection, not a replacement for the source module's owning record.
+
+### Document control
+
+`Document_Register`: `Document_Record_ID, Project_ID, Document_Number, Title, Document_Type, Revision, Status, Transmittal_Number, Reviewer_Comments, Approved_By, Approved_At, Expiry_Date, Drive_File_ID, Supersedes_Document_Record_ID, Created_By, Created_At, Updated_At`.
+
+A document number may have multiple revision records, but a revision number is unique within the project/document number. Approved revisions are immutable. A new revision must increment sequentially and link to the superseded record. Drive file IDs are references; file access must still be checked by the caller's authorization policy.
+
+### Quality
+
+- `Quality_Inspections`: `Inspection_ID, Project_ID, Activity_ID, WBS_ID, ITP_Reference, Checklist_Revision, Inspection_Type, Requested_By, Requested_At, Inspection_Date, Inspector, Result, Evidence_Document_IDs_JSON, Status`.
+- `Quality_NCR`: `NCR_ID, Project_ID, Inspection_ID, Activity_ID, WBS_ID, Description, Severity, Containment_Status, Root_Cause, Disposition, Status, Raised_By, Raised_At, Verified_By, Verified_At, Closure_Evidence_JSON`.
+- `Quality_Actions`: `Quality_Action_ID, Project_ID, NCR_ID, Action_Type, Description, Owner_User_ID, Due_Date, Status, Verification_Method, Verified_By, Verified_At, Evidence_Document_IDs_JSON`.
+- `Quality_Acceptance`: `Acceptance_ID, Project_ID, Activity_ID, WBS_ID, Acceptance_Type, Accepted_Quantity, Unit, Accepted_By, Accepted_At, Evidence_Document_IDs_JSON, Status`.
+
+Only approved, accepted quality evidence may contribute to progress where the project's configured measurement method explicitly allows it. Inspection completion, NCR closure, and accepted quantity are separate facts.
+
+## 4. Cross-module transaction boundary
+
+For an approved change:
+
+1. Re-authenticate and re-check project ownership/permission inside the script lock.
+2. Re-read the change request, approval stages, source baseline, and affected records while locked.
+3. Verify all approval stages and impact areas.
+4. Create a new immutable baseline snapshot with source baseline ID/revision, calendar ID/version/hash, calculation contract version, and change request ID.
+5. Apply only explicitly approved scope/schedule/cost/risk/document/quality changes.
+6. Write audit events and link each affected record to the change request.
+7. If any write fails, compensate affected rows and the new baseline record; report incomplete rollback rather than claiming success.
+8. Release the lock in `finally`.
+
+No email, notification, or external integration is required for the core workflow. Notification dispatch is a later configurable action.
+
+## 5. Migration and rollout plan
+
+- Preflight all existing required tabs, headers, duplicate IDs, project references, and permission configuration.
+- Produce a backup and a dry-run report before adding any new sheet or column.
+- Add new sheets/headers only; never rewrite or reorder existing columns.
+- Keep new APIs disabled until their sheets and permissions are verified.
+- Seed no default calendar, holiday list, approval chain, quality checklist, or organization policy. These require organization-owned values.
+- Run mocked adapter tests and static checks first; live spreadsheet migration and Apps Script runtime acceptance remain separate deployment gates.
+
+## 6. Current implementation boundary
+
+The pure state/validation rules in `src/governance-contracts.js` currently cover impact assessment, approval transitions, action normalization, immutable document revisions, and NCR closure evidence. This data model defines the next Apps Script/Sheets integration work; it does not claim that the proposed sheets, APIs, UI, permission roles, or live migration already exist.
