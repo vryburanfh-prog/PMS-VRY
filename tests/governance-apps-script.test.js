@@ -167,12 +167,15 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
     assertPermission_: () => ({ email: 'other@test', role: 'Project Manager', isAdmin: false }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests' } },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
+    getTableRecords_: tab => tab === 'Users' ? [{ User_ID: 'U-PMO', Email: 'pmo@example.com', Is_Active: true }] :
+      tab === 'Project_Assignments' ? [{ User_ID: 'U-PMO', User_Email: 'pmo@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }] : [],
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true
   });
   assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
-    Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'PMO', Assigned_To: 'pmo@test', Status: 'Approved'
+    Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'PMO', Assigned_To: 'pmo@example.com', Status: 'Approved'
   }), /role is not authorized/);
 });
 
@@ -187,9 +190,16 @@ test('pending approval delegation preserves source assignee and validates due da
     assertPermission_: () => ({ email: 'pmo@example.com', role: 'Project Manager', isAdmin: false }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals' } },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
-    getTableRecords_: () => [existing],
+    getTableRecords_: tab => tab === 'Users' ? [
+      { User_ID: 'U-PMO', Email: 'pmo@example.com', Is_Active: true },
+      { User_ID: 'U-FIN', Email: 'finance@example.com', Is_Active: true }
+    ] : tab === 'Project_Assignments' ? [
+      { User_ID: 'U-PMO', User_Email: 'pmo@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
+      { User_ID: 'U-FIN', User_Email: 'finance@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
+    ] : [existing],
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'APR-1'; }
@@ -220,9 +230,16 @@ test('approval stage API rejects duplicate keys and order numbers before writing
     assertPermission_: () => ({ email: 'editor@example.com', role: 'Project Manager', isAdmin: false }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals' } },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
-    getTableRecords_: () => existingStages,
+    getTableRecords_: tab => tab === 'Users' ? [
+      { User_ID: 'U-PMO', Email: 'pmo@example.com', Is_Active: true },
+      { User_ID: 'U-FIN', Email: 'finance@example.com', Is_Active: true }
+    ] : tab === 'Project_Assignments' ? [
+      { User_ID: 'U-PMO', User_Email: 'pmo@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
+      { User_ID: 'U-FIN', User_Email: 'finance@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
+    ] : existingStages,
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true
   });
   assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
@@ -241,14 +258,16 @@ test('recorded approval decisions cannot be overwritten or reset', () => {
     assertPermission_: () => ({ email: 'approver@example.com', role: 'Project Manager', isAdmin: false }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals' } },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
-    getTableRecords_: () => [{
+    getTableRecords_: tab => tab === 'Users' ? [{ User_ID: 'U-1', Email: 'approver@example.com', Is_Active: true }] :
+      tab === 'Project_Assignments' ? [{ User_ID: 'U-1', User_Email: 'approver@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }] : [{
       Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'PMO',
       Stage_Order: 1, Required_Role: 'Project Manager',
       Assigned_To: 'approver@example.com', Status: 'Approved',
       Decision_By: 'approver@example.com'
     }],
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true
   });
   assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
@@ -419,7 +438,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACT-1'; }
   };
-  const create = runFunctions(['governanceText_', 'governanceDate_', 'apiCreateQualityAction'], { ...shared });
+  const create = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceProjectUser_', 'apiCreateQualityAction'], { ...shared });
   const created = create.apiCreateQualityAction('P-1', {
     NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Replace damaged duct', Owner_Email: 'owner@example.com',
     Due_Date: '2026-12-15', Verification_Method: 'Re-inspection'
@@ -429,7 +448,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   assert.equal(saved[2].Owner_Email, 'owner@example.com');
   assert.equal(saved[2].Owner_User_ID, 'U-1');
 
-  const unassigned = runFunctions(['governanceText_', 'governanceDate_', 'apiCreateQualityAction'], {
+  const unassigned = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceProjectUser_', 'apiCreateQualityAction'], {
     ...shared,
     getTableRecords_: tab => tab === 'Users'
       ? [{ User_ID: 'U-1', Email: 'owner@example.com', Is_Active: true }] : []
