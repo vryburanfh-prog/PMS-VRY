@@ -954,7 +954,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<input id="gov-approval-role" required placeholder="Required role" class="border rounded px-2 py-2">' +
             '<input id="gov-approval-assignee" type="email" required placeholder="Assigned approver email" class="border rounded px-2 py-2">' +
             '<select id="gov-approval-status" class="border rounded px-2 py-2"><option>Pending</option><option>Approved</option><option>Rejected</option></select>' +
-            '<input id="gov-approval-decision" placeholder="Decision / comments" class="border rounded px-2 py-2">' +
+            '<input id="gov-approval-decision" placeholder="Decision" class="border rounded px-2 py-2">' +
+            '<input id="gov-approval-due" type="date" aria-label="Approval due date" class="border rounded px-2 py-2">' +
+            '<input id="gov-approval-comments" placeholder="Comments" class="border rounded px-2 py-2">' +
             '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Save Approval Stage</button></form></div>';
         } else if (tabName === 'Action Register') {
           formHtml = '<form onsubmit="submitGovernanceForm_(event, \'action\')" class="grid md:grid-cols-4 gap-2 p-3 border rounded-lg bg-white">' +
@@ -1030,11 +1032,32 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Verify Action</button></form></div>';
         }
       }
+      let approvalTable = '';
+      if (tabName === 'Change Management' && Array.isArray(data.changeApprovals)) {
+        const approvalColumns = [
+          ['Stage_Key','Stage'],['Stage_Order','Order'],['Required_Role','Required Role'],
+          ['Assigned_To','Assigned To'],['Status','Status'],['Due_At','Due Date'],
+          ['Is_Overdue','SLA'],['Decision_By','Decision By'],['Decision_At','Decision At'],
+          ['Delegated_From','Delegated From'],['Comments','Comments']
+        ];
+        approvalTable = '<section class="space-y-2"><h4 class="font-semibold text-slate-800">Approval Stage History</h4>' +
+          (data.changeApprovals.length
+            ? '<div class="overflow-x-auto border rounded-lg bg-white"><table class="min-w-full text-xs"><thead class="bg-slate-50"><tr>' +
+              approvalColumns.map(([,label]) => '<th class="text-left px-3 py-2 font-semibold text-slate-600">' + escapeHtmlSafe_(label) + '</th>').join('') +
+              '</tr></thead><tbody>' + data.changeApprovals.map(row => '<tr class="border-t">' +
+                approvalColumns.map(([key]) => '<td class="px-3 py-2 text-slate-700">' +
+                  (key === 'Is_Overdue' && row[key]
+                    ? '<span class="font-semibold text-rose-700">Overdue</span>'
+                    : escapeHtmlSafe_(row[key] == null ? '' : row[key])) + '</td>').join('') +
+                '</tr>').join('') + '</tbody></table></div>'
+            : '<div class="p-3 border rounded bg-slate-50 text-slate-600">No approval stages are configured for this project yet.</div>') +
+          '</section>';
+      }
       const safeTab = tabName.replace(/[^A-Za-z ]/g, '');
       body.innerHTML = '<div class="space-y-3 text-xs"><div class="flex items-center justify-between gap-2"><div><h3 class="font-bold text-slate-900">' +
         escapeHtmlSafe_(config.title) + '</h3><p class="text-slate-500">Project-scoped records with permission-aware visibility and audit-linked workflows.</p></div>' +
-        '<button onclick="openGovernanceModule(\'' + safeTab + '\')" class="px-3 py-1.5 border rounded bg-white hover:bg-slate-50 font-semibold">Refresh</button></div>' +
-        formHtml + table + '</div>';
+        '<button onclick="openGovernanceModule(\\'' + safeTab + '\\')" class="px-3 py-1.5 border rounded bg-white hover:bg-slate-50 font-semibold">Refresh</button></div>' +
+        formHtml + table + approvalTable + '</div>';
     }
 
     function submitGovernanceForm_(event, kind) {
@@ -1069,7 +1092,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         runner.apiRecordChangeApproval(projectId, value('gov-approval-change-id'), {
           Stage_Key: value('gov-approval-stage'), Stage_Order: Number(value('gov-approval-order')),
           Required_Role: value('gov-approval-role'), Assigned_To: value('gov-approval-assignee'),
-          Status: value('gov-approval-status'), Decision: value('gov-approval-decision')
+          Status: value('gov-approval-status'), Decision: value('gov-approval-decision'),
+          Due_At: value('gov-approval-due'), Comments: value('gov-approval-comments')
         });
       } else if (kind === 'document-transition') {
         const id = value('gov-doc-action-id');
