@@ -18,7 +18,7 @@ function requiredNumber(value, label) {
   if (value == null || (typeof value === 'string' && value.trim() === '')) {
     throw new TypeError(label + ' is required');
   }
-  const number = Number(value);
+  if (typeof value !== 'number' && typeof value !== 'string') {\n    throw new TypeError(label + ' must be a number');\n  }\n  const number = Number(value);
   if (!Number.isFinite(number)) throw new TypeError(label + ' must be a finite number');
   return number;
 }
