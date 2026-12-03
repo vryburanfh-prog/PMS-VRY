@@ -696,7 +696,7 @@ function recalculateProjectProgressEngine_(projectId) {
           const weight = getItemWeight(item, isActivity);
           if (weight === null) return null;
           let progress = progressValue(item && item[field]);
-          if (field === 'Actual_Progress' && isActivity &&
+          if (field === 'Actual_Progress' && (isActivity || item.__isActivity === true) &&
               method === 'Quantity-Based Accomplishment') {
             const target = positiveValue(item && item.Target_Quantity);
             const actualQuantity = nonNegativeValue(item && item.Actual_Quantity);
@@ -743,7 +743,7 @@ function recalculateProjectProgressEngine_(projectId) {
         ...directActs.map(activity => ({
           Planned_Progress: activity.Planned_Progress, Actual_Progress: activity.Actual_Progress,
           WBS_Weight: activity.Activity_Weight, Target_Quantity: activity.Target_Quantity,
-          Baseline_Duration: activity.Baseline_Duration
+          Baseline_Duration: activity.Baseline_Duration, __isActivity: true
         }))
       ];
       const roll = computeWeightedAvg(combined, false);
