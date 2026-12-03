@@ -53,7 +53,7 @@ function governanceApprovalSummary_(rows) {
         String(stage.Assigned_To || '').trim().toLowerCase() !== String(stage.Decision_By || '').trim().toLowerCase()) {
       throw new Error('Approval decisions must be recorded by the assigned approver.');
     }
-    if (['Approved', 'Skipped'].includes(status) && !earlierStagesComplete) {
+    if (['Approved', 'Rejected', 'Skipped'].includes(status) && !earlierStagesComplete) {
       throw new Error('Approval stages must be completed in order; an earlier stage is still pending or rejected.');
     }
     if (status === 'Skipped' && (!String(stage.Decision_By || '').trim() || !String(stage.Skip_Reason || '').trim())) {
@@ -255,8 +255,8 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     if (decisionAction && !ctx.isAdmin && requiredRole !== String(ctx.role || '')) {
       throw new Error('The current role is not authorized for this approval stage.');
     }
-    if (decisionAction && !ctx.isAdmin && assignedTo !== String(ctx.email || '').toLowerCase()) {
-      throw new Error('Only the assigned approver can record this stage decision.');
+    if (['Approved', 'Rejected'].includes(status) && assignedTo !== String(ctx.email || '').trim().toLowerCase()) {
+      throw new Error('Only the assigned approver can record an approval decision; Administrators may skip with a reason.');
     }
     if (status === 'Skipped' && !ctx.isAdmin) throw new Error('Only an Administrator may skip a required approval stage.');
     if (['Approved', 'Rejected'].includes(status) && !String(ctx.email || '').trim()) throw new Error('Decision actor attribution is required.');
@@ -264,6 +264,12 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     const stageRows = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(row =>
       String(row.Project_ID || '').trim() === String(projectId) &&
       String(row.Change_Request_ID || '').trim() === String(changeRequestId));
+    if (decisionAction) {
+      const earlierIncomplete = stageRows.some(row =>
+        Number(row.Stage_Order) < stageOrder &&
+        !['Approved', 'Skipped'].includes(String(row.Status || 'Pending')));
+      if (earlierIncomplete) throw new Error('Approval stages must be decided in order; an earlier stage is still pending or rejected.');
+    }
     const matchingKeyStages = stageRows.filter(row => String(row.Stage_Key || '').trim() === stageKey);
     if (matchingKeyStages.length > 1) throw new Error('Approval stage key is duplicated for this change request.');
     const existing = matchingKeyStages[0] || null;
