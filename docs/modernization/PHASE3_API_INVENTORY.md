@@ -376,3 +376,9 @@ The integration model is an explicit, permission-aware call graph inside Apps Sc
 A pure validation contract is now available in `src/change-set-contract.js`, with focused regression coverage in `tests/change-set-contract.test.js`. It defines schema `pms-vry.change-set` version 1, links a change request to a sequential immutable baseline revision, restricts mutations to the seven assessed governance domains, requires unique operation IDs, and enforces optimistic record revisions for updates/deletes. The validator performs no spreadsheet writes.
 
 This closes the payload-definition/validation foundation only. It does **not** implement an Apps Script transaction executor, before-image journal, compensating rollback, or approved multi-module propagation. Those remain explicit release gates. The dedicated test file is included in the Project Controls CI workflow; the latest run on this branch passed 272 tests with zero failures.
+
+## 9. Common RPC envelope foundation (additive; adoption pending)
+
+`src/api-contract.js` defines the version-1 common response contract and stable error-code vocabulary. Success responses preserve explicit `0`, `false`, `null`, and empty arrays in `data`; errors use `data: null` and a stable `error.code/message/retryable` object. Every envelope carries contract, schema version, and endpoint metadata. Four focused tests cover both paths and reject inconsistent envelopes.
+
+This is a pure Node-side contract helper. Existing Apps Script RPCs have **not** all been migrated to return it; legacy response shapes must remain compatible until each client call site is migrated and tested. Endpoint-specific nested request/response schemas, authorization mapping, idempotency, and transaction metadata remain required. Do not claim universal API contract completion based on this helper alone.
