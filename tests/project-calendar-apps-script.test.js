@@ -24,16 +24,20 @@ function extract(name) {
 function calendarContext(assignments, calendars, sheets = true) {
   const functions = [
     extract('normalizeProjectCalendarDefinition_'),
+    extract('projectCalendarDefinitionHash_'),
     extract('getProjectCalendarForProject_')
   ].join('\n');
   const context = {
     DB_CONFIG: { TABS: { PROJECT_CALENDARS: 'Project_Calendars', PROJECT_CALENDAR_ASSIGNMENTS: 'Project_Calendar_Assignments' } },
     getMasterSpreadsheet_: () => ({ getSheetByName: name => sheets ? { name } : null }),
     getTableRecords_: name => name === 'Project_Calendar_Assignments' ? assignments : calendars,
-    Utilities: { formatDate: (date, zone) => {
-      try { return new Intl.DateTimeFormat('en-US', { timeZone: zone }).format(date); }
-      catch (_) { throw new Error('invalid timezone'); }
-    } }
+    Utilities: {
+      formatDate: (date, zone) => {
+        try { return new Intl.DateTimeFormat('en-US', { timeZone: zone }).format(date); }
+        catch (_) { throw new Error('invalid timezone'); }
+      },
+      computeDigest: () => [1, 2, 3], DigestAlgorithm: { SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF-8' }
+    }
   };
   vm.createContext(context);
   vm.runInContext(functions, context);
@@ -74,14 +78,14 @@ test('Apps Script calendar adapter resolves only the latest active project assig
     { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-1', Calendar_ID: 'CAL-1', Calendar_Version: 1, Assignment_Version: 1, Status: 'Superseded' },
     { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-2', Calendar_ID: 'CAL-1', Calendar_Version: 2, Assignment_Version: 2, Status: 'Active' }
   ], [
-    { Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(definition), Definition_Hash: 'sha256:abc' }
+    { Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(definition), Definition_Hash: '010203' }
   ]);
   const result = context.getProjectCalendarForProject_('P-1');
   assert.equal(result.assigned, true);
   assert.equal(result.assignment.assignmentId, 'CA-2');
   assert.equal(result.assignment.assignmentVersion, 2);
   assert.equal(result.calendar.version, 2);
-  assert.equal(result.definitionHash, 'sha256:abc');
+  assert.equal(result.definitionHash, '010203');
 });
 
 test('Apps Script CPM date mapping applies explicit workdays, holidays and exception overrides', () => {
