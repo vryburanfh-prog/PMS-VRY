@@ -347,6 +347,103 @@ function apiCreateDocumentRevision(projectId, payload) {
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
+function apiApproveDocumentRevision(projectId, documentRecordId, reviewerComments) {
+  const ctx = assertPermission_('Document_Control', 'approve', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
+    assertRecordProjectOwnership_(existing, projectId, 'Document revision');
+    if (!['Draft', 'UnderReview'].includes(String(existing.Status || ''))) {
+      throw new Error('Only Draft or UnderReview document revisions can be approved.');
+    }
+    const updates = {
+      Status: 'Approved',
+      Reviewer_Comments: String(reviewerComments || '').trim(),
+      Approved_By: String(ctx.email || ''),
+      Approved_At: getNowTimestamp_(),
+      Updated_At: getNowTimestamp_()
+    };
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', updates, true, existing,
+      '', 0, ctx, '', 'APPROVE_DOCUMENT_REVISION', 'Document_Control', '',
+      'Approved immutable document revision'
+    );
+    return { success: true, documentRecordId: String(documentRecordId), status: 'Approved' };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiSaveQualityInspection(projectId, payload) {
+  const ctx = assertPermission_('Quality_Management', 'create', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const input = payload || {};
+    const activityId = String(input.Activity_ID || input.activityId || '').trim();
+    if (activityId) assertRecordProjectOwnership_(
+      findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Inspection Activity'
+    );
+    const record = {
+      Project_ID: String(projectId),
+      Activity_ID: activityId,
+      WBS_ID: String(input.WBS_ID || input.wbsId || '').trim(),
+      ITP_Reference: String(input.ITP_Reference || input.itpReference || '').trim(),
+      Checklist_Revision: String(input.Checklist_Revision || input.checklistRevision || '').trim(),
+      Inspection_Type: governanceText_(input.Inspection_Type || input.inspectionType, 'Inspection_Type'),
+      Requested_By: String(ctx.email || ''),
+      Requested_At: getNowTimestamp_(),
+      Inspection_Date: input.Inspection_Date ? governanceDate_(input.Inspection_Date, 'Inspection_Date') : '',
+      Inspector: String(input.Inspector || '').trim(),
+      Result: '',
+      Evidence_Document_IDs_JSON: JSON.stringify(Array.isArray(input.evidenceIds) ? input.evidenceIds : []),
+      Status: 'Requested'
+    };
+    const id = saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID', record, false, null, 'INSP', 6, ctx,
+      'CREATE_QUALITY_INSPECTION', '', 'Quality_Management', 'Created quality inspection request', ''
+    );
+    return { success: true, inspectionId: id, status: 'Requested' };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiCreateQualityNcr(projectId, payload) {
+  const ctx = assertPermission_('Quality_Management', 'create', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const input = payload || {};
+    const inspectionId = String(input.Inspection_ID || input.inspectionId || '').trim();
+    if (inspectionId) assertRecordProjectOwnership_(
+      findRecordRowById_(DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID', inspectionId), projectId, 'Quality Inspection'
+    );
+    const activityId = String(input.Activity_ID || input.activityId || '').trim();
+    if (activityId) assertRecordProjectOwnership_(
+      findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'NCR Activity'
+    );
+    const record = {
+      Project_ID: String(projectId), Inspection_ID: inspectionId,
+      Activity_ID: activityId, WBS_ID: String(input.WBS_ID || input.wbsId || '').trim(),
+      Description: governanceText_(input.Description || input.description, 'Description'),
+      Severity: governanceText_(input.Severity || input.severity, 'Severity'),
+      Containment_Status: 'Required',
+      Root_Cause: '', Disposition: '', Status: 'Open',
+      Raised_By: String(ctx.email || ''), Raised_At: getNowTimestamp_(),
+      Verified_By: '', Verified_At: '', Closure_Evidence_JSON: '[]'
+    };
+    const id = saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID', record, false, null, 'NCR', 6, ctx,
+      'CREATE_QUALITY_NCR', '', 'Quality_Management', 'Created non-conformance record', ''
+    );
+    return { success: true, ncrId: id, status: 'Open' };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
 function apiTransitionQualityNcr(projectId, ncrId, nextStatus, evidenceIds, verificationPassed) {
   const ctx = assertPermission_('Quality_Management', nextStatus === 'Closed' ? 'approve' : 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
