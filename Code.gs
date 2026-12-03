@@ -6750,6 +6750,8 @@ function apiGetProjectControlsInputs(projectId) {
       issues: issuesAllowed,
       financialMonitoring: financeAllowed
     },
+    mainWbs: mainWbs,
+    subWbs: subWbs,
     activities: activities,
     dependencies: dependencies,
     baselines: baselines,
