@@ -1031,6 +1031,57 @@ test('Gantt endpoint withholds schedule and project details when their module vi
     assert.deepEqual(JSON.parse(JSON.stringify(result[key])), []);
   }
   assert.equal(result.canEdit, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.cpm)), {
+    available: false, reason: 'WBS Schedule view permission is required'
+  });
+});
+
+test('Gantt endpoint returns the server-calculated CPM summary when schedule permission is granted', () => {
+  const fn = extractFunction('apiGetGanttAndBaselines');
+  assert.match(fn, /buildAppsScriptCpmSummary_\(activities, dependencies, pid\)/);
+  assert.match(fn, /cpm: cpm/);
+  let calls = 0;
+  const context = {
+    DB_CONFIG: { TABS: {
+      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
+      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+    } },
+    assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
+      Gantt_Chart: { view: true }, WBS_Schedule: { view: true, edit: true, approve: true },
+      Projects: { view: true }
+    } }),
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Project_Name: 'Alpha' }),
+    getTableRecords_: tab => tab === 'Activities'
+      ? [{ Project_ID: 'P-1', Activity_ID: 'A-1', Baseline_Duration: 3 }]
+      : [],
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => false,
+    buildAppsScriptCpmSummary_: (activities, dependencies, projectId) => {
+      calls += 1;
+      assert.equal(projectId, 'P-1');
+      assert.equal(activities.length, 1);
+      assert.equal(dependencies.length, 0);
+      return { available: true, durationWorkingDays: 3, activities: [
+        { activityId: 'A-1', isCritical: true, totalFloat: 0 }
+      ] };
+    }
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(calls, 1);
+  assert.equal(result.cpm.available, true);
+  assert.equal(result.cpm.activities[0].isCritical, true);
+  assert.equal(result.cpm.activities[0].totalFloat, 0);
+});
+
+test('both Gantt views render calculated CPM criticality and float separately from manual flags', () => {
+  for (const source of [indexSource, presentationSource]) {
+    assert.match(source, /getGanttCpmActivity_\(activityId\)/);
+    assert.match(source, /Boolean\(cpmActivity && cpmActivity\.isCritical\)/);
+    assert.match(source, /isManuallyMarkedCritical: String\(a\.Is_Critical\)/);
+    assert.match(source, /CPM Critical/);
+    assert.match(source, /Float .*wd/);
+    assert.match(source, /bg-amber-500/);
+  }
 });
 
 test('module report exports omit project metadata unless Projects view permission is granted', () => {
