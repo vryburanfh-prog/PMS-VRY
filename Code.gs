@@ -1443,8 +1443,6 @@ function apiGetProjectWbsAndSchedule(projectId) {
     success: true,
     mainWbs: mainWbs,
     subWbs: subWbs,
-    mainWbs: mainWbs,
-    subWbs: subWbs,
     activities: activities,
     dependencies: dependencies,
     wbsHierarchyDepth: 2, // Fixed two-tier hierarchy; legacy Level 3 columns remain for backward compatibility.
