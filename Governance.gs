@@ -103,10 +103,13 @@ function governanceChangeTransition_(current, nextStatus, actor, reason, approva
 function assertGovernanceWbsReference_(projectId, wbsIdValue, label) {
   const wbsId = String(wbsIdValue || '').trim();
   if (!wbsId) return null;
-  const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', wbsId);
-  const sub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbsId);
-  if (main && sub) throw new Error(label + ' is ambiguous across Main WBS and Sub WBS.');
-  const record = main || sub;
+  const mainMatches = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(row =>
+    String(row.Main_WBS_ID || '').trim() === wbsId);
+  const subMatches = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(row =>
+    String(row.Sub_WBS_ID || '').trim() === wbsId);
+  const matches = mainMatches.concat(subMatches);
+  if (matches.length > 1) throw new Error(label + ' is ambiguous across Main WBS and Sub WBS records.');
+  const record = matches[0] || null;
   assertRecordProjectOwnership_(record, projectId, label);
   return record;
 }
