@@ -114,7 +114,13 @@ function apiGetGovernanceData(projectId) {
     if (!allowed) { coverage[tab] = 'restricted'; return null; }
     if (!ss.getSheetByName(tab)) { coverage[tab] = 'schema-not-migrated'; return null; }
     coverage[tab] = 'available';
-    return (getTableRecords_(tab) || []).filter(row => String(row.Project_ID || '').trim() === pid);
+    return (getTableRecords_(tab) || [])
+      .filter(row => String(row.Project_ID || '').trim() === pid)
+      .map(row => {
+        const clean = {};
+        Object.keys(row).forEach(key => { if (key !== '_rowIndex') clean[key] = row[key]; });
+        return clean;
+      });
   };
   return {
     success: true,
