@@ -160,6 +160,27 @@ test('weighted progress is unavailable when any activity weight or progress valu
   assert.match(missingWeight.progress.actual.reason, /Activity_Weight/);
 });
 
+test('API adapter withholds EVM when schedule or financial permission is absent', () => {
+  const evmPeriod = {
+    baseline: { baselineId: 'BL-COST-1', revision: 1, status: 'Approved',
+      timePhased: true, currencyCode: 'PHP', bac: 1000000 },
+    controlPeriod: '2026-02', periodStart: '2026-02-01', periodEnd: '2026-02-28',
+    asOfDate: '2026-02-01', measurementMethod: 'Accepted Quantity',
+    earnedValueEvidenceIds: ['QA-1'], actualCostSource: 'Approved cost ledger',
+    pv: 100000, ev: 90000, ac: 95000
+  };
+  const restricted = buildPmsProjectControlsReportFromApi({
+    success: true, project, statusDate: '2026-02-01', evmPeriod,
+    access: { schedule: true, financialMonitoring: false }
+  });
+  assert.equal(restricted.evm.available, false);
+  const authorized = buildPmsProjectControlsReportFromApi({
+    success: true, project, statusDate: '2026-02-01', evmPeriod,
+    access: { schedule: true, financialMonitoring: true }
+  });
+  assert.equal(authorized.evm.available, true);
+});
+
 test('reports missing baseline and missing weights as data-quality gaps', () => {
   const report = buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01',
