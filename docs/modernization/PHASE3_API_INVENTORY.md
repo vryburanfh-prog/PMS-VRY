@@ -133,7 +133,7 @@ These endpoints combine source modules for reports, PMO snapshots, escalations, 
 - `apiSaveProjectControlRecord`
 - `apiDeleteProjectControlRecord`
 
-Phase 2 project-controls endpoints are read-only for calculations and explicitly carry module access/coverage metadata. Project-control registry mutations remain separate, permission-aware write operations. The current `apiGetProjectControlsInputs()` response also carries `Progress_Method`, `mainWbs`, and `subWbs` under WBS Schedule permission so downstream controls calculations can reproduce the selected project hierarchy/method. The Gantt endpoint now carries a permission-gated server CPM summary.
+Phase 2 project-controls endpoints are read-only for calculations and explicitly carry module access/coverage metadata. Project-control registry mutations remain separate, permission-aware write operations. The current `apiGetProjectControlsInputs()` response also carries `Progress_Method`, `mainWbs`, and `subWbs` under WBS Schedule permission so downstream controls calculations can reproduce the selected project hierarchy/method. It returns accepted quality quantities only when Quality Management view permission is granted; the `Accepted Quantity-Based Accomplishment` method is unavailable without that permission. The Gantt endpoint now carries a permission-gated server CPM summary.
 
 ### Database transfer and backup
 - `apiStartFreshDatabase`
