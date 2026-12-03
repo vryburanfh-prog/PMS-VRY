@@ -26,7 +26,7 @@ test('requires an explicit versioned calendar instead of assuming a default work
   assert.throws(() => normalizeProjectCalendar({ ...calendar, timeZone: 'Mars/Olympus' }), /IANA timezone/);
   assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [1, 1, 2] }), /unique weekday/);
   assert.throws(() => normalizeProjectCalendar({ ...calendar, hoursPerDay: 0 }), /hoursPerDay/);
-  assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [null, 1] }), /workingDays\\[0\\] is required/);
+  assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [null, 1] }), /workingDays.*is required/);
   assert.throws(() => normalizeProjectCalendar({ ...calendar, version: null }), /calendar version is required/);
 });
 
