@@ -41,7 +41,7 @@ test('approved change requires complete approvals and a new immutable baseline r
     { stageKey: 'Finance', order: 2, requiredRole: 'Finance', status: 'Approved' }
   ];
   assert.throws(() => transitionChangeRequest(change, 'Approved', 'pmo@example.test', {
-    occurredAt: '2026-12-03T10:00:00Z', approvalStages: approvals.slice(0, 1),
+    occurredAt: '2026-12-03T10:00:00Z', approvalStages: [approvals[0], { ...approvals[1], status: 'Pending' }],
     approvedBaseline: { id: 'BL-2', revision: 5, snapshotHash: 'sha256:abc' }
   }), /All required approval stages/);
   assert.throws(() => transitionChangeRequest(change, 'Approved', 'pmo@example.test', {
@@ -94,7 +94,7 @@ test('approved document revisions are immutable and new revisions are sequential
   assert.equal(first.revision, 1);
   assert.throws(() => normalizeDocumentRevision({
     documentId: 'DOC-1-R1', projectId: 'P-1', documentNumber: 'DWG-001',
-    title: 'Fiber route drawing', revision: 1, driveFileId: 'file-2'
+    title: 'Fiber route drawing', revision: 2, driveFileId: 'file-2'
   }, first), /immutable/);
   const second = normalizeDocumentRevision({
     documentId: 'DOC-1-R2', projectId: 'P-1', documentNumber: 'DWG-001',
