@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
-const start = source.indexOf('function recalculateWeightedProgress_(');
+const start = source.indexOf('function recalculateProjectProgressEngine_(');
 const end = source.indexOf('\nfunction ', start + 1);
-assert.notEqual(start, -1, 'recalculateWeightedProgress_ must exist');
+assert.notEqual(start, -1, 'recalculateProjectProgressEngine_ must exist');
 const fn = source.slice(start, end);
 
 test('Apps Script progress engine registers accepted quantity as an explicit method', () => {
