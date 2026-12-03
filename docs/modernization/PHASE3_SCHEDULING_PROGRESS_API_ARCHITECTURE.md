@@ -6,6 +6,8 @@
 
 ## 1. Objective and sequencing
 
+The companion [PHASE3_API_INVENTORY.md](PHASE3_API_INVENTORY.md) records the current Apps Script RPC surface, authorization families, cross-module write paths, and the remaining API contract inventory tasks.
+
 The first Phase 3 workstream establishes a coherent, testable contract across schedule calculation, progress measurement, earned-value inputs, and inter-module APIs. Workflow, change control, approvals, document control, and quality modules must build on these contracts rather than introduce independent calculations or duplicate record identities.
 
 Work sequence:
