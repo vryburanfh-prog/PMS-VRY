@@ -76,6 +76,25 @@ Relationship support must be explicit. FS/zero-lag is the current safe baseline.
 
 A project calendar must be versioned and identify timezone, workweek, workday hours, holidays, exceptions, and calendar precedence. If no valid calendar is assigned, date conversion and date-based forecasts are unavailable. The schedule engine must not silently assume Monday–Friday or a generic holiday set.
 
+#### Project-calendar data contract (design; not yet connected to Sheets)
+
+The new pure calendar module accepts this explicit versioned definition:
+
+| Field | Rule |
+|---|---|
+| `calendarId` | Required stable calendar identity |
+| `version` | Required positive integer; calendar versions are immutable once referenced by an approved baseline |
+| `timeZone` | Required valid IANA timezone identifier |
+| `workingDays` | Required unique weekday numbers, Sunday = 0 through Saturday = 6 |
+| `hoursPerDay` | Required positive value no greater than 24; retained as calendar metadata, not converted into fractional-day CPM duration |
+| `holidays` | Optional array of valid ISO `YYYY-MM-DD` dates |
+| `exceptions` | Optional array of unique date overrides with explicit `isWorkingDay` booleans; overrides the weekly pattern and holiday list |
+
+The current pure module validates this definition and maps whole-working-day CPM offsets to inclusive Gantt date ranges. Date-only values are treated as calendar-local ISO dates; the timezone is validated and carried as calendar identity metadata, not used to reinterpret a UTC timestamp. It does not yet load or persist calendars in Apps Script, assign calendars to Projects, or alter deployed Gantt dates.
+
+Before integration, add a controlled calendar catalog and an explicit project-to-calendar/version assignment. The approved baseline snapshot must preserve the exact calendar ID/version (and enough immutable calendar definition to reproduce the calculation). Calendar edits must create a new version rather than silently changing an approved baseline's date logic. No Monday–Friday default or organization holiday set is to be applied when assignment is missing. No sheet/tab migration is included in this PR.
+
+
 ### 3.2 Progress contract
 
 Each measurable WBS/activity item must identify its method, measurement unit, weight basis, source evidence, status date/control period, and responsible update path. Supported methods may include:
