@@ -336,6 +336,16 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   assert.equal(saved[2].Owner_Email, 'owner@test');
   assert.equal(saved[2].Owner_User_ID, 'U-1');
 
+  const unassigned = runFunctions(['governanceText_', 'governanceDate_', 'apiCreateQualityAction'], {
+    ...shared,
+    getTableRecords_: tab => tab === 'Users'
+      ? [{ User_ID: 'U-1', Email: 'owner@test', Is_Active: true }] : []
+  });
+  assert.throws(() => unassigned.apiCreateQualityAction('P-1', {
+    NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Unassigned owner',
+    Owner_Email: 'owner@test', Due_Date: '2026-12-15', Verification_Method: 'Re-inspection'
+  }), /must be assigned to this project/);
+
   const transition = runFunctions(['governanceText_', 'apiTransitionQualityAction'], { ...shared });
   assert.equal(transition.apiTransitionQualityAction('P-1', 'QACT-1', 'InProgress').status, 'InProgress');
   const verify = runFunctions(['governanceText_', 'apiVerifyQualityAction'], { ...shared,
