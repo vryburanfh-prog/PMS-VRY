@@ -64,6 +64,16 @@ test('maps CPM end-boundary offsets to inclusive Gantt finish dates', () => {
   assert.equal(mapped[1].lateFinishDate, '2026-12-31');
 });
 
+test('calendar mapping does not coerce missing or invalid CPM float into zero', () => {
+  const mapped = mapCpmActivityDates([
+    { id: 'A', duration: 1, es: 0, ef: 1, ls: 0, lf: 1 }
+  ], '2026-12-01', calendar);
+  assert.equal(mapped[0].totalFloatWorkingDays, null);
+  assert.throws(() => mapCpmActivityDates([
+    { id: 'A', duration: 1, es: 0, ef: 1, ls: 0, lf: 1, totalFloat: -1 }
+  ], '2026-12-01', calendar), /total float must be a non-negative whole working-day value/);
+});
+
 test('rejects invalid date-only values and inconsistent CPM duration boundaries', () => {
   assert.throws(() => addWorkingDays('2026-02-30', 0, calendar), /valid calendar date/);
   assert.throws(() => mapCpmActivityDates([{ id: 'A', duration: 2, es: 0, ef: 3, ls: 0, lf: 2 }], '2026-12-01', calendar), /consistent non-negative whole working days/);
