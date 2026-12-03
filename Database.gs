@@ -204,6 +204,63 @@ function getProjectCalendarForProject_(projectIdValue) {
   };
 }
 
+function parseCalendarDateOnly_(value, label) {
+  const raw = String(value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new Error(label + ' must use YYYY-MM-DD.');
+  const date = new Date(raw + 'T00:00:00Z');
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
+    throw new Error(label + ' must be a real YYYY-MM-DD date.');
+  }
+  return date;
+}
+function isWorkingCalendarDate_(date, calendar) {
+  const key = date.toISOString().slice(0, 10);
+  const exception = calendar.exceptions.find(item => item.date === key);
+  if (exception) return exception.isWorkingDay;
+  if (calendar.holidays.indexOf(key) !== -1) return false;
+  return calendar.workingDays.indexOf(date.getUTCDay()) !== -1;
+}
+function addWorkingDaysForCalendar_(startDateValue, offsetValue, calendarValue) {
+  const calendar = normalizeProjectCalendarDefinition_(calendarValue);
+  const offset = Number(offsetValue);
+  if (!Number.isInteger(offset) || offset < 0) throw new Error('CPM calendar offsets must be non-negative whole working days.');
+  const date = parseCalendarDateOnly_(startDateValue, 'projectStartDate');
+  while (!isWorkingCalendarDate_(date, calendar)) date.setUTCDate(date.getUTCDate() + 1);
+  let remaining = offset;
+  while (remaining > 0) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    if (isWorkingCalendarDate_(date, calendar)) remaining -= 1;
+  }
+  return date.toISOString().slice(0, 10);
+}
+function mapAppsScriptCpmActivityDates_(cpmActivities, projectStartDate, calendarValue) {
+  if (!Array.isArray(cpmActivities)) throw new Error('CPM activities must be an array.');
+  const calendar = normalizeProjectCalendarDefinition_(calendarValue);
+  parseCalendarDateOnly_(projectStartDate, 'projectStartDate');
+  return cpmActivities.map(activity => {
+    const id = String(activity.activityId || '').trim();
+    if (!id) throw new Error('CPM activity ID is required for calendar date mapping.');
+    const es = Number(activity.earlyStart), ef = Number(activity.earlyFinish);
+    const ls = Number(activity.lateStart), lf = Number(activity.lateFinish);
+    if (![es, ef, ls, lf].every(Number.isInteger) || es < 0 || ef < es || ls < 0 || lf < ls) {
+      throw new Error('CPM offsets must be non-negative whole working days for ' + id);
+    }
+    const duration = ef - es;
+    if (lf - ls !== duration) throw new Error('CPM early/late duration mismatch for ' + id);
+    const earlyStartDate = addWorkingDaysForCalendar_(projectStartDate, es, calendar);
+    const lateStartDate = addWorkingDaysForCalendar_(projectStartDate, ls, calendar);
+    const earlyFinishDate = duration === 0 ? earlyStartDate :
+      addWorkingDaysForCalendar_(projectStartDate, ef - 1, calendar);
+    const lateFinishDate = duration === 0 ? lateStartDate :
+      addWorkingDaysForCalendar_(projectStartDate, lf - 1, calendar);
+    return {
+      activityId: id, durationWorkingDays: duration,
+      earlyStartDate: earlyStartDate, earlyFinishDate: earlyFinishDate,
+      lateStartDate: lateStartDate, lateFinishDate: lateFinishDate
+    };
+  });
+}
+
 function projectCalendarDefinitionHash_(definitionJson) {
   const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, definitionJson, Utilities.Charset.UTF_8);
   return bytes.map(value => ('0' + (value & 255).toString(16)).slice(-2)).join('');
