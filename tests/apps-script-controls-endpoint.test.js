@@ -928,3 +928,64 @@ test('project reference names enforce each source module view permission before 
   assert.equal(JSON.stringify(workloadOnly.result.mainWbs), '{}');
   assert.deepEqual(workloadOnly.reads, ['Workload']);
 });
+
+
+test('progress reports do not read schedule, weekly-report, or project data without their module view permissions', () => {
+  const fn = extractFunction('apiGetProgressAndWeeklyReports');
+  const tabs = {
+    PROGRESS_UPDATES: 'Progress', WEEKLY_REPORTS: 'Weekly',
+    MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
+    PROJECTS: 'Projects'
+  };
+  const datasets = {
+    Progress: [{ Project_ID: 'P-1', Log_ID: 'L-1', Actual_Progress: 25 }],
+    Weekly: [{ Project_ID: 'P-1', Report_ID: 'W-1' }],
+    MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main' }],
+    SubWbs: [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1', Task_Name: 'Sub' }],
+    Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Activity_Name: 'Activity', Status: 'In Progress', Actual_Progress: 25 }],
+    Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }]
+  };
+  function run(permissions) {
+    const reads = [];
+    const context = {
+      DB_CONFIG: { TABS: tabs },
+      assertPermission_: (moduleName, action, projectId) => {
+        assert.equal(moduleName, 'Progress');
+        assert.equal(action, 'view');
+        assert.equal(projectId, 'P-1');
+        return { isAdmin: false, role: 'Viewer', email: 'viewer@example.test', permissions };
+      },
+      getTableRecords_: tab => { reads.push(tab); return datasets[tab] || []; },
+      findRecordRowById_: (tab, field, id) => {
+        reads.push(tab + ':find');
+        return (datasets[tab] || []).find(row => String(row[field]) === String(id)) || null;
+      },
+      normalizeRoleName_: role => role,
+      nullableProgressPercent_: value => value == null || value === '' ? null : Number(value),
+      nullableNonNegativeNumber_: value => value == null || value === '' ? null : Number(value)
+    };
+    return { result: vm.runInNewContext('(' + fn + ')', context)('P-1'), reads };
+  }
+
+  const progressOnly = run({ Progress: { view: true } });
+  assert.deepEqual(progressOnly.reads, ['Progress']);
+  assert.equal(progressOnly.result.logs.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.weeklyReports)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.mainWbs)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.subWbs)), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.activities)), []);
+  assert.equal(progressOnly.result.project, null);
+
+  const scheduleAccess = run({ Progress: { view: true }, WBS_Schedule: { view: true } });
+  assert.ok(scheduleAccess.reads.includes('MainWbs'));
+  assert.ok(scheduleAccess.reads.includes('SubWbs'));
+  assert.ok(scheduleAccess.reads.includes('Activities'));
+  assert.ok(!scheduleAccess.reads.includes('Projects:find'));
+  assert.equal(scheduleAccess.result.project, null);
+  assert.equal(scheduleAccess.result.activities.length, 1);
+
+  const projectAccess = run({ Progress: { view: true }, Projects: { view: true } });
+  assert.ok(projectAccess.reads.includes('Projects:find'));
+  assert.equal(projectAccess.result.project.Project_Name, 'Alpha');
+  assert.deepEqual(JSON.parse(JSON.stringify(projectAccess.result.mainWbs)), []);
+});
