@@ -40,6 +40,7 @@ on:
       - 'pms-modernization/**'
     paths:
       - 'Code.gs'
+      - 'Governance.gs'
       - 'Database.gs'
       - 'index.html'
       - 'Presentation.html'
@@ -53,6 +54,7 @@ on:
       - 'src/progress-methods.js'
       - 'src/evm-period.js'
       - 'tests/governance-contracts.test.js'
+      - 'tests/governance-apps-script.test.js'
       - 'tests/progress-methods.test.js'
       - 'tests/evm-period.test.js'
       - 'src/relationship-cpm.js'
