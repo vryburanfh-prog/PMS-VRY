@@ -84,7 +84,7 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
 
 test('change request create endpoint stores a Draft linked to the latest project baseline', () => {
   const writes = [];
-  const context = runFunctions(['apiSaveChangeRequest'], {
+  const context = runFunctions(['governanceText_', 'governanceObject_', 'apiSaveChangeRequest'], {
     assertPermission_: () => ({ email: 'pm@test' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
@@ -107,7 +107,7 @@ test('change request create endpoint stores a Draft linked to the latest project
 });
 
 test('approval stage recording rejects a role or assignee mismatch', () => {
-  const context = runFunctions(['apiRecordChangeApproval'], {
+  const context = runFunctions(['governanceText_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'other@test', role: 'Project Manager', isAdmin: false }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
@@ -187,7 +187,7 @@ test('unified action updates follow allowed status transitions and record closur
 
 test('quality NCR closure requires verification and evidence before a transactional status update', () => {
   let saved = null;
-  const context = runFunctions(['apiTransitionQualityNcr'], {
+  const context = runFunctions(['governanceText_', 'apiTransitionQualityNcr'], {
     assertPermission_: () => ({ email: 'qa@test' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
