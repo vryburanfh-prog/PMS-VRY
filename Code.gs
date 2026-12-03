@@ -2117,6 +2117,13 @@ function apiGetGanttAndBaselines(projectId) {
 
   return {
     success: true,
+    meta: {
+      contract: 'pms-vry.apps-script-rpc',
+      schemaVersion: 1,
+      endpoint: 'gantt-and-baselines',
+      cpmDurationUnit: 'working-days',
+      calendarApplied: false
+    },
     project: project || { Project_ID: pid, Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null },
     mainWbs: mainWbs,
     subWbs: subWbs,
@@ -6733,8 +6740,19 @@ function apiGetProjectControlsInputs(projectId) {
     baselineSummary = buildAppsScriptBaselineSummary_(activities, baselines, pid);
   }
 
+  const statusDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   return {
     success: true,
+    meta: {
+      contract: 'pms-vry.apps-script-rpc',
+      schemaVersion: 1,
+      endpoint: 'project-controls-inputs',
+      asOfDate: statusDate,
+      progressMethod: project.Progress_Method || 'Approved Activity Weights',
+      progressUnit: 'percent-0-100',
+      cpmDurationUnit: 'working-days',
+      calendarApplied: false
+    },
     project: {
       Project_ID: project.Project_ID,
       Project_Name: project.Project_Name || '',
@@ -6742,7 +6760,7 @@ function apiGetProjectControlsInputs(projectId) {
       Project_Health: project.Project_Health || '',
       Progress_Method: project.Progress_Method || 'Approved Activity Weights'
     },
-    statusDate: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+    statusDate: statusDate,
     access: {
       schedule: scheduleAllowed,
       milestones: milestonesAllowed,
@@ -6787,7 +6805,9 @@ function apiGetPortfolioControlsSummary(filters) {
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : null;
   };
   if (!ids.size) return {
-    success: true, statusDate: today, projectCount: 0,
+    success: true,
+    meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'portfolio-controls-summary', asOfDate: today },
+    statusDate: today, projectCount: 0,
     criticalRisks: 0, openIssues: 0, overdueMilestones: 0, delayedActivities: 0,
     baselineDriftActivities: 0, unbaselinedActivities: 0, snapshotOnlyActivities: 0, projectsWithBaselineDrift: 0,
     projectsOverBudget: 0, projectsOverCommitted: 0, totalAlerts: 0, totalActionableAlerts: 0,
@@ -6923,6 +6943,7 @@ function apiGetPortfolioControlsSummary(filters) {
   };
   return {
     success: true,
+    meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'portfolio-controls-summary', asOfDate: today },
     statusDate: today,
     projectCount: rows.length,
     criticalRisks: total('criticalRisks'),
