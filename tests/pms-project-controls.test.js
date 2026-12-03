@@ -85,6 +85,90 @@ test('reports missing baseline and missing weights as data-quality gaps', () => 
 });
 
 
+function hierarchyInput(method) {
+  return {
+    project: { Project_ID: 'P-1', Project_Name: 'Hierarchy sample', Progress_Method: method },
+    statusDate: '2026-02-01',
+    mainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', WBS_Weight: 100, Target_Quantity: 100, Baseline_Duration: 10 }],
+    subWbs: [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-1',
+      WBS_Weight: 40, Target_Quantity: 40, Baseline_Duration: 4 }],
+    activities: [
+      { Project_ID: 'P-1', Activity_ID: 'A-SUB', Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1',
+        Activity_Weight: 100, Target_Quantity: 40, Actual_Quantity: 20, Baseline_Duration: 4,
+        Planned_Progress: 60, Actual_Progress: 10 },
+      { Project_ID: 'P-1', Activity_ID: 'A-DIRECT', Main_WBS_ID: 'M-1',
+        Activity_Weight: 60, Target_Quantity: 60, Actual_Quantity: 30, Baseline_Duration: 6,
+        Planned_Progress: 40, Actual_Progress: 10 }
+    ]
+  };
+}
+
+test('approved activity weights roll up consistently through Sub WBS, Main WBS and Project', () => {
+  const report = buildPmsProjectControlsReport(hierarchyInput('Approved Activity Weights'));
+  assert.equal(report.progress.planned.available, true);
+  assert.equal(report.progress.planned.value, 48);
+  assert.equal(report.progress.actual.value, 22);
+});
+
+test('quantity-based accomplishment uses quantities as weights and actual quantity as earned progress', () => {
+  const report = buildPmsProjectControlsReport(hierarchyInput('Quantity-Based Accomplishment'));
+  assert.equal(report.progress.planned.value, 48);
+  assert.equal(report.progress.actual.value, 50);
+});
+
+test('duration-based weighting uses baseline duration at each WBS level', () => {
+  const report = buildPmsProjectControlsReport(hierarchyInput('Duration-Based Weighting'));
+  assert.equal(report.progress.planned.value, 48);
+  assert.equal(report.progress.actual.value, 22);
+});
+
+test('manually approved WBS weights require complete 100-percent sibling allocations', () => {
+  const input = hierarchyInput('Manually Approved WBS Weights');
+  const valid = buildPmsProjectControlsReport(input);
+  assert.equal(valid.progress.planned.value, 48);
+  assert.equal(valid.progress.actual.value, 22);
+
+  const invalid = buildPmsProjectControlsReport({
+    ...input,
+    activities: input.activities.map(row => row.Activity_ID === 'A-DIRECT'
+      ? { ...row, Activity_Weight: 50 } : row)
+  });
+  assert.equal(invalid.progress.planned.available, false);
+  assert.equal(invalid.progress.actual.available, false);
+  assert.match(invalid.progress.actual.reason, /total exactly 100/);
+});
+
+test('hierarchical progress is unavailable when a child references a missing or cross-project parent', () => {
+  const input = hierarchyInput('Approved Activity Weights');
+  input.subWbs[0].Parent_Main_WBS_ID = 'M-OTHER';
+  const report = buildPmsProjectControlsReport(input);
+  assert.equal(report.progress.planned.available, false);
+  assert.equal(report.progress.actual.available, false);
+  assert.match(report.progress.actual.reason, /cross-project Main WBS parent/);
+});
+
+test('permission-aware API adapter passes the authorized WBS hierarchy and selected method to progress calculation', () => {
+  const input = hierarchyInput('Quantity-Based Accomplishment');
+  const report = buildPmsProjectControlsReportFromApi({
+    success: true,
+    project: input.project,
+    statusDate: input.statusDate,
+    access: { schedule: true, milestones: true, risks: true, issues: true, financialMonitoring: true },
+    mainWbs: input.mainWbs,
+    subWbs: input.subWbs,
+    activities: input.activities,
+    dependencies: [],
+    baselines: [],
+    milestones: [],
+    risks: [],
+    issues: [],
+    financialItems: []
+  });
+  assert.equal(report.progress.planned.value, 48);
+  assert.equal(report.progress.actual.value, 50);
+  assert.equal(report.availability.schedule, true);
+});
+
 test('reports schedule slippage, overdue milestones and financial overruns', () => {
   const delayedActivities = activities.map((row, index) => ({
     ...row,
