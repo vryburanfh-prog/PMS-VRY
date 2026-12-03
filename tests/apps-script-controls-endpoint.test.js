@@ -1073,6 +1073,17 @@ test('project control registry does not read WBS references without WBS schedule
   assert.deepEqual(JSON.parse(JSON.stringify(result.subWbs)), []);
 });
 
+test('schedule dependency inputs validate supported relationship types and whole-day lag/lead values', () => {
+  const fn = extractFunction('normalizeScheduleDependencyInput_');
+  const normalize = vm.runInNewContext('(' + fn + ')', {});
+  assert.deepEqual(JSON.parse(JSON.stringify(normalize('', '0'))), { type: 'FS', lag: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(normalize('ss', '-2'))), { type: 'SS', lag: -2 });
+  assert.deepEqual(JSON.parse(JSON.stringify(normalize('FF', '3'))), { type: 'FF', lag: 3 });
+  assert.throws(() => normalize('XX', 0), /must be FS, SS, FF, or SF/);
+  assert.throws(() => normalize('SF', 'not-a-number'), /whole number of working days/);
+  assert.throws(() => normalize('FS', 1.5), /whole number of working days/);
+});
+
 test('Progress Log linkage is immutable after creation while omitted legacy fields are preserved', () => {
   const scopeFn = extractFunction('assertProgressLogScopeImmutable_');
   const scope = vm.runInNewContext('(' + scopeFn + ')', {})(
