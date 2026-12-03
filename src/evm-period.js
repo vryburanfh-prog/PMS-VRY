@@ -1,6 +1,7 @@
 'use strict';
 
 const { calculateEvm } = require('./project-controls');
+const { buildApprovedEvmPeriodInput } = require('./evm-source-contract');
 
 function realDate(value, label) {
   const raw = String(value || '').trim();
@@ -111,4 +112,9 @@ function calculateApprovedEvmPeriod(input) {
   };
 }
 
-module.exports = { calculateApprovedEvmPeriod };
+function calculateApprovedEvmPeriodFromSources(input) {
+  const calculationInput = buildApprovedEvmPeriodInput(input);
+  return calculateApprovedEvmPeriod(calculationInput);
+}
+
+module.exports = { calculateApprovedEvmPeriod, calculateApprovedEvmPeriodFromSources };
