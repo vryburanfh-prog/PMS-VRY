@@ -2677,6 +2677,9 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
 
   const ctx = assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid);
   const isTeamMember = normalizeRoleName_(ctx.role) === 'Project Team Member';
+  if (isUpdate && ['Approved', 'Rejected'].includes(String(existing.Approval_Status || 'Submitted').trim())) {
+    throw new Error('Reviewed Daily Progress Logs cannot be edited through the ordinary save endpoint. Use a controlled correction process.');
+  }
   if (isTeamMember && isUpdate) {
     const submittedByMatch = String(existing.Submitted_By || '').match(/\(([^)]+@[^)]+)\)/);
     const ownerEmail = String(existing.Submitted_By_Email || '').trim().toLowerCase() || (submittedByMatch ? submittedByMatch[1].toLowerCase() : '');
@@ -2879,6 +2882,11 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     throw new Error('Progress log does not belong to the active project.');
   }
   assertProgressLogDecisionTransition_(existing.Approval_Status, normalized);
+  if (String(existing.Approval_Status || 'Submitted').trim() === normalized) {
+    const unchanged = Object.assign({}, existing);
+    delete unchanged._rowIndex;
+    return { success: true, log: unchanged, rollupSummary: null, idempotent: true };
+  }
 
   const prevClean = Object.assign({}, existing);
   delete prevClean._rowIndex;
