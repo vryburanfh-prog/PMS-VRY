@@ -25,22 +25,23 @@ Work sequence:
 - The repository contains a dependency-free Node module at `src/project-controls.js` exporting `calculateCpm` and `calculateEvm`.
 - The Node CPM engine validates unique activity IDs, whole-number non-negative durations, predecessor references, duplicate/self dependencies, and dependency cycles. It computes early/late offsets, total float, and critical activities.
 - Its documented unit is whole working-day offsets; it does not itself convert offsets to calendar dates.
-- The PMS adapter at `src/pms-project-controls.js` reads `Activities_Schedule`-style rows and `Schedule_Dependencies`-style relationships, and currently accepts Finish-to-Start (FS), zero-lag relationships only.
-- The Node adapter also reads approved baseline snapshots and exposes baseline/current/forecast/actual date comparisons separately from CPM offsets.
-- The Phase 2 calendar limitation document explicitly states that the native Apps Script CPM summary and Node CPM module are separately implemented. They are not yet one shared runtime engine.
-- The existing Phase 2 work does not establish project workweek, holiday, exception, resource-calendar, timezone conversion, SS/FF/SF, lead/lag, or constraint semantics.
+- The Apps Script CPM summary in `Code.gs` and the Node reference engine in `src/relationship-cpm.js` both support FS, SS, FF, and SF relationships with signed whole-working-day lead/lag, forward/backward passes, total float, critical activities, and cycle/missing/duplicate dependency validation.
+- The Apps Script Gantt endpoint consumes the relationship-aware CPM summary. A new parity regression test compares Apps Script and Node offsets for all four relationship types and signed lag/lead.
+- The two engines remain separate implementations rather than one shared runtime engine; parity tests must remain mandatory when either implementation changes.
+- An immutable project-calendar catalog and compare-and-set project assignment now define working weekdays, holidays, date exceptions, hours per day, and IANA timezone identity. The Gantt endpoint maps CPM offsets to inclusive dates only when a valid calendar assignment and baseline schedule anchor exist.
+- Resource calendars, resource leveling, constraints beyond relationship lag/lead, and timezone conversion of timestamp-based schedule fields are not implemented.
 
-**Phase 3 finding:** the current calculation foundation is useful but not yet an industry-grade, calendar-aware scheduling contract. Do not derive calendar finish dates from CPM offsets until calendar and relationship policies are versioned and tested.
+**Phase 3 finding:** the branch now has a tested relationship-aware and explicitly calendar-aware scheduling foundation. It is not yet fully industry-grade because resource calendars/leveling, richer constraints, migration/runtime acceptance, and broader baseline-parity scenarios remain open.
 
 ### 2.2 Progress measurement
 
-- The PMS project-controls adapter currently computes planned and actual project progress as weighted activity progress using `Activity_Weight`.
-- That aggregation withholds the result when rows are missing/invalid or outside the 0–100 range, and requires a positive total weight.
-- The legacy PMS has additional Main WBS, Sub WBS, Activity, Daily Progress Log, and report write/read paths. Phase 2 hardened many of these paths to preserve missing values rather than coerce them to zero.
-- The Phase 2 implementation status confirms that a genuine 0% remains valid and that unavailable/invalid progress remains unavailable across major dashboard, Gantt, register, weekly report, presentation, and print surfaces.
-- No single configurable measurement-method registry has yet been established across every progress-bearing module.
+- A shared progress-method registry now defines Approved Activity Weights, Manually Approved WBS Weights, Quantity-Based Accomplishment, Accepted Quantity-Based Accomplishment, and Duration-Based Weighting.
+- Accepted Quantity-Based Accomplishment derives activity actual quantity from project-scoped `Quality_Acceptance` records with `Status=Accepted`; pending/rejected evidence does not earn progress, and the source quantity rows are not rewritten.
+- The Apps Script roll-up and Node project-controls adapter both apply the selected method. WBS and presentation views receive accepted quantities only when Quality Management view permission is granted; otherwise the result is unavailable.
+- True 0% remains distinct from missing/invalid values. Hierarchy, duplicate IDs, cross-project links, weight denominators, and accepted quantity evidence are validated before roll-up.
+- Remaining gaps include method-level configuration at activity/WBS granularity, approved normalization when methods differ across work packages, and live Apps Script/Sheets acceptance.
 
-**Phase 3 finding:** weighted activity progress is one supported method, not a universal formula. Each WBS/activity must have an explicit measurement basis and a documented roll-up rule. Schedule elapsed time must never be substituted for physical progress.
+**Phase 3 finding:** progress is no longer treated as one universal percentage formula. The project method is explicit, and accepted quantity is a separately governed measurement basis.
 
 ### 2.3 EVM and financial integration
 
