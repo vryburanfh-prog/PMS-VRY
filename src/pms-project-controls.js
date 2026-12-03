@@ -71,7 +71,7 @@ function weightedProgress(rows, field, method, weightField, strictAllocation) {
   let weightedScore = 0;
   for (const row of rows) {
     let weight = null;
-    if (method === 'Quantity-Based Accomplishment') weight = positiveProgressBasis(row.Target_Quantity);
+    if (method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment') weight = positiveProgressBasis(row.Target_Quantity);
     else if (method === 'Duration-Based Weighting') weight = positiveProgressBasis(row.Baseline_Duration);
     else weight = nonNegativeProgressBasis(row[weightField]);
     if (weight === null) return unavailableProgress('One or more required ' +
@@ -80,7 +80,7 @@ function weightedProgress(rows, field, method, weightField, strictAllocation) {
     if (strictAllocation && weight > 100) return unavailableProgress('Manually approved sibling weights must be between 0 and 100%');
 
     let progress = validProgress(row[field]);
-    if (field === 'Actual_Progress' && method === 'Quantity-Based Accomplishment' && row.__isActivity === true) {
+    if (field === 'Actual_Progress' && (method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment') && row.__isActivity === true) {
       const target = positiveProgressBasis(row.Target_Quantity);
       const actualQuantity = nonNegativeProgressBasis(row.Actual_Quantity);
       if (target === null || actualQuantity === null) {
@@ -108,7 +108,39 @@ function calculateProjectProgress(input, field) {
   try { method = normalizeProgressMethod(project.Progress_Method).name; }
   catch (error) { return unavailableProgress(String(error && error.message || error)); }
 
-  const activities = input.activities || [];
+  let activities = input.activities || [];
+  if (method === 'Accepted Quantity-Based Accomplishment') {
+    if (!Array.isArray(input.qualityAcceptances)) {
+      return unavailableProgress('Quality Management permission and accepted quantity records are required for this progress method');
+    }
+    const projectId = String(project.Project_ID || '').trim();
+    const activityIds = new Set(activities.map(row => String(row.Activity_ID || '').trim()).filter(Boolean));
+    const acceptanceIds = new Set();
+    const acceptedByActivity = new Map();
+    for (const acceptance of input.qualityAcceptances) {
+      if (String(acceptance.Project_ID || '').trim() !== projectId) {
+        return unavailableProgress('Quality acceptance input contains a missing or cross-project Project_ID');
+      }
+      if (String(acceptance.Status || '').trim() !== 'Accepted') continue;
+      const acceptanceId = String(acceptance.Acceptance_ID || '').trim();
+      const activityId = String(acceptance.Activity_ID || '').trim();
+      const quantity = Number(acceptance.Accepted_Quantity);
+      if (!acceptanceId || acceptanceIds.has(acceptanceId)) {
+        return unavailableProgress('Accepted quality quantity IDs are missing or duplicated');
+      }
+      if (!activityId || !activityIds.has(activityId)) {
+        return unavailableProgress('Accepted quality quantity references a missing or cross-project activity');
+      }
+      if (acceptance.Accepted_Quantity == null || String(acceptance.Accepted_Quantity).trim() === '' || !Number.isFinite(quantity) || quantity <= 0) {
+        return unavailableProgress('Accepted quality quantity must be finite and positive');
+      }
+      acceptanceIds.add(acceptanceId);
+      acceptedByActivity.set(activityId, (acceptedByActivity.get(activityId) || 0) + quantity);
+    }
+    activities = activities.map(row => ({
+      ...row, Actual_Quantity: acceptedByActivity.get(String(row.Activity_ID || '').trim()) || 0
+    }));
+  }
   const mainWbs = (input.mainWbs || []).filter(row =>
     String(row.Project_ID || '').trim() === String(project.Project_ID || '').trim() &&
     !['true', '1', 'yes'].includes(String(row.Is_Archived || '').trim().toLowerCase()));
@@ -246,7 +278,7 @@ function buildPmsProjectControlsReport(input) {
     predecessors: predecessors.get(String(row.Activity_ID))
   }));
   const cpm = activities.length ? calculateRelationshipCpm(cpmInput) : null;
-  const progressInput = { project, activities, mainWbs: input.mainWbs || [], subWbs: input.subWbs || [] };
+  const progressInput = { project, activities, mainWbs: input.mainWbs || [], subWbs: input.subWbs || [], qualityAcceptances: input.qualityAcceptances };
   const planned = calculateProjectProgress(progressInput, 'Planned_Progress');
   const actual = calculateProjectProgress(progressInput, 'Actual_Progress');
 
@@ -452,7 +484,8 @@ function buildPmsProjectControlsReportFromApi(apiData) {
     risks: canView('risks') ? (apiData.risks || []) : [],
     issues: canView('issues') ? (apiData.issues || []) : [],
     financialItems: canView('financialMonitoring') ? (apiData.financialItems || []) : [],
-    evmPeriod: canView('schedule') && canView('financialMonitoring') ? (apiData.evmPeriod || null) : null
+    evmPeriod: canView('schedule') && canView('financialMonitoring') ? (apiData.evmPeriod || null) : null,
+    qualityAcceptances: canView('qualityManagement') ? (apiData.qualityAcceptances || null) : null
   });
   report.availability = {
     schedule: canView('schedule'),
