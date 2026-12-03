@@ -171,6 +171,32 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
   }), /role is not authorized/);
 });
 
+test('approval stage API rejects duplicate keys and order numbers before writing', () => {
+  const existingStages = [{
+    Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'PMO',
+    Stage_Order: 1, Required_Role: 'Project Manager',
+    Assigned_To: 'pmo@example.com', Status: 'Pending'
+  }];
+  const context = runFunctions(['governanceText_', 'apiRecordChangeApproval'], {
+    assertPermission_: () => ({ email: 'editor@example.com', role: 'Project Manager', isAdmin: false }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
+    getTableRecords_: () => existingStages,
+    assertRecordProjectOwnership_: () => true
+  });
+  assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
+    Stage_Key: 'Finance', Stage_Order: 1, Required_Role: 'Finance',
+    Assigned_To: 'finance@example.com', Status: 'Pending'
+  }), /order is already assigned/);
+  existingStages.push({ ...existingStages[0] });
+  assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
+    Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'Project Manager',
+    Assigned_To: 'pmo@example.com', Status: 'Pending'
+  }), /key is duplicated/);
+});
+
 test('recorded approval decisions cannot be overwritten or reset', () => {
   const context = runFunctions(['governanceText_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'approver@example.com', role: 'Project Manager', isAdmin: false }),
