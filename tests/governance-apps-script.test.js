@@ -318,9 +318,9 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
     } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', NCR_ID: 'NCR-1', Quality_Action_ID: 'QACT-1', Status: 'Open' }),
     getTableRecords_: tab => tab === 'Users'
-      ? [{ User_ID: 'U-1', Email: 'owner@test', Is_Active: true }]
+      ? [{ User_ID: 'U-1', Email: 'owner@example.com', Is_Active: true }]
       : tab === 'Project_Assignments'
-        ? [{ User_ID: 'U-1', User_Email: 'owner@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }]
+        ? [{ User_ID: 'U-1', User_Email: 'owner@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }]
         : [],
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
@@ -328,22 +328,22 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   };
   const create = runFunctions(['governanceText_', 'governanceDate_', 'apiCreateQualityAction'], { ...shared });
   const created = create.apiCreateQualityAction('P-1', {
-    NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Replace damaged duct', Owner_Email: 'owner@test',
+    NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Replace damaged duct', Owner_Email: 'owner@example.com',
     Due_Date: '2026-12-15', Verification_Method: 'Re-inspection'
   });
   assert.equal(created.status, 'Open');
   assert.equal(saved[2].NCR_ID, 'NCR-1');
-  assert.equal(saved[2].Owner_Email, 'owner@test');
+  assert.equal(saved[2].Owner_Email, 'owner@example.com');
   assert.equal(saved[2].Owner_User_ID, 'U-1');
 
   const unassigned = runFunctions(['governanceText_', 'governanceDate_', 'apiCreateQualityAction'], {
     ...shared,
     getTableRecords_: tab => tab === 'Users'
-      ? [{ User_ID: 'U-1', Email: 'owner@test', Is_Active: true }] : []
+      ? [{ User_ID: 'U-1', Email: 'owner@example.com', Is_Active: true }] : []
   });
   assert.throws(() => unassigned.apiCreateQualityAction('P-1', {
     NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Unassigned owner',
-    Owner_Email: 'owner@test', Due_Date: '2026-12-15', Verification_Method: 'Re-inspection'
+    Owner_Email: 'owner@example.com', Due_Date: '2026-12-15', Verification_Method: 'Re-inspection'
   }), /must be assigned to this project/);
 
   const transition = runFunctions(['governanceText_', 'apiTransitionQualityAction'], { ...shared });
