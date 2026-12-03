@@ -349,6 +349,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               <select id="p-method" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 <option value="Approved Activity Weights">Approved Activity Weights</option>
                 <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
+                 <option value="Accepted Quantity-Based Accomplishment">Accepted Quantity-Based Accomplishment</option>
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
               </select>
@@ -1275,7 +1276,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         return numeric !== null && numeric <= 100 ? numeric : null;
       };
       const basis = (item, isActivity) => {
-        if (method === 'Quantity-Based Accomplishment') return nonNegative(item.targetQuantity ?? item.Target_Quantity);
+        if ((method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment')) return nonNegative(item.targetQuantity ?? item.Target_Quantity);
         if (method === 'Duration-Based Weighting') return nonNegative(item.baselineDuration ?? item.Baseline_Duration);
         return nonNegative(isActivity ? (item.weight ?? item.Activity_Weight) : (item.weight ?? item.WBS_Weight));
       };
@@ -2369,7 +2370,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
       };
       const basis = (item, isActivity) => {
-        if (selectedMethod === 'Quantity-Based Accomplishment') return nonNegativeBasis(item.Target_Quantity);
+        if ((selectedMethod === 'Quantity-Based Accomplishment' || selectedMethod === 'Accepted Quantity-Based Accomplishment')) return nonNegativeBasis(item.Target_Quantity);
         if (selectedMethod === 'Duration-Based Weighting') return nonNegativeBasis(item.Baseline_Duration);
         return nonNegativeBasis(isActivity ? item.Activity_Weight : item.WBS_Weight);
       };
