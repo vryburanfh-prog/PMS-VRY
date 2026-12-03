@@ -1427,6 +1427,9 @@ function apiGetProjectWbsAndSchedule(projectId) {
   if (!projectId) throw new Error('Project_ID is required.');
 
   const pid = String(projectId).trim();
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
+  const progressMethod = String(project.Progress_Method || 'Approved Activity Weights');
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
 
@@ -1438,6 +1441,43 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
+  let scheduleActivities = activities;
+  let qualityAcceptanceStatus = 'not-required';
+  let qualityAcceptanceReason = '';
+  if (progressMethod === 'Accepted Quantity-Based Accomplishment') {
+    try {
+      assertPermission_('Quality_Management', 'view', pid);
+      const acceptanceTab = DB_CONFIG.TABS.QUALITY_ACCEPTANCE;
+      if (!getMasterSpreadsheet_().getSheetByName(acceptanceTab)) {
+        throw new Error('Quality acceptance schema is not migrated.');
+      }
+      const activityIds = new Set(activities.map(row => String(row.Activity_ID || '').trim()));
+      const acceptanceIds = new Set();
+      const acceptedByActivity = new Map();
+      (getTableRecords_(acceptanceTab) || []).filter(row =>
+        String(row.Project_ID || '').trim() === pid && String(row.Status || '').trim() === 'Accepted'
+      ).forEach(row => {
+        const acceptanceId = String(row.Acceptance_ID || '').trim();
+        const activityId = String(row.Activity_ID || '').trim();
+        const quantity = Number(row.Accepted_Quantity);
+        if (!acceptanceId || acceptanceIds.has(acceptanceId)) throw new Error('Accepted quality quantity IDs are missing or duplicated.');
+        if (!activityId || !activityIds.has(activityId)) throw new Error('Accepted quality quantity references a missing or cross-project activity.');
+        if (row.Accepted_Quantity == null || String(row.Accepted_Quantity).trim() === '' || !Number.isFinite(quantity) || quantity <= 0) {
+          throw new Error('Accepted quality quantity must be finite and positive.');
+        }
+        acceptanceIds.add(acceptanceId);
+        acceptedByActivity.set(activityId, (acceptedByActivity.get(activityId) || 0) + quantity);
+      });
+      scheduleActivities = activities.map(row => Object.assign({}, row, {
+        Actual_Quantity: acceptedByActivity.get(String(row.Activity_ID || '').trim()) || 0
+      }));
+      qualityAcceptanceStatus = 'available';
+    } catch (error) {
+      scheduleActivities = activities.map(row => Object.assign({}, row, { Actual_Quantity: null }));
+      qualityAcceptanceStatus = 'unavailable';
+      qualityAcceptanceReason = String(error && error.message || error);
+    }
+  }
 
   return {
     success: true,
@@ -1446,11 +1486,14 @@ function apiGetProjectWbsAndSchedule(projectId) {
       schemaVersion: 1,
       endpoint: 'project-wbs-and-schedule',
       wbsHierarchyDepth: 2,
+      progressMethod: progressMethod,
+      qualityAcceptanceStatus: qualityAcceptanceStatus,
+      qualityAcceptanceReason: qualityAcceptanceReason,
       calendarApplied: false
     },
     mainWbs: mainWbs,
     subWbs: subWbs,
-    activities: activities,
+    activities: scheduleActivities,
     dependencies: dependencies,
     wbsHierarchyDepth: 2, // Fixed two-tier hierarchy; legacy Level 3 columns remain for backward compatibility.
     canManageWbs: isPrivilegedProjectRole_(ctx.role),
