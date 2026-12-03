@@ -50,6 +50,7 @@
 - [x] Published `Presentation.html` project-overview weighted-progress charts now preserve missing/invalid WBS and activity progress as chart gaps; earned-weight values are unavailable when either weight or progress is incomplete, cross-module work rows show missing progress as unavailable, and published progress-log tables and print views in both dashboard and published presentation paths display an em dash instead of zero; incomplete edit fields remain blank.
 - [x] Existing Phase 1 regression suite remains green.
 - [x] Legacy project reference-name API now checks `Projects.view`, `WBS_Schedule.view`, and `Team_Workload.view` independently and avoids reading restricted module sheets; regression tests cover denied, schedule-only, and workload-only access.
+- [x] Progress/weekly reports, project-control registries, Gantt/baseline reads, and module report exports now gate secondary project/schedule references by their source module view permissions.
 
 ## B. Automated validation
 
@@ -92,4 +93,12 @@ Phase 2 may be called **repository implementation complete** only after the PR i
 - [x] Project Health Tests: 127 passed, 0 failed — [run #47004759295](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759295).
 - [x] PMO Snapshot Insert Integrity: 172 passed, 0 failed — [run #47004759340](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759340).
 - [x] All three workflows passed on the same commit: `4c94707e3837b268a25dbd236b7d654022725ef1`.
+- [ ] Apps Script runtime, real-identity permission, isolated Sheets, and deployed browser acceptance remain outstanding.
+
+
+### Cross-module permission follow-up validation — 2026-12-03
+- [x] Project Controls Tests: 122 passed, 0 failed — [run #47005263492](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47005263492).
+- [x] Project Health Tests: 131 passed, 0 failed — [run #47005263449](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47005263449).
+- [x] PMO Snapshot Insert Integrity: 172 passed, 0 failed — [run #47005263530](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47005263530).
+- [x] All three workflows passed on source/test head `e7bb975d487c9a3ef06dc1f1cb33ab2082ef0ff4`.
 - [ ] Apps Script runtime, real-identity permission, isolated Sheets, and deployed browser acceptance remain outstanding.
