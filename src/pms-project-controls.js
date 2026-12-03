@@ -119,8 +119,18 @@ function buildPmsProjectControlsReport(input) {
     try { baselineSnapshot = JSON.parse(baseline.Snapshot_JSON); }
     catch (_) { throw new Error('Latest approved baseline Snapshot_JSON is invalid'); }
   }
-  const baselineActivities = new Map(((baselineSnapshot && baselineSnapshot.activities) || [])
-    .map(row => [String(row.Activity_ID || ''), row]));
+  const baselineActivities = new Map();
+  if (baselineSnapshot) {
+    if (!baselineSnapshot || !Array.isArray(baselineSnapshot.activities)) {
+      throw new Error('Latest approved baseline snapshot has no activities array');
+    }
+    baselineSnapshot.activities.forEach((row, index) => {
+      const activityId = String(row && row.Activity_ID || '').trim();
+      if (!activityId) throw new Error('Latest approved baseline snapshot contains an activity without Activity_ID at index ' + index);
+      if (baselineActivities.has(activityId)) throw new Error('Latest approved baseline snapshot contains duplicate Activity_ID: ' + activityId);
+      baselineActivities.set(activityId, row);
+    });
+  }
   const baselineComparison = activities.map(row => {
     const saved = baselineActivities.get(String(row.Activity_ID));
     return {
