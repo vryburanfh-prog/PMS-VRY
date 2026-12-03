@@ -6477,18 +6477,26 @@ function apiStartFreshDatabase(confirmationText) {
     DB_CONFIG.TABS.DELIVERABLES, DB_CONFIG.TABS.PERMITS, DB_CONFIG.TABS.RISKS,
     DB_CONFIG.TABS.ISSUES, DB_CONFIG.TABS.REPOSITORY, DB_CONFIG.TABS.WEEKLY_REPORTS,
     DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS, DB_CONFIG.TABS.PROCUREMENT,
-    DB_CONFIG.TABS.FINANCIAL, DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS,
-    DB_CONFIG.TABS.CHANGE_REQUESTS, DB_CONFIG.TABS.CHANGE_APPROVALS,
-    DB_CONFIG.TABS.UNIFIED_ACTIONS, DB_CONFIG.TABS.DOCUMENT_REGISTER,
-    DB_CONFIG.TABS.QUALITY_INSPECTIONS, DB_CONFIG.TABS.QUALITY_NCR,
-    DB_CONFIG.TABS.QUALITY_ACTIONS, DB_CONFIG.TABS.QUALITY_ACCEPTANCE
+    DB_CONFIG.TABS.FINANCIAL
+  ];
+  // Phase 3 sheets are additive and may not exist in older databases. Clear
+  // migrated project-scoped tables when present, without blocking legacy resets.
+  var phase3ResetTabs = [
+    DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS, DB_CONFIG.TABS.CHANGE_REQUESTS,
+    DB_CONFIG.TABS.CHANGE_APPROVALS, DB_CONFIG.TABS.UNIFIED_ACTIONS,
+    DB_CONFIG.TABS.DOCUMENT_REGISTER, DB_CONFIG.TABS.QUALITY_INSPECTIONS,
+    DB_CONFIG.TABS.QUALITY_NCR, DB_CONFIG.TABS.QUALITY_ACTIONS,
+    DB_CONFIG.TABS.QUALITY_ACCEPTANCE
   ];
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     var ctx = assertDatabaseTransferAdmin_();
     var ss = getMasterSpreadsheet_();
-    var plan = resetTabs.map(function(name) {
+    var allResetTabs = resetTabs.concat(phase3ResetTabs.filter(function(name) {
+      return Boolean(ss.getSheetByName(name));
+    }));
+    var plan = allResetTabs.map(function(name) {
       var sheet = ss.getSheetByName(name);
       if (!sheet) throw new Error('Required database tab is missing: ' + name + '. No reset was applied.');
       var lastCol = sheet.getLastColumn();
