@@ -2343,6 +2343,9 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
     const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
     if (!projectId) throw new Error('Project_ID is required.');
     const pid = String(projectId).trim();
+    if (String(newProgressMethod || '').trim() === 'Accepted Quantity-Based Accomplishment') {
+      assertPermission_('Quality_Management', 'view', pid);
+    }
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
     if (!project) throw new Error('Project not found.');
     const mainWbs = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
