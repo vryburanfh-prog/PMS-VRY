@@ -17,6 +17,8 @@ on:
       - 'tests/project-calendar-apps-script.test.js'
       - 'src/relationship-cpm.js'
       - 'src/governance-contracts.js'
+      - 'src/change-set-contract.js'
+      - 'tests/change-set-contract.test.js'
       - 'src/progress-methods.js'
       - 'src/evm-period.js'
       - 'src/pms-portfolio-dashboard.js'
@@ -107,4 +109,4 @@ jobs:
         with:
           node-version: 20
       - name: Run project-controls and adapter tests
-        run: node --test tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/project-calendar.test.js tests/project-calendar-store.test.js tests/project-calendar-apps-script.test.js tests/relationship-cpm.test.js tests/governance-contracts.test.js tests/governance-apps-script.test.js tests/governance-role-permissions.test.js tests/progress-methods.test.js tests/accepted-quality-progress-apps-script.test.js tests/evm-period.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/progress-rollup-engine.test.js tests/apps-script-controls-endpoint.test.js tests/phase3-database-reset.test.js tests/html-inline-script-syntax.test.js tests/api-signature-inventory.test.js tests/api-delegated-auth.test.js
+        run: node --test tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/project-calendar.test.js tests/project-calendar-store.test.js tests/project-calendar-apps-script.test.js tests/relationship-cpm.test.js tests/governance-contracts.test.js tests/change-set-contract.test.js tests/governance-apps-script.test.js tests/governance-role-permissions.test.js tests/progress-methods.test.js tests/accepted-quality-progress-apps-script.test.js tests/evm-period.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/progress-rollup-engine.test.js tests/apps-script-controls-endpoint.test.js tests/phase3-database-reset.test.js tests/html-inline-script-syntax.test.js tests/api-signature-inventory.test.js tests/api-delegated-auth.test.js
