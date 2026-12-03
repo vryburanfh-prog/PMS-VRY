@@ -84,6 +84,88 @@ test('Apps Script calendar adapter resolves only the latest active project assig
   assert.equal(result.definitionHash, 'sha256:abc');
 });
 
+test('calendar version creation is immutable, sequential and idempotent', () => {
+  const functions = [
+    extract('normalizeProjectCalendarDefinition_'),
+    extract('projectCalendarDefinitionHash_'),
+    extract('createProjectCalendarVersion_')
+  ].join('\n');
+  const rows = [];
+  const context = {
+    DB_CONFIG: { TABS: { PROJECT_CALENDARS: 'Project_Calendars' } },
+    assertAdministrator_: ctx => ctx,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
+    getTableRecords_: () => rows,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    Utilities: {
+      formatDate: (date, zone) => new Intl.DateTimeFormat('en-US', { timeZone: zone }).format(date),
+      computeDigest: () => [1, 2, 3], DigestAlgorithm: { SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF-8' }
+    },
+    saveRecordAndAuditUnderLock_: (tab, key, record) => {
+      const id = 'CALV-' + String(rows.length + 1).padStart(6, '0');
+      rows.push({ ...record, [key]: id });
+      return id;
+    }
+  };
+  vm.createContext(context);
+  vm.runInContext(functions, context);
+  const actor = { isAdmin: true, email: 'admin@example.test' };
+  const first = context.createProjectCalendarVersion_(definition, 'Initial calendar', actor);
+  assert.equal(first.created, true);
+  assert.equal(first.calendar.version, 2);
+  const repeat = context.createProjectCalendarVersion_(definition, 'Repeat', actor);
+  assert.equal(repeat.created, false);
+  assert.equal(rows.length, 1);
+  assert.throws(() => context.createProjectCalendarVersion_({
+    ...definition, holidays: ['2026-12-24']
+  }, 'Attempted overwrite', actor), /immutable/);
+  assert.throws(() => context.createProjectCalendarVersion_({
+    ...definition, version: 3
+  }, 'Skip version', actor), /previous calendar version/);
+});
+
+test('project calendar assignment uses compare-and-set assignment versions', () => {
+  const functions = [
+    extract('normalizeProjectCalendarDefinition_'),
+    extract('assignProjectCalendarToProject_')
+  ].join('\n');
+  const calendars = [{
+    Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(definition)
+  }];
+  const assignments = [];
+  const context = {
+    DB_CONFIG: { TABS: {
+      PROJECTS: 'Projects', PROJECT_CALENDARS: 'Project_Calendars',
+      PROJECT_CALENDAR_ASSIGNMENTS: 'Project_Calendar_Assignments'
+    } },
+    assertPermission_: () => ({ email: 'pm@example.test', assignedProjectIds: ['P-1'] }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    findRecordRowById_: () => ({ Project_ID: 'P-1' }),
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
+    getTableRecords_: tab => tab === 'Project_Calendars' ? calendars : assignments,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    Utilities: { formatDate: () => '2026-12-03' },
+    saveRecordAndAuditUnderLock_: (tab, key, record) => {
+      const id = 'CALASG-' + String(assignments.length + 1).padStart(6, '0');
+      assignments.push({ ...record, [key]: id });
+      return id;
+    }
+  };
+  vm.createContext(context);
+  vm.runInContext(functions, context);
+  const first = context.assignProjectCalendarToProject_('P-1', 'CAL-1', 2, 0);
+  assert.equal(first.assignment.assignmentVersion, 1);
+  assert.equal(assignments.length, 1);
+  assert.throws(() => context.assignProjectCalendarToProject_('P-1', 'CAL-1', 2, 0),
+    /assignment changed/);
+  const second = context.assignProjectCalendarToProject_('P-1', 'CAL-1', 2, 1);
+  assert.equal(second.assignment.assignmentVersion, 2);
+  assert.equal(second.assignment.assignmentId, 'CALASG-000002');
+  assert.equal(assignments[1].Supersedes_Assignment_ID, 'CALASG-000001');
+});
+
 test('Apps Script calendar adapter fails closed on missing or duplicate catalog versions', () => {
   const missing = calendarContext([
     { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-1', Calendar_ID: 'CAL-1', Calendar_Version: 9, Assignment_Version: 1, Status: 'Active' }
