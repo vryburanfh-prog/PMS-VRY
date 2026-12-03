@@ -2,7 +2,7 @@
 
 **Baseline inspected:** `main` at `d1e2c704e7e906d88d9a3a4c29635e2243edc2ca`  
 **Inventory type:** Static source inventory of Apps Script RPC functions in `Code.gs` and `Governance.gs`, the private API allowlist, and endpoint-level authorization patterns in `Security.gs`.  
-**Status:** Endpoint names and allowlist coverage are cross-checked on the Phase 3 branch. This remains a static source audit: detailed payload schemas, delegated call graphs, runtime authorization, and all transaction/rollback paths are not yet fully verified.
+**Status:** Endpoint names and allowlist coverage are cross-checked on the Phase 3 branch. This remains a static source audit: detailed payload schemas, delegated call graphs, runtime authorization, and all transaction/rollback paths are not yet fully verified. The complete function signatures and parameter names are tracked in [PHASE3_API_SIGNATURES.md](PHASE3_API_SIGNATURES.md) and its machine-readable [JSON manifest](PHASE3_API_SIGNATURES.json).
 
 ## 1. API surface and security boundary
 
