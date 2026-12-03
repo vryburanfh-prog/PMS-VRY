@@ -1,0 +1,91 @@
+name: Build Phase 2 Source Handover Package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Code.gs'
+      - 'Database.gs'
+      - 'Security.gs'
+      - 'InitialSetup.gs'
+      - 'WbsDiagnostic.gs'
+      - 'index.html'
+      - 'Presentation.html'
+      - 'ClientDeck.html'
+      - 'src/project-controls.js'
+      - 'src/project-controls-adapter.js'
+      - 'src/project-health.js'
+      - 'src/pms-project-controls.js'
+      - 'src/pms-portfolio-dashboard.js'
+      - 'tests/project-controls.test.js'
+      - 'tests/project-controls-adapter.test.js'
+      - 'tests/project-health.test.js'
+      - 'tests/pms-project-controls.test.js'
+      - 'tests/pms-portfolio-dashboard.test.js'
+      - 'tests/apps-script-controls-endpoint.test.js'
+      - 'tests/project-overview-progress-display.test.js'
+      - 'tests/fixtures/phase2-staging-controls-fixture.json'
+      - 'docs/modernization/PHASE2_*'
+      - 'docs/modernization/ROADMAP.md'
+      - 'docs/modernization/DEPLOYMENT_HANDOVER.md'
+      - 'docs/modernization/BACKUP_RESTORE_RUNBOOK.md'
+      - '.github/workflows/build-phase2-handover.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out integrated source
+        uses: actions/checkout@v4
+
+      - name: Assemble Phase 2 source handover
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="dist/PMS-VRY-Phase2-Source-Handover"
+          mkdir -p "$ROOT/appsscript" "$ROOT/src" "$ROOT/tests/fixtures" "$ROOT/docs/modernization"
+          cp Code.gs Database.gs Security.gs InitialSetup.gs WbsDiagnostic.gs \
+            index.html Presentation.html ClientDeck.html "$ROOT/appsscript/"
+          cp src/project-controls.js src/project-controls-adapter.js src/project-health.js \
+            src/pms-project-controls.js src/pms-portfolio-dashboard.js "$ROOT/src/"
+          cp tests/project-controls.test.js tests/project-controls-adapter.test.js \
+            tests/project-health.test.js tests/pms-project-controls.test.js \
+            tests/pms-portfolio-dashboard.test.js tests/apps-script-controls-endpoint.test.js \
+            tests/project-overview-progress-display.test.js "$ROOT/tests/"
+          cp tests/fixtures/phase2-staging-controls-fixture.json "$ROOT/tests/fixtures/"
+          cp docs/modernization/PHASE2_*.md docs/modernization/ROADMAP.md \
+            docs/modernization/DEPLOYMENT_HANDOVER.md docs/modernization/BACKUP_RESTORE_RUNBOOK.md \
+            "$ROOT/docs/modernization/"
+          cat > "$ROOT/README.md" <<'EOF'
+          # PMS-VRY Phase 2 Source Handover
+
+          This archive contains the Phase 2 source implementation merged into the repository main branch, the dependency-free calculation/adaptation modules, relevant regression tests and fixtures, and Phase 2 implementation, acceptance, calendar, EVM, alert-governance, deployment, and backup documentation.
+
+          ## Contents
+          - appsscript/: integrated Apps Script and HTML application source.
+          - src/: dependency-free CPM, EVM adapter, health scoring, PMS project-controls, and portfolio-dashboard modules.
+          - tests/: Phase 2 regression tests and synthetic staging fixture.
+          - docs/modernization/: Phase 2 status, acceptance, roadmap, limitations, governance, deployment, and backup documentation.
+
+          ## Deployment and cost boundary
+          This is a source handover archive, not a ready-to-deploy clasp project. It intentionally excludes appsscript.json, .clasp.json, project IDs, spreadsheet IDs, API keys, OAuth secrets, administrator addresses, Script Property values, and deployment credentials. Reconcile the files with the intended Apps Script project and its current manifest before any deployment.
+
+          No production deployment, live spreadsheet changes, schema migration, triggers, or notification dispatch were performed as part of Phase 2 source completion. Runtime, real-identity permission, isolated Sheets, and deployed browser acceptance have not been performed. Do not treat repository CI as proof of live deployment acceptance.
+
+          The GitHub Actions artifact is temporary and retained for 30 days. Download and store the archive in your own secure project records if you need a permanent copy.
+          EOF
+          cd dist
+          zip -qr PMS-VRY-Phase2-Source-Handover.zip PMS-VRY-Phase2-Source-Handover
+
+      - name: Upload Phase 2 source handover archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: PMS-VRY-Phase2-Source-Handover
+          path: dist/PMS-VRY-Phase2-Source-Handover.zip
+          if-no-files-found: error
+          retention-days: 30
