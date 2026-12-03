@@ -840,7 +840,7 @@ function recalculateProjectProgressEngine_(projectId) {
     // the meaning of a missing progress value or creates an implicit weight.
     const method = String(project.Progress_Method || 'Approved Activity Weights').trim();
     const supportedMethods = ['Approved Activity Weights', 'Manually Approved WBS Weights',
-      'Quantity-Based Accomplishment', 'Duration-Based Weighting'];
+      'Quantity-Based Accomplishment', 'Accepted Quantity-Based Accomplishment', 'Duration-Based Weighting'];
     if (supportedMethods.indexOf(method) === -1) {
       throw new Error('Unsupported Progress_Method: ' + method + '. Supported methods are: ' + supportedMethods.join(', '));
     }
@@ -848,8 +848,41 @@ function recalculateProjectProgressEngine_(projectId) {
       .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
     const subWbsList = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])
       .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE');
-    const activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
+    let activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
       .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
+
+    if (method === 'Accepted Quantity-Based Accomplishment') {
+      const spreadsheet = getMasterSpreadsheet_();
+      const acceptanceTab = DB_CONFIG.TABS.QUALITY_ACCEPTANCE;
+      if (!spreadsheet.getSheetByName(acceptanceTab)) {
+        throw new Error('Quality acceptance schema is not available for the selected progress method.');
+      }
+      const activityIds = new Set(activities.map(activity => String(activity.Activity_ID || '').trim()));
+      const acceptanceIds = new Set();
+      const acceptedByActivity = new Map();
+      (getTableRecords_(acceptanceTab) || []).filter(row =>
+        String(row.Project_ID || '').trim() === pid && String(row.Status || '').trim() === 'Accepted'
+      ).forEach(row => {
+        const acceptanceId = String(row.Acceptance_ID || '').trim();
+        const activityId = String(row.Activity_ID || '').trim();
+        const quantity = Number(row.Accepted_Quantity);
+        if (!acceptanceId || acceptanceIds.has(acceptanceId)) {
+          throw new Error('Accepted quality quantity records have missing or duplicate Acceptance_ID values.');
+        }
+        if (!activityId || !activityIds.has(activityId)) {
+          throw new Error('Accepted quality quantity ' + acceptanceId + ' references a missing or cross-project Activity_ID.');
+        }
+        if (!Number.isFinite(quantity) || quantity <= 0) {
+          throw new Error('Accepted quality quantity ' + acceptanceId + ' must be finite and positive.');
+        }
+        acceptanceIds.add(acceptanceId);
+        acceptedByActivity.set(activityId, (acceptedByActivity.get(activityId) || 0) + quantity);
+      });
+      activities = activities.map(activity => ({
+        ...activity,
+        Actual_Quantity: acceptedByActivity.get(String(activity.Activity_ID || '').trim()) || 0
+      }));
+    }
 
     // Validate project-scoped hierarchy before any progress write. Orphaned or
     // cross-project links must never be silently excluded from a roll-up.
@@ -1029,7 +1062,7 @@ function recalculateProjectProgressEngine_(projectId) {
     }
 
     const getItemWeight = (item, isActivity) => {
-      if (method === 'Quantity-Based Accomplishment') return positiveValue(item && item.Target_Quantity);
+      if (method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment') return positiveValue(item && item.Target_Quantity);
       if (method === 'Duration-Based Weighting') return positiveValue(item && item.Baseline_Duration);
       return nonNegativeValue(item && (isActivity ? item.Activity_Weight : item.WBS_Weight));
     };
@@ -1044,7 +1077,7 @@ function recalculateProjectProgressEngine_(projectId) {
           if (weight === null) return null;
           let progress = progressValue(item && item[field]);
           if (field === 'Actual_Progress' && (isActivity || item.__isActivity === true) &&
-              method === 'Quantity-Based Accomplishment') {
+              (method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment')) {
             const target = positiveValue(item && item.Target_Quantity);
             const actualQuantity = nonNegativeValue(item && item.Actual_Quantity);
             if (target === null || actualQuantity === null) return null;
