@@ -665,7 +665,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   const verify = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiVerifyQualityAction'], { ...shared,
     findRecordRowById_: () => ({ Project_ID: 'P-1', Quality_Action_ID: 'QACT-1', Status: 'ReadyForVerification' })
   });
-  assert.throws(() => verify.apiVerifyQualityAction('P-1', 'QACT-1', [], true), /requires a passed result and evidence/);
+  assert.throws(() => verify.apiVerifyQualityAction('P-1', 'QACT-1', [], true), /requires at least one approved document/);
   assert.equal(verify.apiVerifyQualityAction('P-1', 'QACT-1', ['DOC-1'], true).status, 'Verified');
   assert.equal(saved[2].Status, 'Verified');
 });
@@ -715,7 +715,7 @@ test('quality inspection results require a valid date, allowed result and eviden
   });
   assert.throws(() => context.apiRecordQualityInspectionResult(
     'P-1', 'INSP-1', 'Pass', '2026-12-03', 'Inspector', []
-  ), /requires evidence/);
+  ), /requires at least one approved document/);
   const result = context.apiRecordQualityInspectionResult(
     'P-1', 'INSP-1', 'Pass', '2026-12-03', 'Inspector', ['DOC-1']
   );
