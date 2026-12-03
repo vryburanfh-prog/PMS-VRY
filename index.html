@@ -963,7 +963,11 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<input id="gov-action-owner" type="email" required placeholder="Owner email" class="border rounded px-2 py-2">' +
             '<select id="gov-action-priority" class="border rounded px-2 py-2"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select>' +
             '<input id="gov-action-due" type="date" required class="border rounded px-2 py-2">' +
-            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Action</button></form>';
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Action</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'action-transition\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-action-transition-id" required placeholder="Action ID" class="border rounded px-2 py-2">' +
+            '<select id="gov-action-transition-status" class="border rounded px-2 py-2"><option>InProgress</option><option>Blocked</option><option>Completed</option><option>Cancelled</option></select>' +
+            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Update Action Status</button></form>';
         } else if (tabName === 'Document Control') {
           formHtml = '<form onsubmit="submitGovernanceForm_(event, \'document\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
             '<input id="gov-doc-number" required placeholder="Document number" class="border rounded px-2 py-2">' +
@@ -1089,6 +1093,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           Title: value('gov-action-title'), Owner_Email: value('gov-action-owner'),
           Priority: value('gov-action-priority'), Due_Date: value('gov-action-due'), Status: 'Open'
         });
+      } else if (kind === 'action-transition') {
+        runner.apiTransitionUnifiedAction(projectId, value('gov-action-transition-id'),
+          value('gov-action-transition-status'));
       } else if (kind === 'document') {
         runner.apiCreateDocumentRevision(projectId, {
           Document_Number: value('gov-doc-number'), Title: value('gov-doc-title'),
