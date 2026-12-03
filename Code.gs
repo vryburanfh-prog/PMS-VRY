@@ -2495,7 +2495,12 @@ function apiGetProgressAndWeeklyReports(projectId) {
   const pid = String(projectId).trim();
 
   const progCtx = assertPermission_('Progress', 'view', pid);
-  const canViewWeekly = Boolean(progCtx.permissions['Weekly_Reports'] && progCtx.permissions['Weekly_Reports'].view);
+  const canViewModule = function (moduleName) {
+    return Boolean(progCtx.isAdmin || (progCtx.permissions && progCtx.permissions[moduleName] && progCtx.permissions[moduleName].view));
+  };
+  const canViewWeekly = canViewModule('Weekly_Reports');
+  const canViewSchedule = canViewModule('WBS_Schedule');
+  const canViewProjects = canViewModule('Projects');
 
   const isTeamMember = normalizeRoleName_(progCtx.role) === 'Project Team Member';
   const logs = getTableRecords_(DB_CONFIG.TABS.PROGRESS_UPDATES)
@@ -2525,15 +2530,15 @@ function apiGetProgressAndWeeklyReports(projectId) {
       .sort((a, b) => String(b.Reporting_Week || '').localeCompare(String(a.Reporting_Week || '')) || String(b.Report_ID || '').localeCompare(String(a.Report_ID || '')));
   }
 
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+  const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
+    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
+    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
 
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+  const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
     .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 &&
       (progressPercent(a.Actual_Progress) === null || progressPercent(a.Actual_Progress) < 100))
@@ -2547,9 +2552,9 @@ function apiGetProgressAndWeeklyReports(projectId) {
       uom: a.Unit_Of_Measure || '',
       actualPct: progressPercent(a.Actual_Progress),
       status: a.Status || 'Not Started'
-    }));
+    })) : [];
 
-  const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  const proj = canViewProjects ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid) : null;
 
   const progPerms = progCtx.permissions['Progress'] || {};
   const wkPerms = progCtx.permissions['Weekly_Reports'] || {};
