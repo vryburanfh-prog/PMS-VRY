@@ -293,7 +293,22 @@ function apiUpsertUnifiedAction(projectId, payload) {
     if (actionId) {
       existing = findRecordRowById_(DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Action_ID', actionId);
       assertRecordProjectOwnership_(existing, projectId, 'Unified Action');
+      const currentStatus = String(existing.Status || 'Open');
+      const allowed = {
+        Open: ['InProgress', 'Blocked', 'Cancelled'],
+        InProgress: ['Blocked', 'Completed', 'Cancelled'],
+        Blocked: ['InProgress', 'Cancelled'],
+        Completed: [], Cancelled: []
+      };
+      if (status !== currentStatus && (!allowed[currentStatus] || allowed[currentStatus].indexOf(status) === -1)) {
+        throw new Error('Invalid action transition: ' + currentStatus + ' -> ' + status);
+      }
+      if (status === 'Completed' || status === 'Cancelled') {
+        record.Closed_By = String(ctx.email || '');
+        record.Closed_At = getNowTimestamp_();
+      }
     } else {
+      if (status !== 'Open') throw new Error('New unified actions must start in Open status.');
       record.Created_By = String(ctx.email || '');
       record.Created_At = getNowTimestamp_();
     }
@@ -347,6 +362,51 @@ function apiCreateDocumentRevision(projectId, payload) {
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
+function apiSubmitDocumentRevisionForReview(projectId, documentRecordId) {
+  const ctx = assertPermission_('Document_Control', 'edit', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
+    assertRecordProjectOwnership_(existing, projectId, 'Document revision');
+    if (String(existing.Status || '') !== 'Draft') throw new Error('Only Draft document revisions can be submitted for review.');
+    const updates = { Status: 'UnderReview', Updated_At: getNowTimestamp_() };
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', updates, true, existing,
+      '', 0, ctx, '', 'SUBMIT_DOCUMENT_REVISION', 'Document_Control', '',
+      'Submitted document revision for review'
+    );
+    return { success: true, documentRecordId: String(documentRecordId), status: 'UnderReview' };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiRejectDocumentRevision(projectId, documentRecordId, reviewerComments) {
+  const ctx = assertPermission_('Document_Control', 'approve', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const comments = governanceText_(reviewerComments, 'reviewerComments');
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
+    assertRecordProjectOwnership_(existing, projectId, 'Document revision');
+    if (String(existing.Status || '') !== 'UnderReview') throw new Error('Only UnderReview document revisions can be rejected.');
+    const updates = {
+      Status: 'Rejected', Reviewer_Comments: comments,
+      Approved_By: String(ctx.email || ''), Approved_At: getNowTimestamp_(),
+      Updated_At: getNowTimestamp_()
+    };
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', updates, true, existing,
+      '', 0, ctx, '', 'REJECT_DOCUMENT_REVISION', 'Document_Control', '',
+      'Rejected document revision'
+    );
+    return { success: true, documentRecordId: String(documentRecordId), status: 'Rejected' };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
 function apiApproveDocumentRevision(projectId, documentRecordId, reviewerComments) {
   const ctx = assertPermission_('Document_Control', 'approve', projectId);
   assertProjectAssignment_(ctx, projectId);
@@ -356,8 +416,8 @@ function apiApproveDocumentRevision(projectId, documentRecordId, reviewerComment
   try {
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
-    if (!['Draft', 'UnderReview'].includes(String(existing.Status || ''))) {
-      throw new Error('Only Draft or UnderReview document revisions can be approved.');
+    if (String(existing.Status || '') !== 'UnderReview') {
+      throw new Error('Only UnderReview document revisions can be approved.');
     }
     const updates = {
       Status: 'Approved',
