@@ -5,9 +5,9 @@
     "Security.gs"
   ],
   "generatedAt": "2026-12-03",
-  "applicationEndpointCount": 89,
+  "applicationEndpointCount": 91,
   "securityEntryPointCount": 4,
-  "count": 93,
+  "count": 95,
   "scope": "Static top-level function signatures and preliminary guard-path labels. This is not a runtime authorization certification.",
   "endpoints": [
     {
@@ -630,6 +630,26 @@
         "projectId"
       ],
       "guard": "direct project-assignment guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiSaveMeetingRecord",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiTransitionMeetingRecord",
+      "parameters": [
+        "projectId",
+        "meetingId",
+        "nextStatus",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
     },
     {
       "file": "Governance.gs",
