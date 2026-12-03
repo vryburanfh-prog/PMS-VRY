@@ -147,3 +147,65 @@ This charter does not authorize a schema migration, production deployment, live 
 - [ ] Map all project/WBS/activity/dependency/baseline/progress/financial foreign keys and ownership validation.
 - [ ] Identify duplicated calculations and drift between legacy and Phase 2 surfaces.
 - [ ] Produce a findings register with severity, evidence, safe remediation, and regression coverage before broad refactoring.
+
+
+## 8. Initial audit findings — 2026-12-03
+
+The following findings come from source inspection of the baseline commit, not live execution.
+
+### P1 — Progress roll-up engine still converts unavailable inputs to zero
+
+**Evidence:** `Database.gs`, `recalculateProjectProgressEngine_` (baseline lines 524–763).
+
+- The `Manually Approved WBS Weights` path validates weight completeness, but its local percentage helper clamps `Number(value) || 0` into 0–100. Missing or invalid progress can therefore contribute as 0%.
+- The other methods use `parseFloat(progress) || 0`, clamp to 0–100, and use a fallback weight of 1 when the configured weight/quantity/duration basis is absent or invalid.
+- Quantity-based accomplishment falls back to zero for missing quantity values. The current roll-up can therefore produce a numeric result when source progress/weight coverage is incomplete.
+- This conflicts with the intended unavailable-versus-zero reporting contract and can affect persisted Main WBS, Sub WBS, and Project roll-ups.
+
+**Required remediation:** replace coercion with strict method-specific input validation and coverage-aware roll-ups; distinguish genuine 0 from missing/invalid; withhold parent/project roll-ups if required child inputs are incomplete; never substitute a default weight of 1 unless that behavior is an explicitly approved method rule. Preserve the existing method names and legacy response shape where possible. Add direct regression tests for every method and each hierarchy level before changing behavior.
+
+### P1 — Gantt rendering is not driven by the CPM result
+
+**Evidence:** `index.html` `renderInteractiveGantt()` and `Presentation.html` `renderInteractiveGantt()`; server endpoint `apiGetGanttAndBaselines()`; CPM summary `buildAppsScriptCpmSummary_()`.
+
+- Both Gantt renderers construct bars from stored WBS/activity baseline and actual/forecast date fields.
+- Activity critical styling reads the persisted `Is_Critical` flag; the renderer does not consume the calculated critical activity IDs or float from `buildAppsScriptCpmSummary_()`.
+- The Gantt endpoint returns schedule rows and baseline snapshots but does not return the CPM summary. The project-controls endpoint calculates CPM separately for the portfolio/project-controls view.
+- Consequently, the Gantt can display a stored/manual critical flag that differs from the CPM calculation. It is not yet one authoritative schedule result across Gantt and controls views.
+
+**Required remediation:** make the validated schedule result an explicit read-only field in the Gantt data contract, use its critical/float outputs consistently, and keep user-entered critical classification separate from calculated critical-path membership. Add fixtures proving identical schedule results across Node and Apps Script.
+
+### P2 — Two CPM implementations require parity protection
+
+**Evidence:** `src/project-controls.js` and `Code.gs` `buildAppsScriptCpmSummary_()`.
+
+- Both currently support FS/zero-lag and whole-number non-negative duration values.
+- Node topological ordering preserves input order among ready nodes; Apps Script sorts ready IDs alphabetically. The numeric CPM values should remain equivalent, but output order may differ.
+- Neither implementation applies a project calendar, holidays, timezone conversion, advanced relationship types, or constraints.
+
+**Required remediation:** establish shared conformance fixtures and compare normalized per-activity results, not incidental array order. Do not expand dependency semantics until both implementations and Gantt consumers pass the same test vectors.
+
+### P2 — Gantt date rendering has its own date arithmetic contract
+
+**Evidence:** `index.html` and `Presentation.html` `parseGanttDate()` and `renderInteractiveGantt()`.
+
+- Date-only strings are parsed at local midnight, while timeline tick labels are emitted through UTC ISO conversion.
+- Bar width is derived with inclusive calendar-day arithmetic and a minimum one-day visual span; this is a display convention, not the CPM working-day duration.
+- The visual schedule currently uses stored date fields and browser-local date arithmetic rather than a versioned project calendar/timezone contract.
+
+**Required remediation:** centralize date-only parsing and rendering semantics, explicitly label inclusive visual spans, and test timezone boundary cases. Do not infer working-day schedule duration from bar width.
+
+### P2 — API contract inventory is incomplete
+
+**Evidence:** `Code.gs` currently exposes 68 `api*` functions; newer project-controls endpoints have explicit project/module permissions and are in the authenticated allowlist, while legacy modules retain endpoint-specific response shapes.
+
+**Required remediation:** complete the endpoint-by-endpoint inventory before introducing a common envelope. Preserve backwards compatibility and audit all direct calls, API allowlist coverage, module permissions, project ownership checks, and transaction boundaries. A broad response-shape rewrite is not safe as a first change.
+
+## 9. Prioritized engineering sequence
+
+1. Add direct test coverage for the persisted progress engine and reproduce the unavailable-to-zero issue before patching.
+2. Correct progress roll-ups with explicit method semantics, valid denominators, no double counting, and rollback-preserving behavior.
+3. Add a Gantt schedule-summary contract and make calculated critical-path/float data consistent across the two Gantt views and project-controls view.
+4. Add cross-runtime CPM conformance fixtures for Node and Apps Script.
+5. Normalize date-only display semantics without introducing calendar forecasts prematurely.
+6. Complete API/permission/record-key inventory and then define a backwards-compatible shared contract.
