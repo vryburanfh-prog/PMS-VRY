@@ -6897,6 +6897,7 @@ function apiGetProjectControlsInputs(projectId) {
   const risksAllowed = canView('Risks');
   const issuesAllowed = canView('Issues');
   const financeAllowed = canView('Financial_Monitoring');
+  const qualityAllowed = canView('Quality_Management');
 
   const mainWbs = readRows(DB_CONFIG.TABS.MAIN_WBS, scheduleAllowed, true);
   const subWbs = readRows(DB_CONFIG.TABS.SUB_WBS, scheduleAllowed, true);
@@ -6907,6 +6908,7 @@ function apiGetProjectControlsInputs(projectId) {
   const risks = readRows(DB_CONFIG.TABS.RISKS, risksAllowed, true);
   const issues = readRows(DB_CONFIG.TABS.ISSUES, issuesAllowed, true);
   const financialItems = readRows(DB_CONFIG.TABS.FINANCIAL, financeAllowed, false);
+  const qualityAcceptances = readRows(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, qualityAllowed, false);
   let cpm = null;
   let baselineSummary = null;
   if (scheduleAllowed) {
@@ -6941,7 +6943,8 @@ function apiGetProjectControlsInputs(projectId) {
       milestones: milestonesAllowed,
       risks: risksAllowed,
       issues: issuesAllowed,
-      financialMonitoring: financeAllowed
+      financialMonitoring: financeAllowed,
+      qualityManagement: qualityAllowed
     },
     mainWbs: mainWbs,
     subWbs: subWbs,
@@ -6952,6 +6955,7 @@ function apiGetProjectControlsInputs(projectId) {
     risks: risks,
     issues: issues,
     financialItems: financialItems,
+    qualityAcceptances: qualityAcceptances,
     cpm: cpm,
     baselineSummary: baselineSummary
   };
