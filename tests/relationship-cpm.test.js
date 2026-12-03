@@ -33,7 +33,7 @@ test('backward pass calculates float using the relationship event types', () => 
     { id: 'C', duration: 3, predecessors: [{ id: 'B', type: 'FF' }] }
   ]);
   assert.equal(result.projectDuration, 4);
-  assert.equal(result.activities.find(x => x.id === 'A').totalFloat, 2);
+  assert.equal(result.activities.find(x => x.id === 'A').totalFloat, 0);
   assert.equal(result.activities.find(x => x.id === 'B').totalFloat, 2);
   assert.equal(result.activities.find(x => x.id === 'C').totalFloat, 1);
 });
