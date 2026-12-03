@@ -324,6 +324,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
         ? [{ User_ID: 'U-1', User_Email: 'owner@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }]
         : [],
     assertRecordProjectOwnership_: () => true,
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACT-1'; }
   };
