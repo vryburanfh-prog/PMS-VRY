@@ -47,6 +47,10 @@ function governanceApprovalSummary_(rows) {
     if (['Approved', 'Rejected'].includes(status) && !String(stage.Decision_By || '').trim()) {
       throw new Error('Approved/rejected approval stages require Decision_By.');
     }
+    if (['Approved', 'Rejected'].includes(status) &&
+        String(stage.Assigned_To || '').trim().toLowerCase() !== String(stage.Decision_By || '').trim().toLowerCase()) {
+      throw new Error('Approval decisions must be recorded by the assigned approver.');
+    }
     if (status === 'Skipped' && (!String(stage.Decision_By || '').trim() || !String(stage.Skip_Reason || '').trim())) {
       throw new Error('Skipped approval stages require Decision_By and Skip_Reason.');
     }
@@ -187,9 +191,11 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     if (!ctx.isAdmin && requiredRole !== String(ctx.role || '')) {
       throw new Error('The current role is not authorized for this approval stage.');
     }
-    if (!ctx.isAdmin && assignedTo && assignedTo !== String(ctx.email || '').toLowerCase()) {
-      throw new Error('This approval stage is assigned to another user.');
+    if (!ctx.isAdmin && !assignedTo) throw new Error('Approval stage must be assigned to a named approver.');
+    if (!ctx.isAdmin && assignedTo !== String(ctx.email || '').toLowerCase()) {
+      throw new Error('Only the assigned approver can record this stage decision.');
     }
+    if (status === 'Skipped' && !ctx.isAdmin) throw new Error('Only an Administrator may skip a required approval stage.');
     if (['Approved', 'Rejected'].includes(status) && !String(ctx.email || '').trim()) throw new Error('Decision actor attribution is required.');
     if (status === 'Skipped' && !String(input.Skip_Reason || input.skipReason || '').trim()) throw new Error('Skipped approval stage requires a reason.');
     const existing = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).find(row =>
@@ -239,6 +245,16 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
       assertRecordProjectOwnership_(baseline, projectId, 'Approved baseline');
       if (!baseline.Approved_By || !baseline.Approved_Date || !baseline.Snapshot_JSON) {
         throw new Error('Approved baseline must include approver, date, and immutable snapshot.');
+      }
+    }
+    const targetStatus = String(nextStatus || '').trim();
+    if (targetStatus === 'Approved' || targetStatus === 'Rejected') {
+      if (String(current.Requested_By || '').trim().toLowerCase() === String(ctx.email || '').trim().toLowerCase()) {
+        throw new Error('The change requester cannot approve or reject their own change request.');
+      }
+      const approvalSummary = governanceApprovalSummary_(approvals);
+      if (targetStatus === 'Rejected' && !approvalSummary.rejected) {
+        throw new Error('A change request can be rejected only after an assigned approval stage records Rejected.');
       }
     }
     const transition = governanceChangeTransition_(current, nextStatus, ctx.email,
