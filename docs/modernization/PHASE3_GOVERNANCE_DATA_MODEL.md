@@ -65,9 +65,9 @@ Meeting records are project-scoped. A chair, when supplied, must be an active re
 
 ### Document control
 
-`Document_Register`: `Document_Record_ID, Project_ID, Document_Number, Title, Document_Type, Revision, Status, Transmittal_Number, Reviewer_Comments, Submitted_By, Submitted_At, Reviewed_By, Reviewed_At, Approved_By, Approved_At, Expiry_Date, Drive_File_ID, Supersedes_Document_Record_ID, Created_By, Created_At, Updated_At`.
+`Document_Register`: `Document_Record_ID, Project_ID, Document_Number, Title, Document_Type, Revision, Status, Transmittal_Number, Transmittal_Issued_By, Transmittal_Issued_At, Transmittal_Received_By, Transmittal_Received_At, Transmittal_Receipt_Comments, Reviewer_Comments, Submitted_By, Submitted_At, Reviewed_By, Reviewed_At, Approved_By, Approved_At, Expiry_Date, Drive_File_ID, Supersedes_Document_Record_ID, Created_By, Created_At, Updated_At`.
 
-A document number may have multiple revision records, but a revision number is unique within the project/document number. Approved revisions are immutable. A new revision must increment sequentially and link to the superseded record. Drive file IDs are references; file access must still be checked by the caller's authorization policy.
+A document number may have multiple revision records, but a revision number is unique within the project/document number. Approved revisions are immutable. A new revision must increment sequentially and link to the superseded record. Submitting a Draft revision for review issues a deterministic project-unique transmittal number and records issuer/issue time. Receipt can be acknowledged once by the authenticated, active project recipient; recipient, receipt time, and comments are retained and the acknowledgement is immutable. Drive file IDs are references; file access must still be checked by the caller's authorization policy.
 
 ### Quality
 
