@@ -4,7 +4,7 @@
 **Repository:** `vryburanfh-prog/PMS-VRY`  
 **Branch:** `main`  
 **Pull request:** [#104](https://github.com/vryburanfh-prog/PMS-VRY/pull/104) — merged into `main`  
-**Disposition:** Phase 2 repository implementation merged; no production deployment performed. Latest CI-validated source commit: `7a34974083005b3bf36da4e6733a576cde71e743`; all three repository CI workflows passed on that same commit.
+**Disposition:** Phase 2 repository implementation merged; no production deployment performed. Latest merge commit: `38af4be465685013cfa6165bb4cd7255b01542ac`. Pre-merge CI passed all three workflows on one exact source/test head; post-merge Project Controls and Project Health workflows also passed.
 
 ## What is implemented on this branch
 
@@ -36,15 +36,20 @@
 
 ## Automated validation
 
-Latest successful GitHub Actions runs on code-tested commit `7a34974083005b3bf36da4e6733a576cde71e743`:
+Latest pre-merge CI passed on the exact source/test head `bd4f6de4dbb426b746edaffd4df73dbe462388cf`:
 
 | Workflow | Run | Result |
 |---|---:|---:|
-| Project Controls Tests | [46996511748](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996511748) | 117 passed, 0 failed |
-| Project Health Tests | [46996511926](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996511926) | 126 passed, 0 failed |
-| PMO Snapshot Insert Integrity Tests | [46996512038](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46996512038) | 172 passed, 0 failed |
+| Project Controls Tests | [47084911434](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47084911434) | 124 passed, 0 failed |
+| Project Health Tests | [47084911424](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47084911424) | 133 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [47084911421](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47084911421) | 172 passed, 0 failed |
 
-**All three workflows passed on that earlier commit: 100 + 109 + 155 test executions, 0 failures.** Workflow suites overlap; this is not a unique-test count. These are GitHub Actions Node/mock/static regression results. They do not prove Apps Script deployment or live Google Sheets behavior. A fresh run for the current branch head is still pending.
+Post-merge verification on `main` merge commit `38af4be465685013cfa6165bb4cd7255b01542ac`:
+- Project Controls Tests: 124 passed, 0 failed — [run #47085195977](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47085195977).
+- Project Health Tests: 133 passed, 0 failed — [run #47085195979](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47085195979).
+- PMO Snapshot Insert Integrity passed on the pre-merge PR head; its workflow is configured for pull requests and not pushes to `main`.
+
+These are repository-level Node/mock/static tests. They do not prove Apps Script runtime, real-user permissions, live Google Sheets behavior, or deployed browser acceptance. Test suites overlap; counts are per workflow, not unique tests.
 
 ## Calculation and data limitations
 
@@ -55,20 +60,19 @@ Latest successful GitHub Actions runs on code-tested commit `7a34974083005b3bf36
 - No cost-baseline schema migration, new persistent alert registry, scheduled notifications, or automatic threshold configuration is included in this checkpoint.
 - Project and module access checks are enforced server-side. The dashboard is read-only.
 
-## Outstanding Phase 2 work
+## Future governed extensions and deployment acceptance
 
-1. Complete PR #104 review and final CI status verification; keep changes off `main` until review/approval.
-2. Continue auditing residual legacy financial/report paths for fallback-to-zero behavior. A further pass has hardened the legacy threshold-alert finance calculation and cross-module schedule-risk/client-presentation progress payloads; their new regression assertions still require a fresh CI execution. The separate presentation progress/finance views, portfolio financial summaries, executive roll-up, PMO snapshot text, unified digest, and threshold-alert permission gate have been hardened. The threshold-alert finance calculations were additionally changed to reject incomplete values and expose coverage status; schedule-risk and cross-module work endpoints now apply module permission gates, and portfolio KPI permission/coverage behavior and Project Overview module authorization are hardened. Portfolio pending-deliverable metrics and legacy schedule-risk/cross-module deliverable rows also require `Deliverables.view`; restricted counts remain unavailable. Regression assertions now cover these Gantt, project-overview, executive/threshold-alert, Team Workload, and additional legacy numeric availability changes. Fresh latest-head CI passed on `7a34974083005b3bf36da4e6733a576cde71e743`.
-3. CPM calendar and forecasting limitations are now documented in `PHASE2_CPM_CALENDAR_AND_FORECAST_LIMITATIONS.md`. Extending relationship/calendar support remains gated on independently verified date and working-calendar rules.
-4. Define approved time-phased cost baseline and control-period actual-cost source requirements before wiring EVM to live PMS records.
-5. Approve organization-owned threshold, weight, direction and score-point configuration before enabling any numeric project-health score in the application. The generic scoring engine is implemented, but no production scoring policy is assumed.
-6. Add persistent alert lifecycle, ownership/acknowledgment, aging, closure and audit design; do not enable email or scheduled notifications by default.
-7. Extend baseline/current schedule comparison and forecast reporting without writing calculated values back to approved baseline or source records.
-8. Prepare controlled staging validation using synthetic data, permission test accounts, and an isolated Apps Script + spreadsheet copy. Production remains out of scope.
+The repository implementation is merged. The following items are intentionally gated and are not prerequisites for the delivered source baseline unless the organization chooses to enable those capabilities:
+
+1. Approve CPM relationship types, lag/lead semantics, project workweek, holiday calendar, and date conversion rules before extending beyond FS/zero-lag working-day calculations.
+2. Define an approved time-phased cost baseline and control-period actual-cost source before calculating live PV/EV/SPI/CPI. Current budget/commitment/spend fields are not sufficient and must not be used to fabricate EVM.
+3. Obtain organization-approved health thresholds, weights, metric directions, and score-point policy before enabling numerical health scores.
+4. Design persistent early-warning ownership, acknowledgment, aging, closure, audit, and notification governance before creating a persistent alert register or enabling notifications.
+5. Perform isolated staging/runtime acceptance only if/when the organization chooses to deploy; production deployment remains outside this source-only completion.
 
 ## Safety boundary
 
-No production Apps Script project, Google Sheet, Script Property, trigger, baseline, or deployment was modified. No schema migration or notification dispatch was performed. PR #104 remains draft and unmerged.
+No production Apps Script project, Google Sheet, Script Property, trigger, baseline, or deployment was modified. No schema migration or notification dispatch was performed. PR #104 was merged into `main` at `38af4be465685013cfa6165bb4cd7255b01542ac`.
 
 ## Acceptance and governance documents
 
