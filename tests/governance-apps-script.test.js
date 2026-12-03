@@ -97,7 +97,7 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
 
 test('change request create endpoint stores a Draft linked to the latest project baseline', () => {
   const writes = [];
-  const context = runFunctions(['governanceText_', 'governanceObject_', 'apiSaveChangeRequest'], {
+  const context = runFunctions(['governanceText_', 'governanceObject_', 'assertGovernanceDocumentEvidence_', 'apiSaveChangeRequest'], {
     assertPermission_: () => ({ email: 'pm@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
@@ -415,7 +415,7 @@ test('document transmittal receipt is acknowledged only by the authenticated pro
 
 test('unified action updates follow allowed status transitions and record closure actor', () => {
   let saved = null;
-  const context = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceProjectUser_', 'assertUnifiedActionSource_', 'apiUpsertUnifiedAction'], {
+  const context = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceProjectUser_', 'assertGovernanceDocumentEvidence_', 'assertUnifiedActionSource_', 'apiUpsertUnifiedAction'], {
     assertPermission_: () => ({ email: 'owner@example.com' }),
     normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
@@ -670,10 +670,10 @@ test('quality acceptance requires positive accepted quantity, activity ownership
   assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
     Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 10,
     Unit: 'm', evidenceIds: []
-  }), /requires evidence/);
+  }), /requires at least one approved document/);
   const result = context.apiRecordQualityAcceptance('P-1', {
     Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 10,
-    Unit: 'm', evidenceIds: ['QA-1']
+    Unit: 'm', evidenceIds: ['DOC-1']
   });
   assert.equal(result.acceptedQuantity, 10);
   assert.equal(saved[2].Status, 'Accepted');
@@ -719,7 +719,7 @@ test('quality NCR closure requires verification and evidence before a transactio
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'NCR-1'; }
   });
-  assert.throws(() => context.apiTransitionQualityNcr('P-1', 'NCR-1', 'Closed', [], true), /requires passed verification/);
+  assert.throws(() => context.apiTransitionQualityNcr('P-1', 'NCR-1', 'Closed', [], true), /requires at least one approved document/);
   const result = context.apiTransitionQualityNcr('P-1', 'NCR-1', 'Closed', ['DOC-1'], true);
   assert.equal(result.status, 'Closed');
   assert.equal(saved[2].Status, 'Closed');
