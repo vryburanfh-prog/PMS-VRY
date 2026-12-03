@@ -2157,6 +2157,32 @@ function apiGetGanttAndBaselines(projectId) {
   };
 }
 
+function apiGetProjectCalendar(projectId) {
+  const ctx = assertPermission_('WBS_Schedule', 'view', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  return {
+    success: true,
+    meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'project-calendar' },
+    scheduleCalendar: getProjectCalendarForProject_(projectId)
+  };
+}
+
+function apiCreateProjectCalendarVersion(definition, changeReason) {
+  const ctx = assertAdministrator_();
+  return {
+    success: true,
+    result: createProjectCalendarVersion_(definition, changeReason, ctx)
+  };
+}
+
+function apiAssignProjectCalendar(projectId, calendarId, calendarVersion, expectedAssignmentVersion) {
+  return {
+    success: true,
+    result: assignProjectCalendarToProject_(projectId, calendarId, calendarVersion, expectedAssignmentVersion)
+  };
+}
+
+
 /**
  * Captures an immutable schedule baseline snapshot in Project_Baselines.
  */
