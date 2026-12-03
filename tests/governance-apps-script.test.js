@@ -74,7 +74,7 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
     getMasterSpreadsheet_: () => ({ getSheetByName: name => tabs.has(name) ? {} : null }),
     DB_CONFIG: { TABS: {
       CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
-      UNIFIED_ACTIONS: 'Unified_Actions', DOCUMENT_REGISTER: 'Document_Register',
+      UNIFIED_ACTIONS: 'Unified_Actions', MEETINGS: 'Meetings', DOCUMENT_REGISTER: 'Document_Register',
       QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
       QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
     } },
