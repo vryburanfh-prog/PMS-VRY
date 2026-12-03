@@ -887,6 +887,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           title: 'Unified Actions', rows: data.actions, tab: 'Unified_Actions',
           columns: [['Action_ID','Action ID'],['Title','Action'],['Source_Module','Source Module'],['Owner_Email','Owner'],['Priority','Priority'],['Due_Date','Due Date'],['Status','Status']]
         },
+        'Meetings': {
+          title: 'Project Meetings and Minutes', rows: data.meetings, tab: 'Meetings',
+          columns: [['Meeting_ID','Meeting ID'],['Meeting_Type','Type'],['Title','Title'],['Meeting_Date','Date'],['Chair_Email','Chair'],['Status','Status'],['Held_By','Held By'],['Closed_By','Closed By']]
+        },
         'Document Control': {
           title: 'Document Register', rows: data.documents, tab: 'Document_Register',
           columns: [['Document_Record_ID','Document Record ID'],['Document_Number','Document No.'],['Title','Title'],['Revision','Revision'],['Status','Status'],['Transmittal_Number','Transmittal'],['Expiry_Date','Expiry']]
@@ -961,7 +965,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Save Approval Stage</button></form></div>';
         } else if (tabName === 'Action Register') {
           formHtml = '<form onsubmit="submitGovernanceForm_(event, \'action\')" class="grid md:grid-cols-4 gap-2 p-3 border rounded-lg bg-white">' +
-            '<select id="gov-action-source" required class="border rounded px-2 py-2"><option value="">Source module</option><option>Risks</option><option>Issues</option><option>Change_Management</option><option>Approvals</option><option>Document_Control</option><option>Quality_Management</option><option>WBS_Schedule</option><option>Weekly_Reports</option></select>' +
+            '<select id="gov-action-source" required class="border rounded px-2 py-2"><option value="">Source module</option><option>Risks</option><option>Issues</option><option>Meetings</option><option>Change_Management</option><option>Approvals</option><option>Document_Control</option><option>Quality_Management</option><option>WBS_Schedule</option><option>Weekly_Reports</option></select>' +
             '<input id="gov-action-source-id" required placeholder="Source record ID" class="border rounded px-2 py-2">' +
             '<input id="gov-action-title" required placeholder="Action title" class="border rounded px-2 py-2">' +
             '<input id="gov-action-owner" type="email" required placeholder="Owner email" class="border rounded px-2 py-2">' +
@@ -972,6 +976,21 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<input id="gov-action-transition-id" required placeholder="Action ID" class="border rounded px-2 py-2">' +
             '<select id="gov-action-transition-status" class="border rounded px-2 py-2"><option>InProgress</option><option>Blocked</option><option>Completed</option><option>Cancelled</option></select>' +
             '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Update Action Status</button></form>';
+        } else if (tabName === 'Meetings') {
+          formHtml = '<form onsubmit="submitGovernanceForm_(event, \'meeting\')" class="grid md:grid-cols-4 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-meeting-type" required placeholder="Meeting type" class="border rounded px-2 py-2">' +
+            '<input id="gov-meeting-title" required placeholder="Meeting title" class="border rounded px-2 py-2">' +
+            '<input id="gov-meeting-date" type="date" required class="border rounded px-2 py-2">' +
+            '<input id="gov-meeting-chair" type="email" placeholder="Chair email (project member)" class="border rounded px-2 py-2">' +
+            '<input id="gov-meeting-attendees" placeholder="Attendee names/emails, comma separated" class="border rounded px-2 py-2">' +
+            '<textarea id="gov-meeting-agenda" placeholder="Agenda JSON (optional)" class="border rounded px-2 py-2"></textarea>' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Meeting</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'meeting-transition\')" class="grid md:grid-cols-4 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-meeting-transition-id" required placeholder="Meeting ID" class="border rounded px-2 py-2">' +
+            '<select id="gov-meeting-transition-status" class="border rounded px-2 py-2"><option>Held</option><option>Cancelled</option><option>Closed</option></select>' +
+            '<textarea id="gov-meeting-minutes" placeholder="Minutes (required for Held/Closed)" class="border rounded px-2 py-2"></textarea>' +
+            '<textarea id="gov-meeting-decisions" placeholder="Decisions JSON (optional)" class="border rounded px-2 py-2"></textarea>' +
+            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Update Meeting</button></form>';
         } else if (tabName === 'Document Control') {
           formHtml = '<form onsubmit="submitGovernanceForm_(event, \'document\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
             '<input id="gov-doc-number" required placeholder="Document number" class="border rounded px-2 py-2">' +
@@ -1122,6 +1141,19 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       } else if (kind === 'action-transition') {
         runner.apiTransitionUnifiedAction(projectId, value('gov-action-transition-id'),
           value('gov-action-transition-status'));
+      } else if (kind === 'meeting') {
+        runner.apiSaveMeetingRecord(projectId, {
+          Meeting_Type: value('gov-meeting-type'), Title: value('gov-meeting-title'),
+          Meeting_Date: value('gov-meeting-date'), Chair_Email: value('gov-meeting-chair'),
+          Attendees: value('gov-meeting-attendees').split(',').map(item => item.trim()).filter(Boolean),
+          Agenda_JSON: value('gov-meeting-agenda') || '{}'
+        });
+      } else if (kind === 'meeting-transition') {
+        runner.apiTransitionMeetingRecord(projectId, value('gov-meeting-transition-id'),
+          value('gov-meeting-transition-status'), {
+            Minutes: value('gov-meeting-minutes'),
+            Decisions_JSON: value('gov-meeting-decisions') || '{}'
+          });
       } else if (kind === 'document') {
         runner.apiCreateDocumentRevision(projectId, {
           Document_Number: value('gov-doc-number'), Title: value('gov-doc-title'),
