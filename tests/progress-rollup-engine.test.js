@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8').replace(/\r\n/g, '\n');
 const engineMatch = databaseSource.match(/function recalculateProjectProgressEngine_\(projectId\) \{[\s\S]*?\n\}\n/);
 assert.ok(engineMatch, 'expected the Apps Script project progress roll-up engine');
 
