@@ -33,26 +33,142 @@ function dayDifference(later, earlier) {
 function isComplete(value) {
   return ['completed', 'complete', 'closed', 'achieved'].includes(String(value || '').trim().toLowerCase());
 }
-function weightedProgress(rows, field) {
-  if (!rows.length) return { available: false, value: null, reason: 'No active schedule activities are available' };
-  let weighted = 0;
+function unavailableProgress(reason) {
+  return { available: false, value: null, reason };
+}
+function validProgress(value) {
+  if (value == null || String(value).trim() === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric >= 0 && numeric <= 100 ? numeric : null;
+}
+function nonNegativeProgressBasis(value) {
+  if (value == null || String(value).trim() === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+}
+function positiveProgressBasis(value) {
+  const numeric = nonNegativeProgressBasis(value);
+  return numeric !== null && numeric > 0 ? numeric : null;
+}
+
+function weightedProgress(rows, field, method, weightField, strictAllocation) {
+  if (!rows.length) return unavailableProgress('No active work-package rows are available');
+  let totalWeight = 0;
   let weightedScore = 0;
   for (const row of rows) {
-    const rawWeight = row.Activity_Weight;
-    const rawProgress = row[field];
-    if (rawWeight == null || String(rawWeight).trim() === '' || !Number.isFinite(Number(rawWeight)) || Number(rawWeight) < 0) {
-      return { available: false, value: null, reason: 'One or more Activity_Weight values are missing or invalid' };
+    let weight = null;
+    if (method === 'Quantity-Based Accomplishment') weight = positiveProgressBasis(row.Target_Quantity);
+    else if (method === 'Duration-Based Weighting') weight = positiveProgressBasis(row.Baseline_Duration);
+    else weight = nonNegativeProgressBasis(row[weightField]);
+    if (weight === null) return unavailableProgress('One or more required ' +
+      (method === 'Quantity-Based Accomplishment' ? 'Target_Quantity' :
+        method === 'Duration-Based Weighting' ? 'Baseline_Duration' : weightField) + ' values are missing or invalid');
+    if (strictAllocation && weight > 100) return unavailableProgress('Manually approved sibling weights must be between 0 and 100%');
+
+    let progress = validProgress(row[field]);
+    if (field === 'Actual_Progress' && method === 'Quantity-Based Accomplishment' && row.__isActivity === true) {
+      const target = positiveProgressBasis(row.Target_Quantity);
+      const actualQuantity = nonNegativeProgressBasis(row.Actual_Quantity);
+      if (target === null || actualQuantity === null) {
+        return unavailableProgress('Actual_Quantity and Target_Quantity are required for quantity-based activity progress');
+      }
+      progress = Math.min(100, Number(((actualQuantity / target) * 100).toFixed(2)));
     }
-    if (rawProgress == null || String(rawProgress).trim() === '' || !Number.isFinite(Number(rawProgress)) ||
-        Number(rawProgress) < 0 || Number(rawProgress) > 100) {
-      return { available: false, value: null, reason: 'One or more ' + field + ' values are missing or outside 0..100' };
-    }
-    const weight = Number(rawWeight);
-    weighted += weight;
-    weightedScore += weight * Number(rawProgress);
+    if (progress === null) return unavailableProgress('One or more ' + field + ' values are missing or outside 0..100');
+
+    totalWeight += weight;
+    weightedScore += weight * progress;
   }
-  if (weighted <= 0) return { available: false, value: null, reason: 'No positive Activity_Weight values are available' };
-  return { available: true, value: weightedScore / weighted, reason: null, totalWeight: weighted };
+  if (!Number.isFinite(totalWeight) || totalWeight <= 0 || !Number.isFinite(weightedScore)) {
+    return unavailableProgress('No positive, valid progress weight denominator is available');
+  }
+  if (strictAllocation && Math.abs(totalWeight - 100) > 0.01) {
+    return unavailableProgress('Manually approved sibling weights total ' + totalWeight.toFixed(2) + '%; they must total exactly 100%');
+  }
+  return { available: true, value: Number((weightedScore / totalWeight).toFixed(2)), reason: null, totalWeight };
+}
+
+function calculateProjectProgress(input, field) {
+  const project = input.project || {};
+  const method = String(project.Progress_Method || 'Approved Activity Weights').trim();
+  const supported = ['Approved Activity Weights', 'Manually Approved WBS Weights',
+    'Quantity-Based Accomplishment', 'Duration-Based Weighting'];
+  if (!supported.includes(method)) return unavailableProgress('Unsupported Progress_Method: ' + method);
+
+  const activities = input.activities || [];
+  const mainWbs = (input.mainWbs || []).filter(row =>
+    String(row.Project_ID || '').trim() === String(project.Project_ID || '').trim() &&
+    !['true', '1', 'yes'].includes(String(row.Is_Archived || '').trim().toLowerCase()));
+  const subWbs = (input.subWbs || []).filter(row =>
+    String(row.Project_ID || '').trim() === String(project.Project_ID || '').trim() &&
+    !['true', '1', 'yes'].includes(String(row.Is_Archived || '').trim().toLowerCase()));
+  const manual = method === 'Manually Approved WBS Weights';
+
+  if (!mainWbs.length) {
+    if (manual) return unavailableProgress('Manually Approved WBS Weights requires a complete Main WBS hierarchy');
+    if (subWbs.length) return unavailableProgress('Sub WBS rows cannot be rolled up without their Main WBS parents');
+    return weightedProgress(activities.map(row => ({ ...row, __isActivity: true })),
+      field, method, 'Activity_Weight', false);
+  }
+
+  const uniqueIds = (rows, key) => {
+    const seen = new Set();
+    for (const row of rows) {
+      const id = String(row[key] || '').trim();
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+    }
+    return true;
+  };
+  if (!uniqueIds(mainWbs, 'Main_WBS_ID')) return unavailableProgress('Main WBS IDs are missing or duplicated');
+  if (!uniqueIds(subWbs, 'Sub_WBS_ID')) return unavailableProgress('Sub WBS IDs are missing or duplicated');
+
+  const mainIds = new Set(mainWbs.map(row => String(row.Main_WBS_ID).trim()));
+  const subById = new Map(subWbs.map(row => [String(row.Sub_WBS_ID).trim(), row]));
+  for (const sub of subWbs) {
+    if (!mainIds.has(String(sub.Parent_Main_WBS_ID || '').trim())) {
+      return unavailableProgress('Sub WBS ' + String(sub.Sub_WBS_ID || '') + ' has a missing or cross-project Main WBS parent');
+    }
+  }
+  for (const activity of activities) {
+    const subId = String(activity.Sub_WBS_ID || '').trim();
+    const mainId = String(activity.Main_WBS_ID || '').trim();
+    if (subId) {
+      const sub = subById.get(subId);
+      if (!sub) return unavailableProgress('Activity ' + String(activity.Activity_ID || '') + ' references a missing or cross-project Sub WBS');
+      if (mainId && mainId !== String(sub.Parent_Main_WBS_ID || '').trim()) {
+        return unavailableProgress('Activity ' + String(activity.Activity_ID || '') + ' has inconsistent Main/Sub WBS parents');
+      }
+    } else if (!mainId || !mainIds.has(mainId)) {
+      return unavailableProgress('Activity ' + String(activity.Activity_ID || '') + ' has a missing or cross-project Main WBS parent');
+    }
+  }
+
+  const subProgress = new Map();
+  for (const sub of subWbs) {
+    const sid = String(sub.Sub_WBS_ID).trim();
+    const children = activities.filter(row => String(row.Sub_WBS_ID || '').trim() === sid)
+      .map(row => ({ ...row, __isActivity: true }));
+    subProgress.set(sid, weightedProgress(children, field, method, 'Activity_Weight', manual));
+  }
+
+  const mainProgressRows = mainWbs.map(main => {
+    const mid = String(main.Main_WBS_ID).trim();
+    const children = [
+      ...subWbs.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid).map(sub => {
+        const result = subProgress.get(String(sub.Sub_WBS_ID).trim());
+        return { ...sub, [field]: result && result.available ? result.value : null };
+      }),
+      ...activities.filter(activity => !String(activity.Sub_WBS_ID || '').trim() &&
+        String(activity.Main_WBS_ID || '').trim() === mid).map(activity => ({
+        ...activity, WBS_Weight: activity.Activity_Weight, __isActivity: true
+      }))
+    ];
+    const result = weightedProgress(children, field, method, 'WBS_Weight', manual);
+    return { ...main, [field]: result.available ? result.value : null };
+  });
+
+  return weightedProgress(mainProgressRows, field, method, 'WBS_Weight', manual);
 }
 
 /**
@@ -108,8 +224,9 @@ function buildPmsProjectControlsReport(input) {
     predecessors: predecessors.get(String(row.Activity_ID))
   }));
   const cpm = activities.length ? calculateCpm(cpmInput) : null;
-  const planned = weightedProgress(activities, 'Planned_Progress');
-  const actual = weightedProgress(activities, 'Actual_Progress');
+  const progressInput = { project, activities, mainWbs: input.mainWbs || [], subWbs: input.subWbs || [] };
+  const planned = calculateProjectProgress(progressInput, 'Planned_Progress');
+  const actual = calculateProjectProgress(progressInput, 'Actual_Progress');
 
   const baseline = (input.baselines || [])
     .filter(row => String(row.Project_ID || '').trim() === projectId)
