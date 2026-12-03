@@ -69,6 +69,27 @@ test('unsupported progress methods fail closed without mutating stored progress'
   assert.equal(tables.Projects[0].Overall_Actual_Progress, 77);
 });
 
+test('cross-project and orphaned WBS hierarchy references fail before progress writes', () => {
+  const orphanSub = runRollup({
+    main: { Planned_Progress: 12, Actual_Progress: 13 },
+    sub: [{ Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-OTHER', WBS_Weight: 100,
+      Planned_Progress: 14, Actual_Progress: 15 }],
+    activities: []
+  });
+  assert.match(orphanSub.error && orphanSub.error.message, /missing or cross-project Main WBS parent/);
+  assert.equal(orphanSub.tables.Main_WBS[0].Planned_Progress, 12);
+  assert.equal(orphanSub.tables.Sub_WBS[0].Actual_Progress, 15);
+
+  const orphanActivity = runRollup({
+    main: { Planned_Progress: 12, Actual_Progress: 13 },
+    activities: [{ Activity_ID: 'A-1', Sub_WBS_ID: 'S-MISSING',
+      Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 60 }]
+  });
+  assert.match(orphanActivity.error && orphanActivity.error.message, /missing or cross-project Sub WBS/);
+  assert.equal(orphanActivity.tables.Main_WBS[0].Planned_Progress, 12);
+  assert.equal(orphanActivity.tables.Projects[0].Overall_Actual_Progress, 77);
+});
+
 test('partial WBS write failure restores prior Sub WBS, Main WBS and Project progress values', () => {
   const { error, tables } = runRollup({
     main: { Planned_Progress: 12, Actual_Progress: 13 },
