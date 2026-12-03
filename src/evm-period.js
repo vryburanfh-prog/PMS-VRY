@@ -52,7 +52,40 @@ function calculateApprovedEvmPeriod(input) {
   const actualCostSource = String(input.actualCostSource || '').trim();
   if (!actualCostSource) throw new Error('Actual Cost requires an identified source mapping');
   const bac = nonNegative(baseline.bac, 'BAC');
-  const pv = nonNegative(input.pv, 'PV');
+  if (!Array.isArray(baseline.periods) || !baseline.periods.length) {
+    throw new Error('Approved cost baseline must contain time-phased planned-value periods');
+  }
+  const periodKeys = new Set();
+  const normalizedPeriods = baseline.periods.map((period, index) => {
+    if (!period || typeof period !== 'object' || Array.isArray(period)) {
+      throw new TypeError('Cost baseline period ' + index + ' must be an object');
+    }
+    const key = String(period.controlPeriod || '').trim();
+    if (!key || periodKeys.has(key)) throw new Error('Cost baseline control-period keys must be unique and non-empty');
+    periodKeys.add(key);
+    const startDate = realDate(period.startDate, 'cost baseline period startDate');
+    const endDate = realDate(period.endDate, 'cost baseline period endDate');
+    if (endDate < startDate) throw new RangeError('Cost baseline period endDate must not precede startDate');
+    return { controlPeriod: key, startDate, endDate, plannedValue: nonNegative(period.plannedValue, 'period plannedValue') };
+  }).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  for (let index = 1; index < normalizedPeriods.length; index++) {
+    if (normalizedPeriods[index].startDate <= normalizedPeriods[index - 1].endDate) {
+      throw new Error('Time-phased cost baseline periods must not overlap');
+    }
+  }
+  const plannedValueTotal = normalizedPeriods.reduce((sum, period) => sum + period.plannedValue, 0);
+  if (Math.abs(plannedValueTotal - bac) > 0.01) {
+    throw new Error('Time-phased planned values must sum to the approved BAC');
+  }
+  const selectedPeriod = normalizedPeriods.find(period => period.controlPeriod === controlPeriod);
+  if (!selectedPeriod) throw new Error('The requested control period is not present in the approved cost baseline');
+  if (selectedPeriod.startDate !== periodStart || selectedPeriod.endDate !== periodEnd) {
+    throw new Error('EVM period dates must match the approved cost baseline period');
+  }
+  const pv = selectedPeriod.plannedValue;
+  if (input.pv != null && Math.abs(nonNegative(input.pv, 'PV') - pv) > 0.01) {
+    throw new Error('PV must equal the approved time-phased baseline value for this control period');
+  }
   const ev = nonNegative(input.ev, 'EV');
   const ac = nonNegative(input.ac, 'AC');
   if (pv > bac || ev > bac) throw new RangeError('PV and EV cannot exceed the approved BAC without an approved scope/baseline revision');
@@ -70,6 +103,7 @@ function calculateApprovedEvmPeriod(input) {
     measurementMethod,
     earnedValueEvidenceIds,
     actualCostSource,
+    periodPlannedValue: pv,
     metrics
   };
 }
