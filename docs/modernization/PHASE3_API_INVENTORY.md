@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current application exposes **87 top-level `api*` functions across `Code.gs` and `Governance.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
+The current application exposes **88 top-level `api*` functions across `Code.gs` and `Governance.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
 
 Important distinctions:
 
@@ -68,6 +68,7 @@ Root identity: `Project_ID`. Project register access also uses page-access and p
 - `apiTransitionQualityAction`
 - `apiVerifyQualityAction`
 - `apiRecordQualityAcceptance`
+- `apiRecordQualityInspectionResult`
 - `apiCreateProjectBaseline`
 - `apiRecalculateWeightedProgress`
 - `apiQuickUpdateGanttActivity`
@@ -246,6 +247,7 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiTransitionQualityAction` | `projectId, qualityActionId, nextStatus` |
 | `apiVerifyQualityAction` | `projectId, qualityActionId, evidenceIds, verificationPassed` |
 | `apiRecordQualityAcceptance` | `projectId, payload` |
+| `apiRecordQualityInspectionResult` | `projectId, inspectionId, resultValue, inspectionDate, inspector, evidenceIds` |
 | `apiCreateProjectBaseline` | `projectId, baselineName, remarks` |
 | `apiRecalculateWeightedProgress` | `projectId, newProgressMethod` |
 | `apiQuickUpdateGanttActivity` | `activityId, updates` |
@@ -294,7 +296,7 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiGetProjectControlsInputs` | `projectId` |
 | `apiGetPortfolioControlsSummary` | `filters` |
 
-**Completeness check:** 87 source declarations across `Code.gs` and `Governance.gs`, 87 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
+**Completeness check:** 88 source declarations across `Code.gs` and `Governance.gs`, 88 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
 
 ## 9. Appendix B — Direct guard-reference review
 
