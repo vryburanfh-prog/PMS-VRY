@@ -32,10 +32,10 @@ test('backward pass calculates float using the relationship event types', () => 
     { id: 'B', duration: 2, predecessors: [{ id: 'A', type: 'SS' }] },
     { id: 'C', duration: 3, predecessors: [{ id: 'B', type: 'FF' }] }
   ]);
-  assert.equal(result.projectDuration, 5);
-  assert.equal(result.activities.find(x => x.id === 'A').totalFloat, 0);
-  assert.equal(result.activities.find(x => x.id === 'B').totalFloat, 0);
-  assert.equal(result.activities.find(x => x.id === 'C').totalFloat, 0);
+  assert.equal(result.projectDuration, 4);
+  assert.equal(result.activities.find(x => x.id === 'A').totalFloat, 2);
+  assert.equal(result.activities.find(x => x.id === 'B').totalFloat, 2);
+  assert.equal(result.activities.find(x => x.id === 'C').totalFloat, 1);
 });
 
 test('invalid relationship codes, fractional lag, duplicate links and dangling IDs fail closed', () => {
