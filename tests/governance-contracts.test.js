@@ -59,20 +59,20 @@ test('approved change requires complete approvals and a new immutable baseline r
 
 test('approval stages require unique keys and ordered stage numbers', () => {
   const stages = validateApprovalStages([
-    { stageKey: 'Finance', order: 2, requiredRole: 'Finance', status: 'Pending' },
-    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Approved', decisionBy: 'pmo@example.test' }
+    { stageKey: 'Finance', order: 2, requiredRole: 'Finance', status: 'Pending', assignedTo: 'finance@example.test' },
+    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Approved', assignedTo: 'pmo@example.test', decisionBy: 'pmo@example.test' }
   ]);
   assert.deepEqual(stages.stages.map(item => item.stageKey), ['PMO', 'Finance']);
   assert.deepEqual(stages.pending, ['Finance']);
   assert.equal(stages.complete, false);
   assert.throws(() => validateApprovalStages([
     { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Approved' }
-  ]), /require decisionBy/);
+  ]), /assignedTo/);
   assert.throws(() => validateApprovalStages([
-    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Skipped', decisionBy: 'pmo@example.test' }
+    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Skipped', assignedTo: 'pmo@example.test', decisionBy: 'pmo@example.test' }
   ]), /require decisionBy and skipReason/);
   assert.throws(() => validateApprovalStages([
-    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Pending' },
+    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Pending', assignedTo: 'pmo@example.test' },
     { stageKey: 'Finance', order: 2, requiredRole: 'Finance', status: 'Approved',
       assignedTo: 'finance@example.test', decisionBy: 'finance@example.test' }
   ]), /completed in order/);
