@@ -10,7 +10,7 @@ const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs')
 const engineMatch = databaseSource.match(/function recalculateProjectProgressEngine_\(projectId\) \{[\s\S]*?\n\}\n/);
 assert.ok(engineMatch, 'expected the Apps Script project progress roll-up engine');
 
-function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], activities = [] } = {}) {
+function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], activities = [], failMainWriteOnce = false } = {}) {
   const tables = {
     Projects: [{ Project_ID: 'P-1', Progress_Method: method, Overall_Planned_Progress: 88, Overall_Actual_Progress: 77 }],
     Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', WBS_Weight: 100, ...main }],
@@ -18,6 +18,7 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], 
     Activities: activities.map(row => ({ Project_ID: 'P-1', Main_WBS_ID: 'M-1', ...row }))
   };
   const ids = { Projects: 'Project_ID', Main_WBS: 'Main_WBS_ID', Sub_WBS: 'Sub_WBS_ID', Activities: 'Activity_ID' };
+  let shouldFailMainWrite = failMainWriteOnce;
   const sandbox = {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
@@ -28,6 +29,10 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], 
         const row = (tables[name] || []).find(item => String(item[key]) === String(change.id));
         if (row) Object.assign(row, change.updates);
       });
+      if (name === 'Main_WBS' && shouldFailMainWrite) {
+        shouldFailMainWrite = false;
+        throw new Error('simulated Main WBS batch-write failure');
+      }
     },
     updateRecordById_: (name, key, id, updates) => {
       const row = (tables[name] || []).find(item => String(item[key]) === String(id));
@@ -40,9 +45,33 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], 
   };
   vm.createContext(sandbox);
   vm.runInContext(engineMatch[0] + '\nthis.runEngine = recalculateProjectProgressEngine_;', sandbox);
-  const result = sandbox.runEngine('P-1');
-  return { result, tables };
+  let result = null;
+  let error = null;
+  try {
+    result = sandbox.runEngine('P-1');
+  } catch (caught) {
+    error = caught;
+  }
+  return { result, error, tables };
 }
+
+test('partial WBS write failure restores prior Sub WBS, Main WBS and Project progress values', () => {
+  const { error, tables } = runRollup({
+    main: { Planned_Progress: 12, Actual_Progress: 13 },
+    sub: [{ Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-1', WBS_Weight: 100,
+      Planned_Progress: 14, Actual_Progress: 15 }],
+    activities: [{ Activity_ID: 'A-1', Sub_WBS_ID: 'S-1', Activity_Weight: 100,
+      Planned_Progress: 50, Actual_Progress: 60 }],
+    failMainWriteOnce: true
+  });
+  assert.match(error && error.message, /simulated Main WBS batch-write failure/);
+  assert.equal(tables.Sub_WBS[0].Planned_Progress, 14);
+  assert.equal(tables.Sub_WBS[0].Actual_Progress, 15);
+  assert.equal(tables.Main_WBS[0].Planned_Progress, 12);
+  assert.equal(tables.Main_WBS[0].Actual_Progress, 13);
+  assert.equal(tables.Projects[0].Overall_Planned_Progress, 88);
+  assert.equal(tables.Projects[0].Overall_Actual_Progress, 77);
+});
 
 test('missing actual progress remains unavailable through activity, WBS and project roll-ups', () => {
   const { result, tables } = runRollup({
