@@ -194,12 +194,17 @@ test('document revision follows Draft → UnderReview → Approved and requires 
   const approved = approve.apiApproveDocumentRevision('P-1', 'DOC-1', 'Approved after review');
   assert.equal(approved.status, 'Approved');
   assert.equal(saved[2].Approved_By, 'reviewer@test');
+  assert.equal(saved[2].Reviewed_By, 'reviewer@test');
   assert.equal(saved[2].Reviewer_Comments, 'Approved after review');
 
   const reject = runFunctions(['governanceText_', 'apiRejectDocumentRevision'], {
     ...shared, findRecordRowById_: () => ({ ...doc, Status: 'UnderReview' })
   });
   assert.throws(() => reject.apiRejectDocumentRevision('P-1', 'DOC-1', ''), /reviewerComments is required/);
+  const rejected = reject.apiRejectDocumentRevision('P-1', 'DOC-1', 'Missing calibration certificate');
+  assert.equal(rejected.status, 'Rejected');
+  assert.equal(saved[2].Reviewed_By, 'reviewer@test');
+  assert.equal(saved[2].Approved_By, undefined);
 });
 
 test('unified action updates follow allowed status transitions and record closure actor', () => {
