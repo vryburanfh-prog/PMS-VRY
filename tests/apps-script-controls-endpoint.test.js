@@ -645,6 +645,20 @@ test('Node and Apps Script CPM engines conform on normalized activity results', 
   assert.deepEqual(Array.from(appsScript.criticalActivityIds).sort(), node.criticalActivities.slice().sort());
 });
 
+test('inactive normalized dependencies are not reactivated by stale legacy predecessor fields', () => {
+  const activities = [
+    { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 2 },
+    { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Duration: 3, Predecessor_ID: 'A' }
+  ];
+  const result = runAppsScriptCpm(activities, [
+    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+      Dependency_Type: 'FS', Lag_Or_Lead_Days: 0, Is_Active: 'FALSE' }
+  ]);
+  assert.equal(result.available, true);
+  assert.equal(result.durationWorkingDays, 3);
+  assert.equal(result.activities.find(row => row.activityId === 'B').earlyStart, 0);
+});
+
 test('Apps Script CPM rejects invalid links, cycles and incomplete durations', () => {
   const activities = [
     { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 2 },
