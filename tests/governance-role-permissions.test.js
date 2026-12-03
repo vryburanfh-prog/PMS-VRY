@@ -21,7 +21,7 @@ function extract(name) {
   }
   throw new Error('Unterminated function ' + name);
 }
-const modules = ['Change_Management', 'Action_Register', 'Document_Control', 'Quality_Management'];
+const modules = ['Change_Management', 'Action_Register', 'Meeting_Management', 'Document_Control', 'Quality_Management'];
 function policy() {
   const context = {
     SYSTEM_MODULES: modules,
