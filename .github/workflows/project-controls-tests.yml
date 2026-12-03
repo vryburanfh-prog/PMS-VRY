@@ -6,6 +6,7 @@ on:
       - 'Code.gs'
       - 'Database.gs'
       - 'index.html'
+      - 'Presentation.html'
       - 'src/project-controls.js'
       - 'src/project-controls-adapter.js'
       - 'src/pms-project-controls.js'
