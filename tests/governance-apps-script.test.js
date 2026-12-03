@@ -226,7 +226,7 @@ test('approval stage API rejects duplicate keys and order numbers before writing
     Stage_Order: 1, Required_Role: 'Project Manager',
     Assigned_To: 'pmo@example.com', Status: 'Pending'
   }];
-  const context = runFunctions(['governanceText_', 'apiRecordChangeApproval'], {
+  const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'editor@example.com', role: 'Project Manager', isAdmin: false }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
@@ -254,7 +254,7 @@ test('approval stage API rejects duplicate keys and order numbers before writing
 });
 
 test('recorded approval decisions cannot be overwritten or reset', () => {
-  const context = runFunctions(['governanceText_', 'apiRecordChangeApproval'], {
+  const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'approver@example.com', role: 'Project Manager', isAdmin: false }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
