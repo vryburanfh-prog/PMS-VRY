@@ -53,6 +53,66 @@ test('EVM becomes available only with approved baseline, period values and evide
   assert.equal(report.evm.metrics.cpi.value, 90000 / 95000);
 });
 
+test('accepted-quantity progress rolls up only approved quality acceptance records', () => {
+  const acceptedProject = { ...project, Progress_Method: 'Accepted Quantity-Based Accomplishment' };
+  const acceptedActivities = [
+    { ...activities[0], Target_Quantity: 100 },
+    { ...activities[1], Target_Quantity: 50 }
+  ];
+  const qualityAcceptances = [
+    { Project_ID: 'P-1', Acceptance_ID: 'QA-1', Activity_ID: 'A', Accepted_Quantity: 40, Status: 'Accepted' },
+    { Project_ID: 'P-1', Acceptance_ID: 'QA-2', Activity_ID: 'B', Accepted_Quantity: 25, Status: 'Accepted' },
+    { Project_ID: 'P-1', Acceptance_ID: 'QA-3', Activity_ID: 'A', Accepted_Quantity: 50, Status: 'Pending' }
+  ];
+  const report = buildPmsProjectControlsReport({
+    project: acceptedProject, statusDate: '2026-02-01', activities: acceptedActivities,
+    dependencies, qualityAcceptances
+  });
+  assert.equal(report.progress.actual.available, true);
+  assert.equal(report.progress.actual.value, 43.33);
+  assert.equal(report.progress.planned.value, 41.67);
+});
+
+test('accepted-quantity progress fails closed when quality permission or accepted records are invalid', () => {
+  const acceptedProject = { ...project, Progress_Method: 'Accepted Quantity-Based Accomplishment' };
+  const acceptedActivities = activities.map(row => ({ ...row, Target_Quantity: 100 }));
+  const denied = buildPmsProjectControlsReport({
+    project: acceptedProject, statusDate: '2026-02-01', activities: acceptedActivities,
+    dependencies, qualityAcceptances: null
+  });
+  assert.equal(denied.progress.actual.available, false);
+  assert.match(denied.progress.actual.reason, /Quality Management permission/);
+  const crossProject = buildPmsProjectControlsReport({
+    project: acceptedProject, statusDate: '2026-02-01', activities: acceptedActivities,
+    dependencies, qualityAcceptances: [
+      { Project_ID: 'P-2', Acceptance_ID: 'QA-1', Activity_ID: 'A', Accepted_Quantity: 5, Status: 'Accepted' }
+    ]
+  });
+  assert.equal(crossProject.progress.actual.available, false);
+  const noAcceptance = buildPmsProjectControlsReport({
+    project: acceptedProject, statusDate: '2026-02-01', activities: acceptedActivities,
+    dependencies, qualityAcceptances: []
+  });
+  assert.equal(noAcceptance.progress.actual.value, 0);
+});
+
+test('API adapter gates accepted-quantity progress on Quality Management permission', () => {
+  const apiData = {
+    success: true, project: { ...project, Progress_Method: 'Accepted Quantity-Based Accomplishment' },
+    statusDate: '2026-02-01', activities: activities.map(row => ({ ...row, Target_Quantity: 100 })),
+    mainWbs: [], subWbs: [], dependencies: [],
+    qualityAcceptances: [{ Project_ID: 'P-1', Acceptance_ID: 'QA-1', Activity_ID: 'A', Accepted_Quantity: 10, Status: 'Accepted' }],
+    access: { schedule: true, qualityManagement: false, financialMonitoring: false }
+  };
+  const denied = buildPmsProjectControlsReportFromApi(apiData);
+  assert.equal(denied.progress.actual.available, false);
+  const allowed = buildPmsProjectControlsReportFromApi({
+    ...apiData, access: { ...apiData.access, qualityManagement: true }
+  });
+  assert.equal(allowed.progress.actual.available, true);
+  assert.equal(allowed.progress.actual.value, 5);
+});
+
 test('CPM calendar dates are unavailable without an explicit project calendar', () => {
   const report = buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01', activities, dependencies
