@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current application exposes **68 top-level `api*` functions in `Code.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
+The current application exposes **71 top-level `api*` functions in `Code.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
 
 Important distinctions:
 
@@ -49,6 +49,9 @@ Root identity: `Project_ID`. Project register access also uses page-access and p
 - `apiSaveProjectWbsDepth`
 - `apiSaveActivity`
 - `apiGetGanttAndBaselines`
+- `apiGetProjectCalendar`
+- `apiAssignProjectCalendar`
+- `apiCreateProjectCalendarVersion`
 - `apiCreateProjectBaseline`
 - `apiRecalculateWeightedProgress`
 - `apiQuickUpdateGanttActivity`
@@ -208,6 +211,9 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiSaveProjectWbsDepth` | `projectId, depth` |
 | `apiSaveActivity` | `payload` |
 | `apiGetGanttAndBaselines` | `projectId` |
+| `apiGetProjectCalendar` | `projectId` |
+| `apiAssignProjectCalendar` | `projectId, calendarId, calendarVersion, expectedAssignmentVersion` |
+| `apiCreateProjectCalendarVersion` | `definition, changeReason` |
 | `apiCreateProjectBaseline` | `projectId, baselineName, remarks` |
 | `apiRecalculateWeightedProgress` | `projectId, newProgressMethod` |
 | `apiQuickUpdateGanttActivity` | `activityId, updates` |
@@ -256,7 +262,7 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiGetProjectControlsInputs` | `projectId` |
 | `apiGetPortfolioControlsSummary` | `filters` |
 
-**Completeness check:** 68 source declarations, 68 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
+**Completeness check:** 71 source declarations, 71 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
 
 ## 9. Appendix B — Direct guard-reference review
 
