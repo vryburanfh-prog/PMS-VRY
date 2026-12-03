@@ -155,7 +155,7 @@ test('change requester cannot approve their own change; assigned approver can li
     let saved = null;
     const context = runFunctions([
       'governanceText_', 'governanceObject_', 'governanceImpactAssessment_',
-      'governanceApprovalSummary_', 'governanceChangeTransition_', 'apiTransitionChangeRequest'
+      'governanceApprovalSummary_', 'governanceChangeTransition_', 'assertChangeApprovalBaselineSnapshot_', 'apiTransitionChangeRequest'
     ], {
       assertPermission_: () => ({ email, role: 'Project Manager', isAdmin: false }),
       assertProjectAssignment_: () => true,
@@ -163,7 +163,7 @@ test('change requester cannot approve their own change; assigned approver can li
       DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', BASELINES: 'Project_Baselines' } },
       findRecordRowById_: (tab, key, id) => tab === 'Project_Baselines'
         ? { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 4, Approved_By: 'pmo@example.com',
-            Approved_Date: '2026-12-03', Snapshot_JSON: '{}' }
+            Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
         : current,
       getTableRecords_: () => approvals,
       assertRecordProjectOwnership_: () => true,
