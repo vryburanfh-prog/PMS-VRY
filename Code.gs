@@ -2134,6 +2134,17 @@ function apiGetGanttAndBaselines(projectId) {
       cpm = { available: false, reason: String(error && error.message || error) };
     }
   }
+  let scheduleCalendar = {
+    assigned: false, assignment: null, calendar: null,
+    reason: 'WBS Schedule view permission is required'
+  };
+  if (canViewSchedule && typeof getProjectCalendarForProject_ === 'function') {
+    try { scheduleCalendar = getProjectCalendarForProject_(pid); }
+    catch (error) {
+      scheduleCalendar = { assigned: false, assignment: null, calendar: null,
+        reason: String(error && error.message || error) };
+    }
+  }
 
   return {
     success: true,
@@ -2142,6 +2153,7 @@ function apiGetGanttAndBaselines(projectId) {
       schemaVersion: 1,
       endpoint: 'gantt-and-baselines',
       cpmDurationUnit: 'working-days',
+      calendarAssigned: Boolean(scheduleCalendar && scheduleCalendar.assigned),
       calendarApplied: false
     },
     project: project || { Project_ID: pid, Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null },
@@ -2151,6 +2163,7 @@ function apiGetGanttAndBaselines(projectId) {
     dependencies: dependencies,
     baselines: baselines,
     cpm: cpm,
+    scheduleCalendar: scheduleCalendar,
     canEdit: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].edit),
     canManageControls: isPrivilegedProjectRole_(ctx.role),
     canApprove: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].approve)
