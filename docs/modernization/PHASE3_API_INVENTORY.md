@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current application exposes **71 top-level `api*` functions in `Code.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
+The current application exposes **81 top-level `api*` functions across `Code.gs` and `Governance.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
 
 Important distinctions:
 
@@ -52,6 +52,16 @@ Root identity: `Project_ID`. Project register access also uses page-access and p
 - `apiGetProjectCalendar`
 - `apiAssignProjectCalendar`
 - `apiCreateProjectCalendarVersion`
+- `apiGetGovernanceData`
+- `apiSaveChangeRequest`
+- `apiRecordChangeApproval`
+- `apiTransitionChangeRequest`
+- `apiUpsertUnifiedAction`
+- `apiCreateDocumentRevision`
+- `apiApproveDocumentRevision`
+- `apiSaveQualityInspection`
+- `apiCreateQualityNcr`
+- `apiTransitionQualityNcr`
 - `apiCreateProjectBaseline`
 - `apiRecalculateWeightedProgress`
 - `apiQuickUpdateGanttActivity`
@@ -214,6 +224,16 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiGetProjectCalendar` | `projectId` |
 | `apiAssignProjectCalendar` | `projectId, calendarId, calendarVersion, expectedAssignmentVersion` |
 | `apiCreateProjectCalendarVersion` | `definition, changeReason` |
+| `apiGetGovernanceData` | `projectId` |
+| `apiSaveChangeRequest` | `projectId, payload` |
+| `apiRecordChangeApproval` | `projectId, changeRequestId, stagePayload` |
+| `apiTransitionChangeRequest` | `projectId, changeRequestId, nextStatus, reason, approvedBaselineId` |
+| `apiUpsertUnifiedAction` | `projectId, payload` |
+| `apiCreateDocumentRevision` | `projectId, payload` |
+| `apiApproveDocumentRevision` | `projectId, documentRecordId, reviewerComments` |
+| `apiSaveQualityInspection` | `projectId, payload` |
+| `apiCreateQualityNcr` | `projectId, payload` |
+| `apiTransitionQualityNcr` | `projectId, ncrId, nextStatus, evidenceIds, verificationPassed` |
 | `apiCreateProjectBaseline` | `projectId, baselineName, remarks` |
 | `apiRecalculateWeightedProgress` | `projectId, newProgressMethod` |
 | `apiQuickUpdateGanttActivity` | `activityId, updates` |
@@ -262,7 +282,7 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiGetProjectControlsInputs` | `projectId` |
 | `apiGetPortfolioControlsSummary` | `filters` |
 
-**Completeness check:** 71 source declarations, 71 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
+**Completeness check:** 81 source declarations across `Code.gs` and `Governance.gs`, 81 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
 
 ## 9. Appendix B — Direct guard-reference review
 
