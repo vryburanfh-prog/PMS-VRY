@@ -412,7 +412,7 @@ function apiSubmitDocumentRevisionForReview(projectId, documentRecordId) {
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (String(existing.Status || '') !== 'Draft') throw new Error('Only Draft document revisions can be submitted for review.');
-    const updates = { Status: 'UnderReview', Updated_At: getNowTimestamp_() };
+    const updates = { Status: 'UnderReview', Submitted_By: String(ctx.email || ''), Submitted_At: getNowTimestamp_(), Updated_At: getNowTimestamp_() };
     saveRecordAndAuditUnderLock_(
       DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', updates, true, existing,
       '', 0, ctx, '', 'SUBMIT_DOCUMENT_REVISION', 'Document_Control', '',
@@ -435,7 +435,7 @@ function apiRejectDocumentRevision(projectId, documentRecordId, reviewerComments
     if (String(existing.Status || '') !== 'UnderReview') throw new Error('Only UnderReview document revisions can be rejected.');
     const updates = {
       Status: 'Rejected', Reviewer_Comments: comments,
-      Approved_By: String(ctx.email || ''), Approved_At: getNowTimestamp_(),
+      Reviewed_By: String(ctx.email || ''), Reviewed_At: getNowTimestamp_(),
       Updated_At: getNowTimestamp_()
     };
     saveRecordAndAuditUnderLock_(
@@ -462,8 +462,8 @@ function apiApproveDocumentRevision(projectId, documentRecordId, reviewerComment
     const updates = {
       Status: 'Approved',
       Reviewer_Comments: String(reviewerComments || '').trim(),
-      Approved_By: String(ctx.email || ''),
-      Approved_At: getNowTimestamp_(),
+      Reviewed_By: String(ctx.email || ''), Reviewed_At: getNowTimestamp_(),
+      Approved_By: String(ctx.email || ''), Approved_At: getNowTimestamp_(),
       Updated_At: getNowTimestamp_()
     };
     saveRecordAndAuditUnderLock_(
