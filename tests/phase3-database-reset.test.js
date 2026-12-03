@@ -32,7 +32,7 @@ test('Additive migration declares every Phase 3 calendar and governance sheet wi
     DOCUMENT_REGISTER: ['Document_Record_ID', 'Project_ID', 'Document_Number', 'Revision'],
     QUALITY_INSPECTIONS: ['Inspection_ID', 'Project_ID'],
     QUALITY_NCR: ['NCR_ID', 'Project_ID'],
-    QUALITY_ACTIONS: ['Quality_Action_ID', 'Project_ID', 'NCR_ID'],
+    QUALITY_ACTIONS: ['Quality_Action_ID', 'Project_ID', 'NCR_ID', 'Owner_Email'],
     QUALITY_ACCEPTANCE: ['Acceptance_ID', 'Project_ID', 'Activity_ID']
   };
   for (const [tab, headers] of Object.entries(schemas)) {
