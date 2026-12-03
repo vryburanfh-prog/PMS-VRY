@@ -1,6 +1,9 @@
 # Phase 3 — Scheduling, Progress Standards and API Architecture
 
 **Status:** Phase 3 implementation is substantially advanced on this feature branch. Automated source/mock validation is passing; controlled live Apps Script/Sheets migration and runtime acceptance have not been performed. No production deployment or live data changes have been made.  
+
+**Migration procedure:** See [Phase 3 Schema Migration and Release Runbook](PHASE3_SCHEMA_MIGRATION_RUNBOOK.md). The migration is prepared but not executed.
+
 **Baseline:** `main` at `d1e2c704e7e906d88d9a3a4c29635e2243edc2ca` (2026-12-03).  
 **Branch:** `pms-modernization/phase3-scheduling-progress-api-foundation`
 
