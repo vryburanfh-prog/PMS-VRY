@@ -163,7 +163,7 @@ test('change requester cannot approve their own change; assigned approver can li
 });
 
 test('approval stage recording rejects a role or assignee mismatch', () => {
-  const context = runFunctions(['governanceText_', 'apiRecordChangeApproval'], {
+  const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'other@test', role: 'Project Manager', isAdmin: false }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
@@ -204,7 +204,7 @@ test('pending approval delegation preserves source assignee and validates due da
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'APR-1'; }
   };
-  const context = runFunctions(['governanceText_', 'governanceDate_', 'apiRecordChangeApproval'], shared);
+  const context = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], shared);
   const result = context.apiRecordChangeApproval('P-1', 'CR-1', {
     Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'Project Manager',
     Assigned_To: 'finance@example.com', Status: 'Pending', Due_At: '2026-12-15',
