@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'Code.gs'
+      - 'Database.gs'
       - 'index.html'
       - 'src/project-controls.js'
       - 'src/project-controls-adapter.js'
@@ -14,6 +15,7 @@ on:
       - 'tests/pms-project-controls.test.js'
       - 'tests/pms-portfolio-dashboard.test.js'
       - 'tests/project-overview-progress-display.test.js'
+      - 'tests/progress-rollup-engine.test.js'
       - 'tests/apps-script-controls-endpoint.test.js'
       - '.github/workflows/project-controls-tests.yml'
   push:
@@ -53,4 +55,4 @@ jobs:
         with:
           node-version: 20
       - name: Run project-controls and adapter tests
-        run: node --test tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/apps-script-controls-endpoint.test.js
+        run: node --test tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/progress-rollup-engine.test.js tests/apps-script-controls-endpoint.test.js
