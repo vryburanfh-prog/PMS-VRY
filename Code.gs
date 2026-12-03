@@ -1446,7 +1446,7 @@ function apiGetProjectWbsAndSchedule(projectId) {
       schemaVersion: 1,
       endpoint: 'project-wbs-and-schedule',
       wbsHierarchyDepth: 2,
-      calendarApplied: calendarApplied
+      calendarApplied: false
     },
     mainWbs: mainWbs,
     subWbs: subWbs,
@@ -2184,7 +2184,7 @@ function apiGetGanttAndBaselines(projectId) {
       endpoint: 'gantt-and-baselines',
       cpmDurationUnit: 'working-days',
       calendarAssigned: Boolean(scheduleCalendar && scheduleCalendar.assigned),
-      calendarApplied: false
+      calendarApplied: calendarApplied
     },
     project: project || { Project_ID: pid, Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null },
     mainWbs: mainWbs,
