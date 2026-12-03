@@ -113,3 +113,13 @@ Phase 2 may be called **repository implementation complete** only after the PR i
   - Project Health Tests: 131 passed, 0 failed — [run #47083333134](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083333134).
   - PMO Snapshot Insert Integrity: 172 passed, 0 failed — [run #47083333248](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083333248).
 - [ ] Apps Script runtime, real-identity permission tests, isolated Google Sheets staging, and deployed browser acceptance remain outstanding; repository CI does not replace those checks.
+
+### Baseline snapshot integrity follow-up — 2026-12-03
+
+- [x] The Node/PMS adapter now rejects malformed baseline snapshot objects, missing `activities` arrays, empty or JSON-null snapshots, missing activity identifiers, and duplicate activity identifiers instead of silently treating corrupted snapshots as valid comparisons.
+- [x] Regression coverage added in `tests/pms-project-controls.test.js` for malformed shape, empty/null snapshots, unidentified activities, and duplicate activity IDs.
+- [x] All three GitHub Actions workflows passed against exact source/test head `dc33f6f078231015b4e95b5077d6cfa18bde8446`:
+  - Project Controls Tests: 122 passed, 0 failed — [run #47083868529](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083868529).
+  - Project Health Tests: 131 passed, 0 failed — [run #47083868287](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083868287).
+  - PMO Snapshot Insert Integrity: 172 passed, 0 failed — [run #47083868761](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083868761).
+- [ ] Apps Script runtime, real-identity permission tests, isolated Google Sheets staging, and deployed browser acceptance remain unperformed. The above CI results are repository-level tests only.
