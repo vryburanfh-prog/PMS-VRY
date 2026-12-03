@@ -1443,6 +1443,8 @@ function apiGetProjectWbsAndSchedule(projectId) {
     success: true,
     mainWbs: mainWbs,
     subWbs: subWbs,
+    mainWbs: mainWbs,
+    subWbs: subWbs,
     activities: activities,
     dependencies: dependencies,
     wbsHierarchyDepth: 2, // Fixed two-tier hierarchy; legacy Level 3 columns remain for backward compatibility.
@@ -6714,6 +6716,8 @@ function apiGetProjectControlsInputs(projectId) {
   const issuesAllowed = canView('Issues');
   const financeAllowed = canView('Financial_Monitoring');
 
+  const mainWbs = readRows(DB_CONFIG.TABS.MAIN_WBS, scheduleAllowed, true);
+  const subWbs = readRows(DB_CONFIG.TABS.SUB_WBS, scheduleAllowed, true);
   const activities = readRows(DB_CONFIG.TABS.ACTIVITIES, scheduleAllowed, true);
   const dependencies = readRows(DB_CONFIG.TABS.DEPENDENCIES, scheduleAllowed, false);
   const baselines = readRows(DB_CONFIG.TABS.BASELINES, scheduleAllowed, false);
@@ -6735,7 +6739,8 @@ function apiGetProjectControlsInputs(projectId) {
       Project_ID: project.Project_ID,
       Project_Name: project.Project_Name || '',
       Project_Status: project.Project_Status || '',
-      Project_Health: project.Project_Health || ''
+      Project_Health: project.Project_Health || '',
+      Progress_Method: project.Progress_Method || 'Approved Activity Weights'
     },
     statusDate: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
     access: {
