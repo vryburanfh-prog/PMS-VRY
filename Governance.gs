@@ -228,6 +228,9 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
       String(row.Project_ID || '').trim() === String(projectId) &&
       String(row.Change_Request_ID || '').trim() === String(changeRequestId) &&
       String(row.Stage_Key || '').trim() === stageKey);
+    if (existing && ['Approved', 'Rejected', 'Skipped'].includes(String(existing.Status || ''))) {
+      throw new Error('Recorded approval decisions are immutable; create a new change request or approval stage for a new decision.');
+    }
     const record = {
       Project_ID: String(projectId), Change_Request_ID: String(changeRequestId),
       Stage_Key: stageKey, Stage_Order: stageOrder,
