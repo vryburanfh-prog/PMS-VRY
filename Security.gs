@@ -10,7 +10,7 @@
 const SYSTEM_MODULES = [
   'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure', 'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress', 'Milestones',
   'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository',
-  'Weekly_Reports', 'Team_Workload', 'Approvals', 'Change_Management', 'Action_Register', 'Document_Control', 'Quality_Management',
+  'Weekly_Reports', 'Team_Workload', 'Approvals', 'Change_Management', 'Action_Register', 'Meeting_Management', 'Document_Control', 'Quality_Management',
   'Procurement_Logistics', 'Financial_Monitoring', 'Excel_Import_Export',
   'Users_Admin', 'Audit_Logs'
 ];
@@ -132,7 +132,7 @@ function getRolePermissionCeiling_(roleName, moduleName) {
       'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
       'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
       'Repository', 'Weekly_Reports', 'Team_Workload', 'Approvals',
-      'Change_Management', 'Action_Register', 'Document_Control', 'Quality_Management',
+      'Change_Management', 'Action_Register', 'Meeting_Management', 'Document_Control', 'Quality_Management',
       'Procurement_Logistics', 'Financial_Monitoring'
     ];
     if (managementViewModules.indexOf(mod) !== -1) return view;
@@ -143,7 +143,7 @@ function getRolePermissionCeiling_(roleName, moduleName) {
     if (['Schedule_Activities', 'Dependencies'].indexOf(mod) !== -1) return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
     if (mod === 'Progress') return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: true };
     if (['Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals',
-      'Change_Management', 'Action_Register', 'Quality_Management'].indexOf(mod) !== -1) {
+      'Change_Management', 'Action_Register', 'Meeting_Management', 'Quality_Management'].indexOf(mod) !== -1) {
       return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
     }
     if (mod === 'Document_Control') return view;
@@ -176,6 +176,7 @@ function getRolePageAccess_(roleName) {
     Approvals: knownRole,
     Change_Management: knownRole,
     Action_Register: knownRole,
+    Meeting_Management: knownRole,
     Document_Control: knownRole,
     Quality_Management: knownRole,
     Team_Workload: knownRole,
