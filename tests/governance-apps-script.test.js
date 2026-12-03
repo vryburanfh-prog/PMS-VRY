@@ -165,11 +165,12 @@ test('change requester cannot approve their own change; assigned approver can li
 test('approval stage recording rejects a role or assignee mismatch', () => {
   const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'other@test', role: 'Project Manager', isAdmin: false }),
+    normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
-    getTableRecords_: tab => tab === 'Users' ? [{ User_ID: 'U-PMO', Email: 'pmo@example.com', Is_Active: true }] :
+    getTableRecords_: tab => tab === 'Users' ? [{ User_ID: 'U-PMO', Email: 'pmo@example.com', Role_Name: 'PMO', Is_Active: true }] :
       tab === 'Project_Assignments' ? [{ User_ID: 'U-PMO', User_Email: 'pmo@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }] : [],
     isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true
@@ -188,13 +189,14 @@ test('pending approval delegation preserves source assignee and validates due da
   };
   const shared = {
     assertPermission_: () => ({ email: 'pmo@example.com', role: 'Project Manager', isAdmin: false }),
+    normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
     getTableRecords_: tab => tab === 'Users' ? [
-      { User_ID: 'U-PMO', Email: 'pmo@example.com', Is_Active: true },
-      { User_ID: 'U-FIN', Email: 'finance@example.com', Is_Active: true }
+      { User_ID: 'U-PMO', Email: 'pmo@example.com', Role_Name: 'Project Manager', Is_Active: true },
+      { User_ID: 'U-FIN', Email: 'finance@example.com', Role_Name: 'Finance', Is_Active: true }
     ] : tab === 'Project_Assignments' ? [
       { User_ID: 'U-PMO', User_Email: 'pmo@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
       { User_ID: 'U-FIN', User_Email: 'finance@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
@@ -228,13 +230,14 @@ test('approval stage API rejects duplicate keys and order numbers before writing
   }];
   const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'editor@example.com', role: 'Project Manager', isAdmin: false }),
+    normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
     getTableRecords_: tab => tab === 'Users' ? [
-      { User_ID: 'U-PMO', Email: 'pmo@example.com', Is_Active: true },
-      { User_ID: 'U-FIN', Email: 'finance@example.com', Is_Active: true }
+      { User_ID: 'U-PMO', Email: 'pmo@example.com', Role_Name: 'Project Manager', Is_Active: true },
+      { User_ID: 'U-FIN', Email: 'finance@example.com', Role_Name: 'Project Manager', Is_Active: true }
     ] : tab === 'Project_Assignments' ? [
       { User_ID: 'U-PMO', User_Email: 'pmo@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true },
       { User_ID: 'U-FIN', User_Email: 'finance@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
@@ -256,11 +259,12 @@ test('approval stage API rejects duplicate keys and order numbers before writing
 test('recorded approval decisions cannot be overwritten or reset', () => {
   const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'approver@example.com', role: 'Project Manager', isAdmin: false }),
+    normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
-    getTableRecords_: tab => tab === 'Users' ? [{ User_ID: 'U-1', Email: 'approver@example.com', Is_Active: true }] :
+    getTableRecords_: tab => tab === 'Users' ? [{ User_ID: 'U-1', Email: 'approver@example.com', Role_Name: 'Project Manager', Is_Active: true }] :
       tab === 'Project_Assignments' ? [{ User_ID: 'U-1', User_Email: 'approver@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }] : [{
       Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'PMO',
       Stage_Order: 1, Required_Role: 'Project Manager',
