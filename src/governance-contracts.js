@@ -53,9 +53,9 @@ function validateApprovalStages(stages) {
     if (!['Pending', 'Approved', 'Rejected', 'Skipped'].includes(status)) {
       throw new TypeError('Invalid approval stage status: ' + status);
     }
-    const assignedTo = stage.assignedTo ? requiredText(stage.assignedTo, 'assignedTo').toLowerCase() : null;
+    const assignedTo = requiredText(stage.assignedTo, 'assignedTo').toLowerCase();
     const decisionBy = stage.decisionBy ? requiredText(stage.decisionBy, 'decisionBy').toLowerCase() : null;
-    if (['Approved', 'Rejected'].includes(status) && (!decisionBy || !assignedTo)) {
+    if (['Approved', 'Rejected'].includes(status) && !decisionBy) {
       throw new Error(status + ' approval stages require assignedTo and decisionBy audit attribution');
     }
     if (['Approved', 'Rejected'].includes(status) && assignedTo !== decisionBy) {
