@@ -511,6 +511,13 @@ function apiUpsertUnifiedAction(projectId, payload) {
     const sourceModule = governanceText_(input.Source_Module || input.sourceModule, 'Source_Module');
     const sourceRecordId = governanceText_(input.Source_Record_ID || input.sourceRecordId, 'Source_Record_ID');
     assertUnifiedActionSource_(projectId, sourceModule, sourceRecordId);
+    const ownerEmail = governanceText_(input.Owner_Email || input.owner, 'Owner_Email').toLowerCase();
+    const ownerUser = assertGovernanceProjectUser_(projectId, ownerEmail, 'Unified Action owner');
+    const ownerUserId = String(ownerUser.User_ID).trim();
+    const requestedOwnerUserId = String(input.Owner_User_ID || '').trim();
+    if (requestedOwnerUserId && requestedOwnerUserId !== ownerUserId) {
+      throw new Error('Owner_User_ID does not match Owner_Email.');
+    }
     const record = {
       Project_ID: String(projectId),
       Source_Module: sourceModule,
@@ -518,8 +525,8 @@ function apiUpsertUnifiedAction(projectId, payload) {
       Action_Type: String(input.Action_Type || input.actionType || 'FollowUp'),
       Title: governanceText_(input.Title || input.title, 'Title'),
       Description: String(input.Description || input.description || '').trim(),
-      Owner_User_ID: String(input.Owner_User_ID || '').trim(),
-      Owner_Email: governanceText_(input.Owner_Email || input.owner, 'Owner_Email'),
+      Owner_User_ID: ownerUserId,
+      Owner_Email: ownerEmail,
       Priority: governanceText_(input.Priority || input.priority, 'Priority'),
       Due_Date: governanceDate_(input.Due_Date || input.dueDate, 'Due_Date'),
       Status: status,
