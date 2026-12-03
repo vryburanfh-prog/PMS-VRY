@@ -184,6 +184,12 @@ test('new baseline snapshots explicitly record the unassigned calendar limitatio
   assert.match(fn, /applied:\s*false/);
 });
 
+test('accepted-quantity progress method requires Quality Management permission', () => {
+  const fn = extractFunction('apiRecalculateWeightedProgress');
+  assert.match(fn, /Accepted Quantity-Based Accomplishment/);
+  assert.match(fn, /assertPermission_\('Quality_Management', 'view', pid\)/);
+});
+
 test('project-controls endpoint is syntactically valid and read-only', () => {
   const fn = extractFunction('apiGetProjectControlsInputs');
   assert.doesNotThrow(() => new Function(fn));
