@@ -603,7 +603,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: {
-      QUALITY_NCR: 'Quality_NCR', QUALITY_ACTIONS: 'Quality_Actions',
+      QUALITY_NCR: 'Quality_NCR', QUALITY_ACTIONS: 'Quality_Actions', DOCUMENT_REGISTER: 'Document_Register',
       USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments'
     } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', NCR_ID: 'NCR-1', Quality_Action_ID: 'QACT-1', Status: 'Open' }),
@@ -611,7 +611,9 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
       ? [{ User_ID: 'U-1', Email: 'owner@example.com', Is_Active: true }]
       : tab === 'Project_Assignments'
         ? [{ User_ID: 'U-1', User_Email: 'owner@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }]
-        : [],
+        : tab === 'Document_Register'
+          ? [{ Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'Approved' }]
+          : [],
     assertRecordProjectOwnership_: () => true,
     isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
@@ -639,29 +641,31 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
 
   const transition = runFunctions(['governanceText_', 'apiTransitionQualityAction'], { ...shared });
   assert.equal(transition.apiTransitionQualityAction('P-1', 'QACT-1', 'InProgress').status, 'InProgress');
-  const verify = runFunctions(['governanceText_', 'apiVerifyQualityAction'], { ...shared,
+  const verify = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiVerifyQualityAction'], { ...shared,
     findRecordRowById_: () => ({ Project_ID: 'P-1', Quality_Action_ID: 'QACT-1', Status: 'ReadyForVerification' })
   });
   assert.throws(() => verify.apiVerifyQualityAction('P-1', 'QACT-1', [], true), /requires a passed result and evidence/);
-  assert.equal(verify.apiVerifyQualityAction('P-1', 'QACT-1', ['PHOTO-1'], true).status, 'Verified');
+  assert.equal(verify.apiVerifyQualityAction('P-1', 'QACT-1', ['DOC-1'], true).status, 'Verified');
   assert.equal(saved[2].Status, 'Verified');
 });
 
 test('quality acceptance requires positive accepted quantity, activity ownership and evidence', () => {
   let saved = null;
-  const context = runFunctions(['governanceText_', 'apiRecordQualityAcceptance'], {
+  const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiRecordQualityAcceptance'], {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', QUALITY_ACCEPTANCE: 'Quality_Acceptance' } },
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', QUALITY_ACCEPTANCE: 'Quality_Acceptance', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Activity_ID: 'A-1' }),
+    getTableRecords_: tab => tab === 'Document_Register'
+      ? [{ Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'Approved' }] : [],
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACC-1'; }
   });
   assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
     Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 0,
-    Unit: 'm', evidenceIds: ['QA-1']
+    Unit: 'm', evidenceIds: ['DOC-1']
   }), /positive number/);
   assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
     Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 10,
@@ -677,12 +681,13 @@ test('quality acceptance requires positive accepted quantity, activity ownership
 
 test('quality inspection results require a valid date, allowed result and evidence', () => {
   let saved = null;
-  const context = runFunctions(['governanceText_', 'governanceDate_', 'apiRecordQualityInspectionResult'], {
+  const context = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceDocumentEvidence_', 'apiRecordQualityInspectionResult'], {
     assertPermission_: () => ({ email: 'inspector@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { QUALITY_INSPECTIONS: 'Quality_Inspections' } },
+    DB_CONFIG: { TABS: { QUALITY_INSPECTIONS: 'Quality_Inspections', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Inspection_ID: 'INSP-1', Status: 'Requested' }),
+    getTableRecords_: () => [{ Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'Approved' }],
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'INSP-1'; }
@@ -691,30 +696,31 @@ test('quality inspection results require a valid date, allowed result and eviden
     'P-1', 'INSP-1', 'Pass', '2026-12-03', 'Inspector', []
   ), /requires evidence/);
   const result = context.apiRecordQualityInspectionResult(
-    'P-1', 'INSP-1', 'Pass', '2026-12-03', 'Inspector', ['PHOTO-1']
+    'P-1', 'INSP-1', 'Pass', '2026-12-03', 'Inspector', ['DOC-1']
   );
   assert.equal(result.status, 'Completed');
   assert.equal(saved[2].Result, 'Pass');
   assert.equal(saved[2].Inspector, 'Inspector');
-  assert.equal(saved[2].Evidence_Document_IDs_JSON, '["PHOTO-1"]');
+  assert.equal(saved[2].Evidence_Document_IDs_JSON, '["DOC-1"]');
 });
 
 test('quality NCR closure requires verification and evidence before a transactional status update', () => {
   let saved = null;
-  const context = runFunctions(['governanceText_', 'apiTransitionQualityNcr'], {
+  const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiTransitionQualityNcr'], {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { QUALITY_NCR: 'Quality_NCR' } },
+    DB_CONFIG: { TABS: { QUALITY_NCR: 'Quality_NCR', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({
       Project_ID: 'P-1', NCR_ID: 'NCR-1', Status: 'Verification', Description: 'Test'
     }),
+    getTableRecords_: () => [{ Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'Approved' }],
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'NCR-1'; }
   });
   assert.throws(() => context.apiTransitionQualityNcr('P-1', 'NCR-1', 'Closed', [], true), /requires passed verification/);
-  const result = context.apiTransitionQualityNcr('P-1', 'NCR-1', 'Closed', ['PHOTO-1'], true);
+  const result = context.apiTransitionQualityNcr('P-1', 'NCR-1', 'Closed', ['DOC-1'], true);
   assert.equal(result.status, 'Closed');
   assert.equal(saved[2].Status, 'Closed');
   assert.equal(saved[2].Verified_By, 'qa@example.com');
