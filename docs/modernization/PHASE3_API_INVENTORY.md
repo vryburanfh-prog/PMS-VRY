@@ -370,3 +370,9 @@ The integration model is an explicit, permission-aware call graph inside Apps Sc
 - Add a governed time-phased cost baseline and period actual-cost/earned-value evidence source before enabling operational EVM in Apps Script.
 - Complete endpoint-specific nested request/response schemas, stable error codes, and idempotency/transaction metadata for the remaining legacy RPC families.
 - Rehearse the additive schema migration and all workflows on a disposable spreadsheet copy, then perform real-identity Apps Script and browser acceptance before production release. This gate remains waived/unperformed under the current no-live-testing constraint.
+
+## 6. Versioned change-set payload foundation
+
+A pure validation contract is now available in `src/change-set-contract.js`, with focused regression coverage in `tests/change-set-contract.test.js`. It defines schema `pms-vry.change-set` version 1, links a change request to a sequential immutable baseline revision, restricts mutations to the seven assessed governance domains, requires unique operation IDs, and enforces optimistic record revisions for updates/deletes. The validator performs no spreadsheet writes.
+
+This closes the payload-definition/validation foundation only. It does **not** implement an Apps Script transaction executor, before-image journal, compensating rollback, or approved multi-module propagation. Those remain explicit release gates. The dedicated test file is included in the Project Controls CI workflow; the latest run on this branch passed 272 tests with zero failures.
