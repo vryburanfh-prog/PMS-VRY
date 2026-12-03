@@ -178,7 +178,6 @@ Phase 2 has resumed on a clean branch based directly on the current Phase 1 `mai
 - [ ] Design persistent early-warning ownership, acknowledgment, aging, closure and audit lifecycle; notifications remain disabled by default.
 - [ ] Complete forecast/reporting extensions (remaining implementation scope; do not treat the current CPM/EVM calculators as live integrated forecasting).
 - [ ] Execute controlled staging validation. Production deployment, live data changes, and notifications remain out of scope.
-
 See [PHASE2_IMPLEMENTATION_STATUS.md](PHASE2_IMPLEMENTATION_STATUS.md) for implementation details and limitations. See [PHASE2_ACCEPTANCE_CHECKLIST.md](PHASE2_ACCEPTANCE_CHECKLIST.md), [PHASE2_ALERT_LIFECYCLE_DESIGN.md](PHASE2_ALERT_LIFECYCLE_DESIGN.md), and [PHASE2_EVM_DATA_REQUIREMENTS.md](PHASE2_EVM_DATA_REQUIREMENTS.md) for the release gates and governance requirements. These CI runs are Node/mock/static tests, not live Apps Script or Google Sheets acceptance.
 
 
@@ -197,3 +196,28 @@ This section supersedes the earlier Phase 2 implementation checkpoint above.
 - **No paid services:** only the existing standard GitHub Actions hosted runners and local Node test commands were used. If included Actions quota is unavailable, future workflow runs should stop rather than be upgraded to paid usage.
 
 Phase 2 repository implementation is complete. Production/deployment acceptance and organization-governed extensions remain separate and are not certified as complete. See `PHASE2_IMPLEMENTATION_STATUS.md` and `PHASE2_ACCEPTANCE_CHECKLIST.md`.
+
+## Phase 3 revised direction — 2026-12-03 (user-confirmed)
+
+The following workstream is mandatory and takes priority at the start of Phase 3, ahead of expanding workflow modules:
+
+1. **Scheduling and Gantt standards:** reconcile the Node CPM module, native Apps Script CPM, Gantt renderers, and report calculations. Establish versioned project calendars, dependency semantics, lag/lead units, baseline/forecast/actual distinctions, and consistent schedule results. The current Phase 2 FS/zero-lag, whole-working-day CPM capability remains the safe supported baseline until additional rules are approved and tested.
+2. **Progress measurement standards:** establish one configurable framework for weighted milestones, units completed, physical percent complete, and other approved methods. Keep planned progress, actual physical progress, earned progress, and SPI distinct. Define complete, non-duplicative roll-ups and preserve unavailable values separately from genuine 0%.
+3. **EVM/financial integration:** connect progress to EV only through approved objective measurement and an approved time-phased cost baseline. Aggregate budget, commitments, and actual spend must not be treated as PV/EV/AC.
+4. **API architecture and interconnection:** document common request/response contracts, stable project-scoped IDs, foreign keys, permission enforcement, date/time/currency/percentage/null semantics, error codes, audit provenance, transaction/rollback boundaries, versioning, and cross-module synchronization.
+5. **Governance and quality integration:** approved changes must carry impact assessment and controlled propagation to scope, schedule, cost, risk, documents, and quality evidence. Prior approved baselines remain immutable and traceable.
+
+The detailed charter, initial source inventory, cross-module map, safeguards, and acceptance criteria are maintained in [PHASE3_SCHEDULING_PROGRESS_API_ARCHITECTURE.md](PHASE3_SCHEDULING_PROGRESS_API_ARCHITECTURE.md).
+
+### Phase 3 acceptance gate (mandatory)
+
+- One authoritative scheduling contract and consistent Gantt/CPM results across all views.
+- Validated dependencies, critical path, float, baseline comparisons, and explicitly configured calendar rules.
+- One configurable, traceable progress framework across WBS, Gantt, dashboards, EVM inputs, and reports.
+- Clear separation of planned, actual physical, and earned progress.
+- EVM unavailable unless approved time-phased PV/EV/AC sources and control-period rules exist.
+- Consistent permission-aware API contracts and reliable cross-module relationships.
+- Approved changes update only authorized affected baselines through auditable transactions; prior revisions remain immutable.
+- Automated regression tests cover cross-module calculations, permissions, synchronization, incomplete data, and rollback.
+
+**Delivery status:** this is an approved direction and workstream charter, not a claim that Phase 3 engineering or production acceptance is complete. The work is source-level and zero-paid-service; no live deployment or data migration is authorized.
