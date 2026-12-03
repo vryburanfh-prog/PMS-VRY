@@ -49,6 +49,7 @@
 - [x] Published presentation Team Workload rollups now withhold average utilization and over-allocation counts when allocation coverage is incomplete; individual incomplete resource rows display `Allocation Unavailable` rather than 0% free capacity.
 - [x] Published `Presentation.html` project-overview weighted-progress charts now preserve missing/invalid WBS and activity progress as chart gaps; earned-weight values are unavailable when either weight or progress is incomplete, cross-module work rows show missing progress as unavailable, and published progress-log tables and print views in both dashboard and published presentation paths display an em dash instead of zero; incomplete edit fields remain blank.
 - [x] Existing Phase 1 regression suite remains green.
+- [x] Legacy project reference-name API now checks `Projects.view`, `WBS_Schedule.view`, and `Team_Workload.view` independently and avoids reading restricted module sheets; regression tests cover denied, schedule-only, and workload-only access.
 
 ## B. Automated validation
 
@@ -84,3 +85,11 @@
 ## Acceptance decision
 
 Phase 2 may be called **repository implementation complete** only after the PR is reviewed, merged, and the release package is produced. It may be called **deployment accepted** only after the staging checks in sections B and D pass. The data-governance items in section C must be resolved before the corresponding advanced capabilities are enabled.
+
+
+### Latest permission-boundary validation — 2026-12-03
+- [x] Project Controls Tests: 118 passed, 0 failed — [run #47004759321](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759321).
+- [x] Project Health Tests: 127 passed, 0 failed — [run #47004759295](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759295).
+- [x] PMO Snapshot Insert Integrity: 172 passed, 0 failed — [run #47004759340](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759340).
+- [x] All three workflows passed on the same commit: `4c94707e3837b268a25dbd236b7d654022725ef1`.
+- [ ] Apps Script runtime, real-identity permission, isolated Sheets, and deployed browser acceptance remain outstanding.
