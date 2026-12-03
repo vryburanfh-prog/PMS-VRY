@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { calculateCpm } = require('../src/project-controls');
+const { calculateRelationshipCpm } = require('../src/relationship-cpm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const indexSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -667,6 +668,54 @@ test('inactive normalized dependencies are not reactivated by stale legacy prede
   assert.equal(result.available, true);
   assert.equal(result.durationWorkingDays, 3);
   assert.equal(result.activities.find(row => row.activityId === 'B').earlyStart, 0);
+});
+
+test('Node and Apps Script CPM engines produce identical normalized relationship results', () => {
+  const fixtures = [
+    {
+      activities: [
+        { id: 'A', duration: 4, predecessors: [] },
+        { id: 'B', duration: 2, predecessors: [{ id: 'A', type: 'SS', lag: 1 }] },
+        { id: 'C', duration: 3, predecessors: [{ id: 'B', type: 'FF', lag: 0 }] }
+      ]
+    },
+    {
+      activities: [
+        { id: 'A', duration: 2, predecessors: [] },
+        { id: 'B', duration: 3, predecessors: [{ id: 'A', type: 'FS', lag: -1 }] },
+        { id: 'C', duration: 1, predecessors: [{ id: 'B', type: 'SF', lag: 2 }] }
+      ]
+    },
+    {
+      activities: [
+        { id: 'A', duration: 3, predecessors: [] },
+        { id: 'B', duration: 4, predecessors: [{ id: 'A', type: 'FF', lag: 2 }] },
+        { id: 'C', duration: 2, predecessors: [{ id: 'A', type: 'SS', lag: 1 }, { id: 'B', type: 'FS', lag: 0 }] }
+      ]
+    }
+  ];
+  fixtures.forEach(fixture => {
+    const node = calculateRelationshipCpm(fixture.activities);
+    const rows = fixture.activities.map(item => ({
+      Project_ID: 'P-1', Activity_ID: item.id, Baseline_Duration: item.duration
+    }));
+    const dependencies = fixture.activities.flatMap(item => item.predecessors.map(rel => ({
+      Project_ID: 'P-1', Predecessor_ID: rel.id, Successor_ID: item.id,
+      Dependency_Type: rel.type, Lag_Or_Lead_Days: rel.lag, Is_Active: 'TRUE'
+    })));
+    const apps = runAppsScriptCpm(rows, dependencies);
+    const normalizedApps = apps.activities.map(item => ({
+      id: item.activityId, es: item.earlyStart, ef: item.earlyFinish,
+      ls: item.lateStart, lf: item.lateFinish, totalFloat: item.totalFloat,
+      critical: item.isCritical
+    })).sort((a, b) => a.id.localeCompare(b.id));
+    const normalizedNode = node.activities.map(item => ({
+      id: item.id, es: item.es, ef: item.ef, ls: item.ls, lf: item.lf,
+      totalFloat: item.totalFloat, critical: item.critical
+    })).sort((a, b) => a.id.localeCompare(b.id));
+    assert.equal(apps.durationWorkingDays, node.projectDuration);
+    assert.deepEqual(normalizedApps, normalizedNode);
+  });
 });
 
 test('Apps Script CPM rejects invalid links, cycles and incomplete durations', () => {
