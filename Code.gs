@@ -2644,6 +2644,12 @@ function assertProgressLogScopeImmutable_(existing, payload) {
   return Object.assign({}, existing || {}, supplied);
 }
 
+function shouldApplyProgressLogToSchedule_(isPrivileged, approvalStatus, applyRequested) {
+  const approved = String(approvalStatus || 'Submitted').trim() === 'Approved';
+  const requested = applyRequested === undefined ? approved : applyRequested === true;
+  return Boolean(isPrivileged) && approved && requested;
+}
+
 function assertProgressLogDecisionTransition_(currentStatus, nextStatus) {
   const current = String(currentStatus || 'Submitted').trim();
   const next = String(nextStatus || 'Submitted').trim();
@@ -2764,7 +2770,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   }
 
   // Snapshot the progress log and optional linked activity before any write.
-  const mayApplyToSchedule = isPrivilegedProjectRole_(ctx.role) && (applyToSchedule || statusVal === 'Approved');
+  const mayApplyToSchedule = shouldApplyProgressLogToSchedule_(isPrivilegedProjectRole_(ctx.role), statusVal, applyToSchedule);
   const activitySnapshot = mayApplyToSchedule && progressActivity
     ? Object.assign({}, progressActivity) : null;
   const auditAction = isUpdate ? 'UPDATE_PROGRESS_LOG' : 'CREATE_PROGRESS_LOG';
