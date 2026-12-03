@@ -222,6 +222,28 @@ test('adapts permission-aware Apps Script API data without treating denied modul
   assert.equal(report.availability.issues, true);
 });
 
+test('fails closed when module access flags are truthy non-booleans', () => {
+  const report = buildPmsProjectControlsReportFromApi({
+    success: true, project, statusDate: '2026-02-01',
+    access: { schedule: 'false', milestones: 1, risks: 'true', issues: true, financialMonitoring: 'yes' },
+    activities, dependencies, baselines: [baseline],
+    milestones: [{ Project_ID: 'P-1', Milestone_ID: 'M-1', Forecast_Date: '2026-01-01' }],
+    risks: [{ Project_ID: 'P-1', Risk_ID: 'R-1', Risk_Rating: '15 - Critical', Current_Status: 'Open' }],
+    issues: [{ Project_ID: 'P-1', Issue_ID: 'I-1', Issue_Status: 'Open' }],
+    financialItems: [{ Project_ID: 'P-1', Budget_Amount: 1000, Committed_Amount: 500, Actual_Spend: 300 }]
+  });
+  assert.equal(report.availability.schedule, false);
+  assert.equal(report.availability.milestones, false);
+  assert.equal(report.availability.risks, false);
+  assert.equal(report.availability.issues, true);
+  assert.equal(report.availability.financialMonitoring, false);
+  assert.equal(report.schedule, null);
+  assert.equal(report.riskSummary, null);
+  assert.equal(report.milestones, null);
+  assert.equal(report.issueSummary.open, 1);
+  assert.equal(report.finance, null);
+});
+
 
 test('adapts all authorized Apps Script datasets into a controls report', () => {
   const report = buildPmsProjectControlsReportFromApi({
