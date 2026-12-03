@@ -71,6 +71,9 @@ function governanceChangeTransition_(current, nextStatus, actor, reason, approva
   if (to === 'Submitted') {
     governanceText_(current.Title, 'Title');
     governanceText_(current.Rationale, 'Rationale');
+    if (!String(current.Source_Baseline_ID || '').trim() || Number(current.Source_Baseline_Revision) < 1) {
+      throw new Error('A current approved source baseline is required before submitting a change request.');
+    }
     const assessment = governanceImpactAssessment_(current.Impact_Assessment_JSON);
     if (!assessment.complete) throw new Error('Impact assessment is incomplete: ' + assessment.missingAreas.join(', '));
   }
@@ -101,12 +104,18 @@ function apiGetGovernanceData(projectId) {
   if (!pid) throw new Error('Project_ID is required.');
   const canView = moduleName => Boolean(ctx.isAdmin ||
     (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
-  const read = (allowed, tab) => allowed
-    ? (getTableRecords_(tab) || []).filter(row => String(row.Project_ID || '').trim() === pid)
-    : null;
+  const ss = getMasterSpreadsheet_();
+  const coverage = {};
+  const read = (allowed, tab) => {
+    if (!allowed) { coverage[tab] = 'restricted'; return null; }
+    if (!ss.getSheetByName(tab)) { coverage[tab] = 'schema-not-migrated'; return null; }
+    coverage[tab] = 'available';
+    return (getTableRecords_(tab) || []).filter(row => String(row.Project_ID || '').trim() === pid);
+  };
   return {
     success: true,
     meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'governance-data' },
+    coverage: coverage,
     changeRequests: read(canView('Change_Management'), DB_CONFIG.TABS.CHANGE_REQUESTS),
     changeApprovals: read(canView('Approvals'), DB_CONFIG.TABS.CHANGE_APPROVALS),
     actions: read(canView('Action_Register'), DB_CONFIG.TABS.UNIFIED_ACTIONS),
@@ -173,6 +182,14 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     if (!Number.isInteger(stageOrder) || stageOrder < 1) throw new Error('Stage_Order must be a positive integer.');
     const status = String(input.Status || input.status || 'Pending');
     if (!['Pending', 'Approved', 'Rejected', 'Skipped'].includes(status)) throw new Error('Invalid approval stage status.');
+    const requiredRole = governanceText_(input.Required_Role || input.requiredRole, 'Required_Role');
+    const assignedTo = String(input.Assigned_To || input.assignedTo || '').trim().toLowerCase();
+    if (!ctx.isAdmin && requiredRole !== String(ctx.role || '')) {
+      throw new Error('The current role is not authorized for this approval stage.');
+    }
+    if (!ctx.isAdmin && assignedTo && assignedTo !== String(ctx.email || '').toLowerCase()) {
+      throw new Error('This approval stage is assigned to another user.');
+    }
     if (['Approved', 'Rejected'].includes(status) && !String(ctx.email || '').trim()) throw new Error('Decision actor attribution is required.');
     if (status === 'Skipped' && !String(input.Skip_Reason || input.skipReason || '').trim()) throw new Error('Skipped approval stage requires a reason.');
     const existing = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).find(row =>
@@ -182,7 +199,7 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     const record = {
       Project_ID: String(projectId), Change_Request_ID: String(changeRequestId),
       Stage_Key: stageKey, Stage_Order: stageOrder,
-      Required_Role: governanceText_(input.Required_Role || input.requiredRole, 'Required_Role'),
+      Required_Role: requiredRole,
       Assigned_To: String(input.Assigned_To || input.assignedTo || '').trim(),
       Status: status, Decision: String(input.Decision || input.decision || '').trim(),
       Decision_By: ['Approved', 'Rejected', 'Skipped'].includes(status) ? String(ctx.email || '') : '',
@@ -303,8 +320,12 @@ function apiCreateDocumentRevision(projectId, payload) {
       String(row.Document_Number || '').trim() === documentNumber);
     const approved = rows.filter(row => String(row.Status || '') === 'Approved')
       .sort((a, b) => Number(b.Revision || 0) - Number(a.Revision || 0))[0] || null;
+    const maxRevision = rows.reduce((max, row) => Math.max(max, Number(row.Revision) || 0), 0);
+    if (maxRevision > 0 && (!approved || Number(approved.Revision) !== maxRevision)) {
+      throw new Error('The latest document revision must be approved before another revision can be created.');
+    }
     const revision = Number(input.Revision != null ? input.Revision : input.revision);
-    const expected = approved ? Number(approved.Revision) + 1 : 1;
+    const expected = maxRevision + 1;
     if (!Number.isInteger(revision) || revision !== expected) throw new Error('Document revision must be the next sequential revision: ' + expected);
     const record = {
       Project_ID: String(projectId), Document_Number: documentNumber,
