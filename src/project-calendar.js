@@ -157,7 +157,8 @@ function mapCpmActivityDates(activities, projectStartDate, calendarInput) {
     const earlyFinishDate = duration === 0 ? earlyStartDate : addWorkingDays(projectStartDate, ef - 1, calendar);
     const lateFinishDate = duration === 0 ? lateStartDate : addWorkingDays(projectStartDate, lf - 1, calendar);
     const rawFloat = activity.totalFloat != null ? activity.totalFloat : activity.totalFloatWorkingDays;
-    const totalFloat = rawFloat == null || (typeof rawFloat === 'string' && rawFloat.trim() === '')\n      ? null : requiredNumber(rawFloat, 'total float for ' + id);
+    const totalFloat = rawFloat == null || (typeof rawFloat === 'string' && rawFloat.trim() === '')
+      ? null : requiredNumber(rawFloat, 'total float for ' + id);
     if (totalFloat !== null && (!Number.isInteger(totalFloat) || totalFloat < 0)) {
       throw new TypeError('total float must be a non-negative whole working-day value for ' + id);
     }
