@@ -2,7 +2,7 @@
 
 function parseIsoDate(value, label) {
   const raw = String(value == null ? '' : value).trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new TypeError((label || 'date') + ' must use YYYY-MM-DD');
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) throw new TypeError((label || 'date') + ' must use YYYY-MM-DD');
   const date = new Date(raw + 'T00:00:00.000Z');
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== raw) {
     throw new TypeError((label || 'date') + ' is not a valid calendar date');
@@ -14,6 +14,15 @@ function dateText(date) {
   return date.toISOString().slice(0, 10);
 }
 
+function requiredNumber(value, label) {
+  if (value == null || (typeof value === 'string' && value.trim() === '')) {
+    throw new TypeError(label + ' is required');
+  }
+  const number = Number(value);
+  if (!Number.isFinite(number)) throw new TypeError(label + ' must be a finite number');
+  return number;
+}
+
 function normalizeProjectCalendar(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('A project calendar definition is required');
@@ -21,7 +30,7 @@ function normalizeProjectCalendar(input) {
   const calendarId = String(input.calendarId || '').trim();
   if (!calendarId) throw new TypeError('calendarId is required');
 
-  const version = Number(input.version);
+  const version = requiredNumber(input.version, 'calendar version');
   if (!Number.isInteger(version) || version < 1) throw new TypeError('calendar version must be a positive integer');
 
   const timeZone = String(input.timeZone || '').trim();
@@ -35,14 +44,14 @@ function normalizeProjectCalendar(input) {
   if (!Array.isArray(input.workingDays) || !input.workingDays.length) {
     throw new TypeError('workingDays must contain at least one weekday');
   }
-  const workingDays = input.workingDays.map(Number);
+  const workingDays = input.workingDays.map((day, index) => requiredNumber(day, 'workingDays[' + index + ']'));
   if (workingDays.some(day => !Number.isInteger(day) || day < 0 || day > 6) ||
       new Set(workingDays).size !== workingDays.length) {
     throw new TypeError('workingDays must contain unique weekday numbers from 0 (Sunday) to 6 (Saturday)');
   }
 
-  const hoursPerDay = Number(input.hoursPerDay);
-  if (!Number.isFinite(hoursPerDay) || hoursPerDay <= 0 || hoursPerDay > 24) {
+  const hoursPerDay = requiredNumber(input.hoursPerDay, 'hoursPerDay');
+  if (hoursPerDay <= 0 || hoursPerDay > 24) {
     throw new TypeError('hoursPerDay must be greater than 0 and no more than 24');
   }
 
@@ -93,7 +102,7 @@ function isWorkingDate(dateValue, calendarInput) {
 // Positive offsets count additional working dates after that normalized start.
 function addWorkingDays(startDateValue, offsetValue, calendarInput) {
   const calendar = normalizeProjectCalendar(calendarInput);
-  const offset = Number(offsetValue);
+  const offset = requiredNumber(offsetValue, 'working-day offset');
   if (!Number.isInteger(offset) || offset < 0) {
     throw new TypeError('working-day offset must be a non-negative whole number');
   }
@@ -128,13 +137,16 @@ function mapCpmActivityDates(activities, projectStartDate, calendarInput) {
   const calendar = normalizeProjectCalendar(calendarInput);
   parseIsoDate(projectStartDate, 'projectStartDate');
   return activities.map(activity => {
-    const id = String(activity && (activity.id || activity.activityId) || '').trim();
+    if (!activity || typeof activity !== 'object' || Array.isArray(activity)) {
+      throw new TypeError('Every CPM activity must be an object with an id');
+    }
+    const id = String(activity.id || activity.activityId || '').trim();
     if (!id) throw new TypeError('Every CPM activity must have an id');
-    const duration = Number(activity.duration);
-    const es = Number(activity.es != null ? activity.es : activity.earlyStart);
-    const ef = Number(activity.ef != null ? activity.ef : activity.earlyFinish);
-    const ls = Number(activity.ls != null ? activity.ls : activity.lateStart);
-    const lf = Number(activity.lf != null ? activity.lf : activity.lateFinish);
+    const duration = requiredNumber(activity.duration, 'duration for ' + id);
+    const es = requiredNumber(activity.es != null ? activity.es : activity.earlyStart, 'early start for ' + id);
+    const ef = requiredNumber(activity.ef != null ? activity.ef : activity.earlyFinish, 'early finish for ' + id);
+    const ls = requiredNumber(activity.ls != null ? activity.ls : activity.lateStart, 'late start for ' + id);
+    const lf = requiredNumber(activity.lf != null ? activity.lf : activity.lateFinish, 'late finish for ' + id);
     if (![duration, es, ef, ls, lf].every(Number.isInteger) ||
         duration < 0 || es < 0 || ef < es || ls < 0 || lf < ls ||
         ef - es !== duration || lf - ls !== duration) {
