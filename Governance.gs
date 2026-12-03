@@ -535,6 +535,33 @@ function apiCreateQualityAction(projectId, payload) {
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
+function apiTransitionQualityAction(projectId, qualityActionId, nextStatus) {
+  const ctx = assertPermission_('Quality_Management', 'edit', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', qualityActionId);
+    assertRecordProjectOwnership_(existing, projectId, 'Quality Action');
+    const from = String(existing.Status || 'Open');
+    const to = governanceText_(nextStatus, 'nextStatus');
+    const allowed = {
+      Open: ['InProgress'], InProgress: ['ReadyForVerification'],
+      ReadyForVerification: ['InProgress'], Verified: []
+    };
+    if (!allowed[from] || allowed[from].indexOf(to) === -1) {
+      throw new Error('Invalid quality action transition: ' + from + ' -> ' + to);
+    }
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID',
+      { Status: to }, true, existing, '', 0, ctx, '', 'TRANSITION_QUALITY_ACTION',
+      'Quality_Management', '', 'Changed quality action status to ' + to
+    );
+    return { success: true, qualityActionId: String(qualityActionId), status: to };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
 function apiVerifyQualityAction(projectId, qualityActionId, evidenceIds, verificationPassed) {
   const ctx = assertPermission_('Quality_Management', 'approve', projectId);
   assertProjectAssignment_(ctx, projectId);
@@ -544,8 +571,8 @@ function apiVerifyQualityAction(projectId, qualityActionId, evidenceIds, verific
   try {
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', qualityActionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Action');
-    if (!['InProgress', 'ReadyForVerification'].includes(String(existing.Status || ''))) {
-      throw new Error('Only active quality actions can be verified.');
+    if (String(existing.Status || '') !== 'ReadyForVerification') {
+      throw new Error('Only ReadyForVerification quality actions can be verified.');
     }
     const ids = Array.isArray(evidenceIds) ? [...new Set(evidenceIds.map(value => governanceText_(value, 'evidenceId')))] : [];
     if (verificationPassed !== true || !ids.length) {
