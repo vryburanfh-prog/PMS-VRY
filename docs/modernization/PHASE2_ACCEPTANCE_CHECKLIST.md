@@ -123,3 +123,11 @@ Phase 2 may be called **repository implementation complete** only after the PR i
   - Project Health Tests: 131 passed, 0 failed — [run #47083868287](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083868287).
   - PMO Snapshot Insert Integrity: 172 passed, 0 failed — [run #47083868761](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47083868761).
 - [ ] Apps Script runtime, real-identity permission tests, isolated Google Sheets staging, and deployed browser acceptance remain unperformed. The above CI results are repository-level tests only.
+
+### Authorization fail-closed follow-up — 2026-12-03
+
+- [x] The project-controls API adapter now treats only explicit boolean `true` values as module access grants. Truthy strings or numeric values such as `"false"`, `"true"`, `1`, and `"yes"` do not grant access.
+- [x] The portfolio dashboard now requires `context.isAdmin === true` for the administrator schedule-visibility bypass.
+- [x] The Apps Script project-controls and portfolio-controls endpoints likewise require an explicit boolean administrator flag for their module-access bypass.
+- [x] Regression tests added for truthy non-boolean module flags and administrator flags.
+- [x] The three workflows passed on the adapter/dashboard regression-test commit `4be635036adfe9815b9598d4ba3d6148c4a2e29e`: Project Controls 124/124, Project Health 133/133, PMO Snapshot Integrity 172/172. The subsequent Apps Script source-only admin-flag hardening is being revalidated by CI.
