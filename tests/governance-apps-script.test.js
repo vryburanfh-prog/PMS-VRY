@@ -63,6 +63,27 @@ test('change request transitions require source baseline, full impact assessment
   ]), /completed in order/);
 });
 
+test('governance evidence accepts only unique approved document revisions in the same project', () => {
+  const documents = [
+    { Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'Approved' },
+    { Project_ID: 'P-1', Document_Record_ID: 'DOC-DRAFT', Status: 'Draft' },
+    { Project_ID: 'P-2', Document_Record_ID: 'DOC-OTHER', Status: 'Approved' }
+  ];
+  const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_'], {
+    DB_CONFIG: { TABS: { DOCUMENT_REGISTER: 'Document_Register' } },
+    getTableRecords_: () => documents,
+    assertRecordProjectOwnership_: (row, projectId, label) => {
+      if (!row || String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
+      return row;
+    }
+  });
+  assert.deepEqual(context.assertGovernanceDocumentEvidence_('P-1', ['DOC-1'], 'Evidence', true), ['DOC-1']);
+  assert.throws(() => context.assertGovernanceDocumentEvidence_('P-1', ['DOC-DRAFT'], 'Evidence', true), /must be an approved revision/);
+  assert.throws(() => context.assertGovernanceDocumentEvidence_('P-1', ['DOC-OTHER'], 'Evidence', true), /project ownership mismatch/);
+  assert.throws(() => context.assertGovernanceDocumentEvidence_('P-1', ['MISSING'], 'Evidence', true), /missing or duplicated/);
+  assert.throws(() => context.assertGovernanceDocumentEvidence_('P-1', ['DOC-1', 'DOC-1'], 'Evidence', true), /duplicate document references/);
+});
+
 test('governance read endpoint distinguishes restricted, available and unmigrated modules', () => {
   const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions', 'Meetings']);
   const context = runFunctions(['apiGetGovernanceData'], {
