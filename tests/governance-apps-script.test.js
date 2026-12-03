@@ -176,6 +176,40 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
   }), /role is not authorized/);
 });
 
+test('pending approval delegation preserves source assignee and validates due dates', () => {
+  let saved = null;
+  const existing = {
+    Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'PMO',
+    Stage_Order: 1, Required_Role: 'Project Manager',
+    Assigned_To: 'pmo@example.com', Status: 'Pending'
+  };
+  const shared = {
+    assertPermission_: () => ({ email: 'pmo@example.com', role: 'Project Manager', isAdmin: false }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
+    getTableRecords_: () => [existing],
+    assertRecordProjectOwnership_: () => true,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'APR-1'; }
+  };
+  const context = runFunctions(['governanceText_', 'governanceDate_', 'apiRecordChangeApproval'], shared);
+  const result = context.apiRecordChangeApproval('P-1', 'CR-1', {
+    Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'Project Manager',
+    Assigned_To: 'finance@example.com', Status: 'Pending', Due_At: '2026-12-15',
+    Comments: 'Delegated during leave'
+  });
+  assert.equal(result.status, 'Pending');
+  assert.equal(saved[2].Delegated_From, 'pmo@example.com');
+  assert.equal(saved[2].Assigned_To, 'finance@example.com');
+  assert.equal(saved[2].Due_At, '2026-12-15');
+  assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
+    Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'Project Manager',
+    Assigned_To: 'finance@example.com', Status: 'Pending', Due_At: '2026-02-30'
+  }), /real YYYY-MM-DD/);
+});
+
 test('approval stage API rejects duplicate keys and order numbers before writing', () => {
   const existingStages = [{
     Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'PMO',
