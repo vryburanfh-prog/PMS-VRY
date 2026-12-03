@@ -1250,7 +1250,8 @@ test('Gantt endpoint withholds schedule and project details when their module vi
   }
   assert.equal(result.canEdit, false);
   assert.deepEqual(JSON.parse(JSON.stringify(result.cpm)), {
-    available: false, reason: 'WBS Schedule view permission is required'
+    available: false, reason: 'WBS Schedule view permission is required',
+    calendar: { available: false, reason: 'WBS Schedule view permission is required' }
   });
   assert.equal(result.meta.schemaVersion, 1);
   assert.equal(result.meta.endpoint, 'gantt-and-baselines');
