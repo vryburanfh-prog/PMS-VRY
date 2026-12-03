@@ -990,6 +990,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<select id="gov-meeting-transition-status" class="border rounded px-2 py-2"><option>Held</option><option>Cancelled</option><option>Closed</option></select>' +
             '<textarea id="gov-meeting-minutes" placeholder="Minutes (required for Held/Closed)" class="border rounded px-2 py-2"></textarea>' +
             '<textarea id="gov-meeting-decisions" placeholder="Decisions JSON (optional)" class="border rounded px-2 py-2"></textarea>' +
+            '<input id="gov-meeting-cancel-reason" placeholder="Cancellation reason (required for Cancelled)" class="border rounded px-2 py-2">' +
             '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Update Meeting</button></form>';
         } else if (tabName === 'Document Control') {
           formHtml = '<form onsubmit="submitGovernanceForm_(event, \'document\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
@@ -1152,7 +1153,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         runner.apiTransitionMeetingRecord(projectId, value('gov-meeting-transition-id'),
           value('gov-meeting-transition-status'), {
             Minutes: value('gov-meeting-minutes'),
-            Decisions_JSON: value('gov-meeting-decisions') || '{}'
+            Decisions_JSON: value('gov-meeting-decisions') || '{}',
+            Cancellation_Reason: value('gov-meeting-cancel-reason')
           });
       } else if (kind === 'document') {
         runner.apiCreateDocumentRevision(projectId, {
