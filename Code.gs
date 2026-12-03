@@ -1775,6 +1775,7 @@ function apiSaveSubWbs(payload) {
   };
   const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
   const actDur = resolveDurationInput('Actual_Duration', 'Actual_Start_Date', 'Actual_Finish_Date');
+  const dependencyInput = normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead);
 
   let subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : '';
   const subWbsCode = String(payload.WBS_Code || subWbsId).trim();
@@ -1806,8 +1807,8 @@ function apiSaveSubWbs(payload) {
     Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
     Actual_Duration: actDur,
     Predecessor_Activity: String(payload.Predecessor_Activity || '').trim(),
-    Dependency_Type: String(payload.Dependency_Type || 'FS').trim(),
-    Lag_Or_Lead: Number(payload.Lag_Or_Lead) || 0,
+    Dependency_Type: dependencyInput.type,
+    Lag_Or_Lead: dependencyInput.lag,
     Planned_Progress: resolveProgressInput('Planned_Progress'),
     Actual_Progress: resolveProgressInput('Actual_Progress'),
     Status: String(payload.Status || 'Not Started').trim(),
@@ -1864,6 +1865,19 @@ function wouldCreateDependencyCycle_(projectId, predecessorId, successorId) {
     (next[current] || []).forEach(function (n) { stack.push(n); });
   }
   return false;
+}
+
+function normalizeScheduleDependencyInput_(typeValue, lagValue) {
+  const type = String(typeValue == null || typeValue === '' ? 'FS' : typeValue).trim().toUpperCase();
+  if (!['FS', 'SS', 'FF', 'SF'].includes(type)) {
+    throw new Error('Dependency type must be FS, SS, FF, or SF.');
+  }
+  const rawLag = String(lagValue == null || lagValue === '' ? '0' : lagValue).trim();
+  const lag = Number(rawLag);
+  if (!Number.isFinite(lag) || !Number.isInteger(lag)) {
+    throw new Error('Dependency lag/lead must be a whole number of working days.');
+  }
+  return { type: type, lag: lag };
 }
 
 function apiSaveActivity(payload) {
@@ -1941,6 +1955,7 @@ function apiSaveActivity(payload) {
       return parsedCalculated === null ? '' : parsedCalculated;
     };
     const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
+    const dependencyInput = normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead_Days);
   
     const refFinish = payload.Actual_Finish_Date || payload.Forecast_Finish_Date || '';
     const varianceDays = calculateScheduleVarianceDays_(payload.Baseline_Finish_Date, refFinish);
@@ -1953,8 +1968,8 @@ function apiSaveActivity(payload) {
       Main_WBS_ID: String(payload.Main_WBS_ID || '').trim(),
       Sub_WBS_ID: String(payload.Sub_WBS_ID || '').trim(),
       Predecessor_ID: String(payload.Predecessor_ID || '').trim(),
-      Dependency_Type: String(payload.Dependency_Type || 'FS').trim(),
-      Lag_Or_Lead_Days: Number(payload.Lag_Or_Lead_Days) || 0,
+      Dependency_Type: dependencyInput.type,
+      Lag_Or_Lead_Days: dependencyInput.lag,
       Created_By_Email: isUpdate ? String(existing.Created_By_Email || ctx.email).trim().toLowerCase() : String(ctx.email || '').trim().toLowerCase(),
       Updated_By_Email: String(ctx.email || '').trim().toLowerCase(),
       Activity_Name: String(payload.Activity_Name).trim(),
@@ -1997,8 +2012,8 @@ function apiSaveActivity(payload) {
         return String(d.Project_ID || '').trim() === record.Project_ID && String(d.Successor_ID || '').trim() === actId && isActiveDependencyRecord_(d);
       });
       const selectedPredecessor = String(payload.Predecessor_ID || '').trim();
-      const dependencyType = String(payload.Dependency_Type || 'FS').trim();
-      const lagDays = Number(payload.Lag_Or_Lead_Days) || 0;
+      const dependencyType = dependencyInput.type;
+      const lagDays = dependencyInput.lag;
       const sameDependency = selectedPredecessor ? dependencyRows.find(function (d) { return String(d.Predecessor_ID || '').trim() === selectedPredecessor; }) : null;
       dependencyRows.forEach(function (d) {
         if (!selectedPredecessor || String(d.Predecessor_ID || '').trim() !== selectedPredecessor) {
