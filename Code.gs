@@ -1441,6 +1441,14 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
+  let cpmSummary = { available: false, reason: 'CPM summary helper is unavailable' };
+  if (typeof buildAppsScriptCpmSummary_ === 'function') {
+    try {
+      cpmSummary = buildAppsScriptCpmSummary_(activities, dependencies, pid);
+    } catch (cpmError) {
+      cpmSummary = { available: false, reason: String(cpmError && cpmError.message || cpmError) };
+    }
+  }
   let scheduleActivities = activities;
   let qualityAcceptanceStatus = 'not-required';
   let qualityAcceptanceReason = '';
@@ -1489,8 +1497,10 @@ function apiGetProjectWbsAndSchedule(projectId) {
       progressMethod: progressMethod,
       qualityAcceptanceStatus: qualityAcceptanceStatus,
       qualityAcceptanceReason: qualityAcceptanceReason,
+      cpmAvailable: Boolean(cpmSummary && cpmSummary.available),
       calendarApplied: false
     },
+    cpm: cpmSummary,
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: scheduleActivities,
