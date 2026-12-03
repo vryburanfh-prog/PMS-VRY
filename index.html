@@ -1980,7 +1980,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                 <input id="gantt-calendar-hours" type="number" min="0.1" max="24" step="any" required placeholder="Hours per working day" class="border rounded px-2 py-2">
                 <input id="gantt-calendar-days" required placeholder="Working weekdays 0–6, comma separated" class="border rounded px-2 py-2 md:col-span-2">
                 <input id="gantt-calendar-holidays" placeholder="Holiday dates YYYY-MM-DD, comma separated" class="border rounded px-2 py-2 md:col-span-2">
-                <textarea id="gantt-calendar-exceptions" placeholder='Exceptions JSON, e.g. [{"date":"2026-12-26","isWorkingDay":true}]' class="border rounded px-2 py-2 md:col-span-3"></textarea>
+                <textarea id="gantt-calendar-exceptions" placeholder='Exceptions JSON, e.g. [{&quot;date&quot;:&quot;2026-12-26&quot;,&quot;isWorkingDay&quot;:true}]' class="border rounded px-2 py-2 md:col-span-3"></textarea>
                 <input id="gantt-calendar-reason" required placeholder="Reason for this calendar version" class="border rounded px-2 py-2">
                 <button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold md:col-span-4">Create Immutable Version & Assign to Project</button>
               </form>
@@ -2078,6 +2078,84 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         </div>
       `;
       if (canManageCalendar) loadProjectCalendarStatus_();
+    }
+
+    function loadProjectCalendarStatus_() {
+      const status = document.getElementById('gantt-calendar-status');
+      if (!status) return;
+      PMS_SERVER_RUN.withSuccessHandler(result => {
+        if (!result || !result.success || !result.scheduleCalendar) {
+          status.textContent = 'Calendar assignment status is unavailable.';
+          return;
+        }
+        const schedule = result.scheduleCalendar;
+        const assignment = schedule.assignment || {};
+        const version = Number(assignment.assignmentVersion || assignment.Assignment_Version || 0);
+        APP_STATE.projectCalendarAssignmentVersion = Number.isInteger(version) && version > 0 ? version : 0;
+        if (schedule.assigned && schedule.calendar) {
+          status.textContent = 'Assigned: ' + schedule.calendar.calendarId + ' v' + schedule.calendar.version +
+            ' (' + schedule.calendar.timeZone + '). Calendar-aware Gantt dates are applied when CPM and the baseline anchor are valid.';
+        } else {
+          status.textContent = 'Unassigned: ' + String(schedule.reason || 'No explicit calendar is assigned.') +
+            ' No default workweek or holiday set is assumed.';
+        }
+      }).withFailureHandler(error => {
+        status.textContent = error && error.message ? error.message : 'Unable to read calendar assignment.';
+      }).apiGetProjectCalendar(APP_STATE.selectedProjectId);
+    }
+
+    function saveProjectCalendarFromGantt_(event) {
+      event.preventDefault();
+      const value = id => {
+        const element = document.getElementById(id);
+        return element ? String(element.value || '').trim() : '';
+      };
+      let exceptions;
+      try { exceptions = value('gantt-calendar-exceptions') ? JSON.parse(value('gantt-calendar-exceptions')) : []; }
+      catch (error) { alert('Exceptions must be valid JSON.'); return; }
+      const workingDays = value('gantt-calendar-days').split(',').map(item => Number(item.trim()));
+      const holidays = value('gantt-calendar-holidays').split(',').map(item => item.trim()).filter(Boolean);
+      const definition = {
+        calendarId: value('gantt-calendar-id'),
+        version: Number(value('gantt-calendar-version')),
+        timeZone: value('gantt-calendar-timezone'),
+        workingDays: workingDays,
+        hoursPerDay: Number(value('gantt-calendar-hours')),
+        holidays: holidays,
+        exceptions: exceptions
+      };
+      const reason = value('gantt-calendar-reason');
+      const status = document.getElementById('gantt-calendar-status');
+      if (status) status.textContent = 'Checking current assignment and saving calendar version...';
+      const projectId = APP_STATE.selectedProjectId;
+      PMS_SERVER_RUN.withSuccessHandler(current => {
+        if (!current || !current.success) {
+          if (status) status.textContent = 'Unable to read the current assignment; no calendar was changed.';
+          return;
+        }
+        const assignment = current.scheduleCalendar && current.scheduleCalendar.assignment || {};
+        const expectedVersion = Number(assignment.assignmentVersion || assignment.Assignment_Version || 0);
+        PMS_SERVER_RUN.withSuccessHandler(created => {
+          if (!created || created.success !== true) {
+            if (status) status.textContent = 'Calendar version could not be created.';
+            return;
+          }
+          PMS_SERVER_RUN.withSuccessHandler(assigned => {
+            if (!assigned || assigned.success !== true) {
+              if (status) status.textContent = 'Calendar version was saved, but project assignment failed. Reload and retry using the current assignment version.';
+              return;
+            }
+            if (status) status.textContent = 'Calendar version saved and assigned. Refreshing Gantt calculations...';
+            loadGanttAndBaselines();
+          }).withFailureHandler(error => {
+            if (status) status.textContent = error && error.message ? error.message : 'Calendar assignment failed.';
+          }).apiAssignProjectCalendar(projectId, definition.calendarId, definition.version, expectedVersion);
+        }).withFailureHandler(error => {
+          if (status) status.textContent = error && error.message ? error.message : 'Calendar version creation failed.';
+        }).apiCreateProjectCalendarVersion(definition, reason);
+      }).withFailureHandler(error => {
+        if (status) status.textContent = error && error.message ? error.message : 'Calendar preflight failed; no calendar was changed.';
+      }).apiGetProjectCalendar(projectId);
     }
 
     function loadGanttAndBaselines() {
