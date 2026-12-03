@@ -1040,8 +1040,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           Required_Role: value('gov-approval-role'), Assigned_To: value('gov-approval-assignee'),
           Status: value('gov-approval-status'), Decision: value('gov-approval-decision')
         });
-
-        runner.apiSaveChangeRequest(projectId, { Title: value('gov-change-title'), Rationale: value('gov-change-rationale'), Impact_Assessment_JSON: {} });
       } else if (kind === 'action') {
         runner.apiUpsertUnifiedAction(projectId, {
           Source_Module: value('gov-action-source'), Source_Record_ID: value('gov-action-source-id'),
