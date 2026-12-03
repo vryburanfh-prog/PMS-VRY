@@ -15,6 +15,14 @@ const DB_CONFIG = {
     BASELINES: 'Project_Baselines',
     PROJECT_CALENDARS: 'Project_Calendars',
     PROJECT_CALENDAR_ASSIGNMENTS: 'Project_Calendar_Assignments',
+    CHANGE_REQUESTS: 'Change_Requests',
+    CHANGE_APPROVALS: 'Change_Approvals',
+    UNIFIED_ACTIONS: 'Unified_Actions',
+    DOCUMENT_REGISTER: 'Document_Register',
+    QUALITY_INSPECTIONS: 'Quality_Inspections',
+    QUALITY_NCR: 'Quality_NCR',
+    QUALITY_ACTIONS: 'Quality_Actions',
+    QUALITY_ACCEPTANCE: 'Quality_Acceptance',
     PROGRESS_UPDATES: 'Progress_Updates',
     MILESTONES: 'Milestones',
     DELIVERABLES: 'Deliverables',
@@ -1249,6 +1257,52 @@ function runPMSecurityMigration_() {
       'Calendar_Assignment_ID', 'Project_ID', 'Calendar_ID', 'Calendar_Version',
       'Assignment_Version', 'Status', 'Effective_From', 'Effective_To',
       'Assigned_By', 'Assigned_At', 'Supersedes_Assignment_ID'
+    ], true);
+
+    ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_REQUESTS, [
+      'Change_Request_ID', 'Project_ID', 'Title', 'Description', 'Rationale', 'Status',
+      'Requested_By', 'Requested_At', 'Impact_Assessment_JSON', 'Supporting_Document_IDs_JSON',
+      'Source_Baseline_ID', 'Source_Baseline_Revision', 'Approved_Baseline_ID',
+      'Approved_Baseline_Revision', 'Decision', 'Decision_By', 'Decision_At',
+      'Created_At', 'Updated_At'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_APPROVALS, [
+      'Change_Approval_ID', 'Project_ID', 'Change_Request_ID', 'Stage_Key', 'Stage_Order',
+      'Required_Role', 'Assigned_To', 'Status', 'Decision', 'Decision_By', 'Decision_At',
+      'Comments', 'Delegated_From', 'Due_At', 'Skip_Reason'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.UNIFIED_ACTIONS, [
+      'Action_ID', 'Project_ID', 'Source_Module', 'Source_Record_ID', 'Action_Type',
+      'Title', 'Description', 'Owner_User_ID', 'Owner_Email', 'Priority', 'Due_Date',
+      'Status', 'Escalation_Level', 'Evidence_Document_IDs_JSON', 'Created_By',
+      'Created_At', 'Updated_By', 'Updated_At', 'Closed_By', 'Closed_At'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.DOCUMENT_REGISTER, [
+      'Document_Record_ID', 'Project_ID', 'Document_Number', 'Title', 'Document_Type',
+      'Revision', 'Status', 'Transmittal_Number', 'Reviewer_Comments', 'Approved_By',
+      'Approved_At', 'Expiry_Date', 'Drive_File_ID', 'Supersedes_Document_Record_ID',
+      'Created_By', 'Created_At', 'Updated_At'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_INSPECTIONS, [
+      'Inspection_ID', 'Project_ID', 'Activity_ID', 'WBS_ID', 'ITP_Reference',
+      'Checklist_Revision', 'Inspection_Type', 'Requested_By', 'Requested_At',
+      'Inspection_Date', 'Inspector', 'Result', 'Evidence_Document_IDs_JSON', 'Status'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_NCR, [
+      'NCR_ID', 'Project_ID', 'Inspection_ID', 'Activity_ID', 'WBS_ID',
+      'Description', 'Severity', 'Containment_Status', 'Root_Cause', 'Disposition',
+      'Status', 'Raised_By', 'Raised_At', 'Verified_By', 'Verified_At',
+      'Closure_Evidence_JSON'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_ACTIONS, [
+      'Quality_Action_ID', 'Project_ID', 'NCR_ID', 'Action_Type', 'Description',
+      'Owner_User_ID', 'Due_Date', 'Status', 'Verification_Method', 'Verified_By',
+      'Verified_At', 'Evidence_Document_IDs_JSON'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, [
+      'Acceptance_ID', 'Project_ID', 'Activity_ID', 'WBS_ID', 'Acceptance_Type',
+      'Accepted_Quantity', 'Unit', 'Accepted_By', 'Accepted_At',
+      'Evidence_Document_IDs_JSON', 'Status'
     ], true);
 
     // Backfill only blank metadata fields. Existing populated values are preserved.
