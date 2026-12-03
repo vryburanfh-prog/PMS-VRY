@@ -7,9 +7,9 @@ The machine-readable inventory is [PHASE3_API_SIGNATURES.json](PHASE3_API_SIGNAT
 
 ## Coverage
 
-- **91 application RPC declarations** in `Code.gs` and `Governance.gs`.
+- **92 application RPC declarations** in `Code.gs` and `Governance.gs`.
 - **4 security/dispatch entry points** in `Security.gs`.
-- **95 declarations total** in the manifest.
+- **96 declarations total** in the manifest.
 - The tokenized client-deck reader is explicitly labeled as a public bearer-token projection; it is not a private dashboard method.
 
 ## Interpretation
