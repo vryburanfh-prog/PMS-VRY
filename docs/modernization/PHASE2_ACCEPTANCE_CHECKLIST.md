@@ -156,7 +156,7 @@ This section supersedes earlier checkpoint statements in this file that describe
 - [x] PR #104 merged into `main` by squash merge: `38af4be465685013cfa6165bb4cd7255b01542ac`.
 - [x] Latest pre-merge source/test commit passed all three workflows: Project Controls 124/124, Project Health 133/133, PMO Snapshot Integrity 172/172 (0 failures in each).
 - [x] Post-merge Project Controls and Project Health workflows passed on the exact `main` merge commit: 124/124 and 133/133.
-- [x] Phase 2 source handover workflow added and completed successfully on `main`; artifact name: `PMS-VRY-Phase2-Source-Handover`; artifact ID: `15708615660`; artifact size: 326,902 bytes; generated 2026-12-03; expires 2027-01-02.
+- [x] Phase 2 source handover workflow added and completed successfully on `main`; artifact name: `PMS-VRY-Phase2-Source-Handover`; the latest archive was downloaded and its integrity verified; GitHub Actions retains artifacts for 30 days.
 - [x] The source handover ZIP was downloaded and its archive integrity verified.
 - [x] No paid test platform, paid cloud resource, production deployment, live spreadsheet modification, schema migration, trigger, or notification dispatch was used.
 - [ ] Apps Script runtime, real-identity permission tests, isolated Google Sheets staging, and deployed browser acceptance remain unperformed by user direction. These are not represented as passed.
