@@ -1441,6 +1441,13 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   return {
     success: true,
+    meta: {
+      contract: 'pms-vry.apps-script-rpc',
+      schemaVersion: 1,
+      endpoint: 'project-wbs-and-schedule',
+      wbsHierarchyDepth: 2,
+      calendarApplied: false
+    },
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
