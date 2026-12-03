@@ -174,14 +174,17 @@ function runExecutiveDashboardData(options) {
   return vm.runInNewContext('(' + extractFunction('apiGetExecutiveDashboardData') + ')', context)(opts.projectId || '');
 }
 
-test('new baseline snapshots explicitly record the unassigned calendar limitation', () => {
+test('new baseline snapshots preserve the exact assigned calendar version or explicit unassigned state', () => {
   const fn = extractFunction('buildProjectBaselineSnapshotUnderLock_');
-  assert.match(fn, /schemaVersion:\s*2/);
-  assert.match(fn, /scheduleCalendar:\s*\{/);
-  assert.match(fn, /status:\s*'unassigned'/);
-  assert.match(fn, /calendarId:\s*null/);
-  assert.match(fn, /version:\s*null/);
-  assert.match(fn, /applied:\s*false/);
+  assert.match(fn, /schemaVersion:\s*3/);
+  assert.match(fn, /getProjectCalendarForProject_\(pid\)/);
+  assert.match(fn, /status:\s*assignedCalendar \? 'assigned' : 'unassigned'/);
+  assert.match(fn, /calendarId:\s*assignedCalendar \? calendarState\.calendar\.calendarId : null/);
+  assert.match(fn, /version:\s*assignedCalendar \? calendarState\.calendar\.version : null/);
+  assert.match(fn, /assignmentVersion:/);
+  assert.match(fn, /definitionHash:/);
+  assert.match(fn, /applied:\s*assignedCalendar/);
+  assert.match(fn, /Assigned project calendar is unavailable/);
 });
 
 test('accepted-quantity progress method requires Quality Management permission', () => {
