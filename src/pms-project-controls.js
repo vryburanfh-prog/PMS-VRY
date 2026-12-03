@@ -420,6 +420,8 @@ function buildPmsProjectControlsReportFromApi(apiData) {
   const report = buildPmsProjectControlsReport({
     project: apiData.project,
     statusDate: apiData.statusDate,
+    calendar: canView('schedule') ? (apiData.calendar || null) : null,
+    projectStartDate: canView('schedule') ? (apiData.projectStartDate || null) : null,
     mainWbs: canView('schedule') ? (apiData.mainWbs || []) : [],
     subWbs: canView('schedule') ? (apiData.subWbs || []) : [],
     activities: canView('schedule') ? (apiData.activities || []) : [],
