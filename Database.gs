@@ -535,6 +535,11 @@ function recalculateProjectProgressEngine_(projectId) {
     // Progress method selects the measurement/weight basis; it never changes
     // the meaning of a missing progress value or creates an implicit weight.
     const method = String(project.Progress_Method || 'Approved Activity Weights').trim();
+    const supportedMethods = ['Approved Activity Weights', 'Manually Approved WBS Weights',
+      'Quantity-Based Accomplishment', 'Duration-Based Weighting'];
+    if (supportedMethods.indexOf(method) === -1) {
+      throw new Error('Unsupported Progress_Method: ' + method + '. Supported methods are: ' + supportedMethods.join(', '));
+    }
     const mainWbsList = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [])
       .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
     const subWbsList = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])
