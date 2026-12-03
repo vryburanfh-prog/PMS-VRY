@@ -370,3 +370,10 @@ A dependency-free `src/governance-contracts.js` module and `tests/governance-con
 ### Calendar-aware Gantt date mapping follow-up — 2026-12-03
 
 The calendar assignment is now consumed by the Apps Script Gantt endpoint. The mapping uses UTC date-only arithmetic after validating the IANA timezone metadata, explicit weekly working days, holidays, and exception overrides. CPM end boundaries map to inclusive Gantt finish dates; zero-duration activities remain same-day milestones. Actual dates and stored forecast dates retain precedence, and derived calendar dates are only a fallback before baseline dates. Automated tests cover holiday/exception mapping, zero-duration milestones, calendar assignment compare-and-set, definition hash integrity, and both Gantt renderer fallbacks. Live Apps Script/Sheets acceptance remains unverified.
+
+
+## 16. Approved time-phased EVM input contract — 2026-12-03
+
+A new pure adapter at `src/evm-period.js` gates EVM calculation on a specific approved time-phased cost baseline and control-period inputs. Required provenance includes baseline ID/revision/status, currency code, BAC, PV, EV, AC, control-period dates, as-of date, measurement method, earned-value evidence IDs, and actual-cost source mapping. PV/EV above BAC are rejected unless a new approved baseline revision exists. The project-controls adapter reports EVM unavailable when the contract is missing or invalid, and only accepts the period when both schedule and Financial Monitoring permissions are granted.
+
+This does not fabricate EVM from aggregate project budget, commitments, actual spend, or overall progress. The current Apps Script endpoint does not yet source approved time-phased PV/EV/AC records, so live EVM remains unavailable until that data ownership and approval workflow is implemented. The new module is a tested input contract, not evidence of live EVM availability.
