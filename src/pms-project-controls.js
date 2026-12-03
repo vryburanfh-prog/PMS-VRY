@@ -17,6 +17,17 @@ function number(value, label, fallback) {
   if (!Number.isFinite(result) || result < 0) throw new TypeError(label + ' must be finite and non-negative');
   return result;
 }
+function signedWholeNumber(value, label, fallback) {
+  if (value == null || String(value).trim() === '') {
+    if (fallback !== undefined) return fallback;
+    throw new TypeError(label + ' is required');
+  }
+  const result = Number(value);
+  if (!Number.isFinite(result) || !Number.isInteger(result)) {
+    throw new TypeError(label + ' must be a finite whole working-day value');
+  }
+  return result;
+}
 function date(value) {
   const raw = String(value || '').trim();
   if (!raw) return null;
@@ -204,7 +215,7 @@ function buildPmsProjectControlsReport(input) {
       throw new Error('Dependency references an activity outside the active project schedule');
     }
     const type = String(dep.Dependency_Type || 'FS').trim().toUpperCase();
-    const lag = number(dep.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
+    const lag = signedWholeNumber(dep.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
     if (!['FS', 'SS', 'FF', 'SF'].includes(type)) {
       throw new Error('Dependency_Type must be FS, SS, FF, or SF');
     }
@@ -219,7 +230,7 @@ function buildPmsProjectControlsReport(input) {
     const legacy = String(row.Predecessor_ID || '').trim();
     if (legacy && predecessors.get(id).length === 0) {
       const type = String(row.Dependency_Type || 'FS').trim().toUpperCase();
-      const lag = number(row.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
+      const lag = signedWholeNumber(row.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
       if (!['FS', 'SS', 'FF', 'SF'].includes(type)) {
         throw new Error('Dependency_Type must be FS, SS, FF, or SF');
       }
