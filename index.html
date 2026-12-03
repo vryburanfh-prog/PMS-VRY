@@ -928,10 +928,33 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       let formHtml = '';
       if (!schemaMissing && !restricted && canCreate) {
         if (tabName === 'Change Management') {
-          formHtml = '<form onsubmit="submitGovernanceForm_(event, \'change\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
+          const impactAreas = ['scope','schedule','cost','resources','risk','documents','quality'];
+          const impactInputs = impactAreas.map(area =>
+            '<div class="grid grid-cols-2 gap-1"><label class="text-slate-600 capitalize">' + area +
+            '<select id="gov-impact-' + area + '" class="border rounded px-2 py-1 w-full"><option value="false">No impact</option><option value="true">Affected</option></select></label>' +
+            '<input id="gov-impact-summary-' + area + '" required placeholder="Assessment / reason" class="border rounded px-2 py-1"></div>'
+          ).join('');
+          formHtml = '<div class="grid gap-3">' +
+            '<form onsubmit="submitGovernanceForm_(event, \'change\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
             '<input id="gov-change-title" required placeholder="Change title" class="border rounded px-2 py-2">' +
             '<input id="gov-change-rationale" required placeholder="Rationale" class="border rounded px-2 py-2">' +
-            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Draft Change</button></form>';
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Draft Change</button>' +
+            '<div class="md:col-span-3 grid md:grid-cols-2 xl:grid-cols-4 gap-2">' + impactInputs + '</div></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'change-transition\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-transition-change-id" required placeholder="Change Request ID" class="border rounded px-2 py-2">' +
+            '<select id="gov-transition-status" class="border rounded px-2 py-2"><option>Submitted</option><option>InReview</option><option>Approved</option><option>Rejected</option><option>Withdrawn</option></select>' +
+            '<input id="gov-transition-reason" required placeholder="Decision / transition reason" class="border rounded px-2 py-2">' +
+            '<input id="gov-transition-baseline" placeholder="New approved Baseline ID (for approval)" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Transition Change</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'approval\')" class="grid md:grid-cols-6 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-approval-change-id" required placeholder="Change Request ID" class="border rounded px-2 py-2">' +
+            '<input id="gov-approval-stage" required placeholder="Stage key" class="border rounded px-2 py-2">' +
+            '<input id="gov-approval-order" type="number" min="1" required placeholder="Order" class="border rounded px-2 py-2">' +
+            '<input id="gov-approval-role" required placeholder="Required role" class="border rounded px-2 py-2">' +
+            '<input id="gov-approval-assignee" type="email" required placeholder="Assigned approver email" class="border rounded px-2 py-2">' +
+            '<select id="gov-approval-status" class="border rounded px-2 py-2"><option>Pending</option><option>Approved</option><option>Rejected</option></select>' +
+            '<input id="gov-approval-decision" placeholder="Decision / comments" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Save Approval Stage</button></form></div>';
         } else if (tabName === 'Action Register') {
           formHtml = '<form onsubmit="submitGovernanceForm_(event, \'action\')" class="grid md:grid-cols-4 gap-2 p-3 border rounded-lg bg-white">' +
             '<select id="gov-action-source" required class="border rounded px-2 py-2"><option value="">Source module</option><option>Risks</option><option>Issues</option><option>Change_Management</option><option>Approvals</option><option>Document_Control</option><option>Quality_Management</option><option>WBS_Schedule</option><option>Weekly_Reports</option></select>' +
@@ -997,6 +1020,27 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const failure = error => alert(error && error.message ? error.message : 'Governance request failed.');
       const runner = PMS_SERVER_RUN.withSuccessHandler(success).withFailureHandler(failure);
       if (kind === 'change') {
+        const impactAssessment = {};
+        ['scope','schedule','cost','resources','risk','documents','quality'].forEach(area => {
+          impactAssessment[area] = {
+            affected: value('gov-impact-' + area) === 'true',
+            summary: value('gov-impact-summary-' + area)
+          };
+        });
+        runner.apiSaveChangeRequest(projectId, {
+          Title: value('gov-change-title'), Rationale: value('gov-change-rationale'),
+          Impact_Assessment_JSON: impactAssessment
+        });
+      } else if (kind === 'change-transition') {
+        runner.apiTransitionChangeRequest(projectId, value('gov-transition-change-id'),
+          value('gov-transition-status'), value('gov-transition-reason'), value('gov-transition-baseline'));
+      } else if (kind === 'approval') {
+        runner.apiRecordChangeApproval(projectId, value('gov-approval-change-id'), {
+          Stage_Key: value('gov-approval-stage'), Stage_Order: Number(value('gov-approval-order')),
+          Required_Role: value('gov-approval-role'), Assigned_To: value('gov-approval-assignee'),
+          Status: value('gov-approval-status'), Decision: value('gov-approval-decision')
+        });
+
         runner.apiSaveChangeRequest(projectId, { Title: value('gov-change-title'), Rationale: value('gov-change-rationale'), Impact_Assessment_JSON: {} });
       } else if (kind === 'action') {
         runner.apiUpsertUnifiedAction(projectId, {
