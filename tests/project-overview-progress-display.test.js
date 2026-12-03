@@ -132,6 +132,7 @@ test('published presentation charts and progress logs preserve unavailable progr
 });
 
 test('published presentation uses the same method-aware WBS weighting algorithm as the main app', () => {
+  const presentation = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
   const mainMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
   const presentationMatch = presentation.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
   assert.ok(mainMatch, 'main app weighted-row algorithm must exist');
