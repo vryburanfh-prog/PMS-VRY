@@ -107,8 +107,11 @@ test('progress formatter distinguishes zero, missing, invalid and out-of-range v
 
 test('published presentation charts and progress logs preserve unavailable progress', () => {
   const presentation = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
-  assert.match(presentation, /presentationProgressValue_\(x\.progress\)/);
-  assert.match(presentation, /presentationProgressValue_\(a\.progress\)/);
+  const weightedStart = presentation.indexOf('function getOverviewWeightedRows_(selected) {');
+  const weightedEnd = presentation.indexOf('function updateProjectMainWbsChart_()', weightedStart);
+  const weightedHelper = presentation.slice(weightedStart, weightedEnd);
+  assert.match(weightedHelper, /const percent = value =>/);
+  assert.match(weightedHelper, /numeric !== null && numeric <= 100 \? numeric : null/);
   assert.match(presentation, /validProgress === null \? null/);
   assert.match(presentation, /data: rows\.map\(x => x\.progress\)/);
   assert.match(presentation, /data: rows\.map\(x => x\.earned\)/);
