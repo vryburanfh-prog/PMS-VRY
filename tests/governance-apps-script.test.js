@@ -463,6 +463,20 @@ test('meeting status transitions require minutes and preserve audit attribution'
   assert.deepEqual(JSON.parse(saved[2].Decisions_JSON), { decisions: ['recover two activities'] });
 });
 
+test('unified actions can link directly to a project meeting record', () => {
+  const context = runFunctions(['governanceText_', 'assertUnifiedActionSource_'], {
+    DB_CONFIG: { TABS: { MEETINGS: 'Meetings' } },
+    getTableRecords_: tab => tab === 'Meetings'
+      ? [{ Project_ID: 'P-1', Meeting_ID: 'MTG-1', Title: 'Weekly Review' }] : [],
+    assertRecordProjectOwnership_: (row, projectId) => {
+      if (!row || String(row.Project_ID) !== String(projectId)) throw new Error('Project ownership mismatch');
+      return true;
+    }
+  });
+  assert.equal(context.assertUnifiedActionSource_('P-1', 'Meetings', 'MTG-1').Title, 'Weekly Review');
+  assert.throws(() => context.assertUnifiedActionSource_('P-2', 'Meetings', 'MTG-1'), /Project ownership mismatch/);
+});
+
 test('unified action source validation resolves every quality record type and rejects ambiguous IDs', () => {
   const tabs = {
     Inspections: [{ Project_ID: 'P-1', Inspection_ID: 'INSP-1' }],
