@@ -402,6 +402,67 @@ test('unified action updates follow allowed status transitions and record closur
   }), /Invalid action transition/);
 });
 
+test('meeting records are project-scoped and preserve agenda, attendees and chair attribution', () => {
+  let saved = null;
+  const context = runFunctions([
+    'governanceText_', 'governanceDate_', 'governanceObject_',
+    'assertGovernanceProjectUser_', 'apiSaveMeetingRecord'
+  ], {
+    assertPermission_: () => ({ email: 'pm@example.com', role: 'Project Manager', isAdmin: false }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MEETINGS: 'Meetings', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Project_Name: 'Test Project' }),
+    getTableRecords_: tab => tab === 'Users'
+      ? [{ User_ID: 'U-CHAIR', Email: 'chair@example.com', Is_Active: true }]
+      : tab === 'Project_Assignments'
+        ? [{ User_ID: 'U-CHAIR', User_Email: 'chair@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }]
+        : [],
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'MTG-000001'; }
+  });
+  const result = context.apiSaveMeetingRecord('P-1', {
+    Meeting_Type: 'Progress Review', Title: 'Weekly Site Review',
+    Meeting_Date: '2026-12-04', Chair_Email: 'chair@example.com',
+    Attendees: ['chair@example.com', 'sitelead@example.com'],
+    Agenda_JSON: '{"topics":["schedule","quality"]}'
+  });
+  assert.equal(result.meetingId, 'MTG-000001');
+  assert.equal(saved[0], 'Meetings');
+  assert.equal(saved[2].Status, 'Scheduled');
+  assert.equal(saved[2].Chair_Email, 'chair@example.com');
+  assert.deepEqual(JSON.parse(saved[2].Attendees_JSON), ['chair@example.com', 'sitelead@example.com']);
+  assert.deepEqual(JSON.parse(saved[2].Agenda_JSON), { topics: ['schedule', 'quality'] });
+});
+
+test('meeting status transitions require minutes and preserve audit attribution', () => {
+  let saved = null;
+  const context = runFunctions(['governanceText_', 'governanceObject_', 'apiTransitionMeetingRecord'], {
+    assertPermission_: () => ({ email: 'pm@example.com', role: 'Project Manager', isAdmin: false }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { MEETINGS: 'Meetings' } },
+    findRecordRowById_: () => ({
+      Project_ID: 'P-1', Meeting_ID: 'MTG-1', Status: 'Scheduled',
+      Minutes: '', Decisions_JSON: '{}'
+    }),
+    assertRecordProjectOwnership_: () => true,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'MTG-1'; }
+  });
+  assert.throws(() => context.apiTransitionMeetingRecord('P-1', 'MTG-1', 'Held', {}), /minutes are required/);
+  const result = context.apiTransitionMeetingRecord('P-1', 'MTG-1', 'Held', {
+    Minutes: 'Reviewed schedule and quality actions.',
+    Decisions_JSON: '{"decisions":["recover two activities"]}'
+  });
+  assert.equal(result.status, 'Held');
+  assert.equal(saved[2].Held_By, 'pm@example.com');
+  assert.equal(saved[2].Status, 'Held');
+  assert.equal(saved[2].Minutes, 'Reviewed schedule and quality actions.');
+  assert.deepEqual(JSON.parse(saved[2].Decisions_JSON), { decisions: ['recover two activities'] });
+});
+
 test('unified action source validation resolves every quality record type and rejects ambiguous IDs', () => {
   const tabs = {
     Inspections: [{ Project_ID: 'P-1', Inspection_ID: 'INSP-1' }],
