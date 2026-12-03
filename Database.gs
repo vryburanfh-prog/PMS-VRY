@@ -18,6 +18,7 @@ const DB_CONFIG = {
     CHANGE_REQUESTS: 'Change_Requests',
     CHANGE_APPROVALS: 'Change_Approvals',
     UNIFIED_ACTIONS: 'Unified_Actions',
+    MEETINGS: 'Meetings',
     DOCUMENT_REGISTER: 'Document_Register',
     QUALITY_INSPECTIONS: 'Quality_Inspections',
     QUALITY_NCR: 'Quality_NCR',
@@ -1309,6 +1310,12 @@ function runPMSecurityMigration_() {
       'Title', 'Description', 'Owner_User_ID', 'Owner_Email', 'Priority', 'Due_Date',
       'Status', 'Escalation_Level', 'Evidence_Document_IDs_JSON', 'Created_By',
       'Created_At', 'Updated_By', 'Updated_At', 'Closed_By', 'Closed_At'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.MEETINGS, [
+      'Meeting_ID', 'Project_ID', 'Meeting_Type', 'Title', 'Meeting_Date',
+      'Chair_Email', 'Attendees_JSON', 'Agenda_JSON', 'Minutes', 'Decisions_JSON',
+      'Status', 'Created_By', 'Created_At', 'Updated_By', 'Updated_At',
+      'Held_By', 'Held_At', 'Closed_By', 'Closed_At'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.DOCUMENT_REGISTER, [
       'Document_Record_ID', 'Project_ID', 'Document_Number', 'Title', 'Document_Type',
