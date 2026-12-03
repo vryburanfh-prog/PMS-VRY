@@ -64,11 +64,11 @@ test('change request transitions require source baseline, full impact assessment
 });
 
 test('governance read endpoint distinguishes restricted, available and unmigrated modules', () => {
-  const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions']);
+  const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions', 'Meetings']);
   const context = runFunctions(['apiGetGovernanceData'], {
     getCurrentUserContext_: () => ({
       authenticated: true, isAdmin: false, assignedProjectIds: ['P-1'],
-      permissions: { Change_Management: { view: true }, Approvals: { view: true }, Action_Register: { view: false }, Quality_Management: { view: true } }
+      permissions: { Change_Management: { view: true }, Approvals: { view: true }, Action_Register: { view: false }, Meeting_Management: { view: true }, Quality_Management: { view: true } }
     }),
     assertProjectAssignment_: () => true,
     getMasterSpreadsheet_: () => ({ getSheetByName: name => tabs.has(name) ? {} : null }),
@@ -84,6 +84,8 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
   });
   const result = context.apiGetGovernanceData('P-1');
   assert.equal(result.changeRequests.length, 1);
+  assert.equal(result.meetings.length, 1);
+  assert.equal(result.coverage.Meetings, 'available');
   assert.equal(Object.prototype.hasOwnProperty.call(result.changeRequests[0], '_rowIndex'), false);
   assert.equal(result.actions, null);
   assert.equal(result.changeApprovals[0].Is_Overdue, true);
