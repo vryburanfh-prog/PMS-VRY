@@ -209,3 +209,36 @@ The following findings come from source inspection of the baseline commit, not l
 4. Add cross-runtime CPM conformance fixtures for Node and Apps Script.
 5. Normalize date-only display semantics without introducing calendar forecasts prematurely.
 6. Complete API/permission/record-key inventory and then define a backwards-compatible shared contract.
+
+
+## 10. Implementation checkpoint — 2026-12-03
+
+The first remediation slice is now implemented on this Phase 3 branch:
+
+### Progress engine correction
+
+- Reworked `recalculateProjectProgressEngine_` to validate method-specific weight bases and progress values.
+- Missing, invalid, negative, or out-of-range required inputs now propagate as unavailable in derived Sub WBS, Main WBS, and Project progress instead of being converted to zero.
+- Removed implicit fallback weight `1`; an all-zero or incomplete weight basis is unavailable.
+- Preserved genuine 0% and removed the status-only override that previously turned an explicit 0% into 100% when Status was Completed.
+- Quantity-based actual progress uses Actual_Quantity / Target_Quantity for activities, including direct Main WBS activities; missing actual quantity remains unavailable.
+- Preserved the existing ScriptLock and compensating rollback pattern for the multi-level write operation.
+
+### Gantt/CPM integration
+
+- `apiGetGanttAndBaselines()` now includes the server-calculated CPM summary only when WBS Schedule view permission is present; otherwise CPM is explicitly unavailable.
+- Both `index.html` and `Presentation.html` now use the calculated CPM critical-path membership and total float for activity labels and critical styling.
+- The existing `Is_Critical` field remains visible as a separate manual marker; it no longer masquerades as calculated CPM critical-path membership.
+- CPM float labels are in working-day units. Gantt bar dates remain sourced from stored baseline/forecast/actual date fields; this change does not create calendar-aware date forecasts.
+
+### Automated validation on this branch
+
+All three affected existing workflows passed on the same PR head:
+
+- Project Controls: **135 passed / 0 failed** — run [#47090639397](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47090639397).
+- PMO Snapshot Insert Integrity: **172 passed / 0 failed** — run [#47090639421](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47090639421).
+- Project Health: **136 passed / 0 failed** — run [#47090639495](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47090639495).
+
+The new tests include direct progress-engine fixtures, Gantt endpoint permission gating, both Gantt template render paths, and normalized CPM parity between the Node and Apps Script implementations. Workflow suites overlap; their totals must not be represented as unique test counts.
+
+**Remaining:** project-calendar semantics, advanced relationship types/lag, calendar date conversion, one configurable method registry across all progress surfaces, API-wide schema/permission inventory, and cross-module change/baseline propagation are not complete. This checkpoint is source-level only and is not live Apps Script or production acceptance.
