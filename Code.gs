@@ -3015,14 +3015,36 @@ function apiDeleteWeeklyReport(projectId, reportId) {
 
 function apiGetProjectReferenceNames(projectId) {
   const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
   assertProjectAssignment_(ctx, pid);
-  const main = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const sub = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const acts = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const employees = getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD).filter(r => String(r.Assigned_Project_ID) === pid);
-  const projects = getTableRecords_(DB_CONFIG.TABS.PROJECTS).filter(r => String(r.Project_ID) === pid);
+
+  // Assignment to a project does not grant access to every module's reference data.
+  // Avoid reading restricted sheets and return empty maps for modules the caller cannot view.
+  const canViewModule = function (moduleName) {
+    return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+  };
+  const canViewProjects = canViewModule('Projects');
+  const canViewSchedule = canViewModule('WBS_Schedule');
+  const canViewWorkload = canViewModule('Team_Workload');
+
+  const projects = canViewProjects
+    ? getTableRecords_(DB_CONFIG.TABS.PROJECTS).filter(r => String(r.Project_ID) === pid)
+    : [];
+  const main = canViewSchedule
+    ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const sub = canViewSchedule
+    ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const acts = canViewSchedule
+    ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const employees = canViewWorkload
+    ? getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD).filter(r => String(r.Assigned_Project_ID) === pid)
+    : [];
+
   return {
     project: Object.fromEntries(projects.map(r => [String(r.Project_ID), String(r.Project_Name || r.Project_ID)])),
     mainWbs: Object.fromEntries(main.map(r => [String(r.Main_WBS_ID), String(r.Module_Name || r.Main_WBS_ID)])),
