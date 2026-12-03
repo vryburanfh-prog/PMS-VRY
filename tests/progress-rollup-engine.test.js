@@ -98,6 +98,17 @@ test('quantity-based progress is unavailable when actual quantity is missing', (
   assert.equal(tables.Projects[0].Overall_Actual_Progress, null);
 });
 
+test('quantity-based accomplishment measures direct Main WBS activities from actual quantity', () => {
+  const { result, tables } = runRollup({
+    method: 'Quantity-Based Accomplishment',
+    main: { Target_Quantity: 10 },
+    activities: [{ Activity_ID: 'A-1', Activity_Weight: 10, Target_Quantity: 10, Actual_Quantity: 4, Planned_Progress: 20, Actual_Progress: 10 }]
+  });
+  assert.equal(result.overallActual, 40);
+  assert.equal(tables.Main_WBS[0].Actual_Progress, 40);
+  assert.equal(tables.Projects[0].Overall_Actual_Progress, 40);
+});
+
 test('duration-based weighting withholds results when a required duration is missing', () => {
   const { result, tables } = runRollup({
     method: 'Duration-Based Weighting',
