@@ -6678,7 +6678,7 @@ function apiGetProjectControlsInputs(projectId) {
   if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
 
   const canView = function (moduleName) {
-    if (ctx.isAdmin) return true;
+    if (ctx.isAdmin === true) return true;
     const permissions = ctx.permissions || {};
     return Boolean(permissions[moduleName] && permissions[moduleName].view === true);
   };
@@ -6751,7 +6751,7 @@ function apiGetPortfolioControlsSummary(filters) {
   const projects = portfolio.projects || [];
   const ids = new Set(projects.map(function (project) { return String(project.Project_ID || '').trim(); }));
   const canView = function (moduleName) {
-    return Boolean(ctx && (ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true)));
+    return Boolean(ctx && (ctx.isAdmin === true || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true)));
   };
   const readScoped = function (tabName, moduleName, projectField, excludeArchived) {
     if (!canView(moduleName)) return null;
