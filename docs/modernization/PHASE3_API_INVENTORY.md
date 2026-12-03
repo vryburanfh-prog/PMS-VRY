@@ -1,12 +1,12 @@
 # Phase 3 — Apps Script API and Module Integration Inventory
 
 **Baseline inspected:** `main` at `d1e2c704e7e906d88d9a3a4c29635e2243edc2ca`  
-**Inventory type:** Static source inventory of Apps Script RPC functions in `Code.gs` and authentication guards in `Security.gs`.  
-**Status:** Initial inventory; detailed per-endpoint request/response schemas and every dynamic permission path still require completion.
+**Inventory type:** Static source inventory of Apps Script RPC functions in `Code.gs` and `Governance.gs`, the private API allowlist, and endpoint-level authorization patterns in `Security.gs`.  
+**Status:** Endpoint names and allowlist coverage are cross-checked on the Phase 3 branch. This remains a static source audit: detailed payload schemas, delegated call graphs, runtime authorization, and all transaction/rollback paths are not yet fully verified.
 
 ## 1. API surface and security boundary
 
-The current application exposes **89 top-level `api*` functions across `Code.gs` and `Governance.gs`**. Authentication and dispatch helpers are implemented in `Security.gs`. The private API allowlist is `PMS_API_ALLOWLIST_`; the existing `tests/api-auth-coverage.test.js` verifies that private API functions and allowlist entries stay synchronized and that allowlisted methods receive authentication wrappers.
+The current Phase 3 branch contains **89 top-level `api*` declarations across `Code.gs` and `Governance.gs`**: 88 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 89 names because it also includes `apiLoginWithGoogleCredential` from `Security.gs`; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
 
 Important distinctions:
 
@@ -192,7 +192,7 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 
 ## 7. Next audit tasks
 
-- [ ] Extract request fields, response fields, source tabs, and error semantics for all 68 application RPC endpoints.
+- [ ] Extract request fields, response fields, source tabs, and error semantics for all 89 top-level application RPC declarations.
 - [ ] Verify effective permission and project-ownership behavior for every endpoint, including dynamic registry/module configurations and delegated calls.
 - [ ] Trace record ID generation and foreign-key validation for each source/consumer relationship.
 - [ ] Document transaction/rollback/audit behavior for every mutating endpoint.
@@ -311,4 +311,4 @@ A static scan of the 68 top-level endpoint bodies found four endpoints without a
 | `apiGetPublishedClientDeckByToken` | Validates a 32-character hexadecimal bearer token, requires `PUBLISHED` status, and projects only presentation fields, omitting `rawMetrics` and speaker notes. | Intentional public tokenized exception; keep token lifecycle, status, projection, and HTML-hardening tests. |
 | `apiGetPortfolioControlsSummary` | Delegates initial project scoping to `apiGetPortfolioData`; derives per-module reads from returned permission context and returns `null` when a module is unavailable. | Delegated authorization path; keep permission-denial and cross-project scoping tests. |
 
-The earlier static guard scan covered the original 68-endpoint Code.gs surface and found 64 direct guard/helper references. It has not yet been rerun against the expanded 83-endpoint surface. The new calendar and governance endpoints include explicit permission/project-assignment checks or delegate to guarded internal helpers, but this does **not** replace a complete endpoint-by-endpoint authorization review. Dynamic registry configuration and delegated helper call graphs remain to be verified.
+A fresh static scan of the current 89 top-level endpoint bodies found 79 with a direct recognized `assert*` authorization/ownership call and 10 that require explicit delegated or intentional-path review. The 10 are: `apiGetSessionContext` and `apiGetBootstrapData` (explicit authenticated-context checks); `apiSaveProjectWbsDepth` (specialized `assertPrivilegedWbsRole_`); `apiAssignProjectCalendar` (delegates to `assignProjectCalendarToProject_`, which enforces WBS Schedule edit permission and project assignment); `apiGetPublishedClientDeckByToken` (intentional public bearer-token exception with narrow projection); four database-transfer endpoints (`apiStartFreshDatabase`, `apiCreateDatabaseBackupCopy`, `apiCreateDatabaseTemplateCopy`, `apiImportDatabaseFromGoogleSheet`) that use `assertDatabaseTransferAdmin_`; and `apiGetPortfolioControlsSummary` (delegates to permission-scoped `apiGetPortfolioData`). This is a static triage, not proof of runtime security. Dynamic registry configuration, delegated helper call graphs, and Apps Script identity behavior still require controlled runtime verification.
