@@ -909,9 +909,9 @@ test('project reference names enforce each source module view permission before 
   }
 
   const restricted = run({});
-  assert.deepEqual(restricted.result, {
+  assert.equal(JSON.stringify(restricted.result), JSON.stringify({
     project: {}, mainWbs: {}, subWbs: {}, activities: {}, employees: {}
-  });
+  }));
   assert.deepEqual(restricted.reads, [],
     'no source module should be read when the caller has no module view permissions');
 
@@ -919,12 +919,12 @@ test('project reference names enforce each source module view permission before 
   assert.deepEqual(Object.keys(scheduleOnly.result.mainWbs), ['M-1']);
   assert.deepEqual(Object.keys(scheduleOnly.result.subWbs), ['S-1']);
   assert.deepEqual(Object.keys(scheduleOnly.result.activities), ['A-1']);
-  assert.deepEqual(scheduleOnly.result.project, {});
-  assert.deepEqual(scheduleOnly.result.employees, {});
+  assert.equal(JSON.stringify(scheduleOnly.result.project), '{}');
+  assert.equal(JSON.stringify(scheduleOnly.result.employees), '{}');
   assert.deepEqual(scheduleOnly.reads.sort(), ['Activities', 'MainWbs', 'SubWbs']);
 
   const workloadOnly = run({ Team_Workload: { view: true } });
-  assert.deepEqual(workloadOnly.result.employees, { 'E-1': 'Engineer' });
-  assert.deepEqual(workloadOnly.result.mainWbs, {});
+  assert.equal(JSON.stringify(workloadOnly.result.employees), JSON.stringify({ 'E-1': 'Engineer' }));
+  assert.equal(JSON.stringify(workloadOnly.result.mainWbs), '{}');
   assert.deepEqual(workloadOnly.reads, ['Workload']);
 });
