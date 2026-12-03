@@ -371,15 +371,19 @@ test('document revision follows Draft → UnderReview → Approved and requires 
 
 test('unified action updates follow allowed status transitions and record closure actor', () => {
   let saved = null;
-  const context = runFunctions(['governanceText_', 'governanceDate_', 'assertUnifiedActionSource_', 'apiUpsertUnifiedAction'], {
+  const context = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceProjectUser_', 'assertUnifiedActionSource_', 'apiUpsertUnifiedAction'], {
     assertPermission_: () => ({ email: 'owner@test' }),
+    normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { UNIFIED_ACTIONS: 'Unified_Actions', RISKS: 'Risks' } },
+    DB_CONFIG: { TABS: { UNIFIED_ACTIONS: 'Unified_Actions', RISKS: 'Risks', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({
       Project_ID: 'P-1', Action_ID: 'ACT-1', Status: 'InProgress'
     }),
-    getTableRecords_: tab => tab === 'Risks' ? [{ Project_ID: 'P-1', Risk_ID: 'R-1' }] : [],
+    getTableRecords_: tab => tab === 'Risks' ? [{ Project_ID: 'P-1', Risk_ID: 'R-1' }] :
+      tab === 'Users' ? [{ User_ID: 'U-OWNER', Email: 'owner@test', Is_Active: true }] :
+      tab === 'Project_Assignments' ? [{ User_ID: 'U-OWNER', User_Email: 'owner@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }] : [],
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'ACT-1'; }
