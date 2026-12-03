@@ -504,6 +504,103 @@ function apiCreateQualityNcr(projectId, payload) {
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
+function apiCreateQualityAction(projectId, payload) {
+  const ctx = assertPermission_('Quality_Management', 'create', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const input = payload || {};
+    const ncrId = governanceText_(input.NCR_ID || input.ncrId, 'NCR_ID');
+    assertRecordProjectOwnership_(
+      findRecordRowById_(DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID', ncrId), projectId, 'Quality NCR'
+    );
+    const record = {
+      Project_ID: String(projectId), NCR_ID: ncrId,
+      Action_Type: governanceText_(input.Action_Type || input.actionType, 'Action_Type'),
+      Description: governanceText_(input.Description || input.description, 'Description'),
+      Owner_User_ID: String(input.Owner_User_ID || '').trim(),
+      Due_Date: governanceDate_(input.Due_Date || input.dueDate, 'Due_Date'),
+      Status: 'Open',
+      Verification_Method: governanceText_(input.Verification_Method || input.verificationMethod, 'Verification_Method'),
+      Verified_By: '', Verified_At: '',
+      Evidence_Document_IDs_JSON: JSON.stringify([])
+    };
+    const id = saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', record, false, null, 'QACT', 6, ctx,
+      'CREATE_QUALITY_ACTION', '', 'Quality_Management', 'Created corrective/preventive quality action', ''
+    );
+    return { success: true, qualityActionId: id, status: 'Open' };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiVerifyQualityAction(projectId, qualityActionId, evidenceIds, verificationPassed) {
+  const ctx = assertPermission_('Quality_Management', 'approve', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', qualityActionId);
+    assertRecordProjectOwnership_(existing, projectId, 'Quality Action');
+    if (!['InProgress', 'ReadyForVerification'].includes(String(existing.Status || ''))) {
+      throw new Error('Only active quality actions can be verified.');
+    }
+    const ids = Array.isArray(evidenceIds) ? [...new Set(evidenceIds.map(value => governanceText_(value, 'evidenceId')))] : [];
+    if (verificationPassed !== true || !ids.length) {
+      throw new Error('Quality action verification requires a passed result and evidence.');
+    }
+    const updates = {
+      Status: 'Verified', Verified_By: String(ctx.email || ''),
+      Verified_At: getNowTimestamp_(), Evidence_Document_IDs_JSON: JSON.stringify(ids)
+    };
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', updates, true, existing,
+      '', 0, ctx, '', 'VERIFY_QUALITY_ACTION', 'Quality_Management', '',
+      'Verified corrective/preventive quality action'
+    );
+    return { success: true, qualityActionId: String(qualityActionId), status: 'Verified' };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiRecordQualityAcceptance(projectId, payload) {
+  const ctx = assertPermission_('Quality_Management', 'approve', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const input = payload || {};
+    const activityId = governanceText_(input.Activity_ID || input.activityId, 'Activity_ID');
+    assertRecordProjectOwnership_(
+      findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Activity'
+    );
+    const quantityValue = input.Accepted_Quantity != null ? input.Accepted_Quantity : input.acceptedQuantity;
+    const quantity = Number(quantityValue);
+    if (quantityValue == null || String(quantityValue).trim() === '' || !Number.isFinite(quantity) || quantity <= 0) {
+      throw new Error('Accepted_Quantity must be a finite positive number.');
+    }
+    const evidenceIds = Array.isArray(input.evidenceIds)
+      ? [...new Set(input.evidenceIds.map(value => governanceText_(value, 'evidenceId')))] : [];
+    if (!evidenceIds.length) throw new Error('Quality acceptance requires evidence references.');
+    const record = {
+      Project_ID: String(projectId), Activity_ID: activityId,
+      WBS_ID: String(input.WBS_ID || input.wbsId || '').trim(),
+      Acceptance_Type: governanceText_(input.Acceptance_Type || input.acceptanceType, 'Acceptance_Type'),
+      Accepted_Quantity: quantity,
+      Unit: governanceText_(input.Unit || input.unit, 'Unit'),
+      Accepted_By: String(ctx.email || ''), Accepted_At: getNowTimestamp_(),
+      Evidence_Document_IDs_JSON: JSON.stringify(evidenceIds), Status: 'Accepted'
+    };
+    const id = saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', record, false, null, 'QACC', 6, ctx,
+      'RECORD_QUALITY_ACCEPTANCE', '', 'Quality_Management', 'Recorded accepted quality quantity', ''
+    );
+    return { success: true, acceptanceId: id, status: 'Accepted', acceptedQuantity: quantity };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
 function apiTransitionQualityNcr(projectId, ncrId, nextStatus, evidenceIds, verificationPassed) {
   const ctx = assertPermission_('Quality_Management', nextStatus === 'Closed' ? 'approve' : 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
