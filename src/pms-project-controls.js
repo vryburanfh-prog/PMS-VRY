@@ -451,7 +451,8 @@ function buildPmsProjectControlsReportFromApi(apiData) {
     milestones: canView('milestones') ? (apiData.milestones || []) : [],
     risks: canView('risks') ? (apiData.risks || []) : [],
     issues: canView('issues') ? (apiData.issues || []) : [],
-    financialItems: canView('financialMonitoring') ? (apiData.financialItems || []) : []
+    financialItems: canView('financialMonitoring') ? (apiData.financialItems || []) : [],
+    evmPeriod: canView('schedule') && canView('financialMonitoring') ? (apiData.evmPeriod || null) : null
   });
   report.availability = {
     schedule: canView('schedule'),
