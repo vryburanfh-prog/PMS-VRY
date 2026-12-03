@@ -291,7 +291,7 @@ test('quality WBS references must resolve uniquely to the same project', () => {
   };
   const context = runFunctions(['assertGovernanceWbsReference_'], {
     DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
-    findRecordRowById_: (tab, key, id) => (records[tab] || []).find(row => String(row[key]) === String(id)) || null,
+    getTableRecords_: tab => records[tab] || [],
     assertRecordProjectOwnership_: (row, projectId, label) => {
       if (!row || String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
       return row;
