@@ -5,6 +5,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const governance = fs.readFileSync(path.join(root, 'Governance.gs'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
 
 const intentionalExceptions = new Set([
@@ -43,7 +44,7 @@ test('intentional authentication and public endpoint exceptions are present and 
   }
   assert.match(security, /Public tokenized deck/);
   assert.match(security, /endpoints remain outside this private dashboard API namespace/);
-  assert.match(code + security, /apiDispatch/);
+  assert.match(code + governance + security, /apiDispatch/);
 });
 
 test('login and session context entry points are explicitly present', () => {
