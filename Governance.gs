@@ -35,6 +35,7 @@ function governanceApprovalSummary_(rows) {
   const stages = (rows || []).slice().sort((a, b) => Number(a.Stage_Order) - Number(b.Stage_Order));
   if (!stages.length) throw new Error('At least one approval stage is required.');
   const keys = new Set(), orders = new Set();
+  let earlierStagesComplete = true;
   stages.forEach(stage => {
     const key = governanceText_(stage.Stage_Key, 'Stage_Key');
     const order = Number(stage.Stage_Order);
@@ -51,9 +52,13 @@ function governanceApprovalSummary_(rows) {
         String(stage.Assigned_To || '').trim().toLowerCase() !== String(stage.Decision_By || '').trim().toLowerCase()) {
       throw new Error('Approval decisions must be recorded by the assigned approver.');
     }
+    if (['Approved', 'Skipped'].includes(status) && !earlierStagesComplete) {
+      throw new Error('Approval stages must be completed in order; an earlier stage is still pending or rejected.');
+    }
     if (status === 'Skipped' && (!String(stage.Decision_By || '').trim() || !String(stage.Skip_Reason || '').trim())) {
       throw new Error('Skipped approval stages require Decision_By and Skip_Reason.');
     }
+    if (!['Approved', 'Skipped'].includes(status)) earlierStagesComplete = false;
   });
   return {
     complete: stages.every(stage => ['Approved', 'Skipped'].includes(String(stage.Status || 'Pending'))),
