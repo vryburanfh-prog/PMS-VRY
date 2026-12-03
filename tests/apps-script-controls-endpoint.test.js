@@ -358,6 +358,8 @@ test('portfolio controls endpoint returns aggregate indicators, not source recor
   }
   assert.match(fn, /return \{\s*success: true/);
   assert.match(fn, /availability:/);
+  assert.match(fn, /schemaVersion: 1/);
+  assert.match(fn, /endpoint: 'portfolio-controls-summary'/);
 });
 
 test('project-controls endpoint denies inaccessible projects before reading datasets', () => {
