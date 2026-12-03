@@ -880,3 +880,51 @@ test('executive dashboard UI formats missing portfolio and project amounts as un
   assert.ok(indexSource.includes('formatCurrencyNum(r.Actual_Spend)'));
   assert.ok(indexSource.includes("pVar === null ? 'text-slate-600'"));
 });
+
+
+test('project reference names enforce each source module view permission before reading data', () => {
+  const fn = extractFunction('apiGetProjectReferenceNames');
+  const tabs = {
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
+    ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
+  };
+  const datasets = {
+    Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }],
+    MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main' }],
+    SubWbs: [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1', Task_Name: 'Sub' }],
+    Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Activity_Name: 'Activity' }],
+    Workload: [{ Assigned_Project_ID: 'P-1', Employee_ID: 'E-1', Employee_Name: 'Engineer' }]
+  };
+  function run(permissions) {
+    const reads = [];
+    const context = {
+      DB_CONFIG: { TABS: tabs },
+      getCurrentUserContext_: () => ({ authenticated: true, isAdmin: false, permissions }),
+      assertProjectAssignment_: () => true,
+      getTableRecords_: tab => { reads.push(tab); return datasets[tab] || []; },
+      isTruthySheetFlag_: value => String(value).toUpperCase() === 'TRUE'
+    };
+    const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+    return { result, reads };
+  }
+
+  const restricted = run({});
+  assert.deepEqual(restricted.result, {
+    project: {}, mainWbs: {}, subWbs: {}, activities: {}, employees: {}
+  });
+  assert.deepEqual(restricted.reads, [],
+    'no source module should be read when the caller has no module view permissions');
+
+  const scheduleOnly = run({ WBS_Schedule: { view: true } });
+  assert.deepEqual(Object.keys(scheduleOnly.result.mainWbs), ['M-1']);
+  assert.deepEqual(Object.keys(scheduleOnly.result.subWbs), ['S-1']);
+  assert.deepEqual(Object.keys(scheduleOnly.result.activities), ['A-1']);
+  assert.deepEqual(scheduleOnly.result.project, {});
+  assert.deepEqual(scheduleOnly.result.employees, {});
+  assert.deepEqual(scheduleOnly.reads.sort(), ['Activities', 'MainWbs', 'SubWbs']);
+
+  const workloadOnly = run({ Team_Workload: { view: true } });
+  assert.deepEqual(workloadOnly.result.employees, { 'E-1': 'Engineer' });
+  assert.deepEqual(workloadOnly.result.mainWbs, {});
+  assert.deepEqual(workloadOnly.reads, ['Workload']);
+});
