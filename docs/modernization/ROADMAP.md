@@ -23,12 +23,21 @@ Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases
 - Early warning rules: overdue tasks, progress lag, high/critical risk, overdue issue/action, approval aging, milestone predecessor gaps, budget burn vs progress, resource overload.
 - Alerts include severity, project, record link, owner, trigger evidence, recommended action, due date, status/acknowledgment; notifications are configurable and non-spam.
 
-## Phase 3 — Workflow, governance, and quality
-- Change requests/change orders: request, rationale, scope/schedule/cost/resources/risk impacts, supporting docs, review/approval, decision, revised baseline linkage; baseline history immutable.
-- Unified action register across issues, risks, meetings, reports, approvals; owner, priority, due date, origin, status, escalation, evidence.
-- Approval workflow: configurable stages, roles, decision history, comments, delegation/aging, auditable transitions.
-- Document register and revision control: doc number, title/type, revision, status, transmittal, reviewer comments, approval, expiry, Drive link, superseded warning; never silently replace approved revisions.
-- Quality: ITPs/checklists, inspection requests, NCR, corrective/preventive action, punch list, acceptance, evidence/photos/signoffs.
+## Phase 3 — Scheduling, progress standards, API architecture, workflow, governance, and quality
+
+**Current source status (2026-12-04):** The Phase 3 feature branch is substantially implemented and remains PR #105, Draft and unmerged. On code commit `f500a714f0cf3682c9833f6fde3a434938698b48`, Project Controls passed **265/265**, PMO Snapshot Integrity passed **174/174**, and Project Health last passed **170/170** on the immediately preceding code head. Suites overlap and counts are not unique. These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
+
+- **Scheduling and Gantt:** one relationship-aware CPM contract across Apps Script and Node, FS/SS/FF/SF dependencies, signed whole-working-day lag/lead, cycle detection, forward/backward passes, total float, critical path, and explicit separation of calculated criticality from manually marked critical activities.
+- **Project calendars:** immutable versioned calendar definitions, explicit working weekdays/holidays/exceptions/timezone metadata, compare-and-set project assignment history, calendar-aware Gantt forecast dates, and exact calendar version/hash retained in approved schedule baselines. No default workweek or holiday set is assumed.
+- **Progress standards:** explicit approved activity weights, manually approved WBS weights, quantity-based accomplishment, duration-based weighting, and accepted quantity-based accomplishment; strict coverage/denominator validation, non-duplicative hierarchy roll-ups, true 0% versus unavailable semantics, and source-level rollback on partial writes.
+- **Earned Value Management:** approved time-phased PV baseline contract, objective EV evidence, period AC source, explicit currency and as-of date. Operational EVM remains unavailable until Apps Script has a governed time-phased cost baseline and period evidence source; aggregate budget, commitments, and progress are not substitutes.
+- **API architecture/interconnection:** versioned metadata for modern RPCs, 92 application endpoint signatures cross-checked against source, authentication allowlist coverage, permission/project-ownership checks, and a documented owning-module dependency map. Remaining endpoint-specific nested schemas, common error codes, idempotency, and delegated call-graph review must be completed without breaking legacy clients.
+- **Change management:** change requests, complete scope/schedule/cost/resources/risk/documents/quality impact assessment, assigned ordered approvals, delegation, separation of duties, rejection evidence, and immutable next-baseline linkage. Approved status currently links a prepared baseline; a structured machine-executable change set and atomic cross-module apply/compensation transaction are still required before claiming source-module propagation.
+- **Unified action register:** source-linked actions across risks, issues, meetings, reports, approvals, documents, and quality records; owner, priority, due date, status, evidence, and audited lifecycle.
+- **Approval workflow:** configurable stages, roles, decision history, comments, delegation/aging, immutable decision attribution, and audit-linked transitions.
+- **Document control:** immutable document revisions, sequential supersession, review/approval/rejection, transmittal issue/receipt acknowledgement, and approved-document evidence references.
+- **Quality management:** inspection requests/results, NCR lifecycle, corrective/preventive action and verification, and evidence-backed quantity acceptance. Quality acceptance contributes to progress only when the project explicitly selects that method.
+- **Migration and release:** additive schema migration and rollback runbook are prepared but not executed. A disposable spreadsheet-copy rehearsal, real-identity Apps Script/browser acceptance, and production release decision remain separate gates. The user's no-live-testing/zero-cost constraint means Phase 3 can be source-complete but must not be represented as deployment-accepted.
 
 ## Phase 4 — User experience, reporting, and mobile
 - Dashboard filters, saved views, actionable lists, bulk actions with confirmation.
