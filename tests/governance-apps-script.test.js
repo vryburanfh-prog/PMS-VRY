@@ -213,10 +213,11 @@ test('unified action updates follow allowed status transitions and record closur
     assertPermission_: () => ({ email: 'owner@test' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { UNIFIED_ACTIONS: 'Unified_Actions' } },
+    DB_CONFIG: { TABS: { UNIFIED_ACTIONS: 'Unified_Actions', RISKS: 'Risks' } },
     findRecordRowById_: () => ({
       Project_ID: 'P-1', Action_ID: 'ACT-1', Status: 'InProgress'
     }),
+    getTableRecords_: tab => tab === 'Risks' ? [{ Project_ID: 'P-1', Risk_ID: 'R-1' }] : [],
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'ACT-1'; }
@@ -233,6 +234,34 @@ test('unified action updates follow allowed status transitions and record closur
     Title: 'Reopen closed action', Owner_Email: 'owner@test', Priority: 'High',
     Due_Date: '2026-12-15', Status: 'Open'
   }), /Invalid action transition/);
+});
+
+test('unified action source validation resolves every quality record type and rejects ambiguous IDs', () => {
+  const tabs = {
+    Inspections: [{ Project_ID: 'P-1', Inspection_ID: 'INSP-1' }],
+    Ncrs: [{ Project_ID: 'P-1', NCR_ID: 'NCR-1' }],
+    Actions: [{ Project_ID: 'P-1', Quality_Action_ID: 'QACT-1' }],
+    Acceptances: [{ Project_ID: 'P-1', Acceptance_ID: 'ACC-1' }]
+  };
+  const context = runFunctions(['governanceText_', 'assertUnifiedActionSource_'], {
+    DB_CONFIG: { TABS: {
+      QUALITY_INSPECTIONS: 'Inspections', QUALITY_NCR: 'Ncrs',
+      QUALITY_ACTIONS: 'Actions', QUALITY_ACCEPTANCE: 'Acceptances'
+    } },
+    getTableRecords_: tab => tabs[tab] || [],
+    assertRecordProjectOwnership_: (row, projectId) => {
+      if (!row || String(row.Project_ID) !== String(projectId)) throw new Error('Project ownership mismatch');
+      return true;
+    }
+  });
+  assert.equal(context.assertUnifiedActionSource_('P-1', 'Quality_Management', 'QACT-1').Quality_Action_ID, 'QACT-1');
+  assert.equal(context.assertUnifiedActionSource_('P-1', 'Quality_Management', 'ACC-1').Acceptance_ID, 'ACC-1');
+  assert.throws(() => context.assertUnifiedActionSource_('P-1', 'Quality_Management', 'MISSING'), /not found/);
+  tabs.Inspections.push({ Project_ID: 'P-1', Inspection_ID: 'QACT-1' });
+  assert.throws(() => context.assertUnifiedActionSource_('P-1', 'Quality_Management', 'QACT-1'), /ambiguous/);
+  tabs.Inspections.pop();
+  tabs.Actions[0].Project_ID = 'P-2';
+  assert.throws(() => context.assertUnifiedActionSource_('P-1', 'Quality_Management', 'QACT-1'), /Project ownership mismatch/);
 });
 
 test('unified action transition API enforces terminal states and audit attribution', () => {
