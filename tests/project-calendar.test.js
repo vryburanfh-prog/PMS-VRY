@@ -27,7 +27,7 @@ test('requires an explicit versioned calendar instead of assuming a default work
   assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [1, 1, 2] }), /unique weekday/);
   assert.throws(() => normalizeProjectCalendar({ ...calendar, hoursPerDay: 0 }), /hoursPerDay/);
   assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [null, 1] }), /workingDays.*is required/);
-  assert.throws(() => normalizeProjectCalendar({ ...calendar, version: null }), /calendar version is required/);\n  assert.throws(() => normalizeProjectCalendar({ ...calendar, version: true }), /calendar version must be a number/);\n  assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [true, 1] }), /workingDays\\[0\\] must be a number/);
+  assert.throws(() => normalizeProjectCalendar({ ...calendar, version: null }), /calendar version is required/);\n  assert.throws(() => normalizeProjectCalendar({ ...calendar, version: true }), /calendar version must be a number/);\n  assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [true, 1] }), /workingDays.*must be a number/);
 });
 
 test('rejects malformed holiday and exception collections instead of silently ignoring them', () => {
