@@ -267,3 +267,28 @@ The following corrections are now on the Phase 3 branch:
 - Project Health: **143 passed / 0 failed** — run [#47092798145](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47092798145).
 
 These suites overlap. Their combined totals are not unique test cases. Runtime acceptance in the live Apps Script deployment and real Google Sheets remains unverified.
+
+
+## 12. Explicit project-calendar foundation
+
+A dependency-free `src/project-calendar.js` module now defines the minimum explicit calendar contract:
+
+- Calendar identity and positive version.
+- IANA timezone identifier.
+- Explicit weekly working-day numbers (Sunday = 0 through Saturday = 6); no assumed Monday–Friday default.
+- Hours per working day.
+- Explicit holiday dates and date-specific working/non-working exceptions.
+- Exception dates override both the weekly pattern and holiday list.
+- Strict ISO `YYYY-MM-DD` date-only inputs and whole working-day offsets.
+
+Date mapping convention is explicit:
+
+- CPM early/late finish offsets are end boundaries (`ES + duration`).
+- Gantt finish dates are inclusive; positive-duration finish dates map from `EF - 1`.
+- Zero-duration milestones map their finish date to their start date.
+- Offset zero normalizes a non-working project start date to the first working date on or after it.
+- Date-only arithmetic uses UTC date components to avoid browser/server local-time drift; the timezone is retained and validated for future timestamp conversion.
+
+The Node controls adapter now reports calendar-date forecasts only when both an explicit versioned calendar and an explicit project start date are supplied. Otherwise it clearly marks calendar dates unavailable and keeps CPM offsets in working-day units.
+
+**Integration limit:** no approved project-calendar sheet/schema or live calendar records have been identified. The calendar module is therefore not wired to Apps Script reads or the deployed Gantt. No generic workweek or holiday set is invented. Calendar-aware Gantt rendering remains a Phase 3 integration task after the data contract and migration path are established.
