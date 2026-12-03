@@ -100,6 +100,17 @@ function governanceChangeTransition_(current, nextStatus, actor, reason, approva
   return result;
 }
 
+function assertGovernanceWbsReference_(projectId, wbsIdValue, label) {
+  const wbsId = String(wbsIdValue || '').trim();
+  if (!wbsId) return null;
+  const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', wbsId);
+  const sub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbsId);
+  if (main && sub) throw new Error(label + ' is ambiguous across Main WBS and Sub WBS.');
+  const record = main || sub;
+  assertRecordProjectOwnership_(record, projectId, label);
+  return record;
+}
+
 function apiGetGovernanceData(projectId) {
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
@@ -544,10 +555,12 @@ function apiSaveQualityInspection(projectId, payload) {
     if (activityId) assertRecordProjectOwnership_(
       findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Inspection Activity'
     );
+    const wbsId = String(input.WBS_ID || input.wbsId || '').trim();
+    if (wbsId) assertGovernanceWbsReference_(projectId, wbsId, 'Inspection WBS');
     const record = {
       Project_ID: String(projectId),
       Activity_ID: activityId,
-      WBS_ID: String(input.WBS_ID || input.wbsId || '').trim(),
+      WBS_ID: wbsId,
       ITP_Reference: String(input.ITP_Reference || input.itpReference || '').trim(),
       Checklist_Revision: String(input.Checklist_Revision || input.checklistRevision || '').trim(),
       Inspection_Type: governanceText_(input.Inspection_Type || input.inspectionType, 'Inspection_Type'),
@@ -614,9 +627,11 @@ function apiCreateQualityNcr(projectId, payload) {
     if (activityId) assertRecordProjectOwnership_(
       findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'NCR Activity'
     );
+    const wbsId = String(input.WBS_ID || input.wbsId || '').trim();
+    if (wbsId) assertGovernanceWbsReference_(projectId, wbsId, 'NCR WBS');
     const record = {
       Project_ID: String(projectId), Inspection_ID: inspectionId,
-      Activity_ID: activityId, WBS_ID: String(input.WBS_ID || input.wbsId || '').trim(),
+      Activity_ID: activityId, WBS_ID: wbsId,
       Description: governanceText_(input.Description || input.description, 'Description'),
       Severity: governanceText_(input.Severity || input.severity, 'Severity'),
       Containment_Status: 'Required',
@@ -644,11 +659,16 @@ function apiCreateQualityAction(projectId, payload) {
     assertRecordProjectOwnership_(
       findRecordRowById_(DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID', ncrId), projectId, 'Quality NCR'
     );
+    const ownerEmail = governanceText_(input.Owner_Email || input.ownerEmail, 'Owner_Email').toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(ownerEmail)) {
+      throw new Error('Owner_Email must be a valid email address.');
+    }
     const record = {
       Project_ID: String(projectId), NCR_ID: ncrId,
       Action_Type: governanceText_(input.Action_Type || input.actionType, 'Action_Type'),
       Description: governanceText_(input.Description || input.description, 'Description'),
       Owner_User_ID: String(input.Owner_User_ID || '').trim(),
+      Owner_Email: ownerEmail,
       Due_Date: governanceDate_(input.Due_Date || input.dueDate, 'Due_Date'),
       Status: 'Open',
       Verification_Method: governanceText_(input.Verification_Method || input.verificationMethod, 'Verification_Method'),
@@ -731,6 +751,8 @@ function apiRecordQualityAcceptance(projectId, payload) {
     assertRecordProjectOwnership_(
       findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Activity'
     );
+    const wbsId = String(input.WBS_ID || input.wbsId || '').trim();
+    if (wbsId) assertGovernanceWbsReference_(projectId, wbsId, 'Acceptance WBS');
     const quantityValue = input.Accepted_Quantity != null ? input.Accepted_Quantity : input.acceptedQuantity;
     const quantity = Number(quantityValue);
     if (quantityValue == null || String(quantityValue).trim() === '' || !Number.isFinite(quantity) || quantity <= 0) {
@@ -741,7 +763,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
     if (!evidenceIds.length) throw new Error('Quality acceptance requires evidence references.');
     const record = {
       Project_ID: String(projectId), Activity_ID: activityId,
-      WBS_ID: String(input.WBS_ID || input.wbsId || '').trim(),
+      WBS_ID: wbsId,
       Acceptance_Type: governanceText_(input.Acceptance_Type || input.acceptanceType, 'Acceptance_Type'),
       Accepted_Quantity: quantity,
       Unit: governanceText_(input.Unit || input.unit, 'Unit'),
