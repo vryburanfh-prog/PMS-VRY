@@ -199,6 +199,8 @@ The following findings come from source inspection of the baseline commit, not l
 
 **Required remediation:** make the validated schedule result an explicit read-only field in the Gantt data contract, use its critical/float outputs consistently, and keep user-entered critical classification separate from calculated critical-path membership. Add fixtures proving identical schedule results across Node and Apps Script.
 
+**Resolution on the current branch (2026-12-03):** `apiGetGanttAndBaselines()` returns the server CPM summary; both `index.html` and `Presentation.html` use CPM-derived forecast offsets, critical membership, and total float. `apiGetProjectWbsAndSchedule()` now returns the same CPM summary, and the WBS tree/export derive CP membership from calculated critical activity IDs rather than the stored `Is_Critical` flag. The manual flag remains separately identified in the Gantt UI. The Apps Script endpoint regression test verifies the CPM contract. This source-level correction does not yet constitute live Apps Script/Sheets acceptance.
+
 ### P2 — Two CPM implementations require parity protection
 
 **Evidence:** `src/project-controls.js` and `Code.gs` `buildAppsScriptCpmSummary_()`.
