@@ -28,6 +28,46 @@ test('adapts real PMS activity, dependency, baseline and financial row fields', 
   assert.ok(report.warnings.some(x => x.includes('EVM PV and EV are not inferred')));
 });
 
+test('CPM calendar dates are unavailable without an explicit project calendar', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies
+  });
+  assert.equal(report.schedule.calendar.available, false);
+  assert.match(report.schedule.calendar.reason, /No explicit versioned project calendar/);
+  assert.equal(report.schedule.calendarDates, undefined);
+});
+
+test('CPM offsets map to inclusive Gantt dates only with an explicit versioned calendar', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies,
+    projectStartDate: '2026-01-01',
+    calendar: {
+      calendarId: 'CAL-TEST', version: 1, timeZone: 'Asia/Manila',
+      workingDays: [1, 2, 3, 4, 5], hoursPerDay: 8,
+      holidays: ['2026-01-01'], exceptions: []
+    }
+  });
+  assert.equal(report.schedule.calendar.available, true);
+  assert.equal(report.schedule.calendar.calendarId, 'CAL-TEST');
+  const dates = new Map(report.schedule.calendarDates.map(row => [row.activityId, row]));
+  assert.equal(dates.get('A').earlyStartDate, '2026-01-02');
+  assert.equal(dates.get('A').earlyFinishDate, '2026-01-05');
+  assert.equal(dates.get('B').earlyStartDate, '2026-01-06');
+  assert.equal(dates.get('B').earlyFinishDate, '2026-01-08');
+});
+
+test('invalid project calendar is reported unavailable without inventing calendar dates', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies,
+    projectStartDate: '2026-01-01',
+    calendar: { calendarId: 'BAD', version: 1, timeZone: 'Invalid/Zone',
+      workingDays: [1, 2, 3, 4, 5], hoursPerDay: 8, holidays: [], exceptions: [] }
+  });
+  assert.equal(report.schedule.calendar.available, false);
+  assert.match(report.schedule.calendar.reason, /IANA timezone/);
+  assert.equal(report.schedule.calendarDates, undefined);
+});
+
 test('rejects cross-project dependency and unsupported relationship types', () => {
   assert.throws(() => buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01', activities,
