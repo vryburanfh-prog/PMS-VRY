@@ -2102,6 +2102,17 @@ function apiGetGanttAndBaselines(projectId) {
     .filter(r => String(r.Project_ID).trim() === pid)
     .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0)) : [];
 
+  // Keep the Gantt and project-controls views on the same server-calculated
+  // CPM result. Calendar-date conversion remains outside this working-day engine.
+  let cpm = { available: false, reason: 'WBS Schedule view permission is required' };
+  if (canViewSchedule) {
+    try {
+      cpm = buildAppsScriptCpmSummary_(activities, dependencies, pid);
+    } catch (error) {
+      cpm = { available: false, reason: String(error && error.message || error) };
+    }
+  }
+
   return {
     success: true,
     project: project || { Project_ID: pid, Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null },
@@ -2110,6 +2121,7 @@ function apiGetGanttAndBaselines(projectId) {
     activities: activities,
     dependencies: dependencies,
     baselines: baselines,
+    cpm: cpm,
     canEdit: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].edit),
     canManageControls: isPrivilegedProjectRole_(ctx.role),
     canApprove: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].approve)
