@@ -1,0 +1,142 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
+function extract(name) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, name + ' must exist');
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error('Unterminated function ' + name);
+}
+function runFunctions(names, context) {
+  vm.createContext(context);
+  vm.runInContext(names.map(extract).join('\n'), context);
+  return context;
+}
+const impacts = Object.fromEntries(['scope', 'schedule', 'cost', 'resources', 'risk', 'documents', 'quality']
+  .map(area => [area, { affected: false, summary: 'Assessed; no impact' }]));
+
+test('change request transitions require source baseline, full impact assessment and ordered approvals', () => {
+  const context = runFunctions(['governanceText_', 'governanceObject_', 'governanceImpactAssessment_',
+    'governanceApprovalSummary_', 'governanceChangeTransition_'], {});
+  const base = {
+    Status: 'Draft', Title: 'Resequence activity', Rationale: 'Access restriction',
+    Source_Baseline_ID: 'BL-1', Source_Baseline_Revision: 3,
+    Impact_Assessment_JSON: JSON.stringify(impacts)
+  };
+  assert.equal(context.governanceChangeTransition_(base, 'Submitted', 'pm@test', '', [], null).to, 'Submitted');
+  const approvals = [
+    { Stage_Key: 'PMO', Stage_Order: 1, Status: 'Approved', Decision_By: 'pmo@test' },
+    { Stage_Key: 'Finance', Stage_Order: 2, Status: 'Approved', Decision_By: 'finance@test' }
+  ];
+  const approved = context.governanceChangeTransition_(
+    { ...base, Status: 'InReview' }, 'Approved', 'pmo@test', 'Approved',
+    approvals, { Baseline_ID: 'BL-2', Revision_Number: 4 }
+  );
+  assert.equal(approved.approvedBaselineId, 'BL-2');
+  assert.equal(approved.approvedBaselineRevision, 4);
+  assert.throws(() => context.governanceChangeTransition_(
+    { ...base, Source_Baseline_ID: '', Source_Baseline_Revision: '' },
+    'Submitted', 'pm@test', '', [], null
+  ), /current approved source baseline/);
+  assert.throws(() => context.governanceChangeTransition_(
+    { ...base, Status: 'InReview' }, 'Approved', 'pmo@test', 'Approved',
+    [{ ...approvals[0], Status: 'Pending' }], { Baseline_ID: 'BL-2', Revision_Number: 4 }
+  ), /All required approval stages/);
+});
+
+test('governance read endpoint distinguishes restricted, available and unmigrated modules', () => {
+  const tabs = new Set(['Change_Requests', 'Unified_Actions']);
+  const context = runFunctions(['apiGetGovernanceData'], {
+    getCurrentUserContext_: () => ({
+      authenticated: true, isAdmin: false, assignedProjectIds: ['P-1'],
+      permissions: { Change_Management: { view: true }, Action_Register: { view: false } }
+    }),
+    assertProjectAssignment_: () => true,
+    getMasterSpreadsheet_: () => ({ getSheetByName: name => tabs.has(name) ? {} : null }),
+    DB_CONFIG: { TABS: {
+      CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
+      UNIFIED_ACTIONS: 'Unified_Actions', DOCUMENT_REGISTER: 'Document_Register',
+      QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
+      QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
+    } },
+    getTableRecords_: () => [{ Project_ID: 'P-1', Record_ID: 'R-1' }]
+  });
+  const result = context.apiGetGovernanceData('P-1');
+  assert.equal(result.changeRequests.length, 1);
+  assert.equal(result.actions, null);
+  assert.equal(result.changeApprovals, null);
+  assert.equal(result.coverage.Change_Approvals, 'restricted');
+});
+
+test('change request create endpoint stores a Draft linked to the latest project baseline', () => {
+  const writes = [];
+  const context = runFunctions(['apiSaveChangeRequest'], {
+    assertPermission_: () => ({ email: 'pm@test' }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', BASELINES: 'Baselines', CHANGE_REQUESTS: 'Change_Requests' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1' }),
+    getTableRecords_: tab => tab === 'Baselines'
+      ? [{ Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 3 }]
+      : [],
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (tab, id, record) => { writes.push({ tab, id, record }); return 'CR-00001'; }
+  });
+  const result = context.apiSaveChangeRequest('P-1', {
+    Title: 'Change route sequence', Rationale: 'Site access restriction',
+    Impact_Assessment_JSON: impacts
+  });
+  assert.equal(result.changeRequestId, 'CR-00001');
+  assert.equal(writes[0].record.Status, 'Draft');
+  assert.equal(writes[0].record.Source_Baseline_ID, 'BL-1');
+  assert.equal(writes[0].record.Source_Baseline_Revision, 3);
+});
+
+test('approval stage recording rejects a role or assignee mismatch', () => {
+  const context = runFunctions(['apiRecordChangeApproval'], {
+    assertPermission_: () => ({ email: 'other@test', role: 'Project Manager', isAdmin: false }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
+    assertRecordProjectOwnership_: () => true
+  });
+  assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
+    Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'PMO', Assigned_To: 'pmo@test', Status: 'Approved'
+  }), /role is not authorized/);
+});
+
+test('quality NCR closure requires verification and evidence before a transactional status update', () => {
+  let saved = null;
+  const context = runFunctions(['apiTransitionQualityNcr'], {
+    assertPermission_: () => ({ email: 'qa@test' }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { QUALITY_NCR: 'Quality_NCR' } },
+    findRecordRowById_: () => ({
+      Project_ID: 'P-1', NCR_ID: 'NCR-1', Status: 'Verification', Description: 'Test'
+    }),
+    assertRecordProjectOwnership_: () => true,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'NCR-1'; }
+  });
+  assert.throws(() => context.apiTransitionQualityNcr('P-1', 'NCR-1', 'Closed', [], true), /requires passed verification/);
+  const result = context.apiTransitionQualityNcr('P-1', 'NCR-1', 'Closed', ['PHOTO-1'], true);
+  assert.equal(result.status, 'Closed');
+  assert.equal(saved[2].Status, 'Closed');
+  assert.equal(saved[2].Verified_By, 'qa@test');
+});
