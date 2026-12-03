@@ -431,6 +431,42 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
+function assertChangeApprovalBaselineSnapshot_(baseline) {
+  if (!baseline || !String(baseline.Snapshot_JSON || '').trim()) {
+    throw new Error('Approved baseline must include an immutable schedule snapshot.');
+  }
+  let snapshot;
+  try { snapshot = JSON.parse(String(baseline.Snapshot_JSON)); }
+  catch (_) { throw new Error('Approved baseline snapshot must be valid JSON.'); }
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot) ||
+      Number(snapshot.schemaVersion) !== 3) {
+    throw new Error('Change approval requires a schema-version 3 immutable schedule baseline.');
+  }
+  ['mainWbs', 'subWbs', 'activities', 'dependencies'].forEach(key => {
+    if (!Array.isArray(snapshot[key])) {
+      throw new Error('Approved baseline snapshot is incomplete: ' + key + ' must be an array.');
+    }
+  });
+  const calendar = snapshot.scheduleCalendar;
+  if (!calendar || typeof calendar !== 'object' || Array.isArray(calendar) ||
+      !['assigned', 'unassigned'].includes(String(calendar.status || ''))) {
+    throw new Error('Approved baseline snapshot must preserve an explicit schedule-calendar state.');
+  }
+  if (calendar.status === 'assigned') {
+    if (!String(calendar.calendarId || '').trim() ||
+        !Number.isInteger(Number(calendar.version)) || Number(calendar.version) < 1 ||
+        !Number.isInteger(Number(calendar.assignmentVersion)) || Number(calendar.assignmentVersion) < 1 ||
+        !/^[a-f0-9]{64}$/i.test(String(calendar.definitionHash || '')) ||
+        calendar.applied !== true) {
+      throw new Error('Approved baseline snapshot has incomplete immutable calendar provenance.');
+    }
+  } else if (calendar.calendarId != null || calendar.version != null ||
+      calendar.assignmentVersion != null || calendar.definitionHash != null || calendar.applied !== false) {
+    throw new Error('Unassigned baseline calendar state must not contain an inferred calendar or version.');
+  }
+  return snapshot;
+}
+
 function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reason, approvedBaselineId) {
   const action = String(nextStatus || '').trim() === 'Approved' || String(nextStatus || '').trim() === 'Rejected'
     ? 'approve' : 'edit';
@@ -453,6 +489,7 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
       if (!baseline.Approved_By || !baseline.Approved_Date || !baseline.Snapshot_JSON) {
         throw new Error('Approved baseline must include approver, date, and immutable snapshot.');
       }
+      assertChangeApprovalBaselineSnapshot_(baseline);
     }
     const targetStatus = String(nextStatus || '').trim();
     if (targetStatus === 'Approved' || targetStatus === 'Rejected') {
