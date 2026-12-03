@@ -115,13 +115,16 @@ function buildPmsProjectControlsReport(input) {
     .filter(row => String(row.Project_ID || '').trim() === projectId)
     .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0))[0] || null;
   let baselineSnapshot = null;
-  if (baseline && baseline.Snapshot_JSON) {
-    try { baselineSnapshot = JSON.parse(baseline.Snapshot_JSON); }
-    catch (_) { throw new Error('Latest approved baseline Snapshot_JSON is invalid'); }
-  }
   const baselineActivities = new Map();
-  if (baselineSnapshot) {
-    if (!baselineSnapshot || !Array.isArray(baselineSnapshot.activities)) {
+  if (baseline) {
+    const snapshotText = String(baseline.Snapshot_JSON || '').trim();
+    if (!snapshotText) throw new Error('Latest approved baseline has no Snapshot_JSON');
+    try { baselineSnapshot = JSON.parse(snapshotText); }
+    catch (_) { throw new Error('Latest approved baseline Snapshot_JSON is invalid'); }
+    if (!baselineSnapshot || typeof baselineSnapshot !== 'object' || Array.isArray(baselineSnapshot)) {
+      throw new Error('Latest approved baseline snapshot is invalid');
+    }
+    if (!Array.isArray(baselineSnapshot.activities)) {
       throw new Error('Latest approved baseline snapshot has no activities array');
     }
     baselineSnapshot.activities.forEach((row, index) => {
