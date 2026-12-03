@@ -1209,10 +1209,11 @@ test('Progress Log save and review endpoints enforce the immutable scope and dec
 test('WBS schedule RPC includes additive versioned metadata and a two-tier hierarchy', () => {
   const fn = extractFunction('apiGetProjectWbsAndSchedule');
   const context = {
-    DB_CONFIG: { TABS: { MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
     assertPermission_: () => ({ role: 'Project Manager', permissions: {
       WBS_Schedule: { view: true, create: true, edit: true }
     } }),
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Progress_Method: 'Approved Activity Weights' }),
     getTableRecords_: tab => tab === 'MainWbs'
       ? [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1' }]
       : tab === 'SubWbs'
@@ -1233,6 +1234,63 @@ test('WBS schedule RPC includes additive versioned metadata and a two-tier hiera
   assert.equal(result.mainWbs.length, 1);
   assert.equal(result.subWbs.length, 1);
   assert.equal(result.wbsHierarchyDepth, 2);
+});
+
+test('WBS schedule endpoint uses accepted quality quantities only with Quality Management permission', () => {
+  const fn = extractFunction('apiGetProjectWbsAndSchedule');
+  const rows = [
+    { Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Quantity: 999 },
+    { Project_ID: 'P-1', Activity_ID: 'A-2', Actual_Quantity: 999 }
+  ];
+  const context = {
+    DB_CONFIG: { TABS: {
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
+      ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
+    } },
+    assertPermission_: (moduleName) => {
+      if (moduleName === 'Quality_Management') return { permissions: { Quality_Management: { view: true } } };
+      return { role: 'Project Manager', permissions: { WBS_Schedule: { view: true } } };
+    },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Progress_Method: 'Accepted Quantity-Based Accomplishment' }),
+    getTableRecords_: tab => tab === 'Activities' ? rows :
+      tab === 'Quality_Acceptance' ? [
+        { Project_ID: 'P-1', Acceptance_ID: 'QA-1', Activity_ID: 'A-1', Accepted_Quantity: 40, Status: 'Accepted' },
+        { Project_ID: 'P-1', Acceptance_ID: 'QA-2', Activity_ID: 'A-1', Accepted_Quantity: 10, Status: 'Accepted' },
+        { Project_ID: 'P-1', Acceptance_ID: 'QA-3', Activity_ID: 'A-2', Accepted_Quantity: 5, Status: 'Pending' }
+      ] : [],
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => true
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(result.meta.qualityAcceptanceStatus, 'available');
+  assert.equal(result.activities[0].Actual_Quantity, 50);
+  assert.equal(result.activities[1].Actual_Quantity, 0);
+  assert.equal(rows[0].Actual_Quantity, 999);
+});
+
+test('WBS schedule endpoint withholds accepted quantity when Quality Management permission is denied', () => {
+  const fn = extractFunction('apiGetProjectWbsAndSchedule');
+  const context = {
+    DB_CONFIG: { TABS: {
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
+      ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
+    } },
+    assertPermission_: moduleName => {
+      if (moduleName === 'Quality_Management') throw new Error('Permission denied');
+      return { role: 'Project Manager', permissions: { WBS_Schedule: { view: true } } };
+    },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Progress_Method: 'Accepted Quantity-Based Accomplishment' }),
+    getTableRecords_: tab => tab === 'Activities' ? [{ Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Quantity: 999 }] : [],
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => true
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(result.meta.qualityAcceptanceStatus, 'unavailable');
+  assert.equal(result.activities[0].Actual_Quantity, null);
 });
 
 test('Gantt endpoint withholds schedule and project details when their module view permissions are absent', () => {
