@@ -14,6 +14,7 @@
 6. A derived value never overwrites the owning module's source record or an approved baseline.
 7. All date-only values use ISO `YYYY-MM-DD`; timestamps use ISO 8601; currency fields require an explicit currency code; percentages use 0–100.
 8. Missing, unavailable, empty, false, and numeric zero remain distinct.
+9. Evidence document references must resolve uniquely to an Approved `Document_Register` revision in the same project; Drive file IDs are not interchangeable with document record IDs.
 
 ## 2. Proposed sheets and keys
 
