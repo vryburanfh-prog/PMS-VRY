@@ -66,10 +66,10 @@ A document number may have multiple revision records, but a revision number is u
 
 - `Quality_Inspections`: `Inspection_ID, Project_ID, Activity_ID, WBS_ID, ITP_Reference, Checklist_Revision, Inspection_Type, Requested_By, Requested_At, Inspection_Date, Inspector, Result, Evidence_Document_IDs_JSON, Status`.
 - `Quality_NCR`: `NCR_ID, Project_ID, Inspection_ID, Activity_ID, WBS_ID, Description, Severity, Containment_Status, Root_Cause, Disposition, Status, Raised_By, Raised_At, Verified_By, Verified_At, Closure_Evidence_JSON`.
-- `Quality_Actions`: `Quality_Action_ID, Project_ID, NCR_ID, Action_Type, Description, Owner_User_ID, Owner_Email, Due_Date, Status, Verification_Method, Verified_By, Verified_At, Evidence_Document_IDs_JSON`. The owner email is retained for clear accountability and may be paired with the internal user ID.
+- `Quality_Actions`: `Quality_Action_ID, Project_ID, NCR_ID, Action_Type, Description, Owner_User_ID, Owner_Email, Due_Date, Status, Verification_Method, Verified_By, Verified_At, Evidence_Document_IDs_JSON`. The owner email is retained for clear accountability and paired with the internal user ID. The API resolves the email to an active registered user and requires an active assignment to the same project before creating the quality action.
 - `Quality_Acceptance`: `Acceptance_ID, Project_ID, Activity_ID, WBS_ID, Acceptance_Type, Accepted_Quantity, Unit, Accepted_By, Accepted_At, Evidence_Document_IDs_JSON, Status`.
 
-Only approved, accepted quality evidence may contribute to progress where the project's configured measurement method explicitly allows it. Inspection completion, NCR closure, and accepted quantity are separate facts.
+Optional WBS references on inspection, NCR, and acceptance records must resolve uniquely to a Main WBS or Sub WBS record in the same project. Activity references are independently checked against the same project. Only approved, accepted quality evidence may contribute to progress where the project's configured measurement method explicitly allows it. Inspection completion, NCR closure, and accepted quantity are separate facts.
 
 ## 4. Cross-module transaction boundary
 
