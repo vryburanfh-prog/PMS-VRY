@@ -547,6 +547,44 @@ function recalculateProjectProgressEngine_(projectId) {
     const activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
       .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
 
+    // Validate project-scoped hierarchy before any progress write. Orphaned or
+    // cross-project links must never be silently excluded from a roll-up.
+    const assertUniqueIds = (items, field, label) => {
+      const seen = new Set();
+      items.forEach(item => {
+        const id = String(item[field] || '').trim();
+        if (!id || seen.has(id)) throw new Error(label + ' IDs are missing or duplicated.');
+        seen.add(id);
+      });
+      return seen;
+    };
+    const mainIds = assertUniqueIds(mainWbsList, 'Main_WBS_ID', 'Main WBS');
+    const subIds = assertUniqueIds(subWbsList, 'Sub_WBS_ID', 'Sub WBS');
+    if (subWbsList.length && !mainWbsList.length) {
+      throw new Error('Sub WBS records cannot be rolled up without their Main WBS parents.');
+    }
+    subWbsList.forEach(sub => {
+      const parentId = String(sub.Parent_Main_WBS_ID || '').trim();
+      if (!parentId || !mainIds.has(parentId)) {
+        throw new Error('Sub WBS ' + String(sub.Sub_WBS_ID || '') + ' has a missing or cross-project Main WBS parent.');
+      }
+    });
+    if (mainWbsList.length) {
+      activities.forEach(activity => {
+        const subId = String(activity.Sub_WBS_ID || '').trim();
+        const mainId = String(activity.Main_WBS_ID || '').trim();
+        if (subId) {
+          const sub = subWbsList.find(item => String(item.Sub_WBS_ID || '').trim() === subId);
+          if (!sub) throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references a missing or cross-project Sub WBS.');
+          if (mainId && mainId !== String(sub.Parent_Main_WBS_ID || '').trim()) {
+            throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has inconsistent Main/Sub WBS parents.');
+          }
+        } else if (!mainId || !mainIds.has(mainId)) {
+          throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has a missing or cross-project Main WBS parent.');
+        }
+      });
+    }
+
     progressSnapshots = {
       project: {
         Project_ID: project.Project_ID,
