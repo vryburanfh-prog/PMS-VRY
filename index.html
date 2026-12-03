@@ -823,7 +823,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
   refreshWbsBtn.classList.toggle('hidden', tabName !== 'WBS and Schedule');
   const moduleExportBtn = document.getElementById('btn-export-module-report');
   const overviewExportBtn = document.getElementById('btn-export-project-overview');
-  if (moduleExportBtn) moduleExportBtn.classList.toggle('hidden', !['WBS and Schedule','Gantt Chart','Project Progress','Milestones','Deliverables','Permits','Risks','Issues','Repository','Weekly Reports','Team Workload','Approvals','Procurement and Logistics','Procurement & Logistics','Financial Monitoring','Change Management','Action Register','Document Control','Quality Management'].includes(tabName));
+  if (moduleExportBtn) moduleExportBtn.classList.toggle('hidden', !['WBS and Schedule','Gantt Chart','Project Progress','Milestones','Deliverables','Permits','Risks','Issues','Repository','Weekly Reports','Team Workload','Approvals','Procurement and Logistics','Procurement & Logistics','Financial Monitoring'].includes(tabName));
   if (overviewExportBtn) overviewExportBtn.classList.toggle('hidden', tabName !== 'Project Overview');
 
   if (tabName === 'Project Overview') {
