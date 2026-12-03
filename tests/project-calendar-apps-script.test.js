@@ -119,7 +119,7 @@ test('calendar version creation is immutable, sequential and idempotent', () => 
   assert.equal(repeat.created, false);
   assert.equal(rows.length, 1);
   assert.throws(() => context.createProjectCalendarVersion_({
-    ...definition, holidays: ['2026-12-24']
+    ...versionOne, holidays: ['2026-12-24']
   }, 'Attempted overwrite', actor), /immutable/);
   assert.throws(() => context.createProjectCalendarVersion_({
     ...definition, version: 3
