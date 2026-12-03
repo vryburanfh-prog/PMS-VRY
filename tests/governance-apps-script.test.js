@@ -185,6 +185,64 @@ test('unified action updates follow allowed status transitions and record closur
   }), /Invalid action transition/);
 });
 
+test('quality corrective action lifecycle requires NCR linkage and evidence-backed verification', () => {
+  let saved = null;
+  const shared = {
+    assertPermission_: () => ({ email: 'qa@test' }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { QUALITY_NCR: 'Quality_NCR', QUALITY_ACTIONS: 'Quality_Actions' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', NCR_ID: 'NCR-1', Quality_Action_ID: 'QACT-1', Status: 'Open' }),
+    assertRecordProjectOwnership_: () => true,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACT-1'; }
+  };
+  const create = runFunctions(['governanceText_', 'governanceDate_', 'apiCreateQualityAction'], { ...shared });
+  const created = create.apiCreateQualityAction('P-1', {
+    NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Replace damaged duct',
+    Due_Date: '2026-12-15', Verification_Method: 'Re-inspection'
+  });
+  assert.equal(created.status, 'Open');
+  assert.equal(saved[2].NCR_ID, 'NCR-1');
+
+  const transition = runFunctions(['governanceText_', 'apiTransitionQualityAction'], { ...shared });
+  assert.equal(transition.apiTransitionQualityAction('P-1', 'QACT-1', 'InProgress').status, 'InProgress');
+  const verify = runFunctions(['governanceText_', 'apiVerifyQualityAction'], { ...shared,
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Quality_Action_ID: 'QACT-1', Status: 'ReadyForVerification' })
+  });
+  assert.throws(() => verify.apiVerifyQualityAction('P-1', 'QACT-1', [], true), /requires a passed result and evidence/);
+  assert.equal(verify.apiVerifyQualityAction('P-1', 'QACT-1', ['PHOTO-1'], true).status, 'Verified');
+  assert.equal(saved[2].Status, 'Verified');
+});
+
+test('quality acceptance requires positive accepted quantity, activity ownership and evidence', () => {
+  let saved = null;
+  const context = runFunctions(['governanceText_', 'apiRecordQualityAcceptance'], {
+    assertPermission_: () => ({ email: 'qa@test' }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', QUALITY_ACCEPTANCE: 'Quality_Acceptance' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Activity_ID: 'A-1' }),
+    assertRecordProjectOwnership_: () => true,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACC-1'; }
+  });
+  assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
+    Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 0,
+    Unit: 'm', evidenceIds: ['QA-1']
+  }), /positive number/);
+  assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
+    Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 10,
+    Unit: 'm', evidenceIds: []
+  }), /requires evidence/);
+  const result = context.apiRecordQualityAcceptance('P-1', {
+    Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 10,
+    Unit: 'm', evidenceIds: ['QA-1']
+  });
+  assert.equal(result.acceptedQuantity, 10);
+  assert.equal(saved[2].Status, 'Accepted');
+});
+
 test('quality NCR closure requires verification and evidence before a transactional status update', () => {
   let saved = null;
   const context = runFunctions(['governanceText_', 'apiTransitionQualityNcr'], {
