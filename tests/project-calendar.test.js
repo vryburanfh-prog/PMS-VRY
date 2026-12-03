@@ -25,7 +25,7 @@ test('requires an explicit versioned calendar instead of assuming a default work
   assert.throws(() => normalizeProjectCalendar({ calendarId: 'C', version: 1, timeZone: 'Asia/Manila' }), /workingDays/);
   assert.throws(() => normalizeProjectCalendar({ ...calendar, timeZone: 'Mars/Olympus' }), /IANA timezone/);
   assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [1, 1, 2] }), /unique weekday/);
-  assert.throws(() => normalizeProjectCalendar({ ...calendar, hoursPerDay: 0 }), /hoursPerDay/);
+  assert.throws(() => normalizeProjectCalendar({ ...calendar, hoursPerDay: 0 }), /hoursPerDay/);\n  assert.throws(() => normalizeProjectCalendar({ ...calendar, workingDays: [null, 1] }), /workingDays\\[0\\] is required/);\n  assert.throws(() => normalizeProjectCalendar({ ...calendar, version: null }), /calendar version is required/);
 });
 
 test('rejects malformed holiday and exception collections instead of silently ignoring them', () => {
@@ -45,7 +45,7 @@ test('working-day offsets normalize a non-working start date and skip holidays',
   assert.equal(addWorkingDays('2026-12-24', 0, calendar), '2026-12-26');
   assert.equal(addWorkingDays('2026-12-24', 1, calendar), '2026-12-28');
   assert.equal(addWorkingDays('2026-12-24', 2, calendar), '2026-12-29');
-  assert.throws(() => addWorkingDays('2026-12-24', 1.5, calendar), /whole number/);
+  assert.throws(() => addWorkingDays('2026-12-24', 1.5, calendar), /whole number/);\n  assert.throws(() => addWorkingDays('2026-12-24', null, calendar), /working-day offset is required/);\n  assert.throws(() => addWorkingDays('2026-12-24', '', calendar), /working-day offset is required/);
 });
 
 test('inclusive working-day count respects holidays and calendar exceptions', () => {
@@ -82,5 +82,5 @@ test('calendar mapping does not coerce missing or invalid CPM float into zero', 
 
 test('rejects invalid date-only values and inconsistent CPM duration boundaries', () => {
   assert.throws(() => addWorkingDays('2026-02-30', 0, calendar), /valid calendar date/);
-  assert.throws(() => mapCpmActivityDates([{ id: 'A', duration: 2, es: 0, ef: 3, ls: 0, lf: 2 }], '2026-12-01', calendar), /consistent non-negative whole working days/);
+  assert.throws(() => mapCpmActivityDates([{ id: 'A', duration: 2, es: 0, ef: 3, ls: 0, lf: 2 }], '2026-12-01', calendar), /consistent non-negative whole working days/);\n  for (const badDuration of [null, '']) {\n    assert.throws(() => mapCpmActivityDates([{ id: 'A', duration: badDuration, es: 0, ef: 0, ls: 0, lf: 0 }], '2026-12-01', calendar), /duration for A is required/);\n  }\n  assert.throws(() => mapCpmActivityDates([{ id: 'A', duration: 0, es: null, ef: 0, ls: 0, lf: 0 }], '2026-12-01', calendar), /early start for A is required/);
 });
