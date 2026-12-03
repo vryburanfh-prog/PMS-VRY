@@ -244,3 +244,26 @@ All three affected existing workflows passed on the same PR head:
 The new tests include direct progress-engine fixtures, Gantt endpoint permission gating, both Gantt template render paths, and normalized CPM parity between the Node and Apps Script implementations. Workflow suites overlap; their totals must not be represented as unique test counts.
 
 **Remaining:** project-calendar semantics, advanced relationship types/lag, calendar date conversion, one configurable method registry across all progress surfaces, API-wide schema/permission inventory, and cross-module change/baseline propagation are not complete. This checkpoint is source-level only and is not live Apps Script or production acceptance.
+
+
+## 11. Progress-method alignment checkpoint — 2026-12-03
+
+A second inconsistency was found while tracing the Phase 2 controls adapter: it calculated progress using only `Activity_Weight`, even when the project's selected `Progress_Method` was quantity-based, duration-based, or manually approved WBS weights. Its API input also lacked Main/Sub WBS hierarchy rows. The published Presentation overview used a different weighting helper from the main app.
+
+The following corrections are now on the Phase 3 branch:
+
+- `apiGetProjectControlsInputs()` returns the project's `Progress_Method` and project-scoped Main WBS/Sub WBS rows, only when WBS Schedule view permission is granted.
+- The Node project-controls adapter now calculates progress through the Main WBS → Sub WBS → Activity hierarchy when hierarchy rows are supplied.
+- The adapter supports the same four current method names: Approved Activity Weights, Manually Approved WBS Weights, Quantity-Based Accomplishment, and Duration-Based Weighting.
+- Manual allocations require complete 100% sibling weights; quantity-based actual progress uses actual/target quantity for activities; duration-based weighting uses baseline duration; invalid or incomplete parent/child links and inputs produce unavailable results.
+- The adapter keeps the activity-only fallback for older direct callers with no WBS hierarchy, except that manually approved WBS weights require the hierarchy.
+- The published Presentation overview now uses the same method-aware WBS weighting helper as the main application.
+- Regression tests compare hierarchical roll-ups across methods and verify the API only supplies WBS rows to authorized schedule readers.
+
+### Latest automated validation
+
+- Project Controls: **142 passed / 0 failed** — run [#47092798260](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47092798260).
+- PMO Snapshot Insert Integrity: **173 passed / 0 failed** — run [#47092798434](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47092798434).
+- Project Health: **143 passed / 0 failed** — run [#47092798145](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47092798145).
+
+These suites overlap. Their combined totals are not unique test cases. Runtime acceptance in the live Apps Script deployment and real Google Sheets remains unverified.
