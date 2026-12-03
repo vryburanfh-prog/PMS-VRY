@@ -237,6 +237,23 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     if (existing && ['Approved', 'Rejected', 'Skipped'].includes(String(existing.Status || ''))) {
       throw new Error('Recorded approval decisions are immutable; create a new change request or approval stage for a new decision.');
     }
+    const previousAssignee = String(existing && existing.Assigned_To || '').trim().toLowerCase();
+    let delegatedFrom = String(existing && existing.Delegated_From || '').trim();
+    if (existing && assignedTo !== previousAssignee) {
+      if (!ctx.isAdmin && String(ctx.email || '').trim().toLowerCase() !== previousAssignee) {
+        throw new Error('Only the current assigned approver or an Administrator may delegate a pending approval stage.');
+      }
+      delegatedFrom = previousAssignee;
+    } else if (!existing && String(input.Delegated_From || '').trim()) {
+      delegatedFrom = String(input.Delegated_From || '').trim().toLowerCase();
+      if (!ctx.isAdmin && delegatedFrom !== String(ctx.email || '').trim().toLowerCase()) {
+        throw new Error('Delegated_From must identify the authenticated delegating user.');
+      }
+      if (delegatedFrom === assignedTo) throw new Error('A delegated approval stage must have a different assignee.');
+    }
+    const dueAtInput = String(input.Due_At || input.dueAt || '').trim();
+    const dueAt = dueAtInput ? governanceDate_(dueAtInput, 'Due_At') :
+      String(existing && existing.Due_At || '').trim();
     const record = {
       Project_ID: String(projectId), Change_Request_ID: String(changeRequestId),
       Stage_Key: stageKey, Stage_Order: stageOrder,
@@ -246,8 +263,8 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
       Decision_By: ['Approved', 'Rejected', 'Skipped'].includes(status) ? String(ctx.email || '') : '',
       Decision_At: ['Approved', 'Rejected', 'Skipped'].includes(status) ? getNowTimestamp_() : '',
       Comments: String(input.Comments || input.comments || '').trim(),
-      Delegated_From: String(input.Delegated_From || '').trim(),
-      Due_At: String(input.Due_At || '').trim(),
+      Delegated_From: delegatedFrom,
+      Due_At: dueAt,
       Skip_Reason: String(input.Skip_Reason || input.skipReason || '').trim()
     };
     const id = saveRecordAndAuditUnderLock_(
