@@ -57,7 +57,7 @@ test('change request transitions require source baseline, full impact assessment
     [{ ...approvals[0], Status: 'Pending' }], { Baseline_ID: 'BL-2', Revision_Number: 4 }
   ), /All required approval stages/);
   assert.throws(() => context.governanceApprovalSummary_([
-    { Stage_Key: 'PMO', Stage_Order: 1, Status: 'Pending' },
+    { Stage_Key: 'PMO', Stage_Order: 1, Status: 'Pending', Assigned_To: 'pmo@test' },
     { Stage_Key: 'Finance', Stage_Order: 2, Status: 'Approved',
       Assigned_To: 'finance@test', Decision_By: 'finance@test' }
   ]), /completed in order/);
