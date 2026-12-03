@@ -55,7 +55,7 @@ function runProjectControlsEndpoint(options) {
   const fn = extractFunction('apiGetProjectControlsInputs');
   const reads = [];
   const tabs = {
-    PROJECTS: 'Projects', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies',
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies',
     BASELINES: 'Baselines', MILESTONES: 'Milestones', RISKS: 'Risks',
     ISSUES: 'Issues', FINANCIAL: 'Financial'
   };
@@ -184,7 +184,7 @@ test('project-controls endpoint independently gates every module dataset', () =>
   for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Financial_Monitoring']) {
     assert.ok(fn.includes("canView('" + moduleName + "')"), 'missing permission gate: ' + moduleName);
   }
-  for (const tabName of ['ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL']) {
+  for (const tabName of ['MAIN_WBS', 'SUB_WBS', 'ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL']) {
     assert.ok(fn.includes('DB_CONFIG.TABS.' + tabName), 'missing scoped dataset: ' + tabName);
   }
   assert.match(fn, /String\(row\.Project_ID \|\| ''\)\.trim\(\) === pid/);
@@ -195,8 +195,8 @@ test('project-controls endpoint independently gates every module dataset', () =>
 
 
 test('runtime: project endpoint scopes every returned dataset and strips internal row metadata', () => {
-  const rows = { Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Is_Archived: false }] };
-  for (const tab of ['Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial']) {
+  const rows = { Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Progress_Method: 'Quantity-Based Accomplishment', Is_Archived: false }] };
+  for (const tab of ['MainWbs','SubWbs','Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial']) {
     rows[tab] = [
       { Project_ID: 'P-1', Record_ID: tab + '-1', Is_Archived: false, _rowIndex: 9 },
       { Project_ID: 'P-2', Record_ID: tab + '-2', Is_Archived: false, _rowIndex: 10 }
@@ -204,7 +204,8 @@ test('runtime: project endpoint scopes every returned dataset and strips interna
   }
   const { result } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: true, permissions: {} } });
   assert.equal(result.success, true);
-  for (const key of ['activities','dependencies','baselines','milestones','risks','issues','financialItems']) {
+  assert.equal(result.project.Progress_Method, 'Quantity-Based Accomplishment');
+  for (const key of ['mainWbs','subWbs','activities','dependencies','baselines','milestones','risks','issues','financialItems']) {
     assert.equal(result[key].length, 1, key + ' must be project scoped');
     assert.equal(result[key][0]._rowIndex, undefined);
   }
@@ -215,17 +216,21 @@ test('runtime: denied module permissions return null without reading that module
   const { result, reads } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: false, permissions: { WBS_Schedule: { view: true } } } });
   assert.equal(JSON.stringify(result.access), JSON.stringify({ schedule: true, milestones: false, risks: false, issues: false, financialMonitoring: false }));
   assert.equal(result.activities.length, 1);
-  for (const key of ['milestones','risks','issues','financialItems']) assert.equal(result[key], null);
-  assert.ok(!reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial'));
+  for (const key of ['mainWbs','subWbs','milestones','risks','issues','financialItems']) assert.equal(result[key], null);
+  assert.ok(!reads.includes('MainWbs') && !reads.includes('SubWbs') && !reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial'));
 });
 
 test('runtime: archived rows and archived projects are excluded', () => {
   const rows = {
     Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Is_Archived: false }],
+    MainWbs: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
+    SubWbs: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
     Activities: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
     Milestones: [{ Project_ID: 'P-1', Is_Archived: true }]
   };
   const { result } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: true, permissions: {} } });
+  assert.equal(result.mainWbs.length, 1);
+  assert.equal(result.subWbs.length, 1);
   assert.equal(result.activities.length, 1);
   assert.equal(result.milestones.length, 0);
   assert.throws(() => runProjectControlsEndpoint({
