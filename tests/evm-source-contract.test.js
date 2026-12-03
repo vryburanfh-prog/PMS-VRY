@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildApprovedEvmPeriodInput } = require('../src/evm-source-contract');
+const { calculateApprovedEvmPeriodFromSources } = require('../src/evm-period');
 
 const costBaseline = {
   Cost_Baseline_ID: 'CB-001', Project_ID: 'P-001', Baseline_Revision: 2,
@@ -69,4 +70,17 @@ test('rejects dates outside the selected period and ignores records for other pr
   });
   assert.equal(result.ev, 200);
   assert.equal(result.ac, 150);
+});
+
+test('period calculator derives EV and AC from approved source records rather than caller-supplied totals', () => {
+ const result = calculateApprovedEvmPeriodFromSources(input);
+ assert.equal(result.metrics.spi.value, 0.5);
+ assert.equal(result.metrics.cpi.value, 200 / 150);
+ assert.equal(result.periodPlannedValue, 400);
+});
+
+test('records dated after the as-of date do not enter the period snapshot', () => {
+ const result = buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [...earnedValueEvidence, { ...earnedValueEvidence[0], EV_Evidence_ID: 'EV-LATER', Evidence_Date: '2026-12-20' }], actualCostRecords: [...actualCostRecords, { ...actualCostRecords[0], Actual_Cost_ID: 'AC-LATER', Cost_Date: '2026-12-20' }] });
+ assert.equal(result.ev, 200);
+ assert.equal(result.ac, 150);
 });
