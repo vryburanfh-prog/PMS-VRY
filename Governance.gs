@@ -656,13 +656,64 @@ function apiSubmitDocumentRevisionForReview(projectId, documentRecordId) {
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (String(existing.Status || '') !== 'Draft') throw new Error('Only Draft document revisions can be submitted for review.');
-    const updates = { Status: 'UnderReview', Submitted_By: String(ctx.email || ''), Submitted_At: getNowTimestamp_(), Updated_At: getNowTimestamp_() };
+    const transmittalNumber = String(existing.Transmittal_Number || '').trim() ||
+      ('TR-' + String(documentRecordId).trim());
+    const duplicateTransmittal = (getTableRecords_(DB_CONFIG.TABS.DOCUMENT_REGISTER) || []).some(row =>
+      String(row.Project_ID || '').trim() === String(projectId) &&
+      String(row.Document_Record_ID || '').trim() !== String(documentRecordId) &&
+      String(row.Transmittal_Number || '').trim() === transmittalNumber);
+    if (duplicateTransmittal) throw new Error('Transmittal number is already assigned to another project document.');
+    const issuedAt = existing.Transmittal_Issued_At || getNowTimestamp_();
+    const updates = {
+      Status: 'UnderReview',
+      Transmittal_Number: transmittalNumber,
+      Transmittal_Issued_By: existing.Transmittal_Issued_By || String(ctx.email || ''),
+      Transmittal_Issued_At: issuedAt,
+      Submitted_By: String(ctx.email || ''),
+      Submitted_At: getNowTimestamp_(),
+      Updated_At: getNowTimestamp_()
+    };
     saveRecordAndAuditUnderLock_(
       DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', updates, true, existing,
       '', 0, ctx, '', 'SUBMIT_DOCUMENT_REVISION', 'Document_Control', '',
-      'Submitted document revision for review'
+      'Submitted document revision and issued transmittal ' + transmittalNumber
     );
-    return { success: true, documentRecordId: String(documentRecordId), status: 'UnderReview' };
+    return { success: true, documentRecordId: String(documentRecordId), status: 'UnderReview', transmittalNumber: transmittalNumber };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiAcknowledgeDocumentTransmittal(projectId, documentRecordId, recipientEmail, receiptComments) {
+  const ctx = assertPermission_('Document_Control', 'edit', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const recipient = governanceText_(recipientEmail, 'recipientEmail').toLowerCase();
+  if (recipient !== String(ctx.email || '').trim().toLowerCase()) {
+    throw new Error('Only the authenticated transmittal recipient may acknowledge receipt.');
+  }
+  assertGovernanceProjectUser_(projectId, recipient, 'Transmittal recipient');
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
+    assertRecordProjectOwnership_(existing, projectId, 'Document revision');
+    if (!String(existing.Transmittal_Number || '').trim() || !String(existing.Transmittal_Issued_At || '').trim()) {
+      throw new Error('A document transmittal must be issued before receipt can be acknowledged.');
+    }
+    if (String(existing.Transmittal_Received_At || '').trim()) {
+      throw new Error('Transmittal receipt has already been acknowledged and is immutable.');
+    }
+    const updates = {
+      Transmittal_Received_By: recipient,
+      Transmittal_Received_At: getNowTimestamp_(),
+      Transmittal_Receipt_Comments: String(receiptComments || '').trim(),
+      Updated_At: getNowTimestamp_()
+    };
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', updates, true, existing,
+      '', 0, ctx, '', 'ACKNOWLEDGE_DOCUMENT_TRANSMITTAL', 'Document_Control', '',
+      'Acknowledged receipt of transmittal ' + String(existing.Transmittal_Number)
+    );
+    return { success: true, documentRecordId: String(documentRecordId), transmittalNumber: String(existing.Transmittal_Number), receivedAt: updates.Transmittal_Received_At };
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
