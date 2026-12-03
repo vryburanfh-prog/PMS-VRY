@@ -841,25 +841,80 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const activities = data.activities || [];
       const byId = new Map(main.map(x => [String(x.id), x]));
       const subById = new Map(subs.map(x => [String(x.id), x]));
+      const method = String((data.project || {}).Progress_Method || 'Approved Activity Weights');
+      const nonNegative = value => {
+        if (value == null || String(value).trim() === '') return null;
+        const numeric = Number(value);
+        return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+      };
+      const percent = value => {
+        const numeric = nonNegative(value);
+        return numeric !== null && numeric <= 100 ? numeric : null;
+      };
+      const basis = (item, isActivity) => {
+        if (method === 'Quantity-Based Accomplishment') return nonNegative(item.targetQuantity ?? item.Target_Quantity);
+        if (method === 'Duration-Based Weighting') return nonNegative(item.baselineDuration ?? item.Baseline_Duration);
+        return nonNegative(isActivity ? (item.weight ?? item.Activity_Weight) : (item.weight ?? item.WBS_Weight));
+      };
+      const mainPeerShare = (item, mainId, isActivity) => {
+        const peers = subs.filter(x => String(x.parentId) === String(mainId)).concat(activities.filter(x => {
+          const linkedSub = subById.get(String(x.subWbsId || ''));
+          return !String(x.subWbsId || '').trim() && String(x.mainWbsId || (linkedSub && linkedSub.parentId) || '') === String(mainId);
+        }));
+        if (!peers.length) return null;
+        const peerBases = peers.map(peer => basis(peer, Boolean(peer.activityId || peer.id && peer.mainWbsId)));
+        if (peerBases.some(value => value === null)) return null;
+        const total = peerBases.reduce((sum, value) => sum + value, 0);
+        const itemBasis = basis(item, isActivity);
+        return total > 0 && itemBasis !== null ? itemBasis / total : null;
+      };
+      const mainBasisValues = main.map(item => basis(item, false));
+      const mainBasisComplete = mainBasisValues.every(value => value !== null);
+      const mainBasisTotal = mainBasisComplete ? mainBasisValues.reduce((sum, value) => sum + value, 0) : null;
+      const effectiveMainWeight = item => {
+        if (method === 'Manually Approved WBS Weights') return percent(item.weight ?? item.WBS_Weight);
+        const itemBasis = basis(item, false);
+        return mainBasisTotal !== null && mainBasisTotal > 0 && itemBasis !== null
+          ? itemBasis / mainBasisTotal * 100 : null;
+      };
       const effectiveActivityWeight = a => {
         const sub = subById.get(String(a.subWbsId || ''));
         const mainId = String(a.mainWbsId || (sub && sub.parentId) || '');
         const m = byId.get(mainId);
-        if (!m) return null;
-        const mainWeight = presentationNonNegativeNumber_(m.weight);
-        const subWeight = sub ? presentationNonNegativeNumber_(sub.weight) : 100;
-        const activityWeight = presentationNonNegativeNumber_(a.weight);
-        if (mainWeight === null || subWeight === null || activityWeight === null) return null;
-        return mainWeight * (subWeight / 100) * (activityWeight / 100);
+        if (!m) return nonNegative(a.weight ?? a.Activity_Weight);
+        const mainWeight = effectiveMainWeight(m);
+        if (mainWeight === null) return null;
+        if (method === 'Manually Approved WBS Weights') {
+          const subWeight = sub ? percent(sub.weight ?? sub.WBS_Weight) : 100;
+          const activityWeight = percent(a.weight ?? a.Activity_Weight);
+          return subWeight === null || activityWeight === null ? null
+            : mainWeight * subWeight / 100 * activityWeight / 100;
+        }
+        if (sub) {
+          const subShare = mainPeerShare(sub, mainId, false);
+          const siblings = activities.filter(x => String(x.subWbsId || '') === String(sub.id));
+          const siblingBases = siblings.map(x => basis(x, true));
+          if (subShare === null || !siblingBases.length || siblingBases.some(value => value === null)) return null;
+          const activityShareTotal = siblingBases.reduce((sum, value) => sum + value, 0);
+          const activityBasis = basis(a, true);
+          return activityShareTotal > 0 && activityBasis !== null
+            ? mainWeight * subShare * activityBasis / activityShareTotal : null;
+        }
+        const peerShare = mainPeerShare(a, mainId, true);
+        return peerShare === null ? null : mainWeight * peerShare;
       };
       const earned = (weight, progress) => {
-        const validWeight = presentationNonNegativeNumber_(weight);
-        const validProgress = presentationProgressValue_(progress);
-        return validWeight === null || validProgress === null ? null : validWeight * validProgress / 100;
+        const validProgress = percent(progress);
+        return weight === null || validProgress === null ? null : weight * validProgress / 100;
       };
 
       if (selected === 'ALL_MAIN') {
-        return main.map(x => ({ id: x.id, name: x.name || x.id, level: 'Main WBS', weight: presentationNonNegativeNumber_(x.weight), earned: earned(x.weight, x.progress), progress: presentationProgressValue_(x.progress), status: x.status || '' }));
+        return main.map(x => {
+          const weight = effectiveMainWeight(x);
+          const progress = percent(x.progress);
+          return { id: x.id, name: x.name || x.id, level: 'Main WBS', weight,
+            earned: earned(weight, progress), progress, status: x.status || '' };
+        });
       }
       if (selected.startsWith('MAIN:')) {
         const id = selected.slice(5);
@@ -867,18 +922,29 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         if (!m) return [];
         const childSubs = subs.filter(x => String(x.parentId) === id);
         const rows = [];
+        const mainWeight = effectiveMainWeight(m);
         childSubs.forEach(sub => {
-          const mainWeight = presentationNonNegativeNumber_(m.weight);
-          const subWeight = presentationNonNegativeNumber_(sub.weight);
-          const effectiveSubWeight = mainWeight === null || subWeight === null ? null : mainWeight * subWeight / 100;
-          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight, earned: earned(effectiveSubWeight, sub.progress), progress: presentationProgressValue_(sub.progress), status: sub.status || '' });
+          const subWeight = method === 'Manually Approved WBS Weights'
+            ? percent(sub.weight ?? sub.WBS_Weight)
+            : mainPeerShare(sub, id, false);
+          const effectiveSubWeight = mainWeight === null || subWeight === null ? null
+            : mainWeight * (method === 'Manually Approved WBS Weights' ? subWeight / 100 : subWeight);
+          const progress = percent(sub.progress);
+          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight,
+            earned: earned(effectiveSubWeight, progress), progress, status: sub.status || '' });
         });
+        // Level 2 direct activities are peers of Sub WBS under the selected Main WBS.
+        // Activities linked to a Sub WBS are Level 3 and appear only when that Sub WBS is selected.
         activities.filter(a => {
-          const linkedSub = subById.get(String(a.subWbsId || ''));
-          return String(a.mainWbsId || (linkedSub && linkedSub.parentId) || '') === id;
+          const linkedSubId = String(a.subWbsId || '').trim();
+          const linkedSub = linkedSubId ? subById.get(linkedSubId) : null;
+          const activityMainId = String(a.mainWbsId || (linkedSub && linkedSub.parentId) || '').trim();
+          return activityMainId === id && !linkedSubId;
         }).forEach(a => {
-          const effectiveWeight = effectiveActivityWeight(a);
-          rows.push({ id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: presentationProgressValue_(a.progress), status: a.status || '' });
+          const weight = effectiveActivityWeight(a);
+          const progress = percent(a.progress);
+          rows.push({ id: a.id, name: a.name || a.id, level: 'Level 2 Activity', weight,
+            earned: earned(weight, progress), progress, status: a.status || '' });
         });
         return rows;
       }
@@ -887,8 +953,10 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         const sub = subById.get(id);
         if (!sub) return [];
         return activities.filter(a => String(a.subWbsId) === id).map(a => {
-          const effectiveWeight = effectiveActivityWeight(a);
-          return { id: a.id, name: a.name || a.id, level: 'Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: presentationProgressValue_(a.progress), status: a.status || '' };
+          const weight = effectiveActivityWeight(a);
+          const progress = percent(a.progress);
+          return { id: a.id, name: a.name || a.id, level: 'Level 3 Activity', weight,
+            earned: earned(weight, progress), progress, status: a.status || '' };
         });
       }
       return [];
