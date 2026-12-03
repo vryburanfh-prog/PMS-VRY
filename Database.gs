@@ -24,6 +24,10 @@ const DB_CONFIG = {
     QUALITY_NCR: 'Quality_NCR',
     QUALITY_ACTIONS: 'Quality_Actions',
     QUALITY_ACCEPTANCE: 'Quality_Acceptance',
+    EVM_COST_BASELINES: 'EVM_Cost_Baselines',
+    EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
+    EVM_ACTUAL_COSTS: 'EVM_Actual_Costs',
+    EVM_PERIOD_SNAPSHOTS: 'EVM_Period_Snapshots',
     PROGRESS_UPDATES: 'Progress_Updates',
     MILESTONES: 'Milestones',
     DELIVERABLES: 'Deliverables',
@@ -1345,6 +1349,41 @@ function runPMSecurityMigration_() {
       'Acceptance_ID', 'Project_ID', 'Activity_ID', 'WBS_ID', 'Acceptance_Type',
       'Accepted_Quantity', 'Unit', 'Accepted_By', 'Accepted_At',
       'Evidence_Document_IDs_JSON', 'Status'
+    ], true);
+
+    // Governed EVM source records are separate from aggregate Financial_Monitoring
+    // totals. They preserve approved time-phased PV, objective EV evidence, and
+    // period-dated AC in an explicit currency; no aggregate is silently reused.
+    ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_COST_BASELINES, [
+      'Cost_Baseline_ID', 'Project_ID', 'Baseline_Revision', 'Status',
+      'Currency_Code', 'Budget_At_Completion', 'Time_Phased_Periods_JSON',
+      'Source_Change_Request_ID', 'Approved_By', 'Approved_At',
+      'Created_By', 'Created_At', 'Updated_At', 'Supersedes_Cost_Baseline_ID',
+      'Record_Revision'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, [
+      'EV_Evidence_ID', 'Project_ID', 'Activity_ID', 'WBS_ID',
+      'Control_Period', 'Evidence_Date', 'Measurement_Method',
+      'Earned_Value_Amount', 'Currency_Code', 'Source_Acceptance_ID',
+      'Evidence_Document_IDs_JSON', 'Approval_Status', 'Submitted_By',
+      'Submitted_At', 'Approved_By', 'Approved_At', 'Record_Revision'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, [
+      'Actual_Cost_ID', 'Project_ID', 'Cost_Date', 'Control_Period',
+      'Cost_Category', 'Description', 'Actual_Cost_Amount', 'Currency_Code',
+      'Source_Financial_ID', 'Evidence_Document_IDs_JSON', 'Approval_Status',
+      'Submitted_By', 'Submitted_At', 'Approved_By', 'Approved_At',
+      'Record_Revision'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, [
+      'EVM_Period_ID', 'Project_ID', 'Cost_Baseline_ID', 'Baseline_Revision',
+      'Control_Period', 'Period_Start', 'Period_End', 'As_Of_Date',
+      'Measurement_Method', 'Earned_Value_Evidence_IDs_JSON',
+      'Actual_Cost_Record_IDs_JSON', 'Currency_Code', 'Planned_Value',
+      'Earned_Value', 'Actual_Cost', 'Schedule_Variance', 'Cost_Variance',
+      'Schedule_Performance_Index', 'Cost_Performance_Index',
+      'Estimate_At_Completion', 'Estimate_To_Complete', 'Variance_At_Completion',
+      'Status', 'Calculated_By', 'Calculated_At', 'Record_Revision'
     ], true);
 
     // Backfill only blank metadata fields. Existing populated values are preserved.
