@@ -46,19 +46,25 @@ function normalizeProjectCalendar(input) {
     throw new TypeError('hoursPerDay must be greater than 0 and no more than 24');
   }
 
-  const holidays = Array.isArray(input.holidays) ? input.holidays.map((value, index) =>
-    dateText(parseIsoDate(value, 'holidays[' + index + ']'))) : [];
+  if (input.holidays !== undefined && !Array.isArray(input.holidays)) {
+    throw new TypeError('holidays must be an array of YYYY-MM-DD dates');
+  }
+  const holidays = (input.holidays || []).map((value, index) =>
+    dateText(parseIsoDate(value, 'holidays[' + index + ']')));
   if (new Set(holidays).size !== holidays.length) throw new TypeError('holiday dates must be unique');
 
-  const exceptions = Array.isArray(input.exceptions) ? input.exceptions.map((item, index) => {
-    if (!item || typeof item !== 'object' || typeof item.isWorkingDay !== 'boolean') {
+  if (input.exceptions !== undefined && !Array.isArray(input.exceptions)) {
+    throw new TypeError('exceptions must be an array of date overrides');
+  }
+  const exceptions = (input.exceptions || []).map((item, index) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || typeof item.isWorkingDay !== 'boolean') {
       throw new TypeError('exceptions[' + index + '] must include a boolean isWorkingDay value');
     }
     return {
       date: dateText(parseIsoDate(item.date, 'exceptions[' + index + '].date')),
       isWorkingDay: item.isWorkingDay
     };
-  }) : [];
+  });
   if (new Set(exceptions.map(item => item.date)).size !== exceptions.length) {
     throw new TypeError('exception dates must be unique');
   }
