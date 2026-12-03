@@ -2,6 +2,7 @@
 
 const { calculateRelationshipCpm } = require('./relationship-cpm');
 const { normalizeProjectCalendar, mapCpmActivityDates } = require('./project-calendar');
+const { DEFAULT_PROGRESS_METHOD, normalizeProgressMethod } = require('./progress-methods');
 
 function text(value, label) {
   const result = String(value == null ? '' : value).trim();
@@ -102,10 +103,9 @@ function weightedProgress(rows, field, method, weightField, strictAllocation) {
 
 function calculateProjectProgress(input, field) {
   const project = input.project || {};
-  const method = String(project.Progress_Method || 'Approved Activity Weights').trim();
-  const supported = ['Approved Activity Weights', 'Manually Approved WBS Weights',
-    'Quantity-Based Accomplishment', 'Duration-Based Weighting'];
-  if (!supported.includes(method)) return unavailableProgress('Unsupported Progress_Method: ' + method);
+  let method = DEFAULT_PROGRESS_METHOD;
+  try { method = normalizeProgressMethod(project.Progress_Method).name; }
+  catch (error) { return unavailableProgress(String(error && error.message || error)); }
 
   const activities = input.activities || [];
   const mainWbs = (input.mainWbs || []).filter(row =>
