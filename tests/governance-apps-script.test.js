@@ -73,10 +73,11 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
       QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
       QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
     } },
-    getTableRecords_: () => [{ Project_ID: 'P-1', Record_ID: 'R-1' }]
+    getTableRecords_: () => [{ Project_ID: 'P-1', Record_ID: 'R-1', _rowIndex: 7 }]
   });
   const result = context.apiGetGovernanceData('P-1');
   assert.equal(result.changeRequests.length, 1);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.changeRequests[0], '_rowIndex'), false);
   assert.equal(result.actions, null);
   assert.equal(result.changeApprovals, null);
   assert.equal(result.coverage.Change_Approvals, 'restricted');
