@@ -12,7 +12,7 @@ test('Phase 3 API signature manifest matches all top-level Apps Script api* decl
   const actual = [];
   for (const file of manifest.generatedFrom) {
     const source = fs.readFileSync(path.join(root, file), 'utf8');
-    const matches = [...source.matchAll(/^function\\s+(api[A-Za-z0-9_]+)\\s*\\(([^)]*)\\)\\s*\\{/gm)];
+    const matches = [...source.matchAll(/^function\s+(api[A-Za-z0-9_]+)\s*\(([^)]*)\)\s*\{/gm)];
     for (const match of matches) {
       actual.push({
         file,
