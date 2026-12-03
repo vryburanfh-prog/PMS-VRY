@@ -37,7 +37,9 @@ on:
       - 'tests/progress-rollup-engine.test.js'
       - 'tests/apps-script-controls-endpoint.test.js'
       - 'tests/phase3-database-reset.test.js'
-      - 'tests/html-inline-script-syntax.test.js'
+      - 'tests/api-signature-inventory.test.js'
+      - 'docs/modernization/PHASE3_API_SIGNATURES.json'
+      - 'tests/html-inline-script-syntax.test.js tests/api-signature-inventory.test.js'
       - '.github/workflows/project-controls-tests.yml'
   push:
     branches:
@@ -78,6 +80,8 @@ on:
       - 'tests/project-overview-progress-display.test.js'
       - 'tests/apps-script-controls-endpoint.test.js'
       - 'tests/phase3-database-reset.test.js'
+      - 'tests/api-signature-inventory.test.js'
+      - 'docs/modernization/PHASE3_API_SIGNATURES.json'
       - '.github/workflows/project-controls-tests.yml'
 
 permissions:
