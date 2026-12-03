@@ -2146,15 +2146,20 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         let barColor = 'bg-indigo-500';
         if (String(r.status) === 'Completed' || r.actualPct === 100) barColor = 'bg-emerald-500';
         else if (r.isCritical) barColor = 'bg-rose-500';
+        else if (r.isManuallyMarkedCritical) barColor = 'bg-amber-500';
         else if (r.type === 'MAIN') barColor = 'bg-slate-700';
         else if (r.type === 'SUBSUB') barColor = 'bg-sky-600';
 
+        const cpmLabel = r.type !== 'ACT' ? '' : (r.cpmAvailable
+          ? (r.isCritical ? 'CPM Critical' : 'Float ' + (r.totalFloat == null ? '—' : r.totalFloat) + ' wd')
+          : 'CPM unavailable') + (r.isManuallyMarkedCritical ? ' · Manual flag' : '');
         const clickAttr = r.type === 'ACT' && APP_STATE.ganttData.canEdit ? `onclick="openGanttQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"` : '';
 
         return `
           <div class="flex border-b border-slate-100 ${rowBg} items-center min-h-[38px]">
             <div class="w-72 flex-shrink-0 px-3 py-1.5 border-r border-slate-200 truncate ${indent}" title="${escapeHtmlSafe_(r.id)}: ${escapeHtmlSafe_(r.label)}">
               <span class="font-mono text-[10px] text-slate-400 mr-1">${escapeHtmlSafe_(r.id)}</span>${escapeHtmlSafe_(r.label)}
+              ${cpmLabel ? '<span class="ml-1 text-[10px] ' + (r.isCritical ? 'text-rose-600' : r.isManuallyMarkedCritical ? 'text-amber-600' : 'text-slate-500') + '">' + escapeHtmlSafe_(cpmLabel) + '</span>' : ''}
               ${r.depText ? `<span class="ml-1 text-[10px] text-indigo-600">[${escapeHtmlSafe_(r.depText)}]</span>` : ''}
             </div>
             <div class="w-16 flex-shrink-0 px-2 py-1.5 border-r border-slate-200 text-right font-semibold text-slate-700">${r.assignedWeight === null ? '—' : r.assignedWeight.toFixed(2) + '%'}</div>
@@ -2188,10 +2193,17 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       `;
     }
 
+    function getGanttCpmActivity_(activityId) {
+      const summary = APP_STATE.ganttData && APP_STATE.ganttData.cpm;
+      if (!summary || summary.available !== true || !Array.isArray(summary.activities)) return null;
+      return summary.activities.find(row => String(row.activityId) === String(activityId)) || null;
+    }
+
     function buildActivityGanttRow(a, baselineLookup, dependencies) {
       const bl = baselineLookup[a.Activity_ID] || { start: a.Baseline_Start_Date, end: a.Baseline_Finish_Date };
       const actDeps = (dependencies || []).filter(d => String(d.Successor_ID) === String(a.Activity_ID));
       const depText = actDeps.map(d => `${d.Predecessor_ID} ${d.Dependency_Type}${d.Lag_Or_Lead_Days ? (d.Lag_Or_Lead_Days > 0 ? '+' + d.Lag_Or_Lead_Days : d.Lag_Or_Lead_Days) : ''}`).join(', ');
+      const cpmActivity = getGanttCpmActivity_(a.Activity_ID);
       return {
         type: 'ACT',
         id: a.Activity_ID,
@@ -2202,7 +2214,11 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         fEnd: a.Actual_Finish_Date || a.Forecast_Finish_Date || a.Baseline_Finish_Date,
         actualPct: overviewProgressValue_(a.Actual_Progress),
         status: a.Status,
-        isCritical: String(a.Is_Critical).toUpperCase() === 'TRUE',
+        isCritical: Boolean(cpmActivity && cpmActivity.isCritical),
+        isManuallyMarkedCritical: String(a.Is_Critical).toUpperCase() === 'TRUE',
+        cpmAvailable: Boolean(cpmActivity),
+        totalFloat: cpmActivity && cpmActivity.totalFloat != null && Number.isFinite(Number(cpmActivity.totalFloat))
+          ? Number(cpmActivity.totalFloat) : null,
         depText: depText
       };
     }
