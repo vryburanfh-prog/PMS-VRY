@@ -1370,6 +1370,46 @@ test('project calendar APIs enforce schedule and administrator authorization bou
   assert.deepEqual(JSON.parse(JSON.stringify(assignResult.result)), ['P-1', 'CAL-1', 2, 3]);
 });
 
+test('Gantt endpoint applies assigned calendar dates to CPM forecast fields', () => {
+  const fn = extractFunction('apiGetGanttAndBaselines');
+  const context = {
+    DB_CONFIG: { TABS: {
+      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
+      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+    } },
+    assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
+      Gantt_Chart: { view: true }, WBS_Schedule: { view: true }, Projects: { view: true }
+    } }),
+    assertProjectAssignment_: () => true,
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Project_Name: 'Alpha' }),
+    getTableRecords_: tab => tab === 'Activities'
+      ? [{ Project_ID: 'P-1', Activity_ID: 'A-1', Baseline_Duration: 2, Baseline_Start_Date: '2026-12-24' }]
+      : [],
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => false,
+    buildAppsScriptCpmSummary_: () => ({
+      available: true, durationWorkingDays: 2, activities: [
+        { activityId: 'A-1', earlyStart: 0, earlyFinish: 2, lateStart: 0, lateFinish: 2, totalFloat: 0, isCritical: true }
+      ]
+    }),
+    getProjectCalendarForProject_: () => ({
+      assigned: true, assignment: { calendarId: 'CAL-1', calendarVersion: 1 },
+      calendar: { calendarId: 'CAL-1', version: 1, timeZone: 'Asia/Manila' }
+    }),
+    mapAppsScriptCpmActivityDates_: (rows, startDate, calendar) => {
+      assert.equal(startDate, '2026-12-24');
+      assert.equal(calendar.calendarId, 'CAL-1');
+      return [{ activityId: 'A-1', earlyStartDate: '2026-12-24', earlyFinishDate: '2026-12-25' }];
+    }
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(result.meta.calendarAssigned, true);
+  assert.equal(result.meta.calendarApplied, true);
+  assert.equal(result.cpm.calendar.available, true);
+  assert.equal(result.cpm.activities[0].earlyStartDate, '2026-12-24');
+  assert.equal(result.scheduleCalendar.assigned, true);
+});
+
 test('both Gantt views render calculated CPM criticality and float separately from manual flags', () => {
   for (const source of [indexSource, presentationSource]) {
     assert.match(source, /getGanttCpmActivity_\(activityId\)/);
