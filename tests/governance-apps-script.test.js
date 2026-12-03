@@ -204,7 +204,7 @@ test('document revision follows Draft → UnderReview → Approved and requires 
 
 test('unified action updates follow allowed status transitions and record closure actor', () => {
   let saved = null;
-  const context = runFunctions(['governanceText_', 'governanceDate_', 'apiUpsertUnifiedAction'], {
+  const context = runFunctions(['governanceText_', 'governanceDate_', 'assertUnifiedActionSource_', 'apiUpsertUnifiedAction'], {
     assertPermission_: () => ({ email: 'owner@test' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
