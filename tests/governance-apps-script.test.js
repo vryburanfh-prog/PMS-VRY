@@ -151,7 +151,7 @@ test('document revision follows Draft → UnderReview → Approved and requires 
   assert.equal(saved[2].Approved_By, 'reviewer@test');
   assert.equal(saved[2].Reviewer_Comments, 'Approved after review');
 
-  const reject = runFunctions(['apiRejectDocumentRevision'], {
+  const reject = runFunctions(['governanceText_', 'apiRejectDocumentRevision'], {
     ...shared, findRecordRowById_: () => ({ ...doc, Status: 'UnderReview' })
   });
   assert.throws(() => reject.apiRejectDocumentRevision('P-1', 'DOC-1', ''), /reviewerComments is required/);
@@ -159,7 +159,7 @@ test('document revision follows Draft → UnderReview → Approved and requires 
 
 test('unified action updates follow allowed status transitions and record closure actor', () => {
   let saved = null;
-  const context = runFunctions(['apiUpsertUnifiedAction'], {
+  const context = runFunctions(['governanceText_', 'governanceDate_', 'apiUpsertUnifiedAction'], {
     assertPermission_: () => ({ email: 'owner@test' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
