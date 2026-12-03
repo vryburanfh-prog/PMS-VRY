@@ -37,8 +37,8 @@ test('approved change requires complete approvals and a new immutable baseline r
     baselineId: 'BL-1', baselineRevision: 4, impactAssessment: completeImpacts
   };
   const approvals = [
-    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Approved', decisionBy: 'pmo@example.test' },
-    { stageKey: 'Finance', order: 2, requiredRole: 'Finance', status: 'Approved', decisionBy: 'finance@example.test' }
+    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Approved', assignedTo: 'pmo@example.test', decisionBy: 'pmo@example.test' },
+    { stageKey: 'Finance', order: 2, requiredRole: 'Finance', status: 'Approved', assignedTo: 'finance@example.test', decisionBy: 'finance@example.test' }
   ];
   assert.throws(() => transitionChangeRequest(change, 'Approved', 'pmo@example.test', {
     occurredAt: '2026-12-03T10:00:00Z', approvalStages: [approvals[0], { ...approvals[1], status: 'Pending' }],
@@ -71,6 +71,15 @@ test('approval stages require unique keys and ordered stage numbers', () => {
   assert.throws(() => validateApprovalStages([
     { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Skipped', decisionBy: 'pmo@example.test' }
   ]), /require decisionBy and skipReason/);
+  assert.throws(() => validateApprovalStages([
+    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Pending' },
+    { stageKey: 'Finance', order: 2, requiredRole: 'Finance', status: 'Approved',
+      assignedTo: 'finance@example.test', decisionBy: 'finance@example.test' }
+  ]), /completed in order/);
+  assert.throws(() => validateApprovalStages([
+    { stageKey: 'PMO', order: 1, requiredRole: 'PMO', status: 'Approved',
+      assignedTo: 'other@example.test', decisionBy: 'pmo@example.test' }
+  ]), /assigned approver/);
   assert.throws(() => validateApprovalStages([
     { stageKey: 'PMO', order: 1, requiredRole: 'PMO' },
     { stageKey: 'Finance', order: 1, requiredRole: 'Finance' }
