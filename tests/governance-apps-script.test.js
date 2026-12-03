@@ -39,8 +39,8 @@ test('change request transitions require source baseline, full impact assessment
   };
   assert.equal(context.governanceChangeTransition_(base, 'Submitted', 'pm@test', '', [], null).to, 'Submitted');
   const approvals = [
-    { Stage_Key: 'PMO', Stage_Order: 1, Status: 'Approved', Decision_By: 'pmo@test' },
-    { Stage_Key: 'Finance', Stage_Order: 2, Status: 'Approved', Decision_By: 'finance@test' }
+    { Stage_Key: 'PMO', Stage_Order: 1, Status: 'Approved', Assigned_To: 'pmo@test', Decision_By: 'pmo@test' },
+    { Stage_Key: 'Finance', Stage_Order: 2, Status: 'Approved', Assigned_To: 'finance@test', Decision_By: 'finance@test' }
   ];
   const approved = context.governanceChangeTransition_(
     { ...base, Status: 'InReview' }, 'Approved', 'pmo@test', 'Approved',
