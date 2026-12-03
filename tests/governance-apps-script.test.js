@@ -238,6 +238,27 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
   }), /role is not authorized/);
 });
 
+test('Administrator cannot configure an approval stage for a user with a mismatched role', () => {
+  const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
+    assertPermission_: () => ({ email: 'admin@example.com', role: 'Administrator', isAdmin: true }),
+    normalizeRoleName_: value => String(value || '').trim(),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
+    getTableRecords_: tab => tab === 'Users' ? [
+      { User_ID: 'U-PM', Email: 'pm@example.com', Role_Name: 'Project Manager', Is_Active: true }
+    ] : tab === 'Project_Assignments' ? [
+      { User_ID: 'U-PM', User_Email: 'pm@example.com', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }
+    ] : [],
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase())
+  });
+  assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
+    Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'PMO',
+    Assigned_To: 'pm@example.com', Status: 'Pending'
+  }), /must match the approval stage Required_Role/);
+});
+
 test('approval decisions require the assigned approver even when the caller is an Administrator', () => {
   const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'admin@example.com', role: 'Administrator', isAdmin: true }),
