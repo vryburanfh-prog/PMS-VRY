@@ -53,9 +53,13 @@ function validateApprovalStages(stages) {
     if (!['Pending', 'Approved', 'Rejected', 'Skipped'].includes(status)) {
       throw new TypeError('Invalid approval stage status: ' + status);
     }
-    const decisionBy = stage.decisionBy ? requiredText(stage.decisionBy, 'decisionBy') : null;
-    if (['Approved', 'Rejected'].includes(status) && !decisionBy) {
-      throw new Error(status + ' approval stages require decisionBy audit attribution');
+    const assignedTo = stage.assignedTo ? requiredText(stage.assignedTo, 'assignedTo').toLowerCase() : null;
+    const decisionBy = stage.decisionBy ? requiredText(stage.decisionBy, 'decisionBy').toLowerCase() : null;
+    if (['Approved', 'Rejected'].includes(status) && (!decisionBy || !assignedTo)) {
+      throw new Error(status + ' approval stages require assignedTo and decisionBy audit attribution');
+    }
+    if (['Approved', 'Rejected'].includes(status) && assignedTo !== decisionBy) {
+      throw new Error('Approval decisions must be recorded by the assigned approver');
     }
     if (status === 'Skipped' && (!decisionBy || !String(stage.skipReason || '').trim())) {
       throw new Error('Skipped approval stages require decisionBy and skipReason');
@@ -65,8 +69,15 @@ function validateApprovalStages(stages) {
     }
     seenKeys.add(key);
     seenOrders.add(order);
-    return { stageKey: key, order, requiredRole: role, status, decisionBy, skipReason: stage.skipReason || null };
+    return { stageKey: key, order, requiredRole: role, assignedTo, status, decisionBy, skipReason: stage.skipReason || null };
   }).sort((a, b) => a.order - b.order);
+  let earlierStagesComplete = true;
+  ordered.forEach(stage => {
+    if (['Approved', 'Skipped'].includes(stage.status) && !earlierStagesComplete) {
+      throw new Error('Approval stages must be completed in order');
+    }
+    if (!['Approved', 'Skipped'].includes(stage.status)) earlierStagesComplete = false;
+  });
   return {
     stages: ordered,
     complete: ordered.every(stage => stage.status === 'Approved' || stage.status === 'Skipped'),
