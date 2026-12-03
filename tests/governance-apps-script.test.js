@@ -463,6 +463,12 @@ test('meeting status transitions require minutes and preserve audit attribution'
   assert.equal(saved[2].Status, 'Held');
   assert.equal(saved[2].Minutes, 'Reviewed schedule and quality actions.');
   assert.deepEqual(JSON.parse(saved[2].Decisions_JSON), { decisions: ['recover two activities'] });
+  assert.throws(() => context.apiTransitionMeetingRecord('P-1', 'MTG-1', 'Cancelled', {}), /Cancellation_Reason/);
+  const cancelled = context.apiTransitionMeetingRecord('P-1', 'MTG-1', 'Cancelled', {
+    Cancellation_Reason: 'Site access restriction'
+  });
+  assert.equal(cancelled.status, 'Cancelled');
+  assert.equal(saved[2].Cancellation_Reason, 'Site access restriction');
 });
 
 test('unified actions can link directly to a project meeting record', () => {
