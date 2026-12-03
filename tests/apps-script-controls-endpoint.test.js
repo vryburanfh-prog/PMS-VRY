@@ -714,7 +714,7 @@ test('Node and Apps Script CPM engines produce identical normalized relationship
       totalFloat: item.totalFloat, critical: item.critical
     })).sort((a, b) => a.id.localeCompare(b.id));
     assert.equal(apps.durationWorkingDays, node.projectDuration);
-    assert.deepEqual(normalizedApps, normalizedNode);
+    assert.equal(JSON.stringify(normalizedApps), JSON.stringify(normalizedNode));
   });
 });
 
