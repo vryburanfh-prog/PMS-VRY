@@ -332,3 +332,24 @@ The advanced relationship engine is no longer isolated to a Node-only module:
 - Added adapter and Apps Script regression tests for SS/FF, FS lead, invalid relationship types, and fractional lag/lead rejection.
 
 The CPM engines are intended to be mathematically equivalent, but parity is not certified until the updated CI suites pass on the same branch head. Calendar-aware dates are not implied by this integration: the engine still computes working-day offsets; Gantt date conversion still requires a real, explicitly assigned calendar version. Live Apps Script execution remains unverified.
+
+
+## 14. Cross-runtime CPM and governance-contract checkpoint — 2026-12-03
+
+### CPM parity
+
+- The Node and Apps Script relationship-aware CPM implementations now share conformance fixtures for FS, SS, FF, and SF relationships, positive lag, and negative lead.
+- Latest CI on commit `20b0ec1cef4efee249e85e2c3ae2589d1385bf76` passed: Project Controls **187/187**, Project Health **159/159**, and PMO Snapshot Integrity **173/173**. Suites overlap and these counts are not unique test totals.
+- The project progress engine now rejects an unknown `Progress_Method` before any roll-up writes; it no longer silently falls through to activity weighting.
+
+### Governance contracts (source-level foundation only)
+
+A dependency-free `src/governance-contracts.js` module and `tests/governance-contracts.test.js` now define/test:
+
+- Explicit impact assessment across scope, schedule, cost, resources, risk, documents, and quality before a change request can be submitted.
+- Ordered approval stages and a controlled Draft → Submitted → InReview → Approved/Rejected lifecycle; approval requires completed approval stages and a new immutable baseline reference.
+- A unified action record with project/source-record linkage, accountable owner, priority, due date, status, and evidence references.
+- Immutable document revisions with sequential revision numbers and explicit supersession links.
+- NCR progression through containment, corrective action, verification, and evidence-backed closure.
+
+**Important integration limit:** these are pure validation/state-transition contracts, not yet sheet-backed Apps Script endpoints, UI workflows, permission gates, or database migrations. No new tabs are created and no live records are changed. The next governance step is to design a migration-safe schema and implement permission-aware repository/API adapters with transaction and audit behavior before enabling these workflows.
