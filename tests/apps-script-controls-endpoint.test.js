@@ -1109,6 +1109,18 @@ test('only approved Progress Logs can synchronize to the schedule', () => {
   assert.equal(shouldApply(false, 'Approved', true), false);
 });
 
+test('ordinary Progress Log save endpoint blocks edits to all reviewed records', () => {
+  const saveFn = extractFunction('apiSaveProgressLog');
+  assert.match(saveFn, /if \(isUpdate && \['Approved', 'Rejected'\]\.includes\(String\(existing\.Approval_Status/);
+  assert.match(saveFn, /Reviewed Daily Progress Logs cannot be edited through the ordinary save endpoint/);
+});
+
+test('repeating the same Progress Log review decision is idempotent and does not create another audit entry', () => {
+  const reviewFn = extractFunction('apiReviewProgressLog');
+  assert.match(reviewFn, /if \(String\(existing\.Approval_Status \|\| 'Submitted'\)\.trim\(\) === normalized\)/);
+  assert.match(reviewFn, /idempotent: true/);
+});
+
 test('Progress Log save and review endpoints enforce the immutable scope and decision guards', () => {
   const saveFn = extractFunction('apiSaveProgressLog');
   const reviewFn = extractFunction('apiReviewProgressLog');
