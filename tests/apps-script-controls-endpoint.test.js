@@ -675,8 +675,8 @@ test('Apps Script CPM rejects invalid links, cycles and incomplete durations', (
     { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Duration: 3 }
   ];
   assert.throws(() => runAppsScriptCpm(activities, [
-    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'SS', Lag_Or_Lead_Days: 0 }
-  ]), /only Finish-to-Start/);
+    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'XX', Lag_Or_Lead_Days: 0 }
+  ]), /must be FS, SS, FF, or SF/);
   assert.throws(() => runAppsScriptCpm(activities, [
     { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 },
     { Project_ID: 'P-1', Predecessor_ID: 'B', Successor_ID: 'A', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 }
