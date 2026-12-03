@@ -32,7 +32,7 @@ test('Start Fresh includes Phase 3 project-scoped records when their additive sh
   }
   assert.match(fn, /phase3ResetTabs\.filter\(function\(name\) \{/);
   // Calendar definitions are organization-level immutable reference data and survive project resets.
-  assert.doesNotMatch(fn, /DB_CONFIG\\.TABS\\.PROJECT_CALENDARS/);
+  assert.doesNotMatch(fn, /DB_CONFIG\.TABS\.PROJECT_CALENDARS/);
 });
 
 test('Start Fresh validates all selected tabs and creates a backup before clearing records', () => {
