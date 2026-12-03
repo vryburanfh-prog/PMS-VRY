@@ -171,6 +171,27 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
   }), /role is not authorized/);
 });
 
+test('recorded approval decisions cannot be overwritten or reset', () => {
+  const context = runFunctions(['governanceText_', 'apiRecordChangeApproval'], {
+    assertPermission_: () => ({ email: 'approver@example.com', role: 'Project Manager', isAdmin: false }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
+    getTableRecords_: () => [{
+      Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'PMO',
+      Stage_Order: 1, Required_Role: 'Project Manager',
+      Assigned_To: 'approver@example.com', Status: 'Approved',
+      Decision_By: 'approver@example.com'
+    }],
+    assertRecordProjectOwnership_: () => true
+  });
+  assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
+    Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'Project Manager',
+    Assigned_To: 'approver@example.com', Status: 'Pending'
+  }), /decisions are immutable/);
+});
+
 test('document revision follows Draft → UnderReview → Approved and requires reviewer attribution', () => {
   const doc = { Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'Draft', Drive_File_ID: 'file-1' };
   let saved = null;
