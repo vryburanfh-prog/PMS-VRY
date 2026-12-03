@@ -107,3 +107,14 @@ No production Apps Script project, Google Sheet, Script Property, trigger, basel
 - The dashboard resource roll-up now rejects blank, invalid, non-finite, or negative aggregate allocation values and displays Allocation Unavailable rather than calculating false spare capacity.
 - Added regression coverage for nullable portfolio over-allocation totals and invalid resource-rollup values.
 - Fresh CI passed on source head `7a34974083005b3bf36da4e6733a576cde71e743`: Project Controls 117/117, Project Health 126/126, PMO Snapshot Integrity 172/172.
+
+
+### Module reference permission audit — 2026-12-03
+- The legacy `apiGetProjectReferenceNames` endpoint previously checked project assignment but then read project names, WBS/activity names, and Team Workload employee names without independently enforcing each source module's view permission.
+- Updated the endpoint to return each reference map only when the caller has the corresponding `Projects.view`, `WBS_Schedule.view`, or `Team_Workload.view` permission. Restricted source sheets are not read; denied modules return empty reference maps.
+- Added regression coverage for no module access, schedule-only access, and workload-only access in `tests/apps-script-controls-endpoint.test.js`.
+- Validation on commit `4c94707e3837b268a25dbd236b7d654022725ef1`:
+  - Project Controls: 118 passed, 0 failed — [run #47004759321](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759321).
+  - Project Health: 127 passed, 0 failed — [run #47004759295](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759295).
+  - PMO Snapshot Integrity: 172 passed, 0 failed — [run #47004759340](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47004759340).
+- All three workflows passed on the same commit. The checks are Node/mock/static repository tests; they do not replace real Apps Script identity, browser, or isolated Google Sheets staging acceptance.
