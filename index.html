@@ -860,6 +860,73 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
   }
 }
 
+    function openGovernanceModule(tabName) {
+      const body = document.getElementById('ws-tab-content');
+      body.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs">Loading governance and quality records...</div>';
+      PMS_SERVER_RUN.withSuccessHandler(data => renderGovernanceModule_(tabName, data))
+        .withFailureHandler(error => {
+          body.innerHTML = '<div class="p-4 rounded bg-rose-50 text-rose-700 text-xs">' +
+            escapeHtmlSafe_(error && error.message || 'Unable to load governance records.') + '</div>';
+        }).apiGetGovernanceData(APP_STATE.selectedProjectId);
+    }
+
+    function renderGovernanceModule_(tabName, data) {
+      const body = document.getElementById('ws-tab-content');
+      if (!data || !data.success) {
+        body.innerHTML = '<div class="p-4 rounded bg-rose-50 text-rose-700 text-xs">Governance data is unavailable.</div>';
+        return;
+      }
+      const configs = {
+        'Change Management': {
+          title: 'Change Requests', rows: data.changeRequests, tab: 'Change_Requests',
+          columns: [['Change_Request_ID','Change ID'],['Title','Title'],['Status','Status'],['Requested_By','Requested By'],['Source_Baseline_Revision','Source Baseline Rev.'],['Approved_Baseline_Revision','Approved Baseline Rev.']]
+        },
+        'Action Register': {
+          title: 'Unified Actions', rows: data.actions, tab: 'Unified_Actions',
+          columns: [['Action_ID','Action ID'],['Title','Action'],['Source_Module','Source Module'],['Owner_Email','Owner'],['Priority','Priority'],['Due_Date','Due Date'],['Status','Status']]
+        },
+        'Document Control': {
+          title: 'Document Register', rows: data.documents, tab: 'Document_Register',
+          columns: [['Document_Number','Document No.'],['Title','Title'],['Revision','Revision'],['Status','Status'],['Transmittal_Number','Transmittal'],['Expiry_Date','Expiry']]
+        },
+        'Quality Management': {
+          title: 'Quality Inspections, NCRs, Actions and Acceptance',
+          rows: [data.inspections, data.ncrs, data.qualityActions, data.acceptances].every(value => value === null)
+            ? null : (data.inspections || []).concat(data.ncrs || [], data.qualityActions || [], data.acceptances || []),
+          tabs: ['Quality_Inspections','Quality_NCR','Quality_Actions','Quality_Acceptance'],
+          columns: [['Inspection_ID','Inspection ID'],['NCR_ID','NCR ID'],['Quality_Action_ID','Quality Action ID'],['Acceptance_ID','Acceptance ID'],['Status','Status'],['Description','Description'],['Activity_ID','Activity ID']]
+        }
+      };
+      const config = configs[tabName];
+      if (!config) return;
+      const rows = Array.isArray(config.rows) ? config.rows : null;
+      const coverage = data.coverage || {};
+      const schemaMissing = config.tabs
+        ? config.tabs.some(key => coverage[key] === 'schema-not-migrated')
+        : coverage[config.tab] === 'schema-not-migrated';
+      const restricted = rows === null && !schemaMissing;
+      let table = '';
+      if (rows && rows.length) {
+        const columns = config.columns.filter(([key]) => rows.some(row => row && row[key] != null && row[key] !== ''));
+        table = '<div class="overflow-x-auto border rounded-lg bg-white"><table class="min-w-full text-xs"><thead class="bg-slate-50"><tr>' +
+          columns.map(([,label]) => '<th class="text-left px-3 py-2 font-semibold text-slate-600">' + escapeHtmlSafe_(label) + '</th>').join('') +
+          '</tr></thead><tbody>' + rows.map(row => '<tr class="border-t">' +
+            columns.map(([key]) => '<td class="px-3 py-2 text-slate-700">' + escapeHtmlSafe_(row[key] == null ? '' : row[key]) + '</td>').join('') +
+            '</tr>').join('') + '</tbody></table></div>';
+      } else if (schemaMissing) {
+        table = '<div class="p-4 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-xs">The Phase 3 governance schema has not been migrated. No live spreadsheet tabs or records have been changed. This workspace will become available after the controlled schema migration.</div>';
+      } else if (restricted) {
+        table = '<div class="p-4 rounded-lg border bg-slate-50 text-slate-600 text-xs">This module is restricted by your project permissions.</div>';
+      } else {
+        table = '<div class="p-4 rounded-lg border bg-slate-50 text-slate-600 text-xs">No records are available for this project yet.</div>';
+      }
+      const safeTab = tabName.replace(/[^A-Za-z ]/g, '');
+      body.innerHTML = '<div class="space-y-3 text-xs"><div class="flex items-center justify-between gap-2"><div><h3 class="font-bold text-slate-900">' +
+        escapeHtmlSafe_(config.title) + '</h3><p class="text-slate-500">Project-scoped records with permission-aware visibility and audit-linked workflows.</p></div>' +
+        '<button onclick="openGovernanceModule(\'' + safeTab + '\')" class="px-3 py-1.5 border rounded bg-white hover:bg-slate-50 font-semibold">Refresh</button></div>' +
+        table + '</div>';
+    }
+
     function loadProjectOverview_(silent) {
       const body = document.getElementById('ws-tab-content');
       if (!silent) body.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs">Loading project dashboard...</div>';
