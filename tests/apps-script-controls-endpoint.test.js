@@ -172,6 +172,16 @@ function runExecutiveDashboardData(options) {
   return vm.runInNewContext('(' + extractFunction('apiGetExecutiveDashboardData') + ')', context)(opts.projectId || '');
 }
 
+test('new baseline snapshots explicitly record the unassigned calendar limitation', () => {
+  const fn = extractFunction('buildProjectBaselineSnapshotUnderLock_');
+  assert.match(fn, /schemaVersion:\s*2/);
+  assert.match(fn, /scheduleCalendar:\s*\{/);
+  assert.match(fn, /status:\s*'unassigned'/);
+  assert.match(fn, /calendarId:\s*null/);
+  assert.match(fn, /version:\s*null/);
+  assert.match(fn, /applied:\s*false/);
+});
+
 test('project-controls endpoint is syntactically valid and read-only', () => {
   const fn = extractFunction('apiGetProjectControlsInputs');
   assert.doesNotThrow(() => new Function(fn));
