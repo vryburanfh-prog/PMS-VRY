@@ -1319,7 +1319,9 @@ function runPMSecurityMigration_() {
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.DOCUMENT_REGISTER, [
       'Document_Record_ID', 'Project_ID', 'Document_Number', 'Title', 'Document_Type',
-      'Revision', 'Status', 'Transmittal_Number', 'Reviewer_Comments', 'Submitted_By', 'Submitted_At',
+      'Revision', 'Status', 'Transmittal_Number', 'Transmittal_Issued_By', 'Transmittal_Issued_At',
+      'Transmittal_Received_By', 'Transmittal_Received_At', 'Transmittal_Receipt_Comments',
+      'Reviewer_Comments', 'Submitted_By', 'Submitted_At',
       'Reviewed_By', 'Reviewed_At', 'Approved_By', 'Approved_At', 'Expiry_Date', 'Drive_File_ID', 'Supersedes_Document_Record_ID',
       'Created_By', 'Created_At', 'Updated_At'
     ], true);
