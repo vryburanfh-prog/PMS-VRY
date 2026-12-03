@@ -312,8 +312,16 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
     assertPermission_: () => ({ email: 'qa@test' }),
     assertProjectAssignment_: () => true,
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    DB_CONFIG: { TABS: { QUALITY_NCR: 'Quality_NCR', QUALITY_ACTIONS: 'Quality_Actions' } },
+    DB_CONFIG: { TABS: {
+      QUALITY_NCR: 'Quality_NCR', QUALITY_ACTIONS: 'Quality_Actions',
+      USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments'
+    } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', NCR_ID: 'NCR-1', Quality_Action_ID: 'QACT-1', Status: 'Open' }),
+    getTableRecords_: tab => tab === 'Users'
+      ? [{ User_ID: 'U-1', Email: 'owner@test', Is_Active: true }]
+      : tab === 'Project_Assignments'
+        ? [{ User_ID: 'U-1', User_Email: 'owner@test', Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true }]
+        : [],
     assertRecordProjectOwnership_: () => true,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACT-1'; }
@@ -326,6 +334,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   assert.equal(created.status, 'Open');
   assert.equal(saved[2].NCR_ID, 'NCR-1');
   assert.equal(saved[2].Owner_Email, 'owner@test');
+  assert.equal(saved[2].Owner_User_ID, 'U-1');
 
   const transition = runFunctions(['governanceText_', 'apiTransitionQualityAction'], { ...shared });
   assert.equal(transition.apiTransitionQualityAction('P-1', 'QACT-1', 'InProgress').status, 'InProgress');
