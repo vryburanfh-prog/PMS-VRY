@@ -689,11 +689,11 @@ function apiAcknowledgeDocumentTransmittal(projectId, documentRecordId, recipien
   if (recipient !== String(ctx.email || '').trim().toLowerCase()) {
     throw new Error('Only the authenticated transmittal recipient may acknowledge receipt.');
   }
-  assertGovernanceProjectUser_(projectId, recipient, 'Transmittal recipient');
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    assertGovernanceProjectUser_(projectId, recipient, 'Transmittal recipient');
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (!String(existing.Transmittal_Number || '').trim() || !String(existing.Transmittal_Issued_At || '').trim()) {
