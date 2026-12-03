@@ -983,6 +983,13 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<input id="gov-inspection-type" required placeholder="Inspection type / ITP reference" class="border rounded px-2 py-2">' +
             '<input id="gov-inspection-activity" placeholder="Activity ID (optional)" class="border rounded px-2 py-2">' +
             '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Request Inspection</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'inspection-result\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-inspection-result-id" required placeholder="Inspection ID" class="border rounded px-2 py-2">' +
+            '<select id="gov-inspection-result" class="border rounded px-2 py-2"><option>Pass</option><option>Fail</option><option>Conditional</option></select>' +
+            '<input id="gov-inspection-date" type="date" required class="border rounded px-2 py-2">' +
+            '<input id="gov-inspector" required placeholder="Inspector" class="border rounded px-2 py-2">' +
+            '<input id="gov-inspection-evidence" required placeholder="Evidence IDs (comma separated)" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Record Inspection Result</button></form>' +
             '<form onsubmit="submitGovernanceForm_(event, \'ncr\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
             '<input id="gov-ncr-description" required placeholder="Non-conformance description" class="border rounded px-2 py-2">' +
             '<select id="gov-ncr-severity" class="border rounded px-2 py-2"><option>Minor</option><option selected>Major</option><option>Critical</option></select>' +
@@ -1092,6 +1099,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         runner.apiSaveQualityInspection(projectId, {
           Inspection_Type: value('gov-inspection-type'), Activity_ID: value('gov-inspection-activity')
         });
+      } else if (kind === 'inspection-result') {
+        runner.apiRecordQualityInspectionResult(projectId, value('gov-inspection-result-id'),
+          value('gov-inspection-result'), value('gov-inspection-date'), value('gov-inspector'),
+          value('gov-inspection-evidence').split(',').map(item => item.trim()).filter(Boolean));
       } else if (kind === 'ncr') {
         runner.apiCreateQualityNcr(projectId, {
           Description: value('gov-ncr-description'), Severity: value('gov-ncr-severity')
