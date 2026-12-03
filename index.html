@@ -1056,7 +1056,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const safeTab = tabName.replace(/[^A-Za-z ]/g, '');
       body.innerHTML = '<div class="space-y-3 text-xs"><div class="flex items-center justify-between gap-2"><div><h3 class="font-bold text-slate-900">' +
         escapeHtmlSafe_(config.title) + '</h3><p class="text-slate-500">Project-scoped records with permission-aware visibility and audit-linked workflows.</p></div>' +
-        '<button onclick="openGovernanceModule(\\'' + safeTab + '\\')" class="px-3 py-1.5 border rounded bg-white hover:bg-slate-50 font-semibold">Refresh</button></div>' +
+        '<button onclick="openGovernanceModule(\'' + safeTab + '\')" class="px-3 py-1.5 border rounded bg-white hover:bg-slate-50 font-semibold">Refresh</button></div>' +
         formHtml + table + approvalTable + '</div>';
     }
 
