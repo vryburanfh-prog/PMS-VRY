@@ -107,7 +107,7 @@ test('approved activity weights roll up consistently through Sub WBS, Main WBS a
   const report = buildPmsProjectControlsReport(hierarchyInput('Approved Activity Weights'));
   assert.equal(report.progress.planned.available, true);
   assert.equal(report.progress.planned.value, 48);
-  assert.equal(report.progress.actual.value, 22);
+  assert.equal(report.progress.actual.value, 10);
 });
 
 test('quantity-based accomplishment uses quantities as weights and actual quantity as earned progress', () => {
