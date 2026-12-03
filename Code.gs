@@ -2077,24 +2077,30 @@ function apiGetGanttAndBaselines(projectId) {
   if (!projectId) throw new Error('Project_ID is required.');
 
   const pid = String(projectId).trim();
-  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project) throw new Error('Project not found: ' + pid);
+  const canViewSchedule = Boolean(ctx.isAdmin ||
+    (ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
+  const canViewProjects = Boolean(ctx.isAdmin ||
+    (ctx.permissions && ctx.permissions['Projects'] && ctx.permissions['Projects'].view));
+  const project = canViewProjects
+    ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)
+    : null;
+  if (canViewProjects && !project) throw new Error('Project not found: ' + pid);
 
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
-  const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
+    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
-  const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
-    .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
+  const dependencies = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
+    .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r)) : [];
 
-  const baselines = getTableRecords_(DB_CONFIG.TABS.BASELINES)
+  const baselines = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.BASELINES)
     .filter(r => String(r.Project_ID).trim() === pid)
-    .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0));
+    .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0)) : [];
 
   return {
     success: true,
@@ -2361,13 +2367,15 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
   const records = getTableRecords_(cfg.tab)
     .filter(r => String(r.Project_ID || '').trim() === pid);
 
-  const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+  const canViewSchedule = Boolean(ctx.isAdmin ||
+    (ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
+  const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
+    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
+    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
 
   const modPerms = ctx.permissions[cfg.module] || {};
 
@@ -6497,8 +6505,12 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   var spec = map[key];
   if (!spec) throw new Error('Report export is not available for this module.');
   var reportCtx = assertPermission_(spec[0], 'view', pid);
-  var project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project) throw new Error('Project not found.');
+  var canViewProject = Boolean(reportCtx.isAdmin ||
+    (reportCtx.permissions && reportCtx.permissions['Projects'] && reportCtx.permissions['Projects'].view));
+  var project = canViewProject
+    ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)
+    : null;
+  if (canViewProject && !project) throw new Error('Project not found.');
   var rows = getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; });
   if (key === 'Project Progress' && normalizeRoleName_(reportCtx.role) === 'Project Team Member') {
     rows = rows.filter(function(r) {
