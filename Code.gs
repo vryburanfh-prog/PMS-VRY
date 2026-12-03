@@ -2630,6 +2630,29 @@ function apiGetProgressAndWeeklyReports(projectId) {
  * If applyToActivityAndRollup is true (or status is Approved), updates the linked Activity
  * and recalculates project weighted progress.
  */
+function assertProgressLogScopeImmutable_(existing, payload) {
+  const supplied = payload && typeof payload === 'object' ? payload : {};
+  ['Main_WBS_ID', 'Sub_WBS_ID', 'Activity_ID'].forEach(function (field) {
+    if (!Object.prototype.hasOwnProperty.call(supplied, field)) return;
+    const currentValue = String(existing && existing[field] || '').trim();
+    const nextValue = String(supplied[field] || '').trim();
+    if (currentValue !== nextValue) {
+      throw new Error(field + ' cannot be changed after a Progress Log is created. Create a new log for a different WBS/activity scope.');
+    }
+  });
+  // Older callers may omit linkage fields; preserve the original source identity.
+  return Object.assign({}, existing || {}, supplied);
+}
+
+function assertProgressLogDecisionTransition_(currentStatus, nextStatus) {
+  const current = String(currentStatus || 'Submitted').trim();
+  const next = String(nextStatus || 'Submitted').trim();
+  if (['Approved', 'Rejected'].includes(current) && current !== next) {
+    throw new Error('A reviewed Progress Log decision cannot be changed from ' + current +
+      ' to ' + next + '. Use a controlled correction process.');
+  }
+}
+
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -2641,7 +2664,10 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const rawId = String(payload.Log_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', rawId) : null;
   const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Progress log');
+  if (isUpdate) {
+    assertRecordProjectOwnership_(existing, pid, 'Progress log');
+    payload = assertProgressLogScopeImmutable_(existing, payload);
+  }
 
   const ctx = assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid);
   const isTeamMember = normalizeRoleName_(ctx.role) === 'Project Team Member';
@@ -2708,6 +2734,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     if (!['Not Started', 'In Progress'].includes(String(progressActivity.Status || '').trim())) throw new Error('Only Not Started or In Progress activities can be selected.');
   }
   const statusVal = isTeamMember ? (existing ? String(existing.Approval_Status || 'Submitted') : 'Submitted') : String(payload.Approval_Status || (existing ? existing.Approval_Status : 'Submitted')).trim();
+  if (isUpdate) assertProgressLogDecisionTransition_(existing.Approval_Status, statusVal);
   if (statusVal === 'Approved' || statusVal === 'Rejected') {
     assertPermission_('Progress', 'approve', pid);
   }
@@ -2845,6 +2872,7 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   if (String(existing.Project_ID || '').trim() !== pid) {
     throw new Error('Progress log does not belong to the active project.');
   }
+  assertProgressLogDecisionTransition_(existing.Approval_Status, normalized);
 
   const prevClean = Object.assign({}, existing);
   delete prevClean._rowIndex;
