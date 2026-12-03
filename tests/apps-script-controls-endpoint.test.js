@@ -1226,6 +1226,10 @@ test('WBS schedule RPC includes additive versioned metadata and a two-tier hiera
           : [{ Project_ID: 'P-1', Predecessor_ID: 'A-1', Successor_ID: 'A-2' }],
     isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
     isActiveDependencyRecord_: () => true,
+    buildAppsScriptCpmSummary_: () => ({
+      available: true, durationWorkingDays: 4, criticalActivityIds: ['A-1'],
+      activities: [{ activityId: 'A-1', isCritical: true, totalFloat: 0 }]
+    }),
     isPrivilegedProjectRole_: () => true
   };
   const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
@@ -1234,6 +1238,9 @@ test('WBS schedule RPC includes additive versioned metadata and a two-tier hiera
   assert.equal(result.meta.endpoint, 'project-wbs-and-schedule');
   assert.equal(result.meta.wbsHierarchyDepth, 2);
   assert.equal(result.meta.calendarApplied, false);
+  assert.equal(result.meta.cpmAvailable, true);
+  assert.equal(result.cpm.available, true);
+  assert.deepEqual(Array.from(result.cpm.criticalActivityIds), ['A-1']);
   assert.equal(result.mainWbs.length, 1);
   assert.equal(result.subWbs.length, 1);
   assert.equal(result.wbsHierarchyDepth, 2);
