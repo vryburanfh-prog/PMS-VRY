@@ -111,10 +111,11 @@ test('calendar version creation is immutable, sequential and idempotent', () => 
   vm.createContext(context);
   vm.runInContext(functions, context);
   const actor = { isAdmin: true, email: 'admin@example.test' };
-  const first = context.createProjectCalendarVersion_(definition, 'Initial calendar', actor);
+  const versionOne = { ...definition, version: 1 };
+  const first = context.createProjectCalendarVersion_(versionOne, 'Initial calendar', actor);
   assert.equal(first.created, true);
-  assert.equal(first.calendar.version, 2);
-  const repeat = context.createProjectCalendarVersion_(definition, 'Repeat', actor);
+  assert.equal(first.calendar.version, 1);
+  const repeat = context.createProjectCalendarVersion_(versionOne, 'Repeat', actor);
   assert.equal(repeat.created, false);
   assert.equal(rows.length, 1);
   assert.throws(() => context.createProjectCalendarVersion_({
