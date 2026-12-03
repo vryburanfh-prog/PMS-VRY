@@ -6539,7 +6539,7 @@ function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
     const id = String(row.Activity_ID || '').trim();
     const duration = Number(row.Baseline_Duration);
     if (!id || byId[id]) throw new Error('CPM unavailable: missing or duplicate Activity_ID');
-    if (String(row.Baseline_Duration == null ? '' : row.Baseline_Duration).trim() === '' || !Number.isFinite(duration) || duration < 0) throw new Error('CPM unavailable: invalid Baseline_Duration for ' + id);
+    if (String(row.Baseline_Duration == null ? '' : row.Baseline_Duration).trim() === '' || !Number.isFinite(duration) || duration < 0 || !Number.isInteger(duration)) throw new Error('CPM unavailable: invalid Baseline_Duration for ' + id);
     byId[id] = { id: id, duration: duration, row: row };
     indegree[id] = 0;
     successors[id] = [];
