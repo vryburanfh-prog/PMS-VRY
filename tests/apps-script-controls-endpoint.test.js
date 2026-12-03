@@ -1099,6 +1099,14 @@ test('approved and rejected Progress Log decisions cannot be reversed through or
   assert.throws(() => check('Rejected', 'Approved'), /controlled correction process/);
 });
 
+test('Progress Log save and review endpoints enforce the immutable scope and decision guards', () => {
+  const saveFn = extractFunction('apiSaveProgressLog');
+  const reviewFn = extractFunction('apiReviewProgressLog');
+  assert.match(saveFn, /assertProgressLogScopeImmutable_\(existing, payload\)/);
+  assert.match(saveFn, /assertProgressLogDecisionTransition_\(existing\.Approval_Status, statusVal\)/);
+  assert.match(reviewFn, /assertProgressLogDecisionTransition_\(existing\.Approval_Status, normalized\)/);
+});
+
 test('WBS schedule RPC includes additive versioned metadata and a two-tier hierarchy', () => {
   const fn = extractFunction('apiGetProjectWbsAndSchedule');
   const context = {
