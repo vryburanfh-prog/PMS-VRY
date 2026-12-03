@@ -292,3 +292,12 @@ Date mapping convention is explicit:
 The Node controls adapter now reports calendar-date forecasts only when both an explicit versioned calendar and an explicit project start date are supplied. Otherwise it clearly marks calendar dates unavailable and keeps CPM offsets in working-day units.
 
 **Integration limit:** no approved project-calendar sheet/schema or live calendar records have been identified. The calendar module is therefore not wired to Apps Script reads or the deployed Gantt. No generic workweek or holiday set is invented. Calendar-aware Gantt rendering remains a Phase 3 integration task after the data contract and migration path are established.
+
+
+### Calendar module automated validation
+
+- Project Controls: **152 passed / 0 failed** — run [#47094295593](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47094295593).
+- Project Health: **146 passed / 0 failed** — run [#47094295558](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47094295558).
+- PMO Snapshot Insert Integrity: **173 passed / 0 failed** — run [#47094295452](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47094295452).
+
+The new calendar tests cover explicit calendar validation, weekly workdays, holidays, exception overrides, date-only handling, inclusive Gantt finish dates, zero-duration milestones, and unavailable/invalid float. These remain source-level tests; no live calendar sheet or deployment was changed.
