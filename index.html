@@ -971,7 +971,12 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<input id="gov-doc-type" required placeholder="Document type" class="border rounded px-2 py-2">' +
             '<input id="gov-doc-revision" type="number" min="1" value="1" required class="border rounded px-2 py-2">' +
             '<input id="gov-doc-drive-id" required placeholder="Google Drive file ID" class="border rounded px-2 py-2">' +
-            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Draft Revision</button></form>';
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Draft Revision</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'document-transition\')" class="grid md:grid-cols-4 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-doc-action-id" required placeholder="Document Record ID" class="border rounded px-2 py-2">' +
+            '<select id="gov-doc-action" class="border rounded px-2 py-2"><option value="submit">Submit for review</option><option value="approve">Approve</option><option value="reject">Reject</option></select>' +
+            '<input id="gov-doc-action-comments" placeholder="Reviewer comments / rejection reason" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Apply Document Action</button></form>';
         } else {
           formHtml = '<div class="grid gap-3">' +
             '<form onsubmit="submitGovernanceForm_(event, \'inspection\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
@@ -996,7 +1001,21 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<input id="gov-acceptance-unit" required placeholder="Unit" class="border rounded px-2 py-2">' +
             '<input id="gov-acceptance-evidence" required placeholder="Evidence IDs (comma separated)" class="border rounded px-2 py-2">' +
             '<input id="gov-acceptance-type" required placeholder="Acceptance type" class="border rounded px-2 py-2">' +
-            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Record Acceptance</button></form></div>';
+            '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Record Acceptance</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'ncr-transition\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-ncr-transition-id" required placeholder="NCR ID" class="border rounded px-2 py-2">' +
+            '<select id="gov-ncr-transition-status" class="border rounded px-2 py-2"><option>Containment</option><option>CorrectiveAction</option><option>Verification</option><option>Closed</option></select>' +
+            '<input id="gov-ncr-transition-evidence" placeholder="Evidence IDs (comma separated)" class="border rounded px-2 py-2">' +
+            '<label class="flex items-center gap-1"><input id="gov-ncr-verification-passed" type="checkbox"> Verification passed</label>' +
+            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Update NCR</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'quality-action-transition\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-quality-action-transition-id" required placeholder="Quality Action ID" class="border rounded px-2 py-2">' +
+            '<select id="gov-quality-action-transition-status" class="border rounded px-2 py-2"><option>InProgress</option><option>ReadyForVerification</option></select>' +
+            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Update Quality Action</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'quality-action-verify\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-quality-action-verify-id" required placeholder="Quality Action ID" class="border rounded px-2 py-2">' +
+            '<input id="gov-quality-action-verify-evidence" required placeholder="Evidence IDs (comma separated)" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Verify Action</button></form></div>';
         }
       }
       const safeTab = tabName.replace(/[^A-Za-z ]/g, '');
@@ -1040,6 +1059,23 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           Required_Role: value('gov-approval-role'), Assigned_To: value('gov-approval-assignee'),
           Status: value('gov-approval-status'), Decision: value('gov-approval-decision')
         });
+      } else if (kind === 'document-transition') {
+        const id = value('gov-doc-action-id');
+        const action = value('gov-doc-action');
+        if (action === 'submit') runner.apiSubmitDocumentRevisionForReview(projectId, id);
+        else if (action === 'approve') runner.apiApproveDocumentRevision(projectId, id, value('gov-doc-action-comments'));
+        else runner.apiRejectDocumentRevision(projectId, id, value('gov-doc-action-comments'));
+      } else if (kind === 'ncr-transition') {
+        runner.apiTransitionQualityNcr(projectId, value('gov-ncr-transition-id'),
+          value('gov-ncr-transition-status'),
+          value('gov-ncr-transition-evidence').split(',').map(item => item.trim()).filter(Boolean),
+          Boolean(document.getElementById('gov-ncr-verification-passed').checked));
+      } else if (kind === 'quality-action-transition') {
+        runner.apiTransitionQualityAction(projectId, value('gov-quality-action-transition-id'),
+          value('gov-quality-action-transition-status'));
+      } else if (kind === 'quality-action-verify') {
+        runner.apiVerifyQualityAction(projectId, value('gov-quality-action-verify-id'),
+          value('gov-quality-action-verify-evidence').split(',').map(item => item.trim()).filter(Boolean), true);
       } else if (kind === 'action') {
         runner.apiUpsertUnifiedAction(projectId, {
           Source_Module: value('gov-action-source'), Source_Record_ID: value('gov-action-source-id'),
