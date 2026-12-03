@@ -1,0 +1,31 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+const start = source.indexOf('function recalculateWeightedProgress_(');
+const end = source.indexOf('\nfunction ', start + 1);
+assert.notEqual(start, -1, 'recalculateWeightedProgress_ must exist');
+const fn = source.slice(start, end);
+
+test('Apps Script progress engine registers accepted quantity as an explicit method', () => {
+  assert.match(fn, /'Accepted Quantity-Based Accomplishment'/);
+  assert.match(fn, /DB_CONFIG\.TABS\.QUALITY_ACCEPTANCE/);
+  assert.match(fn, /String\(row\.Status \|\| ''\)\.trim\(\) === 'Accepted'/);
+});
+
+test('Apps Script accepted quantity roll-up validates IDs, project ownership and positive quantity', () => {
+  assert.match(fn, /missing or duplicate Acceptance_ID/);
+  assert.match(fn, /missing or cross-project Activity_ID/);
+  assert.match(fn, /must be finite and positive/);
+  assert.match(fn, /acceptedByActivity\.get/);
+});
+
+test('accepted quantity is derived in memory and does not rewrite source acceptance or activity quantities', () => {
+  assert.match(fn, /activities = activities\.map\(activity => \(\{/);
+  assert.match(fn, /Actual_Quantity: acceptedByActivity\.get/);
+  assert.doesNotMatch(fn, /updateRecordById_\([^\n]*QUALITY_ACCEPTANCE/);
+});
