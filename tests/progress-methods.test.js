@@ -10,9 +10,10 @@ test('progress method registry defines the four supported measurement bases', ()
   assert.equal(DEFAULT_PROGRESS_METHOD, 'Approved Activity Weights');
   assert.deepEqual(Object.keys(PROGRESS_METHODS), [
     'Approved Activity Weights', 'Manually Approved WBS Weights',
-    'Quantity-Based Accomplishment', 'Duration-Based Weighting'
+    'Quantity-Based Accomplishment', 'Accepted Quantity-Based Accomplishment', 'Duration-Based Weighting'
   ]);
   assert.equal(PROGRESS_METHODS['Quantity-Based Accomplishment'].weightBasis, 'Target_Quantity');
+  assert.equal(PROGRESS_METHODS['Accepted Quantity-Based Accomplishment'].requiresQualityAcceptance, true);
   assert.equal(PROGRESS_METHODS['Duration-Based Weighting'].weightBasis, 'Baseline_Duration');
   assert.equal(PROGRESS_METHODS['Manually Approved WBS Weights'].requiresCompleteSiblingAllocations, true);
 });
