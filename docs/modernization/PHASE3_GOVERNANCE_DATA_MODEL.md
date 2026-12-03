@@ -54,7 +54,7 @@ Approval stages are ordered and unique. Approved/rejected decisions require acto
 
 `Unified_Actions`: `Action_ID, Project_ID, Source_Module, Source_Record_ID, Action_Type, Title, Description, Owner_User_ID, Owner_Email, Priority, Due_Date, Status, Escalation_Level, Evidence_Document_IDs_JSON, Created_By, Created_At, Updated_By, Updated_At, Closed_By, Closed_At`.
 
-The source module/record pair provides traceability to Risks, Issues, Meetings, Reports, Approvals, Change Requests, and Quality records. The unified action row is a tracking projection, not a replacement for the source module's owning record.
+The source module/record pair provides traceability to the currently supported Risks, Issues, Change Requests, Change Approval stages, Document Control, Quality Management (inspection/NCR/CAPA/acceptance), WBS activities, and Weekly Reports. Additional source modules such as Meetings require an explicit owning record and validation mapping before they are offered. The unified action row is a tracking projection, not a replacement for the source module's owning record.
 
 ### Document control
 
@@ -66,7 +66,7 @@ A document number may have multiple revision records, but a revision number is u
 
 - `Quality_Inspections`: `Inspection_ID, Project_ID, Activity_ID, WBS_ID, ITP_Reference, Checklist_Revision, Inspection_Type, Requested_By, Requested_At, Inspection_Date, Inspector, Result, Evidence_Document_IDs_JSON, Status`.
 - `Quality_NCR`: `NCR_ID, Project_ID, Inspection_ID, Activity_ID, WBS_ID, Description, Severity, Containment_Status, Root_Cause, Disposition, Status, Raised_By, Raised_At, Verified_By, Verified_At, Closure_Evidence_JSON`.
-- `Quality_Actions`: `Quality_Action_ID, Project_ID, NCR_ID, Action_Type, Description, Owner_User_ID, Due_Date, Status, Verification_Method, Verified_By, Verified_At, Evidence_Document_IDs_JSON`.
+- `Quality_Actions`: `Quality_Action_ID, Project_ID, NCR_ID, Action_Type, Description, Owner_User_ID, Owner_Email, Due_Date, Status, Verification_Method, Verified_By, Verified_At, Evidence_Document_IDs_JSON`. The owner email is retained for clear accountability and may be paired with the internal user ID.
 - `Quality_Acceptance`: `Acceptance_ID, Project_ID, Activity_ID, WBS_ID, Acceptance_Type, Accepted_Quantity, Unit, Accepted_By, Accepted_At, Evidence_Document_IDs_JSON, Status`.
 
 Only approved, accepted quality evidence may contribute to progress where the project's configured measurement method explicitly allows it. Inspection completion, NCR closure, and accepted quantity are separate facts.
