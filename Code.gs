@@ -6908,7 +6908,9 @@ function apiGetProjectControlsInputs(projectId) {
   const risks = readRows(DB_CONFIG.TABS.RISKS, risksAllowed, true);
   const issues = readRows(DB_CONFIG.TABS.ISSUES, issuesAllowed, true);
   const financialItems = readRows(DB_CONFIG.TABS.FINANCIAL, financeAllowed, false);
-  const qualityAcceptances = readRows(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, qualityAllowed, false);
+  const qualityAcceptanceSheetExists = Boolean(qualityAllowed && getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.QUALITY_ACCEPTANCE));
+  const qualityAcceptances = qualityAcceptanceSheetExists
+    ? readRows(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, true, false) : null;
   let cpm = null;
   let baselineSummary = null;
   if (scheduleAllowed) {
