@@ -6638,22 +6638,30 @@ function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
     successors[id] = [];
     predecessors[id] = [];
   });
-  const addLink = function (from, to, type, lag) {
+  const addLink = function (from, to, type, lagValue) {
     if (!byId[from] || !byId[to]) throw new Error('CPM unavailable: dependency references an activity outside this project schedule');
-    if (String(type || 'FS').trim().toUpperCase() !== 'FS' || Number(lag || 0) !== 0) {
-      throw new Error('CPM unavailable: only Finish-to-Start dependencies with zero lag are supported');
+    const relationType = String(type || 'FS').trim().toUpperCase();
+    if (['FS', 'SS', 'FF', 'SF'].indexOf(relationType) === -1) {
+      throw new Error('CPM unavailable: dependency type must be FS, SS, FF, or SF');
     }
-    if (from === to || predecessors[to].indexOf(from) !== -1) throw new Error('CPM unavailable: self or duplicate dependency');
-    predecessors[to].push(from);
-    successors[from].push(to);
+    const rawLag = lagValue == null || String(lagValue).trim() === '' ? 0 : Number(lagValue);
+    if (!Number.isFinite(rawLag) || !Number.isInteger(rawLag)) {
+      throw new Error('CPM unavailable: lag/lead must be a whole working-day value');
+    }
+    if (from === to || predecessors[to].some(function (item) { return item.id === from; })) {
+      throw new Error('CPM unavailable: self or duplicate dependency');
+    }
+    const relation = { id: from, type: relationType, lag: rawLag };
+    predecessors[to].push(relation);
+    successors[from].push({ id: to, relation: relation });
     indegree[to] += 1;
   };
   const projectLinks = (dependencies || []).filter(function (row) {
     return String(row.Project_ID || '').trim() === String(projectId);
   });
   // Once a successor has any normalized dependency record, that table is
-  // authoritative for the successor. In particular, an inactive normalized
-  // link must not be resurrected from the legacy Activity.Predecessor_ID field.
+  // authoritative for the successor. An inactive normalized link must not
+  // be resurrected from the legacy Activity.Predecessor_ID field.
   const normalizedSuccessors = {};
   projectLinks.forEach(function (row) {
     const successorId = String(row.Successor_ID || '').trim();
@@ -6676,21 +6684,34 @@ function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
   while (queue.length) {
     const id = queue.shift();
     order.push(id);
-    successors[id].forEach(function (next) {
-      indegree[next] -= 1;
-      if (indegree[next] === 0) { queue.push(next); queue.sort(); }
+    successors[id].forEach(function (edge) {
+      indegree[edge.id] -= 1;
+      if (indegree[edge.id] === 0) { queue.push(edge.id); queue.sort(); }
     });
   }
   if (order.length !== rows.length) throw new Error('CPM unavailable: dependency cycle detected');
   const es = {}, ef = {}, ls = {}, lf = {};
   order.forEach(function (id) {
-    es[id] = predecessors[id].reduce(function (max, pred) { return Math.max(max, ef[pred]); }, 0);
-    ef[id] = es[id] + byId[id].duration;
+    const activity = byId[id];
+    es[id] = predecessors[id].reduce(function (max, relation) {
+      const predecessor = byId[relation.id];
+      const predecessorEvent = relation.type.charAt(0) === 'S' ? es[relation.id] : ef[relation.id];
+      const successorEventOffset = relation.type.charAt(1) === 'S' ? 0 : activity.duration;
+      return Math.max(max, predecessorEvent + relation.lag - successorEventOffset);
+    }, 0);
+    es[id] = Math.max(0, es[id]);
+    ef[id] = es[id] + activity.duration;
   });
   const projectDuration = order.reduce(function (max, id) { return Math.max(max, ef[id]); }, 0);
   order.slice().reverse().forEach(function (id) {
-    lf[id] = successors[id].length ? successors[id].reduce(function (min, next) { return Math.min(min, ls[next]); }, Infinity) : projectDuration;
-    ls[id] = lf[id] - byId[id].duration;
+    const activity = byId[id];
+    ls[id] = successors[id].reduce(function (min, edge) {
+      const relation = edge.relation;
+      const successorLatestEvent = relation.type.charAt(1) === 'S' ? ls[edge.id] : lf[edge.id];
+      const predecessorEventOffset = relation.type.charAt(0) === 'S' ? 0 : activity.duration;
+      return Math.min(min, successorLatestEvent - relation.lag - predecessorEventOffset);
+    }, projectDuration - activity.duration);
+    lf[id] = ls[id] + activity.duration;
   });
   const critical = order.filter(function (id) { return Math.abs(ls[id] - es[id]) < 1e-9; });
   return {
@@ -6700,12 +6721,17 @@ function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
     criticalActivityCount: critical.length,
     criticalActivityIds: critical,
     activities: order.map(function (id) {
-      return { activityId: id, earlyStart: es[id], earlyFinish: ef[id], lateStart: ls[id], lateFinish: lf[id], totalFloat: ls[id] - es[id], isCritical: critical.indexOf(id) !== -1 };
+      return {
+        activityId: id, earlyStart: es[id], earlyFinish: ef[id],
+        lateStart: ls[id], lateFinish: lf[id], totalFloat: ls[id] - es[id],
+        isCritical: critical.indexOf(id) !== -1
+      };
     }),
-    calendarNote: 'Durations are baseline working-day units; weekends, holidays, and resource calendars are not applied.'
+    relationshipTypes: ['FS', 'SS', 'FF', 'SF'],
+    lagLeadUnit: 'working-days',
+    calendarNote: 'Durations and relationship lag/lead use working-day offsets; weekends, holidays, and resource calendars are not applied.'
   };
 }
-
 
 /**
  * Compare the active schedule against the latest stored baseline snapshot.
