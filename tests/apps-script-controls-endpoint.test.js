@@ -216,8 +216,11 @@ test('runtime: denied module permissions return null without reading that module
   const { result, reads } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: false, permissions: { WBS_Schedule: { view: true } } } });
   assert.equal(JSON.stringify(result.access), JSON.stringify({ schedule: true, milestones: false, risks: false, issues: false, financialMonitoring: false }));
   assert.equal(result.activities.length, 1);
-  for (const key of ['mainWbs','subWbs','milestones','risks','issues','financialItems']) assert.equal(result[key], null);
-  assert.ok(!reads.includes('MainWbs') && !reads.includes('SubWbs') && !reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial'));
+  assert.equal(result.mainWbs.length, 0);
+  assert.equal(result.subWbs.length, 0);
+  for (const key of ['milestones','risks','issues','financialItems']) assert.equal(result[key], null);
+  assert.ok(reads.includes('MainWbs') && reads.includes('SubWbs'));
+  assert.ok(!reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial'));
 });
 
 test('runtime: archived rows and archived projects are excluded', () => {
