@@ -1,6 +1,6 @@
 'use strict';
 
-const { calculateCpm } = require('./project-controls');
+const { calculateRelationshipCpm } = require('./relationship-cpm');
 const { normalizeProjectCalendar, mapCpmActivityDates } = require('./project-calendar');
 
 function text(value, label) {
@@ -205,22 +205,26 @@ function buildPmsProjectControlsReport(input) {
     }
     const type = String(dep.Dependency_Type || 'FS').trim().toUpperCase();
     const lag = number(dep.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
-    if (type !== 'FS' || lag !== 0) {
-      throw new Error('CPM adapter currently supports Finish-to-Start dependencies with zero lag only');
+    if (!['FS', 'SS', 'FF', 'SF'].includes(type)) {
+      throw new Error('Dependency_Type must be FS, SS, FF, or SF');
     }
-    predecessors.get(successor).push(predecessor);
+    if (!Number.isInteger(lag)) throw new Error('Lag_Or_Lead_Days must be a whole working-day value');
+    predecessors.get(successor).push({ id: predecessor, type, lag });
   });
 
-  // Legacy single-predecessor activity fields are honored only when no active
-  // dependency-table row already represents that successor relationship.
+  // Legacy single-predecessor fields remain supported as FS/zero-lag by default.
+  // Explicit legacy relationship fields are normalized through the same contract.
   activities.forEach(row => {
     const id = String(row.Activity_ID);
     const legacy = String(row.Predecessor_ID || '').trim();
     if (legacy && predecessors.get(id).length === 0) {
       const type = String(row.Dependency_Type || 'FS').trim().toUpperCase();
       const lag = number(row.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
-      if (type !== 'FS' || lag !== 0) throw new Error('CPM adapter currently supports Finish-to-Start dependencies with zero lag only');
-      predecessors.get(id).push(legacy);
+      if (!['FS', 'SS', 'FF', 'SF'].includes(type)) {
+        throw new Error('Dependency_Type must be FS, SS, FF, or SF');
+      }
+      if (!Number.isInteger(lag)) throw new Error('Lag_Or_Lead_Days must be a whole working-day value');
+      predecessors.get(id).push({ id: legacy, type, lag });
     }
   });
 
@@ -229,7 +233,7 @@ function buildPmsProjectControlsReport(input) {
     duration: number(row.Baseline_Duration, 'Baseline_Duration'),
     predecessors: predecessors.get(String(row.Activity_ID))
   }));
-  const cpm = activities.length ? calculateCpm(cpmInput) : null;
+  const cpm = activities.length ? calculateRelationshipCpm(cpmInput) : null;
   const progressInput = { project, activities, mainWbs: input.mainWbs || [], subWbs: input.subWbs || [] };
   const planned = calculateProjectProgress(progressInput, 'Planned_Progress');
   const actual = calculateProjectProgress(progressInput, 'Actual_Progress');
