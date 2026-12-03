@@ -283,20 +283,37 @@ function assertUnifiedActionSource_(projectId, sourceModuleValue, sourceRecordId
   const sourceModule = governanceText_(sourceModuleValue, 'Source_Module');
   const sourceRecordId = governanceText_(sourceRecordIdValue, 'Source_Record_ID');
   const sources = {
-    Risks: [DB_CONFIG.TABS.RISKS, 'Risk_ID'],
-    Issues: [DB_CONFIG.TABS.ISSUES, 'Issue_ID'],
-    Change_Management: [DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID'],
-    Approvals: [DB_CONFIG.TABS.CHANGE_APPROVALS, 'Change_Approval_ID'],
-    Document_Control: [DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID'],
-    Quality_Management: [DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID'],
-    WBS_Schedule: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'],
-    Weekly_Reports: [DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID']
+    Risks: [[DB_CONFIG.TABS.RISKS, 'Risk_ID']],
+    Issues: [[DB_CONFIG.TABS.ISSUES, 'Issue_ID']],
+    Change_Management: [[DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID']],
+    Approvals: [[DB_CONFIG.TABS.CHANGE_APPROVALS, 'Change_Approval_ID']],
+    Document_Control: [[DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID']],
+    Quality_Management: [
+      [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID'],
+      [DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID'],
+      [DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID'],
+      [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID']
+    ],
+    WBS_Schedule: [[DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID']],
+    Weekly_Reports: [[DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID']]
   };
-  const config = sources[sourceModule];
-  if (!config) throw new Error('Unsupported unified action source module: ' + sourceModule);
-  const sourceRecord = findRecordRowById_(config[0], config[1], sourceRecordId);
-  assertRecordProjectOwnership_(sourceRecord, projectId, 'Unified Action source');
-  return sourceRecord;
+  const configs = sources[sourceModule];
+  if (!configs) throw new Error('Unsupported unified action source module: ' + sourceModule);
+  const matches = [];
+  configs.forEach(config => {
+    (getTableRecords_(config[0]) || []).forEach(row => {
+      if (String(row[config[1]] || '').trim() === sourceRecordId) {
+        matches.push({ row: row, table: config[0] });
+      }
+    });
+  });
+  if (matches.length !== 1) {
+    throw new Error(matches.length
+      ? 'Unified Action source record ID is ambiguous across the selected module.'
+      : 'Unified Action source record was not found in the selected module.');
+  }
+  assertRecordProjectOwnership_(matches[0].row, projectId, 'Unified Action source');
+  return matches[0].row;
 }
 
 function apiUpsertUnifiedAction(projectId, payload) {
