@@ -116,6 +116,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             <button onclick="selectProjectTab('Approvals')" class="proj-tab w-full text-left px-2.5 py-1.5 rounded text-slate-600 hover:bg-slate-50">13. Approvals</button>
             <button onclick="selectProjectTab('Procurement and Logistics')" class="proj-tab w-full text-left px-2.5 py-1.5 rounded text-slate-600 hover:bg-slate-50">14. Procurement & Logistics</button>
             <button onclick="selectProjectTab('Financial Monitoring')" id="subnav-finance" class="proj-tab w-full text-left px-2.5 py-1.5 rounded text-slate-600 hover:bg-slate-50">15. Financial Monitoring</button>
+            <button onclick="selectProjectTab('Change Management')" class="proj-tab w-full text-left px-2.5 py-1.5 rounded text-slate-600 hover:bg-slate-50">16. Change Management</button>
+            <button onclick="selectProjectTab('Action Register')" class="proj-tab w-full text-left px-2.5 py-1.5 rounded text-slate-600 hover:bg-slate-50">17. Action Register</button>
+            <button onclick="selectProjectTab('Document Control')" class="proj-tab w-full text-left px-2.5 py-1.5 rounded text-slate-600 hover:bg-slate-50">18. Document Control</button>
+            <button onclick="selectProjectTab('Quality Management')" class="proj-tab w-full text-left px-2.5 py-1.5 rounded text-slate-600 hover:bg-slate-50">19. Quality Management</button>
           </nav>
         </div>
       </div>
@@ -681,7 +685,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     }
 
     function getPageKeyForProjectTab_(tabName) {
-      const map = { 'Project Overview':'Project_Overview', 'WBS and Schedule':'WBS_Schedule', 'Gantt Chart':'Gantt_Chart', 'Project Progress':'Project_Progress', 'Milestones':'Milestones', 'Deliverables':'Deliverables', 'Permits':'Permits', 'Risks':'Risks', 'Issues':'Issues', 'Repository':'Repository', 'Weekly Reports':'Weekly_Reports', 'Team Workload':'Team_Workload', 'Approvals':'Approvals', 'Procurement and Logistics':'Procurement_Logistics', 'Procurement & Logistics':'Procurement_Logistics', 'Financial Monitoring':'Financial_Monitoring' };
+      const map = { 'Project Overview':'Project_Overview', 'WBS and Schedule':'WBS_Schedule', 'Gantt Chart':'Gantt_Chart', 'Project Progress':'Project_Progress', 'Milestones':'Milestones', 'Deliverables':'Deliverables', 'Permits':'Permits', 'Risks':'Risks', 'Issues':'Issues', 'Repository':'Repository', 'Weekly Reports':'Weekly_Reports', 'Team Workload':'Team_Workload', 'Approvals':'Approvals', 'Procurement and Logistics':'Procurement_Logistics', 'Procurement & Logistics':'Procurement_Logistics', 'Financial Monitoring':'Financial_Monitoring', 'Change Management':'Change_Management', 'Action Register':'Action_Register', 'Document Control':'Document_Control', 'Quality Management':'Quality_Management' };
       return map[tabName] || '';
     }
 
@@ -819,7 +823,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
   refreshWbsBtn.classList.toggle('hidden', tabName !== 'WBS and Schedule');
   const moduleExportBtn = document.getElementById('btn-export-module-report');
   const overviewExportBtn = document.getElementById('btn-export-project-overview');
-  if (moduleExportBtn) moduleExportBtn.classList.toggle('hidden', !['WBS and Schedule','Gantt Chart','Project Progress','Milestones','Deliverables','Permits','Risks','Issues','Repository','Weekly Reports','Team Workload','Approvals','Procurement and Logistics','Procurement & Logistics','Financial Monitoring'].includes(tabName));
+  if (moduleExportBtn) moduleExportBtn.classList.toggle('hidden', !['WBS and Schedule','Gantt Chart','Project Progress','Milestones','Deliverables','Permits','Risks','Issues','Repository','Weekly Reports','Team Workload','Approvals','Procurement and Logistics','Procurement & Logistics','Financial Monitoring','Change Management','Action Register','Document Control','Quality Management'].includes(tabName));
   if (overviewExportBtn) overviewExportBtn.classList.toggle('hidden', tabName !== 'Project Overview');
 
   if (tabName === 'Project Overview') {
@@ -844,6 +848,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
   ) {
     const sub = (tabName === 'Financial Monitoring' || tabName === 'Financials') ? 'financials' : 'procurement';
     openProcurementAndFinancialsModule(sub);
+  } else if (['Change Management', 'Action Register', 'Document Control', 'Quality Management'].includes(tabName)) {
+    openGovernanceModule(tabName);
   } else {
     document.getElementById('ws-tab-content').innerHTML = `
       <div class="p-4 rounded bg-indigo-50/60 border border-indigo-100 text-xs text-slate-700">
