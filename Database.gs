@@ -1329,7 +1329,7 @@ function runPMSecurityMigration_() {
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_ACTIONS, [
       'Quality_Action_ID', 'Project_ID', 'NCR_ID', 'Action_Type', 'Description',
-      'Owner_User_ID', 'Due_Date', 'Status', 'Verification_Method', 'Verified_By',
+      'Owner_User_ID', 'Owner_Email', 'Due_Date', 'Status', 'Verification_Method', 'Verified_By',
       'Verified_At', 'Evidence_Document_IDs_JSON'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, [
