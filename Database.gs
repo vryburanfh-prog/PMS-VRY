@@ -743,7 +743,7 @@ function recalculateProjectProgressEngine_(projectId) {
         ...directActs.map(activity => ({
           Planned_Progress: activity.Planned_Progress, Actual_Progress: activity.Actual_Progress,
           WBS_Weight: activity.Activity_Weight, Target_Quantity: activity.Target_Quantity,
-          Baseline_Duration: activity.Baseline_Duration, __isActivity: true
+          Actual_Quantity: activity.Actual_Quantity, Baseline_Duration: activity.Baseline_Duration, __isActivity: true
         }))
       ];
       const roll = computeWeightedAvg(combined, false);
