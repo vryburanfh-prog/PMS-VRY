@@ -1247,6 +1247,49 @@ test('Gantt endpoint returns the server-calculated CPM summary when schedule per
   assert.equal(result.meta.cpmDurationUnit, 'working-days');
 });
 
+test('Apps Script CPM applies all four relationship types and signed whole-working-day lag/lead', () => {
+  const fn = extractFunction('buildAppsScriptCpmSummary_');
+  const calculate = vm.runInNewContext('(' + fn + ')', {
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase())
+  });
+  const activities = [
+    { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 2 },
+    { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Duration: 3 }
+  ];
+  const ss = calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'SS', Lag_Or_Lead_Days: 1, Is_Active: 'TRUE'
+  }], 'P-1');
+  const byId = new Map(ss.activities.map(item => [item.activityId, item]));
+  assert.equal(ss.durationWorkingDays, 4);
+  assert.equal(byId.get('B').earlyStart, 1);
+  assert.equal(byId.get('B').earlyFinish, 4);
+  assert.deepEqual(JSON.parse(JSON.stringify(ss.relationshipTypes)), ['FS', 'SS', 'FF', 'SF']);
+  assert.equal(ss.lagLeadUnit, 'working-days');
+
+  const ff = calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'FF', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE'
+  }], 'P-1');
+  const ffById = new Map(ff.activities.map(item => [item.activityId, item]));
+  assert.equal(ffById.get('B').earlyFinish, 3);
+
+  const lead = calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'FS', Lag_Or_Lead_Days: -1, Is_Active: 'TRUE'
+  }], 'P-1');
+  assert.equal(lead.activities.find(item => item.activityId === 'B').earlyStart, 1);
+
+  assert.throws(() => calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'XX', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE'
+  }], 'P-1'), /must be FS, SS, FF, or SF/);
+  assert.throws(() => calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'FS', Lag_Or_Lead_Days: 1.5, Is_Active: 'TRUE'
+  }], 'P-1'), /whole working-day value/);
+});
+
 test('both Gantt views render calculated CPM criticality and float separately from manual flags', () => {
   for (const source of [indexSource, presentationSource]) {
     assert.match(source, /getGanttCpmActivity_\(activityId\)/);
