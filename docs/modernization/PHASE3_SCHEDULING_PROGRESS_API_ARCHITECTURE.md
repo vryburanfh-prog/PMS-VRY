@@ -358,10 +358,15 @@ A dependency-free `src/governance-contracts.js` module and `tests/governance-con
 ## 15. Apps Script project-calendar repository/API checkpoint — 2026-12-03
 
 - Added additive `Project_Calendars` and `Project_Calendar_Assignments` sheet definitions to the existing schema migration routine. The migration is source code only and has not been executed against a live spreadsheet.
-- Added Apps Script calendar definition validation and a read-only assignment resolver. Missing schema or assignment remains explicitly unassigned; missing/duplicate catalog versions fail closed.
+- Added Apps Script calendar definition validation, SHA-256 definition-hash verification, and a read-only assignment resolver. Missing schema or assignment remains explicitly unassigned; missing/duplicate catalog versions or hash mismatch fail closed.
 - Added lock-protected immutable calendar version creation with sequential versions, SHA-256 definition hash, idempotent identical saves, conflict rejection, and the existing save/audit compensation helper.
 - Added lock-protected project calendar assignment using expected assignment version compare-and-set; assignment history is appended with a supersession link rather than rewriting old assignment records.
 - Added authenticated APIs: `apiGetProjectCalendar` (WBS Schedule view), `apiAssignProjectCalendar` (WBS Schedule edit), and `apiCreateProjectCalendarVersion` (Administrator only). Added them to the private API allowlist.
-- `apiGetGanttAndBaselines` now reports explicit calendar assignment metadata, while `calendarApplied` remains false. This is intentional: the calendar has not yet been applied to Gantt forecast-date mapping or the browser renderers.
+- `apiGetGanttAndBaselines` now reports explicit calendar assignment metadata and applies the assigned calendar to CPM working-day offsets when a valid baseline schedule anchor exists. The anchor is the earliest valid activity `Baseline_Start_Date` in the authorized project schedule. Calendar-derived inclusive early start/finish dates are added to CPM activities, and both Gantt renderers use them as fallback forecast dates without overwriting actual dates, stored forecasts, or approved baseline dates. `calendarApplied` is true only when this mapping succeeds.
 
-**Remaining calendar integration:** connect CPM offsets to inclusive Gantt forecast dates using the assigned immutable calendar; keep actual and approved baseline dates unchanged; test both Gantt views, timezone/date-only boundaries, and missing-calendar behavior. No calendar schema migration or live write has been executed.
+**Remaining calendar integration:** add an administrator-facing calendar configuration UI, strengthen end-to-end conformance for multiple projects and calendar revisions, and validate schedule-anchor governance. The schema migration has not been executed and no live spreadsheet records or tabs have been changed.
+
+
+### Calendar-aware Gantt date mapping follow-up — 2026-12-03
+
+The calendar assignment is now consumed by the Apps Script Gantt endpoint. The mapping uses UTC date-only arithmetic after validating the IANA timezone metadata, explicit weekly working days, holidays, and exception overrides. CPM end boundaries map to inclusive Gantt finish dates; zero-duration activities remain same-day milestones. Actual dates and stored forecast dates retain precedence, and derived calendar dates are only a fallback before baseline dates. Automated tests cover holiday/exception mapping, zero-duration milestones, calendar assignment compare-and-set, definition hash integrity, and both Gantt renderer fallbacks. Live Apps Script/Sheets acceptance remains unverified.
