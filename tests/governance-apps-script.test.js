@@ -235,6 +235,24 @@ test('unified action updates follow allowed status transitions and record closur
   }), /Invalid action transition/);
 });
 
+test('unified action transition API enforces terminal states and audit attribution', () => {
+  let saved = null;
+  const context = runFunctions(['governanceText_', 'apiTransitionUnifiedAction'], {
+    assertPermission_: () => ({ email: 'owner@test' }),
+    assertProjectAssignment_: () => true,
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    DB_CONFIG: { TABS: { UNIFIED_ACTIONS: 'Unified_Actions' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Action_ID: 'ACT-1', Status: 'InProgress' }),
+    assertRecordProjectOwnership_: () => true,
+    getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'ACT-1'; }
+  });
+  const result = context.apiTransitionUnifiedAction('P-1', 'ACT-1', 'Completed');
+  assert.equal(result.status, 'Completed');
+  assert.equal(saved[2].Closed_By, 'owner@test');
+  assert.throws(() => context.apiTransitionUnifiedAction('P-1', 'ACT-1', 'Open'), /Invalid action transition/);
+});
+
 test('quality corrective action lifecycle requires NCR linkage and evidence-backed verification', () => {
   let saved = null;
   const shared = {
