@@ -48,9 +48,10 @@ function collectApprovedPeriodSources(records, config) {
     if (seen.has(id)) throw new Error(config.collectionLabel + ' contains duplicate record ID ' + id);
     seen.add(id);
     const date = evmDateOnly(record[config.dateField], config.dateField);
-    if (date < config.periodStart || date > config.asOfDate) {
-      throw new Error(config.collectionLabel + ' record date is outside the selected as-of period: ' + id);
+    if (date < config.periodStart || date > config.periodEnd) {
+      throw new Error(config.collectionLabel + ' record date is outside the selected control period: ' + id);
     }
+    if (date > config.asOfDate) return;
     if (String(record.Approval_Status || '') !== 'Approved') {
       throw new Error(config.collectionLabel + ' contains unapproved evidence for the selected period: ' + id);
     }
