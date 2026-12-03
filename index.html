@@ -1004,7 +1004,12 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<input id="gov-doc-action-id" required placeholder="Document Record ID" class="border rounded px-2 py-2">' +
             '<select id="gov-doc-action" class="border rounded px-2 py-2"><option value="submit">Submit for review</option><option value="approve">Approve</option><option value="reject">Reject</option></select>' +
             '<input id="gov-doc-action-comments" placeholder="Reviewer comments / rejection reason" class="border rounded px-2 py-2">' +
-            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Apply Document Action</button></form>';
+            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Apply Document Action</button></form>' +
+            '<form onsubmit="submitGovernanceForm_(event, \'transmittal-receipt\')" class="grid md:grid-cols-4 gap-2 p-3 border rounded-lg bg-white">' +
+            '<input id="gov-transmittal-doc-id" required placeholder="Document Record ID" class="border rounded px-2 py-2">' +
+            '<input id="gov-transmittal-recipient" type="email" required placeholder="Your registered recipient email" class="border rounded px-2 py-2">' +
+            '<input id="gov-transmittal-comments" placeholder="Receipt comments" class="border rounded px-2 py-2">' +
+            '<button class="rounded bg-slate-800 text-white px-3 py-2 font-semibold">Acknowledge Transmittal Receipt</button></form>';
         } else {
           formHtml = '<div class="grid gap-3">' +
             '<form onsubmit="submitGovernanceForm_(event, \'inspection\')" class="grid md:grid-cols-3 gap-2 p-3 border rounded-lg bg-white">' +
@@ -1122,6 +1127,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         if (action === 'submit') runner.apiSubmitDocumentRevisionForReview(projectId, id);
         else if (action === 'approve') runner.apiApproveDocumentRevision(projectId, id, value('gov-doc-action-comments'));
         else runner.apiRejectDocumentRevision(projectId, id, value('gov-doc-action-comments'));
+      } else if (kind === 'transmittal-receipt') {
+        runner.apiAcknowledgeDocumentTransmittal(projectId, value('gov-transmittal-doc-id'),
+          value('gov-transmittal-recipient'), value('gov-transmittal-comments'));
       } else if (kind === 'ncr-transition') {
         runner.apiTransitionQualityNcr(projectId, value('gov-ncr-transition-id'),
           value('gov-ncr-transition-status'),
