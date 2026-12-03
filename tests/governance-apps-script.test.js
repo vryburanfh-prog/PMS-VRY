@@ -106,6 +106,51 @@ test('change request create endpoint stores a Draft linked to the latest project
   assert.equal(writes[0].record.Source_Baseline_Revision, 3);
 });
 
+test('change requester cannot approve their own change; assigned approver can link the next baseline', () => {
+  const current = {
+    Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'InReview',
+    Requested_By: 'requester@test', Source_Baseline_ID: 'BL-1', Source_Baseline_Revision: 3,
+    Title: 'Resequence', Rationale: 'Access restriction', Impact_Assessment_JSON: JSON.stringify(impacts)
+  };
+  const approvals = [{
+    Project_ID: 'P-1', Change_Request_ID: 'CR-1', Stage_Key: 'PMO', Stage_Order: 1,
+    Required_Role: 'Project Manager', Assigned_To: 'approver@test',
+    Status: 'Approved', Decision_By: 'approver@test'
+  }];
+  function makeContext(email) {
+    let saved = null;
+    const context = runFunctions([
+      'governanceText_', 'governanceObject_', 'governanceImpactAssessment_',
+      'governanceApprovalSummary_', 'governanceChangeTransition_', 'apiTransitionChangeRequest'
+    ], {
+      assertPermission_: () => ({ email, role: 'Project Manager', isAdmin: false }),
+      assertProjectAssignment_: () => true,
+      LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+      DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', BASELINES: 'Project_Baselines' } },
+      findRecordRowById_: (tab, key, id) => tab === 'Project_Baselines'
+        ? { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 4, Approved_By: 'pmo@test',
+            Approved_Date: '2026-12-03', Snapshot_JSON: '{}' }
+        : current,
+      getTableRecords_: () => approvals,
+      assertRecordProjectOwnership_: () => true,
+      getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+      saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'CR-1'; }
+    });
+    return { context, getSaved: () => saved };
+  }
+  const requester = makeContext('requester@test');
+  assert.throws(() => requester.context.apiTransitionChangeRequest(
+    'P-1', 'CR-1', 'Approved', 'Approved', 'BL-2'
+  ), /cannot approve or reject their own/);
+  const approver = makeContext('approver@test');
+  const result = approver.context.apiTransitionChangeRequest(
+    'P-1', 'CR-1', 'Approved', 'Approved', 'BL-2'
+  );
+  assert.equal(result.status, 'Approved');
+  assert.equal(approver.getSaved()[2].Approved_Baseline_ID, 'BL-2');
+  assert.equal(approver.getSaved()[2].Approved_Baseline_Revision, 4);
+});
+
 test('approval stage recording rejects a role or assignee mismatch', () => {
   const context = runFunctions(['governanceText_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'other@test', role: 'Project Manager', isAdmin: false }),
