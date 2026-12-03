@@ -25,7 +25,32 @@ test('adapts real PMS activity, dependency, baseline and financial row fields', 
   assert.equal(report.baseline.id, 'BL-001');
   assert.equal(report.baselineComparison.every(x => x.hasSnapshotMatch), true);
   assert.equal(report.finance.remainingBudgetAfterActual, 700);
-  assert.ok(report.warnings.some(x => x.includes('EVM PV and EV are not inferred')));
+  assert.ok(report.warnings.some(x => x.includes('EVM is unavailable:')));
+});
+
+test('EVM remains unavailable without approved time-phased valuation provenance', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies
+  });
+  assert.equal(report.evm.available, false);
+  assert.match(report.evm.reason, /No approved time-phased cost baseline/);
+});
+
+test('EVM becomes available only with approved baseline, period values and evidence', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies,
+    evmPeriod: {
+      baseline: { baselineId: 'BL-COST-1', revision: 1, status: 'Approved',
+        timePhased: true, currencyCode: 'PHP', bac: 1000000 },
+      controlPeriod: '2026-02', periodStart: '2026-02-01', periodEnd: '2026-02-28',
+      asOfDate: '2026-02-01', measurementMethod: 'Accepted Quantity',
+      earnedValueEvidenceIds: ['QA-1'], actualCostSource: 'Approved cost ledger',
+      pv: 100000, ev: 90000, ac: 95000
+    }
+  });
+  assert.equal(report.evm.available, true);
+  assert.equal(report.evm.metrics.spi.value, 0.9);
+  assert.equal(report.evm.metrics.cpi.value, 90000 / 95000);
 });
 
 test('CPM calendar dates are unavailable without an explicit project calendar', () => {
