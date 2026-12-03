@@ -15,14 +15,13 @@ function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
   const actorId = String(actor || '').trim();
   if (!actorId) throw new TypeError('Authenticated actor is required');
   [
-    'withLock', 'getChangeRequest', 'getApprovalSummary', 'getBaseline',
+    'withLock', 'getTransaction', 'getChangeRequest', 'getApprovalSummary', 'getBaseline',
     'readRecord', 'writeJournal', 'createRecord', 'updateRecord', 'deleteRecord',
     'writeAudit'
   ].forEach(method => requiredAdapter(adapter, method));
 
   return adapter.withLock(() => {
-    const prior = typeof adapter.getTransaction === 'function'
-      ? adapter.getTransaction(changeSet.changeSetId) : null;
+    const prior = adapter.getTransaction(changeSet.changeSetId);
     if (prior && prior.Status === 'Committed') {
       return { committed: true, replayed: true, changeSetId: changeSet.changeSetId };
     }
