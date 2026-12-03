@@ -180,12 +180,99 @@ function apiGetGovernanceData(projectId) {
     changeRequests: read(canView('Change_Management'), DB_CONFIG.TABS.CHANGE_REQUESTS),
     changeApprovals: changeApprovals,
     actions: read(canView('Action_Register'), DB_CONFIG.TABS.UNIFIED_ACTIONS),
+    meetings: read(canView('Meeting_Management'), DB_CONFIG.TABS.MEETINGS),
     documents: read(canView('Document_Control'), DB_CONFIG.TABS.DOCUMENT_REGISTER),
     inspections: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_INSPECTIONS),
     ncrs: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_NCR),
     qualityActions: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_ACTIONS),
     acceptances: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_ACCEPTANCE)
   };
+}
+
+function apiSaveMeetingRecord(projectId, payload) {
+  const ctx = assertPermission_('Meeting_Management', 'create', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const pid = String(projectId || '').trim();
+    if (!pid) throw new Error('Project_ID is required.');
+    if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)) throw new Error('Project not found.');
+    const input = payload || {};
+    const meetingType = governanceText_(input.Meeting_Type || input.meetingType, 'Meeting_Type');
+    const title = governanceText_(input.Title || input.title, 'Title');
+    const meetingDate = governanceDate_(input.Meeting_Date || input.meetingDate, 'Meeting_Date');
+    const chairEmail = String(input.Chair_Email || input.chairEmail || '').trim().toLowerCase();
+    if (chairEmail) assertGovernanceProjectUser_(pid, chairEmail, 'Meeting chair');
+    const attendees = Array.isArray(input.Attendees || input.attendees)
+      ? (input.Attendees || input.attendees).map(value => governanceText_(value, 'Attendee')).slice(0, 100)
+      : [];
+    if ((input.Attendees || input.attendees || []).length > 100) throw new Error('A meeting may list at most 100 attendees.');
+    const agenda = governanceObject_(input.Agenda_JSON || input.agenda || {}, 'Agenda_JSON');
+    const decisions = governanceObject_(input.Decisions_JSON || input.decisions || {}, 'Decisions_JSON');
+    const now = getNowTimestamp_();
+    const record = {
+      Project_ID: pid, Meeting_Type: meetingType, Title: title,
+      Meeting_Date: meetingDate, Chair_Email: chairEmail,
+      Attendees_JSON: JSON.stringify(attendees),
+      Agenda_JSON: JSON.stringify(agenda),
+      Minutes: String(input.Minutes || input.minutes || '').trim(),
+      Decisions_JSON: JSON.stringify(decisions),
+      Status: 'Scheduled', Created_By: String(ctx.email || ''),
+      Created_At: now, Updated_By: String(ctx.email || ''), Updated_At: now
+    };
+    const id = saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.MEETINGS, 'Meeting_ID', record, false, null, 'MTG', 6, ctx,
+      'CREATE_MEETING', '', 'Meeting_Management', 'Created project meeting record', ''
+    );
+    return { success: true, meetingId: id, status: 'Scheduled' };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiTransitionMeetingRecord(projectId, meetingId, nextStatus, payload) {
+  const targetStatus = governanceText_(nextStatus, 'nextStatus');
+  const ctx = assertPermission_('Meeting_Management', targetStatus === 'Closed' ? 'approve' : 'edit', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.MEETINGS, 'Meeting_ID', meetingId);
+    assertRecordProjectOwnership_(existing, projectId, 'Meeting');
+    const from = String(existing.Status || 'Scheduled');
+    const allowed = { Scheduled: ['Held', 'Cancelled'], Held: ['Closed'], Cancelled: [], Closed: [] };
+    if (!allowed[from] || allowed[from].indexOf(targetStatus) === -1) {
+      throw new Error('Invalid meeting transition: ' + from + ' -> ' + targetStatus);
+    }
+    const input = payload || {};
+    const updates = {
+      Status: targetStatus,
+      Updated_By: String(ctx.email || ''),
+      Updated_At: getNowTimestamp_()
+    };
+    if (targetStatus === 'Held' || targetStatus === 'Closed') {
+      const minutes = String(input.Minutes || input.minutes || existing.Minutes || '').trim();
+      if (!minutes) throw new Error('Meeting minutes are required before marking a meeting Held or Closed.');
+      updates.Minutes = minutes;
+      if (input.Decisions_JSON || input.decisions) {
+        updates.Decisions_JSON = JSON.stringify(governanceObject_(input.Decisions_JSON || input.decisions, 'Decisions_JSON'));
+      }
+      if (targetStatus === 'Held') {
+        updates.Held_By = String(ctx.email || '');
+        updates.Held_At = getNowTimestamp_();
+      } else {
+        updates.Closed_By = String(ctx.email || '');
+        updates.Closed_At = getNowTimestamp_();
+      }
+    }
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.MEETINGS, 'Meeting_ID', updates, true, existing,
+      '', 0, ctx, '', 'TRANSITION_MEETING', 'Meeting_Management', '',
+      'Changed meeting status to ' + targetStatus
+    );
+    return { success: true, meetingId: String(meetingId), status: targetStatus };
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiSaveChangeRequest(projectId, payload) {
@@ -388,7 +475,8 @@ function assertUnifiedActionSource_(projectId, sourceModuleValue, sourceRecordId
       [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID']
     ],
     WBS_Schedule: [[DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID']],
-    Weekly_Reports: [[DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID']]
+    Weekly_Reports: [[DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID']],
+    Meetings: [[DB_CONFIG.TABS.MEETINGS, 'Meeting_ID']]
   };
   const configs = sources[sourceModule];
   if (!configs) throw new Error('Unsupported unified action source module: ' + sourceModule);
