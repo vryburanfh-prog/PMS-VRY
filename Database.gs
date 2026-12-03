@@ -13,6 +13,8 @@ const DB_CONFIG = {
     ACTIVITIES: 'Activities_Schedule',
     DEPENDENCIES: 'Schedule_Dependencies',
     BASELINES: 'Project_Baselines',
+    PROJECT_CALENDARS: 'Project_Calendars',
+    PROJECT_CALENDAR_ASSIGNMENTS: 'Project_Calendar_Assignments',
     PROGRESS_UPDATES: 'Progress_Updates',
     MILESTONES: 'Milestones',
     DELIVERABLES: 'Deliverables',
@@ -942,6 +944,18 @@ function runPMSecurityMigration_() {
       'Planned_Activities', 'Major_Concerns', 'Risks_and_Issues',
       'Management_Attention_Required', 'Submitted_By', 'Submission_Date'
     ], false);
+
+    // Phase 3 calendar catalog and project assignment history are additive.
+    // Definitions are immutable by Calendar_ID + Version; assignments are append-only.
+    ensureSheetAndHeaders(DB_CONFIG.TABS.PROJECT_CALENDARS, [
+      'Calendar_Version_ID', 'Calendar_ID', 'Version', 'Definition_JSON',
+      'Definition_Hash', 'Created_By', 'Created_At', 'Change_Reason'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS, [
+      'Calendar_Assignment_ID', 'Project_ID', 'Calendar_ID', 'Calendar_Version',
+      'Assignment_Version', 'Status', 'Effective_From', 'Effective_To',
+      'Assigned_By', 'Assigned_At', 'Supersedes_Assignment_ID'
+    ], true);
 
     // Backfill only blank metadata fields. Existing populated values are preserved.
     const fillBlankFields = function (sheetName, keyField, row, values) {
