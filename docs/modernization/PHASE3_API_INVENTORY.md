@@ -257,3 +257,16 @@ The following index was mechanically cross-checked against top-level `api*` decl
 | `apiGetPortfolioControlsSummary` | `filters` |
 
 **Completeness check:** 68 source declarations, 68 unique documented endpoint names, no missing or unknown names at the time this appendix was generated. Re-run this comparison whenever an RPC endpoint is added, renamed, or removed.
+
+## 9. Appendix B — Direct guard-reference review
+
+A static scan of the 68 top-level endpoint bodies found four endpoints without a direct `assert*` call. This is a review queue, not an automatic vulnerability finding: authentication wrappers and delegated helpers must be traced separately.
+
+| Endpoint | Observed source behavior | Review disposition |
+|---|---|---|
+| `apiGetSessionContext` | Calls `getCurrentUserContext_()` and returns a failure response unless the context is authenticated. | Authentication is explicit in the endpoint body; keep session-context regression coverage. |
+| `apiGetBootstrapData` | Calls `getCurrentUserContext_()` and exits for unauthenticated callers; filters client-visible settings to an explicit key allowlist; reads user and assignment rows only when `Users_Admin.view` is true. | No direct `assert*` call, but authentication and module gating are present; continue auditing the shape of the returned context for sensitive fields. |
+| `apiGetPublishedClientDeckByToken` | Validates a 32-character hexadecimal bearer token, requires `PUBLISHED` status, and projects only presentation fields, omitting `rawMetrics` and speaker notes. | Intentional public tokenized exception; keep token lifecycle, status, projection, and HTML-hardening tests. |
+| `apiGetPortfolioControlsSummary` | Delegates initial project scoping to `apiGetPortfolioData`; derives per-module reads from returned permission context and returns `null` when a module is unavailable. | Delegated authorization path; keep permission-denial and cross-project scoping tests. |
+
+All other 64 endpoint bodies contain at least one direct guard/helper reference matching the static scan. This does **not** prove effective authorization: each guard's implementation, project assignment checks, dynamic registry configuration, and delegated helper call graph still require endpoint-by-endpoint review. The scan is intentionally conservative and may miss guards implemented through differently named helpers.
