@@ -510,6 +510,37 @@ function apiSaveQualityInspection(projectId, payload) {
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
+function apiRecordQualityInspectionResult(projectId, inspectionId, resultValue, inspectionDate, inspector, evidenceIds) {
+  const ctx = assertPermission_('Quality_Management', 'approve', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID', inspectionId);
+    assertRecordProjectOwnership_(existing, projectId, 'Quality Inspection');
+    if (!['Requested', 'Scheduled'].includes(String(existing.Status || ''))) {
+      throw new Error('Only Requested or Scheduled inspections can receive a result.');
+    }
+    const result = governanceText_(resultValue, 'inspectionResult');
+    if (!['Pass', 'Fail', 'Conditional'].includes(result)) throw new Error('Inspection result must be Pass, Fail, or Conditional.');
+    const ids = Array.isArray(evidenceIds) ? [...new Set(evidenceIds.map(value => governanceText_(value, 'evidenceId')))] : [];
+    if (!ids.length) throw new Error('Inspection result requires evidence references.');
+    const updates = {
+      Status: 'Completed', Result: result,
+      Inspection_Date: governanceDate_(inspectionDate, 'inspectionDate'),
+      Inspector: governanceText_(inspector, 'inspector'),
+      Evidence_Document_IDs_JSON: JSON.stringify(ids)
+    };
+    saveRecordAndAuditUnderLock_(
+      DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID', updates, true, existing,
+      '', 0, ctx, '', 'RECORD_QUALITY_INSPECTION_RESULT', 'Quality_Management', '',
+      'Recorded quality inspection result: ' + result
+    );
+    return { success: true, inspectionId: String(inspectionId), status: 'Completed', result: result };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
 function apiCreateQualityNcr(projectId, payload) {
   const ctx = assertPermission_('Quality_Management', 'create', projectId);
   assertProjectAssignment_(ctx, projectId);
