@@ -165,33 +165,20 @@ test('retired Sub WBS API blocks new writes', () => {
 
 
 
-test('Sub WBS reparenting is blocked while linked records retain the old hierarchy', () => {
+test('legacy Sub WBS cannot be edited and dependent records remain protected on deletion', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-  const start = code.indexOf('function apiSaveSubWbs(');
-  const end = code.indexOf('\\nfunction ', start + 1);
-  const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.ok(fn.includes('previousParentId !== nextParentId'), 'parent changes must be detected');
-  assert.ok(fn.includes('changeSetHasProjectReference_'), 'dependent references must be checked fail-closed');
-  assert.ok(fn.includes('existing.Sub_WBS_ID'), 're-parent guard must use the existing record ID before the new record ID is declared');
-  assert.ok(!fn.includes('entry[1], subWbsId,'), 're-parent guard must not reference the not-yet-declared subWbsId variable');
-  for (const [tab, field] of [
-    ['ACTIVITIES', 'Sub_WBS_ID'],
-    ['FINANCIAL', 'Sub_WBS_ID'],
-    ['TEAM_WORKLOAD', 'Sub_WBS_ID'],
-    ['RISKS', 'Related_Sub_WBS_ID'],
-    ['QUALITY_INSPECTIONS', 'WBS_ID'],
-    ['QUALITY_ACCEPTANCE', 'WBS_ID'],
-    ['QUALITY_NCR', 'WBS_ID'],
-    ['EVM_EARNED_VALUE_EVIDENCE', 'WBS_ID']
-  ]) {
-    assert.ok(fn.includes('DB_CONFIG.TABS.' + tab), tab + ' references must be included');
-    assert.ok(fn.includes("'" + field + "'"), tab + ' reference field must be included');
-  }
-  const guard = fn.indexOf('if (hasDependentReferences)');
-  const write = fn.indexOf("saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_WBS");
-  assert.ok(guard >= 0 && write > guard, 'reparent guard must execute before the Sub WBS write');
-});
+  const saveStart = code.indexOf('function apiSaveSubWbs(');
+  const saveEnd = code.indexOf('\nfunction ', saveStart + 1);
+  const saveFn = code.slice(saveStart, saveEnd < 0 ? code.length : saveEnd);
+  assert.match(saveFn, /Sub WBS is a retired legacy hierarchy level/);
 
+  const deleteStart = code.indexOf('function apiDeleteWbsRecord(');
+  const deleteEnd = code.indexOf('\nfunction ', deleteStart + 1);
+  const deleteFn = code.slice(deleteStart, deleteEnd < 0 ? code.length : deleteEnd);
+  for (const field of ['Sub_WBS_ID', 'Related_Sub_WBS_ID']) {
+    assert.ok(deleteFn.includes(field), field + ' legacy references must remain part of deletion preflight');
+  }
+});
 test('project-control registry create path uses configured atomic ID helper and update remains intact', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiSaveProjectControlRecord(');
