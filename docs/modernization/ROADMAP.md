@@ -606,3 +606,13 @@ Fresh CI on the exact source head:
 The V2 RPC gateway now performs endpoint-specific nested field type checks for the four active execution hierarchy mutation endpoints: Main WBS, Activity, Sub-Activity, and Task. The schemas validate required project/parent/name identity fields and optional sequence, weight, quantity, date, duration, progress, dependency, assignment, and status values. Numeric validation preserves explicit zero and rejects malformed values before legacy dispatch. Task parent fields remain optional at the gateway because updates may resolve ancestry from persisted legacy records; the domain API remains responsible for requiring valid ancestry on new records and for checking parent/project ownership. Automated tests cover valid zero values, required fields, malformed numeric values, and the optional Task update ancestry behavior.
 
 This closes only the nested request-type validation gap for these four hierarchy writes. It does not yet establish endpoint response payload schemas, runtime spreadsheet acceptance, complete progress/CPM integration for child records, or complete cross-module reference protection.
+
+
+### Exact-head verification — execution hierarchy request schemas — 2026-12-04
+
+- Exact branch head at verification: `648975f8a4a965e1f58686c683fb519bb607ee2e`.
+- Project Controls: 470 passed, 0 failed (run 47362333576).
+- Project Health: 175 passed, 0 failed (run 47362333580).
+- PMO Snapshot Integrity: 186 passed, 0 failed (run 47362333526).
+- The first Project Controls attempt exposed two test issues: the new test used an incorrect source extraction delimiter, and an older source-shape assertion incorrectly required Task parent fields for updates. Both tests were corrected without weakening runtime validation; the exact-head rerun passed all 470 Project Controls tests.
+- This is a verified source checkpoint only. Phase 3 remains in progress and does not authorize production deployment or live spreadsheet migration.
