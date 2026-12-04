@@ -818,3 +818,32 @@ test('V2 validates calculated EVM snapshot identity and baseline linkage', () =>
   success: true, item: { EVM_Period_ID: 'EVM-P-1', Project_ID: 'P-1', Status: 'Calculated' }
  }), /Missing response field item.Cost_Baseline_ID/);
 });
+
+
+test('V2 validates digest-trigger, escalation and PMO snapshot response shapes', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Response_('apiSaveDigestTriggerConfig', {
+  success: true, isAdmin: true, activeTriggerCount: 1,
+  config: { enabled: true, frequency: 'WEEKLY' }, history: []
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiUpsertEscalationItem', {
+  success: true, escalations: [], candidates: [], counts: { total: 0, open: 0, criticalOrHigh: 0, suggested: 0 }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiCapturePmoSnapshot', {
+  success: true, current: { totalBudget: 0 }, snapshots: []
+ }), true);
+ assert.throws(() => context.validateApiV2Response_('apiSaveDigestTriggerConfig', {
+  success: true, isAdmin: 'true', activeTriggerCount: 1, config: {}, history: []
+ }), /Invalid response field isAdmin/);
+ assert.throws(() => context.validateApiV2Response_('apiUpsertEscalationItem', {
+  success: true, escalations: [], candidates: [], counts: []
+ }), /Invalid response field counts/);
+ assert.throws(() => context.validateApiV2Response_('apiCapturePmoSnapshot', {
+  success: true, current: {}, snapshots: 'none'
+ }), /Invalid response field snapshots/);
+});
