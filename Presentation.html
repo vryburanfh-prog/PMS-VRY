@@ -803,14 +803,12 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
     function renderProjectOverview_(data) {
       const p = data.project || {};
       const main = data.mainWbs || [];
-      const subs = data.subWbs || [];
       const narrative = data.weeklyNarratives || [];
       const body = document.getElementById('ws-tab-content');
       APP_STATE.projectOverviewData = data;
       const filterOptions = [
         '<option value="ALL_MAIN">All Main WBS</option>',
         '<optgroup label="Specific Main WBS">' + main.map(x => `<option value="MAIN:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>',
-        '<optgroup label="Specific Sub WBS">' + subs.map(x => `<option value="SUB:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>'
       ].join('');
       body.innerHTML = `
         <div class="space-y-5 text-xs">
@@ -879,10 +877,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
     function getOverviewWeightedRows_(selected) {
       const data = APP_STATE.projectOverviewData || {};
       const main = data.mainWbs || [];
-      const subs = data.subWbs || [];
       const activities = data.activities || [];
       const byId = new Map(main.map(x => [String(x.id), x]));
-      const subById = new Map(subs.map(x => [String(x.id), x]));
       const method = String((data.project || {}).Progress_Method || 'Approved Activity Weights');
       const nonNegative = value => {
         if (value == null || String(value).trim() === '') return null;
@@ -894,21 +890,9 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         return numeric !== null && numeric <= 100 ? numeric : null;
       };
       const basis = (item, isActivity) => {
-        if ((method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment')) return nonNegative(item.targetQuantity ?? item.Target_Quantity);
+        if (method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment') return nonNegative(item.targetQuantity ?? item.Target_Quantity);
         if (method === 'Duration-Based Weighting') return nonNegative(item.baselineDuration ?? item.Baseline_Duration);
         return nonNegative(isActivity ? (item.weight ?? item.Activity_Weight) : (item.weight ?? item.WBS_Weight));
-      };
-      const mainPeerShare = (item, mainId, isActivity) => {
-        const peers = subs.filter(x => String(x.parentId) === String(mainId)).concat(activities.filter(x => {
-          const linkedSub = subById.get(String(x.subWbsId || ''));
-          return !String(x.subWbsId || '').trim() && String(x.mainWbsId || (linkedSub && linkedSub.parentId) || '') === String(mainId);
-        }));
-        if (!peers.length) return null;
-        const peerBases = peers.map(peer => basis(peer, Boolean(peer.activityId || peer.id && peer.mainWbsId)));
-        if (peerBases.some(value => value === null)) return null;
-        const total = peerBases.reduce((sum, value) => sum + value, 0);
-        const itemBasis = basis(item, isActivity);
-        return total > 0 && itemBasis !== null ? itemBasis / total : null;
       };
       const mainBasisValues = main.map(item => basis(item, false));
       const mainBasisComplete = mainBasisValues.every(value => value !== null);
@@ -919,30 +903,29 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         return mainBasisTotal !== null && mainBasisTotal > 0 && itemBasis !== null
           ? itemBasis / mainBasisTotal * 100 : null;
       };
-      const effectiveActivityWeight = a => {
-        const sub = subById.get(String(a.subWbsId || ''));
-        const mainId = String(a.mainWbsId || (sub && sub.parentId) || '');
-        const m = byId.get(mainId);
-        if (!m) return nonNegative(a.weight ?? a.Activity_Weight);
-        const mainWeight = effectiveMainWeight(m);
+      const activitiesForMain = mainId => activities.filter(activity =>
+        String(activity.mainWbsId || activity.Main_WBS_ID || '').trim() === String(mainId)
+      );
+      const activityPeerShare = (item, mainId) => {
+        const peers = activitiesForMain(mainId);
+        if (!peers.length) return null;
+        const peerBases = peers.map(peer => basis(peer, true));
+        if (peerBases.some(value => value === null)) return null;
+        const total = peerBases.reduce((sum, value) => sum + value, 0);
+        const itemBasis = basis(item, true);
+        return total > 0 && itemBasis !== null ? itemBasis / total : null;
+      };
+      const effectiveActivityWeight = activity => {
+        const mainId = String(activity.mainWbsId || activity.Main_WBS_ID || '').trim();
+        const mainRecord = byId.get(mainId);
+        if (!mainRecord) return basis(activity, true);
+        const mainWeight = effectiveMainWeight(mainRecord);
         if (mainWeight === null) return null;
         if (method === 'Manually Approved WBS Weights') {
-          const subWeight = sub ? percent(sub.weight ?? sub.WBS_Weight) : 100;
-          const activityWeight = percent(a.weight ?? a.Activity_Weight);
-          return subWeight === null || activityWeight === null ? null
-            : mainWeight * subWeight / 100 * activityWeight / 100;
+          const activityWeight = percent(activity.weight ?? activity.Activity_Weight);
+          return activityWeight === null ? null : mainWeight * activityWeight / 100;
         }
-        if (sub) {
-          const subShare = mainPeerShare(sub, mainId, false);
-          const siblings = activities.filter(x => String(x.subWbsId || '') === String(sub.id));
-          const siblingBases = siblings.map(x => basis(x, true));
-          if (subShare === null || !siblingBases.length || siblingBases.some(value => value === null)) return null;
-          const activityShareTotal = siblingBases.reduce((sum, value) => sum + value, 0);
-          const activityBasis = basis(a, true);
-          return activityShareTotal > 0 && activityBasis !== null
-            ? mainWeight * subShare * activityBasis / activityShareTotal : null;
-        }
-        const peerShare = mainPeerShare(a, mainId, true);
+        const peerShare = activityPeerShare(activity, mainId);
         return peerShare === null ? null : mainWeight * peerShare;
       };
       const earned = (weight, progress) => {
@@ -951,54 +934,22 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       };
 
       if (selected === 'ALL_MAIN') {
-        return main.map(x => {
-          const weight = effectiveMainWeight(x);
-          const progress = percent(x.progress);
-          return { id: x.id, name: x.name || x.id, level: 'Main WBS', weight,
-            earned: earned(weight, progress), progress, status: x.status || '' };
+        return main.map(item => {
+          const weight = effectiveMainWeight(item);
+          const progress = percent(item.progress);
+          return { id: item.id, name: item.name || item.id, level: 'Main WBS', weight,
+            earned: earned(weight, progress), progress, status: item.status || '' };
         });
       }
       if (selected.startsWith('MAIN:')) {
         const id = selected.slice(5);
-        const m = byId.get(id);
-        if (!m) return [];
-        const childSubs = subs.filter(x => String(x.parentId) === id);
-        const rows = [];
-        const mainWeight = effectiveMainWeight(m);
-        childSubs.forEach(sub => {
-          const subWeight = method === 'Manually Approved WBS Weights'
-            ? percent(sub.weight ?? sub.WBS_Weight)
-            : mainPeerShare(sub, id, false);
-          const effectiveSubWeight = mainWeight === null || subWeight === null ? null
-            : mainWeight * (method === 'Manually Approved WBS Weights' ? subWeight / 100 : subWeight);
-          const progress = percent(sub.progress);
-          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight,
-            earned: earned(effectiveSubWeight, progress), progress, status: sub.status || '' });
-        });
-        // Level 2 direct activities are peers of Sub WBS under the selected Main WBS.
-        // Activities linked to a Sub WBS are Level 3 and appear only when that Sub WBS is selected.
-        activities.filter(a => {
-          const linkedSubId = String(a.subWbsId || '').trim();
-          const linkedSub = linkedSubId ? subById.get(linkedSubId) : null;
-          const activityMainId = String(a.mainWbsId || (linkedSub && linkedSub.parentId) || '').trim();
-          return activityMainId === id && !linkedSubId;
-        }).forEach(a => {
-          const weight = effectiveActivityWeight(a);
-          const progress = percent(a.progress);
-          rows.push({ id: a.id, name: a.name || a.id, level: 'Level 2 Activity', weight,
-            earned: earned(weight, progress), progress, status: a.status || '' });
-        });
-        return rows;
-      }
-      if (selected.startsWith('SUB:')) {
-        const id = selected.slice(4);
-        const sub = subById.get(id);
-        if (!sub) return [];
-        return activities.filter(a => String(a.subWbsId) === id).map(a => {
-          const weight = effectiveActivityWeight(a);
-          const progress = percent(a.progress);
-          return { id: a.id, name: a.name || a.id, level: 'Level 3 Activity', weight,
-            earned: earned(weight, progress), progress, status: a.status || '' };
+        const mainRecord = byId.get(id);
+        if (!mainRecord) return [];
+        return activitiesForMain(id).map(activity => {
+          const weight = effectiveActivityWeight(activity);
+          const progress = percent(activity.progress);
+          return { id: activity.id, name: activity.name || activity.id, level: 'Activity', weight,
+            earned: earned(weight, progress), progress, status: activity.status || '' };
         });
       }
       return [];
@@ -1056,7 +1007,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
     function renderWbsScheduleSkeleton() {
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-6 text-xs">
-          <div class="text-right text-xs font-semibold text-slate-500">Fixed hierarchy: Main WBS → Sub WBS</div>
+          <div class="text-right text-xs font-semibold text-slate-500">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task</div>
           <div id="wbs-structure-panels" class="hidden space-y-4">
           <!-- Main WBS Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
@@ -1084,7 +1035,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           </div>
 
           <!-- Sub WBS Form -->
-          <div id="wbs-sub-panel" class="p-4 rounded border border-slate-200 bg-slate-50/60">
+          <div id="wbs-sub-panel" class="hidden p-4 rounded border border-slate-200 bg-slate-50/60" aria-hidden="true">
             <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Sub WBS (Level 2 Task)</h3>
             <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="swbs-id">
@@ -1120,7 +1071,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
               <select id="act-main-wbs" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="">-- Main WBS --</option>
               </select>
-              <select id="act-sub-wbs" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="act-sub-wbs" class="hidden border rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">
                 <option value="">-- Main WBS only / optional Sub WBS --</option>
               </select>
               <input type="text" id="act-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
@@ -1214,8 +1165,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           const activitySubSelect = document.getElementById('act-sub-wbs');
           if (structurePanel) structurePanel.classList.toggle('hidden', !res.canManageWbs);
           if (activityPanel) activityPanel.classList.toggle('hidden', !res.canCreateActivities);
-          if (subPanel) subPanel.classList.remove('hidden');
-          if (activitySubSelect) activitySubSelect.classList.remove('hidden');
+          if (subPanel) subPanel.classList.add('hidden');
+          if (activitySubSelect) activitySubSelect.classList.add('hidden');
           populateWbsDropdowns();
           renderWbsTree();
           renderDependenciesTable();
@@ -1257,7 +1208,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       if (!tbody) return;
 
       const { mainWbs, subWbs, activities } = APP_STATE.wbsData;
-      if (!mainWbs.length && !subWbs.length && !activities.length) {
+      if (!mainWbs.length && !activities.length) {
         tbody.innerHTML = '<tr><td colspan="9" class="py-4 text-center text-slate-400">No WBS items or activities added yet for this project.</td></tr>';
         return;
       }
@@ -1283,7 +1234,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         `;
 
         if (!collapsed) {
-          const childSubs = subWbs.filter(s => String(s.Parent_Main_WBS_ID) === String(m.Main_WBS_ID));
+          const childSubs = []; // Legacy Sub WBS is not an active hierarchy level.
           childSubs.forEach(s => {
             html += `
               <tr class="bg-white text-slate-800">
@@ -1318,7 +1269,12 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
               `;
             });
           });
-          const directMainActs = activities.filter(a => String(a.Main_WBS_ID) === String(m.Main_WBS_ID) && !a.Sub_WBS_ID);
+          const legacySubById = new Map(subWbs.map(row => [String(row.Sub_WBS_ID || ''), row]));
+          const directMainActs = activities.filter(a => {
+            const legacyParent = legacySubById.get(String(a.Sub_WBS_ID || ''));
+            const effectiveMainId = String(a.Main_WBS_ID || (legacyParent && legacyParent.Parent_Main_WBS_ID) || '');
+            return effectiveMainId === String(m.Main_WBS_ID);
+          });
           directMainActs.forEach(a => {
             const critBadge = String(a.Is_Critical).toUpperCase() === 'TRUE' ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
             html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}</td></tr>`;
@@ -1787,62 +1743,30 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         }
       }
 
-      // Build ordered hierarchy rows
+      // Build active hierarchy rows. Legacy Sub WBS rows are never rendered.
       const rows = [];
       const usedActIds = new Set();
-
+      const legacySubById = new Map((subWbs || []).map(row => [String(row.Sub_WBS_ID || ''), row]));
       mainWbs.forEach(m => {
         const bl = baselineLookup[m.Main_WBS_ID] || { start: m.Baseline_Start_Date, end: m.Baseline_Finish_Date };
-        rows.push({
-          type: 'MAIN',
-          id: m.Main_WBS_ID,
-          label: m.Module_Name,
-          bStart: bl.start,
-          bEnd: bl.end,
-          fStart: m.Actual_Start_Date || m.Baseline_Start_Date,
+        rows.push({ type: 'MAIN', id: m.Main_WBS_ID, label: m.Module_Name,
+          bStart: bl.start, bEnd: bl.end, fStart: m.Actual_Start_Date || m.Baseline_Start_Date,
           fEnd: m.Actual_Finish_Date || m.Baseline_Finish_Date,
-          actualPct: presentationProgressValue_(m.Actual_Progress),
-          status: m.Status,
-          isCritical: false,
-          depText: ''
+          actualPct: presentationProgressValue_(m.Actual_Progress), status: m.Status,
+          isCritical: false, depText: '' });
+        const mainActivities = activities.filter(activity => {
+          const legacySub = legacySubById.get(String(activity.Sub_WBS_ID || ''));
+          const effectiveMainId = String(activity.Main_WBS_ID || (legacySub && legacySub.Parent_Main_WBS_ID) || '');
+          return effectiveMainId === String(m.Main_WBS_ID);
         });
-
-        const childSubs = subWbs.filter(s => String(s.Parent_Main_WBS_ID) === String(m.Main_WBS_ID));
-        childSubs.forEach(s => {
-          const sBl = baselineLookup[s.Sub_WBS_ID] || { start: s.Baseline_Start_Date, end: s.Baseline_Finish_Date };
-          rows.push({
-            type: 'SUB',
-            id: s.Sub_WBS_ID,
-            label: s.Task_Name,
-            bStart: sBl.start,
-            bEnd: sBl.end,
-            fStart: s.Actual_Start_Date || s.Baseline_Start_Date,
-            fEnd: s.Actual_Finish_Date || s.Baseline_Finish_Date,
-            actualPct: presentationProgressValue_(s.Actual_Progress),
-            status: s.Status,
-            isCritical: false,
-            depText: s.Predecessor_Activity ? `${s.Predecessor_Activity} (${s.Dependency_Type || 'FS'})` : ''
-          });
-          const subActs = activities.filter(a => String(a.Sub_WBS_ID) === String(s.Sub_WBS_ID));
-          subActs.forEach(a => {
-            usedActIds.add(a.Activity_ID);
-            rows.push(buildActivityGanttRow(a, baselineLookup, dependencies));
-          });
-        });
-
-        // Also attach activities linked to this Main_WBS whose Sub_WBS_ID isn't in Sub_WBS yet
-        const orphanMainActs = activities.filter(a => String(a.Main_WBS_ID) === String(m.Main_WBS_ID) && !usedActIds.has(a.Activity_ID));
-        orphanMainActs.forEach(a => {
-          usedActIds.add(a.Activity_ID);
-          rows.push(buildActivityGanttRow(a, baselineLookup, dependencies));
+        mainActivities.forEach(activity => {
+          usedActIds.add(activity.Activity_ID);
+          rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
         });
       });
-
-      // Any remaining unlinked activities
-      activities.filter(a => !usedActIds.has(a.Activity_ID)).forEach(a => {
-        rows.push(buildActivityGanttRow(a, baselineLookup, dependencies));
+      activities.filter(activity => !usedActIds.has(activity.Activity_ID)).forEach(activity => {
+        rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
       });
-
       if (!rows.length) {
         container.innerHTML = '<div class="p-8 text-center text-slate-400">No WBS items or schedule activities found for this project yet. Add items in "2. WBS and Schedule".</div>';
         return;
