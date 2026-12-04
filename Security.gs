@@ -1382,7 +1382,15 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiTransitionQualityAction: { requiredTopLevelFields: ['qualityActionId', 'status'] },
   apiVerifyQualityAction: { requiredTopLevelFields: ['qualityActionId', 'status'] },
   apiRecordQualityAcceptance: { requiredTopLevelFields: ['acceptanceId', 'status', 'acceptedQuantity'] },
-  apiTransitionQualityNcr: { requiredTopLevelFields: ['ncrId', 'status'] }
+  apiTransitionQualityNcr: { requiredTopLevelFields: ['ncrId', 'status'] },
+  apiCreateEvmCostBaseline: { recordKey: 'item', requiredRecordFields: ['Cost_Baseline_ID', 'Project_ID', 'Baseline_Revision', 'Status', 'Currency_Code'] },
+  apiApproveEvmCostBaseline: { requiredTopLevelFields: ['id', 'status'] },
+  apiCreateEvmEarnedValueEvidence: { recordKey: 'item', requiredRecordFields: ['EV_Evidence_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Approval_Status'] },
+  apiReviewEvmEarnedValueEvidence: { requiredTopLevelFields: ['id', 'status'] },
+  apiCreateEvmActualCost: { recordKey: 'item', requiredRecordFields: ['Actual_Cost_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Approval_Status'] },
+  apiReviewEvmActualCost: { requiredTopLevelFields: ['id', 'status'] },
+  apiSubmitEvmPeriodControl: { recordKey: 'item', requiredRecordFields: ['EVM_Control_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Status'] },
+  apiApproveEvmPeriodControl: { requiredTopLevelFields: ['id', 'status', 'reconciledCount', 'reconciledTotal', 'reconciledEarnedValueCount', 'reconciledEarnedValueTotal'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
