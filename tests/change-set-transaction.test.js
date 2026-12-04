@@ -128,3 +128,33 @@ test('compensates the currently attempted operation when its adapter write mutat
   assert.equal(adapter.records.has('risk:RISK-2'), false);
   assert.equal(adapter.journals.at(-1).Status, 'Rolled_Back');
 });
+
+
+test('compensates a create that persists before the adapter reports failure', () => {
+  const { adapter, changeSet } = fixture();
+  adapter.createRecord = (domain, id, value) => {
+    adapter.records.set(domain + ':' + id, structuredClone(value));
+    throw new Error('simulated create flush failure after mutation');
+  };
+  assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), /all applied operations were rolled back/);
+  assert.equal(adapter.records.has('risk:RISK-2'), false);
+  assert.equal(adapter.records.get('schedule:ACT-1').finishDate, '2027-01-10');
+  assert.equal(adapter.journals.at(-1).Status, 'Rolled_Back');
+});
+
+test('compensates a delete that removes a record before the adapter reports failure', () => {
+  const { adapter, changeSet } = fixture();
+  changeSet.operations[1] = {
+    operationId: 'OP-2', domain: 'risk', action: 'delete',
+    recordId: 'RISK-1', expectedRevision: 1
+  };
+  const originalRisk = structuredClone(adapter.records.get('risk:RISK-1'));
+  adapter.deleteRecord = (domain, id) => {
+    adapter.records.delete(domain + ':' + id);
+    throw new Error('simulated delete flush failure after mutation');
+  };
+  assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), /all applied operations were rolled back/);
+  assert.deepEqual(adapter.records.get('risk:RISK-1'), originalRisk);
+  assert.equal(adapter.records.get('schedule:ACT-1').finishDate, '2027-01-10');
+  assert.equal(adapter.journals.at(-1).Status, 'Rolled_Back');
+});
