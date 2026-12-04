@@ -216,3 +216,31 @@ test('change-set adapter rejects reserved and workflow fields instead of silentl
  assert.ok(source.includes("'Transmittal_Received_By', 'Transmittal_Received_At'"));
  assert.ok(source.includes("'Evidence_Document_IDs_JSON', 'Inspection_Result'"));
 });
+
+test('change-set validates Main/Sub WBS foreign keys against project ownership and parent linkage', () => {
+ const startA = source.indexOf('function changeSetAssertProjectReference_(');
+ const endA = source.indexOf('\nfunction changeSetDomainRecord_(', startA);
+ assert.ok(startA >= 0 && endA > startA);
+ const context = {
+  DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+  rows: {
+   Main_WBS: [
+    { Main_WBS_ID: 'MW-1', Project_ID: 'P-1' },
+    { Main_WBS_ID: 'MW-2', Project_ID: 'P-2' }
+   ],
+   Sub_WBS: [
+    { Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' },
+    { Sub_WBS_ID: 'SW-2', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-2' }
+   ]
+  },
+  findRecordRowById_: function(tab, field, id) {
+   return (this.rows[tab] || []).find(row => String(row[field]) === String(id)) || null;
+  }
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(startA, endA), context);
+ assert.equal(context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }), true);
+ assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-2' }), /another project/);
+ assert.throws(() => context.changeSetValidateProjectReferences_('resources', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-2' }), /does not belong/);
+ assert.throws(() => context.changeSetValidateProjectReferences_('cost', 'P-1', { Main_WBS_ID: 'MISSING' }), /not found/);
+});
