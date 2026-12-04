@@ -69,11 +69,14 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
   findRecordRowById_: (tab, field, id) => {
    const rows = {
     'Activities:ACT-1': { Project_ID: 'P-1' },
+    'Activities:ACT-ARCH': { Project_ID: 'P-1', Is_Archived: true },
     'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1' },
     'SubActivities:SA-2': { Project_ID: 'P-2', Activity_ID: 'ACT-2' },
     'SubActivities:SA-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Is_Archived: true },
+    'SubActivities:SA-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH' },
     'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Is_Archived: false },
     'Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
+    'Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH' },
     'Main:MW-1': null, 'Sub:SW-1': { Project_ID: 'P-1' },
     'Main:MW-2': { Project_ID: 'P-2' }
    };
@@ -88,6 +91,9 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-2', ''), /belongs to another project/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-ARCH', ''), /archived Sub-Activity/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-2'), /must match the Task ancestry/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-ARCH', '', '', ''), /archived Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-UNDER-ARCH', ''), /under an archived Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', '', 'T-UNDER-ARCH'), /under an archived Activity/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-1', 'T-1'), /one execution node/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-X', ''), /Earned Value Activity not found/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-2'), /belongs to another project/);
