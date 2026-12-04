@@ -81,7 +81,7 @@ test('missing weight basis does not become a zero-weight WBS contribution', () =
 });
 
 
-test('retains normalized peer shares when calculating child WBS weights', () => {
+test('calculates Activity peer shares directly under Main WBS and ignores legacy Sub WBS rows', () => {
   sandbox.APP_STATE.projectOverviewData = {
     project: { Progress_Method: 'Approved Activity Weights' },
     mainWbs: [{ id: 'M-1', WBS_Weight: 100, progress: 50 }],
@@ -89,9 +89,14 @@ test('retains normalized peer shares when calculating child WBS weights', () => 
       { id: 'S-1', parentId: 'M-1', WBS_Weight: 30, progress: 50 },
       { id: 'S-2', parentId: 'M-1', WBS_Weight: 70, progress: 50 }
     ],
-    activities: []
+    activities: [
+      { id: 'A-1', mainWbsId: 'M-1', weight: 30, progress: 50 },
+      { id: 'A-2', mainWbsId: 'M-1', weight: 70, progress: 50 }
+    ]
   };
   const rows = sandbox.getOverviewWeightedRows('MAIN:M-1');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].level, 'Activity');
   assert.equal(rows[0].weight, 30);
   assert.equal(rows[1].weight, 70);
   assert.equal(rows[0].earned, 15);
@@ -638,4 +643,13 @@ test('dashboard resource rollup rejects blank, invalid and negative allocation t
   assert.ok(html.includes("const rawPct = r.totalActiveAllocationPct;"));
   assert.ok(html.includes("const parsedPct = rawPct == null || String(rawPct).trim() === '' ? null : Number(rawPct);"));
   assert.ok(html.includes("const pct = Number.isFinite(parsedPct) && parsedPct >= 0 ? parsedPct : null;"));
+});
+
+
+test('overview no longer offers a Sub WBS filter or uses legacy Sub WBS as a progress tier', () => {
+  const overviewStart = html.indexOf('function renderProjectOverview_(data)');
+  const overviewEnd = html.indexOf('function overviewProgressValue_', overviewStart);
+  const overview = html.slice(overviewStart, overviewEnd);
+  assert.doesNotMatch(overview, /Specific Sub WBS/);
+  assert.doesNotMatch(rowsMatch[0], /Sub WBS|subById|selected\.startsWith\('SUB:'/);
 });
