@@ -203,7 +203,7 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
 
 test('Accepted Quantity progress supports quality acceptance at Activity, Sub-Activity, and Task leaves', () => {
   const x = fixture();
-  x.activities[0].Target_Quantity = 100;
+  x.activities[0].Target_Quantity = 60;
   x.subActivities[0].Target_Quantity = 20;
   x.tasks.forEach(task => { task.Target_Quantity = 10; });
   const accepted = {
