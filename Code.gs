@@ -4902,20 +4902,39 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
   const key = String(datasetKey || '').trim().toLowerCase();
   const pid = projectId ? String(projectId).trim() : '';
   let moduleName = 'Projects', rows = [], filename = 'export.csv', auditCtx = null, auditModule = '', auditRecordId = '', auditDescription = '', missingTabs = [];
+  const readExportRows = function (tabName, spreadsheet) {
+    const ss = spreadsheet || getMasterSpreadsheet_();
+    if (!ss) throw new Error('The master spreadsheet is unavailable while exporting ' + tabName + '.');
+    if (!ss.getSheetByName(tabName)) {
+      if (missingTabs.indexOf(tabName) === -1) missingTabs.push(tabName);
+      return [];
+    }
+    let records;
+    try { records = getTableRecords_(tabName); }
+    catch (error) {
+      throw new Error('Unable to read export source table "' + tabName + '": ' + error.message);
+    }
+    if (!Array.isArray(records)) throw new Error('Export source table "' + tabName + '" did not return a record array.');
+    return records.map(function (record) {
+      const copy = Object.assign({}, record);
+      delete copy._rowIndex;
+      return copy;
+    });
+  };
   if (key === 'workload') {
     if (!pid) throw new Error('Project_ID is required to export Team Workload.');
     moduleName = 'Team_Workload'; auditCtx = assertPermission_('Team_Workload', 'export', pid);
-    rows = safePhase12Rows_(resolvePhase12TabName_('workload')).filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
+    rows = readExportRows(resolvePhase12TabName_('workload')).filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
     filename = 'team_workload_' + pid + '.csv'; auditModule = 'Team_Workload'; auditRecordId = pid; auditDescription = 'Exported team workload CSV';
   } else if (key === 'procurement') {
     if (!pid) throw new Error('Project_ID is required to export Procurement.');
     moduleName = 'Procurement'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
-    rows = safePhase12Rows_(resolvePhase12TabName_('procurement')).filter(r => String(r.Project_ID || '').trim() === pid);
+    rows = readExportRows(resolvePhase12TabName_('procurement')).filter(r => String(r.Project_ID || '').trim() === pid);
     filename = 'procurement_' + pid + '.csv'; auditModule = 'Procurement'; auditRecordId = pid; auditDescription = 'Exported procurement CSV';
   } else if (key === 'financials') {
     if (!pid) throw new Error('Project_ID is required to export Financials.');
     moduleName = 'Financials'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
-    rows = safePhase12Rows_(resolvePhase12TabName_('financials')).filter(r => String(r.Project_ID || '').trim() === pid);
+    rows = readExportRows(resolvePhase12TabName_('financials')).filter(r => String(r.Project_ID || '').trim() === pid);
     filename = 'financials_' + pid + '.csv'; auditModule = 'Financials'; auditRecordId = pid; auditDescription = 'Exported financials CSV';
   } else if (['schedule', 'progress', 'weekly_reports', 'quality', 'evm'].indexOf(key) !== -1) {
     if (!pid) throw new Error('Project_ID is required to export ' + key + '.');
@@ -4949,7 +4968,7 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
       const tabName = DB_CONFIG.TABS[entry[0]];
       if (!tabName) { missingTabs.push(entry[0]); return; }
       if (!spreadsheet.getSheetByName(tabName)) { missingTabs.push(tabName); return; }
-      safePhase12Rows_(tabName).filter(row => String(row.Project_ID || '').trim() === pid)
+      readExportRows(tabName, spreadsheet).filter(row => String(row.Project_ID || '').trim() === pid)
         .forEach(row => rows.push(Object.assign({}, row, { Export_Record_Type: entry[1] })));
     });
     filename = key + '_' + pid + '.csv'; auditModule = config.module;
@@ -4958,7 +4977,7 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
     moduleName = 'Projects'; auditCtx = assertPermission_('Projects', 'view', pid || null);
     const perms = auditCtx.permissions['Projects'] || {};
     if (!isPhase12AdminCtx_(auditCtx) && perms.export === false) throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
-    const allProjs = safePhase12Rows_(resolvePhase12TabName_('projects'));
+    const allProjs = readExportRows(resolvePhase12TabName_('projects'));
     rows = allProjs.filter(r => { const pKey = String(r.Project_ID || '').trim(); if (!pKey) return false; return auditCtx.isGlobalViewer || auditCtx.assignedProjectIds.includes(pKey); });
     filename = 'portfolio_projects_summary.csv'; auditModule = 'Projects'; auditRecordId = pid || 'PORTFOLIO'; auditDescription = 'Exported portfolio projects CSV';
   }
