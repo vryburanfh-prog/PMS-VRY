@@ -81,7 +81,7 @@ function changeSetValidatePayloadFields_(domain, action, payload) {
       throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key);
     }
     if ((domainBlockedFields[domain] || []).indexOf(key) !== -1) {
-      throw new Error('Document and quality workflow decisions must use their dedicated approval endpoints: ' + key);
+      throw new Error('Change-set payload cannot set a derived, financial, dependency or workflow-controlled field: ' + key);
     }
   });
 }
@@ -201,7 +201,7 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
   Object.keys(payload || {}).forEach(function (key) {
     if (systemFields.indexOf(key) !== -1) return;
     if ((domainBlockedFields[domain] || []).indexOf(key) !== -1) {
-      throw new Error('Document and quality workflow decisions must use their dedicated approval endpoints: ' + key);
+      throw new Error('Change-set payload cannot set a derived, financial, dependency or workflow-controlled field: ' + key);
     }
     if (headers.indexOf(key) === -1) throw new Error('Field "' + key + '" is not part of the ' + domain + ' record schema.');
     clean[key] = payload[key];
