@@ -40,3 +40,16 @@ test('EVM actual cost and earned value records require explicit evidence and bas
   assert.ok(source.includes('Evidence currency must match the approved baseline.'));
   assert.ok(source.includes('Actual Cost currency must match the approved baseline.'));
 });
+
+test('persisting an EVM period snapshot requires Financial Monitoring create permission', () => {
+ const start = source.indexOf('function apiCalculateEvmPeriod(');
+ const end = source.indexOf('function apiGetEvmProjectData(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.includes("evmRequireProject_(projectId, 'create')"));
+ assert.ok(!endpoint.includes("evmRequireProject_(projectId, 'view')"));
+});
+
+test('Apps Script EVM source parses as valid JavaScript', () => {
+ const vm = require('node:vm');
+ assert.doesNotThrow(() => new vm.Script(source));
+});
