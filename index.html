@@ -4697,8 +4697,8 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <select id="wl-main-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sub WBS</label>
-                  <select id="wl-sub-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>
+                  <label class="hidden block text-[11px] font-semibold text-slate-600 mb-1">Legacy Sub WBS reference</label>
+                  <select id="wl-sub-wbs" class="hidden w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">${subOpts}</select>
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Workload Allocation (%) *</label>
