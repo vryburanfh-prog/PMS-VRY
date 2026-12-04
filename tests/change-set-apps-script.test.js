@@ -281,3 +281,22 @@ test('change-set delete preflight protects WBS children, CPM dependencies and EV
  assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, null), /controlled quality workflow/);
  assert.equal(context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), true);
 });
+
+test('Apps Script change sets enforce positive domain field allowlists and disable generic creates', () => {
+ const start = source.indexOf('function changeSetDomainEditableFields_(');
+ const end = source.indexOf('\nfunction validateAppsScriptChangeSet_(', start);
+ assert.ok(start >= 0 && end > start);
+ const context = {
+  changeSetDomainConfig_: domain => ({ project: 'Project_ID', id: domain === 'schedule' ? 'Activity_ID' : 'Record_ID' })
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ assert.doesNotThrow(() => context.changeSetValidatePayloadFields_('schedule', 'update', { Activity_Name: 'Updated activity' }));
+ assert.doesNotThrow(() => context.changeSetValidatePayloadFields_('risk', 'update', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }));
+ assert.throws(() => context.changeSetValidatePayloadFields_('schedule', 'update', { Forecast_Start_Date: '2027-01-01' }), /derived, financial, dependency or workflow-controlled field/);
+ assert.throws(() => context.changeSetValidatePayloadFields_('schedule', 'update', { Unreviewed_Column: 'value' }), /not allowlisted for domain schedule/);
+ assert.throws(() => context.changeSetValidatePayloadFields_('schedule', 'create', { Activity_Name: 'New activity' }), /create operations are disabled/);
+ assert.ok(source.includes('const allowedFields = changeSetDomainEditableFields_(domain)'));
+ assert.ok(source.includes('allowedFields.indexOf(key) === -1'));
+ assert.ok(source.includes('Generic change-set create operations are disabled'));
+});
