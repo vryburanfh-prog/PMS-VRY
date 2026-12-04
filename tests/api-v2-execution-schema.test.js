@@ -45,6 +45,9 @@ test('V2 Quality Acceptance contract accepts one child execution target and vali
   assert.throws(() => context.validateApiV2Request_('apiRecordQualityAcceptance', ['P-1', {
     Task_ID: 'T-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: ''
   }]), /Missing required field Accepted_Quantity/);
+  assert.equal(context.validateApiV2Request_('apiRecordQualityAcceptance', ['P-1', {
+    Activity_ID: 'A-1', WBS_ID: '', Unit: '', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 1
+  }]), true);
 });
 
 test('V2 EVM evidence contract accepts child references and rejects ambiguous child targets', () => {
@@ -54,7 +57,16 @@ test('V2 EVM evidence contract accepts child references and rejects ambiguous ch
     Task_ID: 'T-1', Source_Acceptance_ID: 'QACC-1'
   };
   assert.equal(context.validateApiV2Request_('apiCreateEvmEarnedValueEvidence', ['P-1', payload]), true);
+  assert.equal(context.validateApiV2Request_('apiCreateEvmEarnedValueEvidence', ['P-1', {
+    ...payload, Activity_ID: '', WBS_ID: '', Sub_Activity_ID: ''
+  }]), true);
   assert.throws(() => context.validateApiV2Request_('apiCreateEvmEarnedValueEvidence', ['P-1', {
     ...payload, Sub_Activity_ID: 'SA-1'
   }]), /cannot identify both a Sub-Activity and a Task/);
+});
+
+test('V2 execution dependency schema permits an empty predecessor to clear a managed link', () => {
+  assert.equal(context.validateApiV2Request_('apiSaveExecutionDependency', ['P-1', {
+    Predecessor_ID: '', Successor_ID: 'T-2', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0
+  }]), true);
 });
