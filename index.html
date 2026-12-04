@@ -573,21 +573,21 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       if (!GOOGLE_OAUTH_CLIENT_ID || !window.google || !google.accounts || !google.accounts.id) return;
       google.accounts.id.initialize({ client_id: GOOGLE_OAUTH_CLIENT_ID, callback: response => {
         const msg = document.getElementById('auth-login-message'); if (msg) msg.textContent = 'Verifying Google account...';
-        google.script.run.withSuccessHandler(result => {
+        PMS_SERVER_RUN.withSuccessHandler(result => {
           if (result && result.success && result.token) {
             sessionStorage.setItem('pmo_auth_token', result.token);
             sessionStorage.removeItem('pmo_explicit_signout');
             restoreAuthenticatedShell_(); initApp();
           } else if (msg) msg.textContent = (result && result.error) || 'Google sign-in failed.';
         }).withFailureHandler(error => { if (msg) msg.textContent = error.message || 'Google sign-in failed.'; })
-          .apiDispatch('apiLoginWithGoogleCredential', [response.credential], '');
+          .apiLoginWithGoogleCredential(response.credential);
       }});
       const target = document.getElementById('google-signin-button');
       if (target) google.accounts.id.renderButton(target, { theme:'outline', size:'large', text:'signin_with', shape:'rectangular', width:280 });
     }
 
-    // Hybrid authentication RPC adapter. All index.html API calls carry the current
-    // session token through a single server-side dispatcher.
+    // Versioned authentication RPC adapter. Login calls intentionally send no prior token;
+    // all other calls carry the current session token through the V2 gateway.
     const PMS_SERVER_RUN = (() => {
       let successHandler = null, failureHandler = null;
       const proxy = new Proxy({}, { get(_target, prop) {
@@ -596,7 +596,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         if (typeof prop === 'string' && prop.indexOf('api') === 0) return (...args) => {
           const ok = successHandler, fail = failureHandler;
           successHandler = null; failureHandler = null;
-          const token = sessionStorage.getItem('pmo_auth_token') || '';
+          const token = (prop === 'apiLoginWithGoogleCredential' || prop === 'apiLoginWithPassword') ? '' : (sessionStorage.getItem('pmo_auth_token') || '');
           google.script.run.withSuccessHandler(result => {
             if (result && result.meta && result.meta.contract === 'pms-vry.apps-script-rpc' && result.meta.schemaVersion === 1) {
               if (result.success === true) {
@@ -648,7 +648,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const button = document.getElementById('auth-login-button');
       const message = document.getElementById('auth-login-message');
       button.disabled = true; button.textContent = 'Signing in...'; message.textContent = '';
-      google.script.run.withSuccessHandler(result => {
+      PMS_SERVER_RUN.withSuccessHandler(result => {
         button.disabled = false; button.textContent = 'Sign In';
         if (!result || !result.success || !result.token) { message.textContent = (result && result.error) || 'Login failed.'; return; }
         sessionStorage.setItem('pmo_auth_token', result.token);
@@ -657,15 +657,15 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         initApp();
       }).withFailureHandler(error => {
         button.disabled = false; button.textContent = 'Sign In'; message.textContent = error.message || 'Login failed.';
-      }).apiDispatch('apiLoginWithPassword', [document.getElementById('auth-username').value, document.getElementById('auth-password').value], '');
+      }).apiLoginWithPassword(document.getElementById('auth-username').value, document.getElementById('auth-password').value);
     }
     function retryGoogleAuthentication_() {
       sessionStorage.removeItem('pmo_auth_token');
-      google.script.run.withSuccessHandler(result => {
+      PMS_SERVER_RUN.withSuccessHandler(result => {
         if (result && result.success) { sessionStorage.removeItem('pmo_explicit_signout'); restoreAuthenticatedShell_(); initApp(); }
         else showLoginPanel_((result && result.error) || 'Google account could not be authenticated.');
       }).withFailureHandler(error => showLoginPanel_(error.message || 'Google authentication failed.'))
-        .apiDispatch('apiGetSessionContext', [], '');
+        .apiGetSessionContext();
     }
     function logoutPmo_() {
       const token = sessionStorage.getItem('pmo_auth_token') || '';
@@ -679,8 +679,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         showLoginPanel_('You have been signed out. Sign in to continue.');
       };
       if (!token) { finishLogout(); return; }
-      google.script.run.withSuccessHandler(finishLogout).withFailureHandler(finishLogout)
-        .apiDispatch('apiLogout', [], token);
+      PMS_SERVER_RUN.withSuccessHandler(finishLogout).withFailureHandler(finishLogout)
+        .apiLogout();
     }
 
 
