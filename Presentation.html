@@ -5116,6 +5116,26 @@ button, input, select, textarea { min-height: 2.25rem; }
               class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold text-slate-800">
               ⬇ Financials CSV (${escapeHtmlSafe_(activePid || 'No Project')})
             </button>
+            <button onclick="exportScopedDataset('schedule')" ${!activePid ? 'disabled title="Select a project first"' : ''}
+              class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold text-slate-800">
+              ⬇ WBS & Schedule CSV
+            </button>
+            <button onclick="exportScopedDataset('progress')" ${!activePid ? 'disabled title="Select a project first"' : ''}
+              class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold text-slate-800">
+              ⬇ Progress Logs CSV
+            </button>
+            <button onclick="exportScopedDataset('weekly_reports')" ${!activePid ? 'disabled title="Select a project first"' : ''}
+              class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold text-slate-800">
+              ⬇ Weekly Reports CSV
+            </button>
+            <button onclick="exportScopedDataset('quality')" ${!activePid ? 'disabled title="Select a project first"' : ''}
+              class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold text-slate-800">
+              ⬇ Quality Records CSV
+            </button>
+            <button onclick="exportScopedDataset('evm')" ${!activePid ? 'disabled title="Select a project first"' : ''}
+              class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold text-slate-800">
+              ⬇ EVM Records CSV
+            </button>
           </div>
         </div>
       `;
