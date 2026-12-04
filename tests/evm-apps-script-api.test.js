@@ -151,3 +151,21 @@ test('cumulative EV evidence is scoped to the approved baseline revision', () =>
  assert.ok(calc.includes('String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)'));
  assert.ok(calc.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
 });
+
+test('period close accepts reviewed rejected rows but excludes them from reconciled totals', () => {
+ const start = source.indexOf('function apiApproveEvmPeriodControl(');
+ const end = source.indexOf('function apiCalculateEvmPeriod(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.includes("String(r.Approval_Status) !== 'Approved' && String(r.Approval_Status) !== 'Rejected'"));
+ assert.ok(endpoint.includes("filter(function (r) { return String(r.Approval_Status) === 'Approved'; })"));
+ assert.ok(endpoint.includes('approvedActuals.length !== Number(record.Declared_Actual_Cost_Count)'));
+ assert.ok(endpoint.includes('approvedEarnedValues.length !== Number(record.Declared_EV_Evidence_Count)'));
+});
+test('cumulative EVM excludes rejected records and blocks unreviewed records', () => {
+ const start = source.indexOf('function apiCalculateEvmPeriod(');
+ const end = source.indexOf('function apiGetEvmProjectData(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok((endpoint.match(/String(r.Approval_Status) !== 'Rejected'/g) || []).length >= 2);
+ assert.ok(endpoint.includes('All cumulative Actual Cost records must be reviewed'));
+ assert.ok(endpoint.includes('All cumulative Earned Value evidence must be reviewed'));
+});
