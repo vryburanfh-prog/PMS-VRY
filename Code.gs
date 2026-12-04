@@ -7860,6 +7860,23 @@ function apiGetProjectControlsInputs(projectId) {
       return clean;
     });
   };
+  const readOptionalRows = function (tabName, permitted, excludeArchived) {
+    if (!permitted) return null;
+    const rows = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || [])
+      : (getTableRecords_(tabName) || []);
+    return rows.filter(function (row) {
+      return String(row.Project_ID || '').trim() === pid &&
+        (!excludeArchived || !isTruthySheetFlag_(row.Is_Archived));
+    }).map(function (row) {
+      const clean = {};
+      Object.keys(row).forEach(function (key) {
+        if (key !== '_rowIndex') clean[key] = row[key];
+      });
+      return clean;
+    });
+  };
+
 
   const scheduleAllowed = canView('WBS_Schedule');
   const milestonesAllowed = canView('Milestones');
@@ -7871,6 +7888,8 @@ function apiGetProjectControlsInputs(projectId) {
   const mainWbs = readRows(DB_CONFIG.TABS.MAIN_WBS, scheduleAllowed, true);
   const subWbs = readRows(DB_CONFIG.TABS.SUB_WBS, scheduleAllowed, true);
   const activities = readRows(DB_CONFIG.TABS.ACTIVITIES, scheduleAllowed, true);
+  const subActivities = readOptionalRows(DB_CONFIG.TABS.SUB_ACTIVITIES, scheduleAllowed, true);
+  const tasks = readOptionalRows(DB_CONFIG.TABS.TASKS, scheduleAllowed, true);
   const dependencies = readRows(DB_CONFIG.TABS.DEPENDENCIES, scheduleAllowed, false);
   const baselines = readRows(DB_CONFIG.TABS.BASELINES, scheduleAllowed, false);
   const milestones = readRows(DB_CONFIG.TABS.MILESTONES, milestonesAllowed, true);
@@ -7888,9 +7907,13 @@ function apiGetProjectControlsInputs(projectId) {
   let cpm = null;
   let baselineSummary = null;
   if (scheduleAllowed) {
-    try { cpm = buildAppsScriptCpmSummary_(activities, dependencies, pid); }
+    try {
+      cpm = typeof buildAppsScriptExecutionCpmSummary_ === 'function'
+        ? buildAppsScriptExecutionCpmSummary_(activities, subActivities || [], tasks || [], dependencies, pid)
+        : buildAppsScriptCpmSummary_(activities, dependencies, pid);
+    }
     catch (error) { cpm = { available: false, reason: String(error && error.message || error) }; }
-    baselineSummary = buildAppsScriptBaselineSummary_(activities, baselines, pid);
+    baselineSummary = buildAppsScriptBaselineSummary_(activities, baselines, pid, subActivities || [], tasks || []);
   }
 
   const statusDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
@@ -7925,6 +7948,8 @@ function apiGetProjectControlsInputs(projectId) {
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
+    subActivities: subActivities,
+    tasks: tasks,
     dependencies: dependencies,
     baselines: baselines,
     milestones: milestones,
