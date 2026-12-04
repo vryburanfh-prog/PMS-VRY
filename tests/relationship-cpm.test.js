@@ -118,3 +118,16 @@ test('Apps Script CPM and Node relationship CPM produce matching offsets for FS/
   }
   assert.deepEqual([...app.criticalActivityIds].sort(), [...node.criticalActivities].sort());
 });
+
+test('CPM normalizes numeric-string durations/lags and trims activity IDs consistently with Apps Script', () => {
+ const result = calculateRelationshipCpm([
+   { id: ' A ', duration: '4', predecessors: [] },
+   { id: 'B', duration: '2', predecessors: [{ id: 'A', type: 'FS', lag: '1' }] }
+ ]);
+ assert.equal(result.activities[0].id, 'A');
+ assert.equal(result.activities[1].es, 5);
+ assert.equal(result.activities[1].duration, 2);
+ assert.throws(() => calculateRelationshipCpm([
+   { id: 'A', duration: 1 }, { id: ' A ', duration: 2 }
+ ]), /duplicate activity id/);
+});
