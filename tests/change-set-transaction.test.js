@@ -14,10 +14,10 @@ function fixture() {
   const audit = [];
   const adapter = {
     withLock(fn) { return fn(); },
-    getChangeRequest() { return { Project_ID: 'PRJ-1', Status: 'Approved' }; },
+    getChangeRequest() { return { Project_ID: 'PRJ-1', Status: 'Approved', Source_Baseline_ID: 'BL-1', Source_Baseline_Revision: 4, Approved_Baseline_ID: 'BL-2', Approved_Baseline_Revision: 5 }; },
     getApprovalSummary() { return { complete: true, rejected: false }; },
     getBaseline(id) {
-      return id === 'BL-1' ? { Revision_Number: 4 } :
+      return id === 'BL-1' ? { Revision_Number: 4, Status: 'Approved' } :
         id === 'BL-2' ? { Revision_Number: 5, Status: 'Approved' } : null;
     },
     readRecord(domain, id) { return records.get(domain + ':' + id) || null; },
@@ -97,4 +97,20 @@ test('rejects cross-project records and mismatched baseline provenance', () => {
   const b = fixture();
   b.adapter.getBaseline = () => ({ Revision_Number: 4, Status: 'Approved' });
   assert.throws(() => executeApprovedChangeSet(b.changeSet, 'user-1', b.adapter), /baseline identity/);
+});
+
+test('rejects mismatched change-request baseline provenance and source baselines that are not approved', () => {
+ const a = fixture();
+ a.adapter.getChangeRequest = () => ({ Project_ID: 'PRJ-1', Status: 'Approved', Source_Baseline_ID: 'BL-X', Source_Baseline_Revision: 4, Approved_Baseline_ID: 'BL-2', Approved_Baseline_Revision: 5 });
+ assert.throws(() => executeApprovedChangeSet(a.changeSet, 'user-1', a.adapter), /baseline provenance/);
+ const b = fixture();
+ b.adapter.getBaseline = id => id === 'BL-1' ? { Revision_Number: 4, Status: 'Draft' } : { Revision_Number: 5, Status: 'Approved' };
+ assert.throws(() => executeApprovedChangeSet(b.changeSet, 'user-1', b.adapter), /baseline identity/);
+});
+
+test('blocks automatic replay of a transaction left in Prepared state', () => {
+ const { adapter, changeSet } = fixture();
+ adapter.getTransaction = () => ({ Status: 'Prepared' });
+ assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), /prior execution remains Prepared/);
+ assert.equal(adapter.journals.length, 0);
 });
