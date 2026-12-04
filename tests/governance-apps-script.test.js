@@ -831,6 +831,16 @@ test('approved project baseline history must be complete, sequential and snapsho
    assertChangeApprovalBaselineSnapshot_: () => ({ schemaVersion: 3 })
  });
  assert.deepEqual(JSON.parse(JSON.stringify(fn('P-1').map(row => row.Baseline_ID))), ['BL-1', 'BL-2']);
+ const legacySequence = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   DB_CONFIG: { TABS: { BASELINES: 'Baselines' } },
+   getTableRecords_: () => [
+     { Baseline_ID: 'BL-4', Project_ID: 'P-1', Revision_Number: 4, Approved_By: 'pm', Approved_Date: '2026-12-03', Snapshot_JSON: '{}' },
+     { Baseline_ID: 'BL-5', Project_ID: 'P-1', Revision_Number: 5, Approved_By: 'pm', Approved_Date: '2026-12-04', Snapshot_JSON: '{}' }
+   ],
+   assertRecordProjectOwnership_: () => true,
+   assertChangeApprovalBaselineSnapshot_: () => ({ schemaVersion: 3 })
+ });
+ assert.equal(legacySequence('P-1').length, 2);
  const gap = vm.runInNewContext('(' + source.slice(start, end) + ')', {
    DB_CONFIG: { TABS: { BASELINES: 'Baselines' } },
    getTableRecords_: () => [
@@ -840,5 +850,5 @@ test('approved project baseline history must be complete, sequential and snapsho
    assertRecordProjectOwnership_: () => true,
    assertChangeApprovalBaselineSnapshot_: () => ({ schemaVersion: 3 })
  });
- assert.throws(() => gap('P-1'), /missing, duplicated, or out of sequence/);
+ assert.throws(() => gap('P-1'), /incomplete, duplicated, or out of sequence/);
 });
