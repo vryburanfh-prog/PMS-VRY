@@ -721,3 +721,64 @@ test('V2 validates project, Gantt, baseline and procurement mutation responses',
   success: true, recordType: 'activity', recordId: 'ACT-1', isArchived: 'false'
  }), /Invalid response field isArchived/);
 });
+
+
+test('V2 validates admin, calendar, project-control and database-transfer response contracts', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+
+ assert.equal(context.validateApiV2Response_('apiCreateUser', {
+  success: true, user: { User_ID: 'U-1', Email: 'pm@example.test' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiAdminDeleteUser', {
+  success: true, deletedUserId: 'U-1', retainedAuditHistory: true
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiDeleteWbsRecord', {
+  success: true, recordType: 'ACTIVITY', recordId: 'A-1'
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveProjectWbsDepth', {
+  success: true, depth: 2, fixed: true
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiCreateProjectCalendarVersion', {
+  success: true, result: { calendarId: 'CAL-1', version: 2 }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiAssignProjectCalendar', {
+  success: true, result: { projectId: 'P-1', calendarId: 'CAL-1', version: 2 }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveProjectControlRecord', {
+  success: true, record: { Record_ID: 'CTRL-1' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiCreateDatabaseBackupCopy', {
+  success: true, id: 'FILE-1', name: 'PMO_DATABASE_BACKUP', url: 'https://drive.google.test/file/1'
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiCreateDatabaseTemplateCopy', {
+  success: true, id: 'FILE-2', name: 'PMO_DATABASE_TEMPLATE', url: 'https://drive.google.test/file/2'
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiImportDatabaseFromGoogleSheet', {
+  success: true, updated: [{ tab: 'Projects', rows: 2 }],
+  backupUrl: 'https://drive.google.test/file/3', backupId: 'FILE-3'
+ }), true);
+
+ assert.throws(() => context.validateApiV2Response_('apiCreateUser', {
+  success: true, user: null
+ }), /Invalid response field user/);
+ assert.throws(() => context.validateApiV2Response_('apiAdminDeleteUser', {
+  success: true, deletedUserId: 'U-1', retainedAuditHistory: 'true'
+ }), /Invalid response field retainedAuditHistory/);
+ assert.throws(() => context.validateApiV2Response_('apiSaveProjectWbsDepth', {
+  success: true, depth: '2', fixed: true
+ }), /Invalid response field depth/);
+ assert.throws(() => context.validateApiV2Response_('apiCreateProjectCalendarVersion', {
+  success: true, result: []
+ }), /Invalid response field result/);
+ assert.throws(() => context.validateApiV2Response_('apiCreateDatabaseBackupCopy', {
+  success: true, id: 'FILE-1', name: 'Backup', url: ''
+ }), /Missing response field url/);
+ assert.throws(() => context.validateApiV2Response_('apiImportDatabaseFromGoogleSheet', {
+  success: true, updated: 'Projects', backupUrl: 'https://drive.google.test/file/3', backupId: 'FILE-3'
+ }), /Invalid response field updated/);
+});
