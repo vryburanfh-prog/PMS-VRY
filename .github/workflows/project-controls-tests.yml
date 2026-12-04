@@ -7,6 +7,8 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'docs/modernization/PHASE3_API_*'
+      - 'docs/modernization/ROADMAP.md'
+      - 'docs/modernization/ROADMAP.md'
       - 'index.html'
       - 'Presentation.html'
       - '.github/workflows/project-controls-tests.yml'
