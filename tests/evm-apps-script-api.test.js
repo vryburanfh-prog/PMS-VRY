@@ -53,3 +53,10 @@ test('Apps Script EVM source parses as valid JavaScript', () => {
  const vm = require('node:vm');
  assert.doesNotThrow(() => new vm.Script(source));
 });
+
+test('EVM evidence must reference approved document revisions and accepted quality evidence', () => {
+ assert.ok(source.includes('assertGovernanceDocumentEvidence_(projectId, ids'));
+ assert.ok(source.includes("String(acceptance.Status || '') !== 'Accepted'"));
+ assert.ok(source.includes('Earned Value Activity_ID must match the source quality acceptance.'));
+ assert.ok(source.includes('Earned Value WBS_ID must match the source quality acceptance.'));
+});
