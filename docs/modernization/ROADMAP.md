@@ -642,3 +642,15 @@ The V2 gateway now validates successful response payloads for Main WBS, Activity
 - PMO Snapshot Integrity: 186 passed / 0 failed (run 47363994550).
 
 These checks cover only the listed endpoints. Full endpoint response-schema coverage, complete delegated authorization mapping and legacy mutation idempotency remain open.
+
+
+### Governance, quality and EVM response contracts — 2026-12-04
+
+The V2 response validator now also checks successful result identities for meeting records/transitions, change requests/approvals/transitions, Unified Actions, document revision/transmittal decisions, Quality inspections/results/NCR/CAPA/acceptance decisions, EVM baseline creation/approval, EV evidence submit/review, Actual Cost submit/review, and EVM period-control submit/approval. Required top-level string identifiers cannot be blank; numeric zero remains valid. EVM period-control approval responses require all four reconciliation count/total fields. This expands response validation across the principal governance, quality and EVM mutation families; it still does not represent a response schema for every registered API.
+
+The first validation run caught a validator bug: the `isArchived` boolean check was applied to every response schema that had required top-level fields. It is now scoped to schemas that explicitly declare a boolean field. The corrected exact-head CI passed.
+
+- Exact source head: `83044107734a2bd41ee0869aaf4dc897babeb321`.
+- Project Controls: 475 passed / 0 failed (run 47365056210).
+- Project Health: 175 passed / 0 failed (run 47365070591).
+- PMO Snapshot Integrity: 186 passed / 0 failed (run 47365056070).
