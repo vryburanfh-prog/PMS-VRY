@@ -1,0 +1,133 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+
+function extract(name) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, name + ' must exist');
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error('Unterminated function ' + name);
+}
+
+function lockContext() {
+  return {
+    LockService: { getScriptLock: () => ({ hasLock: () => true }) },
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'AuditLogs' } }
+  };
+}
+
+test('shared save/audit helper removes a record when create partially writes then throws', () => {
+  const rows = [];
+  const audits = [];
+  const context = Object.assign(lockContext(), {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'R-1';
+      rows.push(Object.assign({}, record));
+      throw new Error('injected post-write adapter failure');
+    },
+    deleteRecordsByIds_: (tab, field, ids) => {
+      const target = tab === 'AuditLogs' ? audits : rows;
+      for (let i = target.length - 1; i >= 0; i--) if (ids.map(String).includes(String(target[i][field]))) target.splice(i, 1);
+    },
+    getTableRecords_: () => audits,
+    writeAuditLog_: () => { throw new Error('audit must not run after failed insert'); },
+    invalidateTableCache_: () => {}
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  const record = { Record_ID: '' };
+  assert.throws(() => save('Records', 'Record_ID', record, false, null, 'REC', 3, {}, 'CREATE', 'UPDATE', 'Records', 'created', 'updated'),
+    /injected post-write adapter failure/);
+  assert.equal(rows.length, 0);
+  assert.equal(audits.length, 0);
+});
+
+test('shared save/audit helper restores an update when the adapter mutates then throws', () => {
+  const before = { Record_ID: 'R-1', Project_ID: 'P-1', Name: 'Before', Status: 'Draft' };
+  const row = Object.assign({}, before);
+  const audits = [{ Audit_ID: 'AUD-OLD', Action: 'UPDATE', Module_Name: 'Records', Record_ID: 'R-1' }];
+  let writes = 0;
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => audits,
+    updateRecordById_: (_tab, _field, _id, updates) => {
+      Object.assign(row, updates);
+      writes++;
+      if (writes === 1) throw new Error('injected partial update adapter failure');
+    },
+    invalidateTableCache_: () => {},
+    deleteRecordsByIds_: (_tab, field, ids) => {
+      for (let i = audits.length - 1; i >= 0; i--) if (ids.map(String).includes(String(audits[i][field]))) audits.splice(i, 1);
+    },
+    writeAuditLog_: () => { throw new Error('audit must not run after failed update'); }
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Name: 'After', Status: 'Approved' }, true, before,
+    'REC', 3, {}, 'CREATE', 'UPDATE', 'Records', 'created', 'updated'),
+    /injected partial update adapter failure/);
+  assert.deepEqual(row, before);
+  assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
+  assert.equal(writes, 2);
+});
+
+test('shared save/audit helper removes only the newly written audit row after create audit failure', () => {
+  const rows = [];
+  const audits = [{ Audit_ID: 'AUD-OLD', Action: 'CREATE', Module_Name: 'Records', Record_ID: 'R-1' }];
+  const context = Object.assign(lockContext(), {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'R-1';
+      rows.push(Object.assign({}, record));
+      return 'R-1';
+    },
+    getTableRecords_: () => audits,
+    writeAuditLog_: (_ctx, action, module, id) => {
+      audits.push({ Audit_ID: 'AUD-NEW', Action: action, Module_Name: module, Record_ID: id });
+      throw new Error('injected audit flush failure');
+    },
+    invalidateTableCache_: () => {},
+    deleteRecordsByIds_: (tab, field, ids) => {
+      const target = tab === 'AuditLogs' ? audits : rows;
+      for (let i = target.length - 1; i >= 0; i--) if (ids.map(String).includes(String(target[i][field]))) target.splice(i, 1);
+    }
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Name: 'New' }, false, null, 'REC', 3, {},
+    'CREATE', 'UPDATE', 'Records', 'created', 'updated'), /injected audit flush failure/);
+  assert.equal(rows.length, 0);
+  assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
+});
+
+test('shared save/audit helper restores updates and preserves prior audit history after audit failure', () => {
+  const before = { Record_ID: 'R-1', Project_ID: 'P-1', Name: 'Before', Status: 'Draft' };
+  const row = Object.assign({}, before);
+  const audits = [{ Audit_ID: 'AUD-OLD', Action: 'UPDATE', Module_Name: 'Records', Record_ID: 'R-1' }];
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => audits,
+    updateRecordById_: (_tab, _field, _id, updates) => Object.assign(row, updates),
+    writeAuditLog_: (_ctx, action, module, id) => {
+      audits.push({ Audit_ID: 'AUD-NEW', Action: action, Module_Name: module, Record_ID: id });
+      throw new Error('injected update audit failure');
+    },
+    invalidateTableCache_: () => {},
+    deleteRecordsByIds_: (_tab, field, ids) => {
+      for (let i = audits.length - 1; i >= 0; i--) if (ids.map(String).includes(String(audits[i][field]))) audits.splice(i, 1);
+    }
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Name: 'After', Status: 'Approved' }, true, before,
+    'REC', 3, {}, 'CREATE', 'UPDATE', 'Records', 'created', 'updated'), /injected update audit failure/);
+  assert.deepEqual(row, before);
+  assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
+});
