@@ -721,3 +721,15 @@ The corresponding regression tests exercise accepted camelCase aliases and rejec
 The Project Controls workflow now explicitly runs `tests/api-v2-execution-schema.test.js`. On the prior code/test head `21720e51ea1231cd14cabbe019f3e439f208ea73`, the corrected workflow passed **492/492** and its logs confirm the meeting-transition and approval-stage schema tests ran. The subsequent change-request schema and tests are being verified in a new run; do not treat the prior 492 count as verification of those later additions.
 
 The workflow trigger now includes this roadmap so future documentation-only checkpoints can still receive the configured Project Controls run. Phase 3 remains in progress; all three workflow gates and exact-final-head verification remain outstanding for final release readiness.
+
+
+### Exact-head governance API verification — 2026-12-05
+
+**Verified implementation/test head:** `8b16d75578a9a35eb2a4bb84ec056c09c7db7def`.
+
+All three Phase 3 CI workflows completed successfully on this exact head:
+- Project Controls Tests — run [#47443619530](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443619530): **493 passed / 0 failed**.
+- Project Health Tests — run [#47443619400](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443619400): **175 passed / 0 failed**.
+- PMO Snapshot Integrity — run [#47443619405](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443619405): **186 passed / 0 failed**.
+
+The Project Controls log confirms that the new meeting-transition, change-approval and change-request nested-schema tests all executed. PR #105 remains open, Draft, unmerged and mergeable. The roadmap and API inventory have since been updated with this exact-head evidence; the workflow trigger includes both documents so the documentation checkpoint also receives fresh CI. No production deployment, live spreadsheet migration or live-data mutation has occurred.
