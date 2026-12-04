@@ -1396,7 +1396,14 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
     stringTopLevelFields: ['dataset', 'module', 'filename', 'csvContent'],
     numberTopLevelFields: ['rowCount'],
     arrayTopLevelFields: ['missingTabs']
-  }
+  },
+  apiCreateProject: { recordKey: 'project', requiredRecordFields: ['Project_ID', 'Project_Name'] },
+  apiUpdateProject: { recordKey: 'project', requiredRecordFields: ['Project_ID', 'Project_Name'] },
+  apiArchiveProject: { recordKey: 'project', requiredRecordFields: ['Project_ID', 'Project_Name', 'Project_Status'] },
+  apiSetWbsRecordArchived: { requiredTopLevelFields: ['recordType', 'recordId', 'isArchived'], booleanTopLevelFields: ['isArchived'] },
+  apiCreateProjectBaseline: { recordKey: 'baseline', requiredRecordFields: ['Baseline_ID', 'Project_ID', 'Revision_Number', 'Baseline_Name'] },
+  apiQuickUpdateGanttActivity: { recordKey: 'activity', requiredRecordFields: ['Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_Name'], requireRollSummary: true },
+  apiSaveProcurementItem: { recordKey: 'item', requiredRecordFields: ['Procurement_ID', 'Project_ID', 'Item_Description'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
