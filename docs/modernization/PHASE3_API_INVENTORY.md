@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current Phase 3 branch contains **103 application `api*` declarations across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`**: 102 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 103 names, including `apiLoginWithGoogleCredential` from `Security.gs`, the 10 EVM operations, and the approved change-set transaction endpoint; password login and logout are explicit dispatcher exceptions. The signature manifest also records five security/dispatch declarations, for 108 declarations total. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
+The current Phase 3 branch contains **103 application `api*` declarations across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`**: 102 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 103 names, including `apiLoginWithGoogleCredential` from `Security.gs`, the 10 EVM operations, and the approved change-set transaction endpoint; password login and logout remain explicit dispatcher exceptions. The V2 schema registry separately includes all three authentication endpoints (`apiLoginWithGoogleCredential`, `apiLoginWithPassword`, and `apiLogout`) so their browser calls receive the same top-level contract validation. The signature manifest also records five security/dispatch declarations, for 108 declarations total. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
 
 Important distinctions:
 
