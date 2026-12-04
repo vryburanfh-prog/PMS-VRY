@@ -77,3 +77,10 @@ test('both PMO interfaces expose active Sub-Activity and Task entry with all sup
     assert.match(client, /<option value="SUB_ACTIVITY">Sub-Activity<\/option>/);
   }
 });
+
+
+test('V2 nested request contracts require project, parent identity, and execution record names', () => {
+  const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+  assert.match(security, /apiSaveSubActivity:[\s\S]*?Project_ID: \{ type: 'string', required: true \}[\s\S]*?Activity_ID: \{ type: 'string', required: true \}[\s\S]*?Sub_Activity_Name: \{ type: 'string', required: true \}/);
+  assert.match(security, /apiSaveTask:[\s\S]*?Parent_Type: \{ type: 'string', required: true \}[\s\S]*?Parent_ID: \{ type: 'string', required: true \}[\s\S]*?Task_Name: \{ type: 'string', required: true \}/);
+});
