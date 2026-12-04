@@ -135,6 +135,29 @@ test('V2 validates nested Earned Value evidence payload fields before dispatch',
  }]), /Invalid array field Evidence_Document_IDs/);
 });
 
+test('V2 validates nested Actual Cost payload fields before dispatch', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Request_('apiCreateEvmActualCost', ['P-1', {
+  Cost_Date: '2026-12-04', Control_Period: '2026-12',
+  Cost_Category: 'Materials', Actual_Cost_Amount: '875.50',
+  Currency_Code: 'PHP', Evidence_Document_IDs: []
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiCreateEvmActualCost', ['P-1', {
+  Cost_Date: '2026-12-04', Control_Period: '2026-12',
+  Actual_Cost_Amount: 875.5, Currency_Code: 'PHP'
+ }]), /Missing required field Cost_Category/);
+ assert.throws(() => context.validateApiV2Request_('apiCreateEvmActualCost', ['P-1', {
+  Cost_Date: '2026-12-04', Control_Period: '2026-12',
+  Cost_Category: 'Materials', Actual_Cost_Amount: 'invalid',
+  Currency_Code: 'PHP'
+ }]), /Invalid number field Actual_Cost_Amount/);
+});
+
 test('V2 converts legacy success:false results into stable error envelopes', () => {
  const start = security.indexOf('function apiDispatchV2(');
  const end = security.indexOf('\nfunction apiDispatch(', start);
