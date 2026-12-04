@@ -767,7 +767,7 @@ function contractErrorCode_(error) {
 }
 
 const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
-  apiCreateProjectCalendarVersion: { args: [{ type: 'object' }, { type: 'string', optional: true, nullable: true }] },
+  apiCreateProjectCalendarVersion: { args: [{ type: 'object' }, { type: 'string' }] },
   apiAssignProjectCalendar: { args: [{ type: 'string' }, { type: 'string' }, { type: 'integer' }, { type: 'integer' }] },
   apiCreateProjectBaseline: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
   apiRecalculateWeightedProgress: { args: [{ type: 'string' }, { type: 'string' }] },
