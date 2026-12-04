@@ -729,9 +729,10 @@ test('project-scoped delete APIs serialize authorization and compensate delete/a
   });
   const wbs = code.slice(code.indexOf('function apiDeleteWbsRecord('), code.indexOf('function ', code.indexOf('function apiDeleteWbsRecord(') + 10));
   assert.ok(wbs.includes('DELETE_WBS_RECORD'));
-  assert.ok(wbs.includes('hasSubs || hasActs'));
+  assert.ok(wbs.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
+  assert.ok(wbs.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
+  assert.ok(wbs.includes('changeSetHasProjectReference_'));
   assert.ok(wbs.includes('Cannot delete this Sub WBS'));
-  assert.ok(wbs.includes('isActiveDependencyRecord_'));
   const helper = code.slice(code.indexOf('function deleteRecordWithAuditRollbackUnderLock_'), code.indexOf('function apiDeleteWbsRecord('));
   assert.ok(helper.includes('automatic rollback was incomplete'));
   assert.ok(helper.includes('insertRecords_(tabName, [snapshot])'));
