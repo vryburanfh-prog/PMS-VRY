@@ -597,9 +597,30 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           const ok = successHandler, fail = failureHandler;
           successHandler = null; failureHandler = null;
           const token = sessionStorage.getItem('pmo_auth_token') || '';
-          google.script.run.withSuccessHandler(result => { if (ok) ok(result); })
+          google.script.run.withSuccessHandler(result => {
+            if (result && result.meta && result.meta.contract === 'pms-vry.apps-script-rpc' && result.meta.schemaVersion === 1) {
+              if (result.success === true) {
+                if (ok) ok(result.data);
+                return;
+              }
+              const apiError = result.error || {};
+              const message = String(apiError.message || 'Request failed.');
+              const legacyFailure = {
+                success: false,
+                message: message,
+                error: message,
+                errorCode: String(apiError.code || 'INTERNAL_ERROR'),
+                code: String(apiError.code || 'INTERNAL_ERROR'),
+                retryable: apiError.retryable === true
+              };
+              if (ok) ok(legacyFailure);
+              else if (fail) fail(new Error(message));
+              return;
+            }
+            if (ok) ok(result);
+          })
             .withFailureHandler(error => { if (fail) fail(error); else console.error(error); })
-            .apiDispatch(prop, args, token);
+            .apiDispatchV2(prop, args, token);
         };
         return undefined;
       }});
