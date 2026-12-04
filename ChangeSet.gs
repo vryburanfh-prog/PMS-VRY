@@ -95,6 +95,9 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
   const clean = {};
   Object.keys(payload || {}).forEach(function (key) {
     if (systemFields.indexOf(key) !== -1) return;
+    if ((domain === 'documents' || domain === 'quality') && ['Status', 'Result', 'Approved_By', 'Approved_At', 'Reviewed_By', 'Reviewed_At'].indexOf(key) !== -1) {
+      throw new Error('Document and quality workflow decisions must use their dedicated approval endpoints.');
+    }
     if (headers.indexOf(key) === -1) throw new Error('Field "' + key + '" is not part of the ' + domain + ' record schema.');
     clean[key] = payload[key];
   });
@@ -182,7 +185,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       const current = changeSetDomainRecord_(domain, recordId, pid);
       if (!current) throw new Error('Delete target not found: ' + recordId);
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions cannot be deleted.');
-      if (domain === 'quality' && String(current.Status || '') === 'Accepted') throw new Error('Accepted quality inspection records cannot be deleted.');
+      if (domain === 'quality') throw new Error('Quality inspection records cannot be deleted through a change set; use the controlled quality workflow.');
       deleteRecordById_(cfg.tab, cfg.id, recordId);
     },
     restoreRecord: function (domain, recordId, snapshot) {
@@ -199,15 +202,26 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       }
     },
     writeAudit: function (event) {
-      evmWriteAudit_(lockedContext, 'APPLY_APPROVED_CHANGE_SET', event.Change_Set_ID,
+      writeAuditLog_(lockedContext, 'APPLY_APPROVED_CHANGE_SET', 'Change_Management', event.Change_Set_ID,
         null, event, 'Applied approved structured change set affecting ' + event.Affected_Records_JSON);
     }
   };
 }
 
+function changeSetRequireProject_(projectId) {
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
+  const context = assertPermission_('Approvals', 'approve', pid);
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
+  const actor = String(context.email || '').trim().toLowerCase();
+  if (!actor) throw new Error('A verified authenticated actor email is required.');
+  return { projectId: pid, context: context, actor: actor };
+}
+
 function apiApplyApprovedChangeSet(projectId, rawChangeSet) {
-  const auth = evmRequireProject_(projectId, 'approve');
-  const actor = evmRequireActor_(auth.context);
+  const auth = changeSetRequireProject_(projectId);
+  const actor = auth.actor;
   const changeSet = validateAppsScriptChangeSet_(rawChangeSet);
   if (changeSet.projectId !== auth.projectId) throw new Error('Change set project does not match the active project.');
   const adapter = createAppsScriptChangeSetAdapter_(auth.projectId, actor);
