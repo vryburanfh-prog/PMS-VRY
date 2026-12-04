@@ -783,3 +783,12 @@ The subsequent roadmap/API-inventory edits are documentation-only. PR #105 remai
 - Source commit: `120718ea8c4916ec511a5bf0253c16b88994387c`; initial test-fixture correction: `8d50c0d6480437d5aa4b7a789c51527d9c437ea0`.
 - Exact-head CI on `8d50c0d6480437d5aa4b7a789c51527d9c437ea0`: Project Controls **494 passed / 0 failed** (run [#47444945352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444945352)); Project Health **175 passed / 0 failed** (run [#47444945409](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444945409)); PMO Snapshot Integrity **187 passed / 0 failed** (run [#47444945337](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444945337)).
 - Phase 3 remains in progress. Remaining gates include the wider cross-module FK inventory, additional rollback/failure injection across all governed writes, remaining nested response schemas and delegated call-graph coverage, legacy mutation idempotency, report/export parity, and final handover plus exact-head CI. No live Apps Script runtime or production migration is claimed.
+
+
+### Continuation — stale progress-log retry protection (2026-12-05)
+
+- `apiSaveProgressLog` now rejects a caller-supplied `Log_ID` when no matching record exists, instead of silently treating the request as a create and generating a second log. This closes a duplicate-creation path when clients retry an update with stale local state.
+- The check executes under the existing ScriptLock and before authorization/write flow continues; a missing ID is not converted into a new record.
+- Regression coverage added to `tests/revised-execution-hierarchy.test.js`.
+- Source commit: `d843851a8f00bc175b9f61089d00be2da3ad89e8`; test commit: `29b9dcdc7c13376e4d817db787ac1a0550b68158`.
+- Exact test-head workflows for `29b9dcdc7c13376e4d817db787ac1a0550b68158`: Project Health run [#47446789650](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446789650) passed; PMO Snapshot Integrity run [#47446789662](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446789662) passed; Project Controls run [#47446789711](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446789711) is still in progress at documentation time.
