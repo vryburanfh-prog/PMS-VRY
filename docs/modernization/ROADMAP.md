@@ -599,3 +599,10 @@ Fresh CI on the exact source head:
 - Regression coverage includes valid create/update payloads, missing project name, invalid financial amount and invalid progress input. Existing project APIs retain responsibility for project authorization, business ranges and field allowlists.
 - Source commit `2354f2cbc82965fbe2f26f72195b58475dc48ff4`; test commits `6c7000385b72c9561564df0ebc5308d7bf12c872` and `552d388d8391717fcd27afb773476020c6b6157f`.
 - Exact-head CI required.
+
+
+### Phase 3 execution-hierarchy request validation — 2026-12-04
+
+The V2 RPC gateway now performs endpoint-specific nested field type checks for the four active execution hierarchy mutation endpoints: Main WBS, Activity, Sub-Activity, and Task. The schemas validate required project/parent/name identity fields and optional sequence, weight, quantity, date, duration, progress, dependency, assignment, and status values. Numeric validation preserves explicit zero and rejects malformed values before legacy dispatch. Task parent fields remain optional at the gateway because updates may resolve ancestry from persisted legacy records; the domain API remains responsible for requiring valid ancestry on new records and for checking parent/project ownership. Automated tests cover valid zero values, required fields, malformed numeric values, and the optional Task update ancestry behavior.
+
+This closes only the nested request-type validation gap for these four hierarchy writes. It does not yet establish endpoint response payload schemas, runtime spreadsheet acceptance, complete progress/CPM integration for child records, or complete cross-module reference protection.
