@@ -2697,6 +2697,10 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
     const existing = findRecordRowById_(cfg.tab, cfg.idCol, recordId);
     if (!existing) throw new Error('Record not found: ' + recordId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Record does not belong to the active project.');
+    if (registryKey === 'Risks') {
+      // Preserve Risk-to-Unified-Action links across both generic and legacy deletes.
+      changeSetValidateDeleteSafety_('risk', recordId, pid, existing, null);
+    }
     return deleteRecordWithAuditRollbackUnderLock_(cfg.tab, cfg.idCol, recordId,
       'DELETE_' + cfg.module.toUpperCase(), cfg.module, ctx, existing, 'Deleted ' + registryKey + ' record');
   } finally { lock.releaseLock(); }
