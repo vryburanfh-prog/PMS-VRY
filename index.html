@@ -3078,19 +3078,12 @@ function renderProjectControlsKPIs(data) {
         const overdue = (rows, dateField, statusField) => rows.filter(row =>
           isOpen(row[statusField]) && /^\d{4}-\d{2}-\d{2}$/.test(String(row[dateField] || '')) &&
           String(row[dateField]) < String(res.statusDate || '')).length;
-        const weightedProgress = (rows, field, weightField) => {
-          const fieldName = weightField || 'Activity_Weight';
-          const eligible = rows.filter(row => number(row[fieldName]) > 0 && row[field] !== '' && row[field] != null);
-          const weight = eligible.reduce((sum, row) => sum + number(row[fieldName]), 0);
-          return weight > 0 ? fmt(eligible.reduce((sum, row) => sum + number(row[fieldName]) * number(row[field]), 0) / weight) + '%' : 'Not available';
-        };
         const scheduleRows = rowsFor('activities');
-        const mainWbsRows = rowsFor('mainWbs');
         const subActivityRows = rowsFor('subActivities');
         const taskRows = rowsFor('tasks');
         const executionRows = scheduleRows.concat(subActivityRows, taskRows);
-        const projectProgressRows = mainWbsRows.length ? mainWbsRows : scheduleRows;
-        const projectProgressWeightField = mainWbsRows.length ? 'WBS_Weight' : 'Activity_Weight';
+        const projectProgress = value => value === null || value === undefined || String(value).trim() === ''
+          ? 'Not available' : fmt(number(value)) + '%';
         const milestoneRows = rowsFor('milestones');
         const riskRows = rowsFor('risks');
         const issueRows = rowsFor('issues');
@@ -3145,8 +3138,8 @@ function renderProjectControlsKPIs(data) {
           : 'EVM unavailable: no approved cumulative period snapshot';
         const sections = [
           { title: 'Schedule & baselines', allowed: res.access.schedule, value: res.access.schedule ? metric(count(res.activities) + count(res.subActivities) + count(res.tasks)) : 'Restricted',
-            detail: 'Execution nodes (Activities, Sub-Activities, Tasks) · Planned: ' + (res.access.schedule ? weightedProgress(projectProgressRows, 'Planned_Progress', projectProgressWeightField) : 'Restricted') +
-              ' · Actual: ' + (res.access.schedule ? weightedProgress(projectProgressRows, 'Actual_Progress', projectProgressWeightField) : 'Restricted'),
+            detail: 'Execution nodes (Activities, Sub-Activities, Tasks) · Planned: ' + (res.access.schedule ? projectProgress(res.project.Overall_Planned_Progress) : 'Restricted') +
+              ' · Actual: ' + (res.access.schedule ? projectProgress(res.project.Overall_Actual_Progress) : 'Restricted'),
             extra: 'Late: ' + (res.access.schedule ? overdue(executionRows, 'Forecast_Finish_Date', 'Status') : 'Restricted') +
               ' · CPM: ' + cpmSummary + (criticalPath ? ' · Critical path: ' + criticalPath + (cpm.criticalNodeIds.length > 8 ? ' …' : '') : '') + (cpmReason ? ' (' + cpmReason + ')' : '') +
               ' · Baseline quality: ' + baselineQuality +
