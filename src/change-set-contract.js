@@ -20,8 +20,8 @@ const CHANGE_SET_DOMAIN_ID_FIELDS = Object.freeze({
   resources: 'Assignment_ID', risk: 'Risk_ID', documents: 'Document_Record_ID', quality: 'Inspection_ID'
 });
 const CHANGE_SET_DOMAIN_BLOCKED_FIELDS = Object.freeze({
-  scope: Object.freeze(['WBS_Weight', 'Target_Quantity', 'Unit_Of_Measure', 'Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date', 'Planned_Progress', 'Actual_Progress', 'Status', 'Is_Archived']),
-  schedule: Object.freeze(['Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Dependency_ID', 'Schedule_Dependency_ID', 'Activity_Weight', 'Target_Quantity', 'Unit_Of_Measure', 'Planned_Progress', 'Actual_Progress', 'Actual_Quantity', 'Actual_Start_Date', 'Actual_Finish_Date', 'Is_Critical', 'Schedule_Variance_Days', 'Status']),
+  scope: Object.freeze(['WBS_Code', 'Sequence', 'WBS_Weight', 'Target_Quantity', 'Unit_Of_Measure', 'Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date', 'Planned_Progress', 'Actual_Progress', 'Status', 'Is_Archived']),
+  schedule: Object.freeze(['Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Dependency_ID', 'Schedule_Dependency_ID', 'Activity_Code', 'Sequence', 'Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date', 'Forecast_Start_Date', 'Forecast_Finish_Date', 'Activity_Weight', 'Target_Quantity', 'Unit_Of_Measure', 'Planned_Progress', 'Actual_Progress', 'Actual_Quantity', 'Actual_Start_Date', 'Actual_Finish_Date', 'Is_Critical', 'Schedule_Variance_Days', 'Status']),
   cost: Object.freeze(['Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Currency_Code', 'Financial_Status', 'Status']),
   resources: Object.freeze(['Employee_ID', 'Assignment_Start_Date', 'Assignment_End_Date', 'Workload_Allocation_Pct', 'Assignment_Status', 'Status']),
   risk: Object.freeze(['Probability', 'Impact_Level', 'Risk_Rating', 'Risk_Score', 'Status', 'Mitigation_Status']),
