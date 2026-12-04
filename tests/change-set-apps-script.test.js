@@ -212,6 +212,8 @@ test('change-set adapter rechecks project permission, assignment and active proj
 test('change-set adapter rejects reserved and workflow fields instead of silently dropping them', () => {
  assert.ok(source.includes("throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key)"));
  assert.ok(source.includes('changeSetValidatePayloadFields_(domain, action, item.payload)'));
+ assert.ok(source.includes('changeSetValidateProjectReferences_(domain, pid, clean)'));
+ assert.ok(source.includes('changeSetValidateProjectReferences_(domain, pid, Object.assign({}, current, clean))'));
  assert.ok(source.includes("if (create && (domain === 'documents' || domain === 'quality'))"));
  assert.ok(source.includes("'Transmittal_Received_By', 'Transmittal_Received_At'"));
  assert.ok(source.includes("'Evidence_Document_IDs_JSON', 'Inspection_Result'"));
