@@ -472,19 +472,24 @@ function getApprovedProjectBaselines_(projectId) {
   if (!pid) throw new Error('Project_ID is required for baseline history validation.');
   const rows = (getTableRecords_(DB_CONFIG.TABS.BASELINES) || []).filter(function (row) {
     return String(row.Project_ID || '').trim() === pid &&
-      String(row.Approved_By || '').trim() && String(row.Approved_Date || '').trim() &&
-      String(row.Snapshot_JSON || '').trim();
+      (String(row.Approved_By || '').trim() || String(row.Approved_Date || '').trim() ||
+       String(row.Snapshot_JSON || '').trim());
   }).sort(function (a, b) {
     return Number(a.Revision_Number) - Number(b.Revision_Number);
   });
   const seenIds = {};
-  rows.forEach(function (row, index) {
+  let previousRevision = null;
+  rows.forEach(function (row) {
     const baselineId = String(row.Baseline_ID || '').trim();
     const revision = Number(row.Revision_Number);
-    if (!baselineId || seenIds[baselineId] || !Number.isInteger(revision) || revision !== index + 1) {
-      throw new Error('Approved project baseline history is missing, duplicated, or out of sequence.');
+    if (!baselineId || seenIds[baselineId] || !String(row.Approved_By || '').trim() ||
+        !String(row.Approved_Date || '').trim() || !String(row.Snapshot_JSON || '').trim() ||
+        !Number.isInteger(revision) || revision < 1 ||
+        (previousRevision !== null && revision !== previousRevision + 1)) {
+      throw new Error('Approved project baseline history is incomplete, duplicated, or out of sequence.');
     }
     seenIds[baselineId] = true;
+    previousRevision = revision;
     assertRecordProjectOwnership_(row, pid, 'Approved baseline');
     assertChangeApprovalBaselineSnapshot_(row);
   });
