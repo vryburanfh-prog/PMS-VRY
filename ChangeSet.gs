@@ -53,6 +53,22 @@ function changeSetFingerprint_(changeSet) {
     return ('0' + (byte & 255).toString(16)).slice(-2);
   }).join('');
 }
+function changeSetDomainEditableFields_(domain) {
+  // Only descriptive/administrative metadata is currently safe for generic
+  // change-set updates. Baseline, progress, dependency, allocation, and
+  // workflow fields remain on their dedicated domain APIs.
+  const fields = {
+    scope: ['Module_Name', 'Module_Description', 'Responsible_Team_Lead', 'Description', 'Remarks'],
+    schedule: ['Activity_Name', 'Responsible_Person', 'Remarks'],
+    cost: ['Cost_Category', 'Line_Item_Description', 'Remarks'],
+    resources: ['Employee_Name', 'Position', 'Department_Or_Team', 'Main_Scope_Of_Responsibility', 'Supporting_Scope', 'Project_Manager_Remarks'],
+    risk: ['Risk_Description', 'Risk_Cause', 'Potential_Impact', 'Risk_Owner', 'Mitigation_Plan', 'Contingency_Plan', 'Remarks', 'Related_Main_WBS_ID', 'Related_Sub_WBS_ID'],
+    documents: ['Title', 'Document_Type', 'Expiry_Date'],
+    quality: ['ITP_Reference', 'Checklist_Revision', 'Inspection_Type']
+  };
+  return fields[String(domain || '')] || [];
+}
+
 function changeSetValidatePayloadFields_(domain, action, payload) {
   const cfg = changeSetDomainConfig_(domain);
   const reserved = ['_rowIndex', 'Project_ID', cfg.project, cfg.id, 'Record_Revision', 'Change_Set_ID', 'Change_Request_ID',
@@ -73,15 +89,19 @@ function changeSetValidatePayloadFields_(domain, action, payload) {
       'Transmittal_Receipt_Comments', 'Reviewer_Comments'],
     quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result', 'Activity_ID', 'WBS_ID', 'Main_WBS_ID', 'Sub_WBS_ID']
   };
-  if (action === 'create' && (domain === 'documents' || domain === 'quality')) {
-    throw new Error('Document revisions and quality inspection requests must use their dedicated creation endpoints.');
+  if (action !== 'update') {
+    throw new Error('Generic change-set create operations are disabled until domain-specific creation validation and side effects are complete.');
   }
+  const allowed = changeSetDomainEditableFields_(domain);
   Object.keys(payload || {}).forEach(function (key) {
     if (reserved.indexOf(key) !== -1) {
       throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key);
     }
     if ((domainBlockedFields[domain] || []).indexOf(key) !== -1) {
       throw new Error('Change-set payload cannot set a derived, financial, dependency or workflow-controlled field: ' + key);
+    }
+    if (allowed.indexOf(key) === -1) {
+      throw new Error('Change-set field is not allowlisted for domain ' + domain + ': ' + key);
     }
   });
 }
@@ -117,6 +137,7 @@ function validateAppsScriptChangeSet_(raw) {
     if (!changeSetDomainConfig_(domain)) throw new Error('Unsupported change-set domain: ' + domain);
     const action = changeSetText_(operation.action, 'action');
     if (['create', 'update', 'delete'].indexOf(action) === -1) throw new Error('Unsupported change-set action: ' + action);
+    if (action === 'create') throw new Error('Generic change-set create operations are disabled until domain-specific creation validation and side effects are complete.');
     const item = { operationId: operationId, domain: domain, action: action, recordId: changeSetText_(operation.recordId, 'recordId') };
     if (action === 'create') {
       if (operation.expectedRevision != null) throw new Error('Create operations must not claim an existing record revision.');
@@ -218,6 +239,7 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
     'Reviewed_By', 'Reviewed_At', 'Reviewed_Date', 'Submitted_By', 'Submitted_At', 'Requested_By', 'Requested_At',
     'Verified_By', 'Verified_At', 'Accepted_By', 'Accepted_At', 'Closed_By', 'Closed_At'];
   const clean = {};
+  const allowedFields = changeSetDomainEditableFields_(domain);
   if (create && (domain === 'documents' || domain === 'quality')) {
     throw new Error('Document revisions and quality inspection requests must use their dedicated creation endpoints.');
   }
@@ -240,6 +262,7 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
     if ((domainBlockedFields[domain] || []).indexOf(key) !== -1) {
       throw new Error('Change-set payload cannot set a derived, financial, dependency or workflow-controlled field: ' + key);
     }
+    if (allowedFields.indexOf(key) === -1) throw new Error('Change-set field is not allowlisted for domain ' + domain + ': ' + key);
     if (headers.indexOf(key) === -1) throw new Error('Field "' + key + '" is not part of the ' + domain + ' record schema.');
     clean[key] = payload[key];
   });
