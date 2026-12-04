@@ -1074,6 +1074,33 @@ function recalculateProjectProgressEngine_(projectId) {
           throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Execution_Node_ID.');
         }
         const targetRow = refs[0][2].get(nodeId);
+        if (nodeType === 'ACTIVITY') {
+          const hasSubActivities = executionSubActivities.some(child => String(child.Activity_ID || '').trim() === nodeId);
+          const hasDirectTasks = executionTasks.some(child => {
+            const parentType = String(child.Parent_Type || '').trim().toUpperCase() ||
+              (String(child.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+               String(child.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
+            const parentId = String(child.Parent_ID || '').trim() ||
+              (parentType === 'ACTIVITY' ? String(child.Activity_ID || '').trim() : '');
+            return parentType === 'ACTIVITY' && parentId === nodeId;
+          });
+          if (hasSubActivities || hasDirectTasks) {
+            throw new Error('Accepted quality quantity ' + acceptanceId + ' targets a non-leaf Activity with active child work.');
+          }
+        }
+        if (nodeType === 'SUB_ACTIVITY') {
+          const hasTasks = executionTasks.some(child => {
+            const parentType = String(child.Parent_Type || '').trim().toUpperCase() ||
+              (String(child.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+               String(child.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
+            const parentId = String(child.Parent_ID || '').trim() ||
+              (parentType === 'SUB_ACTIVITY' ? String(child.Sub_Activity_ID || '').trim() : '');
+            return parentType === 'SUB_ACTIVITY' && parentId === nodeId;
+          });
+          if (hasTasks) {
+            throw new Error('Accepted quality quantity ' + acceptanceId + ' targets a non-leaf Sub-Activity with active Tasks.');
+          }
+        }
         if (nodeType === 'SUB_ACTIVITY' && String(row.Activity_ID || '').trim() !== String(targetRow.Activity_ID || '').trim()) {
           throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Activity ancestry.');
         }
