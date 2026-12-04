@@ -1,6 +1,6 @@
 # Phase 3 — Scheduling, Progress Standards and API Architecture
 
-**Status:** Phase 3 implementation is substantially advanced on this feature branch. Latest complete CI on code state `f7809a9` passed Project Controls 259/259, Project Health 170/170, and PMO Snapshot Integrity 174/174. The branch includes the project meeting register alongside change, approval, action, document, and quality workflows. Controlled live Apps Script/Sheets migration and runtime acceptance have not been performed. No production deployment or live data changes have been made.  
+**Status:** Phase 3 implementation is substantially advanced on this feature branch. The latest inspected PR head before the current test-only corrections was `a7b51069df2b02c4206b4829be3a8ec49147ad1b`; Project Health passed 170/170 and PMO Snapshot Integrity passed 174/174, while Project Controls exposed two stale fixture/assertion failures (365/367). Both test corrections are committed on the branch at `935647ba2088ff6b4d234260325fea68d2c23729`; a fresh CI result for that corrected head is still pending. The branch includes the project meeting register alongside change, approval, action, document, quality, and operational EVM workflows. Controlled live Apps Script/Sheets migration and runtime acceptance have not been performed. No production deployment or live data changes have been made.
 
 **Migration procedure:** See [Phase 3 Schema Migration and Release Runbook](PHASE3_SCHEMA_MIGRATION_RUNBOOK.md). The migration is prepared but not executed.
 
