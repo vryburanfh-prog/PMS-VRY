@@ -1211,6 +1211,29 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Is_Critical: { type: 'boolean' }
     }
   },
+  apiTransitionMeetingRecord: {
+    argumentIndex: 3,
+    fields: {
+      Cancellation_Reason: { type: 'string', aliases: ['cancellationReason'], allowEmpty: true },
+      Minutes: { type: 'string', aliases: ['minutes'], allowEmpty: true },
+      Decisions_JSON: { type: 'object', aliases: ['decisions'] }
+    }
+  },
+  apiRecordChangeApproval: {
+    argumentIndex: 2,
+    fields: {
+      Stage_Key: { type: 'string', aliases: ['stageKey'], required: true },
+      Stage_Order: { type: 'number', aliases: ['order'], required: true },
+      Required_Role: { type: 'string', aliases: ['requiredRole'], required: true },
+      Assigned_To: { type: 'string', aliases: ['assignedTo'], required: true },
+      Status: { type: 'string', allowEmpty: true },
+      Decision: { type: 'string', aliases: ['decision'], allowEmpty: true },
+      Comments: { type: 'string', aliases: ['comments'], allowEmpty: true },
+      Delegated_From: { type: 'string', allowEmpty: true },
+      Due_At: { type: 'string', aliases: ['dueAt'], allowEmpty: true },
+      Skip_Reason: { type: 'string', aliases: ['skipReason'], allowEmpty: true }
+    }
+  },
   apiCreateProject: {
     argumentIndex: 0,
     fields: {
