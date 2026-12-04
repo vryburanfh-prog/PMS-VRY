@@ -323,19 +323,6 @@ function createProjectCalendarVersion_(definitionValue, changeReasonValue, actor
       Number(row.Version) === calendar.version);
     const definitionJson = JSON.stringify(calendar);
     if (matching.length > 1) throw new Error('Calendar version key is duplicated.');
-    if (matching.length === 1) {
-      const storedJson = String(matching[0].Definition_JSON || '');
-      if (projectCalendarDefinitionHash_(storedJson) !== String(matching[0].Definition_Hash || '').trim().toLowerCase()) {
-        throw new Error('Existing calendar version definition hash does not match its stored definition.');
-      }
-      let stored;
-      try { stored = normalizeProjectCalendarDefinition_(JSON.parse(storedJson)); }
-      catch (_) { throw new Error('Existing calendar version definition is invalid.'); }
-      if (JSON.stringify(stored) !== definitionJson) {
-        throw new Error('Calendar versions are immutable; create the next version instead.');
-      }
-      return { created: false, calendar: stored, recordId: matching[0].Calendar_Version_ID };
-    }
     if (calendar.version > 1) {
       const previousVersions = rows.filter(row =>
         String(row.Calendar_ID || '').trim() === calendar.calendarId && Number(row.Version) === calendar.version - 1);
@@ -352,6 +339,19 @@ function createProjectCalendarVersion_(definitionValue, changeReasonValue, actor
       if (previousDefinition.calendarId !== calendar.calendarId || previousDefinition.version !== calendar.version - 1) {
         throw new Error('Previous calendar version identity does not match its catalog key.');
       }
+    }
+    if (matching.length === 1) {
+      const storedJson = String(matching[0].Definition_JSON || '');
+      if (projectCalendarDefinitionHash_(storedJson) !== String(matching[0].Definition_Hash || '').trim().toLowerCase()) {
+        throw new Error('Existing calendar version definition hash does not match its stored definition.');
+      }
+      let stored;
+      try { stored = normalizeProjectCalendarDefinition_(JSON.parse(storedJson)); }
+      catch (_) { throw new Error('Existing calendar version definition is invalid.'); }
+      if (JSON.stringify(stored) !== definitionJson) {
+        throw new Error('Calendar versions are immutable; create the next version instead.');
+      }
+      return { created: false, calendar: stored, recordId: matching[0].Calendar_Version_ID };
     }
     if (calendar.version === 1 && rows.some(row => String(row.Calendar_ID || '').trim() === calendar.calendarId)) {
       throw new Error('Calendar version 1 already exists; create the next sequential version.');
