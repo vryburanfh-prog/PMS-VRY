@@ -3074,6 +3074,29 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID) : null;
   if (existing.Activity_ID) {
     assertRecordProjectOwnership_(linkedActivity, pid, 'Progress activity');
+    // Revalidate the saved WBS path at approval time: the activity may have
+    // been re-parented after submission, or the referenced WBS may be stale.
+    const savedMainWbsId = String(existing.Main_WBS_ID || '').trim();
+    const savedSubWbsId = String(existing.Sub_WBS_ID || '').trim();
+    const activityMainWbsId = String(linkedActivity.Main_WBS_ID || '').trim();
+    const activitySubWbsId = String(linkedActivity.Sub_WBS_ID || '').trim();
+    if (!savedMainWbsId || savedMainWbsId !== activityMainWbsId) {
+      throw new Error('Progress log Main WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
+    }
+    const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', savedMainWbsId);
+    assertRecordProjectOwnership_(mainWbs, pid, 'Progress Main WBS');
+    if (activitySubWbsId) {
+      if (savedSubWbsId !== activitySubWbsId) {
+        throw new Error('Progress log Sub WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
+      }
+      const subWbs = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', savedSubWbsId);
+      assertRecordProjectOwnership_(subWbs, pid, 'Progress Sub WBS');
+      if (String(subWbs.Parent_Main_WBS_ID || '').trim() !== savedMainWbsId) {
+        throw new Error('Progress log Sub WBS no longer belongs to the saved Main WBS.');
+      }
+    } else if (savedSubWbsId) {
+      throw new Error('Progress log has a Sub WBS but its linked activity is directly under Main WBS.');
+    }
   }
   const reviewActivity = normalized === 'Approved' && applyToSchedule ? linkedActivity : null;
   const activitySnapshot = reviewActivity ? Object.assign({}, reviewActivity) : null;
