@@ -92,9 +92,7 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     else add(tasksBySub, parentId, task);
   });
 
-  if (method === 'Accepted Quantity-Based Accomplishment' && (subs.length || taskRows.length)) {
-    throw new Error('Accepted Quantity-Based Accomplishment currently requires child-level Quality Acceptance links; Sub-Activity/Task accepted-quantity mapping is not yet available.');
-  }
+
 
   const progressValue = value => {
     if (value === null || value === undefined || String(value).trim() === '') return null;
@@ -121,8 +119,11 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     return nonNegativeValue(row.Activity_Weight);
   };
   const leafProgress = (row, field, type) => {
-    if (field === 'Actual_Progress' && method === 'Accepted Quantity-Based Accomplishment' && type === 'ACTIVITY') {
-      const qty = nonNegativeValue(accepted[idOf(row, 'Activity_ID')] == null ? 0 : accepted[idOf(row, 'Activity_ID')]);
+    if (field === 'Actual_Progress' && method === 'Accepted Quantity-Based Accomplishment' &&
+        (type === 'ACTIVITY' || type === 'SUB_ACTIVITY' || type === 'TASK')) {
+      const idField = type === 'ACTIVITY' ? 'Activity_ID' : type === 'SUB_ACTIVITY' ? 'Sub_Activity_ID' : 'Task_ID';
+      const key = type + ':' + idOf(row, idField);
+      const qty = nonNegativeValue(accepted[key] == null ? 0 : accepted[key]);
       const target = positiveValue(row.Target_Quantity);
       return qty === null || target === null ? null : Math.min(100, Number((qty / target * 100).toFixed(2)));
     }
