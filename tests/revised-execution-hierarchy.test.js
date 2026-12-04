@@ -206,6 +206,26 @@ test('Sub-Activity and Task write APIs are authenticated, allowlisted, and paren
 });
 
 
+
+test('Sub-Activity and Task writes remain enabled when Accepted Quantity-Based Accomplishment is selected', () => {
+  const source = codeSource();
+  for (const name of ['apiSaveSubActivity', 'apiSaveTask']) {
+    const start = source.indexOf('function ' + name + '(');
+    const open = source.indexOf('{', start);
+    let depth = 0, end = -1;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '{') depth++;
+      if (source[i] === '}') {
+        depth--;
+        if (depth === 0) { end = i + 1; break; }
+      }
+    }
+    const fn = source.slice(start, end);
+    assert.doesNotMatch(fn, /writes are disabled for Accepted Quantity-Based Accomplishment/);
+    assert.match(fn, /recalculateProjectProgressEngine_\(projectId\)/);
+  }
+});
+
 test('both PMO interfaces expose active Sub-Activity and Task entry with all supported Task parent levels', () => {
   for (const client of [ui, presentation]) {
     assert.match(client, /function setExecutionChildKind_\(kind\)/);
