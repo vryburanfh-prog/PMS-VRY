@@ -83,6 +83,8 @@ test('V2 validates top-level argument count and types for Phase 3 APIs before di
  assert.throws(() => context.validateApiV2Request_('apiSaveChangeRequest', ['P-1']), /Invalid argument count/);
  assert.throws(() => context.validateApiV2Request_('apiApplyApprovedChangeSet', ['P-1', []]), /Invalid object argument/);
  assert.equal(context.validateApiV2Request_('apiLegacyEndpoint', ['untyped', 1]), true);
+ assert.equal(context.validateApiV2Request_('apiGetPortfolioControlsSummary', []), true);
+ assert.equal(context.validateApiV2Request_('apiGetPortfolioControlsSummary', [null]), true);
  const dispatcherStart = security.indexOf('function apiDispatchV2(');
  const dispatcherEnd = security.indexOf('function apiDispatch(', dispatcherStart);
  const dispatcher = security.slice(dispatcherStart, dispatcherEnd);
