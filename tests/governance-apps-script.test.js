@@ -803,3 +803,38 @@ test('quality NCR closure requires verification and evidence before a transactio
   assert.equal(saved[2].Status, 'Closed');
   assert.equal(saved[2].Verified_By, 'qa@example.com');
 });
+
+test('approved project baseline history must be complete, sequential and snapshot-valid', () => {
+ const source = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
+ const start = source.indexOf('function getApprovedProjectBaselines_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+   if (source[i] === '{') depth++;
+   if (source[i] === '}') {
+     depth--;
+     if (depth === 0) { end = i + 1; break; }
+   }
+ }
+ assert.ok(end > start);
+ const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   DB_CONFIG: { TABS: { BASELINES: 'Baselines' } },
+   getTableRecords_: () => [
+     { Baseline_ID: 'BL-2', Project_ID: 'P-1', Revision_Number: 2, Approved_By: 'pm', Approved_Date: '2026-12-04', Snapshot_JSON: '{}' },
+     { Baseline_ID: 'BL-1', Project_ID: 'P-1', Revision_Number: 1, Approved_By: 'pm', Approved_Date: '2026-12-03', Snapshot_JSON: '{}' }
+   ],
+   assertRecordProjectOwnership_: () => true,
+   assertChangeApprovalBaselineSnapshot_: () => ({ schemaVersion: 3 })
+ });
+ assert.deepEqual(JSON.parse(JSON.stringify(fn('P-1').map(row => row.Baseline_ID))), ['BL-1', 'BL-2']);
+ const gap = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   DB_CONFIG: { TABS: { BASELINES: 'Baselines' } },
+   getTableRecords_: () => [
+     { Baseline_ID: 'BL-1', Project_ID: 'P-1', Revision_Number: 1, Approved_By: 'pm', Approved_Date: '2026-12-03', Snapshot_JSON: '{}' },
+     { Baseline_ID: 'BL-3', Project_ID: 'P-1', Revision_Number: 3, Approved_By: 'pm', Approved_Date: '2026-12-04', Snapshot_JSON: '{}' }
+   ],
+   assertRecordProjectOwnership_: () => true,
+   assertChangeApprovalBaselineSnapshot_: () => ({ schemaVersion: 3 })
+ });
+ assert.throws(() => gap('P-1'), /missing, duplicated, or out of sequence/);
+});
