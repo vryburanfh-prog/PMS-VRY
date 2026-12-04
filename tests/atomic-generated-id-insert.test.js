@@ -1046,3 +1046,20 @@ test('activity edits preserve independently managed CPM relationships', () => {
   assert.ok(!fn.includes('dependencyRows.forEach(function (d) {\n        if (!selectedPredecessor'),
     'activity edits must not deactivate every active dependency for the successor');
 });
+
+
+test('activity save recalculates project progress and restores it during rollback', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveActivity(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  const recalc = 'recalculateProjectProgressEngine_(record.Project_ID)';
+  assert.ok(fn.includes('activityProgressRollup = ' + recalc), 'successful activity writes must refresh derived progress');
+  assert.ok(fn.includes("attemptActivityRollback('project progress roll-up'"), 'audit rollback must restore derived progress');
+  const mutationCatch = fn.indexOf('} catch (dependencyError)');
+  const activityRestore = fn.indexOf("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing)", mutationCatch);
+  const recalcRestore = fn.indexOf(recalc, activityRestore);
+  assert.ok(mutationCatch >= 0 && activityRestore > mutationCatch && recalcRestore > activityRestore,
+    'failed dependency/progress transaction must restore the activity before recalculating prior progress');
+  assert.ok(fn.includes('rollSummary: activityProgressRollup'), 'caller should receive the refreshed progress summary');
+});
