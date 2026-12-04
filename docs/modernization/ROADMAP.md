@@ -476,3 +476,6 @@ Fresh CI on the exact source head:
 - Updated the structural assertion and supplied the explicit mocked Unified Action reference lookup. No production code behavior was weakened to satisfy the tests.
 - Test harness correction commit: fcc2d35d2967670ae80d1823bf12864d44ed938.
 - Re-run all three workflows on the resulting exact PR head before considering this follow-up verified.
+
+
+- Follow-up to CI harness correction: the mock helper was initially inserted into an earlier, unrelated archive test context rather than the new focused test. Added it to the exact focused VM context. Commit: f98902109fe7fde9143bab7c47c0fed62773ecf6. Re-run required.
