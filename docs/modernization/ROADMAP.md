@@ -322,3 +322,14 @@ Phase 3 remains **in progress**.
 - **Remaining:** complete field-level allowlists and foreign-key/CPM side-effect validation for scope/schedule/cost/resources/risk; nested schemas and V2 caller adoption; idempotency across remaining legacy mutations; final handover documentation. Migration/runtime acceptance remains unperformed. No production deployment, live data change, paid service or spending-limit change has been initiated.
 
 Phase 3 remains **in progress**.
+
+
+## Latest Phase 3 checkpoint — revised execution hierarchy (2026-12-04)
+
+**Verified source head:** `09fba22546e7751846568a1c8b7380fce15ec518` on Draft PR #105. All three zero-cost GitHub Actions suites passed on this exact head: Project Controls **422/422**, Project Health **173/173**, and PMO Snapshot Integrity **186/186**. These are Node/mock/static source tests, not deployed Apps Script or live Sheets acceptance.
+
+The active hierarchy is now defined as **Project → Main WBS → Activity → Sub-Activity → Task**. Existing `Activities_Schedule` records remain the Activity-level records and retain their IDs. The additive migration provisions `Sub_Activities` and `Tasks`, and stores execution hierarchy depth/version metadata. Legacy `Sub_WBS` is no longer active: the migration does not require, provision, read, backfill, rename, convert, or delete it. Compatibility readers use it only when an existing Activity still references a legacy `Sub_WBS_ID`; unreferenced sample rows are ignored. The legacy save API rejects new writes, and new Activity assignments to Sub WBS are blocked.
+
+Both `index.html` and `Presentation.html` now show the active hierarchy in their WBS tree and Gantt, remove Sub WBS from overview filters and progress-log selection, and hide historical Sub WBS selectors in registry and Team Workload forms. Child Sub-Activity/Task records can be displayed when present. **Remaining hierarchy work:** implement authenticated child-level create/update/archive/delete APIs; extend cross-module references and permissions; implement Task → Sub-Activity → Activity → Main WBS → Project roll-up with method-specific weights/quantity/duration and rollback; and integrate child-level dependencies, CPM, baselines, Gantt, EVM and quality evidence. Child rows are currently schema/read/display foundations only and do not yet drive progress or CPM.
+
+No production deployment, live spreadsheet migration, live data mutation, paid API/service, or paid runner has been used. Runtime identity/browser acceptance and disposable Sheets migration rehearsal remain unperformed. Phase 3 remains in progress.
