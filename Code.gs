@@ -2706,6 +2706,20 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
           }
         });
       };
+      // Historical progress and quality records retain execution-node identity.
+      // Do not archive a node while any such cross-module row still points to it.
+      const historicalReferenceTabs = [
+        [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Progress update'],
+        [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Quality inspection'],
+        [DB_CONFIG.TABS.QUALITY_NCR, 'Quality NCR']
+      ];
+      historicalReferenceTabs.forEach(entry => {
+        const references = findExecutionReferences(entry[0]);
+        assertExecutionReferenceOwnership(references, entry[1]);
+        if (references.length) {
+          throw new Error('Cannot archive this execution record while a ' + entry[1] + ' record references it; retain the execution node or reassign the governed record first.');
+        }
+      });
       const acceptanceReferences = findExecutionReferences(DB_CONFIG.TABS.QUALITY_ACCEPTANCE);
       assertExecutionReferenceOwnership(acceptanceReferences, 'Quality Acceptance');
       const blockingAcceptanceReferences = acceptanceReferences.filter(row =>
