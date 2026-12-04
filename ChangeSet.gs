@@ -171,7 +171,12 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
     getBaseline: function (baselineId, projectIdValue) {
       const row = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', baselineId);
       if (!row || String(row.Project_ID || '').trim() !== String(projectIdValue)) return null;
-      const approved = Boolean(String(row.Approved_By || '').trim() && String(row.Approved_Date || '').trim() && String(row.Snapshot_JSON || '').trim());
+      let validSnapshot = false;
+      try {
+        assertChangeApprovalBaselineSnapshot_(row);
+        validSnapshot = true;
+      } catch (_) {}
+      const approved = Boolean(validSnapshot && String(row.Approved_By || '').trim() && String(row.Approved_Date || '').trim());
       return Object.assign({}, row, { Status: approved ? 'Approved' : 'Draft' });
     },
     readRecord: function (domain, recordId, projectIdValue) {
