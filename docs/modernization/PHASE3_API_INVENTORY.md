@@ -473,3 +473,6 @@ Scoped exports now return `missingTabs` when an expected source tab has not yet 
 ### V2 response-envelope invariants
 
 `apiDispatchV2` validates already-versioned responses before pass-through: success responses require `error: null`; failure responses require `data: null` plus a stable uppercase error code, non-empty message, and boolean retryability. Malformed versioned payloads are normalized to the gateway's standard error envelope. Runtime tests cover valid success/failure and malformed envelope combinations. Endpoint-specific response payload schemas remain a separate open item.
+
+
+Interactive Gantt updates (`apiQuickUpdateGanttActivity`) now have an endpoint-specific nested request schema for date fields, planned/actual progress, status, and critical-path boolean. V2 rejects incorrect field types before dispatch; domain-level range and scheduling validation remains in the endpoint. Regression coverage includes valid 0% actual progress and invalid date/numeric/boolean types.
