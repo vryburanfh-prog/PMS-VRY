@@ -2988,11 +2988,23 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
     if (!project) throw new Error('Project not found.');
     const mainWbs = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
     const subWbs = ((typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+    const snapshotExecutionRows = function (tabName, optional) {
+      const rows = optional && typeof getOptionalTableRecords_ === 'function'
+        ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+      return rows.filter(function (row) { return String(row.Project_ID || '').trim() === pid; }).map(function (row) {
+        const snapshot = Object.assign({}, row);
+        delete snapshot._rowIndex;
+        return snapshot;
+      });
+    };
     const snapshots = {
       project: { Project_ID: project.Project_ID, Progress_Method: project.Progress_Method, Updated_At: project.Updated_At,
         Overall_Planned_Progress: project.Overall_Planned_Progress, Overall_Actual_Progress: project.Overall_Actual_Progress },
       main: mainWbs.map(function(row) { return { Main_WBS_ID: row.Main_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; }),
-      sub: subWbs.map(function(row) { return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; })
+      sub: subWbs.map(function(row) { return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; }),
+      activities: snapshotExecutionRows(DB_CONFIG.TABS.ACTIVITIES, false),
+      subActivities: snapshotExecutionRows(DB_CONFIG.TABS.SUB_ACTIVITIES, true),
+      tasks: snapshotExecutionRows(DB_CONFIG.TABS.TASKS, true)
     };
     const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
       return String(row.Action || '') === 'RECALCULATE_PROGRESS' &&
@@ -3015,6 +3027,18 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
       attempt('Main WBS progress fields', function() {
         if (snapshots.main.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
           snapshots.main.map(function(row) { return { id: row.Main_WBS_ID, updates: row }; }));
+      });
+      attempt('Activity progress and preserved inputs', function() {
+        if (snapshots.activities.length) batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
+          snapshots.activities.map(function(row) { return { id: row.Activity_ID, updates: row }; }));
+      });
+      attempt('Sub-Activity progress and preserved inputs', function() {
+        if (snapshots.subActivities.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
+          snapshots.subActivities.map(function(row) { return { id: row.Sub_Activity_ID, updates: row }; }));
+      });
+      attempt('Task progress and preserved inputs', function() {
+        if (snapshots.tasks.length) batchUpdateRecordsById_(DB_CONFIG.TABS.TASKS, 'Task_ID',
+          snapshots.tasks.map(function(row) { return { id: row.Task_ID, updates: row }; }));
       });
       attempt('Sub WBS progress fields', function() {
         if (snapshots.sub.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID',
