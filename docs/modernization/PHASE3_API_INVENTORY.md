@@ -479,3 +479,6 @@ Interactive Gantt updates (`apiQuickUpdateGanttActivity`) now have an endpoint-s
 
 
 The nested request-field validator supports boolean values explicitly; this is used by `apiQuickUpdateGanttActivity.Is_Critical`. The API rejects string values such as `'false'` rather than coercing them. Runtime tests also cover valid `Actual_Progress: 0` and malformed date/numeric/boolean values.
+
+
+Project lifecycle RPCs now have nested V2 request schemas. `apiCreateProject` requires `Project_Name` and type-checks optional identity, client, descriptive, classification, manager/team/location, currency, date, status, budget and progress fields. `apiUpdateProject` type-checks the corresponding editable fields. Numeric validation preserves zero and rejects non-numeric values; authorization, domain ranges and endpoint field allowlists remain enforced by the project APIs.
