@@ -131,3 +131,56 @@ test('shared save/audit helper restores updates and preserves prior audit histor
   assert.deepEqual(row, before);
   assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
 });
+
+
+test('shared delete/audit helper restores a record when deletion partially succeeds then throws', () => {
+  const before = { Record_ID: 'R-1', Project_ID: 'P-1', Name: 'Keep me' };
+  const rows = [Object.assign({}, before)];
+  const audits = [{ Audit_ID: 'AUD-OLD', Action: 'DELETE', Module_Name: 'Records', Record_ID: 'R-1' }];
+  let deleteCalls = 0;
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => audits,
+    deleteRecordsByIds_: (tab, field, ids) => {
+      deleteCalls++;
+      if (tab === 'Records') { rows.splice(0, rows.length); throw new Error('injected partial delete failure'); }
+      for (let i = audits.length - 1; i >= 0; i--) if (ids.map(String).includes(String(audits[i][field]))) audits.splice(i, 1);
+    },
+    findRecordRowById_: () => rows.find(item => item.Record_ID === 'R-1') || null,
+    insertRecords_: (_tab, records) => rows.push(...records.map(item => Object.assign({}, item))),
+    updateRecordById_: () => {},
+    invalidateTableCache_: () => {},
+    writeAuditLog_: () => { throw new Error('audit must not run after failed delete'); }
+  });
+  const remove = vm.runInNewContext('(' + extract('deleteRecordWithAuditRollbackUnderLock_') + ')', context);
+  assert.throws(() => remove('Records', 'Record_ID', 'R-1', 'DELETE', 'Records', {}, before, 'deleted'),
+    /injected partial delete failure/);
+  assert.deepEqual(rows, [before]);
+  assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
+  assert.equal(deleteCalls, 1);
+});
+
+test('shared delete/audit helper restores the record and removes only a partially written audit row', () => {
+  const before = { Record_ID: 'R-1', Project_ID: 'P-1', Name: 'Keep me' };
+  const rows = [Object.assign({}, before)];
+  const audits = [{ Audit_ID: 'AUD-OLD', Action: 'DELETE', Module_Name: 'Records', Record_ID: 'R-1' }];
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => audits,
+    deleteRecordsByIds_: (tab, field, ids) => {
+      const target = tab === 'Records' ? rows : audits;
+      for (let i = target.length - 1; i >= 0; i--) if (ids.map(String).includes(String(target[i][field]))) target.splice(i, 1);
+    },
+    findRecordRowById_: () => rows.find(item => item.Record_ID === 'R-1') || null,
+    insertRecords_: (_tab, records) => rows.push(...records.map(item => Object.assign({}, item))),
+    updateRecordById_: (_tab, _field, _id, patch) => Object.assign(rows[0], patch),
+    invalidateTableCache_: () => {},
+    writeAuditLog_: (_ctx, action, module, id) => {
+      audits.push({ Audit_ID: 'AUD-NEW', Action: action, Module_Name: module, Record_ID: id });
+      throw new Error('injected delete audit flush failure');
+    }
+  });
+  const remove = vm.runInNewContext('(' + extract('deleteRecordWithAuditRollbackUnderLock_') + ')', context);
+  assert.throws(() => remove('Records', 'Record_ID', 'R-1', 'DELETE', 'Records', {}, before, 'deleted'),
+    /injected delete audit flush failure/);
+  assert.deepEqual(rows, [before]);
+  assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
+});
