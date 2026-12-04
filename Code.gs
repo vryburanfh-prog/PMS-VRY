@@ -2108,8 +2108,26 @@ function apiSaveActivity(payload) {
       const selectedPredecessor = String(payload.Predecessor_ID || '').trim();
       const dependencyType = dependencyInput.type;
       const lagDays = dependencyInput.lag;
-      const sameDependency = selectedPredecessor ? dependencyRows.find(function (d) { return String(d.Predecessor_ID || '').trim() === selectedPredecessor; }) : null;
-      dependencyRows.forEach(function (d) {
+      const legacyPredecessorId = String(existing && existing.Predecessor_ID || '').trim();
+      // The activity form owns only its legacy single-predecessor link. Preserve
+      // additional CPM relationships managed by other workflows/imports.
+      const managedDependencyRows = dependencyRows.filter(function (d) {
+        return String(d.Remarks || '').trim() === 'Linked via WBS & Schedule' ||
+          (legacyPredecessorId && String(d.Predecessor_ID || '').trim() === legacyPredecessorId);
+      });
+      const sameDependency = selectedPredecessor ? managedDependencyRows.find(function (d) {
+        return String(d.Predecessor_ID || '').trim() === selectedPredecessor;
+      }) : null;
+      const existingUnmanagedSelection = selectedPredecessor ? dependencyRows.find(function (d) {
+        return String(d.Predecessor_ID || '').trim() === selectedPredecessor &&
+          managedDependencyRows.indexOf(d) === -1;
+      }) : null;
+      if (existingUnmanagedSelection &&
+          (String(existingUnmanagedSelection.Dependency_Type || 'FS').trim().toUpperCase() !== dependencyType ||
+           Number(existingUnmanagedSelection.Lag_Or_Lead_Days || 0) !== lagDays)) {
+        throw new Error('The selected predecessor is already part of a separately managed CPM relationship; edit that relationship through its owning workflow instead of the legacy Activity form.');
+      }
+      managedDependencyRows.forEach(function (d) {
         if (!selectedPredecessor || String(d.Predecessor_ID || '').trim() !== selectedPredecessor) {
           updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', d.Dependency_ID, { Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
         }
@@ -2117,7 +2135,7 @@ function apiSaveActivity(payload) {
       if (selectedPredecessor) {
         if (sameDependency) {
           updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', sameDependency.Dependency_ID, { Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays, Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
-        } else {
+        } else if (!existingUnmanagedSelection) {
           const dependencyRecord = {
             Dependency_ID: '', Project_ID: record.Project_ID,
             Predecessor_ID: selectedPredecessor, Successor_ID: actId,
