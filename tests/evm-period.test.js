@@ -16,10 +16,10 @@ const baseline = {
 };
 const period = {
   baseline, controlPeriod: '2026-12', periodStart: '2026-12-01',
-  periodEnd: '2026-12-31', asOfDate: '2026-12-03',
+  periodEnd: '2026-12-31', asOfDate: '2026-12-31',
   measurementMethod: 'Accepted Quantity', earnedValueEvidenceIds: ['QA-10', 'QA-11'],
   actualCostSource: 'Approved Financial_Monitoring cost ledger',
-  pv: 300000, ev: 250000, ac: 275000, baselineDuration: 100
+  pv: 700000, ev: 250000, ac: 275000, baselineDuration: 100
 };
 
 test('approved time-phased period computes EVM with baseline and evidence provenance', () => {
@@ -29,7 +29,8 @@ test('approved time-phased period computes EVM with baseline and evidence proven
   assert.equal(result.baseline.revision, 3);
   assert.equal(result.baseline.currencyCode, 'PHP');
   assert.equal(result.periodPlannedValue, 300000);
-  assert.equal(result.metrics.spi.value, 250000 / 300000);
+  assert.equal(result.cumulativePlannedValue, 700000);
+  assert.equal(result.metrics.spi.value, 250000 / 700000);
   assert.equal(result.metrics.cpi.value, 250000 / 275000);
   assert.deepEqual(result.earnedValueEvidenceIds, ['QA-10', 'QA-11']);
 });
@@ -55,13 +56,13 @@ test('EVM period rejects missing currency, invalid dates, and out-of-period stat
   }), /three-letter code/);
   assert.throws(() => calculateApprovedEvmPeriod({
     ...period, asOfDate: '2027-01-01'
-  }), /within the control period/);
+  }), /must equal the control-period end date/);
   assert.throws(() => calculateApprovedEvmPeriod({
     ...period, periodStart: '2026-02-30'
   }), /real YYYY-MM-DD/);
 });
 
-test('EVM derives PV from the selected approved time-phased period and rejects inconsistent schedules', () => {
+test('EVM derives cumulative PV through the selected approved time-phased period and rejects inconsistent schedules', () => {
   assert.throws(() => calculateApprovedEvmPeriod({
     ...period, pv: 250000
   }), /PV must equal the approved time-phased baseline value/);
