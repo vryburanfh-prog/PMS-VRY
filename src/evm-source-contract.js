@@ -114,6 +114,7 @@ function buildApprovedEvmPeriodInput(input) {
   }
   const costs = collectApprovedPeriodSources(input.actualCostRecords, {
     collectionLabel: 'Actual Cost ledger', projectId, periodMap, asOfDate,
+    baselineId: baseline.baselineId, baselineRevision: baseline.revision,
     currencyCode, idField: 'Actual_Cost_ID', dateField: 'Cost_Date',
     amountField: 'Actual_Cost_Amount'
   });
