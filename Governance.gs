@@ -1159,10 +1159,26 @@ function apiRecordQualityAcceptance(projectId, payload) {
     ctx = assertPermission_('Quality_Management', 'approve', projectId);
     assertProjectAssignment_(ctx, projectId);
     const input = payload || {};
-    const activityId = governanceText_(input.Activity_ID || input.activityId, 'Activity_ID');
-    assertRecordProjectOwnership_(
-      findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Activity'
-    );
+    const activityId = String(input.Activity_ID || input.activityId || '').trim();
+    const subActivityId = String(input.Sub_Activity_ID || input.subActivityId || '').trim();
+    const taskId = String(input.Task_ID || input.taskId || '').trim();
+    const targetCount = [activityId, subActivityId, taskId].filter(Boolean).length;
+    if (targetCount !== 1) throw new Error('Quality acceptance must reference exactly one Activity_ID, Sub_Activity_ID, or Task_ID.');
+    if (activityId) {
+      assertRecordProjectOwnership_(
+        findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Activity'
+      );
+    }
+    if (subActivityId) {
+      const sub = findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', subActivityId);
+      assertRecordProjectOwnership_(sub, projectId, 'Acceptance Sub-Activity');
+      if (String(sub.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Sub-Activities cannot receive quality acceptance.');
+    }
+    if (taskId) {
+      const task = findOptionalRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', taskId);
+      assertRecordProjectOwnership_(task, projectId, 'Acceptance Task');
+      if (String(task.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Tasks cannot receive quality acceptance.');
+    }
     const wbsId = String(input.WBS_ID || input.wbsId || '').trim();
     if (wbsId) assertGovernanceWbsReference_(projectId, wbsId, 'Acceptance WBS');
     const quantityValue = input.Accepted_Quantity != null ? input.Accepted_Quantity : input.acceptedQuantity;
@@ -1174,7 +1190,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
       'Quality acceptance evidence', true);
     const record = {
       Project_ID: String(projectId), Activity_ID: activityId,
-      WBS_ID: wbsId,
+      Sub_Activity_ID: subActivityId, Task_ID: taskId, WBS_ID: wbsId,
       Acceptance_Type: governanceText_(input.Acceptance_Type || input.acceptanceType, 'Acceptance_Type'),
       Accepted_Quantity: quantity,
       Unit: governanceText_(input.Unit || input.unit, 'Unit'),
