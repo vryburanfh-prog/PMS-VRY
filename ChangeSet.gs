@@ -248,6 +248,7 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     const linkedActivityRecords = [
       [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Activity_ID'],
       [DB_CONFIG.TABS.TASKS, 'Activity_ID'],
+      [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Activity_ID'],
       [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Activity_ID'],
       [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Activity_ID'],
       [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Activity_ID'],
@@ -262,7 +263,7 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     if (directTaskParent || linkedActivityRecords.some(function (entry) {
       return changeSetHasProjectReference_(entry[0], entry[1], id, pid);
     }) || changeSetHasUnifiedActionReference_('WBS_Schedule', id, pid)) {
-      throw new Error('Cannot delete this Activity while Sub-Activities, Tasks, Earned Value evidence, quality records or Unified Actions reference it.');
+      throw new Error('Cannot delete this Activity while Sub-Activities, Tasks, progress logs, Earned Value evidence, quality records or Unified Actions reference it.');
     }
   } else if (domain === 'cost') {
     const linkedActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).some(function (row) {
