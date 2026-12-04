@@ -56,7 +56,7 @@ function runProjectControlsEndpoint(options) {
   const fn = extractFunction('apiGetProjectControlsInputs');
   const reads = [];
   const tabs = {
-    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies',
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies',
     BASELINES: 'Baselines', MILESTONES: 'Milestones', RISKS: 'Risks',
     ISSUES: 'Issues', FINANCIAL: 'Financial', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
   };
@@ -401,7 +401,7 @@ test('portfolio dashboard renders and refreshes the project-controls watchlist',
   assert.match(indexSource, /Array\.isArray\(data\.projects\)/);
   assert.match(indexSource, /function renderProjectControlsKPIs\(data\)/);
   assert.match(indexSource, /\.apiGetPortfolioControlsSummary\(\{ includeArchived: includeArchived \}\)/);
-  for (const label of ['High / Critical Risks', 'Open Issues', 'Overdue Milestones', 'Delayed Activities', 'Baseline-drifted Projects', 'Activities with Baseline Date Changes', 'Active Activities Missing from Baseline', 'Projects Over Budget', 'Projects Over-committed']) {
+  for (const label of ['High / Critical Risks', 'Open Issues', 'Overdue Milestones', 'Delayed Activities', 'Baseline-drifted Projects', 'Execution Nodes with Baseline Date Changes', 'Active Execution Nodes Missing from Baseline', 'Baseline-only Execution Nodes', 'Activity-only Baseline Date Changes', 'Activity-only Coverage Exceptions', 'Projects Over Budget', 'Projects Over-committed']) {
     assert.ok(indexSource.includes(label), 'missing watchlist KPI: ' + label);
   }
 });
@@ -438,7 +438,7 @@ function runPortfolioControlsSummary(options) {
   const reads = [];
   const tabs = {
     RISKS: 'Risks', ISSUES: 'Issues', MILESTONES: 'Milestones',
-    ACTIVITIES: 'Activities', BASELINES: 'Baselines', FINANCIAL: 'Financial'
+    ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', BASELINES: 'Baselines', FINANCIAL: 'Financial'
   };
   const context = {
     DB_CONFIG: { TABS: tabs },
@@ -513,7 +513,7 @@ test('runtime: portfolio summary only reads authorized modules and scopes rows t
   };
   const permissions = Object.fromEntries(['Risks','Issues','Milestones','WBS_Schedule','Financial_Monitoring'].map(k => [k, { view: true }]));
   const { result, reads } = runPortfolioControlsSummary({ projects, datasets, context: { isAdmin: false, permissions }, filters: { includeArchived: false } });
-  assert.deepEqual(reads, ['Risks','Issues','Milestones','Activities','Baselines','Financial']);
+  assert.deepEqual(reads, ['Risks','Issues','Milestones','Activities','SubActivities','Tasks','Baselines','Financial']);
   assert.equal(result.projectCount, 1);
   assert.equal(result.criticalRisks, 1);
   assert.equal(result.openIssues, 1);
@@ -803,7 +803,9 @@ test('baseline summary distinguishes missing, malformed and incomplete snapshots
 
 test('project controls API includes baseline quality only behind schedule permission', () => {
   const fn = extractFunction('apiGetProjectControlsInputs');
-  assert.match(fn, /buildAppsScriptBaselineSummary_\(activities, baselines, pid\)/);
+  assert.match(fn, /buildAppsScriptBaselineSummary_\(activities, baselines, pid, subActivities \|\| \[\], tasks \|\| \[\]\)/);
+  assert.match(fn, /subActivities: subActivities/);
+  assert.match(fn, /tasks: tasks/);
   assert.match(fn, /baselineSummary: baselineSummary/);
   assert.match(fn, /if \(scheduleAllowed\)/);
   assert.match(indexSource, /Baseline quality:/);
