@@ -1056,8 +1056,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<input id="gov-quality-action-due" type="date" required class="border rounded px-2 py-2">' +
             '<input id="gov-quality-action-method" required placeholder="Verification method" class="border rounded px-2 py-2">' +
             '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Quality Action</button></form>' +
-            '<form onsubmit="submitGovernanceForm_(event, \'acceptance\')" class="grid md:grid-cols-5 gap-2 p-3 border rounded-lg bg-white">' +
-            '<input id="gov-acceptance-activity" required placeholder="Activity ID" class="border rounded px-2 py-2">' +
+            '<form onsubmit="submitGovernanceForm_(event, \'acceptance\')" class="grid md:grid-cols-6 gap-2 p-3 border rounded-lg bg-white">' +
+            '<select id="gov-acceptance-node-type" class="border rounded px-2 py-2"><option value="ACTIVITY">Activity</option><option value="SUB_ACTIVITY">Sub-Activity</option><option value="TASK">Task</option></select>' +
+            '<input id="gov-acceptance-node-id" required placeholder="Execution record ID" class="border rounded px-2 py-2">' +
             '<input id="gov-acceptance-quantity" type="number" min="0.000001" step="any" required placeholder="Accepted quantity" class="border rounded px-2 py-2">' +
             '<input id="gov-acceptance-unit" required placeholder="Unit" class="border rounded px-2 py-2">' +
             '<input id="gov-acceptance-evidence" required placeholder="Evidence IDs (comma separated)" class="border rounded px-2 py-2">' +
@@ -1210,8 +1211,12 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           Due_Date: value('gov-quality-action-due'), Verification_Method: value('gov-quality-action-method')
         });
       } else if (kind === 'acceptance') {
+        const acceptanceNodeType = value('gov-acceptance-node-type');
+        const acceptanceNodeId = value('gov-acceptance-node-id');
+        const acceptanceTarget = acceptanceNodeType === 'SUB_ACTIVITY' ? { Sub_Activity_ID: acceptanceNodeId } :
+          acceptanceNodeType === 'TASK' ? { Task_ID: acceptanceNodeId } : { Activity_ID: acceptanceNodeId };
         runner.apiRecordQualityAcceptance(projectId, {
-          Activity_ID: value('gov-acceptance-activity'), Accepted_Quantity: Number(value('gov-acceptance-quantity')),
+          ...acceptanceTarget, Accepted_Quantity: Number(value('gov-acceptance-quantity')),
           Unit: value('gov-acceptance-unit'),
           evidenceIds: value('gov-acceptance-evidence').split(',').map(item => item.trim()).filter(Boolean),
           Acceptance_Type: value('gov-acceptance-type')
