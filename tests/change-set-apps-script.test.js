@@ -221,9 +221,18 @@ test('change-set validates Main/Sub WBS foreign keys against project ownership a
  const startA = source.indexOf('function changeSetAssertProjectReference_(');
  const endA = source.indexOf('\nfunction changeSetDomainRecord_(', startA);
  assert.ok(startA >= 0 && endA > startA);
+ const rows = {
+  Main_WBS: [
+   { Main_WBS_ID: 'MW-1', Project_ID: 'P-1' },
+   { Main_WBS_ID: 'MW-2', Project_ID: 'P-2' }
+  ],
+  Sub_WBS: [
+   { Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' },
+   { Sub_WBS_ID: 'SW-2', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-2' }
+  ]
+ };
  const context = {
   DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
-  rows: {
    Main_WBS: [
     { Main_WBS_ID: 'MW-1', Project_ID: 'P-1' },
     { Main_WBS_ID: 'MW-2', Project_ID: 'P-2' }
@@ -233,9 +242,7 @@ test('change-set validates Main/Sub WBS foreign keys against project ownership a
     { Sub_WBS_ID: 'SW-2', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-2' }
    ]
   },
-  findRecordRowById_: function(tab, field, id) {
-   return (this.rows[tab] || []).find(row => String(row[field]) === String(id)) || null;
-  }
+  findRecordRowById_: (tab, field, id) => (rows[tab] || []).find(row => String(row[field]) === String(id)) || null
  };
  vm.createContext(context);
  vm.runInContext(source.slice(startA, endA), context);
