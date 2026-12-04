@@ -396,3 +396,12 @@ The additive `runPMSecurityMigration_` now provisions four EVM-specific tables a
 These tables are intentionally separate from aggregate `Financial_Monitoring` totals. Existing financial records do not have sufficient period dates, transaction-level approval, or currency provenance to serve as EVM actual-cost inputs. Existing Quality Acceptance quantities are not converted into EV amounts without an approved measurement/value mapping.
 
 The migration is additive and repeatable under the existing backup-first migration function; it has **not** been run against a live spreadsheet. No EVM endpoint is enabled by this schema commit alone. Validation, approval, project scoping, idempotency, and atomic period-snapshot APIs remain implementation work.
+
+
+## 13. Apps Script EVM operations and independent period reconciliation — 2026-12-04
+
+Added `EVM.gs` source APIs for draft time-phased baseline creation/approval, EV evidence submission/review, actual-cost submission/review, period-control submission/approval, project-scoped EVM snapshot calculation, and project EVM data retrieval. Mutations use the Apps Script ScriptLock, `assertPermission_` on Financials, existing record helpers, and the existing audit log. Submitter/approver separation is enforced.
+
+The additional `EVM_Period_Controls` table stores an independently reviewed declaration of actual-cost ledger completeness (period/as-of/currency, record count, total, reconciliation note and supporting documents). Approval reconciles the declaration against the actual-cost ledger. Snapshot calculation requires this approved control and rechecks that the ledger still matches, so later edits invalidate the old certification rather than silently changing the historical calculation.
+
+Baseline revisions must supersede the latest approved baseline and reference an approved change request. EV and AC dates must fall inside the approved time-phased period; currencies must match. The APIs are source-only and require runtime integration testing after deployment. No live spreadsheet migration has been run.
