@@ -64,3 +64,16 @@ test('Sub-Activity and Task write APIs are authenticated, allowlisted, and paren
   assert.match(security, /apiSaveSubActivity: \{ args: \[\{ type: 'object' \}\] \}/);
   assert.match(security, /apiSaveTask: \{ args: \[\{ type: 'object' \}\] \}/);
 });
+
+
+test('both PMO interfaces expose active Sub-Activity and Task entry with all supported Task parent levels', () => {
+  for (const client of [ui, presentation]) {
+    assert.match(client, /function setExecutionChildKind_\(kind\)/);
+    assert.match(client, /function handleSaveExecutionChild_\(event\)/);
+    assert.match(client, /apiSaveSubActivity\(payload\)/);
+    assert.match(client, /apiSaveTask\(payload\)/);
+    assert.match(client, /<option value="MAIN_WBS">Main WBS<\/option>/);
+    assert.match(client, /<option value="ACTIVITY">Activity<\/option>/);
+    assert.match(client, /<option value="SUB_ACTIVITY">Sub-Activity<\/option>/);
+  }
+});
