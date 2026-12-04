@@ -914,9 +914,24 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Earned_Value_Amount: { type: 'number', required: true },
       Currency_Code: { type: 'string', required: true },
       Activity_ID: { type: 'string' },
+      Sub_Activity_ID: { type: 'string' },
+      Task_ID: { type: 'string' },
       WBS_ID: { type: 'string' },
       Source_Acceptance_ID: { type: 'string' },
       Evidence_Document_IDs: { type: 'array' }
+    }
+  },
+  apiRecordQualityAcceptance: {
+    argumentIndex: 1,
+    fields: {
+      Activity_ID: { type: 'string' },
+      Sub_Activity_ID: { type: 'string' },
+      Task_ID: { type: 'string' },
+      WBS_ID: { type: 'string' },
+      Acceptance_Type: { type: 'string', required: true },
+      Accepted_Quantity: { type: 'number', required: true },
+      Unit: { type: 'string' },
+      evidenceIds: { type: 'array' }
     }
   },
   apiCreateEvmActualCost: {
@@ -1008,6 +1023,18 @@ function validateApiV2Request_(endpoint, args) {
       else if (spec.type === 'number') valid = Number.isFinite(Number(value)) && String(value).trim() !== '';
       if (!valid) throw new TypeError('Invalid ' + spec.type + ' field ' + field + ' for ' + endpoint + '.');
     });
+    if (String(endpoint || '').trim() === 'apiRecordQualityAcceptance') {
+      const childCount = ['Sub_Activity_ID', 'Task_ID'].filter(function (field) {
+        return String(payload[field] || '').trim() !== '';
+      }).length;
+      if (childCount > 1 || (childCount === 0 && !String(payload.Activity_ID || '').trim())) {
+        throw new TypeError('Quality Acceptance must identify exactly one Activity, Sub-Activity, or Task execution node.');
+      }
+    }
+    if (String(endpoint || '').trim() === 'apiCreateEvmEarnedValueEvidence' &&
+        String(payload.Sub_Activity_ID || '').trim() && String(payload.Task_ID || '').trim()) {
+      throw new TypeError('EVM evidence cannot identify both a Sub-Activity and a Task as its execution node.');
+    }
   }
   return true;
 }
