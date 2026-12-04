@@ -26,6 +26,7 @@ test('period completeness is independently approved and reconciled to actual-cos
   assert.ok(source.includes('apiSubmitEvmPeriodControl'));
   assert.ok(source.includes('apiApproveEvmPeriodControl'));
   assert.ok(source.includes('Actual Cost ledger count or total does not match'));
+  assert.ok(source.includes('EVM_PERIOD_CONTROLS'));
   assert.ok(source.includes('An independently approved actual-cost ledger completeness control is required'));
 });
 
