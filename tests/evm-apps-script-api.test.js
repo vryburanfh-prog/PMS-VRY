@@ -484,3 +484,35 @@ test('EVM update transaction restores a row when the sheet adapter mutates and t
   assert.equal(writes, 2);
   assert.equal(auditCalls, 0);
 });
+
+
+test('all EVM create and review endpoints use compensating write-and-audit helpers', () => {
+  function extract(name) {
+    const start = source.indexOf('function ' + name + '(');
+    assert.ok(start >= 0, name + ' must exist');
+    const open = source.indexOf('{', start);
+    let depth = 0;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '{') depth++;
+      if (source[i] === '}') {
+        depth--;
+        if (depth === 0) return source.slice(start, i + 1);
+      }
+    }
+    throw new Error('Unterminated function ' + name);
+  }
+  for (const name of [
+    'apiCreateEvmCostBaseline', 'apiCreateEvmEarnedValueEvidence',
+    'apiCreateEvmActualCost', 'apiSubmitEvmPeriodControl', 'apiCalculateEvmPeriod'
+  ]) {
+    assert.ok(extract(name).includes('evmPersistNewRecordAndAuditUnderLock_'),
+      name + ' must compensate a partial create or audit failure');
+  }
+  for (const name of [
+    'apiApproveEvmCostBaseline', 'apiReviewEvmEarnedValueEvidence',
+    'apiReviewEvmActualCost', 'apiApproveEvmPeriodControl'
+  ]) {
+    assert.ok(extract(name).includes('evmPersistUpdateAndAuditUnderLock_'),
+      name + ' must restore its before-image if the update or audit fails');
+  }
+});
