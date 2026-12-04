@@ -8161,7 +8161,7 @@ function apiGetPortfolioControlsSummary(filters) {
     snapshotOnlyExecutionNodes: rows.some(function (row) { return row.snapshotOnlyExecutionNodes === null; })
       ? null : rows.reduce(function (sum, row) { return sum + row.snapshotOnlyExecutionNodes; }, 0),
     projectsWithBaselineDrift: rows.some(function (row) { return row.baselineQualityAvailable === null; })
-      ? null : rows.filter(function (row) { return row.baselineDriftActivities > 0 || row.unbaselinedActivities > 0 || row.snapshotOnlyActivities > 0; }).length,
+      ? null : rows.filter(function (row) { return row.baselineDriftExecutionNodes > 0 || row.unbaselinedExecutionNodes > 0 || row.snapshotOnlyExecutionNodes > 0; }).length,
     projectsOverBudget: rows.some(function (row) { return row.overBudget === null; }) ? null
       : rows.filter(function (row) { return row.overBudget === true; }).length,
     projectsOverCommitted: rows.some(function (row) { return row.overCommitment === null; }) ? null
