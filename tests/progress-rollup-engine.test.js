@@ -70,25 +70,25 @@ test('unsupported progress methods fail closed without mutating stored progress'
   assert.equal(tables.Projects[0].Overall_Actual_Progress, 77);
 });
 
-test('cross-project and orphaned WBS hierarchy references fail before progress writes', () => {
-  const orphanSub = runRollup({
-    main: { Planned_Progress: 12, Actual_Progress: 13 },
-    sub: [{ Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-OTHER', WBS_Weight: 100,
-      Planned_Progress: 14, Actual_Progress: 15 }],
-    activities: []
-  });
-  assert.match(orphanSub.error && orphanSub.error.message, /missing or cross-project Main WBS parent/);
-  assert.equal(orphanSub.tables.Main_WBS[0].Planned_Progress, 12);
-  assert.equal(orphanSub.tables.Sub_WBS[0].Actual_Progress, 15);
-
+test('referenced legacy hierarchy links fail closed while unreferenced sample rows are ignored', () => {
   const orphanActivity = runRollup({
     main: { Planned_Progress: 12, Actual_Progress: 13 },
-    activities: [{ Activity_ID: 'A-1', Sub_WBS_ID: 'S-MISSING',
+    sub: [{ Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-OTHER', Planned_Progress: 14, Actual_Progress: 15 }],
+    activities: [{ Activity_ID: 'A-1', Sub_WBS_ID: 'S-1',
       Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 60 }]
   });
-  assert.match(orphanActivity.error && orphanActivity.error.message, /unknown legacy Sub WBS/);
+  assert.match(orphanActivity.error && orphanActivity.error.message, /legacy Sub WBS with a missing or cross-project Main WBS parent/);
   assert.equal(orphanActivity.tables.Main_WBS[0].Planned_Progress, 12);
   assert.equal(orphanActivity.tables.Projects[0].Overall_Actual_Progress, 77);
+
+  const unreferencedSample = runRollup({
+    main: { Planned_Progress: 12, Actual_Progress: 13 },
+    sub: [{ Sub_WBS_ID: 'S-OLD', Parent_Main_WBS_ID: 'M-OTHER', Planned_Progress: 14, Actual_Progress: 15 }],
+    activities: [{ Activity_ID: 'A-1', Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 60 }]
+  });
+  assert.equal(unreferencedSample.error, null);
+  assert.equal(unreferencedSample.result.overallActual, 60);
+  assert.equal(unreferencedSample.tables.Sub_WBS[0].Actual_Progress, 15);
 });
 
 test('partial Main WBS write failure restores prior Main WBS and Project progress without mutating legacy Sub WBS', () => {
