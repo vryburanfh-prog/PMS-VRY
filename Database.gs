@@ -288,11 +288,12 @@ function projectCalendarDefinitionHash_(definitionJson) {
 
 /** Creates an immutable calendar definition version under ScriptLock. */
 function createProjectCalendarVersion_(definitionValue, changeReasonValue, actorContext) {
-  const ctx = assertAdministrator_(actorContext);
+  let ctx = assertAdministrator_(actorContext);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertAdministrator_();
     const ss = getMasterSpreadsheet_();
     const tab = DB_CONFIG.TABS.PROJECT_CALENDARS;
     if (!ss.getSheetByName(tab)) throw new Error('Project calendar schema has not been migrated.');
@@ -344,12 +345,14 @@ function assignProjectCalendarToProject_(projectIdValue, calendarIdValue, calend
     expectedAssignmentVersionValue, actorContext) {
   const projectId = String(projectIdValue || '').trim();
   if (!projectId) throw new Error('Project_ID is required.');
-  const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
+  let ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
+    assertProjectAssignment_(ctx, projectId);
     if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId)) {
       throw new Error('Project not found: ' + projectId);
     }
