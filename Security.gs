@@ -1028,6 +1028,17 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Activity_ID: { type: 'string', aliases: ['activityId'], allowEmpty: true },
       WBS_ID: { type: 'string', aliases: ['wbsId'], allowEmpty: true }
     }
+  },
+  apiCreateQualityAction: {
+    argumentIndex: 1,
+    fields: {
+      NCR_ID: { type: 'string', aliases: ['ncrId'], required: true },
+      Action_Type: { type: 'string', aliases: ['actionType'], required: true },
+      Description: { type: 'string', aliases: ['description'], required: true },
+      Owner_Email: { type: 'string', aliases: ['ownerEmail'], required: true },
+      Due_Date: { type: 'string', aliases: ['dueDate'], required: true },
+      Verification_Method: { type: 'string', aliases: ['verificationMethod'], required: true }
+    }
   }
 });
 
