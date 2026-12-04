@@ -149,3 +149,26 @@ test('delegated PMO digest and escalation readers authorize scope before invokin
     }
   }
 });
+
+
+test('direct API-to-API delegation map is explicit and fully reviewed', () => {
+  const expected = {
+    apiBuildUnifiedPmoDigest: ['apiGetExecutiveDashboardData', 'apiGetAlertThresholdsData', 'apiGetScheduleRiskData'],
+    apiSaveDigestTriggerConfig: ['apiGetDigestTriggerStatus'],
+    apiGetEscalationsData: ['apiGetAlertThresholdsData', 'apiGetScheduleRiskData'],
+    apiUpsertEscalationItem: ['apiGetEscalationsData'],
+    apiCapturePmoSnapshot: ['apiGetSnapshotsAndTemplatesData'],
+    apiGetPortfolioControlsSummary: ['apiGetPortfolioData']
+  };
+  const actual = {};
+  const declarations = [...source.matchAll(/function\s+(api[A-Za-z0-9_]+)\s*\(/g)].map(match => match[1]);
+  for (const name of declarations) {
+    const body = extract(name);
+    const calls = [...body.matchAll(/\b(api[A-Z][A-Za-z0-9_]*)\s*\(/g)]
+      .map(match => match[1]).filter(call => call !== name);
+    if (calls.length) actual[name] = [...new Set(calls)].sort();
+  }
+  const normalizedExpected = Object.fromEntries(Object.entries(expected).map(([name, calls]) => [name, calls.slice().sort()]));
+  assert.deepEqual(actual, normalizedExpected,
+    'Any new direct API delegation must be added to this map and receive an authorization-path test');
+});
