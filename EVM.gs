@@ -447,7 +447,8 @@ function apiCalculateEvmPeriod(projectId, input) {
     });
     const allActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
-        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && Boolean(periodMap[String(r.Control_Period || '').trim()]);
+        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && String(r.Approval_Status) !== 'Rejected' &&
+        Boolean(periodMap[String(r.Control_Period || '').trim()]);
     });
     const actualCostsByPeriod = {};
     allActualCosts.forEach(function (r) {
