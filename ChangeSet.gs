@@ -147,17 +147,21 @@ function changeSetAssertProjectReference_(tab, idField, referenceId, projectId, 
 
 function changeSetValidateProjectReferences_(domain, projectId, record) {
   if (['schedule', 'cost', 'resources', 'risk'].indexOf(domain) === -1) return true;
-  const mainId = String(record && (record.Main_WBS_ID || record.Related_Main_WBS_ID) || '').trim();
-  const subId = String(record && (record.Sub_WBS_ID || record.Related_Sub_WBS_ID) || '').trim();
-  if (mainId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId, projectId, 'Main WBS');
-  if (subId) {
-    const sub = changeSetAssertProjectReference_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId, projectId, 'Sub WBS');
-    const parentId = String(sub && (sub.Parent_Main_WBS_ID || sub.Main_WBS_ID) || '').trim();
-    if (!parentId) throw new Error('Sub WBS reference has no parent Main WBS.');
-    if (!mainId) throw new Error('Sub WBS reference requires a Main WBS reference.');
-    if (parentId !== mainId) {
-      throw new Error('Sub WBS reference does not belong to the selected Main WBS.');
+  function validateWbsPair_(mainValue, subValue, label) {
+    const mainId = String(mainValue || '').trim();
+    const subId = String(subValue || '').trim();
+    if (mainId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId, projectId, label + ' Main WBS');
+    if (subId) {
+      const sub = changeSetAssertProjectReference_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId, projectId, label + ' Sub WBS');
+      const parentId = String(sub && (sub.Parent_Main_WBS_ID || sub.Main_WBS_ID) || '').trim();
+      if (!parentId) throw new Error(label + ' Sub WBS reference has no parent Main WBS.');
+      if (!mainId) throw new Error(label + ' Sub WBS reference requires a Main WBS reference.');
+      if (parentId !== mainId) throw new Error(label + ' Sub WBS reference does not belong to the selected Main WBS.');
     }
+  }
+  validateWbsPair_(record && record.Main_WBS_ID, record && record.Sub_WBS_ID, 'Record');
+  if (domain === 'risk') {
+    validateWbsPair_(record && record.Related_Main_WBS_ID, record && record.Related_Sub_WBS_ID, 'Risk');
   }
   return true;
 }
