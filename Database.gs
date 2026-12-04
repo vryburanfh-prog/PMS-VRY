@@ -1416,8 +1416,10 @@ function runPMSecurityMigration_() {
         'Record_Revision', 'Change_Set_ID', 'Change_Request_ID', 'Updated_By', 'Updated_At'
       ], false);
       (getTableRecords_(entry[0]) || []).forEach(function (row) {
+        const recordId = String(row[entry[1]] || '').trim();
+        if (!recordId) return;
         if (!Number.isInteger(Number(row.Record_Revision)) || Number(row.Record_Revision) < 1) {
-          updateRecordById_(entry[0], entry[1], row[entry[1]], { Record_Revision: 1 });
+          updateRecordById_(entry[0], entry[1], recordId, { Record_Revision: 1 });
         }
       });
     });
