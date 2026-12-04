@@ -707,3 +707,17 @@ Governance API nested request validation was extended:
 The Project Controls workflow was corrected to execute `tests/api-v2-execution-schema.test.js`; this suite was previously not included in the workflow's explicit Node test command. The workflow passed on the exact current head: run [#47443353125](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443353125), **492 passed / 0 failed**. This exact-head result is Project Controls only. The previously recorded three-workflow result (479 + 175 + 186) belongs to the earlier head `a470351cd262da2cca6852901a3c45d4acd58ca7`; it must not be represented as a three-workflow pass on the current head.
 
 **Still open:** full cross-module reference and archive/delete policy matrix; injected-failure coverage for multi-module write/rollback paths; nested request schema gaps across the remaining object-taking endpoints; complete response-schema coverage; delegated authorization/call-graph review; legacy mutation idempotency/retry strategy; dashboard/report/export parity; technical handover and migration rehearsal. Phase 3 remains in progress.
+
+
+### Phase 3 continuation checkpoint — governance request validation — 2026-12-05
+
+The V2 nested request schemas now cover three additional governance operations:
+- `apiTransitionMeetingRecord`: optional cancellation reason, minutes and structured decisions, with state-dependent requiredness retained in the Governance API.
+- `apiRecordChangeApproval`: stage key/order, required role, assigned approver, status, decision/comments, delegation, due date and skip reason.
+- `apiSaveChangeRequest`: required title/rationale, optional description, structured impact assessment and supporting-document ID array.
+
+The corresponding regression tests exercise accepted camelCase aliases and reject missing rationale/approver fields, malformed object/array values, invalid stage order and invalid scalar types. The API inventory documents which checks are gateway shape/type validation versus domain authorization/workflow validation.
+
+The Project Controls workflow now explicitly runs `tests/api-v2-execution-schema.test.js`. On the prior code/test head `21720e51ea1231cd14cabbe019f3e439f208ea73`, the corrected workflow passed **492/492** and its logs confirm the meeting-transition and approval-stage schema tests ran. The subsequent change-request schema and tests are being verified in a new run; do not treat the prior 492 count as verification of those later additions.
+
+The workflow trigger now includes this roadmap so future documentation-only checkpoints can still receive the configured Project Controls run. Phase 3 remains in progress; all three workflow gates and exact-final-head verification remain outstanding for final release readiness.
