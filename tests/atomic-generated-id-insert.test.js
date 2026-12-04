@@ -1065,3 +1065,21 @@ test('activity save recalculates project progress and restores it during rollbac
     'failed dependency/progress transaction must restore the activity before recalculating prior progress');
   assert.ok(fn.includes('rollSummary: activityProgressRollup'), 'caller should receive the refreshed progress summary');
 });
+
+
+test('Activity deletion refreshes progress and restores record plus audit if roll-up fails', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiDeleteWbsRecord(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  const deleteCall = fn.indexOf('deleteRecordWithAuditRollbackUnderLock_');
+  const activityBranch = fn.indexOf("if (type === 'activity')", deleteCall);
+  const recalc = fn.indexOf('deletion.rollSummary = recalculateProjectProgressEngine_(pid)', activityBranch);
+  const restore = fn.indexOf("insertRecords_(DB_CONFIG.TABS.ACTIVITIES, [activitySnapshot])", recalc);
+  const auditCleanup = fn.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)", restore);
+  const restoreRollup = fn.indexOf('recalculateProjectProgressEngine_(pid)', auditCleanup);
+  assert.ok(deleteCall >= 0 && activityBranch > deleteCall && recalc > activityBranch,
+    'activity progress must be recalculated only after the audited delete succeeds');
+  assert.ok(restore > recalc && auditCleanup > restore && restoreRollup > auditCleanup,
+    'failed recalculation must restore the activity, remove the new delete audit, then restore the prior roll-up');
+});
