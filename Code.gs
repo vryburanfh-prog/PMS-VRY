@@ -2367,6 +2367,16 @@ function apiSaveExecutionDependency(projectId, payload) {
     const successorId = String(payload.Successor_ID || '').trim();
     if (!pid || !successorId) throw new Error('Project_ID and Successor_ID are required.');
     if (predecessorId && predecessorId === successorId) throw new Error('A schedule node cannot depend on itself.');
+    // Authorize project-scoped dependency write access before looking up node
+    // IDs or reading existing links, preventing authenticated but unassigned
+    // users from probing another project's schedule identifiers.
+    let dependencyCreateContext = null;
+    let dependencyEditContext = null;
+    try { dependencyCreateContext = assertPermission_('Dependencies', 'create', pid); } catch (ignoreCreatePermission) {}
+    try { dependencyEditContext = assertPermission_('Dependencies', 'edit', pid); } catch (ignoreEditPermission) {}
+    if (!dependencyCreateContext && !dependencyEditContext) {
+      throw new Error('Permission denied: dependency create or edit access is required for this project.');
+    }
     const successor = findExecutionScheduleNode_(pid, successorId);
     if (successor.type === 'ACTIVITY') throw new Error('Activity dependencies remain managed by the Activity schedule editor.');
     const managed = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
@@ -2389,7 +2399,9 @@ function apiSaveExecutionDependency(projectId, payload) {
     if (activePair && !samePair) {
       throw new Error('This relationship is managed by another schedule workflow and cannot be overwritten here.');
     }
-    const ctx = assertPermission_('Dependencies', (managed.length || activePair) ? 'edit' : 'create', pid);
+    const requiresEdit = Boolean(managed.length || activePair);
+    const ctx = requiresEdit ? dependencyEditContext : dependencyCreateContext;
+    if (!ctx) throw new Error('Permission denied: ' + (requiresEdit ? 'dependency edit' : 'dependency create') + ' access is required.');
     const now = getNowTimestamp_();
     const changed = [];
     let createdId = '';
