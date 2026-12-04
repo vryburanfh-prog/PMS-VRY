@@ -225,6 +225,17 @@ test('change-set adapter rejects reserved and workflow fields instead of silentl
  assert.ok(source.includes("'Probability', 'Impact_Level', 'Risk_Rating'"));
 });
 
+test('dedicated WBS delete endpoint reuses cross-module preflight for Main WBS and Activities and checks Sub WBS references', () => {
+ const start = codeSource.indexOf('function apiDeleteWbsRecord(');
+ const end = codeSource.indexOf('\nfunction assertScheduleActivityPermission_', start);
+ assert.ok(start >= 0 && end > start);
+ const body = codeSource.slice(start, end);
+ assert.ok(body.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
+ assert.ok(body.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
+ for (const field of ['Sub_WBS_ID', 'Related_Sub_WBS_ID', 'WBS_ID']) assert.ok(body.includes("'" + field + "'"));
+ assert.ok(body.includes('changeSetHasProjectReference_'));
+});
+
 test('change-set validates Main/Sub WBS foreign keys against project ownership and parent linkage', () => {
  const startA = source.indexOf('function changeSetAssertProjectReference_(');
  const endA = source.indexOf('\nfunction changeSetDomainRecord_(', startA);
