@@ -499,3 +499,12 @@ The execution hierarchy nested request schemas and their regression tests are ve
 `validateApiV2Response_` now validates successful responses for `apiSaveMainWbs`, `apiSaveActivity`, `apiSaveSubActivity`, `apiSaveTask`, and `apiArchiveExecutionRecord`. Required record identity fields are checked before the V2 success envelope is returned. Malformed payloads are rejected and normalized through the stable error envelope. This is targeted response validation; other endpoint response schemas remain open.
 
 Exact-head verification at `eebdc0cc09dd81e1604cba26ed07c7892cbd3f9a`: Project Controls 471/0, Project Health 175/0, PMO Snapshot Integrity 186/0.
+
+
+### Expanded project-control response schemas — 2026-12-04
+
+V2 response validation now covers successful saves for Main WBS, Activity, Sub-Activity, Task, Progress Log, Weekly Report, Team Workload Assignment and Financial Monitoring, plus execution dependency create/update/clear and child archive operations. It validates required record IDs and project/parent fields; dependency clearing explicitly allows a null dependency object. Weekly reports require either Reporting_Week or Reporting_Period. Exact-head CI at `9e99b6ea0e4771b03d6166120ff4901faa029989`: Project Controls 473/0, Project Health 175/0, PMO Snapshot Integrity 186/0.
+
+### Stale update identifier handling
+
+`apiSaveMainWbs` and `apiSaveActivity` no longer silently create replacement records when an update request contains an unknown record ID. Main WBS authorization and Activity project-scoped edit authorization now occur before the corresponding record lookup. New Task request schemas conditionally require parent type and ID, while Task updates retain persisted-parent compatibility.
