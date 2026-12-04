@@ -1162,17 +1162,16 @@ function apiRecordQualityAcceptance(projectId, payload) {
     const activityId = String(input.Activity_ID || input.activityId || '').trim();
     const subActivityId = String(input.Sub_Activity_ID || input.subActivityId || '').trim();
     const taskId = String(input.Task_ID || input.taskId || '').trim();
-    const targetCount = [activityId, subActivityId, taskId].filter(Boolean).length;
-    if (targetCount !== 1) throw new Error('Quality acceptance must reference exactly one Activity_ID, Sub_Activity_ID, or Task_ID.');
-    if (activityId) {
-      assertRecordProjectOwnership_(
-        findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Activity'
-      );
+    const childTargetCount = [subActivityId, taskId].filter(Boolean).length;
+    if (childTargetCount > 1 || (!childTargetCount && !activityId)) {
+      throw new Error('Quality acceptance must reference exactly one Activity_ID, Sub_Activity_ID, or Task_ID.');
     }
+    const suppliedActivityId = activityId;
     if (subActivityId) {
       const sub = findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', subActivityId);
       assertRecordProjectOwnership_(sub, projectId, 'Acceptance Sub-Activity');
       activityId = String(sub.Activity_ID || '').trim();
+      if (suppliedActivityId && suppliedActivityId !== activityId) throw new Error('Acceptance Activity_ID must match the Sub-Activity ancestry.');
       assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Sub-Activity parent Activity');
       if (String(sub.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Sub-Activities cannot receive quality acceptance.');
     }
@@ -1180,7 +1179,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
       const task = findOptionalRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', taskId);
       assertRecordProjectOwnership_(task, projectId, 'Acceptance Task');
       const taskActivityId = String(task.Activity_ID || '').trim();
-      if (activityId && taskActivityId && activityId !== taskActivityId) throw new Error('Acceptance Task Activity ancestry is inconsistent.');
+      if (suppliedActivityId && taskActivityId && suppliedActivityId !== taskActivityId) throw new Error('Acceptance Task Activity ancestry is inconsistent.');
       if (!activityId && taskActivityId) activityId = taskActivityId;
       if (activityId) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Task parent Activity');
       if (String(task.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Tasks cannot receive quality acceptance.');
