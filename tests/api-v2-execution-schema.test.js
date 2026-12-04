@@ -133,3 +133,43 @@ test('V2 Quality corrective action schema validates NCR, owner and verification 
     Owner_Email: 'qa@example.com', Due_Date: '2026-12-12'
   }]), /Missing required field Verification_Method/);
 });
+
+
+test('V2 EVM baseline schema requires currency, BAC and time-phased periods', () => {
+  assert.equal(context.validateApiV2Request_('apiCreateEvmCostBaseline', ['P-1', {
+    Currency_Code: 'PHP', Budget_At_Completion: 125000,
+    Time_Phased_Periods: [{ controlPeriod: '2026-12', startDate: '2026-12-01', endDate: '2026-12-31', plannedValue: 125000 }]
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiCreateEvmCostBaseline', ['P-1', {
+    Currency_Code: 'PHP', Budget_At_Completion: 125000
+  }]), /Missing required field Time_Phased_Periods/);
+  assert.throws(() => context.validateApiV2Request_('apiCreateEvmCostBaseline', ['P-1', {
+    Currency_Code: 'PHP', Budget_At_Completion: 'unknown', Time_Phased_Periods: []
+  }]), /Invalid number field Budget_At_Completion/);
+});
+
+test('V2 EVM period-control schema validates all reconciliation declarations and calculation basis', () => {
+  const control = {
+    Control_Period: '2026-12', Currency_Code: 'PHP', As_Of_Date: '2026-12-31',
+    Period_Start: '2026-12-01', Period_End: '2026-12-31', Measurement_Method: 'Physical Measurement',
+    Declared_EV_Evidence_Count: 2, Declared_Earned_Value_Total: 1000,
+    Declared_Actual_Cost_Count: 3, Declared_Actual_Cost_Total: 800,
+    Reconciliation_Note: 'All approved source records reconciled.', Evidence_Document_IDs: ['DOC-1']
+  };
+  assert.equal(context.validateApiV2Request_('apiSubmitEvmPeriodControl', ['P-1', control]), true);
+  assert.throws(() => context.validateApiV2Request_('apiSubmitEvmPeriodControl', ['P-1', {
+    ...control, Declared_Actual_Cost_Count: 'three'
+  }]), /Invalid number field Declared_Actual_Cost_Count/);
+  assert.throws(() => context.validateApiV2Request_('apiSubmitEvmPeriodControl', ['P-1', {
+    ...control, Reconciliation_Note: ''
+  }]), /Missing required field Reconciliation_Note/);
+
+  assert.equal(context.validateApiV2Request_('apiCalculateEvmPeriod', ['P-1', {
+    Control_Period: '2026-12', Period_Start: '2026-12-01', Period_End: '2026-12-31',
+    As_Of_Date: '2026-12-31', Measurement_Method: 'Physical Measurement'
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiCalculateEvmPeriod', ['P-1', {
+    Control_Period: '2026-12', Period_Start: '2026-12-01', Period_End: '2026-12-31',
+    As_Of_Date: '2026-12-31'
+  }]), /Missing required field Measurement_Method/);
+});
