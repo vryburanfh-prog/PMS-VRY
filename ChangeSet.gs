@@ -67,7 +67,7 @@ function changeSetValidatePayloadFields_(domain, action, payload) {
       'Actual_Quantity', 'Actual_Start_Date', 'Actual_Finish_Date', 'Is_Critical', 'Schedule_Variance_Days', 'Status'],
     cost: ['Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Currency_Code', 'Financial_Status', 'Status'],
     resources: ['Employee_ID', 'Assignment_Start_Date', 'Assignment_End_Date', 'Workload_Allocation_Pct', 'Assignment_Status', 'Status'],
-    risk: ['Probability', 'Impact_Level', 'Risk_Rating', 'Risk_Score', 'Status', 'Mitigation_Status'],
+    risk: ['Probability', 'Impact_Level', 'Risk_Rating', 'Risk_Score', 'Status', 'Current_Status', 'Target_Resolution_Date', 'Mitigation_Status'],
     documents: ['Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID', 'Transmittal_Number',
       'Transmittal_Issued_By', 'Transmittal_Issued_At', 'Transmittal_Received_By', 'Transmittal_Received_At',
       'Transmittal_Receipt_Comments', 'Reviewer_Comments'],
@@ -147,8 +147,8 @@ function changeSetAssertProjectReference_(tab, idField, referenceId, projectId, 
 
 function changeSetValidateProjectReferences_(domain, projectId, record) {
   if (['schedule', 'cost', 'resources', 'risk'].indexOf(domain) === -1) return true;
-  const mainId = String(record && record.Main_WBS_ID || '').trim();
-  const subId = String(record && record.Sub_WBS_ID || '').trim();
+  const mainId = String(record && (record.Main_WBS_ID || record.Related_Main_WBS_ID) || '').trim();
+  const subId = String(record && (record.Sub_WBS_ID || record.Related_Sub_WBS_ID) || '').trim();
   if (mainId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId, projectId, 'Main WBS');
   if (subId) {
     const sub = changeSetAssertProjectReference_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId, projectId, 'Sub WBS');
@@ -194,7 +194,7 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
       'Actual_Quantity', 'Actual_Start_Date', 'Actual_Finish_Date', 'Is_Critical', 'Schedule_Variance_Days', 'Status'],
     cost: ['Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Currency_Code', 'Financial_Status', 'Status'],
     resources: ['Employee_ID', 'Assignment_Start_Date', 'Assignment_End_Date', 'Workload_Allocation_Pct', 'Assignment_Status', 'Status'],
-    risk: ['Probability', 'Impact_Level', 'Risk_Rating', 'Risk_Score', 'Status', 'Mitigation_Status'],
+    risk: ['Probability', 'Impact_Level', 'Risk_Rating', 'Risk_Score', 'Status', 'Current_Status', 'Target_Resolution_Date', 'Mitigation_Status'],
     documents: ['Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID', 'Transmittal_Number',
       'Transmittal_Issued_By', 'Transmittal_Issued_At', 'Transmittal_Received_By', 'Transmittal_Received_At',
       'Transmittal_Receipt_Comments', 'Reviewer_Comments'],
