@@ -407,13 +407,14 @@ test('execution archive fails closed on missing or foreign ownership in matching
   const archiveSource = source.slice(start, end);
   function exercise(extraTables, expectedError) {
     const tables = Object.assign({
-      Tasks: [], SubActivities: [], QualityAcceptance: [],
-      EarnedValueEvidence: [], Dependencies: [], UnifiedActions: [], AuditLogs: []
+      Tasks: [], SubActivities: [], QualityAcceptance: [], ProgressUpdates: [],
+      QualityInspections: [], QualityNcr: [], EarnedValueEvidence: [], Dependencies: [], UnifiedActions: [], AuditLogs: []
     }, extraTables || {});
     const context = {
       DB_CONFIG: { TABS: {
         TASKS: 'Tasks', SUB_ACTIVITIES: 'SubActivities',
-        QUALITY_ACCEPTANCE: 'QualityAcceptance',
+        QUALITY_ACCEPTANCE: 'QualityAcceptance', PROGRESS_UPDATES: 'ProgressUpdates',
+        QUALITY_INSPECTIONS: 'QualityInspections', QUALITY_NCR: 'QualityNcr',
         EVM_EARNED_VALUE_EVIDENCE: 'EarnedValueEvidence',
         DEPENDENCIES: 'Dependencies', UNIFIED_ACTIONS: 'UnifiedActions', AUDIT_LOGS: 'AuditLogs'
       } },
@@ -439,6 +440,18 @@ test('execution archive fails closed on missing or foreign ownership in matching
     const archive = vm.runInNewContext('(' + archiveSource + ')', context);
     assert.throws(() => archive('TASK', 'T-1', 'P-1', true), expectedError);
   }
+  exercise({ ProgressUpdates: [
+    { Project_ID: 'P-1', Task_ID: 'T-1', Progress_Update_ID: 'PU-1' }
+  ] }, /Progress update record references it/);
+  exercise({ ProgressUpdates: [
+    { Project_ID: '', Task_ID: 'T-1', Progress_Update_ID: 'PU-1' }
+  ] }, /Progress update reference has missing or inconsistent project ownership/);
+  exercise({ QualityInspections: [
+    { Project_ID: 'P-1', Sub_Activity_ID: 'T-1', Inspection_ID: 'QI-1' }
+  ] }, /Quality inspection record references it/);
+  exercise({ QualityNcr: [
+    { Project_ID: 'P-2', Task_ID: 'T-1', NCR_ID: 'NCR-1' }
+  ] }, /Quality NCR reference has missing or inconsistent project ownership/);
   exercise({ QualityAcceptance: [
     { Project_ID: '', Task_ID: 'T-1', Status: 'Pending' }
   ] }, /Quality Acceptance reference has missing or inconsistent project ownership/);
