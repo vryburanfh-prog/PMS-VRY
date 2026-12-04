@@ -865,6 +865,28 @@ test('portfolio baseline indicators count date drift, missing active rows and st
   assert.equal(result.projects[0].baselineQualityAvailable, true);
 });
 
+
+test('portfolio baseline drift is reported when only a child execution node changes', () => {
+  const { result } = runPortfolioControlsSummary({
+    projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }],
+    context: { isAdmin: false, permissions: { WBS_Schedule: { view: true } } },
+    datasets: {
+      Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-10' }],
+      SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-02', Baseline_Finish_Date: '2026-02-10' }],
+      Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-05' }],
+      Baselines: [{ Project_ID: 'P-1', Revision_Number: 1, Snapshot_JSON: JSON.stringify({
+        activities: [{ Activity_ID: 'A-1', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-10' }],
+        subActivities: [{ Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-01', Baseline_Finish_Date: '2026-02-10' }],
+        tasks: [{ Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-05' }]
+      }) }]
+    }
+  });
+  assert.equal(result.baselineDriftActivities, 0);
+  assert.equal(result.baselineDriftExecutionNodes, 1);
+  assert.equal(result.projectsWithBaselineDrift, 1);
+  assert.ok(result.projects[0].alerts.some(alert => alert.code === 'BASELINE_DRIFT' && alert.metric === 'baselineDriftExecutionNodes'));
+});
+
 test('portfolio early warnings validate dates and recognize completed milestone statuses', () => {
   const projects = [{ Project_ID: 'P-1', Project_Name: 'Alpha' }];
   const permissions = Object.fromEntries(['Milestones', 'WBS_Schedule'].map(key => [key, { view: true }]));
