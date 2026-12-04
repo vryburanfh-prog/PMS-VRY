@@ -291,3 +291,13 @@ Phase 3 remains **in progress**.
 - The additive EVM cost-baseline schema now includes `Definition_Hash`; migration tests and source tests cover the field, canonical hash behavior, tamper detection, and revision-sequence validation.
 - Latest verified source-code CI remains commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` (Project Controls 367/367, Project Health 171/171, PMO Snapshot Integrity 174/174). Current head is newer and has no fresh workflow runs attached. The new EVM hash/revision work and other post-checkpoint source changes remain unverified by CI.
 - Phase 3 remains in progress; no live migration, production deployment, or paid service has been used.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04 (governance and baseline sequencing)
+
+- All 20 governance write endpoints now refresh module permission and project assignment after acquiring the shared Apps Script ScriptLock. Document transmittal receipt also rechecks that the authenticated actor is the named recipient inside the lock.
+- Project baseline history is validated as a complete, consecutive sequence of approved schema-v3 snapshots. Change requests must submit against the latest source baseline and can be approved only against the immediately following latest target baseline; execution rechecks the same pair.
+- A new schedule baseline or another change request is blocked while an earlier approved change request lacks a Committed journal entry. One request is bound to one change-set transaction ID; duplicate journal rows, multiple transaction IDs, missing/invalid SHA-256 fingerprints, and uncommitted states fail closed.
+- The governance data model and change-set contract were corrected: the target baseline is already approved before change-set execution and is not created or rolled back inside the source-record transaction. The transaction applies the allowlisted source-record changes and journals compensation status.
+- Regression coverage was added for locked permission refresh, baseline history, request gating, one-transaction-per-request, and change-set journal integrity.
+- **Verification:** latest verified CI remains commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` (Project Controls 367/367, Project Health 171/171, PMO Snapshot Integrity 174/174). The current source/test head is newer and has no fresh workflow runs attached. These latest changes are not yet CI-verified. No live migration, production deployment, or paid service has been used.
