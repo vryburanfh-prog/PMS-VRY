@@ -506,3 +506,42 @@ test('V2 validates execution hierarchy Main WBS, Activity, Sub-Activity and opti
   Project_ID: 'P-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1'
  }]), /Missing required field Task_Name/);
 });
+
+
+test('V2 validates hierarchy mutation response payloads and required execution identity', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+
+ assert.equal(context.validateApiV2Response_('apiSaveMainWbs', {
+  success: true, mainWbs: { Main_WBS_ID: 'MWBS-1', Project_ID: 'P-1', WBS_Code: '1.0', Module_Name: 'Deployment' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveActivity', {
+  success: true, activity: { Activity_ID: 'ACT-1', Project_ID: 'P-1', Main_WBS_ID: 'MWBS-1', Activity_Name: 'Install ODF' },
+  rollSummary: { projectId: 'P-1' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveSubActivity', {
+  success: true, subActivity: { Sub_Activity_ID: 'SAC-1', Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_Name: 'Splice feeder' },
+  rollSummary: null
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveTask', {
+  success: true, task: { Task_ID: 'TSK-1', Project_ID: 'P-1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SAC-1', Task_Name: 'Fusion splice' },
+  rollSummary: {}
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiArchiveExecutionRecord', {
+  success: true, recordType: 'TASK', recordId: 'TSK-1', isArchived: true
+ }), true);
+
+ assert.throws(() => context.validateApiV2Response_('apiSaveActivity', {
+  success: true, activity: { Activity_ID: 'ACT-1', Project_ID: 'P-1', Activity_Name: 'Missing WBS' }
+ }), /Missing response field activity.Main_WBS_ID/);
+ assert.throws(() => context.validateApiV2Response_('apiSaveTask', {
+  success: true, task: { Task_ID: 'TSK-1', Project_ID: 'P-1', Parent_Type: 'ACTIVITY', Task_Name: 'Missing parent ID' }
+ }), /Missing response field task.Parent_ID/);
+ assert.throws(() => context.validateApiV2Response_('apiArchiveExecutionRecord', {
+  success: true, recordType: 'TASK', recordId: 'TSK-1', isArchived: 'true'
+ }), /Invalid response field isArchived/);
+});
