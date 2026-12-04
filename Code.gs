@@ -3533,6 +3533,9 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
 
   const rawId = String(payload.Log_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', rawId) : null;
+  if (rawId && !existing) {
+    throw new Error('Progress log not found: ' + rawId + '. Refresh the project data before retrying.');
+  }
   const isUpdate = Boolean(existing);
   if (isUpdate) {
     assertRecordProjectOwnership_(existing, pid, 'Progress log');
