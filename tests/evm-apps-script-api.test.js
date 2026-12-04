@@ -195,3 +195,41 @@ test('period approval revalidates the baseline period and rejects out-of-period 
  assert.doesNotMatch(body, /String\(r\.Evidence_Date\) >= String\(record\.Period_Start\)/);
  assert.doesNotMatch(body, /String\(r\.Cost_Date\) >= String\(record\.Period_Start\)/);
 });
+
+test('approved EVM cost baselines are bound to a canonical SHA-256 immutable definition', () => {
+ const crypto = require('node:crypto');
+ const start = source.indexOf('function evmCanonicalJson_(');
+ const end = source.indexOf('function evmGetLatestApprovedBaseline_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helpers = source.slice(start, end);
+ const context = {
+   Utilities: {
+     DigestAlgorithm: { SHA_256: 'sha256' },
+     Charset: { UTF_8: 'utf8' },
+     computeDigest: (_algorithm, value) => Array.from(crypto.createHash('sha256').update(value, 'utf8').digest()).map(byte => byte > 127 ? byte - 256 : byte)
+   }
+ };
+ vm.runInNewContext(helpers, context);
+ const record = {
+   Project_ID: 'P-1', Baseline_Revision: 1, Currency_Code: 'USD',
+   Budget_At_Completion: 1000, Time_Phased_Periods_JSON: '[{"controlPeriod":"M1","plannedValue":1000}]',
+   Source_Change_Request_ID: '', Supersedes_Cost_Baseline_ID: '',
+   Created_By: 'owner@example.com', Created_At: '2026-12-04T00:00:00Z'
+ };
+ record.Definition_Hash = context.evmBaselineFingerprint_(record);
+ assert.equal(context.evmAssertBaselineIntegrity_(record), record);
+ assert.throws(() => context.evmAssertBaselineIntegrity_({
+   ...record, Time_Phased_Periods_JSON: '[{"controlPeriod":"M1","plannedValue":900}]'
+ }), /integrity check failed/);
+ assert.throws(() => context.evmAssertBaselineIntegrity_({
+   ...record, Definition_Hash: ''
+ }), /integrity check failed/);
+});
+
+test('EVM baseline creation stores its immutable definition hash and approval rechecks it', () => {
+ assert.ok(source.includes('record.Definition_Hash = evmBaselineFingerprint_(record)'));
+ const start = source.indexOf('function apiApproveEvmCostBaseline(');
+ const end = source.indexOf('function apiCreateEvmEarnedValueEvidence(', start);
+ assert.ok(start >= 0 && end > start);
+ assert.ok(source.slice(start, end).includes('evmAssertBaselineIntegrity_(record)'));
+});
