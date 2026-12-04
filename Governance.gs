@@ -508,12 +508,13 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
       String(row.Change_Request_ID || '').trim() === String(changeRequestId));
     const targetStatus = String(nextStatus || '').trim();
     let baseline = null;
-    const baselineHistory = getApprovedProjectBaselines_(projectId);
+    const baselineHistory = targetStatus === 'Submitted' || targetStatus === 'Approved'
+      ? getApprovedProjectBaselines_(projectId) : [];
     if (targetStatus === 'Submitted') {
       const sourceBaseline = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', current.Source_Baseline_ID);
       assertRecordProjectOwnership_(sourceBaseline, projectId, 'Source baseline');
       const sourceIndex = baselineHistory.findIndex(row => String(row.Baseline_ID) === String(sourceBaseline.Baseline_ID));
-      if (sourceIndex !== baselineHistory.length - 1 ||
+      if (!baselineHistory.length || sourceIndex < 0 || sourceIndex !== baselineHistory.length - 1 ||
           Number(sourceBaseline.Revision_Number) !== Number(current.Source_Baseline_Revision)) {
         throw new Error('A change request must be submitted against the latest approved source baseline.');
       }
@@ -525,7 +526,8 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
       assertRecordProjectOwnership_(sourceBaseline, projectId, 'Source baseline');
       const sourceIndex = baselineHistory.findIndex(row => String(row.Baseline_ID) === String(sourceBaseline.Baseline_ID));
       const targetIndex = baselineHistory.findIndex(row => String(row.Baseline_ID) === String(baseline.Baseline_ID));
-      if (sourceIndex !== baselineHistory.length - 2 || targetIndex !== baselineHistory.length - 1 ||
+      if (baselineHistory.length < 2 || sourceIndex < 0 || targetIndex < 0 ||
+          sourceIndex !== baselineHistory.length - 2 || targetIndex !== baselineHistory.length - 1 ||
           Number(sourceBaseline.Revision_Number) !== Number(current.Source_Baseline_Revision)) {
         throw new Error('Change approval must use the latest consecutive source and target baseline revisions.');
       }
