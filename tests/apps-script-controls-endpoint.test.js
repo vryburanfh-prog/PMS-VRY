@@ -773,7 +773,9 @@ test('project controls API exposes CPM only when schedule permission is granted'
 });
 
 test('project drill-down displays a bounded CPM critical-path sequence', () => {
-  assert.match(indexSource, /criticalActivityIds\.slice\(0, 8\)\.join\(' → '\)/);
+  assert.match(indexSource, /criticalNodeIds\.slice\(0, 8\)\.map/);
+  assert.match(indexSource, /node\.nodeType/);
+  assert.match(indexSource, /node\.nodeName/);
   assert.match(indexSource, /Critical path:/);
   assert.match(indexSource, /criticalActivityIds\.length > 8/);
 });
