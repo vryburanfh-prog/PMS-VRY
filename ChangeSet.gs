@@ -60,10 +60,18 @@ function changeSetValidatePayloadFields_(domain, action, payload) {
     'Reviewed_By', 'Reviewed_At', 'Reviewed_Date', 'Submitted_By', 'Submitted_At', 'Requested_By', 'Requested_At',
     'Verified_By', 'Verified_At', 'Accepted_By', 'Accepted_At', 'Closed_By', 'Closed_At'];
   const domainBlockedFields = {
+    scope: ['WBS_Weight', 'Target_Quantity', 'Unit_Of_Measure', 'Baseline_Duration', 'Baseline_Start_Date',
+      'Baseline_Finish_Date', 'Planned_Progress', 'Actual_Progress', 'Status', 'Is_Archived'],
+    schedule: ['Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Dependency_ID', 'Schedule_Dependency_ID',
+      'Activity_Weight', 'Target_Quantity', 'Unit_Of_Measure', 'Planned_Progress', 'Actual_Progress',
+      'Actual_Quantity', 'Actual_Start_Date', 'Actual_Finish_Date', 'Is_Critical', 'Schedule_Variance_Days', 'Status'],
+    cost: ['Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Currency_Code', 'Financial_Status', 'Status'],
+    resources: ['Employee_ID', 'Assignment_Start_Date', 'Assignment_End_Date', 'Workload_Allocation_Pct', 'Assignment_Status', 'Status'],
+    risk: ['Probability', 'Impact_Level', 'Risk_Rating', 'Risk_Score', 'Status', 'Mitigation_Status'],
     documents: ['Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID', 'Transmittal_Number',
       'Transmittal_Issued_By', 'Transmittal_Issued_At', 'Transmittal_Received_By', 'Transmittal_Received_At',
       'Transmittal_Receipt_Comments', 'Reviewer_Comments'],
-    quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result']
+    quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result', 'Activity_ID', 'WBS_ID', 'Main_WBS_ID', 'Sub_WBS_ID']
   };
   if (action === 'create' && (domain === 'documents' || domain === 'quality')) {
     throw new Error('Document revisions and quality inspection requests must use their dedicated creation endpoints.');
