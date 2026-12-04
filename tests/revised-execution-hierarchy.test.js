@@ -118,3 +118,16 @@ test('execution dependency writes authorize project scope before looking up sche
   assert.ok(fn.indexOf("assertPermission_('Dependencies', 'edit', pid)") < fn.indexOf('findExecutionScheduleNode_(pid, successorId)'));
   assert.match(fn, /if \(!ctx\) throw new Error\('Permission denied:/);
 });
+
+
+test('execution child archive fails closed while active CPM dependencies reference the node', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiArchiveExecutionRecord(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const fn = source.slice(start, end < 0 ? undefined : end);
+  assert.match(fn, /dependencyReferences = \(getTableRecords_\(DB_CONFIG\.TABS\.DEPENDENCIES\)/);
+  assert.match(fn, /dependencyReferences\.forEach\(row => \{/);
+  assert.match(fn, /dependency reference has missing or inconsistent project ownership/);
+  assert.match(fn, /isActiveDependencyRecord_\(row\)/);
+  assert.ok(fn.indexOf('dependencyReferences') < fn.indexOf('saveRecordAndAuditUnderLock_'));
+});
