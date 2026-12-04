@@ -225,3 +225,19 @@ test('Presentation dashboard routes every API call through its V2 adapter', () =
  assert.ok(presentationHtml.slice(end).includes('PMS_SERVER_RUN.withSuccessHandler'),
   'Presentation client calls must use the V2 proxy');
 });
+
+test('V2 applies the nested change-set validator before dispatch', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {
+  validateAppsScriptChangeSet_: input => {
+   if (!input || input.schema !== 'pms-vry.change-set') throw new Error('invalid nested change set');
+   return true;
+  }
+ };
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Request_('apiApplyApprovedChangeSet', ['P-1', { schema: 'pms-vry.change-set' }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiApplyApprovedChangeSet', ['P-1', {}]), /invalid nested change set/);
+});
