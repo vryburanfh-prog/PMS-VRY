@@ -93,7 +93,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
       'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1' },
       'SubActivities:SA-FOREIGN': { Project_ID: 'P-2', Activity_ID: 'ACT-2' },
       'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1' },
-      'Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Is_Archived: true }
+      'Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Is_Archived: true }
     })[tab + ':' + id] || null,
     findRecordRowById_: (tab, field, id) => ({
       'Activities:ACT-1': { Project_ID: 'P-1' },
