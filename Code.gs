@@ -2307,6 +2307,9 @@ function apiSaveSubActivity(payload) {
       Actual_Duration: normalized.Actual_Duration === undefined ? '' : normalized.Actual_Duration,
       Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
       Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Reported_Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
+      Reported_Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Progress_Input_Initialized: true,
       Status: normalized.Status || (existing && existing.Status) || 'Not Started',
       Is_Archived: 'FALSE', Updated_By: ctx.email, Updated_At: now
     });
@@ -2317,7 +2320,9 @@ function apiSaveSubActivity(payload) {
       ['Baseline_Start_Date', 'Baseline_Start_Date'], ['Baseline_Finish_Date', 'Baseline_Finish_Date'],
       ['Baseline_Duration', 'Baseline_Duration'], ['Actual_Start_Date', 'Actual_Start_Date'],
       ['Actual_Finish_Date', 'Actual_Finish_Date'], ['Actual_Duration', 'Actual_Duration'],
-      ['Planned_Progress', 'Planned_Progress'], ['Actual_Progress', 'Actual_Progress'], ['Status', 'Status']
+      ['Planned_Progress', 'Planned_Progress'], ['Actual_Progress', 'Actual_Progress'],
+      ['Planned_Progress', 'Reported_Planned_Progress'], ['Actual_Progress', 'Reported_Actual_Progress'],
+      ['Status', 'Status']
     ]);
     if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
     const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', record,
@@ -2372,6 +2377,9 @@ function apiSaveTask(payload) {
       Actual_Duration: normalized.Actual_Duration === undefined ? '' : normalized.Actual_Duration,
       Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
       Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Reported_Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
+      Reported_Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Progress_Input_Initialized: true,
       Status: normalized.Status || (existing && existing.Status) || 'Not Started',
       Is_Archived: 'FALSE', Updated_By: ctx.email, Updated_At: now
     });
@@ -2383,7 +2391,9 @@ function apiSaveTask(payload) {
       ['Baseline_Finish_Date', 'Baseline_Finish_Date'], ['Baseline_Duration', 'Baseline_Duration'],
       ['Actual_Start_Date', 'Actual_Start_Date'], ['Actual_Finish_Date', 'Actual_Finish_Date'],
       ['Actual_Duration', 'Actual_Duration'], ['Planned_Progress', 'Planned_Progress'],
-      ['Actual_Progress', 'Actual_Progress'], ['Status', 'Status']
+      ['Actual_Progress', 'Actual_Progress'],
+      ['Planned_Progress', 'Reported_Planned_Progress'], ['Actual_Progress', 'Reported_Actual_Progress'],
+      ['Status', 'Status']
     ]);
     if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
     const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.TASKS, 'Task_ID', record,
