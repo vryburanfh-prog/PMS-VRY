@@ -496,6 +496,37 @@ function getApprovedProjectBaselines_(projectId) {
   return rows;
 }
 
+function assertNoUnappliedApprovedChangeRequest_(projectId, excludedRequestId) {
+  const pid = String(projectId || '').trim();
+  const ss = getMasterSpreadsheet_();
+  const requestsTab = DB_CONFIG.TABS.CHANGE_REQUESTS;
+  const journalTab = DB_CONFIG.TABS.CHANGE_SET_JOURNAL;
+  if (!ss.getSheetByName(requestsTab)) return true;
+  if (!ss.getSheetByName(journalTab)) {
+    throw new Error('Change-set journal schema is unavailable; approved change requests cannot be safely advanced.');
+  }
+  const requests = getTableRecords_(requestsTab) || [];
+  const journals = getTableRecords_(journalTab) || [];
+  const pending = [];
+  requests.forEach(function (request) {
+    const requestId = String(request.Change_Request_ID || '').trim();
+    if (String(request.Project_ID || '').trim() !== pid || String(request.Status || '') !== 'Approved' ||
+        !requestId || requestId === String(excludedRequestId || '').trim()) return;
+    const entries = journals.filter(function (journal) {
+      return String(journal.Project_ID || '').trim() === pid &&
+        String(journal.Change_Request_ID || '').trim() === requestId;
+    });
+    if (entries.length > 1) {
+      throw new Error('Approved change request has multiple change-set journal entries and requires Administrator reconciliation: ' + requestId);
+    }
+    if (!entries.length || String(entries[0].Status || '') !== 'Committed') pending.push(requestId);
+  });
+  if (pending.length) {
+    throw new Error('An earlier approved change request has not been committed; finish or reconcile it before starting another baseline transition: ' + pending.join(', '));
+  }
+  return true;
+}
+
 function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reason, approvedBaselineId) {
   const action = String(nextStatus || '').trim() === 'Approved' || String(nextStatus || '').trim() === 'Rejected'
     ? 'approve' : 'edit';
@@ -513,6 +544,9 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
       String(row.Change_Request_ID || '').trim() === String(changeRequestId));
     const targetStatus = String(nextStatus || '').trim();
     let baseline = null;
+    if (targetStatus === 'Submitted' || targetStatus === 'Approved') {
+      assertNoUnappliedApprovedChangeRequest_(projectId, current.Change_Request_ID);
+    }
     const baselineHistory = targetStatus === 'Submitted' || targetStatus === 'Approved'
       ? getApprovedProjectBaselines_(projectId) : [];
     if (targetStatus === 'Submitted') {
