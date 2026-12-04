@@ -429,3 +429,6 @@ Period-close completeness now covers both the earned-value evidence ledger and t
 
 
 Cumulative EVM basis: for a selected period-end status date, PV is the sum of approved time-phased planned values from project start through the selected period; EV and AC are summed from the same cumulative set of closed, approved periods. SPI and CPI are cumulative indices, and EAC uses `BAC / cumulative CPI` when CPI is defined and positive. The snapshot records its cumulative metric basis and forecast method.
+
+
+A follow-up audit tightened source provenance: every Actual Cost transaction is now explicitly bound to the exact approved cost-baseline ID and revision. Submission, independent review, period-close reconciliation, and cumulative snapshot selection all enforce that linkage. Earned Value evidence is likewise filtered by the exact approved baseline revision, preventing same-named periods or legacy records from leaking across a rebaseline.
