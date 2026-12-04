@@ -16,7 +16,7 @@
 8. Missing, unavailable, empty, false, and numeric zero remain distinct.
 9. Evidence document references must resolve uniquely to an Approved `Document_Register` revision in the same project; Drive file IDs are not interchangeable with document record IDs.
 
-## 2. Proposed sheets and keys
+## 2. Phase 3 sheets and keys
 
 | Sheet | Primary key | Purpose |
 |---|---|---|
@@ -31,6 +31,7 @@
 | `Quality_NCR` | `NCR_ID` | Non-conformance record and disposition |
 | `Quality_Actions` | `Quality_Action_ID` | Corrective/preventive action with verification |
 | `Quality_Acceptance` | `Acceptance_ID` | Punch-list/hold-point/acceptance evidence |
+| `Change_Set_Journal` | `Change_Set_ID` | Durable Prepared/Committed/Rolled_Back/Rollback_Failed transaction journal, request fingerprint, before-images, and recovery evidence |
 
 ## 3. Core fields
 
@@ -84,12 +85,12 @@ Optional WBS references on inspection, NCR, and acceptance records must resolve 
 For an approved change:
 
 1. Re-authenticate and re-check project ownership/permission inside the script lock.
-2. Re-read the change request, approval stages, source baseline, and affected records while locked.
-3. Verify all approval stages and impact areas.
-4. Create a new immutable baseline snapshot with source baseline ID/revision, calendar ID/version/hash, calculation contract version, and change request ID.
-5. Apply only explicitly approved scope/schedule/cost/risk/document/quality changes.
-6. Write audit events and link each affected record to the change request.
-7. If any write fails, compensate affected rows and the new baseline record; report incomplete rollback rather than claiming success.
+2. Re-read the change request, ordered approval stages, source/target baselines, and affected records while locked.
+3. Verify all approval stages and impact areas; reject overlapping uncommitted approved requests.
+4. Require the target baseline snapshot to exist already as an approved immutable schema-v3 record. Verify source and target IDs/revisions are the latest consecutive approved project baselines, including calendar ID/version/hash provenance. Baseline creation/approval is a separate operation and is not part of the change-set transaction.
+5. Apply only explicitly approved scope/schedule/cost/resource/risk/document/quality operations through the seven-domain allowlist.
+6. Write audit events and link each affected record to the change request, change-set ID, and approved target baseline.
+7. If any write fails, compensate affected source rows in reverse order and record Rolled_Back or Rollback_Failed in the durable journal. The approved baseline remains immutable; it is not deleted or rolled back by the source-record transaction.
 8. Release the lock in `finally`.
 
 No email, notification, or external integration is required for the core workflow. Notification dispatch is a later configurable action.
@@ -99,16 +100,16 @@ No email, notification, or external integration is required for the core workflo
 - Preflight all existing required tabs, headers, duplicate IDs, project references, and permission configuration.
 - Produce a backup and a dry-run report before adding any new sheet or column.
 - Add new sheets/headers only; never rewrite or reorder existing columns.
-- Keep new APIs disabled until their sheets and permissions are verified.
+- Do not expose or deploy new APIs until their sheets and permissions are verified; the feature branch remains source-only until migration and runtime acceptance.
 - Seed no default calendar, holiday list, approval chain, quality checklist, or organization policy. These require organization-owned values.
 - Run mocked adapter tests and static checks first; live spreadsheet migration and Apps Script runtime acceptance remain separate deployment gates.
 
 ## 6. Current implementation boundary
 
-The pure state/validation rules in `src/governance-contracts.js` and Apps Script endpoints in `Governance.gs` cover project meeting records and minutes, change-request creation and transitions, approval-stage recording, unified actions, document revision creation/approval, quality inspection requests and evidence-backed inspection results, NCR creation/transition, corrective/preventive quality actions with verification, and evidence-backed quantity acceptance. The Apps Script change-set adapter in `ChangeSet.gs` now applies approved scope/schedule/cost/resource/risk/document/quality source-record mutations through a lock-protected, journaled, compensating transaction. An Approved change request is not considered applied until its single change-set journal entry reaches Committed. Source/target baselines must be the latest consecutive approved snapshots at submission, approval, and execution; a second pending approved request or a new schedule baseline is blocked until the prior request commits or is reconciled. The migration has not been executed, and the automated adapter tests are source/mock checks only. Full approval-policy configuration, document transmittal, quality checklist authoring, and complete record-level UI actions remain incomplete. No live records or tabs have been changed.
+The pure state/validation rules in `src/governance-contracts.js` and Apps Script endpoints in `Governance.gs` cover project meeting records and minutes, change-request creation and transitions, approval-stage recording, unified actions, document revision creation/approval, quality inspection requests and evidence-backed inspection results, NCR creation/transition, corrective/preventive quality actions with verification, and evidence-backed quantity acceptance. The Apps Script change-set adapter in `ChangeSet.gs` now applies approved scope/schedule/cost/resource/risk/document/quality source-record mutations through a lock-protected, journaled, compensating transaction. An Approved change request is not considered applied until its single change-set journal entry reaches Committed. Source/target baselines must be the latest consecutive approved snapshots at submission, approval, and execution; a second pending approved request or a new schedule baseline is blocked until the prior request commits or is reconciled. The migration has not been executed, and the automated adapter tests are source/mock checks only. Full approval-policy configuration, complete transmittal UX, quality checklist authoring, and complete record-level UI actions remain incomplete. No live records or tabs have been changed.
 
 
-## 5. Earned Value Management source model
+## 7. Earned Value Management source model
 
 | Sheet | Primary key | Required integrity fields |
 |---|---|---|
