@@ -90,7 +90,7 @@ function changeSetDomainRecord_(domain, recordId, projectId) {
 }
 
 function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, revision, create) {
-  const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+  const cfg = changeSetDomainConfig_(domain);
   const sheet = getMasterSpreadsheet_().getSheetByName(cfg.tab);
   if (!sheet) throw new Error('Database table not found: ' + cfg.tab);
   const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
@@ -167,14 +167,14 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       }
     },
     createRecord: function (domain, recordId, payload) {
-      const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+      const cfg = changeSetDomainConfig_(domain);
       const current = changeSetDomainRecord_(domain, recordId, pid);
       if (current) throw new Error('Create target already exists: ' + recordId);
       const clean = changeSetCleanPayload_(domain, recordId, pid, actor, payload, Number(payload.Record_Revision) || 1, true);
       insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, clean);
     },
     updateRecord: function (domain, recordId, payload) {
-      const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+      const cfg = changeSetDomainConfig_(domain);
       const current = changeSetDomainRecord_(domain, recordId, pid);
       if (!current) throw new Error('Update target not found: ' + recordId);
       const nextRevision = Number(payload.Record_Revision);
@@ -198,7 +198,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       }
     },
     deleteRecord: function (domain, recordId) {
-      const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+      const cfg = changeSetDomainConfig_(domain);
       const current = changeSetDomainRecord_(domain, recordId, pid);
       if (!current) throw new Error('Delete target not found: ' + recordId);
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions cannot be deleted.');
@@ -221,7 +221,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       }
     },
     restoreRecord: function (domain, recordId, snapshot) {
-      const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+      const cfg = changeSetDomainConfig_(domain);
       const current = findRecordRowById_(cfg.tab, cfg.id, recordId);
       if (!current) {
         const restored = Object.assign({}, snapshot);
