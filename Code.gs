@@ -1938,6 +1938,7 @@ function apiSaveActivity(payload) {
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
   
+    const submittedPayload = Object.assign({}, payload || {});
     const existing = payload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID) : null;
     const isUpdate = Boolean(existing);
     if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Activity record');
@@ -1991,7 +1992,11 @@ function apiSaveActivity(payload) {
       return parsed;
     };
     const resolveProgressInput = function (field) {
-      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      const inputValue = Object.prototype.hasOwnProperty.call(submittedPayload, field)
+        ? submittedPayload[field]
+        : (isUpdate && (existing.Progress_Input_Initialized === true || String(existing.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+          ? existing['Reported_' + field] : payload[field]);
+      const raw = String(inputValue == null ? '' : inputValue).trim();
       if (raw === '') return '';
       const parsed = nullableProgressPercent_(raw);
       if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
@@ -2044,6 +2049,9 @@ function apiSaveActivity(payload) {
       Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
       Planned_Progress: resolveProgressInput('Planned_Progress'),
       Actual_Progress: resolveProgressInput('Actual_Progress'),
+      Reported_Planned_Progress: resolveProgressInput('Planned_Progress'),
+      Reported_Actual_Progress: resolveProgressInput('Actual_Progress'),
+      Progress_Input_Initialized: true,
       Schedule_Variance_Days: varianceDays,
       Is_Critical: payload.Is_Critical ? 'TRUE' : 'FALSE',
       Status: String(payload.Status || 'Not Started').trim(),
@@ -2786,12 +2794,16 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
       const planned = rawPlanned === '' ? null : nullableProgressPercent_(rawPlanned);
       if (rawPlanned !== '' && planned === null) throw new Error('Planned progress must be a number between 0 and 100.');
       patch.Planned_Progress = rawPlanned === '' ? '' : planned;
+      patch.Reported_Planned_Progress = patch.Planned_Progress;
+      patch.Progress_Input_Initialized = true;
     }
     if (updates.Actual_Progress !== undefined) {
       const rawActual = String(updates.Actual_Progress == null ? '' : updates.Actual_Progress).trim();
       const actual = rawActual === '' ? null : nullableProgressPercent_(rawActual);
       if (rawActual !== '' && actual === null) throw new Error('Actual progress must be a number between 0 and 100.');
       patch.Actual_Progress = rawActual === '' ? '' : actual;
+      patch.Reported_Actual_Progress = patch.Actual_Progress;
+      patch.Progress_Input_Initialized = true;
     }
     if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
     if (updates.Is_Critical !== undefined) patch.Is_Critical = updates.Is_Critical ? 'TRUE' : 'FALSE';
@@ -3258,6 +3270,8 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     if (mayApplyToSchedule && record.Activity_ID && activitySnapshot && pctVal !== '') {
       const actPatch = {
         Actual_Progress: pctVal,
+        Reported_Actual_Progress: pctVal,
+        Progress_Input_Initialized: true,
         Actual_Quantity: qtyDone !== '' ? qtyDone : (nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity) === null ? '' : nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity)),
         Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
       };
@@ -3286,6 +3300,8 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
       attemptRollback('linked activity', function () {
         updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID, {
           Actual_Progress: activitySnapshot.Actual_Progress,
+          Reported_Actual_Progress: activitySnapshot.Reported_Actual_Progress,
+          Progress_Input_Initialized: activitySnapshot.Progress_Input_Initialized,
           Actual_Quantity: activitySnapshot.Actual_Quantity,
           Status: activitySnapshot.Status,
           Actual_Start_Date: activitySnapshot.Actual_Start_Date,
@@ -3416,6 +3432,8 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
         const existingActualQuantity = nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity);
         const actPatch = {
           Actual_Progress: pctVal,
+          Reported_Actual_Progress: pctVal,
+          Progress_Input_Initialized: true,
           Actual_Quantity: qtyDone !== null ? qtyDone : (existingActualQuantity === null ? '' : existingActualQuantity),
           Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
         };
@@ -3445,6 +3463,8 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
       attemptRollback('linked activity', function () {
         updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, {
           Actual_Progress: activitySnapshot.Actual_Progress,
+          Reported_Actual_Progress: activitySnapshot.Reported_Actual_Progress,
+          Progress_Input_Initialized: activitySnapshot.Progress_Input_Initialized,
           Actual_Quantity: activitySnapshot.Actual_Quantity,
           Status: activitySnapshot.Status,
           Actual_Start_Date: activitySnapshot.Actual_Start_Date,
