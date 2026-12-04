@@ -430,6 +430,8 @@ test('execution archive fails closed on missing or foreign ownership in matching
       },
       getTableRecords_: tab => tables[tab] || [],
       getOptionalTableRecords_: tab => tables[tab] || [],
+      getNowTimestamp_: () => 'now',
+      saveRecordAndAuditUnderLock_: () => { throw new Error('unexpected archive write after reference preflight'); },
       isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
       isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE',
       changeSetHasUnifiedActionReference_: (moduleName, id, projectId) =>
@@ -447,7 +449,7 @@ test('execution archive fails closed on missing or foreign ownership in matching
     { Project_ID: '', Task_ID: 'T-1', Progress_Update_ID: 'PU-1' }
   ] }, /Progress update reference has missing or inconsistent project ownership/);
   exercise({ QualityInspections: [
-    { Project_ID: 'P-1', Sub_Activity_ID: 'T-1', Inspection_ID: 'QI-1' }
+    { Project_ID: 'P-1', Task_ID: 'T-1', Inspection_ID: 'QI-1' }
   ] }, /Quality inspection record references it/);
   exercise({ QualityNcr: [
     { Project_ID: 'P-2', Task_ID: 'T-1', NCR_ID: 'NCR-1' }
