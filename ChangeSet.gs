@@ -114,12 +114,24 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
   const sheet = getMasterSpreadsheet_().getSheetByName(cfg.tab);
   if (!sheet) throw new Error('Database table not found: ' + cfg.tab);
   const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
-  const systemFields = ['_rowIndex', 'Project_ID', cfg.project, cfg.id, 'Record_Revision', 'Change_Set_ID', 'Change_Request_ID', 'Updated_By', 'Updated_At', 'Created_By', 'Created_At'];
+  const systemFields = ['_rowIndex', 'Project_ID', cfg.project, cfg.id, 'Record_Revision', 'Change_Set_ID', 'Change_Request_ID',
+    'Updated_By', 'Updated_At', 'Created_By', 'Created_At', 'Approved_By', 'Approved_At', 'Approved_Date',
+    'Reviewed_By', 'Reviewed_At', 'Reviewed_Date', 'Submitted_By', 'Submitted_At', 'Requested_By', 'Requested_At',
+    'Verified_By', 'Verified_At', 'Accepted_By', 'Accepted_At', 'Closed_By', 'Closed_At'];
   const clean = {};
+  if (create && (domain === 'documents' || domain === 'quality')) {
+    throw new Error('Document revisions and quality inspection requests must use their dedicated creation endpoints.');
+  }
+  const domainBlockedFields = {
+    documents: ['Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID', 'Transmittal_Number',
+      'Transmittal_Issued_By', 'Transmittal_Issued_At', 'Transmittal_Received_By', 'Transmittal_Received_At',
+      'Transmittal_Receipt_Comments', 'Reviewer_Comments'],
+    quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result']
+  };
   Object.keys(payload || {}).forEach(function (key) {
     if (systemFields.indexOf(key) !== -1) return;
-    if ((domain === 'documents' || domain === 'quality') && ['Status', 'Result', 'Approved_By', 'Approved_At', 'Reviewed_By', 'Reviewed_At'].indexOf(key) !== -1) {
-      throw new Error('Document and quality workflow decisions must use their dedicated approval endpoints.');
+    if ((domainBlockedFields[domain] || []).indexOf(key) !== -1) {
+      throw new Error('Document and quality workflow decisions must use their dedicated approval endpoints: ' + key);
     }
     if (headers.indexOf(key) === -1) throw new Error('Field "' + key + '" is not part of the ' + domain + ' record schema.');
     clean[key] = payload[key];
