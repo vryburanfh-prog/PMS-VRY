@@ -518,3 +518,8 @@ The V2 response registry covers mutation results for meeting records, change req
 ### Scoped CSV export reliability and response contract — 2026-12-04
 
 `apiExportScopedDatasetCsv` now reads source tables strictly after authorization. Missing tabs are explicitly returned in `missingTabs` for every supported export family; failures reading an existing table now raise a source-specific error rather than returning a misleading empty dataset. The V2 response validator checks dataset, module, filename and CSV content strings, a finite numeric row count, and the missing-tabs array. Exact source head `b2d1870cccb7f777f052399795765bd23228e111`: Project Controls 478/0, Project Health 175/0, PMO Snapshot Integrity 186/0.
+
+
+### Core project and schedule response schemas — 2026-12-04
+
+Additional V2 response contracts validate Project create/update/archive, WBS archive/restore, project baseline creation, Gantt Activity quick updates and Procurement item saves. These contracts validate record identity, project ownership identifiers, required display fields, and boolean archive state. Exact source head `8e40abd256fb8d7dc21869934f09f3d60c565361`: Project Controls 479/0, Project Health 175/0, PMO Snapshot Integrity 186/0.
