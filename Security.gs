@@ -771,7 +771,9 @@ function apiDispatchV2(functionName, args, token, requestIdValue) {
   const requestId = String(requestIdValue || Utilities.getUuid()).trim().slice(0, 80);
   try {
     const data = apiDispatch(endpoint, args, token);
-    if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' && data.meta.schemaVersion === 1) return data;
+    if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' && data.meta.schemaVersion === 1 &&
+        typeof data.success === 'boolean' && Object.prototype.hasOwnProperty.call(data, 'data') &&
+        Object.prototype.hasOwnProperty.call(data, 'error')) return data;
     return {
       success: true, data: data === undefined ? null : data, error: null,
       meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint, requestId: requestId }
