@@ -872,3 +872,32 @@ test('an approved change request blocks a second request until its transaction i
  });
  assert.equal(committed.assertNoUnappliedApprovedChangeRequest_('P-1', 'CR-2'), true);
 });
+
+test('all governance write endpoints refresh module permission and project assignment after acquiring the script lock', () => {
+ const names = [
+  'apiSaveMeetingRecord','apiTransitionMeetingRecord','apiSaveChangeRequest','apiRecordChangeApproval',
+  'apiTransitionChangeRequest','apiUpsertUnifiedAction','apiTransitionUnifiedAction',
+  'apiCreateDocumentRevision','apiSubmitDocumentRevisionForReview','apiAcknowledgeDocumentTransmittal',
+  'apiRejectDocumentRevision','apiApproveDocumentRevision','apiSaveQualityInspection',
+  'apiRecordQualityInspectionResult','apiCreateQualityNcr','apiCreateQualityAction',
+  'apiTransitionQualityAction','apiVerifyQualityAction','apiRecordQualityAcceptance','apiTransitionQualityNcr'
+ ];
+ for (const name of names) {
+  const start = source.indexOf('function ' + name + '(');
+  const end = source.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, name + ' must exist');
+  const body = source.slice(start, end);
+  const lockAt = body.indexOf('waitLock(15000)');
+  const firstAuth = body.indexOf('assertPermission_(');
+  const secondAuth = body.indexOf('assertPermission_(', firstAuth + 1);
+  const secondAssignment = body.indexOf('assertProjectAssignment_(ctx, projectId)', secondAuth);
+  assert.ok(lockAt > firstAuth && secondAuth > lockAt && secondAssignment > secondAuth,
+    name + ' must refresh permission and project assignment after acquiring the lock');
+  assert.ok(body.includes('let ctx = assertPermission_('), name + ' must retain the refreshed context');
+ }
+ const transmittalStart = source.indexOf('function apiAcknowledgeDocumentTransmittal(');
+ const transmittalEnd = source.indexOf('\nfunction ', transmittalStart + 1);
+ const transmittal = source.slice(transmittalStart, transmittalEnd);
+ assert.ok(transmittal.indexOf('recipient !== String(ctx.email') > transmittal.indexOf('waitLock(15000)'),
+   'transmittal recipient identity must be rechecked under lock');
+});
