@@ -1391,7 +1391,7 @@ function apiDispatchV2(functionName, args, token, requestIdValue) {
     if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
     validateApiV2Request_(endpoint, args);
     const data = apiDispatch(endpoint, args, token);
-    validateApiV2Response_(endpoint, data);
+    if (typeof validateApiV2Response_ === 'function') validateApiV2Response_(endpoint, data);
     if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' &&
         data.meta.schemaVersion === 1 && typeof data.success === 'boolean' &&
         Object.prototype.hasOwnProperty.call(data, 'data') &&
