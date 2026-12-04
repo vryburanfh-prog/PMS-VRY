@@ -103,7 +103,7 @@ function buildApprovedEvmPeriodInput(input) {
     currencyCode, idField: 'EV_Evidence_ID', dateField: 'Evidence_Date',
     amountField: 'Earned_Value_Amount', methodField: 'Measurement_Method', measurementMethod
   });
-  if (!evidence.length) throw new Error('At least one approved objective Earned Value evidence record is required');
+  if (input.earnedValueSourceComplete !== true) throw new Error('Earned Value source completeness must be explicitly confirmed before period calculation');
   if (input.actualCostSourceComplete !== true) {
     throw new Error('Actual Cost source completeness must be explicitly confirmed before period calculation');
   }
