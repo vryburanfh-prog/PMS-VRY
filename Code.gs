@@ -1832,7 +1832,7 @@ function apiSaveSubWbs(payload) {
       [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'WBS_ID']
     ];
     const hasDependentReferences = dependentReferences.some(function (entry) {
-      return changeSetHasProjectReference_(entry[0], entry[1], subWbsId, payload.Project_ID);
+      return changeSetHasProjectReference_(entry[0], entry[1], existing.Sub_WBS_ID, payload.Project_ID);
     });
     if (hasDependentReferences) {
       throw new Error('Cannot move this Sub WBS to another Main WBS while Activities, financial/workload records, risks, quality records or EVM evidence still reference it; re-link those records through their dedicated workflows first.');
