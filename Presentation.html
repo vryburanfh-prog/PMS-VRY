@@ -674,7 +674,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const tbody = document.getElementById('register-table-body');
       if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-400">Loading Project Register...</td></tr>';
       const includeArchived = Boolean(document.getElementById('include-archived-chk') && document.getElementById('include-archived-chk').checked);
-      google.script.run.withSuccessHandler(function (res) {
+      PMS_SERVER_RUN.withSuccessHandler(function (res) {
         if (!res || !res.success) {
           if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-rose-600">Unable to load Project Register data.</td></tr>';
           return;
@@ -793,7 +793,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
     function loadProjectOverview_(silent) {
       const body = document.getElementById('ws-tab-content');
       if (!silent) body.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs">Loading project dashboard...</div>';
-      google.script.run.withSuccessHandler(res => {
+      PMS_SERVER_RUN.withSuccessHandler(res => {
         if (!res || !res.success) { body.textContent = 'Unable to load project overview.'; return; }
         renderProjectOverview_(res);
       }).withFailureHandler(err => {
@@ -1205,7 +1205,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
     function loadProjectWbsSchedule() {
       const pid = APP_STATE.selectedProjectId;
       if (!pid) return;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res.success) return;
           APP_STATE.wbsData = res;
@@ -1436,7 +1436,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         Status: document.getElementById('mwbs-status').value,
         Remarks: document.getElementById('mwbs-remarks').value
       };
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Main WBS.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveMainWbs(payload);
@@ -1464,7 +1464,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         Dependency_Type: document.getElementById('swbs-dep-type').value,
         Lag_Or_Lead: document.getElementById('swbs-lag').value
       };
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Sub WBS.'); resetSubWbsForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveSubWbs(payload);
@@ -1510,7 +1510,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         Status: document.getElementById('act-status').value,
         Is_Critical: document.getElementById('act-critical').checked
       };
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Activity.'); resetActivityForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveActivity(payload);
@@ -1653,7 +1653,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const pid = APP_STATE.selectedProjectId;
       if (!pid) return;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res.success) return;
           APP_STATE.ganttData = res;
@@ -1709,7 +1709,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       if (!name) return;
       const remarks = prompt('Optional remarks or approval reference:', '') || '';
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           alert('Baseline snapshot captured successfully.');
           loadGanttAndBaselines();
@@ -1724,7 +1724,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       btn.disabled = true;
       btn.textContent = 'Calculating...';
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = '⟳ Recalculate Weighted Progress';
@@ -2012,7 +2012,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         Is_Critical: document.getElementById('ge-critical').checked
       };
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           document.getElementById('gantt-edit-panel').classList.add('hidden');
           loadGanttAndBaselines();
@@ -2196,7 +2196,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
     function archiveProject(projectId, archiveFlag) {
       const reason = prompt(archiveFlag ? 'Reason for archiving ' + projectId + ':' : 'Reason for restoring ' + projectId + ':', '');
       if (reason === null) return;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => refreshAll())
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiArchiveProject(projectId, archiveFlag, reason);
@@ -2248,9 +2248,9 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       };
 
       if (editingId) {
-        google.script.run.withSuccessHandler(onDone).withFailureHandler(onErr).apiUpdateProject(editingId, payload, 'Updated via Project Register');
+        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).apiUpdateProject(editingId, payload, 'Updated via Project Register');
       } else {
-        google.script.run.withSuccessHandler(onDone).withFailureHandler(onErr).apiCreateProject(payload);
+        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).apiCreateProject(payload);
       }
     });
 
@@ -2262,7 +2262,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
     function refreshAll() {
       const includeArchived = canManageProject_() && document.getElementById('include-archived-chk') ? document.getElementById('include-archived-chk').checked : false;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(pRes => {
           if (!pRes.success) {
             alert('Error loading portfolio: ' + (pRes.error || 'Unknown error'));
@@ -2317,7 +2317,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
     let projectOverviewRefreshTimer_ = null;
     function refreshSessionContext_() {
       if (document.visibilityState !== 'visible') return;
-      google.script.run.withSuccessHandler(res => {
+      PMS_SERVER_RUN.withSuccessHandler(res => {
         if (!res || !res.success) {
           document.getElementById('error-box').classList.remove('hidden');
           document.getElementById('error-text').textContent = (res && res.error) || 'Your account is no longer authorized.';
@@ -2345,7 +2345,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
     }
 
     function initApp() {
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           document.getElementById('loading-box').classList.add('hidden');
           if (!res.success) {
@@ -2611,7 +2611,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const container = document.getElementById('ws-tab-content');
       container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading ${escapeHtmlSafe_(registryKey)} registry from Google Sheets...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res.success) return;
           APP_STATE.registryState = {
@@ -2943,7 +2943,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           btn.disabled = false;
           btn.textContent = `Save ${schema.singular}`;
@@ -2962,7 +2962,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const st = APP_STATE.registryState;
       if (!confirm(`Delete ${recordId} from ${st.key}? This action will be recorded in Audit_Logs.`)) return;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           openControlsRegistryModule(st.key);
           refreshAll();
@@ -2993,7 +2993,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const container = document.getElementById('ws-tab-content');
       container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading daily progress logs & weekly reports...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res.success) return;
           APP_STATE.phase8State = {
@@ -3361,7 +3361,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           btn.disabled = false;
           btn.textContent = 'Save Progress Log';
@@ -3382,7 +3382,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         : confirm('Reject ' + logId + '?');
       if (decision === 'Rejected' && !applyToSchedule) return;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           openProgressAndWeeklyReportsModule('logs');
           refreshAll();
@@ -3572,7 +3572,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           btn.disabled = false;
           btn.textContent = 'Save Weekly Report';
@@ -3588,7 +3588,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
 
     function deleteWeeklyReport(reportId) {
       if (!confirm('Delete weekly report ' + reportId + '? This will be logged in Audit_Logs.')) return;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => openProgressAndWeeklyReportsModule('weekly'))
         .withFailureHandler(err => alert('Error deleting weekly report: ' + err.message))
         .apiDeleteWeeklyReport(APP_STATE.selectedProjectId, reportId);
@@ -3731,7 +3731,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const container = document.getElementById('ws-tab-content');
       container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading team workload & cross-project utilization...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res.success) return;
           APP_STATE.workloadState = {
@@ -4063,7 +4063,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           btn.disabled = false;
           btn.textContent = 'Save Assignment';
@@ -4080,7 +4080,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function deleteWorkloadAssignment(assignmentId) {
       if (!confirm('Delete workload assignment ' + assignmentId + '? This will be recorded in Audit_Logs.')) return;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           openTeamWorkloadModule();
           refreshAll();
@@ -4115,7 +4115,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const container = document.getElementById('ws-tab-content');
       container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Loading procurement, logistics & financial monitoring...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res.success) return;
           APP_STATE.procFinState = {
@@ -4478,7 +4478,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           btn.disabled = false;
           btn.textContent = 'Save Procurement Item';
@@ -4495,7 +4495,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function deleteProcurementItem(procId) {
       if (!confirm('Delete procurement item ' + procId + '? This will be recorded in Audit_Logs.')) return;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           openProcurementAndFinancialsModule('procurement');
           refreshAll();
@@ -4547,7 +4547,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           btn.disabled = false;
           btn.textContent = 'Save Financial Item';
@@ -4564,7 +4564,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function deleteFinancialItem(finId) {
       if (!confirm('Delete financial item ' + finId + '? This will be recorded in Audit_Logs.')) return;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           openProcurementAndFinancialsModule('financials');
           refreshAll();
@@ -4631,7 +4631,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const body = document.getElementById('exec-dashboard-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading executive portfolio metrics &amp; audit trail...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           APP_STATE.execDashState.data = res;
@@ -4849,7 +4849,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function exportScopedDataset(datasetKey) {
       const pid = APP_STATE.selectedProjectId || '';
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           triggerCsvDownload_(res.filename, res.csvContent);
@@ -4895,7 +4895,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const body = document.getElementById('governance-admin-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading role permissions and export options...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           renderGovernanceAdminContent_(res);
@@ -5162,7 +5162,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Evaluating resource, budget, and procurement alerts...</div>`;
 
       const st = APP_STATE.alertsState;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           st.data = res;
@@ -5337,7 +5337,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Checking WBS, milestones, deliverables, and permits...</div>`;
 
       const st = APP_STATE.scheduleRiskState;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           st.data = res;
@@ -5512,7 +5512,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const alertOpts = APP_STATE.alertsState || {};
       const schedOpts = APP_STATE.scheduleRiskState || {};
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           renderPmoDigestContent_(res);
@@ -5610,7 +5610,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         btn.textContent = 'Sending...';
       }
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => {
           if (btn) {
             btn.disabled = false;
@@ -5667,7 +5667,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const body = document.getElementById('digest-schedule-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading trigger status and history...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           renderDigestScheduleContent_(res);
@@ -5799,7 +5799,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         btn.textContent = 'Saving...';
       }
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (btn) {
             btn.disabled = false;
@@ -5857,7 +5857,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const body = document.getElementById('pmo-escalations-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading escalations...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           renderEscalationsContent_(res);
@@ -6071,7 +6071,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       if (!row) return;
       const updated = Object.assign({}, row, { Status: 'RESOLVED' });
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => renderEscalationsContent_(res))
         .withFailureHandler(err => alert('Failed to resolve escalation: ' + (err && err.message ? err.message : err)))
         .apiUpsertEscalationItem(updated, APP_STATE.selectedProjectId || '');
@@ -6106,7 +6106,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         btn.textContent = 'Saving...';
       }
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (btn) {
             btn.disabled = false;
@@ -6163,7 +6163,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const body = document.getElementById('snapshots-templates-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading snapshot archive...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           APP_STATE.snapshotPhase19Data = res;
@@ -6351,7 +6351,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         btn.textContent = 'Saving...';
       }
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (btn) {
             btn.disabled = false;
@@ -6427,7 +6427,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Aggregating WBS, milestones, deliverables, and permits...</div>`;
 
       const lookahead = (APP_STATE.scheduleRiskState && APP_STATE.scheduleRiskState.lookaheadDays) || 7;
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           APP_STATE.crossWorkState.data = res;
@@ -6648,7 +6648,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const body = document.getElementById('cutover-readiness-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Checking workbook connectivity and tabs...</div>`;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
           renderCutoverReadinessContent_(res);
@@ -6915,7 +6915,7 @@ function openClientDeckModal() {
 
   document.getElementById('deck-history-list').innerHTML = '<div class="text-slate-400">Loading WBS scopes and published decks...</div>';
 
-  google.script.run
+  PMS_SERVER_RUN
     .withSuccessHandler(res => {
       if (!res || !res.success) return;
       DECK_SCOPE_CACHE_ = res;
@@ -7008,7 +7008,7 @@ function submitGenerateClientDeck() {
   btn.disabled = true;
   btn.textContent = 'Generating AI Deck...';
 
-  google.script.run
+  PMS_SERVER_RUN
     .withSuccessHandler(res => {
       btn.disabled = false;
       btn.textContent = '✨ Generate & Publish Presentation';
@@ -7126,7 +7126,7 @@ function handleToggleUserActive(userId, isActive) {
     statusEl.textContent = 'Updating user status...';
   }
 
-  google.script.run
+  PMS_SERVER_RUN
     .withSuccessHandler(function () {
       if (statusEl) {
         statusEl.className = 'text-sm font-medium text-emerald-700';
@@ -7144,7 +7144,7 @@ function handleToggleUserActive(userId, isActive) {
 }
 
 function refreshUsersList() {
-  google.script.run
+  PMS_SERVER_RUN
     .withSuccessHandler(function (bootstrapData) {
       renderAdminUsersSection(bootstrapData);
     })
@@ -7209,7 +7209,7 @@ function canManageProject_() {
     }
 
     function reloadAdminUsersList_() {
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (res && res.success) {
             renderAdminUsersTable(res.users || []);
@@ -7279,7 +7279,7 @@ function canManageProject_() {
 
     function openEditUserModal_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
-      google.script.run.withSuccessHandler(res => {
+      PMS_SERVER_RUN.withSuccessHandler(res => {
         const user = (res.users || []).find(u => String(u.User_ID) === String(userId));
         if (!user) return alert('User record not found. Refresh the list and try again.');
         populateUserProjectOptions_();
@@ -7311,7 +7311,7 @@ function canManageProject_() {
       };
       const btn = document.getElementById('btn-save-user-edit');
       btn.disabled = true; btn.textContent = 'Saving...';
-      google.script.run.withSuccessHandler(() => {
+      PMS_SERVER_RUN.withSuccessHandler(() => {
         btn.disabled = false; btn.textContent = 'Save Changes';
         closeEditUserModal_(); reloadAdminUsersList_();
       }).withFailureHandler(err => {
@@ -7342,7 +7342,7 @@ function canManageProject_() {
         msgEl.textContent = 'Adding user...';
       }
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (btn) {
             btn.disabled = false;
@@ -7377,7 +7377,7 @@ function canManageProject_() {
       );
       if (reason === null) return;
 
-      google.script.run
+      PMS_SERVER_RUN
         .withSuccessHandler(() => reloadAdminUsersList_())
         .withFailureHandler(err => alert('Error updating user status: ' + err.message))
         .apiToggleUserStatus(userId, setActive, reason);
