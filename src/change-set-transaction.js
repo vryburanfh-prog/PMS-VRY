@@ -90,10 +90,13 @@ function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
           Change_Set_ID: changeSet.changeSetId, Change_Request_ID: changeSet.changeRequestId,
           Updated_By: actorId
         };
+        // Register the before-image before invoking the adapter. A Sheet/API write can
+        // mutate storage and still throw (for example, during a later flush/response).
+        // Compensate the attempted operation as well as earlier completed operations.
+        applied.push(item);
         if (op.action === 'create') adapter.createRecord(op.domain, op.recordId, Object.assign({}, op.payload, envelope));
         else if (op.action === 'update') adapter.updateRecord(op.domain, op.recordId, Object.assign({}, op.payload, envelope));
         else adapter.deleteRecord(op.domain, op.recordId);
-        applied.push(item);
       });
       adapter.writeAudit({
         Project_ID: changeSet.projectId, Actor_ID: actorId,
