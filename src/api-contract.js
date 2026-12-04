@@ -19,9 +19,9 @@ function successEnvelope(endpoint, data, meta) {
     success: true,
     data: data === undefined ? null : data,
     error: null,
-    meta: Object.assign({
+    meta: Object.assign({}, meta || {}, {
       contract: API_CONTRACT, schemaVersion: API_SCHEMA_VERSION, endpoint: name
-    }, meta || {})
+    })
   };
 }
 function errorEnvelope(endpoint, code, message, options) {
@@ -38,21 +38,24 @@ function errorEnvelope(endpoint, code, message, options) {
       code: errorCode, message: detail,
       retryable: opts.retryable === true
     },
-    meta: Object.assign({
+    meta: Object.assign({}, opts.meta || {}, {
       contract: API_CONTRACT, schemaVersion: API_SCHEMA_VERSION, endpoint: name
-    }, opts.meta || {})
+    })
   };
 }
 function assertEnvelope(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      typeof value.success !== 'boolean' || !value.meta ||
-      value.meta.contract !== API_CONTRACT || value.meta.schemaVersion !== API_SCHEMA_VERSION ||
-      !String(value.meta.endpoint || '').trim()) {
+      typeof value.success !== 'boolean' || !value.meta || typeof value.meta !== 'object' || Array.isArray(value.meta) ||
+      value.meta.contract !== API_CONTRACT || value.meta.schemaVersion !== API_SCHEMA_VERSION) {
     throw new TypeError('Invalid PMS-VRY API response envelope');
+  }
+  endpointName(value.meta.endpoint);
+  if (!Object.prototype.hasOwnProperty.call(value, 'data') || !Object.prototype.hasOwnProperty.call(value, 'error')) {
+    throw new TypeError('Response envelope must include data and error fields');
   }
   if (value.success && value.error !== null) throw new TypeError('Successful response must have error: null');
   if (!value.success && (!value.error || !ERROR_CODES.includes(value.error.code) ||
-      typeof value.error.retryable !== 'boolean' || value.data !== null)) {
+      !String(value.error.message || '').trim() || typeof value.error.retryable !== 'boolean' || value.data !== null)) {
     throw new TypeError('Failed response must use a stable error object and null data');
   }
   return true;
