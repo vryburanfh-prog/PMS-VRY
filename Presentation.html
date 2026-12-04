@@ -1771,6 +1771,18 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         mainActivities.forEach(activity => {
           usedActIds.add(activity.Activity_ID);
           rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
+          (APP_STATE.ganttData.subActivities || []).filter(sa => String(sa.Activity_ID || '') === String(activity.Activity_ID)).forEach(sa => {
+            rows.push({ type: 'SUBSUB', id: sa.Sub_Activity_ID, label: sa.Sub_Activity_Name,
+              bStart: sa.Baseline_Start_Date, bEnd: sa.Baseline_Finish_Date,
+              fStart: sa.Actual_Start_Date || sa.Baseline_Start_Date, fEnd: sa.Actual_Finish_Date || sa.Baseline_Finish_Date,
+              actualPct: presentationProgressValue_(sa.Actual_Progress), status: sa.Status, isCritical: false, depText: '' });
+            (APP_STATE.ganttData.tasks || []).filter(task => String(task.Sub_Activity_ID || '') === String(sa.Sub_Activity_ID)).forEach(task => {
+              rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name,
+                bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date,
+                fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date,
+                actualPct: presentationProgressValue_(task.Actual_Progress), status: task.Status, isCritical: false, depText: '' });
+            });
+          });
         });
       });
       activities.filter(activity => !usedActIds.has(activity.Activity_ID)).forEach(activity => {
@@ -1835,14 +1847,15 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const rowsHtml = rows.map(r => {
         const baseSpan = calcSpan(r.bStart, r.bEnd);
         const foreSpan = calcSpan(r.fStart || r.bStart, r.fEnd || r.bEnd);
-        const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'SUB' ? 'pl-4 font-medium text-slate-800' : r.type === 'SUBSUB' ? 'pl-8 font-medium text-slate-700' : 'pl-12 text-slate-700';
-        const rowBg = r.type === 'MAIN' ? 'bg-slate-50/80' : r.type === 'SUBSUB' ? 'bg-indigo-50/20' : 'bg-white';
+        const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'ACT' ? 'pl-4 text-slate-700' : r.type === 'SUBSUB' ? 'pl-8 font-medium text-slate-700' : 'pl-12 text-slate-600';
+        const rowBg = r.type === 'MAIN' ? 'bg-slate-50/80' : r.type === 'SUBSUB' ? 'bg-indigo-50/20' : r.type === 'TASK' ? 'bg-slate-50/40' : 'bg-white';
 
         let barColor = 'bg-indigo-500';
         if (String(r.status) === 'Completed' || r.actualPct >= 100) barColor = 'bg-emerald-500';
         else if (r.isCritical) barColor = 'bg-rose-500';
         else if (r.isManuallyMarkedCritical) barColor = 'bg-amber-500';
         else if (r.type === 'MAIN') barColor = 'bg-slate-700';
+        else if (r.type === 'TASK') barColor = 'bg-cyan-600';
         else if (r.type === 'SUBSUB') barColor = 'bg-sky-600';
 
         const cpmLabel = r.type !== 'ACT' ? '' : (r.cpmAvailable
