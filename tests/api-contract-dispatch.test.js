@@ -683,3 +683,41 @@ test('V2 validates scoped CSV export response shape and explicit missing-tab rep
   filename: 'schedule_P-1.csv', csvContent: 'No_Records\n', missingTabs: 'Tasks'
  }), /Invalid response field missingTabs/);
 });
+
+
+test('V2 validates project, Gantt, baseline and procurement mutation responses', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Response_('apiCreateProject', {
+  success: true, project: { Project_ID: 'P-1', Project_Name: 'Fiber Upgrade' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiUpdateProject', {
+  success: true, project: { Project_ID: 'P-1', Project_Name: 'Fiber Upgrade' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiArchiveProject', {
+  success: true, project: { Project_ID: 'P-1', Project_Name: 'Fiber Upgrade', Project_Status: 'Archived' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSetWbsRecordArchived', {
+  success: true, recordType: 'activity', recordId: 'ACT-1', isArchived: false, rollSummary: null
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiCreateProjectBaseline', {
+  success: true, baseline: { Baseline_ID: 'BL-001', Project_ID: 'P-1', Revision_Number: 1, Baseline_Name: 'Approved Baseline' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiQuickUpdateGanttActivity', {
+  success: true, activity: { Activity_ID: 'ACT-1', Project_ID: 'P-1', Main_WBS_ID: 'MWBS-1', Activity_Name: 'Install ODF' },
+  rollSummary: {}
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveProcurementItem', {
+  success: true, item: { Procurement_ID: 'PROC-1', Project_ID: 'P-1', Item_Description: 'Fiber cable' }
+ }), true);
+ assert.throws(() => context.validateApiV2Response_('apiCreateProject', {
+  success: true, project: { Project_ID: 'P-1' }
+ }), /Missing response field project.Project_Name/);
+ assert.throws(() => context.validateApiV2Response_('apiSetWbsRecordArchived', {
+  success: true, recordType: 'activity', recordId: 'ACT-1', isArchived: 'false'
+ }), /Invalid response field isArchived/);
+});
