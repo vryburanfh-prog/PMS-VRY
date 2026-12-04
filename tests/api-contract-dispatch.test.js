@@ -347,3 +347,56 @@ test('V2 login schemas preserve legacy empty-field handling', () => {
  assert.equal(context.validateApiV2Request_('apiLogout', []), true);
  assert.throws(() => context.validateApiV2Request_('apiLoginWithPassword', ['user']), /argument count/);
 });
+
+
+test('V2 validates already-versioned success and failure envelope invariants before pass-through', () => {
+ const start = security.indexOf('function apiDispatchV2(');
+ const end = security.indexOf('function apiDispatch(', start);
+ const dispatcher = security.slice(start, end);
+ const makeContext = payload => ({
+  Utilities: { getUuid: () => 'generated-request-id' },
+  validateApiV2Request_: () => true,
+  apiDispatch: () => payload,
+  contractErrorCode_: error => /malformed versioned response/i.test(error.message) ? 'INTERNAL_ERROR' : 'VALIDATION_ERROR'
+ });
+ const validSuccess = {
+  success: true, data: { progress: 0, rows: [] }, error: null,
+  meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'apiGet', requestId: 'inner-id' }
+ };
+ let context = makeContext(validSuccess);
+ vm.createContext(context);
+ vm.runInContext(dispatcher, context);
+ let result = context.apiDispatchV2('apiGetProjectControlsInputs', [], 'token', 'outer-id');
+ assert.equal(result.success, true);
+ assert.deepEqual(JSON.parse(JSON.stringify(result.data)), { progress: 0, rows: [] });
+ assert.equal(result.meta.endpoint, 'apiGetProjectControlsInputs');
+ assert.equal(result.meta.requestId, 'outer-id');
+
+ const validFailure = {
+  success: false, data: null,
+  error: { code: 'CONFLICT', message: 'Stale revision.', retryable: false },
+  meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'apiSave', requestId: 'inner-id' }
+ };
+ context = makeContext(validFailure);
+ vm.createContext(context);
+ vm.runInContext(dispatcher, context);
+ result = context.apiDispatchV2('apiSaveProgressLog', [], 'token', 'outer-id');
+ assert.equal(result.success, false);
+ assert.equal(result.error.code, 'CONFLICT');
+
+ const malformed = [
+  Object.assign({}, validSuccess, { error: { code: 'CONFLICT' } }),
+  Object.assign({}, validFailure, { data: { partial: true } }),
+  Object.assign({}, validFailure, { error: { code: 'CONFLICT', message: ' ', retryable: false } }),
+  Object.assign({}, validFailure, { error: { code: 'CONFLICT', message: 'Stale', retryable: 'no' } })
+ ];
+ for (const payload of malformed) {
+  context = makeContext(payload);
+  vm.createContext(context);
+  vm.runInContext(dispatcher, context);
+  result = context.apiDispatchV2('apiSaveProgressLog', [], 'token', 'outer-id');
+  assert.equal(result.success, false);
+  assert.equal(result.error.code, 'INTERNAL_ERROR');
+  assert.match(result.error.message, /malformed versioned response/i);
+ }
+});
