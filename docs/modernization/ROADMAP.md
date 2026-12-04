@@ -508,3 +508,11 @@ Fresh CI on the exact source head:
 - Fresh three-workflow exact-head verification required.
 
 - Follow-up regression: added an explicit orphaned Progress_Updates row (missing Project_ID) case to prove Activity deletion preflight fails closed for ambiguous progress-log references. Test commit: `faa492bb4f5ee3bc25443cd48cca7defdd444725`.
+
+
+### Quality corrective-action API schema — 2026-12-04
+
+- Added endpoint-specific V2 nested request validation for `apiCreateQualityAction`, requiring its NCR link, action type, description, owner email, due date, and verification method while supporting the API's documented aliases.
+- Added regression coverage for a valid aliased payload and a missing verification method.
+- Source commit: `62ffe45abd27701aac8e6ea92b875f7c927b656f`; test commit: `2f031aedf16573cf9a36b362fd0207177cbbc220`.
+- Fresh exact-head CI is required.
