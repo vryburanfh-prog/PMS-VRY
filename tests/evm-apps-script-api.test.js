@@ -103,7 +103,7 @@ test('EVM calculation uses cumulative PV and BAC over cumulative CPI for EAC', (
 test('pure EVM period calculator uses cumulative planned value through the selected period', () => {
  assert.ok(periodCalculator.includes('const cumulativePeriods = normalizedPeriods.slice'));
  assert.ok(periodCalculator.includes('cumulativePlannedValue: pv'));
- assert.ok(source.includes('metricBasis: \'Cumulative-to-date at approved period-end status date\''));
+ assert.ok(periodCalculator.includes('metricBasis: \'Cumulative-to-date at approved period-end status date\''));
 });
 
 test('earned-value evidence is baseline-revision scoped at review and calculation', () => {
