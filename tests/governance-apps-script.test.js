@@ -334,6 +334,7 @@ test('pending approval delegation preserves source assignee and validates due da
     ] : [existing],
     isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertRecordProjectOwnership_: () => true,
+    resolveExecutionParent_: (type, id) => ({ Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' }),
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'APR-1'; }
   };
