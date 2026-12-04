@@ -173,3 +173,36 @@ test('V2 EVM period-control schema validates all reconciliation declarations and
     As_Of_Date: '2026-12-31'
   }]), /Missing required field Measurement_Method/);
 });
+
+
+test('V2 meeting and progress-log schemas validate required fields and optional numeric inputs', () => {
+  assert.equal(context.validateApiV2Request_('apiSaveMeetingRecord', ['P-1', {
+    meetingType: 'Progress Review', title: 'Weekly coordination', meetingDate: '2026-12-04',
+    chairEmail: 'chair@example.com', attendees: ['pm@example.com'], agenda: { items: ['Schedule'] }
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiSaveMeetingRecord', ['P-1', {
+    meetingType: 'Progress Review', meetingDate: '2026-12-04'
+  }]), /Missing required field Title/);
+
+  assert.equal(context.validateApiV2Request_('apiSaveProgressLog', ['P-1', {
+    Activity_ID: 'ACT-1', Quantity_Accomplished: 12, Reported_Progress_Pct: 0
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiSaveProgressLog', ['P-1', {
+    Activity_ID: 'ACT-1', Reported_Progress_Pct: 'complete'
+  }]), /Invalid number field Reported_Progress_Pct/);
+});
+
+test('V2 weekly-report schema requires a reporting week or reporting period', () => {
+  assert.equal(context.validateApiV2Request_('apiSaveWeeklyReport', ['P-1', {
+    Reporting_Week: '2026-W49', Overall_Planned_Progress: 80, Overall_Actual_Progress: 75
+  }]), true);
+  assert.equal(context.validateApiV2Request_('apiSaveWeeklyReport', ['P-1', {
+    Reporting_Period: 'December 2026', Overall_Actual_Progress: 0
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiSaveWeeklyReport', ['P-1', {
+    Overall_Actual_Progress: 75
+  }]), /Reporting_Week or Reporting_Period/);
+  assert.throws(() => context.validateApiV2Request_('apiSaveWeeklyReport', ['P-1', {
+    Reporting_Week: '2026-W49', Overall_Actual_Progress: 'unknown'
+  }]), /Invalid number field Overall_Actual_Progress/);
+});
