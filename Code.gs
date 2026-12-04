@@ -2308,6 +2308,13 @@ function apiGetGanttAndBaselines(projectId) {
 
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
+  const ganttSpreadsheet = getMasterSpreadsheet_();
+  const subActivities = canViewSchedule && ganttSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+    ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const tasks = canViewSchedule && ganttSpreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
+    ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
 
   const dependencies = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r)) : [];
@@ -2375,13 +2382,18 @@ function apiGetGanttAndBaselines(projectId) {
       schemaVersion: 1,
       endpoint: 'gantt-and-baselines',
       cpmDurationUnit: 'working-days',
+      executionHierarchyDepth: 4,
+      legacySubWbsActive: false,
       calendarAssigned: Boolean(scheduleCalendar && scheduleCalendar.assigned),
       calendarApplied: calendarApplied
     },
     project: project || { Project_ID: pid, Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null },
     mainWbs: mainWbs,
     subWbs: subWbs,
+    legacySubWbs: subWbs,
     activities: activities,
+    subActivities: subActivities,
+    tasks: tasks,
     dependencies: dependencies,
     baselines: baselines,
     cpm: cpm,
@@ -2465,8 +2477,11 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
       applied: assignedCalendar
     },
     mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
+    // Retain legacy rows in the immutable snapshot for traceability, but they are not an active hierarchy tier.
     subWbs: readRecords(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     activities: readRecords(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
+    subActivities: (getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES) ? readRecords(DB_CONFIG.TABS.SUB_ACTIVITIES) : []).filter(r => String(r.Project_ID || '').trim() === pid),
+    tasks: (getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.TASKS) ? readRecords(DB_CONFIG.TABS.TASKS) : []).filter(r => String(r.Project_ID || '').trim() === pid),
     dependencies: readRecords(DB_CONFIG.TABS.DEPENDENCIES).filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r))
   };
 }
