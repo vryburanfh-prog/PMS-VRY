@@ -1464,9 +1464,13 @@ function apiGetProjectWbsAndSchedule(projectId) {
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
   let cpmSummary = { available: false, reason: 'CPM summary helper is unavailable' };
-  if (typeof buildAppsScriptCpmSummary_ === 'function') {
+  if (typeof buildAppsScriptExecutionCpmSummary_ === 'function' || typeof buildAppsScriptCpmSummary_ === 'function') {
     try {
-      cpmSummary = buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, pid);
+      // Prefer the execution-hierarchy graph. Retain the Activity-only adapter
+      // for isolated legacy callers and older test/runtime integrations.
+      cpmSummary = typeof buildAppsScriptExecutionCpmSummary_ === 'function'
+        ? buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, pid)
+        : buildAppsScriptCpmSummary_(activities, dependencies, pid);
     } catch (cpmError) {
       cpmSummary = { available: false, reason: String(cpmError && cpmError.message || cpmError) };
     }
@@ -2706,9 +2710,13 @@ function apiGetGanttAndBaselines(projectId) {
   // Keep the Gantt and project-controls views on the same server-calculated
   // CPM result. Calendar-date conversion remains outside this working-day engine.
   let cpm = { available: false, reason: 'WBS Schedule view permission is required' };
-  if (canViewSchedule) {
+  if (canViewSchedule && (typeof buildAppsScriptExecutionCpmSummary_ === 'function' || typeof buildAppsScriptCpmSummary_ === 'function')) {
     try {
-      cpm = buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, pid);
+      // Prefer the execution-hierarchy graph while preserving the Activity-only
+      // CPM adapter for legacy integrations that have not loaded the new helper.
+      cpm = typeof buildAppsScriptExecutionCpmSummary_ === 'function'
+        ? buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, pid)
+        : buildAppsScriptCpmSummary_(activities, dependencies, pid);
     } catch (error) {
       cpm = { available: false, reason: String(error && error.message || error) };
     }
