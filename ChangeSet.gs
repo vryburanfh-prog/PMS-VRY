@@ -179,7 +179,20 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions are immutable; create a new revision instead.');
       if (domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')) throw new Error('Accepted quality inspection records are immutable; use the controlled quality workflow.');
       const clean = changeSetCleanPayload_(domain, recordId, pid, actor, payload, nextRevision, false);
-      updateRecordById_(cfg.tab, cfg.id, recordId, clean);
+      try {
+        updateRecordById_(cfg.tab, cfg.id, recordId, clean);
+      } catch (writeError) {
+        try {
+          const restore = Object.assign({}, current);
+          delete restore._rowIndex;
+          updateRecordById_(cfg.tab, cfg.id, recordId, restore);
+        } catch (restoreError) {
+          throw new Error('Change-set update failed and its immediate compensation also failed: ' +
+            String(writeError && writeError.message || writeError) + '; ' +
+            String(restoreError && restoreError.message || restoreError));
+        }
+        throw writeError;
+      }
     },
     deleteRecord: function (domain, recordId) {
       const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
@@ -187,7 +200,22 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       if (!current) throw new Error('Delete target not found: ' + recordId);
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions cannot be deleted.');
       if (domain === 'quality') throw new Error('Quality inspection records cannot be deleted through a change set; use the controlled quality workflow.');
-      deleteRecordById_(cfg.tab, cfg.id, recordId);
+      try {
+        deleteRecordById_(cfg.tab, cfg.id, recordId);
+      } catch (deleteError) {
+        try {
+          if (!findRecordRowById_(cfg.tab, cfg.id, recordId)) {
+            const restore = Object.assign({}, current);
+            delete restore._rowIndex;
+            insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, restore);
+          }
+        } catch (restoreError) {
+          throw new Error('Change-set delete failed and its immediate compensation also failed: ' +
+            String(deleteError && deleteError.message || deleteError) + '; ' +
+            String(restoreError && restoreError.message || restoreError));
+        }
+        throw deleteError;
+      }
     },
     restoreRecord: function (domain, recordId, snapshot) {
       const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
@@ -234,6 +262,7 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
     const prior = adapter.getTransaction(changeSet.changeSetId);
     if (prior && String(prior.Status) === 'Committed') return { success: true, replayed: true, changeSetId: changeSet.changeSetId };
     if (prior && String(prior.Status) === 'Rollback_Failed') throw new Error('Change set is blocked because a prior rollback failed; Administrator reconciliation is required.');
+    if (prior && String(prior.Status) === 'Prepared') throw new Error('A prior change-set execution remains Prepared; Administrator reconciliation is required before retry.');
     const request = adapter.getChangeRequest(changeSet.changeRequestId);
     if (!request || String(request.Project_ID || '') !== changeSet.projectId || String(request.Status || '') !== 'Approved') {
       throw new Error('Change set requires an approved change request belonging to the same project.');
