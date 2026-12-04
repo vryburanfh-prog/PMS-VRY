@@ -2013,6 +2013,9 @@ function apiSaveActivity(payload) {
     // Main WBS is mandatory and Sub WBS is optional, allowing activities to be
     // assigned directly to Main WBS or to its Sub WBS in the two-tier interface.
     if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS for this Schedule Activity.');
+    if (isUpdate && String(existing.Main_WBS_ID || '').trim() !== String(payload.Main_WBS_ID || '').trim()) {
+      assertExecutionReparentSafe_('ACTIVITY', requestedActivityId, String(payload.Project_ID));
+    }
     const currentActivityDependencies = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
       return String(d.Project_ID || '').trim() === String(payload.Project_ID).trim() && String(d.Successor_ID || '').trim() === String(isUpdate ? existing.Activity_ID : '').trim() && isActiveDependencyRecord_(d);
     });
@@ -2242,10 +2245,18 @@ function assertExecutionReparentSafe_(recordTypeValue, recordIdValue, projectIdV
   const type = String(recordTypeValue || '').trim().toUpperCase();
   const recordId = String(recordIdValue || '').trim();
   const projectId = String(projectIdValue || '').trim();
-  if (!recordId || !projectId || (type !== 'SUB_ACTIVITY' && type !== 'TASK')) {
+  if (!recordId || !projectId || ['ACTIVITY', 'SUB_ACTIVITY', 'TASK'].indexOf(type) === -1) {
     throw new Error('A valid execution record type, ID and project are required for re-parent validation.');
   }
-  const referenceSpecs = type === 'SUB_ACTIVITY' ? [
+  const referenceSpecs = type === 'ACTIVITY' ? [
+    [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Activity_ID', 'Sub-Activity'],
+    [DB_CONFIG.TABS.TASKS, 'Activity_ID', 'Task'],
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Activity_ID', 'Progress update'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Activity_ID', 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Activity_ID', 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, 'Activity_ID', 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Activity_ID', 'Earned Value evidence']
+  ] : type === 'SUB_ACTIVITY' ? [
     [DB_CONFIG.TABS.TASKS, 'Sub_Activity_ID', 'Task'],
     [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Sub_Activity_ID', 'Progress update'],
     [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Sub_Activity_ID', 'Quality inspection'],
