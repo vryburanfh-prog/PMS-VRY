@@ -91,3 +91,10 @@ test('period close reconciles EV and AC ledgers and locks closed periods against
  assert.ok(source.includes('late Earned Value evidence must be handled through a controlled adjustment process'));
  assert.ok(source.includes('late Actual Cost transactions must be handled through a controlled adjustment process'));
 });
+
+test('EVM calculation uses cumulative PV and BAC over cumulative CPI for EAC', () => {
+ assert.ok(source.includes('pv += planned'));
+ assert.ok(source.includes('const eac = cpi !== null && cpi > 0 ? bac / cpi : null'));
+ assert.ok(source.includes("Metric_Basis: 'Cumulative-to-date at approved period-end status date'"));
+ assert.ok(source.includes("Forecast_Method: cpi !== null && cpi > 0 ? 'BAC / cumulative CPI'"));
+});
