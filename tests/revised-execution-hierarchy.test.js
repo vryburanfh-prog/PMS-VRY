@@ -84,6 +84,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     }
   }
   assert.ok(end > start);
+  const executionRows = { SubActivities: [], Tasks: [] };
   const fn = vm.runInNewContext('(' + governance.slice(start, end) + ')', {
     DB_CONFIG: { TABS: { SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', ACTIVITIES: 'Activities' } },
     LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
@@ -95,7 +96,9 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
       'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '' },
       'Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '', Is_Archived: true }
     })[tab + ':' + id] || null,
+    getOptionalTableRecords_: tab => executionRows[tab] || [],
     findRecordRowById_: (tab, field, id) => ({
+      'Projects:P-1': { Project_ID: 'P-1', Progress_Method: 'Accepted Quantity-Based Accomplishment' },
       'Activities:ACT-1': { Project_ID: 'P-1' },
       'Activities:ACT-ARCH': { Project_ID: 'P-1', Is_Archived: true }
     })[tab + ':' + id] || null,
@@ -129,6 +132,11 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
   assert.throws(() => fn('P-1', { ...payload, Sub_Activity_ID: 'SA-1', Task_ID: 'T-1' }), /exactly one Activity_ID/);
   assert.throws(() => fn('P-1', { ...payload, Task_ID: 'T-ARCH' }), /Archived Tasks/);
   assert.throws(() => fn('P-1', { ...payload, Activity_ID: 'ACT-ARCH' }), /Archived Activities/);
+  executionRows.SubActivities.push({ Project_ID: 'P-1', Activity_ID: 'ACT-1' });
+  assert.throws(() => fn('P-1', { ...payload, Activity_ID: 'ACT-1' }), /leaf execution node/);
+  executionRows.SubActivities.length = 0;
+  executionRows.Tasks.push({ Project_ID: 'P-1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-1' });
+  assert.throws(() => fn('P-1', { ...payload, Sub_Activity_ID: 'SA-1' }), /leaf execution node/);
 });
 
 
