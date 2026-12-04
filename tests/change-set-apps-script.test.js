@@ -22,6 +22,8 @@ test('change-set operations are project-scoped, revision-checked, locked and jou
  assert.ok(!source.includes('evmRequireProject_(projectId'));
  assert.ok(source.includes("lock.waitLock(15000)"));
  assert.ok(source.includes('adapter.writeJournal(journal)'));
+ assert.ok(source.includes('Request_Fingerprint: requestFingerprint'));
+ assert.ok(source.includes('different or unverifiable request fingerprint'));
  assert.ok(source.includes('Number(current.Record_Revision) !== operation.expectedRevision'));
  assert.ok(source.includes('Rollback_Failed'));
  assert.ok(source.includes('Status: \'Committed\''));
@@ -74,4 +76,36 @@ test('uncertain Prepared transactions are blocked from automatic replay', () => 
 test('partial update/delete writes attempt immediate local compensation', () => {
  assert.ok(source.includes('Change-set update failed and its immediate compensation also failed'));
  assert.ok(source.includes('Change-set delete failed and its immediate compensation also failed'));
+});
+
+test('change-set request fingerprint canonicalizes object key order but preserves operation order', () => {
+ const start = source.indexOf('function changeSetCanonicalJson_(');
+ const end = source.indexOf('function changeSetFingerprint_(', start);
+ assert.ok(start >= 0 && end > start);
+ const canonical = source.slice(start, end);
+ const fn = vm.runInNewContext('(' + canonical.slice(canonical.indexOf('function'), canonical.lastIndexOf('}') + 1) + ')');
+ const left = fn({ b: 2, a: { y: 1, x: 0 }, list: [1, 2] });
+ const right = fn({ list: [1, 2], a: { x: 0, y: 1 }, b: 2 });
+ assert.equal(left, right);
+ assert.notEqual(fn({ list: [2, 1], a: { x: 0, y: 1 }, b: 2 }), right);
+});
+
+test('change-set SHA-256 fingerprint is stable for equivalent normalized payloads', () => {
+ const crypto = require('node:crypto');
+ const start = source.indexOf('function changeSetCanonicalJson_(');
+ const end = source.indexOf('function validateAppsScriptChangeSet_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helpers = source.slice(start, end);
+ const context = {
+   Utilities: {
+     DigestAlgorithm: { SHA_256: 'sha256' },
+     Charset: { UTF_8: 'utf8' },
+     computeDigest: (_algorithm, value) => Array.from(crypto.createHash('sha256').update(value, 'utf8').digest()).map(byte => byte > 127 ? byte - 256 : byte)
+   }
+ };
+ vm.runInNewContext(helpers, context);
+ const first = { schema: 'pms-vry.change-set', operations: [{ payload: { z: 1, a: 2 } }] };
+ const reordered = { operations: [{ payload: { a: 2, z: 1 } }], schema: 'pms-vry.change-set' };
+ assert.equal(context.changeSetFingerprint_(first), context.changeSetFingerprint_(reordered));
+ assert.notEqual(context.changeSetFingerprint_(first), context.changeSetFingerprint_({ ...first, operations: [{ payload: { z: 2, a: 2 } }] }));
 });
