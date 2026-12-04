@@ -44,6 +44,8 @@ function collectApprovedPeriodSources(records, config) {
       throw new TypeError(config.collectionLabel + ' contains an invalid record');
     }
     if (String(record.Project_ID || '').trim() !== config.projectId) return;
+    if (config.baselineId && String(record.Cost_Baseline_ID || '').trim() !== config.baselineId) return;
+    if (config.baselineRevision != null && Number(record.Baseline_Revision) !== Number(config.baselineRevision)) return;
     const periodDefinition = config.periodMap[String(record.Control_Period || '').trim()];
     if (!periodDefinition) return;
     const id = String(record[config.idField] || '').trim();
@@ -102,6 +104,7 @@ function buildApprovedEvmPeriodInput(input) {
   const currencyCode = baseline.currencyCode;
   const evidence = collectApprovedPeriodSources(input.earnedValueEvidence, {
     collectionLabel: 'Earned Value evidence', projectId, periodMap, asOfDate,
+    baselineId: baseline.baselineId, baselineRevision: baseline.revision,
     currencyCode, idField: 'EV_Evidence_ID', dateField: 'Evidence_Date',
     amountField: 'Earned_Value_Amount', methodField: 'Measurement_Method', measurementMethod
   });
