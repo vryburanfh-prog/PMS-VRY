@@ -2403,6 +2403,18 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
         String(row.Sub_Activity_ID || '').trim() === String(recordIdValue).trim() && !isTruthySheetFlag_(row.Is_Archived));
       if (activeTasks.length) throw new Error('Archive or reassign active Tasks before archiving this Sub-Activity.');
     }
+    if (!archiveFlag) {
+      if (type === 'SUB_ACTIVITY') {
+        resolveExecutionParent_('ACTIVITY', existing.Activity_ID, projectIdValue);
+      } else {
+        const legacyType = String(existing.Parent_Type || '').trim().toUpperCase() ||
+          (String(existing.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+           String(existing.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
+        const legacyId = existing.Parent_ID || (legacyType === 'SUB_ACTIVITY' ? existing.Sub_Activity_ID :
+          legacyType === 'ACTIVITY' ? existing.Activity_ID : existing.Main_WBS_ID);
+        resolveExecutionParent_(legacyType, legacyId, projectIdValue);
+      }
+    }
     const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() };
     saveRecordAndAuditUnderLock_(config[0], config[1], updates, true, existing, '', 0, ctx,
       '', archiveFlag ? 'ARCHIVE_' + type : 'RESTORE_' + type, 'WBS_Schedule', '',
