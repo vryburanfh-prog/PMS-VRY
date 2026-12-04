@@ -884,7 +884,15 @@ test('all governance write endpoints refresh module permission and project assig
  ];
  for (const name of names) {
   const start = source.indexOf('function ' + name + '(');
-  const end = source.indexOf('\nfunction ', start + 1);
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+   if (source[i] === '{') depth++;
+   if (source[i] === '}') {
+    depth--;
+    if (depth === 0) { end = i + 1; break; }
+   }
+  }
   assert.ok(start >= 0 && end > start, name + ' must exist');
   const body = source.slice(start, end);
   const lockAt = body.indexOf('waitLock(15000)');
