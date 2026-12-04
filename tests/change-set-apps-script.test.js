@@ -271,13 +271,13 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  assert.ok(start >= 0 && end > start);
  const tables = {
   Sub_WBS: [], Activities: [], Dependencies: [], Financial_Monitoring: [], Team_Workload: [], Risks: [],
-  Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
+  Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], Progress_Updates: [], EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
  };
  const context = {
   DB_CONFIG: { TABS: {
    SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', FINANCIAL: 'Financial_Monitoring',
    TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
-   QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
+   QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR', PROGRESS_UPDATES: 'Progress_Updates', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
    EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
   } },
   getTableRecords_: tab => tables[tab] || [],
@@ -310,9 +310,9 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  tables.Dependencies = [{ Project_ID: 'P-2', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
  assert.equal(context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), true);
  tables.Dependencies = [];
- for (const tab of ['EVM_Earned_Value_Evidence', 'Quality_Inspections', 'Quality_Acceptance', 'Quality_NCR']) {
+ for (const tab of ['Progress_Updates', 'EVM_Earned_Value_Evidence', 'Quality_Inspections', 'Quality_Acceptance', 'Quality_NCR']) {
   tables[tab] = [{ Project_ID: 'P-1', Activity_ID: 'ACT-1' }];
-  assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /Earned Value evidence, quality records or Unified Actions/);
+  assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /progress logs, Earned Value evidence, quality records or Unified Actions/);
   tables[tab] = [];
  }
  tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'WBS_Schedule', Source_Record_ID: 'ACT-1' }];
