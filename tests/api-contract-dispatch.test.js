@@ -400,3 +400,26 @@ test('V2 validates already-versioned success and failure envelope invariants bef
   assert.match(result.error.message, /malformed versioned response/i);
  }
 });
+
+
+test('V2 validates nested interactive Gantt date, progress and status fields before dispatch', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Request_('apiQuickUpdateGanttActivity', ['ACT-1', {
+  Baseline_Start_Date: '2026-12-01', Forecast_Finish_Date: '2026-12-15',
+  Planned_Progress: 35, Actual_Progress: 0, Status: 'In Progress', Is_Critical: false
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiQuickUpdateGanttActivity', ['ACT-1', {
+  Forecast_Finish_Date: 123
+ }]), /Invalid string field Forecast_Finish_Date/);
+ assert.throws(() => context.validateApiV2Request_('apiQuickUpdateGanttActivity', ['ACT-1', {
+  Actual_Progress: 'ahead'
+ }]), /Invalid number field Actual_Progress/);
+ assert.throws(() => context.validateApiV2Request_('apiQuickUpdateGanttActivity', ['ACT-1', {
+  Is_Critical: 'false'
+ }]), /Invalid boolean field Is_Critical/);
+});
