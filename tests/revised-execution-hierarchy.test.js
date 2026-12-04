@@ -530,6 +530,22 @@ test('execution mutation rollback removes only the new record and audit entry, t
 });
 
 
+test('Daily Progress Log save fails closed on a stale supplied Log_ID instead of creating a duplicate', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiSaveProgressLog(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  assert.notEqual(end, -1);
+  const body = source.slice(start, end);
+  assert.match(body, /const existing = rawId \? findRecordRowById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', rawId\) : null;/);
+  assert.match(body, /if \(rawId && !existing\)\s*\{\s*throw new Error\('Progress log not found:/);
+  assert.ok(body.indexOf('if (rawId && !existing)') < body.indexOf('const isUpdate = Boolean(existing);'));
+});
+
 test('Main WBS and Activity updates fail closed on stale IDs after project-scoped authorization', () => {
   const source = codeSource();
   const mainStart = source.indexOf('function apiSaveMainWbs(payload)');
