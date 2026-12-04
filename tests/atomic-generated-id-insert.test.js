@@ -794,6 +794,22 @@ test('project update and procurement/financial save paths use shared transaction
   }
 });
 
+test('financial and workload writes validate project-owned WBS references before persistence', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  for (const [name, domain] of [
+    ['apiSaveFinancialItem', 'cost'],
+    ['apiSaveTeamWorkloadAssignment', 'resources']
+  ]) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\\nfunction ', start + 10);
+    const fn = code.slice(start, end < 0 ? code.length : end);
+    const validation = "changeSetValidateProjectReferences_('" + domain + "', pid, record)";
+    assert.ok(fn.includes(validation), name + ' must validate WBS ownership');
+    assert.ok(fn.indexOf(validation) < fn.indexOf('saveRecordAndAuditUnderLock_'),
+      name + ' must validate references before writing');
+  }
+});
+
 
 test('project controls saves and project archive/restore use transactional save/audit helper', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
