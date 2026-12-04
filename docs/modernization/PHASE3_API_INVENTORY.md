@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current Phase 3 branch contains **92 top-level `api*` declarations across `Code.gs` and `Governance.gs`**: 91 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 92 names because it also includes `apiLoginWithGoogleCredential` from `Security.gs`; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
+The current Phase 3 branch contains **102 application `api*` declarations across `Code.gs`, `Governance.gs`, and `EVM.gs`**: 101 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 102 names, including `apiLoginWithGoogleCredential` from `Security.gs` and the 10 new EVM operations; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
 
 Important distinctions:
 
@@ -405,3 +405,8 @@ Added `EVM.gs` source APIs for draft time-phased baseline creation/approval, EV 
 The additional `EVM_Period_Controls` table stores an independently reviewed declaration of actual-cost ledger completeness (period/as-of/currency, record count, total, reconciliation note and supporting documents). Approval reconciles the declaration against the actual-cost ledger. Snapshot calculation requires this approved control and rechecks that the ledger still matches, so later edits invalidate the old certification rather than silently changing the historical calculation.
 
 Baseline revisions must supersede the latest approved baseline and reference an approved change request. EV and AC dates must fall inside the approved time-phased period; currencies must match. The APIs are source-only and require runtime integration testing after deployment. No live spreadsheet migration has been run.
+
+
+### Earned Value Management — Phase 3 operational APIs
+
+`EVM.gs` adds 10 authenticated RPC endpoints: `apiCreateEvmCostBaseline`, `apiApproveEvmCostBaseline`, `apiCreateEvmEarnedValueEvidence`, `apiReviewEvmEarnedValueEvidence`, `apiCreateEvmActualCost`, `apiReviewEvmActualCost`, `apiSubmitEvmPeriodControl`, `apiApproveEvmPeriodControl`, `apiCalculateEvmPeriod`, and `apiGetEvmProjectData`. They use Financial Monitoring permissions, project assignment checks, the Apps Script ScriptLock for mutations, and existing audit helpers. The endpoints are added to the private API dispatcher allowlist. Runtime deployment and integration verification remain outstanding.
