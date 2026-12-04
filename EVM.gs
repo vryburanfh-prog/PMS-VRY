@@ -256,12 +256,13 @@ function apiCreateEvmActualCost(projectId, payload) {
     const baseline = evmGetLatestApprovedBaseline_(auth.projectId);
     if (!baseline) throw new Error('An approved cost baseline is required before submitting actual costs.');
     const docs = evmApprovedDocuments_(auth.projectId, payload.Evidence_Document_IDs, true, 'Actual Cost evidence');
-    if (getTableRecords_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS).some(function (r) { return String(r.Project_ID) === auth.projectId && String(r.Control_Period) === String(payload.Control_Period || '').trim() && String(r.Status) === 'Approved'; })) throw new Error('This EVM control period is closed; late Actual Cost transactions must be handled through a controlled adjustment process.');
+    if (getTableRecords_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS).some(function (r) { return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) && Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && String(r.Control_Period) === String(payload.Control_Period || '').trim() && String(r.Status) === 'Approved'; })) throw new Error('This EVM control period is closed; late Actual Cost transactions must be handled through a controlled adjustment process.');
     const costDate = evmDate_(payload.Cost_Date, 'Cost_Date');
     const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === String(payload.Control_Period || '').trim(); });
     if (!baselinePeriod || costDate < String(baselinePeriod.startDate) || costDate > String(baselinePeriod.endDate)) throw new Error('Actual Cost date must fall within its approved baseline control period.');
     const record = {
-      Actual_Cost_ID: '', Project_ID: auth.projectId, Cost_Date: costDate,
+      Actual_Cost_ID: '', Project_ID: auth.projectId, Cost_Baseline_ID: baseline.Cost_Baseline_ID,
+      Baseline_Revision: baseline.Baseline_Revision, Cost_Date: costDate,
       Control_Period: String(payload.Control_Period || '').trim(), Cost_Category: String(payload.Cost_Category || '').trim(),
       Description: String(payload.Description || '').trim(),
       Actual_Cost_Amount: evmMoney_(payload.Actual_Cost_Amount, 'Actual_Cost_Amount'),
@@ -290,6 +291,8 @@ function apiReviewEvmActualCost(projectId, actualCostId, decision, reason) {
     const record = evmFindOwnedRecord_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, 'Actual_Cost_ID', actualCostId, auth.projectId, 'Actual Cost record');
     if (String(record.Approval_Status) !== 'Submitted') throw new Error('Only Submitted Actual Cost records can be reviewed.');
     if (String(record.Submitted_By || '').trim().toLowerCase() === actor) throw new Error('The cost submitter cannot approve their own transaction.');
+    const currentBaseline = evmGetLatestApprovedBaseline_(auth.projectId);
+    if (!currentBaseline || String(record.Cost_Baseline_ID) !== String(currentBaseline.Cost_Baseline_ID) || Number(record.Baseline_Revision) !== Number(currentBaseline.Baseline_Revision)) throw new Error('Actual Cost must be reviewed against the current approved cost-baseline revision.');
     const next = String(decision || '').trim();
     if (next !== 'Approved' && next !== 'Rejected') throw new Error('Decision must be Approved or Rejected.');
     if (next === 'Rejected' && !String(reason || '').trim()) throw new Error('A rejection reason is required.');
@@ -378,7 +381,8 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
       throw new Error('Earned Value evidence count or total does not match the submitted period reconciliation declaration.');
     }
     const actuals = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Control_Period) === String(record.Control_Period) &&
+      return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(record.Cost_Baseline_ID) &&
+        Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period) &&
         String(r.Cost_Date) >= String(record.Period_Start) && String(r.Cost_Date) <= String(record.As_Of_Date);
     });
     if (actuals.some(function (r) { return String(r.Approval_Status) !== 'Approved'; })) throw new Error('Every actual-cost record in the selected period must be reviewed before ledger completeness can be approved.');
@@ -457,7 +461,8 @@ function apiCalculateEvmPeriod(projectId, input) {
       actualCostsByPeriod[key].push(r);
     });
     const allEvidence = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && Boolean(periodMap[String(r.Control_Period || '').trim()]);
+      return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
+        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && Boolean(periodMap[String(r.Control_Period || '').trim()]);
     });
     const evidenceByPeriod = {};
     allEvidence.forEach(function (r) {
