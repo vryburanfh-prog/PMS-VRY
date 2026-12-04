@@ -230,6 +230,11 @@ test('execution re-parenting fails closed while Tasks, Quality or EVM references
     changeSetHasUnifiedActionReference_: () => false
   };
   const guard = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  const subSaveStart = source.indexOf('function apiSaveSubActivity(');
+  const taskSaveStart = source.indexOf('function apiSaveTask(');
+  const archiveStart = source.indexOf('function apiArchiveExecutionRecord(');
+  assert.ok(source.slice(subSaveStart, taskSaveStart).includes("assertExecutionReparentSafe_('SUB_ACTIVITY', requestedId, projectId)"));
+  assert.ok(source.slice(taskSaveStart, archiveStart).includes("if (parentChanged) assertExecutionReparentSafe_('TASK', requestedId, projectId)"));
   assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /Task records reference it/);
   tables.Tasks = [];
   tables.Acceptance = [{ Project_ID: 'P2', Sub_Activity_ID: 'SA-1' }];
