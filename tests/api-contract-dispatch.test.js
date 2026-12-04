@@ -847,3 +847,25 @@ test('V2 validates digest-trigger, escalation and PMO snapshot response shapes',
   success: true, current: {}, snapshots: 'none'
  }), /Invalid response field snapshots/);
 });
+
+
+test('V2 validates approved change-set commit and replay response identities', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Response_('apiApplyApprovedChangeSet', {
+  success: true, replayed: false, changeSetId: 'CS-1', affectedCount: 2
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiApplyApprovedChangeSet', {
+  success: true, replayed: true, changeSetId: 'CS-1'
+ }), true);
+ assert.throws(() => context.validateApiV2Response_('apiApplyApprovedChangeSet', {
+  success: true, replayed: 'true', changeSetId: 'CS-1'
+ }), /Invalid response field replayed/);
+ assert.throws(() => context.validateApiV2Response_('apiApplyApprovedChangeSet', {
+  success: true, replayed: false, changeSetId: ''
+ }), /Missing response field changeSetId/);
+});
