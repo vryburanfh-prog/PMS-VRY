@@ -203,7 +203,7 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 - [ ] Reconcile the API signature manifest and endpoint inventory whenever declarations or parameters change.
 - [ ] Obtain deployed Apps Script/runtime and disposable-spreadsheet migration acceptance separately; automated Node CI does not certify live Sheets behavior.
 
-**CI checkpoint (2026-12-04):** Project Controls passed **410/410**, Project Health passed **171/171**, and PMO Snapshot Integrity passed **177/177** on PR source/test head `a6197886053a4c2e2b7999a830d983d902df0bd3` (runs [#47252645543](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47252645543), [#47252645545](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47252645545), [#47252645523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47252645523)). These are source-level checks, not deployed-runtime acceptance.
+**CI checkpoint (2026-12-04):** Project Controls passed **411/411**, Project Health passed **171/171**, and PMO Snapshot Integrity passed **177/177** on PR source/test head `c7200733388b882a6261d7792bb2e4a05da735bb` (runs [#47252881932](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47252881932), [#47252882016](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47252882016), [#47252881922](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47252881922)). These are source-level checks, not deployed-runtime acceptance.
 
 **Important:** the inventory is a static source map. It does not establish live Google Sheets schema correctness, real-user authorization behavior, or deployed Apps Script runtime acceptance.
 
