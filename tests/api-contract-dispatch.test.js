@@ -624,6 +624,9 @@ test('V2 validates successful governance, document and quality mutation response
   delete missing[Object.keys(payload)[0]];
   assert.throws(() => context.validateApiV2Response_(endpoint, missing), /Missing response field/ , endpoint);
  }
+ assert.throws(() => context.validateApiV2Response_('apiSaveMeetingRecord', {
+  success: true, meetingId: ' ', status: 'Scheduled'
+ }), /Missing response field meetingId/);
 });
 
 
