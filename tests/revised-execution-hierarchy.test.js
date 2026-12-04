@@ -222,7 +222,7 @@ test('execution re-parenting fails closed while Tasks, Quality or EVM references
   };
   const context = {
     DB_CONFIG: { TABS: {
-      TASKS: 'Tasks', PROGRESS_UPDATES: 'Progress', QUALITY_INSPECTIONS: 'Inspections',
+      ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', PROGRESS_UPDATES: 'Progress', QUALITY_INSPECTIONS: 'Inspections',
       QUALITY_ACCEPTANCE: 'Acceptance', QUALITY_NCR: 'NCR', EVM_EARNED_VALUE_EVIDENCE: 'EVM'
     } },
     getOptionalTableRecords_: tab => tables[tab] || [],
@@ -230,11 +230,19 @@ test('execution re-parenting fails closed while Tasks, Quality or EVM references
     changeSetHasUnifiedActionReference_: () => false
   };
   const guard = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  const activitySaveStart = source.indexOf('function apiSaveActivity(');
   const subSaveStart = source.indexOf('function apiSaveSubActivity(');
   const taskSaveStart = source.indexOf('function apiSaveTask(');
   const archiveStart = source.indexOf('function apiArchiveExecutionRecord(');
+  assert.ok(source.slice(activitySaveStart, subSaveStart).includes("assertExecutionReparentSafe_('ACTIVITY', requestedActivityId, String(payload.Project_ID))"));
   assert.ok(source.slice(subSaveStart, taskSaveStart).includes("assertExecutionReparentSafe_('SUB_ACTIVITY', requestedId, projectId)"));
   assert.ok(source.slice(taskSaveStart, archiveStart).includes("if (parentChanged) assertExecutionReparentSafe_('TASK', requestedId, projectId)"));
+  tables.SubActivities = [{ Project_ID: 'P1', Activity_ID: 'A-1' }];
+  assert.throws(() => guard('ACTIVITY', 'A-1', 'P1'), /Sub-Activity records reference it/);
+  tables.SubActivities = [];
+  tables.EVM = [{ Project_ID: 'P1', Activity_ID: 'A-1' }];
+  assert.throws(() => guard('ACTIVITY', 'A-1', 'P1'), /Earned Value evidence records reference it/);
+  tables.EVM = [];
   assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /Task records reference it/);
   tables.Tasks = [];
   tables.Acceptance = [{ Project_ID: 'P2', Sub_Activity_ID: 'SA-1' }];
