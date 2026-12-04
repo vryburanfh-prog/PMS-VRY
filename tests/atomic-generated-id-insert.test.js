@@ -685,6 +685,15 @@ test('progress log save compensates the log, linked activity, and audit entry wh
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
 });
 
+test('progress log review fails closed when its linked Activity is missing or belongs to another project', () => {
+  const start = code.indexOf('function apiReviewProgressLog(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  const fn = code.slice(start, end);
+  assert.ok(fn.includes("assertRecordProjectOwnership_(linkedActivity, pid, 'Progress activity')"));
+  assert.ok(fn.indexOf('assertRecordProjectOwnership_(linkedActivity') < fn.indexOf('const reviewActivity ='));
+  assert.ok(fn.includes('const linkedActivity = existing.Activity_ID'));
+});
+
 test('progress log review restores approval, activity, and audit state if schedule rollup fails', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiReviewProgressLog(');
