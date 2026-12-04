@@ -51,7 +51,7 @@ The additive migration ensures the following 17 Phase 3 tabs have their required
 | `EVM_Period_Snapshots` | Calculated cumulative period-end PV/EV/AC and performance/forecast metrics |
 | `Change_Set_Journal` | Durable change-set transaction status, before-images, request fingerprint, failure and rollback evidence |
 
-The migration also adds `Record_Revision`, `Change_Set_ID`, and `Change_Request_ID` provenance fields to the seven canonical module tables used by the approved change-set adapter. The journal's `Request_Fingerprint` binds a change-set ID to the exact normalized request; old or unverifiable journal entries fail closed on replay.
+The migration also creates the additive `Sub_Activities` and `Tasks` sheets for the revised execution hierarchy (Project → Main WBS → Activity → Sub-Activity → Task). Existing `Activities_Schedule` rows remain stable Activity-level records; no existing activity IDs, CPM links, or progress records are rewritten. The old `Sub_WBS` sheet is optional during migration and is retained as legacy data only. The migration also adds `Record_Revision`, `Change_Set_ID`, and `Change_Request_ID` provenance fields to the seven canonical module tables used by the approved change-set adapter. The journal's `Request_Fingerprint` binds a change-set ID to the exact normalized request; old or unverifiable journal entries fail closed on replay.
 
 The `Project_Calendars` catalog is organization-level reference data. The Start Fresh operation clears project calendar assignments, project governance/quality records, EVM baseline/evidence/actual-cost/control/snapshot records, and the change-set journal when those sheets exist, but deliberately preserves the organization-level calendar catalog.
 
@@ -60,7 +60,7 @@ The `Project_Calendars` catalog is organization-level reference data. The Start 
 After running the migration on a test copy:
 
 - Confirm the returned backup ID opens the pre-migration copy.
-- Confirm all 17 Phase 3 tabs exist and their header rows match the schema in `PHASE3_GOVERNANCE_DATA_MODEL.md` and `PHASE3_SCHEDULING_PROGRESS_API_ARCHITECTURE.md`.
+- Confirm all 19 Phase 3 tabs exist, including `Sub_Activities` and `Tasks`, and their header rows match the schema in `PHASE3_GOVERNANCE_DATA_MODEL.md` and `PHASE3_SCHEDULING_PROGRESS_API_ARCHITECTURE.md`. Confirm `Sub_WBS` is not required for migration and any existing legacy rows remain unchanged.
 - Confirm existing populated rows and values were preserved.
 - Confirm the role-permission catalog contains the four Phase 3 modules: Change Management, Action Register, Document Control, and Quality Management.
 - Confirm project assignment rows remain project-scoped and active users only see assigned projects.
@@ -85,3 +85,8 @@ Production migration and deployment are separate actions. They require an explic
 ## 6. Cost boundary
 
 The migration uses built-in Apps Script and Google Drive services. It does not require GitHub paid runners, paid APIs, paid database services, or subscriptions. Drive storage consumption and Apps Script/Sheets quotas still apply; keep the test copy and backup within available free storage/quota.
+
+
+## 7. Revised execution hierarchy (additive foundation)
+
+The target execution hierarchy is **Project → Main WBS → Activity → Sub-Activity → Task**. `Activities_Schedule` remains the stable Activity-level source table in this first migration step so existing Activity IDs, dependency links, baselines, progress logs, and EVM evidence are not silently remapped. The new `Sub_Activities` and `Tasks` sheets are provisioned additively with project and parent keys. Their create/update APIs, scheduling/dependency participation, progress roll-up, and full UI editors are subsequent Phase 3 implementation gates; the UI therefore does not yet expose those incomplete editors. Existing `Sub_WBS` records are retained as legacy traceability data and are no longer displayed as an active hierarchy level. No automatic promotion or deletion of legacy Sub WBS records is performed.
