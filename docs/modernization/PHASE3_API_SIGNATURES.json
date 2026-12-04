@@ -7,9 +7,9 @@
     "ChangeSet.gs"
   ],
   "generatedAt": "2026-12-04",
-  "applicationEndpointCount": 106,
+  "applicationEndpointCount": 107,
   "securityEntryPointCount": 5,
-  "count": 111,
+  "count": 112,
   "scope": "Static top-level function signatures and preliminary guard-path labels. This is not a runtime authorization certification.",
   "endpoints": [
     {
@@ -506,6 +506,15 @@
         "activeProjectId"
       ],
       "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveExecutionDependency",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "Dependencies permission plus same-project active schedule-node validation"
     },
     {
       "file": "Code.gs",
