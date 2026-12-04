@@ -118,6 +118,23 @@ test('portfolio controls delegates project scope to the portfolio authorization 
 });
 
 
+test('trigger, escalation mutation and snapshot capture authorize before delegated reads', () => {
+  const cases = [
+    ['apiSaveDigestTriggerConfig', 'apiGetDigestTriggerStatus', "assertPermission_('Projects', 'view'", 'isPhase17Admin_'],
+    ['apiUpsertEscalationItem', 'apiGetEscalationsData', "assertPermission_('Projects', 'edit'", 'assertPrivilegedManagementRole_'],
+    ['apiCapturePmoSnapshot', 'apiGetSnapshotsAndTemplatesData', "assertPermission_('Projects', 'edit'", 'assertPrivilegedManagementRole_']
+  ];
+  for (const [name, delegated, permission, role] of cases) {
+    const body = extract(name);
+    const roleGuard = body.indexOf(role + '(');
+    const permissionGuard = body.indexOf(permission);
+    const delegatedCall = body.indexOf(delegated + '(');
+    assert.ok(roleGuard >= 0, name + ' must establish its privileged role before delegation');
+    assert.ok(permissionGuard > roleGuard, name + ' must establish project permission after role validation');
+    assert.ok(delegatedCall > permissionGuard, name + ' must authorize before delegating to ' + delegated);
+  }
+});
+
 test('delegated PMO digest and escalation readers authorize scope before invoking module APIs', () => {
   for (const name of ['apiBuildUnifiedPmoDigest', 'apiGetEscalationsData']) {
     const body = extract(name);
