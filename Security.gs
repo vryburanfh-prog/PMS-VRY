@@ -879,12 +879,70 @@ const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
 });
 
 const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
+  apiSaveMainWbs: {
+    argumentIndex: 0,
+    fields: {
+      Project_ID: { type: 'string', required: true },
+      Module_Name: { type: 'string', required: true },
+      WBS_Code: { type: 'string', required: true },
+      Sequence: { type: 'number' },
+      WBS_Weight: { type: 'number' },
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Baseline_Duration: { type: 'number' },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Duration: { type: 'number' },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true },
+      Remarks: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSaveActivity: {
+    argumentIndex: 0,
+    fields: {
+      Project_ID: { type: 'string', required: true },
+      Main_WBS_ID: { type: 'string', required: true },
+      Activity_Name: { type: 'string', required: true },
+      Activity_Weight: { type: 'number' },
+      Target_Quantity: { type: 'number' },
+      Actual_Quantity: { type: 'number' },
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Baseline_Duration: { type: 'number' },
+      Forecast_Start_Date: { type: 'string', allowEmpty: true },
+      Forecast_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Predecessor_ID: { type: 'string', allowEmpty: true },
+      Dependency_Type: { type: 'string', allowEmpty: true },
+      Lag_Or_Lead_Days: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true }
+    }
+  },
   apiSaveSubActivity: {
     argumentIndex: 0,
     fields: {
       Project_ID: { type: 'string', required: true },
       Activity_ID: { type: 'string', required: true },
-      Sub_Activity_Name: { type: 'string', required: true }
+      Sub_Activity_Name: { type: 'string', required: true },
+      Sub_Activity_Code: { type: 'string', allowEmpty: true },
+      Sequence: { type: 'number' },
+      Target_Quantity: { type: 'number' },
+      Actual_Quantity: { type: 'number' },
+      Activity_Weight: { type: 'number' },
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Baseline_Duration: { type: 'number' },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Duration: { type: 'number' },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true }
     }
   },
   apiSaveExecutionDependency: {
@@ -900,9 +958,25 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
     argumentIndex: 0,
     fields: {
       Project_ID: { type: 'string', required: true },
-      Parent_Type: { type: 'string', required: true },
-      Parent_ID: { type: 'string', required: true },
-      Task_Name: { type: 'string', required: true }
+      Parent_Type: { type: 'string', allowEmpty: true },
+      Parent_ID: { type: 'string', allowEmpty: true },
+      Task_Name: { type: 'string', required: true },
+      Task_Code: { type: 'string', allowEmpty: true },
+      Sequence: { type: 'number' },
+      Assigned_To_User_ID: { type: 'string', allowEmpty: true },
+      Assigned_To_Email: { type: 'string', allowEmpty: true },
+      Target_Quantity: { type: 'number' },
+      Actual_Quantity: { type: 'number' },
+      Task_Weight: { type: 'number' },
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Baseline_Duration: { type: 'number' },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Duration: { type: 'number' },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true }
     }
   },
   apiCreateEvmEarnedValueEvidence: {
