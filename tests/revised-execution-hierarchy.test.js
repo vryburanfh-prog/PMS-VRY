@@ -497,7 +497,7 @@ test('execution mutation rollback removes only the new record and audit entry, t
       recalculateProjectProgressEngine_: () => { recalculated++; },
     };
     const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
-    return { tables, recalculated, invoke: () => rollback(
+    return { tables, get recalculated() { return recalculated; }, invoke: () => rollback(
       'SubActivities', 'Sub_Activity_ID', 'SA-NEW', 'P-1', null,
       'CREATE_SUB_ACTIVITY', ['AUD-OLD'], new Error('injected progress write failure')
     ) };
