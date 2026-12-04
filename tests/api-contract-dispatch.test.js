@@ -45,3 +45,17 @@ test('V2 wraps legacy RPCs that only carry metadata instead of a full envelope',
  assert.ok(body.includes("Object.prototype.hasOwnProperty.call(data, 'data')"));
  assert.ok(body.includes("Object.prototype.hasOwnProperty.call(data, 'error')"));
 });
+
+test('V2 preserves existing envelope data while ensuring endpoint and request ID metadata', () => {
+ const start = security.indexOf('function apiDispatchV2(');
+ const end = security.indexOf('function apiDispatch(', start);
+ const body = security.slice(start, end);
+ assert.ok(body.includes('requestId: data.meta.requestId || requestId'));
+ assert.ok(body.includes('endpoint: data.meta.endpoint || endpoint || \'unknown\''));
+ assert.ok(body.includes('Object.assign({}, data.meta'));
+});
+
+test('V2 classifies reused request fingerprints as conflicts and uncertain transactions distinctly', () => {
+ assert.match(security, /already been used\|duplicate\|conflict\|revision mismatch\|request fingerprint/);
+ assert.match(security, /prior execution remains prepared\|administrator reconciliation is required/);
+});
