@@ -203,7 +203,7 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 - [ ] Reconcile the API signature manifest and endpoint inventory whenever declarations or parameters change.
 - [ ] Obtain deployed Apps Script/runtime and disposable-spreadsheet migration acceptance separately; automated Node CI does not certify live Sheets behavior.
 
-**Last verified source-code checkpoint (2026-12-04):** commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` passed Project Controls 367/367, Project Health 171/171, and PMO Snapshot Integrity 174/174. New source/test changes after that commit include change-set request fingerprints/compensation, EVM period-close validation, and V2 error metadata; current head `66930f44a516e260075d5cc7356ba82a0ce75a41` has no fresh CI runs attached. These are source-level automated checks, not deployed-runtime acceptance.
+**Last verified source-code checkpoint (2026-12-04):** commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` passed Project Controls 367/367, Project Health 171/171, and PMO Snapshot Integrity 174/174. New source/test changes after that commit include change-set request fingerprints/compensation, EVM period-close validation, EVM baseline definition hashes/revision-sequence checks, and V2 error metadata; current head `66930f44a516e260075d5cc7356ba82a0ce75a41` has no fresh CI runs attached. These are source-level automated checks, not deployed-runtime acceptance.
 
 **Important:** the inventory is a static source map. It does not establish live Google Sheets schema correctness, real-user authorization behavior, or deployed Apps Script runtime acceptance.
 
