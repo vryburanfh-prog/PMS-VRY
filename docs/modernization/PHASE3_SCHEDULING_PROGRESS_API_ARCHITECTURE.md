@@ -1,6 +1,6 @@
 # Phase 3 — Scheduling, Progress Standards and API Architecture
 
-**Status:** Phase 3 implementation is substantially advanced on this feature branch. The latest inspected PR head before the current test-only corrections was `a7b51069df2b02c4206b4829be3a8ec49147ad1b`; Project Health passed 170/170 and PMO Snapshot Integrity passed 174/174, while Project Controls exposed two stale fixture/assertion failures (365/367). Both test corrections are committed on the branch at `935647ba2088ff6b4d234260325fea68d2c23729`; a fresh CI result for that corrected head is still pending. The branch includes the project meeting register alongside change, approval, action, document, quality, and operational EVM workflows. Controlled live Apps Script/Sheets migration and runtime acceptance have not been performed. No production deployment or live data changes have been made.
+**Status:** Phase 3 remains in progress on Draft PR #105. The latest source/test head is `537462ef1c68d08bfb0178e4c1390144b02783c5`. Project Controls passed 398/398 on that head. Project Health passed 171/171 and PMO Snapshot Integrity passed 174/174 on the immediately preceding source head `4a542430a44d02852602ba1510975f0caeb4f4f1`; the only intervening change was a Project Controls test assertion correction. A new PMO push run on the latest head is pending. The branch now includes relationship-aware/calendar-aware CPM, method-aware progress, operational EVM APIs, governance workflows, lock-protected change-set transactions, and a V2 request schema registry for 51 Phase 3 endpoints. Domain-specific field allowlists/foreign-key validation for several change-set domains, nested API schemas/caller migration, resource calendars/leveling, and deployed runtime acceptance remain open. No production deployment, live spreadsheet migration, live data mutation, or paid API use has occurred.
 
 **Migration procedure:** See [Phase 3 Schema Migration and Release Runbook](PHASE3_SCHEMA_MIGRATION_RUNBOOK.md). The migration is prepared but not executed.
 
@@ -177,7 +177,7 @@ This charter does not authorize a schema migration, production deployment, live 
 
 The following findings come from source inspection of the baseline commit, not live execution.
 
-### P1 — Progress roll-up engine still converts unavailable inputs to zero
+### Historical P1 finding — Progress roll-up converted unavailable inputs to zero (resolved)
 
 **Evidence:** `Database.gs`, `recalculateProjectProgressEngine_` (baseline lines 524–763).
 
@@ -186,9 +186,9 @@ The following findings come from source inspection of the baseline commit, not l
 - Quantity-based accomplishment falls back to zero for missing quantity values. The current roll-up can therefore produce a numeric result when source progress/weight coverage is incomplete.
 - This conflicts with the intended unavailable-versus-zero reporting contract and can affect persisted Main WBS, Sub WBS, and Project roll-ups.
 
-**Required remediation:** replace coercion with strict method-specific input validation and coverage-aware roll-ups; distinguish genuine 0 from missing/invalid; withhold parent/project roll-ups if required child inputs are incomplete; never substitute a default weight of 1 unless that behavior is an explicitly approved method rule. Preserve the existing method names and legacy response shape where possible. Add direct regression tests for every method and each hierarchy level before changing behavior.
+**Resolution on the current branch:** the persisted progress engine now uses the five explicit methods (Approved Activity Weights, Manually Approved WBS Weights, Quantity-Based Accomplishment, Accepted Quantity-Based Accomplishment, Duration-Based Weighting), rejects unsupported methods and invalid/incomplete required inputs, removes implicit weight 1, preserves genuine 0%, and withholds dependent roll-ups when required child data is unavailable. Partial multi-level writes are compensated. Regression tests cover each method and hierarchy behavior. Live Apps Script/Sheets acceptance remains unperformed.
 
-### P1 — Gantt rendering is not driven by the CPM result
+### Historical P1 finding — Gantt rendering was not driven by the CPM result (resolved)
 
 **Evidence:** `index.html` `renderInteractiveGantt()` and `Presentation.html` `renderInteractiveGantt()`; server endpoint `apiGetGanttAndBaselines()`; CPM summary `buildAppsScriptCpmSummary_()`.
 
@@ -221,11 +221,11 @@ The following findings come from source inspection of the baseline commit, not l
 
 **Required remediation:** centralize date-only parsing and rendering semantics, explicitly label inclusive visual spans, and test timezone boundary cases. Do not infer working-day schedule duration from bar width.
 
-### P2 — API contract inventory is incomplete
+### P2 — API contract inventory and migration remain incomplete
 
 **Historical evidence (2026-12-03 initial audit):** `Code.gs` exposed 68 `api*` functions at that baseline. This count is superseded by the current 103 application endpoint declarations across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`; see the 2026-12-04 API inventory checkpoint.
 
-**Required remediation:** complete the endpoint-by-endpoint inventory before introducing a common envelope. Preserve backwards compatibility and audit all direct calls, API allowlist coverage, module permissions, project ownership checks, and transaction boundaries. A broad response-shape rewrite is not safe as a first change.
+**Current position:** the 108-declaration signature inventory and V2 response envelope exist. V2 now validates top-level argument arity/types for 51 Phase 3 endpoints and preserves the legacy dispatcher. Nested request/response schemas, delegated authorization mapping, universal caller migration, and endpoint-wide idempotency/transaction metadata remain open. Preserve legacy response compatibility while migrating incrementally.
 
 ## 9. Prioritized engineering sequence
 
@@ -255,7 +255,7 @@ The first remediation slice is now implemented on this Phase 3 branch:
 - `apiGetGanttAndBaselines()` now includes the server-calculated CPM summary only when WBS Schedule view permission is present; otherwise CPM is explicitly unavailable.
 - Both `index.html` and `Presentation.html` now use the calculated CPM critical-path membership and total float for activity labels and critical styling.
 - The existing `Is_Critical` field remains visible as a separate manual marker; it no longer masquerades as calculated CPM critical-path membership.
-- CPM float labels are in working-day units. Gantt bar dates remain sourced from stored baseline/forecast/actual date fields; this change does not create calendar-aware date forecasts.
+- CPM float labels are in working-day units. Calendar-aware forecast dates now use the project's explicitly assigned immutable calendar version when a valid baseline anchor exists; stored actual/forecast dates retain their defined precedence.
 
 ### Automated validation on this branch
 
@@ -267,7 +267,7 @@ All three affected existing workflows passed on the same PR head:
 
 The new tests include direct progress-engine fixtures, Gantt endpoint permission gating, both Gantt template render paths, and normalized CPM parity between the Node and Apps Script implementations. Workflow suites overlap; their totals must not be represented as unique test counts.
 
-**Remaining:** project-calendar semantics, advanced relationship types/lag, calendar date conversion, one configurable method registry across all progress surfaces, API-wide schema/permission inventory, and cross-module change/baseline propagation are not complete. This checkpoint is source-level only and is not live Apps Script or production acceptance.
+**Remaining at this checkpoint:** resource calendars/leveling, richer schedule constraints, method configuration/normalization at finer activity/WBS granularity, nested API schemas/caller migration, domain-specific change-set field/reference validation, and live Apps Script/Sheets acceptance. The earlier project-calendar, advanced relationship/lag and date-conversion gaps have since been implemented at source level.
 
 
 ## 11. Progress-method alignment checkpoint — 2026-12-03
@@ -381,7 +381,7 @@ The calendar assignment is now consumed by the Apps Script Gantt endpoint. The m
 
 A new pure adapter at `src/evm-period.js` gates EVM calculation on a specific approved time-phased cost baseline and control-period inputs. Required provenance includes baseline ID/revision/status, currency code, BAC, a non-overlapping time-phased planned-value schedule whose period values sum to BAC, EV, AC, control-period dates, as-of date, measurement method, earned-value evidence IDs, and actual-cost source mapping. PV is derived from the selected approved baseline period rather than trusted as a user-entered value; any supplied PV must match. PV/EV above BAC are rejected unless a new approved baseline revision exists. The project-controls adapter reports EVM unavailable when the contract is missing or invalid, and only accepts the period when both schedule and Financial Monitoring permissions are granted.
 
-This does not fabricate EVM from aggregate project budget, commitments, actual spend, or overall progress. The current Apps Script project does not yet source approved time-phased PV/EV/AC records, so operational EVM remains explicitly unavailable until that data ownership and approval workflow is implemented. The new module is a tested input contract, not evidence of live EVM availability.
+This does not fabricate EVM from aggregate project budget, commitments, actual spend, or overall progress. The later Phase 3 implementation added ten authenticated Apps Script EVM endpoints, separate approved time-phased cost baselines, EV evidence, AC ledger and period controls, exact baseline/revision provenance, independent period-close reconciliation, and cumulative period-end snapshots. These APIs are implemented at source level; migration and deployed-runtime acceptance remain outstanding.
 
 
 ## 17. Governance and quality Apps Script API checkpoint — 2026-12-03
@@ -391,7 +391,7 @@ This does not fabricate EVM from aggregate project budget, commitments, actual s
 - New APIs are included in the private authenticated API allowlist; the then-current static inventory contained 92 declarations across `Code.gs` and `Governance.gs`; this historical count is superseded by the 108-declaration manifest described in the 2026-12-04 API inventory checkpoint.
 - Source-level state/validation tests cover impact assessment, assigned-approver separation of duties and stage ordering, delegation, document revision sequencing and transmittal receipt, action status transitions and owner membership, meeting ownership/minutes/cancellation, and evidence-backed quality lifecycles. Governance evidence references now require a unique Approved document revision in the same project; arbitrary Drive/photo IDs and cross-project/draft documents are rejected.
 
-**Remaining governance integration:** extend the approved-document reference rule to every legacy evidence-bearing module and complete the broader record-link validation; implement one lock-protected compensating transaction that applies approved change scope/schedule/cost/risk/document/quality effects and creates/links an immutable baseline; finish endpoint-by-endpoint request/response schema and delegated-authorization review; and retain the prepared controlled migration/rollback runbook for a later disposable test-copy rehearsal. Project workspaces now include forms for approval-stage setup/decisions, document review, meeting agenda/minutes/cancellation, inspection results, NCR/CAPA lifecycle, and quality acceptance. An Approved change currently links an already-created next baseline revision; it does not yet propagate changes to source modules. Quality acceptance is available as an explicit project progress method and is not silently substituted for other progress methods.
+**Current governance integration:** a lock-protected compensating change-set transaction now applies allowlisted source-record operations across scope, schedule, cost, resources, risk, documents and quality, with approval/baseline rechecks, journaled before-images, one transaction ID per request, request fingerprints and reverse-order compensation. Document/quality creation and workflow decisions stay on their dedicated APIs. The target baseline is already approved before execution and remains immutable. Domain-specific field allowlists and foreign-key validation for scope/schedule/cost/resources/risk, especially dependency/CPM side effects, remain incomplete. The 20 governance write endpoints and calendar mutations reauthorize under ScriptLock. Quality acceptance remains an explicit selected progress method.
 
 
 ## 18. Quality acceptance to progress integration — 2026-12-03
@@ -474,3 +474,21 @@ Phase 3 remains **in progress**.
 - Client presentation generation rechecks project permission, privileged role, and project assignment immediately before any opted-in external call and again after acquiring the deck-write lock.
 - Deterministic fallback preserves genuine 0% and displays missing/invalid progress as Unavailable; it does not invent dates, statuses, or project metrics.
 - This protects the zero-budget constraint by preventing default external API usage. No Gemini API request has been made during this repository work.
+
+
+## Current authoritative status — 2026-12-04
+
+This section supersedes older checkpoint statements above wherever they conflict. Earlier dated sections preserve the audit trail and should be read as historical snapshots, not current status.
+
+- **Repository:** Draft PR #105, branch pms-modernization/phase3-scheduling-progress-api-foundation; no merge or production deployment.
+- **Current source/test head:** 537462ef1c68d08bfb0178e4c1390144b02783c5. The only change after the preceding source head 4a542430a44d02852602ba1510975f0caeb4f4f1 was a test assertion correction for the transmittal recipient recheck.
+- **CI:** Project Controls passed **398/398** on current head (push run [#47247754252](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47247754252)). Project Health passed **171/171** and PMO Snapshot Integrity passed **174/174** on preceding head 4a542 (runs [#47247607910](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47247607910), [#47247607926](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47247607926)); the latest PMO push run [#47247754105](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47247754105) is pending. The earlier Project Controls failure was one static test assertion that searched for the first pre-lock recipient check instead of the final under-lock recheck; the assertion now uses the final match.
+- **Scheduling:** Node and Apps Script CPM support FS/SS/FF/SF and signed whole-working-day lag/lead, cycle/ownership checks, float and critical path. Explicit immutable project calendars, continuous assignment history and calendar-aware Gantt date mapping are implemented. Resource calendars/leveling and richer constraints remain outside current scope.
+- **Progress:** five method-specific calculation paths preserve genuine 0%, reject missing/invalid required inputs, remove implicit weights and compensate partial roll-up writes. Finer method configuration/normalization across all activity/WBS combinations remains open.
+- **EVM:** ten authenticated Apps Script endpoints, approved time-phased cost baselines, EV/AC ledgers, independent period completeness controls, exact baseline/revision/source linkage, SHA-256 baseline definition integrity and cumulative period-end snapshots are implemented at source level.
+- **Governance/change:** governance write endpoints and calendar mutations reauthorize under lock. Approved requests require the latest consecutive baseline pair; pending approved requests block new schedule baselines/requests; each request has one fingerprinted journal transaction. The target baseline is pre-approved and immutable. Domain-specific field allowlists and foreign-key/dependency validation for scope/schedule/cost/resources/risk remain a release gate.
+- **API:** V2 has a common envelope, stable errors, safe request IDs and top-level argument schemas for 51 Phase 3 endpoints. Nested payload/response schemas, universal caller migration, and idempotency/transaction metadata for remaining legacy RPCs remain open.
+- **Zero-cost controls:** deterministic local client-deck generation is the default. Gemini calls require both explicit Script Properties PMS_ENABLE_GEMINI_PRESENTATION_GENERATION=true and PMS_ALLOW_BILLABLE_GEMINI_USAGE=true; no Gemini call was made during this work.
+- **Acceptance boundary:** the additive migration and disposable-copy rehearsal have not been executed. Deployed Apps Script, real-identity and browser acceptance remain unperformed. No live data changes, paid runner, paid API or spending-limit change has been initiated.
+
+**Phase 3 remains in progress.** Source-level implementation is substantially advanced, but the open domain validation, API migration, CI completion and runtime acceptance gates must not be represented as complete.
