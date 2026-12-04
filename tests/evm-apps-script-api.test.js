@@ -69,3 +69,9 @@ test('actual-cost date validation is contained in the actual-cost submission API
  assert.ok(endpoint.includes('Cost_Date: costDate'));
  assert.ok(!endpoint.includes('const baselinePeriod = undefined'));
 });
+
+test('Apps Script period controls and snapshots require the approved period-end status date', () => {
+ assert.ok(source.includes('asOfDate !== end'));
+ assert.ok(source.includes('asOf !== end'));
+ assert.ok(source.includes('partial-period PV is not inferred'));
+});
