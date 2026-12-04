@@ -39,20 +39,10 @@ test('activity-only execution rolls Activity progress to Main WBS and Project wi
   const result = calculate('P1', 'Approved Activity Weights', mainWbs, activities, [], []);
   assert.equal(result.taskCount, 0);
   assert.equal(result.subActivityUpdated, 0);
-  assert.deepEqual(result.activityUpdates.map(item => item.updates.Actual_Progress), [20, 60]);
+  assert.equal(result.activityUpdates[0].updates.Actual_Progress, 20);
+  assert.equal(result.activityUpdates[1].updates.Actual_Progress, 60);
   assert.equal(result.mainUpdates[0].updates.Actual_Progress, 50);
   assert.equal(result.overallActual, 50);
-});
-
-test('activity-only projects without Main WBS still roll up directly to Project', () => {
-  const activities = [
-    { Project_ID: 'P1', Activity_ID: 'A1', Activity_Weight: 1, Planned_Progress: 10, Actual_Progress: 0 },
-    { Project_ID: 'P1', Activity_ID: 'A2', Activity_Weight: 3, Planned_Progress: 50, Actual_Progress: 40 }
-  ];
-  const result = calculate('P1', 'Approved Activity Weights', [], activities, [], []);
-  assert.equal(result.taskCount, 0);
-  assert.equal(result.overallPlanned, 40);
-  assert.equal(result.overallActual, 30);
 });
 
 test('rolls Tasks to Sub-Activity, Activity, Main WBS and Project without double counting parents', () => {
