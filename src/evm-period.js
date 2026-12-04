@@ -41,18 +41,19 @@ function calculateApprovedEvmPeriod(input) {
   const periodStart = realDate(input.periodStart, 'periodStart');
   const periodEnd = realDate(input.periodEnd, 'periodEnd');
   const asOfDate = realDate(input.asOfDate, 'asOfDate');
-  if (periodEnd < periodStart || asOfDate < periodStart || asOfDate > periodEnd) {
-    throw new RangeError('EVM as-of date must fall within the control period');
+  if (periodEnd < periodStart || asOfDate !== periodEnd) {
+    throw new RangeError('EVM as-of date must equal the control-period end date; partial-period PV is not inferred');
   }
   const measurementMethod = String(input.measurementMethod || '').trim();
   if (!measurementMethod) throw new TypeError('measurementMethod is required');
   const earnedValueEvidenceIds = Array.isArray(input.earnedValueEvidenceIds)
     ? [...new Set(input.earnedValueEvidenceIds.map(value => String(value || '').trim()).filter(Boolean))]
     : [];
-  if (!earnedValueEvidenceIds.length) throw new Error('Earned Value requires approved objective measurement evidence');
+  if (!earnedValueEvidenceIds.length && input.earnedValueSourceComplete !== true) throw new Error('Earned Value requires approved objective measurement evidence or an explicit zero-EV completeness attestation');
   const actualCostSource = String(input.actualCostSource || '').trim();
   if (!actualCostSource) throw new Error('Actual Cost requires an identified source mapping');
   const bac = nonNegative(baseline.bac, 'BAC');
+  if (bac <= 0) throw new RangeError('BAC must be greater than zero for EVM');
   if (!Array.isArray(baseline.periods) || !baseline.periods.length) {
     throw new Error('Approved cost baseline must contain time-phased planned-value periods');
   }
@@ -83,7 +84,8 @@ function calculateApprovedEvmPeriod(input) {
   if (selectedPeriod.startDate !== periodStart || selectedPeriod.endDate !== periodEnd) {
     throw new Error('EVM period dates must match the approved cost baseline period');
   }
-  const pv = selectedPeriod.plannedValue;
+  const cumulativePeriods = normalizedPeriods.slice(0, normalizedPeriods.findIndex(period => period.controlPeriod === controlPeriod) + 1);
+  const pv = cumulativePeriods.reduce((sum, period) => sum + period.plannedValue, 0);
   const suppliedPv = input.pv == null ? null : nonNegative(input.pv, 'PV');
   const ev = nonNegative(input.ev, 'EV');
   const ac = nonNegative(input.ac, 'AC');
@@ -107,7 +109,9 @@ function calculateApprovedEvmPeriod(input) {
     measurementMethod,
     earnedValueEvidenceIds,
     actualCostSource,
-    periodPlannedValue: pv,
+    periodPlannedValue: selectedPeriod.plannedValue,
+    cumulativePlannedValue: pv,
+    metricBasis: 'Cumulative-to-date at approved period-end status date',
     metrics
   };
 }
