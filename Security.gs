@@ -766,12 +766,94 @@ function contractErrorCode_(error) {
   return 'INTERNAL_ERROR';
 }
 
+const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
+  apiCreateProjectCalendarVersion: { args: [{ type: 'object' }, { type: 'string', optional: true, nullable: true }] },
+  apiAssignProjectCalendar: { args: [{ type: 'string' }, { type: 'string' }, { type: 'integer' }, { type: 'integer' }] },
+  apiCreateProjectBaseline: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiRecalculateWeightedProgress: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiSaveMainWbs: { args: [{ type: 'object' }] },
+  apiSaveSubWbs: { args: [{ type: 'object' }] },
+  apiSaveActivity: { args: [{ type: 'object' }] },
+  apiSaveProjectWbsDepth: { args: [{ type: 'string' }, { type: 'integer' }] },
+  apiQuickUpdateGanttActivity: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiSaveProgressLog: { args: [{ type: 'string' }, { type: 'object' }, { type: 'boolean', optional: true, nullable: true }] },
+  apiReviewProgressLog: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'boolean', optional: true, nullable: true }] },
+  apiSaveWeeklyReport: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiSaveTeamWorkloadAssignment: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiSaveFinancialItem: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiGetProjectControlRegistry: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiSaveProjectControlRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'object' }] },
+  apiDeleteProjectControlRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }] },
+  apiGetProjectModuleReportData: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiGetProjectControlsInputs: { args: [{ type: 'string' }] },
+  apiGetPortfolioControlsSummary: { args: [{ type: 'object' }] },
+  apiSaveMeetingRecord: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiTransitionMeetingRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'object' }] },
+  apiSaveChangeRequest: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiRecordChangeApproval: { args: [{ type: 'string' }, { type: 'string' }, { type: 'object' }] },
+  apiTransitionChangeRequest: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }, { type: 'string', optional: true, nullable: true }] },
+  apiUpsertUnifiedAction: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiTransitionUnifiedAction: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }] },
+  apiCreateDocumentRevision: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiSubmitDocumentRevisionForReview: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiAcknowledgeDocumentTransmittal: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiRejectDocumentRevision: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiApproveDocumentRevision: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiSaveQualityInspection: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiRecordQualityInspectionResult: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }, { type: 'string', optional: true, nullable: true }, { type: 'array' }] },
+  apiCreateQualityNcr: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiCreateQualityAction: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiTransitionQualityAction: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }] },
+  apiVerifyQualityAction: { args: [{ type: 'string' }, { type: 'string' }, { type: 'array' }, { type: 'boolean' }] },
+  apiRecordQualityAcceptance: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiTransitionQualityNcr: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'array' }, { type: 'boolean' }] },
+  apiCreateEvmCostBaseline: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiApproveEvmCostBaseline: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiCreateEvmEarnedValueEvidence: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiReviewEvmEarnedValueEvidence: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiCreateEvmActualCost: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiReviewEvmActualCost: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiSubmitEvmPeriodControl: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiApproveEvmPeriodControl: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiCalculateEvmPeriod: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiGetEvmProjectData: { args: [{ type: 'string' }] },
+  apiApplyApprovedChangeSet: { args: [{ type: 'string' }, { type: 'object' }] }
+});
+
+function validateApiV2Request_(endpoint, args) {
+  const schema = API_V2_REQUEST_SCHEMAS_[String(endpoint || '').trim()];
+  if (!schema) return true;
+  const specs = schema.args || [];
+  const minimum = specs.filter(function (spec) { return spec.optional !== true; }).length;
+  if (args.length < minimum || args.length > specs.length) {
+    throw new TypeError('Invalid argument count for ' + endpoint + '; expected ' + minimum + ' to ' + specs.length + '.');
+  }
+  specs.forEach(function (spec, index) {
+    if (index >= args.length) {
+      if (spec.optional !== true) throw new TypeError('Missing required argument ' + (index + 1) + ' for ' + endpoint + '.');
+      return;
+    }
+    const value = args[index];
+    if ((value === null || value === undefined) && (spec.optional === true || spec.nullable === true)) return;
+    let valid = false;
+    if (spec.type === 'string') valid = typeof value === 'string' && (spec.allowEmpty === true || value.trim().length > 0);
+    else if (spec.type === 'object') valid = value !== null && typeof value === 'object' && !Array.isArray(value);
+    else if (spec.type === 'array') valid = Array.isArray(value);
+    else if (spec.type === 'boolean') valid = typeof value === 'boolean';
+    else if (spec.type === 'integer') valid = Number.isInteger(value) || (typeof value === 'string' && /^-?\\d+$/.test(value.trim()));
+    else if (spec.type === 'number') valid = Number.isFinite(Number(value));
+    if (!valid) throw new TypeError('Invalid ' + spec.type + ' argument ' + (index + 1) + ' for ' + endpoint + '.');
+  });
+  return true;
+}
+
 function apiDispatchV2(functionName, args, token, requestIdValue) {
   const endpoint = String(functionName || '').trim();
   const suppliedRequestId = String(requestIdValue || '').trim();
   const requestId = (suppliedRequestId || Utilities.getUuid()).slice(0, 80);
   try {
     if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
+    validateApiV2Request_(endpoint, args);
     const data = apiDispatch(endpoint, args, token);
     if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' && data.meta.schemaVersion === 1 &&
         typeof data.success === 'boolean' && Object.prototype.hasOwnProperty.call(data, 'data') &&
