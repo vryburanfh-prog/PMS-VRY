@@ -434,20 +434,19 @@ Source completion does **not** mean production acceptance. Deployed Apps Script 
 
 ### Implementation checkpoint — 2026-12-04 (PR #105)
 
-**Verified source head:** `8502bf2bea5f4002f71476fc0f789c7e328e80ab`
+**Verified source head:** `85324e45299659cfcbe3e4850f798176482f9fbb`
 
 Completed in this checkpoint:
-- Quality Acceptance now accepts exactly one Activity, Sub-Activity or Task target, resolves and stores parent Activity ancestry where applicable, records explicit execution-node type/ID, and rejects archived or cross-project execution targets.
-- Accepted Quantity-Based Accomplishment maps accepted quantities to one explicit execution node and rolls up through the existing hierarchy calculation without counting the same acceptance at both parent and child levels. Invalid, duplicate, ambiguous, archived or cross-project references fail closed.
-- EVM evidence accepts Sub-Activity and Task references, validates project ownership and Activity ancestry, rejects archived execution nodes/parents, and revalidates the source Quality Acceptance identity during submission and review.
-- Project-controls inputs now return active Sub-Activity and Task rows and use the execution-hierarchy CPM summary where available.
-- Immutable baseline comparison now checks Activities, Sub-Activities and Tasks separately, preserving Activity-only response fields while adding hierarchy-wide drift, missing-node and snapshot-only counts. Legacy snapshots without child arrays report active child nodes as unbaselined rather than matched.
-- Portfolio controls and the main dashboard expose hierarchy-wide baseline drift/coverage indicators. Tests cover child date changes, legacy baseline coverage, duplicate child IDs, child acceptance API behavior and EVM reference ownership/ancestry.
+- Quality Acceptance supports exactly one Activity, Sub-Activity or Task target, resolves/stores parent Activity ancestry, records explicit execution-node type/ID, and rejects archived or cross-project execution targets. Behavioral tests execute the API with mocked persistence/authorization boundaries.
+- Accepted Quantity-Based Accomplishment maps accepted quantities to one execution node and rolls up through the hierarchy without counting the same acceptance at both parent and child levels. Invalid, duplicate, ambiguous, archived or cross-project references fail closed.
+- EVM evidence supports Sub-Activity and Task references, validates project ownership and Activity ancestry, rejects archived execution nodes/parents, and revalidates linked Quality Acceptance identity during submission and review.
+- Project-controls inputs return active Sub-Activity and Task rows and use the execution-hierarchy CPM summary where available.
+- Immutable baseline comparison checks Activities, Sub-Activities and Tasks separately. Legacy snapshots without child arrays report active child nodes as unbaselined rather than matched. Project/portfolio summaries and the main dashboard expose hierarchy-wide drift, missing-node and snapshot-only metrics; child-only drift is included in portfolio early warnings.
+- Regression coverage includes child baseline date changes, legacy baseline coverage, duplicate child IDs, child-only portfolio drift, quality acceptance runtime behavior, and EVM child-reference ownership/ancestry.
 
 Fresh CI on the exact source head:
-- Project Controls: **451 passed / 0 failed** — run [#47343471105](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47343471105).
-- Project Health: **173 passed / 0 failed** — run [#47343471021](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47343471021).
-- PMO Snapshot Integrity: **186 passed / 0 failed** — run [#47343471018](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47343471018).
+- Project Controls: **452 passed / 0 failed** — run [#47344056330](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47344056330).
+- Project Health: **174 passed / 0 failed** — run [#47344056336](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47344056336).
+- PMO Snapshot Integrity: **186 passed / 0 failed** — run [#47344056434](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47344056434).
 
 **Still open:** full foreign-key/reference inventory and re-parent/archive/delete coverage across all modules; injected-failure rollback coverage for child/progress/quality/EVM/governance multi-sheet operations; endpoint-specific nested API schemas and delegated authorization mapping; legacy mutation idempotency/retry guarantees; complete report/export parity and handover evidence. Source-level CI does not verify deployed Apps Script runtime, real-identity/browser behavior or live Sheets migration. Those remain separate, unperformed release gates.
-
