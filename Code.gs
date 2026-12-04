@@ -3794,6 +3794,9 @@ function apiSaveProcurementItem(projectId, payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
+  // Procurement records carry Main WBS references and must remain project-scoped.
+  changeSetValidateProjectReferences_('cost', pid, record);
+
   let prevClean = null;
   procId = saveRecordAndAuditUnderLock_(procTab, 'Procurement_ID', record, isUpdate, existing,
     'PRC', 4, ctx, 'CREATE_PROCUREMENT', 'UPDATE_PROCUREMENT', procTab,
