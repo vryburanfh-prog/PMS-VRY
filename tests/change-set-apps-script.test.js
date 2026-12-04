@@ -170,3 +170,12 @@ test('quality record rollback is narrowly permitted only for the creating change
  assert.ok(source.includes("String(current.Change_Set_ID || '') !== String(rollbackChangeSetId)"));
  assert.ok(source.includes("domain === 'quality' && (String(current.Status || '') === 'Accepted'"));
 });
+
+test('change-set baseline reads fail closed when immutable schema-v3 snapshot provenance is invalid', () => {
+ const start = source.indexOf('getBaseline: function (baselineId, projectIdValue) {');
+ const end = source.indexOf('readRecord: function', start);
+ assert.ok(start >= 0 && end > start);
+ const getter = source.slice(start, end);
+ assert.ok(getter.includes('assertChangeApprovalBaselineSnapshot_(row)'));
+ assert.ok(getter.includes('validSnapshot && String(row.Approved_By'));
+});
