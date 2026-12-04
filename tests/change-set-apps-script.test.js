@@ -38,6 +38,7 @@ test('change-set migration creates the durable journal and backfills optimistic 
  assert.ok(database.includes("CHANGE_SET_JOURNAL: 'Change_Set_Journal'"));
  assert.ok(database.includes('ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_SET_JOURNAL'));
  assert.ok(database.includes('Record_Revision'));
+ assert.ok(database.includes("'Request_Fingerprint'"));
  assert.ok(database.includes('updateRecordById_(entry[0], entry[1], recordId, { Record_Revision: 1 })'));
  assert.ok(code.includes('DB_CONFIG.TABS.CHANGE_SET_JOURNAL'));
 });
@@ -108,4 +109,52 @@ test('change-set SHA-256 fingerprint is stable for equivalent normalized payload
  const reordered = { operations: [{ payload: { a: 2, z: 1 } }], schema: 'pms-vry.change-set' };
  assert.equal(context.changeSetFingerprint_(first), context.changeSetFingerprint_(reordered));
  assert.notEqual(context.changeSetFingerprint_(first), context.changeSetFingerprint_({ ...first, operations: [{ payload: { z: 2, a: 2 } }] }));
+});
+
+test('committed change-set replay rejects a reused ID with a different or missing fingerprint', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ assert.ok(start >= 0);
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+   if (source[i] === '{') depth++;
+   if (source[i] === '}') {
+     depth--;
+     if (depth === 0) { end = i + 1; break; }
+   }
+ }
+ assert.ok(end > start);
+ const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   changeSetFingerprint_: () => 'new-fingerprint'
+ });
+ const adapter = {
+   withLock: callback => callback(),
+   getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'old-fingerprint' })
+ };
+ assert.throws(() => fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
+ adapter.getTransaction = () => ({ Status: 'Committed' });
+ assert.throws(() => fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
+});
+
+test('committed change-set replay is idempotent only when the fingerprint matches', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+   if (source[i] === '{') depth++;
+   if (source[i] === '}') {
+     depth--;
+     if (depth === 0) { end = i + 1; break; }
+   }
+ }
+ const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   changeSetFingerprint_: () => 'same-fingerprint'
+ });
+ const adapter = {
+   withLock: callback => callback(),
+   getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'same-fingerprint' })
+ };
+ assert.deepEqual(fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), {
+   success: true, replayed: true, changeSetId: 'CS-1'
+ });
 });
