@@ -7,6 +7,7 @@ const root = path.join(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const governance = fs.readFileSync(path.join(root, 'Governance.gs'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
+const evm = fs.readFileSync(path.join(root, 'EVM.gs'), 'utf8');
 
 const intentionalExceptions = new Set([
   'apiGetPublishedClientDeckByToken',
