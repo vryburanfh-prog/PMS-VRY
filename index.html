@@ -1602,6 +1602,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               <input type="hidden" id="execution-child-kind">
               <select id="execution-child-parent-type" required onchange="populateExecutionChildParentOptions_()" class="border rounded px-2.5 py-1.5 bg-white"></select>
               <select id="execution-child-parent" required class="border rounded px-2.5 py-1.5 bg-white md:col-span-2"><option value="">-- Select Parent --</option></select>
+              <select id="execution-child-predecessor" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2"><option value="">No predecessor</option></select>
+              <select id="execution-child-dependency-type" class="border rounded px-2.5 py-1.5 bg-white"><option value="FS">FS</option><option value="SS">SS</option><option value="FF">FF</option><option value="SF">SF</option></select>
+              <input type="number" step="1" id="execution-child-lag" value="0" placeholder="Lag / lead (working days)" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="text" id="execution-child-code" placeholder="Code (optional)" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="text" id="execution-child-name" required placeholder="Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
               <input type="text" id="execution-child-owner" placeholder="Responsible Person / Assignee Email" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
@@ -2089,6 +2092,12 @@ function taskHasParent_(task, parentType, parentId) {
       document.getElementById('execution-child-progress').value = record.Actual_Progress == null ? '' : record.Actual_Progress;
       document.getElementById('execution-child-status').value = record.Status || 'Not Started';
       document.getElementById('execution-child-description').value = record.Description || '';
+      const managedDependency = (data.dependencies || []).find(dep =>
+        String(dep.Successor_ID || '') === String(id) && String(dep.Remarks || '') === 'Linked via Execution Hierarchy');
+      document.getElementById('execution-child-predecessor').value = managedDependency ? managedDependency.Predecessor_ID : '';
+      document.getElementById('execution-child-dependency-type').value = managedDependency ? managedDependency.Dependency_Type || 'FS' : 'FS';
+      document.getElementById('execution-child-lag').value = managedDependency ? Number(managedDependency.Lag_Or_Lead_Days || 0) : 0;
+      populateExecutionChildPredecessorOptions_();
       document.getElementById('execution-child-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -2131,6 +2140,22 @@ function taskHasParent_(task, parentType, parentId) {
       parentEl.innerHTML = '<option value="">-- Select ' + escapeHtmlSafe_(type.replace('_', ' ')) + ' --</option>' +
         records.map(row => '<option value="' + escapeHtmlSafe_(row[idField] || '') + '">' +
           escapeHtmlSafe_((row[idField] || '') + ' — ' + (row[nameField] || '')) + '</option>').join('');
+      populateExecutionChildPredecessorOptions_();
+    }
+
+
+    function populateExecutionChildPredecessorOptions_() {
+      const data = APP_STATE.wbsData || {};
+      const currentId = String(document.getElementById('execution-child-id').value || '');
+      const rows = (data.activities || []).map(row => ({ id: row.Activity_ID, name: row.Activity_Name, type: 'Activity' }))
+        .concat((data.subActivities || []).map(row => ({ id: row.Sub_Activity_ID, name: row.Sub_Activity_Name, type: 'Sub-Activity' })))
+        .concat((data.tasks || []).map(row => ({ id: row.Task_ID, name: row.Task_Name, type: 'Task' })))
+        .filter(row => row.id && String(row.id) !== currentId);
+      const select = document.getElementById('execution-child-predecessor');
+      if (!select) return;
+      select.innerHTML = '<option value="">No predecessor</option>' + rows.map(row =>
+        '<option value="' + escapeHtmlSafe_(row.id) + '">' +
+        escapeHtmlSafe_(row.type + ': ' + row.id + ' — ' + (row.name || '')) + '</option>').join('');
     }
 
     function resetExecutionChildForm_() {
@@ -2171,11 +2196,26 @@ function taskHasParent_(task, parentType, parentId) {
         Assigned_To_Email: document.getElementById('execution-child-owner').value,
         Task_Weight: document.getElementById('execution-child-weight').value
       });
-      const call = PMS_SERVER_RUN.withSuccessHandler(result => {
+      const finishSave = result => {
         if (result && result.success === false) return alert(result.error || 'Unable to save execution record.');
-        resetExecutionChildForm_();
-        loadProjectWbsSchedule();
-      }).withFailureHandler(error => alert('Error: ' + error.message));
+        const savedId = kind === 'SUB_ACTIVITY'
+          ? result.subActivity.Sub_Activity_ID : result.task.Task_ID;
+        const dependencyPayload = {
+          Predecessor_ID: document.getElementById('execution-child-predecessor').value,
+          Successor_ID: savedId,
+          Dependency_Type: document.getElementById('execution-child-dependency-type').value,
+          Lag_Or_Lead_Days: Number(document.getElementById('execution-child-lag').value || 0)
+        };
+        PMS_SERVER_RUN.withSuccessHandler(dependencyResult => {
+          if (dependencyResult && dependencyResult.success === false) alert(dependencyResult.error || 'Record saved, but dependency was not updated.');
+          resetExecutionChildForm_();
+          loadProjectWbsSchedule();
+        }).withFailureHandler(error => {
+          alert('Record saved, but dependency update failed: ' + error.message);
+          loadProjectWbsSchedule();
+        }).apiSaveExecutionDependency(APP_STATE.selectedProjectId, dependencyPayload);
+      };
+      const call = PMS_SERVER_RUN.withSuccessHandler(finishSave).withFailureHandler(error => alert('Error: ' + error.message));
       if (kind === 'SUB_ACTIVITY') call.apiSaveSubActivity(payload);
       else if (kind === 'TASK') call.apiSaveTask(payload);
       else alert('Select a valid execution record type.');
