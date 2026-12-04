@@ -257,3 +257,24 @@ test('V2 change approval schema validates delegated approver identity, role and 
     'P-1', 'CR-1', { stageKey: 'technical-review', order: 1, requiredRole: 'Project Manager', assignedTo: 'pm@example.test', skipReason: 12 }
   ]), /Invalid string field Skip_Reason/);
 });
+
+
+test('V2 change request schema validates required rationale and structured impact/evidence inputs', () => {
+  assert.equal(context.validateApiV2Request_('apiSaveChangeRequest', ['P-1', {
+    title: 'Revise deployment sequence', rationale: 'Site access window changed.',
+    description: 'Move the fiber pull to the approved night window.',
+    impactAssessment: { schedule: 'No critical-path delay' },
+    supportingDocumentIds: ['DOC-1']
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiSaveChangeRequest', ['P-1', {
+    title: 'Revise deployment sequence'
+  }]), /Missing required field Rationale/);
+  assert.throws(() => context.validateApiV2Request_('apiSaveChangeRequest', ['P-1', {
+    title: 'Revise deployment sequence', rationale: 'Changed access window.',
+    impactAssessment: 'not-an-object'
+  }]), /Invalid object field Impact_Assessment_JSON/);
+  assert.throws(() => context.validateApiV2Request_('apiSaveChangeRequest', ['P-1', {
+    title: 'Revise deployment sequence', rationale: 'Changed access window.',
+    supportingDocumentIds: 'DOC-1'
+  }]), /Invalid array field Supporting_Document_IDs_JSON/);
+});
