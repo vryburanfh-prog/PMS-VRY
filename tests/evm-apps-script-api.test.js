@@ -264,4 +264,13 @@ test('latest approved EVM baseline rejects gaps and duplicate revisions', () => 
    evmAssertBaselineIntegrity_: record => record
  });
  assert.throws(() => duplicate('P-1'), /missing, duplicated, or out of sequence/);
+ const gap = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   DB_CONFIG: { TABS: { EVM_COST_BASELINES: 'EVM_COST_BASELINES' } },
+   getTableRecords_: () => [
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 1 },
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 3 }
+   ],
+   evmAssertBaselineIntegrity_: record => record
+ });
+ assert.throws(() => gap('P-1'), /missing, duplicated, or out of sequence/);
 });
