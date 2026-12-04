@@ -1567,11 +1567,41 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
     const cfg = types[type];
     const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
     assertRecordProjectOwnership_(existing, projectId, type + ' record');
+    const pid = String(projectId || '').trim();
+    if (archiveFlag && type === 'main') {
+      const hasActiveChildren = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).some(row =>
+        String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
+        (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).some(row =>
+          String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
+        (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
+          String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived));
+      if (hasActiveChildren) throw new Error('Archive or reassign active Activities, Sub-Activities and Tasks before archiving this Main WBS.');
+    }
+    if (archiveFlag && type === 'activity') {
+      const hasActiveChildren = (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).some(row =>
+        String(row.Project_ID || '').trim() === pid && String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
+        (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
+          String(row.Project_ID || '').trim() === pid && String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived));
+      if (hasActiveChildren) throw new Error('Archive or reassign active Sub-Activities and Tasks before archiving this Activity.');
+    }
     const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE' };
     const action = archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === action && String(row.Module_Name || '') === 'WBS_Structure' &&
+      String(row.Record_ID || '') === String(recordId)
+    ).map(row => String(row.Audit_ID || '').trim());
     saveRecordAndAuditUnderLock_(cfg[0], cfg[1], updates, true, existing, '', 0, ctx, '', action, 'WBS_Structure', '',
       reason || (archiveFlag ? 'Archived WBS record' : 'Restored WBS record'));
-    return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag) };
+    let rollSummary = null;
+    if (type === 'main' || type === 'activity') {
+      try { rollSummary = recalculateProjectProgressEngine_(pid); }
+      catch (error) {
+        rollbackExecutionMutationAndRecalculate_(cfg[0], cfg[1], String(recordId), pid,
+          existing, action, priorAuditIds, error);
+        throw error;
+      }
+    }
+    return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag), rollSummary };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -2487,7 +2517,10 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
     if (archiveFlag && type === 'SUB_ACTIVITY') {
       const activeTasks = (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(row =>
         String(row.Project_ID || '').trim() === String(projectIdValue).trim() &&
-        String(row.Sub_Activity_ID || '').trim() === String(recordIdValue).trim() && !isTruthySheetFlag_(row.Is_Archived));
+        (String(row.Sub_Activity_ID || '').trim() === String(recordIdValue).trim() ||
+         (String(row.Parent_Type || '').trim().toUpperCase() === 'SUB_ACTIVITY' &&
+          String(row.Parent_ID || '').trim() === String(recordIdValue).trim())) &&
+        !isTruthySheetFlag_(row.Is_Archived));
       if (activeTasks.length) throw new Error('Archive or reassign active Tasks before archiving this Sub-Activity.');
     }
     if (!archiveFlag) {
