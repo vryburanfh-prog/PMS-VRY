@@ -246,5 +246,6 @@ test('change-set validates Main/Sub WBS foreign keys against project ownership a
  assert.equal(context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }), true);
  assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-2' }), /another project/);
  assert.throws(() => context.changeSetValidateProjectReferences_('resources', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-2' }), /does not belong/);
+ assert.throws(() => context.changeSetValidateProjectReferences_('resources', 'P-1', { Sub_WBS_ID: 'SW-1' }), /requires a Main WBS/);
  assert.throws(() => context.changeSetValidateProjectReferences_('cost', 'P-1', { Main_WBS_ID: 'MISSING' }), /not found/);
 });
