@@ -588,8 +588,8 @@ test('runtime: archived records are excluded and financial aggregates remain nul
 
 test('project controls drill-down renders derived progress, exception and financial indicators', () => {
   for (const indicator of [
-    'weightedProgress(projectProgressRows, \'Planned_Progress\', projectProgressWeightField)',
-    'weightedProgress(projectProgressRows, \'Actual_Progress\', projectProgressWeightField)',
+    'projectProgress(res.project.Overall_Planned_Progress)',
+    'projectProgress(res.project.Overall_Actual_Progress)',
     'overdue(executionRows, \'Forecast_Finish_Date\', \'Status\')',
     'overdue(milestoneRows, \'Forecast_Date\', \'Milestone_Status\')',
     'Open high / critical:',
