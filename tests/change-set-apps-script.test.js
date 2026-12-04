@@ -36,7 +36,7 @@ test('change-set migration creates the durable journal and backfills optimistic 
  assert.ok(database.includes("CHANGE_SET_JOURNAL: 'Change_Set_Journal'"));
  assert.ok(database.includes('ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_SET_JOURNAL'));
  assert.ok(database.includes('Record_Revision'));
- assert.ok(database.includes('updateRecordById_(entry[0], entry[1], row[entry[1]], { Record_Revision: 1 })'));
+ assert.ok(database.includes('updateRecordById_(entry[0], entry[1], recordId, { Record_Revision: 1 })'));
  assert.ok(code.includes('DB_CONFIG.TABS.CHANGE_SET_JOURNAL'));
 });
 
@@ -58,7 +58,7 @@ test('approved change request and both approved baselines must match exact prove
  assert.ok(source.includes("String(source.Status) !== 'Approved'"));
  assert.ok(source.includes('request.Source_Baseline_ID'));
  assert.ok(source.includes('request.Approved_Baseline_ID'));
- assert.ok(source.includes('change request source/approved baseline provenance does not match'));
+ assert.ok(source.includes('Change request source/approved baseline provenance does not match'));
 });
 
 test('accepted quality inspections are immutable through change-set updates', () => {
