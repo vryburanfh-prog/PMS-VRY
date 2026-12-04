@@ -438,3 +438,6 @@ Rejected EV/AC submissions remain in the audit trail but are excluded from the a
 
 
 Source-link deduplication is enforced within a baseline revision: an accepted Quality Acceptance record cannot be credited twice as EV, and a Financial Monitoring source cannot be entered twice as an EVM Actual Cost transaction. Rejected submissions may be replaced; approved or still-pending source links remain reserved.
+
+
+The project-controls drilldown now consumes the latest validated cumulative EVM snapshot returned by `apiGetProjectControlsInputs` and displays SPI, CPI, EAC, ETC and VAC with the snapshot status date and explicit baseline currency. It displays EVM only when both schedule and financial-monitoring permissions are granted; otherwise it reports the module as restricted/unavailable without leaking EVM data.
