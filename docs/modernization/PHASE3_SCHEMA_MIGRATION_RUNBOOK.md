@@ -53,7 +53,7 @@ The additive migration ensures the following 17 Phase 3 tabs have their required
 
 The migration also adds `Record_Revision`, `Change_Set_ID`, and `Change_Request_ID` provenance fields to the seven canonical module tables used by the approved change-set adapter. The journal's `Request_Fingerprint` binds a change-set ID to the exact normalized request; old or unverifiable journal entries fail closed on replay.
 
-The `Project_Calendars` catalog is organization-level reference data. The Start Fresh operation clears project calendar assignments and project governance/quality records when those sheets exist, but deliberately preserves the calendar catalog.
+The `Project_Calendars` catalog is organization-level reference data. The Start Fresh operation clears project calendar assignments, project governance/quality records, EVM baseline/evidence/actual-cost/control/snapshot records, and the change-set journal when those sheets exist, but deliberately preserves the organization-level calendar catalog.
 
 ## 4. Test-copy acceptance checks
 
