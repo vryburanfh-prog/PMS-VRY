@@ -523,3 +523,8 @@ The V2 response registry covers mutation results for meeting records, change req
 ### Core project and schedule response schemas — 2026-12-04
 
 Additional V2 response contracts validate Project create/update/archive, WBS archive/restore, project baseline creation, Gantt Activity quick updates and Procurement item saves. These contracts validate record identity, project ownership identifiers, required display fields, and boolean archive state. Exact source head `8e40abd256fb8d7dc21869934f09f3d60c565361`: Project Controls 479/0, Project Health 175/0, PMO Snapshot Integrity 186/0.
+
+
+### Governance transition and delegated approval request schemas — 2026-12-05
+
+The V2 nested request registry now validates the object payloads for `apiTransitionMeetingRecord` and `apiRecordChangeApproval`. Meeting transition inputs validate optional cancellation reason, minutes and structured decisions while leaving status-dependent requiredness to the domain transition logic. Approval-stage inputs validate stage key/order, required role, assigned approver, status, decision/comments, delegation source, due date and skip reason, including the documented camelCase aliases. These contracts are gateway-level shape/type checks only; the Governance API remains responsible for workflow state, project assignment, approver identity/role matching, delegation authorization and decision immutability. Regression cases cover accepted aliases and malformed nested values. Exact-head CI verification is pending.
