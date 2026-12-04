@@ -2865,7 +2865,7 @@ function renderProjectControlsKPIs(data) {
         const count = rows => Array.isArray(rows) ? rows.length : null;
         const metric = value => value === null ? 'Not available' : String(value);
         const sumFinancialField = field => {
-          if (!financeRows.length) return null;
+          if (!financeRows.length || !financeCurrency) return null;
           let total = 0;
           for (const row of financeRows) {
             const raw = row[field];
@@ -2893,6 +2893,12 @@ function renderProjectControlsKPIs(data) {
         const riskRows = rowsFor('risks');
         const issueRows = rowsFor('issues');
         const financeRows = rowsFor('financialItems');
+        const financeCurrencyValues = financeRows.map(row => String(row.Currency_Code || row.Currency || '').trim().toUpperCase());
+        const financeCurrencies = Array.from(new Set(financeCurrencyValues.filter(Boolean)));
+        const financeCurrency = financeRows.length && financeCurrencyValues.every(Boolean) && financeCurrencies.length === 1
+          ? financeCurrencies[0] : null;
+        const financeCurrencyLabel = financeCurrency || (financeCurrencies.length > 1
+          ? 'Mixed currencies — totals not combined' : 'Currency not inferred');
         const cpm = res.access.schedule ? res.cpm : null;
         const cpmSummary = !res.access.schedule ? 'Restricted' :
           (cpm && cpm.available ? fmt(cpm.durationWorkingDays) + ' working days · ' + cpm.criticalActivityCount + ' critical activities' : 'Unavailable');
@@ -2946,9 +2952,9 @@ function renderProjectControlsKPIs(data) {
           { title: 'Issues', allowed: res.access.issues, value: res.access.issues ? metric(count(res.issues)) : 'Restricted',
             detail: 'Issue records', extra: 'Open: ' + (res.access.issues ? openIssues : 'Restricted') },
           { title: 'Financial monitoring', allowed: res.access.financialMonitoring, value: res.access.financialMonitoring ? metric(count(res.financialItems)) : 'Restricted',
-            detail: 'Financial records · EVM uses approved cumulative PV, EV and AC at period end',
+            detail: 'Financial records · Currency: ' + financeCurrencyLabel + ' · EVM uses approved cumulative PV, EV and AC at period end',
             extra: res.access.financialMonitoring
-              ? (financeRows.length ? 'Budget: ' + fmt(budget) + ' · Committed: ' + fmt(committed) + ' · Spent: ' + fmt(actual) : 'No Financial Monitoring records') + ' · ' + evmSummary
+              ? (financeRows.length ? (financeCurrency ? financeCurrency + ' · Budget: ' + fmt(budget) + ' · Committed: ' + fmt(committed) + ' · Spent: ' + fmt(actual) : financeCurrencyLabel + ' · Budget: Not available · Committed: Not available · Spent: Not available') : 'No Financial Monitoring records') + ' · ' + evmSummary
               : 'Restricted' }
         ];
         const cards = sections.map(function (section) {
