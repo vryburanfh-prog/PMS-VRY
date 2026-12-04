@@ -52,6 +52,22 @@ test('Task display and Gantt support direct Main WBS, Activity, and Sub-Activity
 });
 
 
+
+test('quality acceptance supports exactly one Activity, Sub-Activity or Task with mutable parent Activity resolution', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
+  const start = source.indexOf('function apiRecordQualityAcceptance(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const fn = source.slice(start, end < 0 ? undefined : end);
+  assert.match(fn, /let activityId = String\\(input\\.Activity_ID/);
+  assert.match(fn, /const childTargetCount = \\[subActivityId, taskId\\]\\.filter\\(Boolean\\)\\.length/);
+  assert.match(fn, /activityId = String\\(sub\\.Activity_ID \\|\\| ''\\)\\.trim\\(\\)/);
+  assert.match(fn, /activityId = taskActivityId/);
+  assert.match(fn, /Execution_Node_Type: subActivityId \\? 'SUB_ACTIVITY' : taskId \\? 'TASK' : 'ACTIVITY'/);
+  assert.match(fn, /Archived Sub-Activities cannot receive quality acceptance/);
+  assert.match(fn, /Archived Tasks cannot receive quality acceptance/);
+});
+
+
 test('Sub-Activity and Task write APIs are authenticated, allowlisted, and parent-scoped', () => {
   const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
   assert.match(codeSource(), /function apiSaveSubActivity\(payload\)/);
