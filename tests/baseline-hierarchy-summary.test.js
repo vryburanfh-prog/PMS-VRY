@@ -8,6 +8,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const ui = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const roadmap = fs.readFileSync(path.join(__dirname, '..', 'docs', 'modernization', 'ROADMAP.md'), 'utf8');
 const start = source.indexOf('function buildAppsScriptBaselineSummary_(');
 const open = source.indexOf('{', start);
 let depth = 0, end = -1;
@@ -116,4 +117,12 @@ test('project controls and portfolio summaries pass active child rows into basel
   assert.match(ui, /Execution Nodes with Baseline Date Changes/);
   assert.match(ui, /Active Execution Nodes Missing from Baseline/);
   assert.match(ui, /Baseline-only Execution Nodes/);
+});
+
+test('Phase 3 roadmap records the implemented child acceptance, EVM and baseline scope plus open release gates', () => {
+  assert.match(roadmap, /Quality Acceptance supports exactly one Activity, Sub-Activity or Task target/);
+  assert.match(roadmap, /EVM evidence supports Sub-Activity and Task references/);
+  assert.match(roadmap, /Immutable baseline comparison checks Activities, Sub-Activities and Tasks separately/);
+  assert.match(roadmap, /injected-failure rollback coverage for child\/progress\/quality\/EVM\/governance multi-sheet operations/);
+  assert.match(roadmap, /Phase 3 remains in progress/);
 });
