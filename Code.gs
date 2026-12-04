@@ -2438,9 +2438,9 @@ function resolveExecutionBaselineDuration_(normalized) {
   if (normalized.Baseline_Duration !== undefined && normalized.Baseline_Duration !== '') return normalized.Baseline_Duration;
   const start = String(normalized.Baseline_Start_Date || '').trim();
   const finish = String(normalized.Baseline_Finish_Date || '').trim();
-  if (!start || !finish) return '';
+  if (!start || !finish) return undefined;
   const duration = nullableNonNegativeNumber_(calculateDurationDays_(start, finish, false));
-  return duration === null ? '' : duration;
+  return duration === null ? undefined : duration;
 }
 
 function apiSaveSubActivity(payload) {
