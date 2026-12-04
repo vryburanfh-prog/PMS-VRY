@@ -2360,62 +2360,40 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         }
       }
 
-      // Build ordered hierarchy rows
+      // Build active execution hierarchy rows. Legacy Sub WBS is lookup-only and never displayed.
       const rows = [];
       const usedActIds = new Set();
-
+      const legacySubById = new Map((subWbs || []).map(row => [String(row.Sub_WBS_ID || ''), row]));
       mainWbs.forEach(m => {
         const bl = baselineLookup[m.Main_WBS_ID] || { start: m.Baseline_Start_Date, end: m.Baseline_Finish_Date };
-        rows.push({
-          type: 'MAIN',
-          id: m.Main_WBS_ID,
-          label: m.Module_Name,
-          bStart: bl.start,
-          bEnd: bl.end,
-          fStart: m.Actual_Start_Date || m.Baseline_Start_Date,
-          fEnd: m.Actual_Finish_Date || m.Baseline_Finish_Date,
-          actualPct: overviewProgressValue_(m.Actual_Progress),
-          status: m.Status,
-          isCritical: false,
-          depText: ''
+        rows.push({ type: 'MAIN', id: m.Main_WBS_ID, label: m.Module_Name, bStart: bl.start, bEnd: bl.end,
+          fStart: m.Actual_Start_Date || m.Baseline_Start_Date, fEnd: m.Actual_Finish_Date || m.Baseline_Finish_Date,
+          actualPct: overviewProgressValue_(m.Actual_Progress), status: m.Status, isCritical: false, depText: '' });
+        const mainActivities = activities.filter(activity => {
+          const legacySub = legacySubById.get(String(activity.Sub_WBS_ID || ''));
+          const effectiveMainId = String(activity.Main_WBS_ID || (legacySub && legacySub.Parent_Main_WBS_ID) || '');
+          return effectiveMainId === String(m.Main_WBS_ID);
         });
-
-        const childSubs = subWbs.filter(s => String(s.Parent_Main_WBS_ID) === String(m.Main_WBS_ID));
-        childSubs.forEach(s => {
-          const sBl = baselineLookup[s.Sub_WBS_ID] || { start: s.Baseline_Start_Date, end: s.Baseline_Finish_Date };
-          rows.push({
-            type: 'SUB',
-            id: s.Sub_WBS_ID,
-            label: s.Task_Name,
-            bStart: sBl.start,
-            bEnd: sBl.end,
-            fStart: s.Actual_Start_Date || s.Baseline_Start_Date,
-            fEnd: s.Actual_Finish_Date || s.Baseline_Finish_Date,
-            actualPct: overviewProgressValue_(s.Actual_Progress),
-            status: s.Status,
-            isCritical: false,
-            depText: s.Predecessor_Activity ? `${s.Predecessor_Activity} (${s.Dependency_Type || 'FS'})` : ''
-          });
-          const subActs = activities.filter(a => String(a.Sub_WBS_ID) === String(s.Sub_WBS_ID));
-          subActs.forEach(a => {
-            usedActIds.add(a.Activity_ID);
-            rows.push(buildActivityGanttRow(a, baselineLookup, dependencies));
+        mainActivities.forEach(activity => {
+          usedActIds.add(activity.Activity_ID);
+          rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
+          (APP_STATE.ganttData.subActivities || []).filter(sa => String(sa.Activity_ID || '') === String(activity.Activity_ID)).forEach(sa => {
+            rows.push({ type: 'SUBSUB', id: sa.Sub_Activity_ID, label: sa.Sub_Activity_Name,
+              bStart: sa.Baseline_Start_Date, bEnd: sa.Baseline_Finish_Date,
+              fStart: sa.Actual_Start_Date || sa.Baseline_Start_Date, fEnd: sa.Actual_Finish_Date || sa.Baseline_Finish_Date,
+              actualPct: overviewProgressValue_(sa.Actual_Progress), status: sa.Status, isCritical: false, depText: '' });
+            (APP_STATE.ganttData.tasks || []).filter(task => String(task.Sub_Activity_ID || '') === String(sa.Sub_Activity_ID)).forEach(task => {
+              rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name,
+                bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date,
+                fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date,
+                actualPct: overviewProgressValue_(task.Actual_Progress), status: task.Status, isCritical: false, depText: '' });
+            });
           });
         });
-
-        // Also attach activities linked to this Main_WBS whose Sub_WBS_ID isn't in Sub_WBS yet
-        const orphanMainActs = activities.filter(a => String(a.Main_WBS_ID) === String(m.Main_WBS_ID) && !usedActIds.has(a.Activity_ID));
-        orphanMainActs.forEach(a => {
-          usedActIds.add(a.Activity_ID);
-          rows.push(buildActivityGanttRow(a, baselineLookup, dependencies));
-        });
       });
-
-      // Any remaining unlinked activities
-      activities.filter(a => !usedActIds.has(a.Activity_ID)).forEach(a => {
-        rows.push(buildActivityGanttRow(a, baselineLookup, dependencies));
+      activities.filter(activity => !usedActIds.has(activity.Activity_ID)).forEach(activity => {
+        rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
       });
-
       const selectedMethod = String(APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method || document.getElementById('gantt-weight-method')?.value || 'Approved Activity Weights');
       const mainById = new Map(mainWbs.map(m => [String(m.Main_WBS_ID), m]));
       const subById = new Map(subWbs.map(s => [String(s.Sub_WBS_ID), s]));
@@ -2437,9 +2415,12 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         return total > 0 ? itemBasis / total : null;
       };
       const mainPeerShare = (item, parent, isActivity) => {
-        const peers = subWbs.filter(x => String(x.Parent_Main_WBS_ID) === String(parent.Main_WBS_ID))
-          .concat(activities.filter(x => String(x.Main_WBS_ID) === String(parent.Main_WBS_ID) && !String(x.Sub_WBS_ID || '').trim()));
-        const values = peers.map(peer => basis(peer, Boolean(peer.Activity_ID)));
+        const peers = activities.filter(activity => {
+          const legacySub = subById.get(String(activity.Sub_WBS_ID || ''));
+          const effectiveMainId = String(activity.Main_WBS_ID || (legacySub && legacySub.Parent_Main_WBS_ID) || '');
+          return effectiveMainId === String(parent.Main_WBS_ID);
+        });
+        const values = peers.map(peer => basis(peer, true));
         const itemBasis = basis(item, isActivity);
         if (itemBasis === null || values.some(value => value === null)) return null;
         const total = values.reduce((sum, value) => sum + value, 0);
@@ -2482,27 +2463,14 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           }
         } else if (r.type === 'ACT') {
           const a = activities.find(x => String(x.Activity_ID) === String(r.id));
-          const sub = a && subById.get(String(a.Sub_WBS_ID || ''));
-          const parent = a && mainById.get(String(a.Main_WBS_ID || (sub || {}).Parent_Main_WBS_ID || ''));
+          const legacySub = a && subById.get(String(a.Sub_WBS_ID || ''));
+          const parent = a && mainById.get(String(a.Main_WBS_ID || (legacySub || {}).Parent_Main_WBS_ID || ''));
           if (a && parent) {
             const parentWeight = projectMainWeight(parent);
-            if (sub) {
-              const subSiblings = activities.filter(x => String(x.Sub_WBS_ID) === String(sub.Sub_WBS_ID));
-              const peerShare = selectedMethod === 'Manually Approved WBS Weights'
-                ? (basis(a, true) === null ? null : basis(a, true) / 100)
-                : share(a, subSiblings, true);
-              const subShare = selectedMethod === 'Manually Approved WBS Weights'
-                ? (basis(sub, false) === null ? null : basis(sub, false) / 100)
-                : mainPeerShare(sub, parent, false);
-              assigned = parentWeight === null || subShare === null || peerShare === null
-                ? null
-                : parentWeight * subShare * peerShare;
-            } else {
-              const directShare = selectedMethod === 'Manually Approved WBS Weights'
-                ? (basis(a, true) === null ? null : basis(a, true) / 100)
-                : mainPeerShare(a, parent, true);
-              assigned = parentWeight === null || directShare === null ? null : parentWeight * directShare;
-            }
+            const activityShare = selectedMethod === 'Manually Approved WBS Weights'
+              ? (basis(a, true) === null ? null : basis(a, true) / 100)
+              : mainPeerShare(a, parent, true);
+            assigned = parentWeight === null || activityShare === null ? null : parentWeight * activityShare;
           }
         }
         r.assignedWeight = assigned;
@@ -2571,8 +2539,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const rowsHtml = rows.map(r => {
         const baseSpan = calcSpan(r.bStart, r.bEnd);
         const foreSpan = calcSpan(r.fStart || r.bStart, r.fEnd || r.bEnd);
-        const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'SUB' ? 'pl-4 font-medium text-slate-800' : r.type === 'SUBSUB' ? 'pl-8 font-medium text-slate-700' : 'pl-12 text-slate-700';
-        const rowBg = r.type === 'MAIN' ? 'bg-slate-50/80' : r.type === 'SUBSUB' ? 'bg-indigo-50/20' : 'bg-white';
+        const indent = r.type === 'MAIN' ? 'font-bold text-slate-900' : r.type === 'ACT' ? 'pl-4 text-slate-700' : r.type === 'SUBSUB' ? 'pl-8 font-medium text-slate-700' : 'pl-12 text-slate-600';
+        const rowBg = r.type === 'MAIN' ? 'bg-slate-50/80' : r.type === 'SUBSUB' ? 'bg-indigo-50/20' : r.type === 'TASK' ? 'bg-slate-50/40' : 'bg-white';
 
         let barColor = 'bg-indigo-500';
         if (String(r.status) === 'Completed' || r.actualPct === 100) barColor = 'bg-emerald-500';
@@ -2580,6 +2548,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         else if (r.isManuallyMarkedCritical) barColor = 'bg-amber-500';
         else if (r.type === 'MAIN') barColor = 'bg-slate-700';
         else if (r.type === 'SUBSUB') barColor = 'bg-sky-600';
+        else if (r.type === 'TASK') barColor = 'bg-cyan-600';
 
         const cpmLabel = r.type !== 'ACT' ? '' : (r.cpmAvailable
           ? (r.isCritical ? 'CPM Critical' : 'Float ' + (r.totalFloat == null ? '—' : r.totalFloat) + ' wd')
