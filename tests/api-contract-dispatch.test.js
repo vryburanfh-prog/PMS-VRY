@@ -8,6 +8,7 @@ const path = require('node:path');
 
 const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const presentationHtml = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
 
 test('versioned API dispatcher parses and wraps legacy RPC responses', () => {
  assert.doesNotThrow(() => new vm.Script(security));
@@ -182,7 +183,7 @@ test('main PMO RPC adapter uses V2 and preserves legacy success/failure callback
  assert.ok(!adapter.includes('.apiDispatch(prop, args, token)'));
 });
 
-test('all schema-covered PMO client calls match their V2 top-level argument arity', () => {
+test('all main and presentation client calls match their V2 top-level argument schemas', () => {
  const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
  const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
  const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
@@ -190,21 +191,37 @@ test('all schema-covered PMO client calls match their V2 top-level argument arit
  vm.createContext(context);
  vm.runInContext(security.slice(registryStart, helperEnd), context);
  const schemas = vm.runInContext('API_V2_REQUEST_SCHEMAS_', context);
- const calls = [...indexHtml.matchAll(/\.((?:api)[A-Za-z0-9_]+)\s*\(/g)];
- const checked = [];
- const usedEndpoints = new Set(calls.map(match => match[1]).filter(endpoint => endpoint !== 'apiDispatch' && endpoint !== 'apiDispatchV2'));
- const missingSchemas = [...usedEndpoints].filter(endpoint => !schemas[endpoint]);
- assert.deepEqual(missingSchemas, [], 'every main-client API endpoint must have a V2 request schema');
- for (const match of calls) {
-  const endpoint = match[1], schema = schemas[endpoint];
-  if (!schema) continue;
-  const open = match.index + match[0].lastIndexOf('(');
-  const count = countCallArguments_(indexHtml, open);
-  const minimum = schema.args.filter(spec => spec.optional !== true).length;
-  assert.ok(count >= minimum && count <= schema.args.length,
-   endpoint + ' at line ' + (indexHtml.slice(0, open).split('\n').length) + ' has ' + count +
-   ' args; V2 expects ' + minimum + '..' + schema.args.length);
-  checked.push(endpoint);
+ for (const [clientName, source] of [['main', indexHtml], ['presentation', presentationHtml]]) {
+  const calls = [...source.matchAll(/\.((?:api)[A-Za-z0-9_]+)\s*\(/g)];
+  const checked = [];
+  const usedEndpoints = new Set(calls.map(match => match[1]).filter(endpoint => endpoint !== 'apiDispatch' && endpoint !== 'apiDispatchV2'));
+  const missingSchemas = [...usedEndpoints].filter(endpoint => !schemas[endpoint]);
+  assert.deepEqual(missingSchemas, [], 'every ' + clientName + '-client API endpoint must have a V2 request schema');
+  for (const match of calls) {
+   const endpoint = match[1], schema = schemas[endpoint];
+   if (!schema) continue;
+   const open = match.index + match[0].lastIndexOf('(');
+   const count = countCallArguments_(source, open);
+   const minimum = schema.args.filter(spec => spec.optional !== true).length;
+   assert.ok(count >= minimum && count <= schema.args.length,
+    clientName + ' client: ' + endpoint + ' at line ' + (source.slice(0, open).split('\n').length) + ' has ' + count +
+    ' args; V2 expects ' + minimum + '..' + schema.args.length);
+   checked.push(endpoint);
+  }
+  assert.equal(new Set(checked).size, usedEndpoints.size, 'every ' + clientName + '-client API endpoint must be checked against its V2 schema');
  }
- assert.equal(new Set(checked).size, usedEndpoints.size, 'every main-client API endpoint must be checked against its V2 schema');
+});
+
+test('Presentation dashboard routes every API call through its V2 adapter', () => {
+ const start = presentationHtml.indexOf('const PMS_SERVER_RUN = (() =>');
+ const endMarker = '    })();';
+ const end = presentationHtml.indexOf(endMarker, start) + endMarker.length;
+ assert.ok(start >= 0 && end > start, 'Presentation V2 adapter must be present');
+ const adapter = presentationHtml.slice(start, end);
+ assert.ok(adapter.includes('.apiDispatchV2(prop, args, token)'));
+ assert.ok(adapter.includes("result.meta.contract === 'pms-vry.apps-script-rpc'"));
+ assert.ok(!presentationHtml.slice(end).includes('google.script.run'),
+  'all Presentation dashboard RPC calls outside the adapter must use PMS_SERVER_RUN');
+ assert.ok(presentationHtml.slice(end).includes('PMS_SERVER_RUN.withSuccessHandler'),
+  'Presentation client calls must use the V2 proxy');
 });
