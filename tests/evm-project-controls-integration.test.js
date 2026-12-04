@@ -83,3 +83,15 @@ test('API report adapter computes EVM from the integrated period snapshot only w
  assert.equal(denied.evm.available,false);
 });
 
+
+test('project controls UI displays cumulative EVM indices and forecast values from the approved snapshot', () => {
+ const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+ assert.ok(index.includes('const evmPeriod = res.access.schedule && res.access.financialMonitoring ? res.evmPeriod : null'));
+ assert.ok(index.includes('Cumulative EVM ('));
+ assert.ok(index.includes('SPI '));
+ assert.ok(index.includes('CPI '));
+ assert.ok(index.includes('EAC '));
+ assert.ok(index.includes('ETC '));
+ assert.ok(index.includes('VAC '));
+ assert.ok(index.includes('EVM unavailable: no approved cumulative period snapshot'));
+});
