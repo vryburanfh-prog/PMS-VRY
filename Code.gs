@@ -2339,6 +2339,9 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
     const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
     if (!projectId) throw new Error('Project_ID is required.');
     const pid = String(projectId).trim();
+    if (typeof assertNoUnappliedApprovedChangeRequest_ === 'function') {
+      assertNoUnappliedApprovedChangeRequest_(pid, '');
+    }
     let nextRev = 0;
     const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     const record = {
