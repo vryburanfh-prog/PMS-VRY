@@ -492,3 +492,10 @@ Project lifecycle RPCs now have nested V2 request schemas. `apiCreateProject` re
 ### Exact-head verification — 2026-12-04
 
 The execution hierarchy nested request schemas and their regression tests are verified on head `648975f8a4a965e1f58686c683fb519bb607ee2e`: Project Controls 470/0, Project Health 175/0, and PMO Snapshot Integrity 186/0. The Project Controls rerun includes the new Main WBS, Activity, Sub-Activity and Task request-schema cases. Subsequent commits require a new exact-head CI checkpoint.
+
+
+### Hierarchy mutation response schemas — 2026-12-04
+
+`validateApiV2Response_` now validates successful responses for `apiSaveMainWbs`, `apiSaveActivity`, `apiSaveSubActivity`, `apiSaveTask`, and `apiArchiveExecutionRecord`. Required record identity fields are checked before the V2 success envelope is returned. Malformed payloads are rejected and normalized through the stable error envelope. This is targeted response validation; other endpoint response schemas remain open.
+
+Exact-head verification at `eebdc0cc09dd81e1604cba26ed07c7892cbd3f9a`: Project Controls 471/0, Project Health 175/0, PMO Snapshot Integrity 186/0.
