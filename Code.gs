@@ -943,6 +943,13 @@ function apiGetProjectOverviewData(projectId) {
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
   const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }) : [];
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }) : [];
+  const overviewSpreadsheet = getMasterSpreadsheet_();
+  const subActivities = canViewSchedule && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+    ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(function (row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); })
+    : [];
+  const tasks = canViewSchedule && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
+    ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(function (row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); })
+    : [];
   return {
     success: true,
     project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Planned_Progress) : null, Overall_Actual_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Actual_Progress) : null, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
@@ -955,6 +962,8 @@ function apiGetProjectOverviewData(projectId) {
         targetQuantity: nullableNonNegativeNumber_(a.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(a.Baseline_Duration),
         progress: nullableProgressPercent_(a.Actual_Progress), status: a.Status || '' };
     }),
+    subActivities: subActivities.map(function (row) { return Object.assign({}, row); }),
+    tasks: tasks.map(function (row) { return Object.assign({}, row); }),
     deliverables: canViewDeliverables ? { total: deliverables.length, pending: openDeliverables.length, statuses: openDeliverables.reduce(function (acc, d) { const k = String(d.General_Status || d.Status || 'Pending'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) } : null,
     milestoneSummary: milestoneSummary,
     risks: canViewRisks ? { open: openRisks.length, statuses: openRisks.reduce(function (acc, r) { const k = String(r.Current_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) } : null,
