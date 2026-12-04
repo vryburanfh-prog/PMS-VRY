@@ -7,11 +7,20 @@
     "ChangeSet.gs"
   ],
   "generatedAt": "2026-12-04",
-  "applicationEndpointCount": 103,
+  "applicationEndpointCount": 106,
   "securityEntryPointCount": 5,
-  "count": 108,
+  "count": 111,
   "scope": "Static top-level function signatures and preliminary guard-path labels. This is not a runtime authorization certification.",
   "endpoints": [
+    {
+      "file": "ChangeSet.gs",
+      "name": "apiApplyApprovedChangeSet",
+      "parameters": [
+        "projectId",
+        "rawChangeSet"
+      ],
+      "guard": "authenticated context check + project-scoped Approvals permission guard"
+    },
     {
       "file": "Code.gs",
       "name": "apiAdminDeleteUser",
@@ -29,6 +38,18 @@
         "newPassword"
       ],
       "guard": "manual endpoint-specific review"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiArchiveExecutionRecord",
+      "parameters": [
+        "recordTypeValue",
+        "recordIdValue",
+        "projectIdValue",
+        "archiveFlag",
+        "reason"
+      ],
+      "guard": "specialized privileged WBS guard"
     },
     {
       "file": "Code.gs",
@@ -543,7 +564,23 @@
     },
     {
       "file": "Code.gs",
+      "name": "apiSaveSubActivity",
+      "parameters": [
+        "payload"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
       "name": "apiSaveSubWbs",
+      "parameters": [
+        "payload"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveTask",
       "parameters": [
         "payload"
       ],
@@ -624,6 +661,99 @@
         "activeProjectId"
       ],
       "guard": "direct module permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiApproveEvmCostBaseline",
+      "parameters": [
+        "projectId",
+        "baselineId"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiApproveEvmPeriodControl",
+      "parameters": [
+        "projectId",
+        "controlId"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiCalculateEvmPeriod",
+      "parameters": [
+        "projectId",
+        "input"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiCreateEvmActualCost",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiCreateEvmCostBaseline",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiCreateEvmEarnedValueEvidence",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiGetEvmProjectData",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiReviewEvmActualCost",
+      "parameters": [
+        "projectId",
+        "actualCostId",
+        "decision",
+        "reason"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiReviewEvmEarnedValueEvidence",
+      "parameters": [
+        "projectId",
+        "evidenceId",
+        "decision",
+        "reason"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiSubmitEvmPeriodControl",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
     },
     {
       "file": "Governance.gs",
@@ -877,108 +1007,6 @@
       "name": "apiLogout",
       "parameters": [],
       "guard": "delegated portfolio permission scope"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiApproveEvmCostBaseline",
-      "parameters": [
-        "projectId",
-        "baselineId"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiApproveEvmPeriodControl",
-      "parameters": [
-        "projectId",
-        "controlId"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiCalculateEvmPeriod",
-      "parameters": [
-        "projectId",
-        "input"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiCreateEvmActualCost",
-      "parameters": [
-        "projectId",
-        "payload"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiCreateEvmCostBaseline",
-      "parameters": [
-        "projectId",
-        "payload"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiCreateEvmEarnedValueEvidence",
-      "parameters": [
-        "projectId",
-        "payload"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiGetEvmProjectData",
-      "parameters": [
-        "projectId"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiReviewEvmActualCost",
-      "parameters": [
-        "projectId",
-        "actualCostId",
-        "decision",
-        "reason"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiReviewEvmEarnedValueEvidence",
-      "parameters": [
-        "projectId",
-        "evidenceId",
-        "decision",
-        "reason"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "EVM.gs",
-      "name": "apiSubmitEvmPeriodControl",
-      "parameters": [
-        "projectId",
-        "payload"
-      ],
-      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
-    },
-    {
-      "file": "ChangeSet.gs",
-      "name": "apiApplyApprovedChangeSet",
-      "parameters": [
-        "projectId",
-        "rawChangeSet"
-      ],
-      "guard": "authenticated context check + project-scoped Approvals permission guard"
     }
   ]
 }
