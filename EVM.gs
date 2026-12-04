@@ -375,39 +375,82 @@ function apiCalculateEvmPeriod(projectId, input) {
     }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); });
     const baseline = baselines[0];
     if (!baseline) throw new Error('No approved cost baseline exists for this project.');
-    const periods = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]'));
-    const baselinePeriod = periods.find(function (p) { return String(p.controlPeriod) === period; });
-    if (!baselinePeriod || String(baselinePeriod.startDate) !== start || String(baselinePeriod.endDate) !== end) throw new Error('Selected period dates do not match the approved time-phased baseline.');
-    const control = getTableRecords_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS).find(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
-        String(r.Control_Period) === period && String(r.As_Of_Date) === asOf && String(r.Status) === 'Approved';
+    const periods = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).slice().sort(function (a, b) {
+      return String(a.startDate).localeCompare(String(b.startDate));
     });
-    if (!control) throw new Error('An independently approved actual-cost ledger completeness control is required for this period and as-of date.');
-    const evRecords = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Control_Period) === period &&
-        String(r.Evidence_Date) >= start && String(r.Evidence_Date) <= asOf;
+    const currentIndex = periods.findIndex(function (p) { return String(p.controlPeriod) === period; });
+    if (currentIndex < 0) throw new Error('Selected control period is not present in the approved time-phased baseline.');
+    const baselinePeriod = periods[currentIndex];
+    if (String(baselinePeriod.startDate) !== start || String(baselinePeriod.endDate) !== end) throw new Error('Selected period dates do not match the approved time-phased baseline.');
+    const cumulativePeriods = periods.slice(0, currentIndex + 1);
+    const periodMap = {};
+    let pv = 0;
+    cumulativePeriods.forEach(function (p) {
+      const key = String(p.controlPeriod || '').trim();
+      if (!key || periodMap[key]) throw new Error('Approved baseline contains duplicate or blank control periods.');
+      const periodStart = evmDate_(p.startDate, 'baseline period startDate');
+      const periodEnd = evmDate_(p.endDate, 'baseline period endDate');
+      if (periodEnd < periodStart) throw new Error('Approved baseline contains an invalid control-period date range.');
+      const planned = evmMoney_(p.plannedValue, 'baseline period plannedValue');
+      periodMap[key] = { startDate: periodStart, endDate: periodEnd, plannedValue: planned };
+      pv += planned;
     });
-    if (!evRecords.length || evRecords.some(function (r) { return String(r.Approval_Status) !== 'Approved'; })) throw new Error('All selected Earned Value evidence must be approved and at least one evidence record is required.');
-    if (evRecords.some(function (r) { return String(r.Measurement_Method) !== method; })) throw new Error('Earned Value evidence measurement method does not match the selected method.');
     const currency = String(baseline.Currency_Code).toUpperCase();
-    const ev = evRecords.reduce(function (sum, r) {
-      if (String(r.Currency_Code).toUpperCase() !== currency) throw new Error('Earned Value evidence currency does not match the approved baseline.');
-      return sum + evmMoney_(r.Earned_Value_Amount, 'Earned_Value_Amount');
-    }, 0);
-    const acRecords = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Control_Period) === period &&
-        String(r.Cost_Date) >= start && String(r.Cost_Date) <= asOf;
+    const controls = getTableRecords_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS).filter(function (r) {
+      return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID);
     });
-    if (acRecords.some(function (r) { return String(r.Approval_Status) !== 'Approved'; })) throw new Error('All actual-cost records in the selected period must be approved.');
-    const ac = acRecords.reduce(function (sum, r) {
+    const allActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
+      return String(r.Project_ID) === auth.projectId && Boolean(periodMap[String(r.Control_Period || '').trim()]);
+    });
+    const actualCostsByPeriod = {};
+    allActualCosts.forEach(function (r) {
+      const key = String(r.Control_Period || '').trim();
+      const definition = periodMap[key];
+      const costDate = evmDate_(r.Cost_Date, 'Cost_Date');
+      if (costDate < definition.startDate || costDate > definition.endDate || costDate > asOf) {
+        throw new Error('Actual Cost date is outside its approved cumulative control period: ' + String(r.Actual_Cost_ID || ''));
+      }
+      if (String(r.Approval_Status) !== 'Approved') throw new Error('All cumulative Actual Cost records must be approved before EVM calculation.');
       if (String(r.Currency_Code).toUpperCase() !== currency) throw new Error('Actual Cost currency does not match the approved baseline.');
-      return sum + evmMoney_(r.Actual_Cost_Amount, 'Actual_Cost_Amount');
-    }, 0);
-    if (acRecords.length !== Number(control.Declared_Actual_Cost_Count) || Math.abs(ac - Number(control.Declared_Actual_Cost_Total)) > 0.01) {
-      throw new Error('The approved actual-cost completeness control no longer matches the ledger; recertification is required.');
-    }
-    const pv = evmMoney_(baselinePeriod.plannedValue, 'Baseline plannedValue');
+      if (!actualCostsByPeriod[key]) actualCostsByPeriod[key] = [];
+      actualCostsByPeriod[key].push(r);
+    });
+    let ac = 0;
+    cumulativePeriods.forEach(function (p) {
+      const key = String(p.controlPeriod);
+      const definition = periodMap[key];
+      const control = controls.find(function (r) {
+        return String(r.Control_Period) === key && String(r.As_Of_Date) === definition.endDate &&
+          String(r.Period_Start) === definition.startDate && String(r.Period_End) === definition.endDate &&
+          String(r.Currency_Code).toUpperCase() === currency && String(r.Status) === 'Approved';
+      });
+      if (!control) throw new Error('Every cumulative control period requires an independently approved actual-cost ledger completeness control: ' + key);
+      const rows = actualCostsByPeriod[key] || [];
+      const total = rows.reduce(function (sum, r) { return sum + evmMoney_(r.Actual_Cost_Amount, 'Actual_Cost_Amount'); }, 0);
+      if (rows.length !== Number(control.Declared_Actual_Cost_Count) || Math.abs(total - Number(control.Declared_Actual_Cost_Total)) > 0.01) {
+        throw new Error('An approved cumulative actual-cost completeness control no longer matches its ledger; recertification is required for ' + key);
+      }
+      ac += total;
+    });
+    const allEvidence = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
+      return String(r.Project_ID) === auth.projectId && Boolean(periodMap[String(r.Control_Period || '').trim()]);
+    });
+    if (!allEvidence.length) throw new Error('At least one approved objective Earned Value evidence record is required for the cumulative status date.');
+    let ev = 0;
+    allEvidence.forEach(function (r) {
+      const key = String(r.Control_Period || '').trim();
+      const definition = periodMap[key];
+      const evidenceDate = evmDate_(r.Evidence_Date, 'Evidence_Date');
+      if (evidenceDate < definition.startDate || evidenceDate > definition.endDate || evidenceDate > asOf) {
+        throw new Error('Earned Value evidence date is outside its approved cumulative control period: ' + String(r.EV_Evidence_ID || ''));
+      }
+      if (String(r.Approval_Status) !== 'Approved') throw new Error('All cumulative Earned Value evidence must be approved before EVM calculation.');
+      if (String(r.Measurement_Method) !== method) throw new Error('Earned Value evidence measurement method does not match the selected method.');
+      if (String(r.Currency_Code).toUpperCase() !== currency) throw new Error('Earned Value evidence currency does not match the approved baseline.');
+      ev += evmMoney_(r.Earned_Value_Amount, 'Earned_Value_Amount');
+    });
     const bac = evmMoney_(baseline.Budget_At_Completion, 'Budget_At_Completion');
+    if (ev > bac + 0.01) throw new Error('Cumulative Earned Value cannot exceed the approved Budget at Completion.');
     const spi = pv > 0 ? ev / pv : null;
     const cpi = ac > 0 ? ev / ac : null;
     const eac = cpi !== null && cpi > 0 ? bac / cpi : null;
@@ -418,12 +461,15 @@ function apiCalculateEvmPeriod(projectId, input) {
         String(r.Control_Period) === period && String(r.As_Of_Date) === asOf && String(r.Measurement_Method) === method;
     });
     if (existing) throw new Error('An EVM snapshot already exists for this baseline, period, as-of date and measurement method.');
+    const evIds = allEvidence.map(function (r) { return r.EV_Evidence_ID; });
+    const acIds = allActualCosts.map(function (r) { return r.Actual_Cost_ID; });
     const record = {
       EVM_Period_ID: '', Project_ID: auth.projectId, Cost_Baseline_ID: baseline.Cost_Baseline_ID,
       Baseline_Revision: baseline.Baseline_Revision, Control_Period: period, Period_Start: start,
       Period_End: end, As_Of_Date: asOf, Measurement_Method: method,
-      Earned_Value_Evidence_IDs_JSON: JSON.stringify(evRecords.map(function (r) { return r.EV_Evidence_ID; })),
-      Actual_Cost_Record_IDs_JSON: JSON.stringify(acRecords.map(function (r) { return r.Actual_Cost_ID; })),
+      Metric_Basis: 'Cumulative-to-date at approved period-end status date',
+      Earned_Value_Evidence_IDs_JSON: JSON.stringify(evIds),
+      Actual_Cost_Record_IDs_JSON: JSON.stringify(acIds),
       Currency_Code: currency, Planned_Value: pv, Earned_Value: ev, Actual_Cost: ac,
       Schedule_Variance: ev - pv, Cost_Variance: ev - ac,
       Schedule_Performance_Index: spi === null ? '' : spi,
@@ -431,10 +477,11 @@ function apiCalculateEvmPeriod(projectId, input) {
       Estimate_At_Completion: eac === null ? '' : eac,
       Estimate_To_Complete: etc === null ? '' : etc,
       Variance_At_Completion: vac === null ? '' : vac,
+      Forecast_Method: cpi !== null && cpi > 0 ? 'BAC / cumulative CPI' : 'Unavailable: cumulative CPI is zero or undefined',
       Status: 'Calculated', Calculated_By: actor, Calculated_At: getNowTimestamp_(), Record_Revision: 1
     };
     const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, 'EVM_Period_ID', 'EVM-P', 5, record);
-    evmWriteAudit_(auth.context, 'CALCULATE_EVM_PERIOD', id, null, record, 'Calculated approved period EVM snapshot');
+    evmWriteAudit_(auth.context, 'CALCULATE_EVM_PERIOD', id, null, record, 'Calculated cumulative EVM snapshot at approved period-end status date');
     return { success: true, item: record };
   } finally { lock.releaseLock(); }
 }
