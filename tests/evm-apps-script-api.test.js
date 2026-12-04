@@ -233,3 +233,35 @@ test('EVM baseline creation stores its immutable definition hash and approval re
  assert.ok(start >= 0 && end > start);
  assert.ok(source.slice(start, end).includes('evmAssertBaselineIntegrity_(record)'));
 });
+
+test('latest approved EVM baseline rejects gaps and duplicate revisions', () => {
+ const start = source.indexOf('function evmGetLatestApprovedBaseline_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+   if (source[i] === '{') depth++;
+   if (source[i] === '}') {
+     depth--;
+     if (depth === 0) { end = i + 1; break; }
+   }
+ }
+ assert.ok(end > start);
+ const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   DB_CONFIG: { TABS: { EVM_COST_BASELINES: 'EVM_COST_BASELINES' } },
+   getTableRecords_: () => [
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 2 },
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 1 }
+   ],
+   evmAssertBaselineIntegrity_: record => record
+ });
+ assert.equal(fn('P-1').Baseline_Revision, 2);
+ const duplicate = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   DB_CONFIG: { TABS: { EVM_COST_BASELINES: 'EVM_COST_BASELINES' } },
+   getTableRecords_: () => [
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 1 },
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 1 }
+   ],
+   evmAssertBaselineIntegrity_: record => record
+ });
+ assert.throws(() => duplicate('P-1'), /missing, duplicated, or out of sequence/);
+});
