@@ -3105,7 +3105,10 @@ function renderProjectControlsKPIs(data) {
         const cpmSummary = !res.access.schedule ? 'Restricted' :
           (cpm && cpm.available ? fmt(cpm.durationWorkingDays) + ' working days · ' + cpm.criticalActivityCount + ' critical execution nodes' : 'Unavailable');
         const cpmReason = cpm && !cpm.available ? String(cpm.reason || 'Insufficient or invalid schedule data') : '';
-        const criticalPath = cpm && cpm.available && Array.isArray(cpm.criticalActivityIds) ? cpm.criticalActivityIds.slice(0, 8).join(' → ') : '';
+        const criticalPath = cpm && cpm.available && Array.isArray(cpm.criticalNodeIds) ? cpm.criticalNodeIds.slice(0, 8).map(id => {
+          const node = (cpm.nodes || []).find(row => String(row.activityId || '') === String(id));
+          return node ? String(node.nodeType || 'NODE') + ': ' + String(node.nodeName || id) : String(id);
+        }).join(' → ') : '';
         const baselineSummary = res.access.schedule ? res.baselineSummary : null;
         const baselineQuality = !res.access.schedule ? 'Restricted' :
           (baselineSummary && baselineSummary.available
@@ -3145,7 +3148,7 @@ function renderProjectControlsKPIs(data) {
             detail: 'Execution nodes (Activities, Sub-Activities, Tasks) · Planned: ' + (res.access.schedule ? weightedProgress(projectProgressRows, 'Planned_Progress', projectProgressWeightField) : 'Restricted') +
               ' · Actual: ' + (res.access.schedule ? weightedProgress(projectProgressRows, 'Actual_Progress', projectProgressWeightField) : 'Restricted'),
             extra: 'Late: ' + (res.access.schedule ? overdue(executionRows, 'Forecast_Finish_Date', 'Status') : 'Restricted') +
-              ' · CPM: ' + cpmSummary + (criticalPath ? ' · Critical path: ' + criticalPath + (cpm.criticalActivityIds.length > 8 ? ' …' : '') : '') + (cpmReason ? ' (' + cpmReason + ')' : '') +
+              ' · CPM: ' + cpmSummary + (criticalPath ? ' · Critical path: ' + criticalPath + (cpm.criticalNodeIds.length > 8 ? ' …' : '') : '') + (cpmReason ? ' (' + cpmReason + ')' : '') +
               ' · Baseline quality: ' + baselineQuality +
               ' · Dependencies: ' + metric(count(res.dependencies)) + ' · Baseline snapshots: ' + metric(count(res.baselines)) },
           { title: 'Milestones', allowed: res.access.milestones, value: res.access.milestones ? metric(count(res.milestones)) : 'Restricted',
