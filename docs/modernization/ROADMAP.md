@@ -486,3 +486,6 @@ Fresh CI on the exact source head:
 - Added runtime-executed coverage for the shared Sub-Activity/Task/archive compensation helper. The test injects a progress-write failure after a mutation, verifies the newly created execution row is removed, preserves pre-existing audit history, removes only the new audit row, and confirms progress recalculation is attempted.
 - Added a second injected-failure case proving incomplete record rollback is surfaced explicitly as an automatic rollback failure rather than silently reported as a successful compensation.
 - Test commit: 764b0f3675e376d5cb874bca4a3378930b6dd97b. Fresh three-workflow verification is required on the new PR head.
+
+
+- Rollback test harness refinement: exposed the recalculation counter through a live getter so the test observes the post-invocation value in both successful and failed compensation paths. This fixes a stale primitive snapshot in the test fixture; no application code change. Commit: 82b43ac7fab16c862f9417d27331ff0309e6c524. Re-run required.
