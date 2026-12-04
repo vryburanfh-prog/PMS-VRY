@@ -2,7 +2,7 @@
 
 **Baseline inspected:** `main` at `d1e2c704e7e906d88d9a3a4c29635e2243edc2ca`  
 **Inventory type:** Static source inventory of Apps Script RPC functions across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`, the private API allowlist, security/dispatch entry points in `Security.gs`, and endpoint-level authorization patterns.  
-**Status:** Endpoint names and allowlist coverage are cross-checked on the Phase 3 branch. The opt-in V2 gateway now has top-level argument count/type schemas for 102 API endpoints, including every one of the 90 API endpoints used by the main index.html PMO client. This remains a static source audit: nested payload/response schemas, delegated call graphs, deployed runtime authorization, domain-specific foreign keys, and all transaction/rollback paths are not yet fully verified. The complete function signatures and parameter names are tracked in [PHASE3_API_SIGNATURES.md](PHASE3_API_SIGNATURES.md) and its machine-readable [JSON manifest](PHASE3_API_SIGNATURES.json).
+**Status:** Endpoint names and allowlist coverage are cross-checked on the Phase 3 branch. The opt-in V2 gateway has top-level argument count/type schemas for 102 private API endpoints. Both the main `index.html` client (90 distinct API endpoints) and `Presentation.html` dashboard (53 distinct endpoints) now route dashboard RPC calls through V2; regression tests check schema coverage and call-site arity for both. The tokenless login bootstrap remains on the legacy path. This is still a static source audit: endpoint-specific nested payload/response schemas, delegated call graphs, deployed runtime authorization, complete foreign-key families, and all transaction/rollback paths are not fully verified. The complete function signatures and parameter names are tracked in [PHASE3_API_SIGNATURES.md](PHASE3_API_SIGNATURES.md) and its machine-readable [JSON manifest](PHASE3_API_SIGNATURES.json).
 
 ## 1. API surface and security boundary
 
@@ -167,14 +167,14 @@ The following endpoints now expose an additive `meta` object while preserving th
 - `apiGetProjectControlsInputs()`: schemaVersion 1, as-of date, selected `Progress_Method`, percentage convention `percent-0-100`, CPM duration unit, and explicit no-calendar flag.
 - `apiGetPortfolioControlsSummary()`: schemaVersion 1 and as-of date, including its empty-portfolio response.
 
-This remains an additive migration. `Security.gs` provides the opt-in `apiDispatchV2` gateway, which validates top-level argument arity/types for 51 Phase 3 endpoints, wraps allowlisted legacy results in the version-1 `success/data/error/meta` envelope, converts legacy `success:false` results into stable error envelopes, and normalizes thrown errors to stable codes with safe request IDs and retryability metadata. Legacy `apiDispatch` remains unchanged. V2 adoption is opt-in; endpoint-specific nested schemas and caller migration are not yet universal.
+This remains an additive migration. `Security.gs` provides the opt-in `apiDispatchV2` gateway, which validates top-level argument arity/types for 102 private API endpoints, wraps allowlisted legacy results in the version-1 `success/data/error/meta` envelope, converts legacy `success:false` results into stable error envelopes, and normalizes thrown errors to stable codes with safe request IDs and retryability metadata. Both dashboard clients (`index.html` and `Presentation.html`) now route their dashboard RPC calls through V2 while preserving the existing success/failure callback contract. The tokenless login bootstrap remains on the legacy dispatcher; endpoint-specific nested schemas and universal adoption outside these dashboard clients are not complete.
 
 ## 5. Remaining common-contract adoption gaps
 
 The following are requirements for the Phase 3 API contract, not claims that every endpoint currently lacks every control:
 
-1. **Envelope adoption:** the V2 envelope and stable error-code mapping exist; migrate callers incrementally while preserving legacy response compatibility.
-2. **Schema version:** define endpoint-specific nested request/response schemas, version policy, and backward-compatibility/deprecation rules.
+1. **Envelope adoption:** both dashboard clients now use the V2 envelope and stable error-code mapping; preserve compatibility while migrating the remaining authentication/bootstrap and any other legacy callers.
+2. **Schema version:** complete endpoint-specific nested request/response schemas, version policy, and backward-compatibility/deprecation rules; current V2 validation covers top-level arity and primitive/container types.
 3. **Identity:** define canonical project-scoped record keys and parent/foreign-key ownership rules.
 4. **Permission metadata:** standardize which modules/actions were authorized and which sections are restricted; never infer permission from a client request.
 5. **Value semantics:** standardize absent, null/unavailable, empty list, false, and numeric zero; date-only strings, timezone, currency, and 0–100 percentage units.
@@ -195,7 +195,7 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 
 ## 7. Remaining audit tasks
 
-- [ ] Complete nested request/response schemas, validation constraints, and stable error semantics by endpoint family; the V2 envelope is available but adoption remains opt-in.
+- [ ] Complete nested request/response schemas, validation constraints, and stable error semantics by endpoint family; the V2 envelope is adopted by both dashboard clients, while authentication/bootstrap exceptions remain.
 - [ ] Verify effective permission and project-ownership behavior for every endpoint, including dynamic registry/module configurations and delegated calls.
 - [ ] Trace record ID generation and foreign-key validation for each source/consumer relationship.
 - [ ] Extend explicit idempotency and transaction metadata to retryable legacy mutations; retain the implemented change-set journal/compensation boundary.
@@ -368,22 +368,22 @@ The integration model is an explicit, permission-aware call graph inside Apps Sc
 
 ### Remaining integration gates
 
-- Complete domain-specific field allowlists and foreign-key validation for scope, schedule, cost, resources and risk. The generic change-set adapter does not yet safely propagate dependency/CPM mutations or every cross-module side effect.
+- Complete positive field allowlists and remaining foreign-key validation for scope, schedule, cost, resources and risk. Change-set delete preflight now protects Main WBS child links, active CPM dependencies and EVM Actual Cost source links; generic document/quality deletes are restricted. Broader dependency/CPM and progress side-effect integration remains a release gate.
 - The lock-protected change-set transaction and operational EVM APIs are implemented at source level; their migration and deployed-runtime acceptance remain outstanding.
-- Complete endpoint-specific nested request/response schemas, stable error semantics, and idempotency/transaction metadata for remaining legacy RPC families. V2 currently validates top-level argument arity/types for 102 API endpoints, covering all 90 endpoints used by the main index.html PMO client.
+- Complete endpoint-specific nested request/response schemas, stable error semantics, and idempotency/transaction metadata for remaining legacy RPC families. V2 currently validates top-level argument arity/types for 102 private API endpoints and is adopted by both the main `index.html` client and the `Presentation.html` dashboard.
 - Rehearse the additive schema migration and all workflows on a disposable spreadsheet copy, then perform real-identity Apps Script and browser acceptance before production release. This gate remains waived/unperformed under the current no-live-testing constraint.
 
 ## 6. Versioned change-set payload foundation
 
 A pure validation contract is available in `src/change-set-contract.js`, with regression coverage in `tests/change-set-contract.test.js`. It defines schema `pms-vry.change-set` version 1, links a change request to a sequential immutable baseline revision, restricts mutations to seven assessed domains, requires unique operation IDs, enforces optimistic record revisions for updates/deletes, and rejects caller-supplied identity/system/workflow fields. Document revision and quality inspection-request creation, plus their approval/transmittal/result/evidence decisions, remain on dedicated APIs.
 
-`ChangeSet.gs` now provides the lock-protected Apps Script executor, project/approval/baseline rechecks, one transaction ID per change request, durable before-image journal, source-record writes, audit attempt event, reverse-order compensation, and explicit Rolled_Back/Rollback_Failed recovery states. The adapter has not been exercised against a deployed spreadsheet. Domain-specific field allowlists and foreign-key validation for scope/schedule/cost/resources/risk, especially dependency/CPM integration, remain release gates.
+`ChangeSet.gs` now provides the lock-protected Apps Script executor, project/approval/baseline rechecks, one transaction ID per change request, durable before-image journal, source-record writes, audit attempt event, reverse-order compensation, and explicit Rolled_Back/Rollback_Failed recovery states. Delete preflight protects Main WBS child links, active CPM dependencies and EVM Actual Cost source links; generic document/quality deletes are restricted. The adapter has not been exercised against a deployed spreadsheet. Positive field allowlists, remaining foreign-key validation and broader dependency/CPM side-effect integration remain release gates.
 
 ## 9. Common RPC envelope and top-level request schema foundation (additive; adoption pending)
 
 `src/api-contract.js` defines the version-1 common response contract and stable error-code vocabulary. Success responses preserve explicit `0`, `false`, `null`, and empty arrays in `data`; errors use `data: null` and a stable `error.code/message/retryable` object. Every envelope carries contract, schema version, and endpoint metadata. Four focused tests cover both paths and reject inconsistent envelopes.
 
-`Security.gs` now exposes the opt-in `apiDispatchV2` gateway and a top-level request schema registry for 51 Phase 3 endpoints. It validates argument count and primitive/container types before forwarding to the existing token-authenticated legacy dispatcher. Caller request IDs are restricted to a safe 1–80 character identifier; invalid IDs are replaced with a generated ID. The main `index.html` PMO client now routes its central `PMS_SERVER_RUN` adapter through V2 and unwraps the envelope to preserve legacy success/failure callback behavior. Only the tokenless login bootstrap `apiDispatch` call and direct RPC clients such as `Presentation.html` remain on the legacy path; authenticated session refresh/bootstrap and digest email use V2. The 90-endpoint arity test covers all API call sites referenced by `index.html`, including those direct calls. Endpoint-specific nested payload/response schemas, delegated authorization mapping, migration of the remaining callers, idempotency, and transaction metadata remain required. Do not claim universal API contract completion based on this gateway alone.
+`Security.gs` exposes the opt-in `apiDispatchV2` gateway and a top-level request schema registry for 102 private API endpoints. It validates argument count and primitive/container types before forwarding to the existing token-authenticated legacy dispatcher. Caller request IDs are restricted to a safe 1–80 character identifier; invalid IDs are replaced with a generated ID. Both the main `index.html` PMO client and `Presentation.html` dashboard route their dashboard RPC calls through V2 and unwrap the envelope to preserve legacy success/failure callback behavior. The tokenless login bootstrap `apiDispatch` call remains on the legacy path; authenticated session refresh/bootstrap and digest email use V2. Regression coverage checks V2 schema coverage and call-site arity for both clients. Endpoint-specific nested payload/response schemas, delegated authorization mapping, remaining legacy caller migration, idempotency, and transaction metadata remain required. Do not claim universal API contract completion based on this gateway alone.
 
 
 ## 12. Governed EVM spreadsheet schema foundation — 2026-12-04
