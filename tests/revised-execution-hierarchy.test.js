@@ -65,6 +65,7 @@ test('quality acceptance supports exactly one Activity, Sub-Activity or Task wit
   assert.match(fn, /Execution_Node_Type: subActivityId \? 'SUB_ACTIVITY' : taskId \? 'TASK' : 'ACTIVITY'/);
   assert.match(fn, /Archived Sub-Activities cannot receive quality acceptance/);
   assert.match(fn, /Archived Tasks cannot receive quality acceptance/);
+  assert.match(fn, /Archived Activities cannot receive quality acceptance/);
 });
 
 
