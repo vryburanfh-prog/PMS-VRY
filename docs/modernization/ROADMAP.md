@@ -489,3 +489,12 @@ Fresh CI on the exact source head:
 
 
 - Rollback test harness refinement: exposed the recalculation counter through a live getter so the test observes the post-invocation value in both successful and failed compensation paths. This fixes a stale primitive snapshot in the test fixture; no application code change. Commit: 82b43ac7fab16c862f9417d27331ff0309e6c524. Re-run required.
+
+
+### V2 nested API schema expansion — 2026-12-04
+
+- Extended endpoint-specific nested request validation to `apiSaveTeamWorkloadAssignment`, `apiSaveProcurementItem`, `apiSaveFinancialItem`, `apiUpsertUnifiedAction`, `apiSaveQualityInspection`, and `apiCreateQualityNcr`.
+- Required fields and documented aliases are checked before dispatch; optional numeric fields reject non-numeric values, while existing endpoint-level domain validation remains authoritative for non-negative ranges, project ownership, user assignment, workflow state, and date validity.
+- Added regression coverage for valid canonical/alias payloads, missing required fields, and invalid numeric types.
+- Source commit: `97d312913fc6e7a470eb4a3a3049c7233cda1587`; test commits: `ee92f01591d84fe5cf19c5c2b1ca43938e2bdc0f` and `0236bc5d8a746d778714d4331fb65ef503521864`.
+- Fresh three-workflow exact-head verification is required. This expands request validation but does not complete endpoint-family response schemas or the full delegated authorization audit.
