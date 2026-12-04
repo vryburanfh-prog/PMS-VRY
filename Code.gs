@@ -2683,16 +2683,30 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
           ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
       };
       const childField = type === 'SUB_ACTIVITY' ? 'Sub_Activity_ID' : 'Task_ID';
-      const acceptedReferences = readOptionalReferences(DB_CONFIG.TABS.QUALITY_ACCEPTANCE).filter(row =>
-        String(row.Project_ID || '').trim() === String(projectIdValue || '').trim() &&
-        String(row[childField] || '').trim() === String(recordIdValue).trim() &&
+      const findExecutionReferences = function (tabName) {
+        return readOptionalReferences(tabName).filter(row =>
+          String(row[childField] || '').trim() === String(recordIdValue).trim());
+      };
+      const assertExecutionReferenceOwnership = function (rows, label) {
+        rows.forEach(row => {
+          // A matching reference with missing or foreign project ownership is
+          // ambiguous data, not evidence that the reference can be ignored.
+          if (String(row.Project_ID || '').trim() !== String(projectIdValue || '').trim()) {
+            throw new Error('Cannot archive this execution record: ' + label +
+              ' reference has missing or inconsistent project ownership.');
+          }
+        });
+      };
+      const acceptanceReferences = findExecutionReferences(DB_CONFIG.TABS.QUALITY_ACCEPTANCE);
+      assertExecutionReferenceOwnership(acceptanceReferences, 'Quality Acceptance');
+      const acceptedReferences = acceptanceReferences.filter(row =>
         String(row.Status || '').trim() === 'Accepted');
       if (acceptedReferences.length) {
         throw new Error('Cannot archive this execution record while accepted Quality Acceptance records reference it. Reassign or supersede the acceptance through a governed workflow first.');
       }
-      const earnedValueReferences = readOptionalReferences(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(row =>
-        String(row.Project_ID || '').trim() === String(projectIdValue || '').trim() &&
-        String(row[childField] || '').trim() === String(recordIdValue).trim() &&
+      const allEarnedValueReferences = findExecutionReferences(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE);
+      assertExecutionReferenceOwnership(allEarnedValueReferences, 'Earned Value');
+      const earnedValueReferences = allEarnedValueReferences.filter(row =>
         String(row.Approval_Status || '').trim() !== 'Rejected');
       if (earnedValueReferences.length) {
         throw new Error('Cannot archive this execution record while submitted or approved Earned Value evidence references it.');
