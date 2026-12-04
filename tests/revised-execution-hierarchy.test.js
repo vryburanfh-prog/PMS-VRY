@@ -513,3 +513,19 @@ test('execution mutation rollback removes only the new record and audit entry, t
   assert.match(failed.tables.AuditLogs.map(row => row.Audit_ID).join(','), /AUD-OLD/);
   assert.equal(failed.recalculated, 1);
 });
+
+
+test('Main WBS and Activity updates fail closed on stale IDs after project-scoped authorization', () => {
+  const source = codeSource();
+  const mainStart = source.indexOf('function apiSaveMainWbs(payload)');
+  const mainEnd = source.indexOf('\nfunction apiSaveSubWbs(', mainStart);
+  const main = source.slice(mainStart, mainEnd);
+  assert.ok(main.indexOf('assertPrivilegedWbsRole_') < main.indexOf('findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS'));
+  assert.match(main, /requestedMainWbsId && !existing\) throw new Error\('Main WBS record not found\.'/);
+
+  const activityStart = source.indexOf('function apiSaveActivity(payload)');
+  const activityEnd = source.indexOf('\nfunction ', activityStart + 20);
+  const activity = source.slice(activityStart, activityEnd);
+  assert.ok(activity.indexOf("assertPermission_('Schedule_Activities', 'edit'") < activity.indexOf("findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES"));
+  assert.match(activity, /requestedActivityId && !existing\) throw new Error\('Activity record not found\.'/);
+});
