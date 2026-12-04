@@ -589,3 +589,5 @@ Fresh CI on the exact source head:
 - Runtime tests cover valid zero-percent actual progress and reject malformed date, progress and boolean fields.
 - Source commit `2122669da547ac9a9e39d5420f2f56fb0046fda4`; test commit `63e000ef14699a5166400910e41de495846fb45e`.
 - Exact-head CI required.
+
+- Shared V2 nested-field validation now supports boolean fields as well as strings, numbers, arrays and objects. This was required for strict `Is_Critical` validation on interactive Gantt updates; a regression exposed the missing validator branch, which is now corrected. Source fix `d3ae423957334b181a15176355233f8d2ce1ae5b`; test coverage `63e000ef14699a5166400910e41de495846fb45e` with test-harness extraction correction `61e66f42f20cfc33f47900b0cdfb7ab81ceabdf6`. Project Controls and Project Health passed on the source-fix head; fresh PMO Snapshot verification is required on the final documentation head.
