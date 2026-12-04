@@ -227,11 +227,16 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     });
     if (hasReferences) throw new Error('Cannot delete this Main WBS while Sub WBS, Activities, financial/workload records, risks, quality records or EVM evidence still reference it; use the dedicated WBS workflow.');
   } else if (domain === 'schedule') {
-    const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(function (row) {
-      return String(row.Project_ID || '').trim() === pid && isActiveDependencyRecord_(row);
-    });
+    const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES);
     if (dependencies.some(function (row) {
-      return String(row.Predecessor_ID || '') === id || String(row.Successor_ID || '') === id;
+      if (!isActiveDependencyRecord_(row)) return false;
+      const referencesActivity = String(row.Predecessor_ID || '').trim() === id ||
+        String(row.Successor_ID || '').trim() === id;
+      if (!referencesActivity) return false;
+      // A matching dependency with no project owner is ambiguous and must fail
+      // closed. Only a dependency explicitly owned by another project is ignored.
+      const owner = String(row.Project_ID || '').trim();
+      return !owner || owner === pid;
     })) throw new Error('Cannot delete this Activity while an active schedule dependency references it; update the dependency through the CPM workflow first.');
     const linkedActivityRecords = [
       [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Activity_ID'],
