@@ -42,13 +42,14 @@ function collectApprovedPeriodSources(records, config) {
       throw new TypeError(config.collectionLabel + ' contains an invalid record');
     }
     if (String(record.Project_ID || '').trim() !== config.projectId) return;
-    if (String(record.Control_Period || '').trim() !== config.controlPeriod) return;
+    const periodDefinition = config.periodMap[String(record.Control_Period || '').trim()];
+    if (!periodDefinition) return;
     const id = String(record[config.idField] || '').trim();
     if (!id) throw new Error(config.collectionLabel + ' record ID is required');
     if (seen.has(id)) throw new Error(config.collectionLabel + ' contains duplicate record ID ' + id);
     seen.add(id);
     const date = evmDateOnly(record[config.dateField], config.dateField);
-    if (date < config.periodStart || date > config.periodEnd) {
+    if (date < periodDefinition.startDate || date > periodDefinition.endDate) {
       throw new Error(config.collectionLabel + ' record date is outside the selected control period: ' + id);
     }
     if (date > config.asOfDate) return;
@@ -80,16 +81,25 @@ function buildApprovedEvmPeriodInput(input) {
     throw new RangeError('EVM as-of date must equal the selected control-period end date; partial-period PV is not inferred');
   }
   const baseline = normalizeStoredCostBaseline(input.costBaseline, projectId);
-  const period = (baseline.periods || []).find(item => String(item.controlPeriod || '').trim() === controlPeriod);
-  if (!period) throw new Error('Selected control period is not present in the approved cost baseline');
+  const orderedPeriods = (baseline.periods || []).slice().sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
+  const currentIndex = orderedPeriods.findIndex(item => String(item.controlPeriod || '').trim() === controlPeriod);
+  if (currentIndex < 0) throw new Error('Selected control period is not present in the approved cost baseline');
+  const period = orderedPeriods[currentIndex];
   if (String(period.startDate || '') !== periodStart || String(period.endDate || '') !== periodEnd) {
     throw new Error('Selected period dates must match the approved time-phased baseline');
   }
+  const cumulativePeriods = orderedPeriods.slice(0, currentIndex + 1);
+  const periodMap = {};
+  cumulativePeriods.forEach(item => {
+    const key = String(item.controlPeriod || '').trim();
+    if (!key || periodMap[key]) throw new Error('Approved baseline contains duplicate or blank control periods');
+    periodMap[key] = { startDate: evmDateOnly(item.startDate, 'baseline startDate'), endDate: evmDateOnly(item.endDate, 'baseline endDate') };
+  });
   const measurementMethod = String(input.measurementMethod || '').trim();
   if (!measurementMethod) throw new TypeError('measurementMethod is required');
   const currencyCode = baseline.currencyCode;
   const evidence = collectApprovedPeriodSources(input.earnedValueEvidence, {
-    collectionLabel: 'Earned Value evidence', projectId, controlPeriod, periodStart, asOfDate,
+    collectionLabel: 'Earned Value evidence', projectId, periodMap, asOfDate,
     currencyCode, idField: 'EV_Evidence_ID', dateField: 'Evidence_Date',
     amountField: 'Earned_Value_Amount', methodField: 'Measurement_Method', measurementMethod
   });
@@ -98,7 +108,7 @@ function buildApprovedEvmPeriodInput(input) {
     throw new Error('Actual Cost source completeness must be explicitly confirmed before period calculation');
   }
   const costs = collectApprovedPeriodSources(input.actualCostRecords, {
-    collectionLabel: 'Actual Cost ledger', projectId, controlPeriod, periodStart, asOfDate,
+    collectionLabel: 'Actual Cost ledger', projectId, periodMap, asOfDate,
     currencyCode, idField: 'Actual_Cost_ID', dateField: 'Cost_Date',
     amountField: 'Actual_Cost_Amount'
   });
@@ -113,7 +123,7 @@ function buildApprovedEvmPeriodInput(input) {
     actualCostSource: 'Approved EVM_Actual_Costs ledger; completeness confirmed',
     ev: evidence.reduce((sum, item) => sum + item.amount, 0),
     ac: costs.reduce((sum, item) => sum + item.amount, 0),
-    pv: evmAmount(period.plannedValue, 'baseline period plannedValue')
+    pv: cumulativePeriods.reduce((sum, item) => sum + evmAmount(item.plannedValue, 'baseline period plannedValue'), 0)
   };
 }
 
