@@ -53,3 +53,14 @@ test('approved documents and accepted quality records cannot be destructively ch
  assert.ok(source.includes("if (domain === 'quality') throw new Error('Quality inspection records cannot be deleted"));
  assert.ok(source.includes('Document and quality workflow decisions must use their dedicated approval endpoints.'));
 });
+
+test('approved change request and both approved baselines must match exact provenance', () => {
+ assert.ok(source.includes("String(source.Status) !== 'Approved'"));
+ assert.ok(source.includes('request.Source_Baseline_ID'));
+ assert.ok(source.includes('request.Approved_Baseline_ID'));
+ assert.ok(source.includes('change request source/approved baseline provenance does not match'));
+});
+
+test('accepted quality inspections are immutable through change-set updates', () => {
+ assert.ok(source.includes("domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')"));
+});
