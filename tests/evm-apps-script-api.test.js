@@ -406,7 +406,7 @@ test('EVM create transaction removes a partially persisted audit entry after wri
     if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
   }
   const rows = [{ EV_Evidence_ID: 'EVM-1' }];
-  const audits = [];
+  const audits = [{ Audit_ID: 'AUD-OLD' }];
   const context = {
     insertRecordWithGeneratedId_: (_tab, _field, _prefix, _pad, record) => { record.EV_Evidence_ID = 'EVM-1'; return 'EVM-1'; },
     deleteRecordsByIds_: (tab, field, ids) => {
