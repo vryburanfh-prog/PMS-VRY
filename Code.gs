@@ -1814,10 +1814,13 @@ function apiSaveMainWbs(payload) {
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  const existing = payload.Main_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID) : null;
+  const requestedMainWbsId = String(payload.Main_WBS_ID || '').trim();
+  const ctx = assertPrivilegedWbsRole_(payload.Project_ID, requestedMainWbsId ? 'edit' : 'create');
+  const existing = requestedMainWbsId
+    ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', requestedMainWbsId) : null;
+  if (requestedMainWbsId && !existing) throw new Error('Main WBS record not found.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Main WBS record');
-  const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
   // Preserve fields not exposed by the current edit form.
   if (isUpdate) payload = Object.assign({}, existing, payload);
 
@@ -1973,7 +1976,13 @@ function apiSaveActivity(payload) {
   try {
   
     const submittedPayload = Object.assign({}, payload || {});
-    const existing = payload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID) : null;
+    const requestedActivityId = String(payload.Activity_ID || '').trim();
+    // Authenticate and verify project-scoped edit permission before resolving a
+    // caller-supplied record ID; owner-specific Team Member checks follow below.
+    if (requestedActivityId) assertPermission_('Schedule_Activities', 'edit', payload.Project_ID);
+    const existing = requestedActivityId
+      ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', requestedActivityId) : null;
+    if (requestedActivityId && !existing) throw new Error('Activity record not found.');
     const isUpdate = Boolean(existing);
     if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Activity record');
     const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
