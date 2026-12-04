@@ -380,3 +380,66 @@ test('project baseline snapshots exclude Sub WBS, Sub-Activity and Task rows own
     assert.match(fn, new RegExp(field + ': readOptionalRecords\\(DB_CONFIG\\.TABS\\.[A-Z_]+\\)\\.filter\\(r => String\\(r\\.Project_ID \\|\\| \'\'\\)\\.trim\\(\\) === pid\\)'));
   }
 });
+
+
+
+test('execution archive fails closed on missing or foreign ownership in matching Quality and EVM references', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiArchiveExecutionRecord(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  const archiveSource = source.slice(start, end);
+  function exercise(extraTables, expectedError) {
+    const tables = Object.assign({
+      Tasks: [], SubActivities: [], QualityAcceptance: [],
+      EarnedValueEvidence: [], Dependencies: [], AuditLogs: []
+    }, extraTables || {});
+    const context = {
+      DB_CONFIG: { TABS: {
+        TASKS: 'Tasks', SUB_ACTIVITIES: 'SubActivities',
+        QUALITY_ACCEPTANCE: 'QualityAcceptance',
+        EVM_EARNED_VALUE_EVIDENCE: 'EarnedValueEvidence',
+        DEPENDENCIES: 'Dependencies', AUDIT_LOGS: 'AuditLogs'
+      } },
+      LockService: { getScriptLock: () => ({
+        hasLock: () => false, waitLock: () => {}, releaseLock: () => {}
+      }) },
+      assertPrivilegedWbsRole_: () => ({ email: 'pm@example.com' }),
+      findRecordRowById_: (tab, field, id) =>
+        tab === 'Tasks' && id === 'T-1' ? { Task_ID: 'T-1', Project_ID: 'P-1' } : null,
+      assertRecordProjectOwnership_: (row, projectId, label) => {
+        if (!row) throw new Error(label + ' not found.');
+        if (String(row.Project_ID) !== String(projectId)) throw new Error(label + ' belongs to another project.');
+      },
+      getTableRecords_: tab => tables[tab] || [],
+      getOptionalTableRecords_: tab => tables[tab] || [],
+      isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+      isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE'
+    };
+    const archive = vm.runInNewContext('(' + archiveSource + ')', context);
+    assert.throws(() => archive('TASK', 'T-1', 'P-1', true), expectedError);
+  }
+  exercise({ QualityAcceptance: [
+    { Project_ID: '', Task_ID: 'T-1', Status: 'Pending' }
+  ] }, /Quality Acceptance reference has missing or inconsistent project ownership/);
+  exercise({ QualityAcceptance: [
+    { Project_ID: 'P-2', Task_ID: 'T-1', Status: 'Pending' }
+  ] }, /Quality Acceptance reference has missing or inconsistent project ownership/);
+  exercise({ QualityAcceptance: [
+    { Project_ID: 'P-1', Task_ID: 'T-1', Status: 'Accepted' }
+  ] }, /accepted Quality Acceptance records reference it/);
+  exercise({ EarnedValueEvidence: [
+    { Project_ID: '', Task_ID: 'T-1', Approval_Status: 'Submitted' }
+  ] }, /Earned Value reference has missing or inconsistent project ownership/);
+  exercise({ EarnedValueEvidence: [
+    { Project_ID: 'P-1', Task_ID: 'T-1', Approval_Status: 'Submitted' }
+  ] }, /submitted or approved Earned Value evidence references it/);
+});
