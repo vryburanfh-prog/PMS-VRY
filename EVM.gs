@@ -157,6 +157,9 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
     if (parentActivityId) {
       const parentActivity = evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', parentActivityId, pid, 'Earned Value Sub-Activity parent Activity');
       if (String(parentActivity.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference a Sub-Activity under an archived Activity.');
+      if (String(sub.Main_WBS_ID || '').trim() !== String(parentActivity.Main_WBS_ID || '').trim()) {
+        throw new Error('Earned Value Sub-Activity has inconsistent Main WBS ancestry.');
+      }
     }
   }
   if (task) {
@@ -167,6 +170,20 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
     if (parentActivityId) {
       const parentActivity = evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', parentActivityId, pid, 'Earned Value Task parent Activity');
       if (String(parentActivity.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference a Task under an archived Activity.');
+    }
+    if (typeof resolveExecutionParent_ === 'function') {
+      const parentType = String(taskRow.Parent_Type || '').trim().toUpperCase() ||
+        (String(taskRow.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+         parentActivityId ? 'ACTIVITY' : 'MAIN_WBS');
+      const parentId = String(taskRow.Parent_ID || '').trim() ||
+        (parentType === 'SUB_ACTIVITY' ? String(taskRow.Sub_Activity_ID || '').trim() :
+         parentType === 'ACTIVITY' ? parentActivityId : String(taskRow.Main_WBS_ID || '').trim());
+      const ancestry = resolveExecutionParent_(parentType, parentId, pid);
+      if (String(taskRow.Main_WBS_ID || '').trim() !== String(ancestry.Main_WBS_ID || '').trim() ||
+          String(taskRow.Activity_ID || '').trim() !== String(ancestry.Activity_ID || '').trim() ||
+          String(taskRow.Sub_Activity_ID || '').trim() !== String(ancestry.Sub_Activity_ID || '').trim()) {
+        throw new Error('Earned Value Task has inconsistent execution hierarchy ancestry.');
+      }
     }
   }
   if (wbs) {
