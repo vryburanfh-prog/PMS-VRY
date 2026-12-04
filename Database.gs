@@ -1364,7 +1364,7 @@ function runPMSecurityMigration_() {
       'Record_Revision'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, [
-      'EV_Evidence_ID', 'Project_ID', 'Activity_ID', 'WBS_ID',
+      'EV_Evidence_ID', 'Project_ID', 'Cost_Baseline_ID', 'Baseline_Revision', 'Activity_ID', 'WBS_ID',
       'Control_Period', 'Evidence_Date', 'Measurement_Method',
       'Earned_Value_Amount', 'Currency_Code', 'Source_Acceptance_ID',
       'Evidence_Document_IDs_JSON', 'Approval_Status', 'Submitted_By',
