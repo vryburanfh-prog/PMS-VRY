@@ -4,15 +4,18 @@
  * execute within one Apps Script ScriptLock critical section.
  */
 
-var CHANGE_SET_DOMAIN_CONFIG_ = {
-  scope: { tab: DB_CONFIG.TABS.MAIN_WBS, id: 'Main_WBS_ID', project: 'Project_ID' },
-  schedule: { tab: DB_CONFIG.TABS.ACTIVITIES, id: 'Activity_ID', project: 'Project_ID' },
-  cost: { tab: DB_CONFIG.TABS.FINANCIAL, id: 'Financial_ID', project: 'Project_ID' },
-  resources: { tab: DB_CONFIG.TABS.TEAM_WORKLOAD, id: 'Assignment_ID', project: 'Assigned_Project_ID' },
-  risk: { tab: DB_CONFIG.TABS.RISKS, id: 'Risk_ID', project: 'Project_ID' },
-  documents: { tab: DB_CONFIG.TABS.DOCUMENT_REGISTER, id: 'Document_Record_ID', project: 'Project_ID' },
-  quality: { tab: DB_CONFIG.TABS.QUALITY_INSPECTIONS, id: 'Inspection_ID', project: 'Project_ID' }
-};
+function changeSetDomainConfig_(domain) {
+  const config = {
+    scope: { tab: DB_CONFIG.TABS.MAIN_WBS, id: 'Main_WBS_ID', project: 'Project_ID' },
+    schedule: { tab: DB_CONFIG.TABS.ACTIVITIES, id: 'Activity_ID', project: 'Project_ID' },
+    cost: { tab: DB_CONFIG.TABS.FINANCIAL, id: 'Financial_ID', project: 'Project_ID' },
+    resources: { tab: DB_CONFIG.TABS.TEAM_WORKLOAD, id: 'Assignment_ID', project: 'Assigned_Project_ID' },
+    risk: { tab: DB_CONFIG.TABS.RISKS, id: 'Risk_ID', project: 'Project_ID' },
+    documents: { tab: DB_CONFIG.TABS.DOCUMENT_REGISTER, id: 'Document_Record_ID', project: 'Project_ID' },
+    quality: { tab: DB_CONFIG.TABS.QUALITY_INSPECTIONS, id: 'Inspection_ID', project: 'Project_ID' }
+  };
+  return config[String(domain || '')] || null;
+}
 
 function changeSetObject_(value, label) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(label + ' must be an object.');
@@ -58,7 +61,7 @@ function validateAppsScriptChangeSet_(raw) {
     if (seen[operationId]) throw new Error('Change-set operation IDs must be unique.');
     seen[operationId] = true;
     const domain = changeSetText_(operation.domain, 'domain');
-    if (!CHANGE_SET_DOMAIN_CONFIG_[domain]) throw new Error('Unsupported change-set domain: ' + domain);
+    if (!changeSetDomainConfig_(domain)) throw new Error('Unsupported change-set domain: ' + domain);
     const action = changeSetText_(operation.action, 'action');
     if (['create', 'update', 'delete'].indexOf(action) === -1) throw new Error('Unsupported change-set action: ' + action);
     const item = { operationId: operationId, domain: domain, action: action, recordId: changeSetText_(operation.recordId, 'recordId') };
@@ -76,7 +79,7 @@ function validateAppsScriptChangeSet_(raw) {
 }
 
 function changeSetDomainRecord_(domain, recordId, projectId) {
-  const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+  const cfg = changeSetDomainConfig_(domain);
   if (!cfg) throw new Error('Unsupported change-set domain: ' + domain);
   const record = findRecordRowById_(cfg.tab, cfg.id, recordId);
   if (!record) return null;
