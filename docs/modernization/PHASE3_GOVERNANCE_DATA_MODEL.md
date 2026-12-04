@@ -106,3 +106,22 @@ No email, notification, or external integration is required for the core workflo
 ## 6. Current implementation boundary
 
 The pure state/validation rules in `src/governance-contracts.js` and Apps Script endpoints in `Governance.gs` now cover project meeting records and minutes, change-request creation and transitions, approval-stage recording, unified actions, document revision creation/approval, quality inspection requests and evidence-backed inspection results, NCR creation/transition, corrective/preventive quality actions with verification, and evidence-backed quantity acceptance. The schema migration routine defines the proposed sheets and the new endpoints are included in the authenticated private API allowlist. The migration has not been executed. Initial project navigation, list views, and create/transition forms are present, but full approval-policy configuration, document transmittal, quality checklist authoring, and complete record-level UI actions remain incomplete. No live records or tabs have been changed. Cross-module change propagation (mutating schedule/cost/risk/document/quality source records as one approved transaction) remains unimplemented and must not be implied by a change request's Approved status.
+
+
+## 5. Earned Value Management source model
+
+| Sheet | Primary key | Required integrity fields |
+|---|---|---|
+| `EVM_Cost_Baselines` | `Cost_Baseline_ID` | Project, sequential baseline revision, status, currency, BAC, time-phased periods JSON, SHA-256 definition hash, source change request, superseded baseline, approver and record revision |
+| `EVM_Earned_Value_Evidence` | `EV_Evidence_ID` | Project, exact cost-baseline ID/revision, activity/WBS/accepted-quality source, control period/date, measurement method, EV amount/currency, approved document evidence, independent review state |
+| `EVM_Actual_Costs` | `Actual_Cost_ID` | Project, exact cost-baseline ID/revision, cost date/period, category, AC amount/currency, optional unique Financial Monitoring source link, approved document evidence, independent review state |
+| `EVM_Period_Controls` | `EVM_Control_ID` | Project, exact cost-baseline ID/revision, period dates/status date, currency/method, declared EV/AC counts and totals, independent completeness approval |
+| `EVM_Period_Snapshots` | `EVM_Period_ID` | Project, exact cost-baseline ID/revision, period-end status date, cumulative PV/EV/AC, SPI/CPI/EAC/ETC/VAC, currency, source record IDs and calculation provenance |
+
+The cost-baseline definition hash covers the project ID, revision, currency, BAC, exact time-phased period definition, source change request, superseded baseline ID, creator and creation timestamp. The approved baseline is re-hashed before use; a missing/mismatched hash, duplicate/gapped approved revision sequence, or corrupted period definition fails closed. Approval metadata and mutable record revision are intentionally excluded from the definition hash.
+
+EV and AC are independent source ledgers. Every submitted source is bound to the exact approved cost-baseline ID and revision. EV may reference an accepted Quality Acceptance record, but accepted quality is not silently substituted for other progress methods. Actual Cost may reference a Financial Monitoring row for traceability, but aggregate Financial Monitoring actual spend is not copied into period AC. The optional source link is unique within a baseline revision.
+
+A control period closes only after an independent approver reconciles all EV and AC rows for that exact baseline/period, verifies dates, currency, measurement method, review state, declared counts and totals. Rejected rows remain in the audit trail and are excluded from the approved calculation basis; unreviewed rows block close. Late entries into a closed period are blocked and require a controlled adjustment path.
+
+Snapshots are cumulative-to-date at approved period-end status dates. PV is summed from the approved time-phased baseline; EV and AC are summed from approved and reconciled source rows. SPI/CPI and EAC/ETC/VAC are unavailable when their required denominators are zero or undefined. No daily/weekly PV curve is inferred from period-level planned values.
