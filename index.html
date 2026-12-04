@@ -605,14 +605,14 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               }
               const apiError = result.error || {};
               const message = String(apiError.message || 'Request failed.');
-              const legacyFailure = {
+              const legacyFailure = Object.assign({}, apiError.details || {}, {
                 success: false,
                 message: message,
                 error: message,
                 errorCode: String(apiError.code || 'INTERNAL_ERROR'),
                 code: String(apiError.code || 'INTERNAL_ERROR'),
                 retryable: apiError.retryable === true
-              };
+              });
               if (ok) ok(legacyFailure);
               else if (fail) fail(new Error(message));
               return;
