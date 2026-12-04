@@ -302,6 +302,8 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
       throw new Error('Earned Value evidence must be reviewed against the current approved cost-baseline revision.');
     }
 
+    // Recheck mutable cross-module references at approval, not only at submission.
+    evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID);
     if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
     evmApprovedDocuments_(auth.projectId, JSON.parse(String(record.Evidence_Document_IDs_JSON || '[]')), true, 'Earned Value evidence');
     const next = String(decision || '').trim();
@@ -367,6 +369,13 @@ function apiReviewEvmActualCost(projectId, actualCostId, decision, reason) {
     if (String(record.Submitted_By || '').trim().toLowerCase() === actor) throw new Error('The cost submitter cannot approve their own transaction.');
     const currentBaseline = evmGetLatestApprovedBaseline_(auth.projectId);
     if (!currentBaseline || String(record.Cost_Baseline_ID) !== String(currentBaseline.Cost_Baseline_ID) || Number(record.Baseline_Revision) !== Number(currentBaseline.Baseline_Revision)) throw new Error('Actual Cost must be reviewed against the current approved cost-baseline revision.');
+    if (record.Source_Financial_ID) {
+      const financial = evmFindOwnedRecord_(resolvePhase11TabName_('financials'), 'Financial_ID', record.Source_Financial_ID, auth.projectId, 'Financial monitoring item');
+      if (String(financial.Cost_Category || '').trim() !== String(record.Cost_Category || '').trim()) {
+        throw new Error('Actual Cost category no longer matches its linked Financial Monitoring item.');
+      }
+    }
+    evmApprovedDocuments_(auth.projectId, JSON.parse(String(record.Evidence_Document_IDs_JSON || '[]')), true, 'Actual Cost evidence');
     const next = String(decision || '').trim();
     if (next !== 'Approved' && next !== 'Rejected') throw new Error('Decision must be Approved or Rejected.');
     if (next === 'Rejected' && !String(reason || '').trim()) throw new Error('A rejection reason is required.');
