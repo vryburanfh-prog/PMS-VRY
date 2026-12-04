@@ -331,6 +331,18 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
         !target || Number(target.Revision_Number) !== changeSet.targetBaselineRevision || String(target.Status) !== 'Approved') {
       throw new Error('Source/target baseline identity, revision, or approval does not match the change set.');
     }
+    const approvedBaselineHistory = getApprovedProjectBaselines_(changeSet.projectId);
+    const sourceBaselineIndex = approvedBaselineHistory.findIndex(function (row) {
+      return String(row.Baseline_ID || '') === changeSet.sourceBaselineId;
+    });
+    const targetBaselineIndex = approvedBaselineHistory.findIndex(function (row) {
+      return String(row.Baseline_ID || '') === changeSet.targetBaselineId;
+    });
+    if (approvedBaselineHistory.length < 2 || sourceBaselineIndex < 0 || targetBaselineIndex < 0 ||
+        sourceBaselineIndex !== approvedBaselineHistory.length - 2 ||
+        targetBaselineIndex !== approvedBaselineHistory.length - 1) {
+      throw new Error('Change set must apply the latest consecutive approved source and target baselines.');
+    }
     const prepared = changeSet.operations.map(function (operation) {
       const current = adapter.readRecord(operation.domain, operation.recordId, changeSet.projectId);
       if (operation.action === 'create') {
