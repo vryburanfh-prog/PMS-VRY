@@ -792,3 +792,12 @@ The subsequent roadmap/API-inventory edits are documentation-only. PR #105 remai
 - Regression coverage added to `tests/revised-execution-hierarchy.test.js`.
 - Source commit: `d843851a8f00bc175b9f61089d00be2da3ad89e8`; test commit: `29b9dcdc7c13376e4d817db787ac1a0550b68158`.
 - Exact test-head workflows for `29b9dcdc7c13376e4d817db787ac1a0550b68158`: Project Health run [#47446789650](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446789650) passed; PMO Snapshot Integrity run [#47446789662](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446789662) passed; Project Controls run [#47446789711](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446789711) is still in progress at documentation time.
+
+
+### Continuation — stale-ID retry hardening across write APIs (2026-12-05)
+
+- Extended fail-closed handling to the generic Project Controls registry save, Weekly Report, Team Workload Assignment, Procurement, and Financial Monitoring save endpoints. When a caller supplies an ID that no longer exists, the API now returns a not-found error instead of interpreting the stale update as a create.
+- Combined with the preceding Daily Progress Log guard, stale supplied IDs no longer silently fall through to create semantics across these six audited save paths. This is a targeted stale-ID safeguard, not a complete universal idempotency-key implementation.
+- Regression coverage asserts each endpoint has its stale-ID guard. An initial test run exposed a test-only endpoint-name mismatch; corrected to the actual `apiSaveTeamWorkloadAssignment` function name.
+- Final exact code/test head: `bd689429d632e53252330f8d94e2f9790b24463d`. Project Controls **496 passed / 0 failed** (run [#47446958629](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446958629)); Project Health **175 passed / 0 failed** (run [#47446958635](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446958635)); PMO Snapshot Integrity **187 passed / 0 failed** (run [#47446958651](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446958651)).
+- Phase 3 remains open: endpoint-level idempotency keys, wider cross-module reference mapping, additional transaction rollback injection, delegated call-graph coverage, remaining API response schemas, reporting/export parity and handover/release gates remain to be completed.
