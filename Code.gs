@@ -1677,8 +1677,55 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
       // protections as approved change-set deletion.
       changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null);
     }
+    const priorDeleteAuditIds = type === 'activity' ?
+      (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === 'DELETE_WBS_RECORD' &&
+          String(row.Module_Name || '') === 'WBS_Structure' &&
+          String(row.Record_ID || '') === String(recordId);
+      }).map(function (row) { return String(row.Audit_ID || '').trim(); }) : [];
     const deletion = deleteRecordWithAuditRollbackUnderLock_(cfg[0], cfg[1], recordId, 'DELETE_WBS_RECORD', 'WBS_Structure', ctx, existing,
       reason || 'Deleted WBS record');
+    if (type === 'activity') {
+      try {
+        // Removing an Activity changes the weighted progress denominator and
+        // may change the owning Sub/Main WBS and project roll-up.
+        deletion.rollSummary = recalculateProjectProgressEngine_(pid);
+      } catch (progressError) {
+        const rollbackErrors = [];
+        function attemptActivityDeleteRollback(label, action) {
+          try { action(); } catch (rollbackError) {
+            rollbackErrors.push(label + ': ' + rollbackError.message);
+          }
+        }
+        const activitySnapshot = Object.assign({}, existing);
+        delete activitySnapshot._rowIndex;
+        attemptActivityDeleteRollback('deleted Activity record', function () {
+          if (!findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', recordId)) {
+            insertRecords_(DB_CONFIG.TABS.ACTIVITIES, [activitySnapshot]);
+          }
+        });
+        attemptActivityDeleteRollback('delete audit entry', function () {
+          invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+          const prior = {};
+          priorDeleteAuditIds.forEach(function (id) { prior[id] = true; });
+          const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+            return String(row.Action || '') === 'DELETE_WBS_RECORD' &&
+              String(row.Module_Name || '') === 'WBS_Structure' &&
+              String(row.Record_ID || '') === String(recordId) &&
+              !prior[String(row.Audit_ID || '').trim()];
+          }).map(function (row) { return row.Audit_ID; });
+          deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+        });
+        attemptActivityDeleteRollback('restored Activity progress roll-up', function () {
+          recalculateProjectProgressEngine_(pid);
+        });
+        if (rollbackErrors.length) {
+          throw new Error('Activity deletion progress recalculation failed and rollback was incomplete. Original error: ' +
+            progressError.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+        }
+        throw progressError;
+      }
+    }
     return Object.assign(deletion, { recordType: type, recordId: String(recordId) });
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
