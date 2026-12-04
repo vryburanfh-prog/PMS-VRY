@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const ui = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
 const runbook = fs.readFileSync(path.join(__dirname, '..', 'docs', 'modernization', 'PHASE3_SCHEMA_MIGRATION_RUNBOOK.md'), 'utf8');
 
 test('revised hierarchy schema provisions Sub-Activities and Tasks additively', () => {
@@ -37,4 +38,14 @@ test('schedule interface no longer presents legacy Sub WBS as an active hierarch
 test('migration documentation describes the no-remap and no-delete compatibility boundary', () => {
   assert.match(runbook, /Existing `Activities_Schedule` rows remain stable Activity-level records/);
   assert.match(runbook, /No automatic promotion or deletion of legacy Sub WBS records/);
+});
+
+
+test('Task display and Gantt support direct Main WBS, Activity, and Sub-Activity parents in both clients', () => {
+  for (const client of [ui, presentation]) {
+    assert.match(client, /function taskHasParent_\(task, parentType, parentId\)/);
+    assert.match(client, /taskHasParent_\(task, 'MAIN_WBS', m\.Main_WBS_ID\)/);
+    assert.match(client, /taskHasParent_\(task, 'ACTIVITY', a\.Activity_ID\)/);
+    assert.match(client, /taskHasParent_\(task, 'SUB_ACTIVITY', sa\.Sub_Activity_ID\)/);
+  }
 });
