@@ -1390,6 +1390,7 @@ function runPMSecurityMigration_() {
     ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, [
       'EVM_Control_ID', 'Project_ID', 'Cost_Baseline_ID', 'Baseline_Revision',
       'Control_Period', 'Period_Start', 'Period_End', 'As_Of_Date', 'Currency_Code',
+      'Measurement_Method', 'Declared_EV_Evidence_Count', 'Declared_Earned_Value_Total',
       'Declared_Actual_Cost_Count', 'Declared_Actual_Cost_Total', 'Reconciliation_Note',
       'Evidence_Document_IDs_JSON', 'Status', 'Submitted_By', 'Submitted_At',
       'Approved_By', 'Approved_At', 'Record_Revision'
