@@ -54,7 +54,7 @@ test('change-set validator enforces schema, sequential baselines, unique operati
 
 test('approved documents and accepted quality records cannot be destructively changed', () => {
  assert.ok(source.includes("domain === 'documents' && String(current.Status || '') === 'Approved'"));
- assert.ok(source.includes("if (domain === 'quality') throw new Error('Quality inspection records cannot be deleted"));
+ assert.ok(source.includes("domain === 'quality' && !rollbackChangeSetId"));
  assert.ok(source.includes('Document and quality workflow decisions must use their dedicated approval endpoints.'));
 });
 
