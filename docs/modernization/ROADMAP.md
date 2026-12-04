@@ -450,3 +450,12 @@ Fresh CI on the exact source head:
 - PMO Snapshot Integrity: **186 passed / 0 failed** — run [#47344056434](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47344056434).
 
 **Still open:** full foreign-key/reference inventory and re-parent/archive/delete coverage across all modules; injected-failure rollback coverage for child/progress/quality/EVM/governance multi-sheet operations; endpoint-specific nested API schemas and delegated authorization mapping; legacy mutation idempotency/retry guarantees; complete report/export parity and handover evidence. Source-level CI does not verify deployed Apps Script runtime, real-identity/browser behavior or live Sheets migration. Those remain separate, unperformed release gates.
+
+
+### Archive preflight ownership hardening — 2026-12-04
+
+- Execution-node archive preflight now treats any Quality Acceptance or Earned Value row that references the target Sub-Activity/Task but has missing or inconsistent Project_ID ownership as an ambiguous reference and fails closed. Previously, those scans filtered by the target project first, which could silently ignore a malformed cross-project or unowned reference.
+- Accepted Quality Acceptance rows continue to block archive; submitted/approved Earned Value evidence continues to block archive; rejected EVM evidence remains historical and does not block archive.
+- Added runtime-mocked regression coverage for missing ownership, foreign ownership, accepted quality evidence, and submitted EVM evidence.
+- Source commit: 85c14c2aa2f4d7a6e3941277b7cce2c60c28f0d3; regression test commit: 7c7ac61f7d7cf0d6accd45deaa2ad4bda6d751a0.
+- Verification pending: no workflow run or combined status is currently reported for the latest test commit. Do not treat this change as CI-verified until fresh checks run on the exact branch head.
