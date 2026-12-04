@@ -70,3 +70,54 @@ test('V2 execution dependency schema permits an empty predecessor to clear a man
     Predecessor_ID: '', Successor_ID: 'T-2', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0
   }]), true);
 });
+
+
+test('V2 nested schemas validate required workload, procurement and financial fields', () => {
+  assert.equal(context.validateApiV2Request_('apiSaveTeamWorkloadAssignment', ['P-1', {
+    Employee_Name: 'Engineer A', Workload_Allocation_Pct: 50, Main_WBS_ID: 'WBS-1', Sub_WBS_ID: ''
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiSaveTeamWorkloadAssignment', ['P-1', {
+    Workload_Allocation_Pct: 50
+  }]), /Missing required field Employee_Name/);
+  assert.throws(() => context.validateApiV2Request_('apiSaveTeamWorkloadAssignment', ['P-1', {
+    Employee_Name: 'Engineer A', Workload_Allocation_Pct: 'many'
+  }]), /Invalid number field Workload_Allocation_Pct/);
+
+  assert.equal(context.validateApiV2Request_('apiSaveProcurementItem', ['P-1', {
+    Item_Description: 'Fiber cable', Quantity: 10, Unit_Cost: 25, Main_WBS_ID: 'WBS-1'
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiSaveProcurementItem', ['P-1', {
+    Item_Description: 'Fiber cable', Quantity: -1
+  }]), /Invalid number field Quantity/);
+
+  assert.equal(context.validateApiV2Request_('apiSaveFinancialItem', ['P-1', {
+    Cost_Category: 'Materials', Budget_Amount: 1000, Committed_Amount: 250, Actual_Spend: 125
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiSaveFinancialItem', ['P-1', {
+    Budget_Amount: 1000
+  }]), /Missing required field Cost_Category/);
+});
+
+test('V2 nested schemas validate Unified Action and quality inspection/NCR required fields', () => {
+  assert.equal(context.validateApiV2Request_('apiUpsertUnifiedAction', ['P-1', {
+    sourceModule: 'WBS_Schedule', sourceRecordId: 'ACT-1', title: 'Resolve interface issue',
+    owner: 'owner@example.com', priority: 'High', dueDate: '2026-12-10', status: 'Open'
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiUpsertUnifiedAction', ['P-1', {
+    Source_Module: 'WBS_Schedule', Source_Record_ID: 'ACT-1', Title: 'Resolve interface issue'
+  }]), /Missing required field Owner_Email/);
+
+  assert.equal(context.validateApiV2Request_('apiSaveQualityInspection', ['P-1', {
+    inspectionType: 'Incoming Material', activityId: 'ACT-1', evidenceIds: ['DOC-1']
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiSaveQualityInspection', ['P-1', {
+    Activity_ID: 'ACT-1'
+  }]), /Missing required field Inspection_Type/);
+
+  assert.equal(context.validateApiV2Request_('apiCreateQualityNcr', ['P-1', {
+    description: 'Damaged material', severity: 'Major', inspectionId: 'INSP-1'
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiCreateQualityNcr', ['P-1', {
+    Description: 'Damaged material'
+  }]), /Missing required field Severity/);
+});
