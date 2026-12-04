@@ -155,10 +155,11 @@ test('change requester cannot approve their own change; assigned approver can li
     let saved = null;
     const context = runFunctions([
       'governanceText_', 'governanceObject_', 'governanceImpactAssessment_',
-      'governanceApprovalSummary_', 'governanceChangeTransition_', 'assertChangeApprovalBaselineSnapshot_', 'getApprovedProjectBaselines_', 'apiTransitionChangeRequest'
+      'governanceApprovalSummary_', 'governanceChangeTransition_', 'assertChangeApprovalBaselineSnapshot_', 'getApprovedProjectBaselines_', 'assertNoUnappliedApprovedChangeRequest_', 'apiTransitionChangeRequest'
     ], {
       assertPermission_: () => ({ email, role: 'Project Manager', isAdmin: false }),
       assertProjectAssignment_: () => true,
+      getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
       LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
       DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', BASELINES: 'Project_Baselines' } },
       findRecordRowById_: (tab, key, id) => tab === 'Project_Baselines'
@@ -169,7 +170,7 @@ test('change requester cannot approve their own change; assigned approver can li
       getTableRecords_: tab => tab === 'Project_Baselines' ? [
         { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" },
         { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
-      ] : approvals,
+      ] : tab === 'Change_Requests' ? [current] : tab === 'Change_Set_Journal' ? [] : approvals,
       assertRecordProjectOwnership_: () => true,
       getNowTimestamp_: () => '2026-12-03T00:00:00Z',
       saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'CR-1'; }
@@ -851,4 +852,23 @@ test('approved project baseline history must be complete, sequential and snapsho
    assertChangeApprovalBaselineSnapshot_: () => ({ schemaVersion: 3 })
  });
  assert.throws(() => gap('P-1'), /incomplete, duplicated, or out of sequence/);
+});
+
+test('an approved change request blocks a second request until its transaction is committed', () => {
+ const requests = [{ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'Approved' }];
+ const context = runFunctions(['assertNoUnappliedApprovedChangeRequest_'], {
+   DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_SET_JOURNAL: 'Change_Set_Journal' } },
+   getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
+   getTableRecords_: tab => tab === 'Change_Requests' ? requests : []
+ });
+ assert.throws(() => context.assertNoUnappliedApprovedChangeRequest_('P-1', 'CR-2'), /has not been committed/);
+ assert.equal(context.assertNoUnappliedApprovedChangeRequest_('P-1', 'CR-1'), true);
+ const committed = runFunctions(['assertNoUnappliedApprovedChangeRequest_'], {
+   DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_SET_JOURNAL: 'Change_Set_Journal' } },
+   getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
+   getTableRecords_: tab => tab === 'Change_Requests' ? requests : [
+     { Project_ID: 'P-1', Change_Request_ID: 'CR-1', Change_Set_ID: 'CS-1', Status: 'Committed' }
+   ]
+ });
+ assert.equal(committed.assertNoUnappliedApprovedChangeRequest_('P-1', 'CR-2'), true);
 });
