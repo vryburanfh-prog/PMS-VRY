@@ -68,6 +68,21 @@ function getMasterSpreadsheetId_() {
   return getMasterSpreadsheet_().getId();
 }
 
+// Legacy/optional tabs are read only when they already exist. This keeps
+// compatibility with historical data without making retired sheets migration prerequisites.
+function getOptionalTableRecords_(tabName) {
+  const spreadsheet = getMasterSpreadsheet_();
+  if (!spreadsheet.getSheetByName(tabName)) return [];
+  return getTableRecords_(tabName) || [];
+}
+
+function findOptionalRecordRowById_(tabName, keyField, recordId) {
+  if (recordId == null || String(recordId).trim() === '') return null;
+  const spreadsheet = getMasterSpreadsheet_();
+  if (!spreadsheet.getSheetByName(tabName)) return null;
+  return findRecordRowById_(tabName, keyField, recordId);
+}
+
 // Short-lived cache for low-volatility reference tables only. Sensitive tables
 // (Users, credentials, sessions, assignments) are deliberately never cached here.
 const DB_CACHE_TTL_SECONDS_ = 45;
@@ -900,7 +915,7 @@ function recalculateProjectProgressEngine_(projectId) {
     // Legacy Sub_WBS rows are lookup-only for resolving historical Activity parents.
     // They never receive progress and are never included as an earned-work level.
     const legacySubWbsList = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.SUB_WBS)
-      ? (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(s => String(s.Project_ID || '').trim() === pid)
+      ? (getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(s => String(s.Project_ID || '').trim() === pid)
       : [];
     let activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
       .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
