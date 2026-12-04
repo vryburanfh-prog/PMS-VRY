@@ -1362,7 +1362,27 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiSaveWeeklyReport: { recordKey: 'report', requiredRecordFields: ['Report_ID', 'Project_ID'], requiredOneOfRecordFields: ['Reporting_Week', 'Reporting_Period'] },
   apiSaveTeamWorkloadAssignment: { recordKey: 'assignment', requiredRecordFields: ['Assignment_ID', 'Assigned_Project_ID', 'Employee_Name'] },
   apiSaveFinancialItem: { recordKey: 'item', requiredRecordFields: ['Financial_ID', 'Project_ID', 'Cost_Category'] },
-  apiSaveExecutionDependency: { recordKey: 'dependency', allowNullRecord: true, requiredRecordFields: ['Dependency_ID', 'Project_ID', 'Successor_ID', 'Dependency_Type'] }
+  apiSaveExecutionDependency: { recordKey: 'dependency', allowNullRecord: true, requiredRecordFields: ['Dependency_ID', 'Project_ID', 'Successor_ID', 'Dependency_Type'] },
+  apiSaveMeetingRecord: { requiredTopLevelFields: ['meetingId', 'status'] },
+  apiTransitionMeetingRecord: { requiredTopLevelFields: ['meetingId', 'status'] },
+  apiSaveChangeRequest: { requiredTopLevelFields: ['changeRequestId', 'status'] },
+  apiRecordChangeApproval: { requiredTopLevelFields: ['approvalId', 'status'] },
+  apiTransitionChangeRequest: { requiredTopLevelFields: ['changeRequestId', 'status'] },
+  apiUpsertUnifiedAction: { requiredTopLevelFields: ['actionId', 'status'] },
+  apiTransitionUnifiedAction: { requiredTopLevelFields: ['actionId', 'status'] },
+  apiCreateDocumentRevision: { requiredTopLevelFields: ['documentRecordId', 'revision'] },
+  apiSubmitDocumentRevisionForReview: { requiredTopLevelFields: ['documentRecordId', 'status', 'transmittalNumber'] },
+  apiAcknowledgeDocumentTransmittal: { requiredTopLevelFields: ['documentRecordId', 'transmittalNumber', 'receivedAt'] },
+  apiRejectDocumentRevision: { requiredTopLevelFields: ['documentRecordId', 'status'] },
+  apiApproveDocumentRevision: { requiredTopLevelFields: ['documentRecordId', 'status'] },
+  apiSaveQualityInspection: { requiredTopLevelFields: ['inspectionId', 'status'] },
+  apiRecordQualityInspectionResult: { requiredTopLevelFields: ['inspectionId', 'status', 'result'] },
+  apiCreateQualityNcr: { requiredTopLevelFields: ['ncrId', 'status'] },
+  apiCreateQualityAction: { requiredTopLevelFields: ['qualityActionId', 'status'] },
+  apiTransitionQualityAction: { requiredTopLevelFields: ['qualityActionId', 'status'] },
+  apiVerifyQualityAction: { requiredTopLevelFields: ['qualityActionId', 'status'] },
+  apiRecordQualityAcceptance: { requiredTopLevelFields: ['acceptanceId', 'status', 'acceptedQuantity'] },
+  apiTransitionQualityNcr: { requiredTopLevelFields: ['ncrId', 'status'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
