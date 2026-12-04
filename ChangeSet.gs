@@ -192,7 +192,7 @@ function changeSetHasProjectReference_(tab, field, recordId, projectId) {
   const id = String(recordId || '').trim();
   return (getTableRecords_(tab) || []).some(function (row) {
     const owner = String(row.Project_ID || row.Assigned_Project_ID || '').trim();
-    return owner === pid && String(row[field] || '').trim() === id;
+    return (!owner || owner === pid) && String(row[field] || '').trim() === id;
   });
 }
 
@@ -200,7 +200,8 @@ function changeSetHasUnifiedActionReference_(sourceModule, recordId, projectId) 
   const pid = String(projectId || '').trim();
   const id = String(recordId || '').trim();
   return (getTableRecords_(DB_CONFIG.TABS.UNIFIED_ACTIONS) || []).some(function (row) {
-    return String(row.Project_ID || '').trim() === pid &&
+    const owner = String(row.Project_ID || '').trim();
+    return (!owner || owner === pid) &&
       String(row.Source_Module || '').trim() === sourceModule &&
       String(row.Source_Record_ID || '').trim() === id;
   });
