@@ -571,3 +571,11 @@ Fresh CI on the exact source head:
 - Both dashboard clients warn that the downloaded CSV contains available records only when one or more tabs are missing. The export still proceeds for available tables, preserving the missing-tab list in the response.
 - Source commit: `1719824546cb09baf330e4b2a75da6453fea8b8e`; client commits: `26f02738a46089cbca59975db5347277e6c1c79d`, `db0167e6c1d30f83ce9a7598645789ed7ed8d867`; test commit: `84d75089f1981aac0b067c6fab6ac8f6e2b66d9a`.
 - Fresh exact-head three-workflow verification required.
+
+
+### V2 response-envelope validation hardening — 2026-12-04
+
+- `apiDispatchV2` no longer passes through an already-versioned response based only on a few marker fields. It now enforces success/error invariants: success must have `error: null`; failure must have `data: null` and a stable uppercase error code, non-empty message and boolean retryability. Malformed pre-versioned payloads are normalized through the standard safe error envelope.
+- Runtime-executed regression cases cover valid success, valid failure, and malformed combinations including success with an error object, failure with partial data, blank messages and non-boolean retryability.
+- Source commit `64482f682d8fff194f02598f19fb92bba37800b0`; test commit `dcd600f3ff2cb4040301a9bf64f7dedbc93c124d`.
+- This hardens the common envelope but does not complete endpoint-specific response data schemas or prove all payload properties for each API family. Exact-head CI is required.
