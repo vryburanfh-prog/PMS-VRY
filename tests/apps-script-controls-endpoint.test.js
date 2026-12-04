@@ -1201,6 +1201,15 @@ test('repeating the same Progress Log review decision is idempotent and does not
   assert.match(reviewFn, /idempotent: true/);
 });
 
+test('Progress review revalidates saved WBS hierarchy against the linked activity', () => {
+  const reviewFn = extractFunction('apiReviewProgressLog');
+  assert.match(reviewFn, /Progress log Main WBS no longer matches the linked activity/);
+  assert.match(reviewFn, /Progress log Sub WBS no longer matches the linked activity/);
+  assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Main WBS'\)/);
+  assert.match(reviewFn, /assertRecordProjectOwnership_\(subWbs, pid, 'Progress Sub WBS'\)/);
+  assert.match(reviewFn, /subWbs\.Parent_Main_WBS_ID/);
+});
+
 test('Progress Log save and review endpoints enforce the immutable scope and decision guards', () => {
   const saveFn = extractFunction('apiSaveProgressLog');
   const reviewFn = extractFunction('apiReviewProgressLog');
