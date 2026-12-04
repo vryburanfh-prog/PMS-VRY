@@ -84,3 +84,14 @@ test('V2 nested request contracts require project, parent identity, and executio
   assert.match(security, /apiSaveSubActivity:[\s\S]*?Project_ID: \{ type: 'string', required: true \}[\s\S]*?Activity_ID: \{ type: 'string', required: true \}[\s\S]*?Sub_Activity_Name: \{ type: 'string', required: true \}/);
   assert.match(security, /apiSaveTask:[\s\S]*?Parent_Type: \{ type: 'string', required: true \}[\s\S]*?Parent_ID: \{ type: 'string', required: true \}[\s\S]*?Task_Name: \{ type: 'string', required: true \}/);
 });
+
+
+test('both PMO clients provide edit and archive controls for child execution records', () => {
+  for (const client of [ui, presentation]) {
+    assert.match(client, /function editExecutionChild_\(kind, id\)/);
+    assert.match(client, /function archiveExecutionChild_\(kind, id\)/);
+    assert.match(client, /executionChildActions_\('TASK', task\.Task_ID\)/);
+    assert.match(client, /executionChildActions_\('SUB_ACTIVITY', sa\.Sub_Activity_ID\)/);
+    assert.match(client, /apiArchiveExecutionRecord\(kind, id, APP_STATE\.selectedProjectId, true, reason\)/);
+  }
+});
