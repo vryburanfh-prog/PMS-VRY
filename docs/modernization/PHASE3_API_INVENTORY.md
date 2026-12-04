@@ -418,3 +418,8 @@ EVM status-date policy: a snapshot is accepted only at the approved time-phased 
 ### Approved change-set transaction
 
 `ChangeSet.gs` adds `apiApplyApprovedChangeSet`, which validates the versioned change-set contract, rechecks Approvals permission under ScriptLock, requires an approved project-owned change request and complete approval stages, verifies source/target baseline provenance, preflights every target revision, writes a durable transaction journal, applies the allowlisted module operations, writes an audit event, and compensates in reverse order on failure. The additive migration provisions `Change_Set_Journal` and backfills `Record_Revision` plus change provenance columns on the seven canonical module tables. Approved document revisions and quality workflow decisions are excluded from direct change-set mutation.
+
+
+### Versioned RPC response boundary
+
+`Security.gs` adds the opt-in `apiDispatchV2` gateway. It dispatches existing allowlisted RPC methods through the existing token-authenticated `apiDispatch` path, then wraps legacy endpoint results in the common `pms-vry.apps-script-rpc` version 1 envelope. Errors are normalized to stable codes (`AUTHENTICATION_REQUIRED`, `PERMISSION_DENIED`, `PROJECT_NOT_FOUND`, `RECORD_NOT_FOUND`, `VALIDATION_ERROR`, `CONFLICT`, `SCHEMA_UNAVAILABLE`, `DEPENDENCY_UNAVAILABLE`, `TRANSACTION_FAILED`, or `INTERNAL_ERROR`) with a request ID and retryability flag. The legacy `apiDispatch` remains unchanged for backwards compatibility; client migration to V2 is opt-in and can be staged module by module.
