@@ -2976,8 +2976,11 @@ function renderProjectControlsKPIs(data) {
         { label: 'Overdue Milestones', value: data.overdueMilestones, color: 'text-rose-700' },
         { label: 'Delayed Activities', value: data.delayedActivities, color: 'text-orange-700' },
         { label: 'Baseline-drifted Projects', value: data.projectsWithBaselineDrift, color: 'text-amber-700' },
-        { label: 'Activities with Baseline Date Changes', value: data.baselineDriftActivities, color: 'text-amber-700' },
-        { label: 'Active Activities Missing from Baseline', value: data.unbaselinedActivities, color: 'text-orange-700' },
+        { label: 'Execution Nodes with Baseline Date Changes', value: data.baselineDriftExecutionNodes, color: 'text-amber-700' },
+        { label: 'Active Execution Nodes Missing from Baseline', value: data.unbaselinedExecutionNodes, color: 'text-orange-700' },
+        { label: 'Baseline-only Execution Nodes', value: data.snapshotOnlyExecutionNodes, color: 'text-slate-600' },
+        { label: 'Activity-only Baseline Date Changes', value: data.baselineDriftActivities, color: 'text-amber-700' },
+        { label: 'Activity-only Coverage Exceptions', value: data.unbaselinedActivities, color: 'text-orange-700' },
         { label: 'Projects Over Budget', value: data.projectsOverBudget, color: 'text-rose-700' },
         { label: 'Projects Over-committed', value: data.projectsOverCommitted, color: 'text-amber-700' },
         { label: 'Actionable Early Warnings', value: data.totalActionableAlerts, color: 'text-rose-700' }
