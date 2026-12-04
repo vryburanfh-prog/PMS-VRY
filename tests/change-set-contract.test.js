@@ -83,3 +83,15 @@ test('rejects caller-supplied record identity and project ownership fields', () 
  resource.operations[0] = { operationId: 'OP-RES', domain: 'resources', action: 'update', recordId: 'AS-1', expectedRevision: 1, payload: { Assigned_Project_ID: 'OTHER' } };
  assert.throws(() => validateStructuredChangeSet(resource), /reserved system or workflow field/);
 });
+
+test('blocks derived schedule/progress, financial, resource-allocation and risk-rating fields in generic change sets', () => {
+ const cases = [
+  ['scope', 'WBS_Weight'], ['schedule', 'Dependency_Type'], ['schedule', 'Actual_Progress'],
+  ['cost', 'Actual_Spend'], ['resources', 'Workload_Allocation_Pct'], ['risk', 'Impact_Level']
+ ];
+ for (const [domain, field] of cases) {
+  const input = validChangeSet();
+  input.operations[0] = { operationId: 'OP-1', domain, action: 'update', recordId: 'REC-1', expectedRevision: 1, payload: { [field]: 1 } };
+  assert.throws(() => validateStructuredChangeSet(input), /dedicated workflow field/);
+ }
+});
