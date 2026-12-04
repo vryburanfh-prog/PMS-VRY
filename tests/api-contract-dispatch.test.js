@@ -544,11 +544,12 @@ test('V2 validates hierarchy mutation response payloads and required execution i
  assert.throws(() => context.validateApiV2Response_('apiArchiveExecutionRecord', {
   success: true, recordType: 'TASK', recordId: 'TSK-1', isArchived: 'true'
  }), /Invalid response field isArchived/);
+});
 
 test('V2 validates progress, weekly report, workload, financial and dependency response records', () => {
  const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
  const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
- const helperEnd = security.indexOf('\\nfunction apiDispatchV2(', helperStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
  const context = {};
  vm.createContext(context);
  vm.runInContext(security.slice(registryStart, helperEnd), context);
@@ -578,6 +579,4 @@ test('V2 validates progress, weekly report, workload, financial and dependency r
  assert.throws(() => context.validateApiV2Response_('apiSaveExecutionDependency', {
   success: true, dependency: { Dependency_ID: 'DEP-1', Project_ID: 'P-1', Dependency_Type: 'FS' }
  }), /Missing response field dependency.Successor_ID/);
-});
-
 });
