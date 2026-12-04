@@ -187,17 +187,43 @@ function changeSetValidateProjectReferences_(domain, projectId, record) {
   return true;
 }
 
+function changeSetHasProjectReference_(tab, field, recordId, projectId) {
+  const pid = String(projectId || '').trim();
+  const id = String(recordId || '').trim();
+  return (getTableRecords_(tab) || []).some(function (row) {
+    const owner = String(row.Project_ID || row.Assigned_Project_ID || '').trim();
+    return owner === pid && String(row[field] || '').trim() === id;
+  });
+}
+
+function changeSetHasUnifiedActionReference_(sourceModule, recordId, projectId) {
+  const pid = String(projectId || '').trim();
+  const id = String(recordId || '').trim();
+  return (getTableRecords_(DB_CONFIG.TABS.UNIFIED_ACTIONS) || []).some(function (row) {
+    return String(row.Project_ID || '').trim() === pid &&
+      String(row.Source_Module || '').trim() === sourceModule &&
+      String(row.Source_Record_ID || '').trim() === id;
+  });
+}
+
 function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rollbackChangeSetId) {
   const pid = String(projectId || '').trim();
   const id = String(recordId || '').trim();
   if (domain === 'scope') {
-    const hasSubs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).some(function (row) {
-      return String(row.Project_ID || '').trim() === pid && String(row.Parent_Main_WBS_ID || '') === id;
+    const references = [
+      [DB_CONFIG.TABS.SUB_WBS, 'Parent_Main_WBS_ID'],
+      [DB_CONFIG.TABS.ACTIVITIES, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.FINANCIAL, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.TEAM_WORKLOAD, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.RISKS, 'Related_Main_WBS_ID'],
+      [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'WBS_ID'],
+      [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'WBS_ID'],
+      [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'WBS_ID']
+    ];
+    const hasReferences = references.some(function (entry) {
+      return changeSetHasProjectReference_(entry[0], entry[1], id, pid);
     });
-    const hasActivities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(function (row) {
-      return String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '') === id;
-    });
-    if (hasSubs || hasActivities) throw new Error('Cannot delete this Main WBS while Sub WBS or Activities still reference it; archive it or remove child records through the dedicated WBS workflow.');
+    if (hasReferences) throw new Error('Cannot delete this Main WBS while Sub WBS, Activities, financial/workload records, risks, quality records or EVM evidence still reference it; use the dedicated WBS workflow.');
   } else if (domain === 'schedule') {
     const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(function (row) {
       return String(row.Project_ID || '').trim() === pid && isActiveDependencyRecord_(row);
@@ -205,15 +231,32 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     if (dependencies.some(function (row) {
       return String(row.Predecessor_ID || '') === id || String(row.Successor_ID || '') === id;
     })) throw new Error('Cannot delete this Activity while an active schedule dependency references it; update the dependency through the CPM workflow first.');
+    const linkedActivityRecords = [
+      [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Activity_ID'],
+      [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Activity_ID'],
+      [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Activity_ID']
+    ];
+    if (linkedActivityRecords.some(function (entry) {
+      return changeSetHasProjectReference_(entry[0], entry[1], id, pid);
+    }) || changeSetHasUnifiedActionReference_('WBS_Schedule', id, pid)) {
+      throw new Error('Cannot delete this Activity while Earned Value evidence, quality records or Unified Actions reference it.');
+    }
   } else if (domain === 'cost') {
     const linkedActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (row) {
       return String(row.Project_ID || '').trim() === pid && String(row.Source_Financial_ID || '') === id;
     });
     if (linkedActualCosts.length) throw new Error('Cannot delete this Financial Monitoring item because EVM Actual Cost evidence references it.');
+  } else if (domain === 'risk') {
+    if (changeSetHasUnifiedActionReference_('Risks', id, pid)) {
+      throw new Error('Cannot delete this Risk while a Unified Action references it.');
+    }
   } else if (domain === 'documents') {
     throw new Error('Document revisions cannot be deleted through a generic change set; use the controlled document workflow.');
-  } else if (domain === 'quality' && !rollbackChangeSetId) {
-    throw new Error('Quality inspection records cannot be deleted through a generic change set; use the controlled quality workflow.');
+  } else if (domain === 'quality') {
+    if (!rollbackChangeSetId) throw new Error('Quality inspection records cannot be deleted through a generic change set; use the controlled quality workflow.');
+    if (changeSetHasUnifiedActionReference_('Quality_Management', id, pid)) {
+      throw new Error('Cannot roll back this Quality record while a Unified Action references it.');
+    }
   }
   return true;
 }
