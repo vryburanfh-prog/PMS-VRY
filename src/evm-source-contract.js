@@ -76,8 +76,8 @@ function buildApprovedEvmPeriodInput(input) {
   const periodStart = evmDateOnly(input.periodStart, 'periodStart');
   const periodEnd = evmDateOnly(input.periodEnd, 'periodEnd');
   const asOfDate = evmDateOnly(input.asOfDate, 'asOfDate');
-  if (periodEnd < periodStart || asOfDate < periodStart || asOfDate > periodEnd) {
-    throw new RangeError('EVM as-of date must fall within the selected control period');
+  if (periodEnd < periodStart || asOfDate !== periodEnd) {
+    throw new RangeError('EVM as-of date must equal the selected control-period end date; partial-period PV is not inferred');
   }
   const baseline = normalizeStoredCostBaseline(input.costBaseline, projectId);
   const period = (baseline.periods || []).find(item => String(item.controlPeriod || '').trim() === controlPeriod);
