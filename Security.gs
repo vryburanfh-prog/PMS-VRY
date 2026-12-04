@@ -1342,6 +1342,47 @@ function validateApiV2Request_(endpoint, args) {
   return true;
 }
 
+
+const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
+  apiSaveMainWbs: { recordKey: 'mainWbs', requiredRecordFields: ['Main_WBS_ID', 'Project_ID', 'WBS_Code', 'Module_Name'] },
+  apiSaveActivity: { recordKey: 'activity', requiredRecordFields: ['Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_Name'], requireRollSummary: true },
+  apiSaveSubActivity: { recordKey: 'subActivity', requiredRecordFields: ['Sub_Activity_ID', 'Project_ID', 'Activity_ID', 'Sub_Activity_Name'], requireRollSummary: true },
+  apiSaveTask: { recordKey: 'task', requiredRecordFields: ['Task_ID', 'Project_ID', 'Parent_Type', 'Parent_ID', 'Task_Name'], requireRollSummary: true },
+  apiArchiveExecutionRecord: { requiredTopLevelFields: ['recordType', 'recordId', 'isArchived'] }
+});
+
+function validateApiV2Response_(endpoint, data) {
+  const schema = API_V2_RESPONSE_SCHEMAS_[String(endpoint || '').trim()];
+  if (!schema) return true;
+  if (!data || typeof data !== 'object' || Array.isArray(data) || data.success !== true) {
+    throw new TypeError('Malformed success payload returned by ' + endpoint + '.');
+  }
+  if (schema.recordKey) {
+    const record = data[schema.recordKey];
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      throw new TypeError('Malformed ' + schema.recordKey + ' response record returned by ' + endpoint + '.');
+    }
+    schema.requiredRecordFields.forEach(function (field) {
+      if (record[field] === undefined || record[field] === null || String(record[field]).trim() === '') {
+        throw new TypeError('Missing response field ' + schema.recordKey + '.' + field + ' returned by ' + endpoint + '.');
+      }
+    });
+    if (schema.requireRollSummary && data.rollSummary !== undefined &&
+        data.rollSummary !== null && (typeof data.rollSummary !== 'object' || Array.isArray(data.rollSummary))) {
+      throw new TypeError('Malformed rollSummary returned by ' + endpoint + '.');
+    }
+  }
+  (schema.requiredTopLevelFields || []).forEach(function (field) {
+    if (!Object.prototype.hasOwnProperty.call(data, field)) {
+      throw new TypeError('Missing response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  if (schema.requiredTopLevelFields && typeof data.isArchived !== 'boolean') {
+    throw new TypeError('Invalid response field isArchived returned by ' + endpoint + '.');
+  }
+  return true;
+}
+
 function apiDispatchV2(functionName, args, token, requestIdValue) {
   const endpoint = String(functionName || '').trim();
   const suppliedRequestId = String(requestIdValue || '').trim();
@@ -1350,6 +1391,7 @@ function apiDispatchV2(functionName, args, token, requestIdValue) {
     if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
     validateApiV2Request_(endpoint, args);
     const data = apiDispatch(endpoint, args, token);
+    validateApiV2Response_(endpoint, data);
     if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' &&
         data.meta.schemaVersion === 1 && typeof data.success === 'boolean' &&
         Object.prototype.hasOwnProperty.call(data, 'data') &&
