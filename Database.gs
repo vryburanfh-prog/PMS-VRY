@@ -886,6 +886,38 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
   }
 }
 
+function assertExecutionChildOwnership_(projectId, mainRows, activityRows) {
+  const pid = String(projectId || '').trim();
+  const mainIds = new Set((mainRows || []).map(row => String(row.Main_WBS_ID || '').trim()).filter(Boolean));
+  const activityIds = new Set((activityRows || []).map(row => String(row.Activity_ID || '').trim()).filter(Boolean));
+  const allSubActivities = getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || [];
+  const subIds = new Set(allSubActivities.filter(row => String(row.Project_ID || '').trim() === pid)
+    .map(row => String(row.Sub_Activity_ID || '').trim()).filter(Boolean));
+  allSubActivities.forEach(row => {
+    const referencesProjectParent = activityIds.has(String(row.Activity_ID || '').trim()) ||
+      mainIds.has(String(row.Main_WBS_ID || '').trim());
+    if (!referencesProjectParent) return;
+    if (String(row.Project_ID || '').trim() !== pid) {
+      throw new Error('Sub-Activity ' + String(row.Sub_Activity_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
+    }
+  });
+  const allTasks = getTableRecords_(DB_CONFIG.TABS.TASKS) || [];
+  allTasks.forEach(row => {
+    const parentType = String(row.Parent_Type || '').trim().toUpperCase();
+    const parentId = String(row.Parent_ID || '').trim();
+    const referencesProjectParent = mainIds.has(String(row.Main_WBS_ID || '').trim()) ||
+      activityIds.has(String(row.Activity_ID || '').trim()) ||
+      subIds.has(String(row.Sub_Activity_ID || '').trim()) ||
+      (parentType === 'MAIN_WBS' && mainIds.has(parentId)) ||
+      (parentType === 'ACTIVITY' && activityIds.has(parentId)) ||
+      (parentType === 'SUB_ACTIVITY' && subIds.has(parentId));
+    if (!referencesProjectParent) return;
+    if (String(row.Project_ID || '').trim() !== pid) {
+      throw new Error('Task ' + String(row.Task_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
+    }
+  });
+}
+
 function initializeExecutionProgressInputs_(tabName, idField, rows) {
   const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
   if (!sheet) throw new Error('Execution progress schema is unavailable: ' + tabName);
@@ -1024,6 +1056,7 @@ function recalculateProjectProgressEngine_(projectId) {
       ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(row =>
           String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived))
       : [];
+    assertExecutionChildOwnership_(pid, mainWbsList, activities);
 
     // Child-level progress uses a separate preserved input value so recalculated
     // parent progress never destroys the last user-reported value.
