@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const viewer = fs.readFileSync(path.join(__dirname, '..', 'ClientDeck.html'), 'utf8');
@@ -58,4 +59,50 @@ test('public deck viewer renders all deck-provided text with textContent', () =>
     'slide.bullets'
   ]) assert.ok(viewer.includes(expression), 'missing safe rendering behavior: ' + expression);
   assert.ok(viewer.includes("root.replaceChildren()"));
+});
+
+test('client deck generation defaults to deterministic local output without any external AI call', () => {
+ const start = code.indexOf('function buildDeterministicClientSlideDeck_(');
+ const end = code.indexOf('\nfunction generateAiSlideDeckWithGemini_(', start);
+ assert.ok(start >= 0 && end > start);
+ const aiStart = end + 1;
+ const aiEnd = code.indexOf('\nfunction apiGetPublishedClientDeckByToken(', aiStart);
+ assert.ok(aiEnd > aiStart);
+ const context = {
+  PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) },
+  fetchCalls: 0,
+  UrlFetchApp: { fetch: () => { context.fetchCalls++; throw new Error('External AI must not be called by default.'); } }
+ };
+ vm.createContext(context);
+ vm.runInContext(code.slice(start, aiEnd), context);
+ const deck = context.generateAiSlideDeckWithGemini_({
+  focusScope: 'OVERALL',
+  project: { name: 'Test Project', status: 'Active', health: 'Green', plannedProgressPct: null, actualProgressPct: 0 },
+  wbsSummary: [], milestones: [], topRisks: [], openIssues: []
+ }, 'Executive', '');
+ assert.equal(context.fetchCalls, 0);
+ assert.equal(deck.slides.length, 5);
+ assert.ok(deck.executiveSummary.includes('Missing or invalid progress values'));
+ assert.ok(deck.slides[0].metrics.some(metric => metric.label === 'Planned progress' && metric.value === 'Unavailable'));
+ assert.ok(deck.slides[0].metrics.some(metric => metric.label === 'Actual progress' && metric.value === '0.0%'));
+});
+
+test('Gemini presentation API calls require two explicit opt-in script properties', () => {
+ const start = code.indexOf('function generateAiSlideDeckWithGemini_(');
+ const end = code.indexOf('\nfunction apiGetPublishedClientDeckByToken(', start);
+ const fn = code.slice(start, end);
+ assert.ok(fn.includes("PMS_ENABLE_GEMINI_PRESENTATION_GENERATION"));
+ assert.ok(fn.includes("PMS_ALLOW_BILLABLE_GEMINI_USAGE"));
+ assert.ok(fn.indexOf('if (!externalAiEnabled || !billableUsageAllowed)') < fn.indexOf('UrlFetchApp.fetch'));
+});
+
+test('client presentation mutation rechecks project permission and assignment under ScriptLock', () => {
+ const start = code.indexOf('function apiGenerateClientPresentation(');
+ const end = code.indexOf('\nfunction ', start + 1);
+ const body = code.slice(start, end);
+ const lock = body.indexOf('deckLock.waitLock(10000)');
+ const auth = body.indexOf("ctx = assertPermission_('Projects', 'edit', pid)", lock);
+ const role = body.indexOf('assertPrivilegedManagementRole_(pid)', auth);
+ const assignment = body.indexOf('assertProjectAssignment_(ctx, pid)', role);
+ assert.ok(lock >= 0 && auth > lock && role > auth && assignment > role);
 });
