@@ -130,10 +130,12 @@ test('committed change-set replay rejects a reused ID with a different or missin
  }
  assert.ok(end > start);
  const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', {
-   changeSetFingerprint_: () => 'new-fingerprint'
+   changeSetFingerprint_: () => 'new-fingerprint',
+   assertNoUnappliedApprovedChangeRequest_: () => true
  });
  const adapter = {
    withLock: callback => callback(),
+   getTransactionsForRequest: () => [],
    getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'old-fingerprint' })
  };
  assert.throws(() => fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
@@ -157,6 +159,7 @@ test('committed change-set replay is idempotent only when the fingerprint matche
  });
  const adapter = {
    withLock: callback => callback(),
+   getTransactionsForRequest: () => [],
    getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'same-fingerprint' })
  };
  assert.deepEqual(fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), {
@@ -185,4 +188,10 @@ test('change-set execution requires latest consecutive approved baseline history
  assert.ok(source.includes('sourceBaselineIndex !== approvedBaselineHistory.length - 2'));
  assert.ok(source.includes('targetBaselineIndex !== approvedBaselineHistory.length - 1'));
  assert.ok(source.includes('latest consecutive approved source and target baselines'));
+});
+
+test('one approved change request cannot receive multiple distinct change-set transaction IDs', () => {
+ assert.ok(source.includes('getTransactionsForRequest: function (changeRequestId)'));
+ assert.ok(source.includes('relatedTransactions.some(function (row)'));
+ assert.ok(source.includes('already has a different change-set transaction'));
 });
