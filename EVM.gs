@@ -59,13 +59,15 @@ function evmApprovedDocuments_(projectId, value, required, label) {
   return assertGovernanceDocumentEvidence_(projectId, ids, label || 'EVM evidence', required === true);
 }
 
-function evmValidateQualityAcceptance_(projectId, acceptanceId, activityId, wbsId) {
+function evmValidateQualityAcceptance_(projectId, acceptanceId, activityId, wbsId, subActivityId, taskId) {
   const id = String(acceptanceId || '').trim();
   if (!id) return null;
   const acceptance = evmFindOwnedRecord_(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, projectId, 'Quality acceptance');
   if (String(acceptance.Status || '') !== 'Accepted') throw new Error('Earned Value source acceptance must have Accepted status.');
   if (activityId && String(acceptance.Activity_ID || '') !== String(activityId)) throw new Error('Earned Value Activity_ID must match the source quality acceptance.');
   if (wbsId && String(acceptance.WBS_ID || '') !== String(wbsId)) throw new Error('Earned Value WBS_ID must match the source quality acceptance.');
+  if (subActivityId && String(acceptance.Sub_Activity_ID || '') !== String(subActivityId)) throw new Error('Earned Value Sub_Activity_ID must match the source quality acceptance.');
+  if (taskId && String(acceptance.Task_ID || '') !== String(taskId)) throw new Error('Earned Value Task_ID must match the source quality acceptance.');
   return acceptance;
 }
 
@@ -133,15 +135,30 @@ function evmFindOwnedRecord_(tab, idField, id, projectId, label) {
   return record;
 }
 
-function evmValidateEvidenceReferences_(projectId, activityId, wbsId) {
+function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivityId, taskId) {
   const pid = String(projectId || '').trim();
   const activity = String(activityId || '').trim();
-  const wbs = String(wbsId || '').trim();
+  const subId = String(subActivityId || '').trim();
+  const task = String(taskId || '').trim();
+  const targets = [activity, subId, task].filter(Boolean);
+  if (targets.length > 1 && !(subId && activity && targets.length === 2) && !(task && activity && targets.length === 2)) {
+    throw new Error('Earned Value evidence must identify one execution node and its optional Activity ancestry.');
+  }
   if (activity) evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activity, pid, 'Earned Value Activity');
+  if (subId) {
+    const sub = evmFindOwnedRecord_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', subId, pid, 'Earned Value Sub-Activity');
+    if (String(sub.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference an archived Sub-Activity.');
+    if (activity && String(sub.Activity_ID || '').trim() !== activity) throw new Error('Earned Value Activity_ID must match the Sub-Activity ancestry.');
+  }
+  if (task) {
+    const taskRow = evmFindOwnedRecord_(DB_CONFIG.TABS.TASKS, 'Task_ID', task, pid, 'Earned Value Task');
+    if (String(taskRow.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference an archived Task.');
+    if (activity && String(taskRow.Activity_ID || '').trim() !== activity) throw new Error('Earned Value Activity_ID must match the Task ancestry.');
+  }
   if (wbs) {
     const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', wbs);
-    const sub = main ? null : (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs));
-    const record = main || sub;
+    const legacy = main ? null : findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs);
+    const record = main || legacy;
     if (!record) throw new Error('Earned Value WBS not found: ' + wbs);
     if (String(record.Project_ID || '').trim() !== pid) throw new Error('Earned Value WBS belongs to another project.');
   }
@@ -261,6 +278,7 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     const record = {
       EV_Evidence_ID: '', Project_ID: auth.projectId, Cost_Baseline_ID: baseline.Cost_Baseline_ID,
       Baseline_Revision: baseline.Baseline_Revision, Activity_ID: String(payload.Activity_ID || '').trim(),
+      Sub_Activity_ID: String(payload.Sub_Activity_ID || '').trim(), Task_ID: String(payload.Task_ID || '').trim(),
       WBS_ID: String(payload.WBS_ID || '').trim(), Control_Period: String(payload.Control_Period || '').trim(),
       Evidence_Date: evidenceDate, Measurement_Method: method,
       Earned_Value_Amount: evmMoney_(payload.Earned_Value_Amount, 'Earned_Value_Amount'),
@@ -270,10 +288,10 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     };
     if (!record.Control_Period) throw new Error('Control_Period is required.');
     if (record.Currency_Code !== String(baseline.Currency_Code).toUpperCase()) throw new Error('Evidence currency must match the approved baseline.');
-    if (!record.Activity_ID && !record.WBS_ID && !record.Source_Acceptance_ID) throw new Error('EV evidence must reference an Activity, WBS, or accepted deliverable.');
-    evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID);
+    if (!record.Activity_ID && !record.Sub_Activity_ID && !record.Task_ID && !record.WBS_ID && !record.Source_Acceptance_ID) throw new Error('EV evidence must reference an execution node, WBS, or accepted deliverable.');
+    evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID);
     if (record.Source_Acceptance_ID) {
-      evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
+      evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID);
       const priorEvidence = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).find(function (r) {
         return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
           Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) &&
@@ -303,7 +321,7 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
     }
 
     // Recheck mutable cross-module references at approval, not only at submission.
-    evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID);
+    evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID);
     if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
     evmApprovedDocuments_(auth.projectId, JSON.parse(String(record.Evidence_Document_IDs_JSON || '[]')), true, 'Earned Value evidence');
     const next = String(decision || '').trim();
