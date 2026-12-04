@@ -214,6 +214,8 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     const references = [
       [DB_CONFIG.TABS.SUB_WBS, 'Parent_Main_WBS_ID'],
       [DB_CONFIG.TABS.ACTIVITIES, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.TASKS, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.FINANCIAL, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.TEAM_WORKLOAD, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.RISKS, 'Related_Main_WBS_ID'],
@@ -224,8 +226,13 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     ];
     const hasReferences = references.some(function (entry) {
       return changeSetHasProjectReference_(entry[0], entry[1], id, pid);
+    }) || (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(function (row) {
+      const owner = String(row.Project_ID || '').trim();
+      return (!owner || owner === pid) &&
+        String(row.Parent_Type || '').trim().toUpperCase() === 'MAIN_WBS' &&
+        String(row.Parent_ID || '').trim() === id;
     });
-    if (hasReferences) throw new Error('Cannot delete this Main WBS while Sub WBS, Activities, financial/workload records, risks, quality records or EVM evidence still reference it; use the dedicated WBS workflow.');
+    if (hasReferences) throw new Error('Cannot delete this Main WBS while Activities, Sub-Activities, Tasks, financial/workload records, risks, quality records or EVM evidence still reference it; use the dedicated WBS workflow.');
   } else if (domain === 'schedule') {
     const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES);
     if (dependencies.some(function (row) {
@@ -239,15 +246,23 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
       return !owner || owner === pid;
     })) throw new Error('Cannot delete this Activity while an active schedule dependency references it; update the dependency through the CPM workflow first.');
     const linkedActivityRecords = [
+      [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Activity_ID'],
+      [DB_CONFIG.TABS.TASKS, 'Activity_ID'],
       [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Activity_ID'],
       [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Activity_ID'],
       [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Activity_ID'],
       [DB_CONFIG.TABS.QUALITY_NCR, 'Activity_ID']
     ];
-    if (linkedActivityRecords.some(function (entry) {
+    const directTaskParent = (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(function (row) {
+      const owner = String(row.Project_ID || '').trim();
+      return (!owner || owner === pid) &&
+        String(row.Parent_Type || '').trim().toUpperCase() === 'ACTIVITY' &&
+        String(row.Parent_ID || '').trim() === id;
+    });
+    if (directTaskParent || linkedActivityRecords.some(function (entry) {
       return changeSetHasProjectReference_(entry[0], entry[1], id, pid);
     }) || changeSetHasUnifiedActionReference_('WBS_Schedule', id, pid)) {
-      throw new Error('Cannot delete this Activity while Earned Value evidence, quality records or Unified Actions reference it.');
+      throw new Error('Cannot delete this Activity while Sub-Activities, Tasks, Earned Value evidence, quality records or Unified Actions reference it.');
     }
   } else if (domain === 'cost') {
     const linkedActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).some(function (row) {
