@@ -1089,6 +1089,18 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Minutes: { type: 'string', aliases: ['minutes'], allowEmpty: true }
     }
   },
+  apiCreateDocumentRevision: {
+    argumentIndex: 1,
+    fields: {
+      Document_Number: { type: 'string', aliases: ['documentNumber'], required: true },
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Document_Type: { type: 'string', aliases: ['documentType'], required: true },
+      Revision: { type: 'number', aliases: ['revision'], required: true },
+      Drive_File_ID: { type: 'string', aliases: ['driveFileId'], required: true },
+      Transmittal_Number: { type: 'string', allowEmpty: true },
+      Expiry_Date: { type: 'string', allowEmpty: true }
+    }
+  },
   apiSaveProgressLog: {
     argumentIndex: 1,
     fields: {
