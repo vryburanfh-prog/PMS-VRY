@@ -1,0 +1,38 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+
+test('versioned API dispatcher parses and wraps legacy RPC responses', () => {
+ assert.doesNotThrow(() => new vm.Script(security));
+ const start = security.indexOf('function apiDispatchV2(');
+ const end = security.indexOf('function apiDispatch(', start);
+ assert.ok(start >= 0 && end > start);
+ const body = security.slice(start, end);
+ assert.ok(body.includes('apiDispatch(endpoint, args, token)'));
+ assert.ok(body.includes("contract: 'pms-vry.apps-script-rpc'"));
+ assert.ok(body.includes('schemaVersion: 1'));
+ assert.ok(body.includes('requestId: requestId'));
+});
+
+test('versioned API dispatcher normalizes errors without returning stack traces', () => {
+ const start = security.indexOf('function apiDispatchV2(');
+ const end = security.indexOf('function apiDispatch(', start);
+ const body = security.slice(start, end);
+ assert.ok(body.includes('apiContractErrorCode_(error)'));
+ assert.ok(body.includes('retryable: retryable'));
+ assert.ok(body.includes('catch (error)'));
+ assert.ok(!body.includes('error.stack'));
+});
+
+test('legacy dispatcher remains available and V2 is an intentional gateway exception', () => {
+ assert.ok(security.includes('function apiDispatch(functionName, args, token)'));
+ assert.ok(security.includes('function apiDispatchV2(functionName, args, token, requestIdValue)'));
+ const auth = fs.readFileSync(path.join(__dirname, 'api-auth-coverage.test.js'), 'utf8');
+ assert.ok(auth.includes("'apiDispatchV2'"));
+});
