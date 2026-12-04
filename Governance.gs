@@ -527,7 +527,8 @@ function assertNoUnappliedApprovedChangeRequest_(projectId, excludedRequestId) {
     if (entries.length > 1) {
       throw new Error('Approved change request has multiple change-set journal entries and requires Administrator reconciliation: ' + requestId);
     }
-    if (!entries.length || String(entries[0].Status || '') !== 'Committed') pending.push(requestId);
+    if (!entries.length || String(entries[0].Status || '') !== 'Committed' ||
+        !String(entries[0].Change_Set_ID || '').trim() || !String(entries[0].Request_Fingerprint || '').trim()) pending.push(requestId);
   });
   if (pending.length) {
     throw new Error('An earlier approved change request has not been committed; finish or reconcile it before starting another baseline transition: ' + pending.join(', '));
