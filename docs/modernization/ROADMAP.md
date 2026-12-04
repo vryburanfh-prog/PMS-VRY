@@ -563,3 +563,11 @@ Fresh CI on the exact source head:
 - Schedule export completeness follow-up: added project calendar assignment history, milestones, and deliverables alongside WBS hierarchy, CPM dependencies, and schedule baselines. Test fixture now declares the additional tabs. Source commit `d0897bf8e98b4cdfc13ade74b3b903627310455d`; test commit `ae6531e96affb6bb08733c0319d6e7a552847e6b`.
 
 - Schedule export regression now populates and asserts project calendar assignment, milestone and deliverable rows (not only the WBS/CPM/baseline rows), proving all nine schedule record categories are included in the combined dataset. Test commit: `6292d4ee7e9a8776f7971e83020d90d31115fe83`.
+
+
+### Scoped export schema-coverage warnings — 2026-12-04
+
+- New Phase 3 scoped exports now check whether each expected source tab exists before reading it and return `missingTabs` when schema migration has not provisioned a required tab. Missing tabs are no longer silently presented as an ordinary empty dataset.
+- Both dashboard clients warn that the downloaded CSV contains available records only when one or more tabs are missing. The export still proceeds for available tables, preserving the missing-tab list in the response.
+- Source commit: `1719824546cb09baf330e4b2a75da6453fea8b8e`; client commits: `26f02738a46089cbca59975db5347277e6c1c79d`, `db0167e6c1d30f83ce9a7598645789ed7ed8d867`; test commit: `84d75089f1981aac0b067c6fab6ac8f6e2b66d9a`.
+- Fresh exact-head three-workflow verification required.
