@@ -795,6 +795,18 @@ test('project update and procurement/financial save paths use shared transaction
 });
 
 
+
+test('risk registry delete runs Unified Action reference preflight before deleting', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiDeleteProjectControlRecord(');
+  const end = code.indexOf('\\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  const preflight = "changeSetValidateDeleteSafety_('risk', recordId, pid, existing, null)";
+  assert.ok(fn.includes("registryKey === 'Risks'"), 'risk deletion must use the Risk-specific preflight');
+  assert.ok(fn.indexOf(preflight) < fn.indexOf('deleteRecordWithAuditRollbackUnderLock_'),
+    'risk deletion must validate Unified Action links before deleting');
+});
+
 test('dedicated financial delete runs EVM reference preflight before deleting', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiDeleteFinancialItem(');
