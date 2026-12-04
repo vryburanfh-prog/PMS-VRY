@@ -85,7 +85,7 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
     'Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
     'Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-ARCH' },
     'Tasks:T-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-OTHER', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1' },
-    'Main:MW-1': null, 'Sub:SW-1': { Project_ID: 'P-1' },
+    'Main:MW-1': null, 'Main:MW-OTHER': { Project_ID: 'P-1' }, 'Sub:SW-1': { Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' },
     'Main:MW-2': { Project_ID: 'P-2' }
    };
    return Object.prototype.hasOwnProperty.call(rows, tab + ':' + id) ? rows[tab + ':' + id] : null;
@@ -94,6 +94,7 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
  vm.createContext(context);
  vm.runInContext(owned + '\n' + helper, context);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'SW-1'), true);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'MW-OTHER'), /must match the execution node Main WBS ancestry/);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-1', ''), true);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-1'), true);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-2', ''), /belongs to another project/);
