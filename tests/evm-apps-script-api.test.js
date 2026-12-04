@@ -125,3 +125,29 @@ test('actual-cost ledger remains closed across later baseline revisions', () => 
  assert.ok(endpoint.includes("String(r.Project_ID) === auth.projectId && String(r.Control_Period) === String(payload.Control_Period || '').trim() && String(r.Status) === 'Approved'"));
  assert.ok(!endpoint.includes("String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)"));
 });
+
+test('actual-cost records are bound to the exact approved baseline revision', () => {
+ const createStart = source.indexOf('function apiCreateEvmActualCost(');
+ const reviewStart = source.indexOf('function apiReviewEvmActualCost(', createStart);
+ const calcStart = source.indexOf('function apiCalculateEvmPeriod(', reviewStart);
+ const submit = source.slice(createStart, reviewStart);
+ const review = source.slice(reviewStart, calcStart);
+ const calc = source.slice(calcStart, source.indexOf('function apiGetEvmProjectData(', calcStart));
+ assert.ok(submit.includes('Cost_Baseline_ID: baseline.Cost_Baseline_ID'));
+ assert.ok(submit.includes('Baseline_Revision: baseline.Baseline_Revision'));
+ assert.ok(review.includes('Actual Cost must be reviewed against the current approved cost-baseline revision'));
+ assert.ok(calc.includes('String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)'));
+ assert.ok(calc.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
+});
+test('actual-cost period close reconciliation is scoped to the same baseline revision', () => {
+ const submit = source.slice(source.indexOf('function apiCreateEvmActualCost('), source.indexOf('function apiReviewEvmActualCost('));
+ const control = source.slice(source.indexOf('function apiApproveEvmPeriodControl('), source.indexOf('function apiCalculateEvmPeriod('));
+ assert.ok(submit.includes('String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)'));
+ assert.ok(control.includes('String(r.Cost_Baseline_ID) === String(record.Cost_Baseline_ID)'));
+ assert.ok(control.includes('Number(r.Baseline_Revision) === Number(record.Baseline_Revision)'));
+});
+test('cumulative EV evidence is scoped to the approved baseline revision', () => {
+ const calc = source.slice(source.indexOf('function apiCalculateEvmPeriod('), source.indexOf('function apiGetEvmProjectData('));
+ assert.ok(calc.includes('String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)'));
+ assert.ok(calc.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
+});
