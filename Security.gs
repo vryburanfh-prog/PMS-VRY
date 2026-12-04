@@ -1330,6 +1330,15 @@ function validateApiV2Request_(endpoint, args) {
         throw new TypeError('Quality Acceptance must identify exactly one Activity, Sub-Activity, or Task execution node.');
       }
     }
+    if (String(endpoint || '').trim() === 'apiSaveTask' &&
+        !String(payload.Task_ID || '').trim()) {
+      if (!String(payload.Parent_Type || '').trim()) {
+        throw new TypeError('Missing required field Parent_Type for new Task.');
+      }
+      if (!String(payload.Parent_ID || '').trim()) {
+        throw new TypeError('Missing required field Parent_ID for new Task.');
+      }
+    }
     if (String(endpoint || '').trim() === 'apiSaveWeeklyReport' &&
         !String(payload.Reporting_Week || payload.Reporting_Period || '').trim()) {
       throw new TypeError('Weekly Report must identify a Reporting_Week or Reporting_Period.');
