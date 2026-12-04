@@ -1520,3 +1520,11 @@ test('module report exports omit project metadata unless Projects view permissio
   assert.deepEqual(allowed.reads, ['Projects:find', 'Progress']);
   assert.equal(allowed.result.project.name, 'Alpha');
 });
+
+test('financial drill-down never aggregates amounts across missing or mixed currencies', () => {
+ assert.ok(indexSource.includes("String(row.Currency_Code || row.Currency || '').trim().toUpperCase()"));
+ assert.ok(indexSource.includes('Mixed currencies — totals not combined'));
+ assert.ok(indexSource.includes('Currency not inferred'));
+ assert.ok(indexSource.includes('if (!financeRows.length || !financeCurrency) return null'));
+ assert.ok(indexSource.includes('Budget: Not available · Committed: Not available · Spent: Not available'));
+});
