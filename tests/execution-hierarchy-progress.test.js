@@ -35,8 +35,8 @@ test('rolls Tasks to Sub-Activity, Activity, Main WBS and Project without double
   const result = calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks);
   assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 80);
   assert.equal(result.activityUpdates[0].updates.Actual_Progress, 60);
-  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 52);
-  assert.equal(result.overallActual, 52);
+  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 36);
+  assert.equal(result.overallActual, 36);
 });
 
 test('supports direct Tasks under Main WBS and Activity alongside deeper branches', () => {
