@@ -1348,7 +1348,12 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiSaveActivity: { recordKey: 'activity', requiredRecordFields: ['Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_Name'], requireRollSummary: true },
   apiSaveSubActivity: { recordKey: 'subActivity', requiredRecordFields: ['Sub_Activity_ID', 'Project_ID', 'Activity_ID', 'Sub_Activity_Name'], requireRollSummary: true },
   apiSaveTask: { recordKey: 'task', requiredRecordFields: ['Task_ID', 'Project_ID', 'Parent_Type', 'Parent_ID', 'Task_Name'], requireRollSummary: true },
-  apiArchiveExecutionRecord: { requiredTopLevelFields: ['recordType', 'recordId', 'isArchived'] }
+  apiArchiveExecutionRecord: { requiredTopLevelFields: ['recordType', 'recordId', 'isArchived'] },
+  apiSaveProgressLog: { recordKey: 'log', requiredRecordFields: ['Log_ID', 'Project_ID', 'Log_Date', 'Approval_Status'], requireRollSummary: true },
+  apiSaveWeeklyReport: { recordKey: 'report', requiredRecordFields: ['Report_ID', 'Project_ID'], requiredOneOfRecordFields: ['Reporting_Week', 'Reporting_Period'] },
+  apiSaveTeamWorkloadAssignment: { recordKey: 'assignment', requiredRecordFields: ['Assignment_ID', 'Assigned_Project_ID', 'Employee_Name'] },
+  apiSaveFinancialItem: { recordKey: 'item', requiredRecordFields: ['Financial_ID', 'Project_ID', 'Cost_Category'] },
+  apiSaveExecutionDependency: { recordKey: 'dependency', allowNullRecord: true, requiredRecordFields: ['Dependency_ID', 'Project_ID', 'Successor_ID', 'Dependency_Type'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
@@ -1359,6 +1364,7 @@ function validateApiV2Response_(endpoint, data) {
   }
   if (schema.recordKey) {
     const record = data[schema.recordKey];
+    if (record === null && schema.allowNullRecord === true) return true;
     if (!record || typeof record !== 'object' || Array.isArray(record)) {
       throw new TypeError('Malformed ' + schema.recordKey + ' response record returned by ' + endpoint + '.');
     }
@@ -1367,6 +1373,13 @@ function validateApiV2Response_(endpoint, data) {
         throw new TypeError('Missing response field ' + schema.recordKey + '.' + field + ' returned by ' + endpoint + '.');
       }
     });
+    (schema.requiredOneOfRecordFields || []).forEach(function (field) {});
+    if (schema.requiredOneOfRecordFields &&
+        !schema.requiredOneOfRecordFields.some(function (field) {
+          return record[field] !== undefined && record[field] !== null && String(record[field]).trim() !== '';
+        })) {
+      throw new TypeError('Missing one of response fields ' + schema.requiredOneOfRecordFields.join(' or ') + ' returned by ' + endpoint + '.');
+    }
     if (schema.requireRollSummary && data.rollSummary !== undefined &&
         data.rollSummary !== null && (typeof data.rollSummary !== 'object' || Array.isArray(data.rollSummary))) {
       throw new TypeError('Malformed rollSummary returned by ' + endpoint + '.');
