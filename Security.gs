@@ -786,7 +786,7 @@ const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
   apiDeleteProjectControlRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }] },
   apiGetProjectModuleReportData: { args: [{ type: 'string' }, { type: 'string' }] },
   apiGetProjectControlsInputs: { args: [{ type: 'string' }] },
-  apiGetPortfolioControlsSummary: { args: [{ type: 'object' }] },
+  apiGetPortfolioControlsSummary: { args: [{ type: 'object', optional: true, nullable: true }] },
   apiSaveMeetingRecord: { args: [{ type: 'string' }, { type: 'object' }] },
   apiTransitionMeetingRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'object' }] },
   apiSaveChangeRequest: { args: [{ type: 'string' }, { type: 'object' }] },
