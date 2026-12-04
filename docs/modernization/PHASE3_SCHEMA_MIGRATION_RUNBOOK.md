@@ -44,7 +44,7 @@ The additive migration ensures the following 17 Phase 3 tabs have their required
 | `Quality_NCR` | Non-conformance and closure evidence |
 | `Quality_Actions` | Corrective/preventive actions and verification |
 | `Quality_Acceptance` | Accepted quantities and evidence used by configured progress methods |
-| `EVM_Cost_Baselines` | Immutable approved, currency-specific, time-phased cost baselines |
+| `EVM_Cost_Baselines` | Immutable approved, currency-specific, time-phased cost baselines with SHA-256 definition hash |
 | `EVM_Earned_Value_Evidence` | Submitted/reviewed EV evidence linked to baseline revision and activity/acceptance evidence |
 | `EVM_Actual_Costs` | Submitted/reviewed actual-cost transactions linked to baseline revision and financial source |
 | `EVM_Period_Controls` | Independent EV/AC period completeness reconciliation and approval |
