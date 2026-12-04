@@ -20,8 +20,9 @@ test('legacy Sub WBS is optional and is not deleted or promoted by migration', (
   const migration = database.match(/function runPMSecurityMigration_\(\) \{[\s\S]*?\n\}/);
   assert.ok(migration);
   assert.doesNotMatch(migration[0], /requiredExistingTabs\s*=\s*\[[^\]]*SUB_WBS/);
-  assert.match(migration[0], /if \(ss\.getSheetByName\(DB_CONFIG\.TABS\.SUB_WBS\)\)/);
-  assert.match(migration[0], /Legacy Sub_WBS rows are intentionally left untouched/);
+  assert.doesNotMatch(migration[0], /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.SUB_WBS/);
+  assert.doesNotMatch(migration[0], /getTableRecords_\(DB_CONFIG\.TABS\.SUB_WBS/);
+  assert.match(migration[0], /Legacy Sub_WBS records are not read, backfilled, renamed, or converted/);
   assert.doesNotMatch(migration[0], /deleteSheet\([^)]*SUB_WBS/);
 });
 
