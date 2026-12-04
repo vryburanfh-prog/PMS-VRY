@@ -950,22 +950,26 @@ function recalculateProjectProgressEngine_(projectId) {
       return seen;
     };
     const mainIds = assertUniqueIds(mainWbsList, 'Main_WBS_ID', 'Main WBS');
-    const legacySubIds = new Set();
-    const legacySubParentById = new Map();
+    const legacySubRowsById = new Map();
     legacySubWbsList.forEach(sub => {
       const subId = String(sub.Sub_WBS_ID || '').trim();
-      const parentId = String(sub.Parent_Main_WBS_ID || sub.Parent_WBS_ID || '').trim();
-      if (!subId || legacySubIds.has(subId)) throw new Error('Legacy Sub WBS IDs are missing or duplicated.');
-      legacySubIds.add(subId);
-      if (!parentId || !mainIds.has(parentId)) throw new Error('Legacy Sub WBS ' + subId + ' has a missing or cross-project Main WBS parent.');
-      legacySubParentById.set(subId, parentId);
+      if (!subId) return; // Unreferenced legacy samples do not participate in active validation.
+      if (!legacySubRowsById.has(subId)) legacySubRowsById.set(subId, []);
+      legacySubRowsById.get(subId).push(sub);
     });
     if (mainWbsList.length) {
       activities.forEach(activity => {
         const subId = String(activity.Sub_WBS_ID || '').trim();
         const mainId = String(activity.Main_WBS_ID || '').trim();
-        const legacyParentId = subId ? legacySubParentById.get(subId) : '';
-        if (subId && !legacyParentId) throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references an unknown legacy Sub WBS.');
+        let legacyParentId = '';
+        if (subId) {
+          const matches = legacySubRowsById.get(subId) || [];
+          if (matches.length !== 1) throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references a missing or ambiguous legacy Sub WBS.');
+          legacyParentId = String(matches[0].Parent_Main_WBS_ID || matches[0].Parent_WBS_ID || '').trim();
+          if (!legacyParentId || !mainIds.has(legacyParentId)) {
+            throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references a legacy Sub WBS with a missing or cross-project Main WBS parent.');
+          }
+        }
         if (mainId && legacyParentId && mainId !== legacyParentId) {
           throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has inconsistent legacy Sub WBS parent context.');
         }
