@@ -1422,7 +1422,9 @@ function validateApiV2Response_(endpoint, data) {
     }
   }
   (schema.requiredTopLevelFields || []).forEach(function (field) {
-    if (!Object.prototype.hasOwnProperty.call(data, field)) {
+    const value = data[field];
+    if (!Object.prototype.hasOwnProperty.call(data, field) || value === undefined || value === null ||
+        (typeof value === 'string' && value.trim() === '')) {
       throw new TypeError('Missing response field ' + field + ' returned by ' + endpoint + '.');
     }
   });
