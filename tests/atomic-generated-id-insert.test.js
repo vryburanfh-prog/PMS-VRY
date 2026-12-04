@@ -165,6 +165,32 @@ test('Sub WBS create path uses atomic generated ID insert and retains edit path'
 });
 
 
+
+test('Sub WBS reparenting is blocked while linked records retain the old hierarchy', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveSubWbs(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('previousParentId !== nextParentId'), 'parent changes must be detected');
+  assert.ok(fn.includes('changeSetHasProjectReference_'), 'dependent references must be checked fail-closed');
+  for (const [tab, field] of [
+    ['ACTIVITIES', 'Sub_WBS_ID'],
+    ['FINANCIAL', 'Sub_WBS_ID'],
+    ['TEAM_WORKLOAD', 'Sub_WBS_ID'],
+    ['RISKS', 'Related_Sub_WBS_ID'],
+    ['QUALITY_INSPECTIONS', 'WBS_ID'],
+    ['QUALITY_ACCEPTANCE', 'WBS_ID'],
+    ['QUALITY_NCR', 'WBS_ID'],
+    ['EVM_EARNED_VALUE_EVIDENCE', 'WBS_ID']
+  ]) {
+    assert.ok(fn.includes('DB_CONFIG.TABS.' + tab), tab + ' references must be included');
+    assert.ok(fn.includes("'" + field + "'"), tab + ' reference field must be included');
+  }
+  const guard = fn.indexOf('if (hasDependentReferences)');
+  const write = fn.indexOf("saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_WBS");
+  assert.ok(guard >= 0 && write > guard, 'reparent guard must execute before the Sub WBS write');
+});
+
 test('project-control registry create path uses configured atomic ID helper and update remains intact', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiSaveProjectControlRecord(');
