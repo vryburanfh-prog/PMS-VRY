@@ -193,6 +193,6 @@ test('change-set execution requires latest consecutive approved baseline history
 
 test('one approved change request cannot receive multiple distinct change-set transaction IDs', () => {
  assert.ok(source.includes('getTransactionsForRequest: function (changeRequestId)'));
- assert.ok(source.includes('relatedTransactions.some(function (row)'));
+ assert.ok(source.includes('relatedTransactions.length > 1 || relatedTransactions.some(function (row)'));
  assert.ok(source.includes('already has a different change-set transaction'));
 });
