@@ -19,7 +19,9 @@ test('Apps Script progress engine registers accepted quantity as an explicit met
 
 test('Apps Script accepted quantity roll-up validates IDs, project ownership and positive quantity', () => {
   assert.match(fn, /missing or duplicate Acceptance_ID/);
-  assert.match(fn, /missing or cross-project Activity_ID/);
+  assert.match(fn, /missing, archived, ambiguous, or cross-project execution record/);
+  assert.match(fn, /\['SUB_ACTIVITY', subActivityId, subById\]/);
+  assert.match(fn, /\['TASK', taskId, taskById\]/);
   assert.match(fn, /must be finite and positive/);
   assert.match(fn, /acceptedByActivity\.get/);
 });
