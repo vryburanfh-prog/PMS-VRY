@@ -20,13 +20,18 @@ const CHANGE_SET_DOMAIN_ID_FIELDS = Object.freeze({
   resources: 'Assignment_ID', risk: 'Risk_ID', documents: 'Document_Record_ID', quality: 'Inspection_ID'
 });
 const CHANGE_SET_DOMAIN_BLOCKED_FIELDS = Object.freeze({
+  scope: Object.freeze(['WBS_Weight', 'Target_Quantity', 'Unit_Of_Measure', 'Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date', 'Planned_Progress', 'Actual_Progress', 'Status', 'Is_Archived']),
+  schedule: Object.freeze(['Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Dependency_ID', 'Schedule_Dependency_ID', 'Activity_Weight', 'Target_Quantity', 'Unit_Of_Measure', 'Planned_Progress', 'Actual_Progress', 'Actual_Quantity', 'Actual_Start_Date', 'Actual_Finish_Date', 'Is_Critical', 'Schedule_Variance_Days', 'Status']),
+  cost: Object.freeze(['Budget_Amount', 'Committed_Amount', 'Actual_Spend', 'Currency_Code', 'Financial_Status', 'Status']),
+  resources: Object.freeze(['Employee_ID', 'Assignment_Start_Date', 'Assignment_End_Date', 'Workload_Allocation_Pct', 'Assignment_Status', 'Status']),
+  risk: Object.freeze(['Probability', 'Impact_Level', 'Risk_Rating', 'Risk_Score', 'Status', 'Mitigation_Status']),
   documents: Object.freeze([
     'Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID',
     'Transmittal_Number', 'Transmittal_Issued_By', 'Transmittal_Issued_At',
     'Transmittal_Received_By', 'Transmittal_Received_At', 'Transmittal_Receipt_Comments', 'Reviewer_Comments'
   ]),
   quality: Object.freeze([
-    'Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result',
+    'Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result', 'Activity_ID', 'WBS_ID', 'Main_WBS_ID', 'Sub_WBS_ID',
     'Requested_By', 'Requested_At', 'Verified_By', 'Verified_At', 'Accepted_By', 'Accepted_At'
   ])
 });
