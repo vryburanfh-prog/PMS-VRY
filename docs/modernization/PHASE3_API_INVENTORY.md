@@ -581,3 +581,12 @@ The guard is wired into all three execution save APIs and covered by tests for A
 ### Latest exact-head verification — 2026-12-05
 
 The re-parent protection and this inventory are present on the Phase 3 branch. Exact-head CI at f557d325f4e39cafb3a009920a5263635a2eb8a4 passed Project Controls 516/516, Project Health 175/175 and PMO Snapshot Integrity 187/187 (878 total, zero failures). Phase 3 remains open because the full cross-module matrix, universal legacy idempotency, additional rollback families, remaining meaningful response contracts, reporting/export parity and runtime acceptance have not all been closed.
+
+
+## 16. Shared transaction helper compensation — 2026-12-05
+
+saveRecordAndAuditUnderLock_ now handles a Sheets insert that partially persists and then throws by recovering the attempted ID from the mutated record object, then deleting the created row. For updates, it captures prior audit IDs before changing the source row. Audit cleanup is attempted only after the audit write has actually begun, and it removes only newly created audit IDs. This prevents a pre-audit read failure from turning old audit history into a deletion target.
+
+deleteRecordWithAuditRollbackUnderLock_ is now covered by injected partial-delete and partial-audit tests. The new shared transaction test file covers partial create, partial update, create-audit failure, update-audit failure, partial delete, and delete-audit failure. Because these helpers are reused across governance, quality, project controls and other modules, the coverage strengthens multiple transaction families at once. EVM retains its dedicated compensation helpers; change-set and execution/dependency/progress flows retain their dedicated rollback logic.
+
+Exact-head CI on 708c5d2ab9129275c38b6bc0ba93131fea4466e9 passed Project Controls 516/516, Project Health 175/175 and PMO Snapshot Integrity 187/187 (878 total, 0 failures). This is broad shared-primitive coverage, not an exhaustive fault-injection certification of every business endpoint.
