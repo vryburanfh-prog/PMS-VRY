@@ -625,3 +625,36 @@ test('V2 validates successful governance, document and quality mutation response
   assert.throws(() => context.validateApiV2Response_(endpoint, missing), /Missing response field/ , endpoint);
  }
 });
+
+
+test('V2 validates EVM baseline, evidence, actual-cost and period-control response contracts', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+
+ assert.equal(context.validateApiV2Response_('apiCreateEvmCostBaseline', {
+  success: true, item: { Cost_Baseline_ID: 'EVM-CB-1', Project_ID: 'P-1', Baseline_Revision: 1, Status: 'Draft', Currency_Code: 'PHP' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiCreateEvmEarnedValueEvidence', {
+  success: true, item: { EV_Evidence_ID: 'EVM-EV-1', Project_ID: 'P-1', Cost_Baseline_ID: 'EVM-CB-1', Control_Period: '2026-12', Approval_Status: 'Submitted' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiCreateEvmActualCost', {
+  success: true, item: { Actual_Cost_ID: 'EVM-AC-1', Project_ID: 'P-1', Cost_Baseline_ID: 'EVM-CB-1', Control_Period: '2026-12', Approval_Status: 'Submitted' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSubmitEvmPeriodControl', {
+  success: true, item: { EVM_Control_ID: 'EVM-PC-1', Project_ID: 'P-1', Cost_Baseline_ID: 'EVM-CB-1', Control_Period: '2026-12', Status: 'Submitted' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiApproveEvmPeriodControl', {
+  success: true, id: 'EVM-PC-1', status: 'Approved', reconciledCount: 2, reconciledTotal: 100,
+  reconciledEarnedValueCount: 1, reconciledEarnedValueTotal: 80
+ }), true);
+ assert.throws(() => context.validateApiV2Response_('apiCreateEvmActualCost', {
+  success: true, item: { Actual_Cost_ID: 'EVM-AC-1', Project_ID: 'P-1', Control_Period: '2026-12', Approval_Status: 'Submitted' }
+ }), /Missing response field item.Cost_Baseline_ID/);
+ assert.throws(() => context.validateApiV2Response_('apiApproveEvmPeriodControl', {
+  success: true, id: 'EVM-PC-1', status: 'Approved', reconciledCount: 2
+ }), /Missing response field reconciledTotal/);
+});
