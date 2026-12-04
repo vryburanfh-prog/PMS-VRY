@@ -865,6 +865,22 @@ function apiDispatchV2(functionName, args, token, requestIdValue) {
         })
       });
     }
+    if (data && typeof data === 'object' && data.success === false) {
+      const legacyError = data.error && typeof data.error === 'object' ? data.error : {};
+      const legacyMessage = String(legacyError.message || data.message ||
+        (typeof data.error === 'string' ? data.error : '') || data.errorMessage || 'Request failed').trim().slice(0, 500);
+      const allowedCodes = ['AUTHENTICATION_REQUIRED', 'PERMISSION_DENIED', 'PROJECT_NOT_FOUND', 'RECORD_NOT_FOUND',
+        'VALIDATION_ERROR', 'CONFLICT', 'SCHEMA_UNAVAILABLE', 'DEPENDENCY_UNAVAILABLE', 'TRANSACTION_FAILED', 'INTERNAL_ERROR'];
+      const suppliedCode = String(legacyError.code || data.errorCode || data.code || '');
+      const code = allowedCodes.indexOf(suppliedCode) !== -1 ? suppliedCode : contractErrorCode_(new Error(legacyMessage));
+      const retryable = typeof legacyError.retryable === 'boolean' ? legacyError.retryable :
+        /timed out|timeout|temporarily unavailable|service unavailable|lock.*timeout/i.test(legacyMessage);
+      return {
+        success: false, data: null,
+        error: { code: code, message: legacyMessage || 'Request failed.', retryable: retryable },
+        meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint || 'unknown', requestId: requestId }
+      };
+    }
     return {
       success: true, data: data === undefined ? null : data, error: null,
       meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint, requestId: requestId }
