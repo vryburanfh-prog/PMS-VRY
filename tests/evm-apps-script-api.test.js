@@ -349,9 +349,10 @@ test('EVM source acceptance must match the exact Activity, Sub-Activity or Task 
  const ownedEnd = source.indexOf('\nfunction ', ownedStart + 10);
  const qualityStart = source.indexOf('function evmValidateQualityAcceptance_(');
  const qualityEnd = source.indexOf('\nfunction ', qualityStart + 10);
+ let validatedAcceptanceRefs = null;
  const context = {
   DB_CONFIG: { TABS: { QUALITY_ACCEPTANCE: 'Acceptance' } },
-  evmValidateEvidenceReferences_: () => true,
+  evmValidateEvidenceReferences_: (...args) => { validatedAcceptanceRefs = args; return true; },
   findRecordRowById_: () => ({
    Project_ID: 'P-1', Status: 'Accepted', Activity_ID: 'ACT-1',
    Sub_Activity_ID: 'SA-1', Task_ID: '', WBS_ID: 'MW-1'
@@ -360,6 +361,7 @@ test('EVM source acceptance must match the exact Activity, Sub-Activity or Task 
  vm.createContext(context);
  vm.runInContext(source.slice(ownedStart, ownedEnd) + '\n' + source.slice(qualityStart, qualityEnd), context);
  assert.ok(context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', 'SA-1', ''));
+ assert.deepEqual(Array.from(validatedAcceptanceRefs), ['P-1', 'ACT-1', 'MW-1', 'SA-1', '']);
  assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', 'SA-2', ''), /Sub_Activity_ID must match/);
  assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', '', 'T-1'), /Task_ID must match/);
 });
