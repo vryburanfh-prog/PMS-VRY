@@ -94,3 +94,17 @@ test('requires Parent_ID when a Task explicitly declares Parent_Type', () => {
   x.tasks[0].Parent_ID = '';
   assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /Parent_Type but no explicit Parent_ID/);
 });
+
+
+test('Apps Script progress engine integrates child roll-up with source-input preservation and rollback', () => {
+  const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  assert.match(database, /function initializeExecutionProgressInputs_\(/);
+  assert.match(database, /calculateExecutionHierarchyProgress_\(\s*pid, method, mainWbsList, activities, executionSubActivities, executionTasks/);
+  assert.match(database, /Reported_Planned_Progress/);
+  assert.match(database, /Reported_Actual_Progress/);
+  assert.match(database, /progressSnapshots\.subActivities/);
+  assert.match(database, /progressSnapshots\.tasks/);
+  assert.match(code, /function rollbackExecutionMutationAndRecalculate_\(/);
+  assert.match(code, /recalculateProjectProgressEngine_\(projectId\)/);
+});
