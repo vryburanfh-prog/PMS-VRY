@@ -3103,10 +3103,11 @@ function renderProjectControlsKPIs(data) {
         const baselineQuality = !res.access.schedule ? 'Restricted' :
           (baselineSummary && baselineSummary.available
             ? 'Baseline r' + (baselineSummary.revision == null ? '—' : baselineSummary.revision) +
-              ' · matched ' + baselineSummary.matchedActivityCount + '/' + baselineSummary.activeActivityCount +
-              ' · missing ' + baselineSummary.missingActivityCount +
-              ' · snapshot-only ' + baselineSummary.snapshotOnlyActivityCount +
-              ' · changed start/finish ' + baselineSummary.changedBaselineStartCount + '/' + baselineSummary.changedBaselineFinishCount
+              ' · Activity matches ' + baselineSummary.matchedActivityCount + '/' + baselineSummary.activeActivityCount +
+              ' · all execution nodes matched ' + baselineSummary.matchedExecutionNodeCount + '/' + baselineSummary.activeExecutionNodeCount +
+              ' · missing nodes ' + baselineSummary.missingExecutionNodeCount +
+              ' · snapshot-only nodes ' + baselineSummary.snapshotOnlyExecutionNodeCount +
+              ' · nodes with date drift ' + baselineSummary.changedExecutionNodeCount
             : (baselineSummary && baselineSummary.reason || 'Unavailable'));
         const highCritical = riskRows.filter(row => {
           const status = String(row.Current_Status || row.Status || '').toLowerCase();
@@ -3133,8 +3134,8 @@ function renderProjectControlsKPIs(data) {
             ' · CPI ' + fmt(evmCpi) + ' · EAC ' + fmt(evmEac) + ' · ETC ' + fmt(evmEtc) + ' · VAC ' + fmt(evmVac)
           : 'EVM unavailable: no approved cumulative period snapshot';
         const sections = [
-          { title: 'Schedule & baselines', allowed: res.access.schedule, value: res.access.schedule ? metric(count(res.activities)) : 'Restricted',
-            detail: 'Activities · Planned: ' + (res.access.schedule ? weightedProgress(scheduleRows, 'Planned_Progress') : 'Restricted') +
+          { title: 'Schedule & baselines', allowed: res.access.schedule, value: res.access.schedule ? metric(count(res.activities) + count(res.subActivities) + count(res.tasks)) : 'Restricted',
+            detail: 'Execution nodes (Activities, Sub-Activities, Tasks) · Planned: ' + (res.access.schedule ? weightedProgress(scheduleRows, 'Planned_Progress') : 'Restricted') +
               ' · Actual: ' + (res.access.schedule ? weightedProgress(scheduleRows, 'Actual_Progress') : 'Restricted'),
             extra: 'Late: ' + (res.access.schedule ? overdue(scheduleRows, 'Forecast_Finish_Date', 'Status') : 'Restricted') +
               ' · CPM: ' + cpmSummary + (criticalPath ? ' · Critical path: ' + criticalPath + (cpm.criticalActivityIds.length > 8 ? ' …' : '') : '') + (cpmReason ? ' (' + cpmReason + ')' : '') +
