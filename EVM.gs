@@ -210,7 +210,15 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     if (!record.Control_Period) throw new Error('Control_Period is required.');
     if (record.Currency_Code !== String(baseline.Currency_Code).toUpperCase()) throw new Error('Evidence currency must match the approved baseline.');
     if (!record.Activity_ID && !record.WBS_ID && !record.Source_Acceptance_ID) throw new Error('EV evidence must reference an Activity, WBS, or accepted deliverable.');
-    if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
+    if (record.Source_Acceptance_ID) {
+      evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
+      const priorEvidence = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).find(function (r) {
+        return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
+          Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) &&
+          String(r.Source_Acceptance_ID || '') === record.Source_Acceptance_ID && String(r.Approval_Status) !== 'Rejected';
+      });
+      if (priorEvidence) throw new Error('This accepted quality deliverable is already linked to Earned Value evidence for the current baseline revision.');
+    }
     const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', 'EVM-EV', 5, record);
     evmWriteAudit_(auth.context, 'SUBMIT_EVM_EARNED_VALUE_EVIDENCE', id, null, record, 'Submitted objective Earned Value evidence');
     return { success: true, item: record };
@@ -273,6 +281,12 @@ function apiCreateEvmActualCost(projectId, payload) {
     if (!record.Control_Period || !record.Cost_Category) throw new Error('Control_Period and Cost_Category are required.');
     if (record.Currency_Code !== String(baseline.Currency_Code).toUpperCase()) throw new Error('Actual Cost currency must match the approved baseline.');
     if (record.Source_Financial_ID) {
+      const priorCost = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).find(function (r) {
+        return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
+          Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) &&
+          String(r.Source_Financial_ID || '') === record.Source_Financial_ID && String(r.Approval_Status) !== 'Rejected';
+      });
+      if (priorCost) throw new Error('This Financial Monitoring source is already linked to an EVM Actual Cost transaction for the current baseline revision.');
       const financial = evmFindOwnedRecord_(resolvePhase11TabName_('financials'), 'Financial_ID', record.Source_Financial_ID, auth.projectId, 'Financial monitoring item');
       if (String(financial.Cost_Category || '').trim() !== record.Cost_Category) throw new Error('Actual Cost category must match its linked Financial Monitoring item.');
     }
