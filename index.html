@@ -1536,7 +1536,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
           <div class="text-right text-xs font-semibold text-slate-500">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task</div>
-          <div id="wbs-structure-panels" class="hidden space-y-4">\n          <div class="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">Legacy Sub WBS records are retained in the database for traceability only. They are no longer displayed or managed as an active hierarchy level.</div>
+          <div id="wbs-structure-panels" class="hidden space-y-4">
+          <div class="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">Legacy Sub WBS records are retained in the database for traceability only. They are no longer displayed or managed as an active hierarchy level.</div>
           <!-- Main WBS Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
             <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Main WBS (Level 1 Module)</h3>
@@ -1770,8 +1771,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         `;
 
         if (!collapsed) {
-          // Level 2 schedule activities are direct children of Main WBS, alongside Sub WBS nodes.
-          const legacySubById = new Map(subWbs.map(row => [String(row.Sub_WBS_ID || ''), row]));\n          const directMainActs = activities.filter(a => {\n            const legacyParent = legacySubById.get(String(a.Sub_WBS_ID || ''));\n            const effectiveMainId = String(a.Main_WBS_ID || (legacyParent && legacyParent.Parent_Main_WBS_ID) || '');\n            return effectiveMainId === String(m.Main_WBS_ID);\n          });
+          // Existing Activities are the active Level 2 records. Legacy Sub WBS parent links are resolved only to retain their Activity rows under the correct Main WBS.
+          const legacySubById = new Map(subWbs.map(row => [String(row.Sub_WBS_ID || ''), row]));
+          const directMainActs = activities.filter(a => {\n            const legacyParent = legacySubById.get(String(a.Sub_WBS_ID || ''));\n            const effectiveMainId = String(a.Main_WBS_ID || (legacyParent && legacyParent.Parent_Main_WBS_ID) || '');\n            return effectiveMainId === String(m.Main_WBS_ID);\n          });
           directMainActs.forEach(a => {
             const critBadge = cpmAvailable && cpmCriticalIds.has(String(a.Activity_ID)) ? '<span title="Calculated by the authoritative CPM engine" class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
             html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}${APP_STATE.wbsData.canManageWbs ? ` <button type="button" onclick="archiveWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)}, true)" class="px-2 py-1 rounded border border-amber-300 text-amber-700">Archive</button> <button type="button" onclick="deleteWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-rose-300 text-rose-700">Delete</button>` : ''}</td></tr>`;
