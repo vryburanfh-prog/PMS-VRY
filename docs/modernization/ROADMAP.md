@@ -692,3 +692,18 @@ The continuation audit rechecked the change-set deletion preflight and execution
 **Remaining Phase 3 gates:** finish the complete FK/reference matrix (including legacy and optional-tab behavior), add broader injected-failure/rollback tests at cross-module write boundaries, complete endpoint-specific nested request/response schemas and delegated authorization/call-graph review, implement safe durable idempotency for eligible legacy mutations, complete reporting/export and both-client parity, and refresh the technical handover/release documentation.
 
 No production deployment, live spreadsheet migration, live-data mutation, paid service, paid runner or spending-limit change has been initiated. Runtime identity/browser acceptance and disposable-spreadsheet migration rehearsal remain unperformed. **Phase 3 remains in progress and is not declared complete.**
+
+
+### Phase 3 continuation checkpoint — 2026-12-05
+
+**Current PR #105 head:** `21720e51ea1231cd14cabbe019f3e439f208ea73`. PR #105 remains open and Draft. No production deployment or live spreadsheet migration has been performed.
+
+Governance API nested request validation was extended:
+- `apiTransitionMeetingRecord` now validates optional cancellation reason, minutes and structured decisions payloads (including supported camelCase aliases). Status-specific requiredness remains enforced by the domain transition logic.
+- `apiRecordChangeApproval` now validates required stage key/order, required role and assigned approver, plus optional decision, delegation, due-date, comments and skip-reason fields with supported aliases.
+- Regression tests cover valid alias forms and malformed nested object, numeric and string values.
+- `docs/modernization/PHASE3_API_INVENTORY.md` records the gateway/domain-validation boundary.
+
+The Project Controls workflow was corrected to execute `tests/api-v2-execution-schema.test.js`; this suite was previously not included in the workflow's explicit Node test command. The workflow passed on the exact current head: run [#47443353125](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443353125), **492 passed / 0 failed**. This exact-head result is Project Controls only. The previously recorded three-workflow result (479 + 175 + 186) belongs to the earlier head `a470351cd262da2cca6852901a3c45d4acd58ca7`; it must not be represented as a three-workflow pass on the current head.
+
+**Still open:** full cross-module reference and archive/delete policy matrix; injected-failure coverage for multi-module write/rollback paths; nested request schema gaps across the remaining object-taking endpoints; complete response-schema coverage; delegated authorization/call-graph review; legacy mutation idempotency/retry strategy; dashboard/report/export parity; technical handover and migration rehearsal. Phase 3 remains in progress.
