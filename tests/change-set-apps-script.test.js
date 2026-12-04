@@ -214,6 +214,7 @@ test('change-set adapter rejects reserved and workflow fields instead of silentl
  assert.ok(source.includes('changeSetValidatePayloadFields_(domain, action, item.payload)'));
  assert.ok(source.includes('changeSetValidateProjectReferences_(domain, pid, clean)'));
  assert.ok(source.includes('changeSetValidateProjectReferences_(domain, pid, Object.assign({}, current, clean))'));
+ assert.ok(source.includes('changeSetValidateDeleteSafety_(domain, recordId, pid, current, rollbackChangeSetId)'));
  assert.ok(source.includes("if (create && (domain === 'documents' || domain === 'quality'))"));
  assert.ok(source.includes("'Transmittal_Received_By', 'Transmittal_Received_At'"));
  assert.ok(source.includes("'Evidence_Document_IDs_JSON', 'Inspection_Result'"));
@@ -250,4 +251,33 @@ test('change-set validates Main/Sub WBS foreign keys against project ownership a
  assert.throws(() => context.changeSetValidateProjectReferences_('cost', 'P-1', { Main_WBS_ID: 'MISSING' }), /not found/);
  assert.equal(context.changeSetValidateProjectReferences_('risk', 'P-1', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }), true);
  assert.throws(() => context.changeSetValidateProjectReferences_('risk', 'P-1', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-2' }), /does not belong/);
+});
+
+test('change-set delete preflight protects WBS children, CPM dependencies and EVM source links', () => {
+ const start = source.indexOf('function changeSetValidateDeleteSafety_(');
+ const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
+ assert.ok(start >= 0 && end > start);
+ const tables = {
+  Sub_WBS: [], Activities: [], Dependencies: [], EVM_Actual_Costs: []
+ };
+ const context = {
+  DB_CONFIG: { TABS: { SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', EVM_ACTUAL_COSTS: 'EVM_Actual_Costs' } },
+  getTableRecords_: tab => tables[tab] || [],
+  isActiveDependencyRecord_: row => row.Active !== false
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ tables.Sub_WBS = [{ Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /Sub WBS or Activities/);
+ tables.Sub_WBS = [];
+ tables.Dependencies = [{ Project_ID: 'P-1', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /active schedule dependency/);
+ tables.Dependencies = [];
+ tables.EVM_Actual_Costs = [{ Project_ID: 'P-1', Source_Financial_ID: 'FIN-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), /EVM Actual Cost evidence/);
+ tables.EVM_Actual_Costs = [];
+ assert.equal(context.changeSetValidateDeleteSafety_('cost', 'FIN-2', 'P-1', {}), true);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('documents', 'DOC-1', 'P-1', {}), /controlled document workflow/);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, null), /controlled quality workflow/);
+ assert.equal(context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), true);
 });
