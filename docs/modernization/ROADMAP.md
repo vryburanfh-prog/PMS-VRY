@@ -616,3 +616,16 @@ This closes only the nested request-type validation gap for these four hierarchy
 - PMO Snapshot Integrity: 186 passed, 0 failed (run 47362333526).
 - The first Project Controls attempt exposed two test issues: the new test used an incorrect source extraction delimiter, and an older source-shape assertion incorrectly required Task parent fields for updates. Both tests were corrected without weakening runtime validation; the exact-head rerun passed all 470 Project Controls tests.
 - This is a verified source checkpoint only. Phase 3 remains in progress and does not authorize production deployment or live spreadsheet migration.
+
+
+### Phase 3 hierarchy response contracts — 2026-12-04
+
+The V2 gateway now validates successful response payloads for Main WBS, Activity, Sub-Activity, Task save operations and execution-record archive operations. Save responses must include their expected record object and required project/execution identity fields; Activity/Sub-Activity/Task responses also validate the optional progress roll-up summary shape. Archive responses must include record type, record ID and a boolean archive state. Malformed success payloads are converted to the gateway's stable error envelope. This is a targeted response-schema foundation, not a complete response schema for all 105 registered endpoints.
+
+### Exact-head verification — hierarchy request and response contracts
+
+- Exact source head: `eebdc0cc09dd81e1604cba26ed07c7892cbd3f9a`.
+- Project Controls: 471 passed, 0 failed (run 47363242485).
+- Project Health: 175 passed, 0 failed (run 47363242495).
+- PMO Snapshot Integrity: 186 passed, 0 failed (run 47363242490).
+- This verification includes request schemas for Main WBS/Activity/Sub-Activity/Task and targeted response schemas for the same mutation family plus archive. Subsequent commits require fresh exact-head CI.
