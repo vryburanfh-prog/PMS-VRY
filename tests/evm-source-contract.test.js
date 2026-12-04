@@ -51,7 +51,7 @@ test('rejects unapproved, wrong-currency, wrong-method and duplicate EV evidence
 });
 
 test('rejects unapproved or wrong-currency actual-cost records', () => {
-  assert.throws(() => buildApprovedEvmPeriodInput({ ...input, actualCostRecords: [{ ...actualCostRecords[0], Approval_Status: 'Submitted' }] }), /unapproved evidence/);
+  assert.throws(() => buildApprovedEvmPeriodInput({ ...input, actualCostRecords: [{ ...actualCostRecords[0], Approval_Status: 'Submitted' }] }), /unreviewed evidence/);
   assert.throws(() => buildApprovedEvmPeriodInput({ ...input, actualCostRecords: [{ ...actualCostRecords[0], Currency_Code: 'USD' }] }), /currency does not match/);
 });
 
