@@ -95,9 +95,11 @@ test('quantity and duration methods use each immediate child’s own quantity or
   assert.equal(duration.subActivityUpdates[0].updates.Actual_Progress, 80);
 });
 
-test('accepted-quantity mode fails closed until child-level acceptance links are supported', () => {
+test('accepted-quantity mode returns unavailable when a child has no accepted quantity or target', () => {
   const x = fixture();
-  assert.throws(() => calculate('P1', 'Accepted Quantity-Based Accomplishment', x.mainWbs, x.activities, x.subActivities, x.tasks), /child-level Quality Acceptance links/);
+  const result = calculate('P1', 'Accepted Quantity-Based Accomplishment', x.mainWbs, x.activities, x.subActivities, x.tasks, {});
+  assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 0);
+  assert.equal(result.activityUpdates[0].updates.Actual_Progress, null);
 });
 
 
@@ -217,8 +219,8 @@ test('Accepted Quantity progress supports quality acceptance at Activity, Sub-Ac
     x.mainWbs, x.activities, x.subActivities, x.tasks, accepted);
   assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 50);
   assert.equal(result.activityUpdates[0].updates.Actual_Progress, 50);
-  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 70);
-  assert.equal(result.overallActual, 70);
+  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 57.14);
+  assert.equal(result.overallActual, 57.14);
 });
 
 test('Accepted Quantity progress does not double count parent acceptance when child branches exist', () => {
