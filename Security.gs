@@ -888,6 +888,19 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Source_Acceptance_ID: { type: 'string' },
       Evidence_Document_IDs: { type: 'array' }
     }
+  },
+  apiCreateEvmActualCost: {
+    argumentIndex: 1,
+    fields: {
+      Cost_Date: { type: 'string', required: true },
+      Control_Period: { type: 'string', required: true },
+      Cost_Category: { type: 'string', required: true },
+      Actual_Cost_Amount: { type: 'number', required: true },
+      Currency_Code: { type: 'string', required: true },
+      Description: { type: 'string' },
+      Source_Financial_ID: { type: 'string' },
+      Evidence_Document_IDs: { type: 'array' }
+    }
   }
 });
 
