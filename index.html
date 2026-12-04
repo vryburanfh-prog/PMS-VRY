@@ -1587,6 +1587,43 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             </form>
           </div>
 
+
+          <!-- Active execution-level entry: Sub-Activity and Task -->
+          <div class="p-4 rounded border border-indigo-200 bg-indigo-50/40">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div><h3 class="font-bold text-slate-800">Execution-Level Records</h3><p class="text-slate-500">Add a Sub-Activity under an Activity, or a Task directly under Main WBS, Activity, or Sub-Activity.</p></div>
+              <div class="flex gap-2">
+                <button type="button" onclick="setExecutionChildKind_('SUB_ACTIVITY')" class="px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold">Add Sub-Activity</button>
+                <button type="button" onclick="setExecutionChildKind_('TASK')" class="px-3 py-1.5 rounded bg-slate-800 text-white font-semibold">Add Task</button>
+              </div>
+            </div>
+            <form id="execution-child-form" onsubmit="handleSaveExecutionChild_(event)" class="hidden grid grid-cols-1 md:grid-cols-6 gap-2.5">
+              <input type="hidden" id="execution-child-id">
+              <input type="hidden" id="execution-child-kind">
+              <select id="execution-child-parent-type" required onchange="populateExecutionChildParentOptions_()" class="border rounded px-2.5 py-1.5 bg-white"></select>
+              <select id="execution-child-parent" required class="border rounded px-2.5 py-1.5 bg-white md:col-span-2"><option value="">-- Select Parent --</option></select>
+              <input type="text" id="execution-child-code" placeholder="Code (optional)" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="text" id="execution-child-name" required placeholder="Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
+              <input type="text" id="execution-child-owner" placeholder="Responsible Person / Assignee Email" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
+              <input type="number" min="0" step="0.01" id="execution-child-weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" min="0" step="0.01" id="execution-child-target" placeholder="Target Quantity" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" min="0" step="0.01" id="execution-child-actual" placeholder="Actual Quantity" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="text" id="execution-child-unit" placeholder="Unit" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="execution-child-start" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="execution-child-finish" title="Baseline Finish" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" min="0" max="100" step="0.01" id="execution-child-progress" placeholder="Actual Progress (%)" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="execution-child-status" class="border rounded px-2.5 py-1.5 bg-white">
+                <option value="Not Started">Not Started</option><option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option><option value="Delayed">Delayed</option>
+              </select>
+              <input type="text" id="execution-child-description" placeholder="Description" class="border rounded px-2.5 py-1.5 bg-white md:col-span-3">
+              <div class="md:col-span-6 flex justify-end gap-2">
+                <button type="button" onclick="resetExecutionChildForm_()" class="px-3 py-1.5 rounded border bg-white">Cancel</button>
+                <button type="submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold">Save Record</button>
+              </div>
+            </form>
+          </div>
+
           <!-- Hierarchical WBS & Activities Tree Table -->
           <div>
             <h3 class="font-bold text-slate-800 mb-2">Hierarchical WBS & Schedule Tree</h3>
@@ -1639,6 +1676,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         .withSuccessHandler(res => {
           if (!res.success) return;
           APP_STATE.wbsData = res;
+          populateExecutionChildParentOptions_();
           const structurePanel = document.getElementById('wbs-structure-panels');
           const activityPanel = document.getElementById('schedule-activity-panel');
           const subPanel = document.getElementById('wbs-sub-panel');
@@ -2011,6 +2049,84 @@ function taskHasParent_(task, parentType, parentId) {
       document.getElementById('act-form-title').textContent = '3. Add Schedule Activity & Dependency';
       document.getElementById('act-submit').textContent = 'Save Activity';
       document.getElementById('act-cancel-edit').classList.add('hidden');
+    }
+
+
+    function setExecutionChildKind_(kind) {
+      const normalized = String(kind || '').toUpperCase();
+      if (normalized !== 'SUB_ACTIVITY' && normalized !== 'TASK') return;
+      const form = document.getElementById('execution-child-form');
+      const type = document.getElementById('execution-child-parent-type');
+      document.getElementById('execution-child-kind').value = normalized;
+      document.getElementById('execution-child-id').value = '';
+      type.innerHTML = normalized === 'SUB_ACTIVITY'
+        ? '<option value="ACTIVITY">Activity</option>'
+        : '<option value="MAIN_WBS">Main WBS</option><option value="ACTIVITY">Activity</option><option value="SUB_ACTIVITY">Sub-Activity</option>';
+      form.classList.remove('hidden');
+      populateExecutionChildParentOptions_();
+    }
+
+    function populateExecutionChildParentOptions_() {
+      const data = APP_STATE.wbsData || {};
+      const typeEl = document.getElementById('execution-child-parent-type');
+      const parentEl = document.getElementById('execution-child-parent');
+      if (!typeEl || !parentEl) return;
+      const type = typeEl.value;
+      const records = type === 'MAIN_WBS' ? (data.mainWbs || []) :
+        type === 'ACTIVITY' ? (data.activities || []) : (data.subActivities || []);
+      const idField = type === 'MAIN_WBS' ? 'Main_WBS_ID' : type === 'ACTIVITY' ? 'Activity_ID' : 'Sub_Activity_ID';
+      const nameField = type === 'MAIN_WBS' ? 'Module_Name' : type === 'ACTIVITY' ? 'Activity_Name' : 'Sub_Activity_Name';
+      parentEl.innerHTML = '<option value="">-- Select ' + escapeHtmlSafe_(type.replace('_', ' ')) + ' --</option>' +
+        records.map(row => '<option value="' + escapeHtmlSafe_(row[idField] || '') + '">' +
+          escapeHtmlSafe_((row[idField] || '') + ' — ' + (row[nameField] || '')) + '</option>').join('');
+    }
+
+    function resetExecutionChildForm_() {
+      const form = document.getElementById('execution-child-form');
+      if (form) form.reset();
+      document.getElementById('execution-child-id').value = '';
+      document.getElementById('execution-child-kind').value = '';
+      form.classList.add('hidden');
+    }
+
+    function handleSaveExecutionChild_(event) {
+      event.preventDefault();
+      const kind = document.getElementById('execution-child-kind').value;
+      const parentType = document.getElementById('execution-child-parent-type').value;
+      const parentId = document.getElementById('execution-child-parent').value;
+      const common = {
+        Project_ID: APP_STATE.selectedProjectId,
+        Parent_Type: parentType, Parent_ID: parentId,
+        Description: document.getElementById('execution-child-description').value,
+        Sequence: '', Unit: document.getElementById('execution-child-unit').value,
+        Target_Quantity: document.getElementById('execution-child-target').value,
+        Actual_Quantity: document.getElementById('execution-child-actual').value,
+        Baseline_Start_Date: document.getElementById('execution-child-start').value,
+        Baseline_Finish_Date: document.getElementById('execution-child-finish').value,
+        Actual_Progress: document.getElementById('execution-child-progress').value,
+        Status: document.getElementById('execution-child-status').value
+      };
+      const payload = kind === 'SUB_ACTIVITY' ? Object.assign({}, common, {
+        Sub_Activity_ID: document.getElementById('execution-child-id').value,
+        Activity_ID: parentId, Sub_Activity_Code: document.getElementById('execution-child-code').value,
+        Sub_Activity_Name: document.getElementById('execution-child-name').value,
+        Responsible_Person: document.getElementById('execution-child-owner').value,
+        Activity_Weight: document.getElementById('execution-child-weight').value
+      }) : Object.assign({}, common, {
+        Task_ID: document.getElementById('execution-child-id').value,
+        Task_Code: document.getElementById('execution-child-code').value,
+        Task_Name: document.getElementById('execution-child-name').value,
+        Assigned_To_Email: document.getElementById('execution-child-owner').value,
+        Task_Weight: document.getElementById('execution-child-weight').value
+      });
+      const call = PMS_SERVER_RUN.withSuccessHandler(result => {
+        if (result && result.success === false) return alert(result.error || 'Unable to save execution record.');
+        resetExecutionChildForm_();
+        loadProjectWbsSchedule();
+      }).withFailureHandler(error => alert('Error: ' + error.message));
+      if (kind === 'SUB_ACTIVITY') call.apiSaveSubActivity(payload);
+      else if (kind === 'TASK') call.apiSaveTask(payload);
+      else alert('Select a valid execution record type.');
     }
 
     function renderGanttWorkspaceSkeleton() {
