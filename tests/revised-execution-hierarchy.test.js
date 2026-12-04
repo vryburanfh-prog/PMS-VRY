@@ -90,15 +90,21 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => {},
     findOptionalRecordRowById_: (tab, field, id) => ({
-      'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1' },
+      'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1' },
       'SubActivities:SA-FOREIGN': { Project_ID: 'P-2', Activity_ID: 'ACT-2' },
-      'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1' },
-      'Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Is_Archived: true }
+      'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '' },
+      'Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '', Is_Archived: true }
     })[tab + ':' + id] || null,
     findRecordRowById_: (tab, field, id) => ({
       'Activities:ACT-1': { Project_ID: 'P-1' },
       'Activities:ACT-ARCH': { Project_ID: 'P-1', Is_Archived: true }
     })[tab + ':' + id] || null,
+    resolveExecutionParent_: (type, id, projectId) => {
+      if (type === 'ACTIVITY') return { Main_WBS_ID: 'M-1', Activity_ID: id, Sub_Activity_ID: '' };
+      if (type === 'SUB_ACTIVITY') return { Main_WBS_ID: 'M-1', Activity_ID: 'ACT-1', Sub_Activity_ID: id };
+      if (type === 'MAIN_WBS') return { Main_WBS_ID: id, Activity_ID: '', Sub_Activity_ID: '' };
+      throw new Error('invalid parent type');
+    },
     assertRecordProjectOwnership_: (row, projectId, label) => {
       if (!row) throw new Error(label + ' not found.');
       if (String(row.Project_ID) !== String(projectId)) throw new Error(label + ' belongs to another project.');
