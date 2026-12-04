@@ -5028,6 +5028,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (!res || !res.success) return;
+          if (Array.isArray(res.missingTabs) && res.missingTabs.length) {
+            alert('Export completed with incomplete schema coverage. These database tabs are not available yet: ' + res.missingTabs.join(', ') + '. The CSV contains only available records.');
+          }
           triggerCsvDownload_(res.filename, res.csvContent);
         })
         .withFailureHandler(err => {
