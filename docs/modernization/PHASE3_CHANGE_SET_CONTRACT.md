@@ -1,6 +1,6 @@
 # Phase 3 — Versioned Change-Set Contract
 
-**Status:** Source-level validation contract implemented; Apps Script multi-module application and compensating rollback are not implemented by this contract alone.
+**Status:** Apps Script change-set adapter and compensating transaction path are implemented in source and covered by automated source/mock regression tests. Deployed Apps Script/Sheets runtime acceptance and live migration remain unperformed.
 
 ## Purpose
 
@@ -17,23 +17,27 @@ A change set is a deterministic, versioned description of proposed project-recor
 - Delete requires a positive expected record revision and no replacement payload.
 - The validator returns a normalized copy and does not mutate the caller's object.
 
-## Mandatory execution boundary — not yet satisfied
+## Apps Script execution boundary — implemented in source
 
-Before this contract can be used to apply an approved change, the Apps Script orchestration must, inside the shared ScriptLock:
+`ChangeSet.gs` provides the Apps Script adapter and execution entry point `apiApplyApprovedChangeSet(projectId, rawChangeSet)`. The source path:
 
-1. Re-authenticate the actor and re-check project/module permissions.
-2. Re-read the change request, all approval stages, source baseline, target baseline, and every affected record.
-3. Verify that the change request is approved and the immutable target baseline matches the approved snapshot/hash.
-4. Compare each affected record's current revision with `expectedRevision` (optimistic concurrency).
-5. Persist a transaction journal containing before-images and intended after-images before mutating source rows.
-6. Apply only allowlisted, project-owned records; write audit events and change-request links.
-7. On any failure, compensate in reverse order, verify restored values, and report rollback failure distinctly.
-8. Release the lock in `finally`.
+1. Requires an authenticated actor with project-scoped Approvals/approve permission and rejects missing or archived projects.
+2. Rechecks the actor and permission after acquiring the shared Apps Script ScriptLock.
+3. Reads the change request, ordered approval summary, and source/target baselines; requires the request and both baseline identities/revisions to match the approved provenance.
+4. Validates the change-set schema, project identity, sequential target baseline revision, operation count, unique operation IDs, supported domains/actions, and required optimistic record revisions.
+5. Preflights all target records for existence, project ownership, and expected revision before any source mutation.
+6. Writes a durable `Change_Set_Journal` Prepared record containing operation and before-image data before applying writes.
+7. Applies only the seven explicitly mapped domains (scope, schedule, cost, resources, risk, documents, quality), increments record revisions, and stamps change-set/request provenance.
+8. Writes an audit event and marks the journal Committed after successful application.
+9. On failure, compensates applied operations in reverse order, records Rolled_Back or Rollback_Failed, and blocks automatic replay of Prepared or Rollback_Failed transactions pending Administrator reconciliation.
+10. Releases ScriptLock in `finally`.
 
-No production sheet writes, migration, deployment, or live testing are performed by the pure validator. Do not describe approved change requests as propagated until the execution boundary above is implemented and tested.
+Approved document revisions and quality workflow decisions are protected from direct mutation; those decisions remain in their dedicated approval endpoints. The adapter also performs immediate local compensation for a partially failed individual update/delete operation.
+
+**Acceptance boundary:** these guarantees are implemented in repository source and exercised through automated Node/VM regression tests with mocked sheet/runtime helpers. They are not proof of deployed Apps Script runtime behavior, live spreadsheet schema readiness, or a completed migration. No production or live spreadsheet writes have been performed.
 
 ## Tested transaction-orchestration reference implementation
 
 `src/change-set-transaction.js` now provides an adapter-driven execution engine with regression tests. It requires a lock provider, durable transaction lookup, approval/baseline readers, project-scoped record readers, journal persistence, CRUD operations, and audit persistence. It preflights all records before writes, checks project ownership and optimistic revisions, journals before mutation, increments record revisions, and treats a previously committed change-set ID as an idempotent replay. On write failure it compensates successful operations in reverse order and records either `Rolled_Back` or `Rollback_Failed`.
 
-**Integration limitation:** this is a tested Node-side orchestration contract with mocked adapters. The production Apps Script adapter that binds these methods to Google Sheets, the actual shared ScriptLock, durable journal sheet, source-module allowlist, and existing `saveRecordAndAuditUnderLock_`/authorization helpers has not yet been implemented. Therefore approved change requests are still not propagated by the deployed application. Do not call this feature operational until that adapter and Apps Script integration tests are complete.
+**Integration status:** the Node orchestration reference and the Apps Script adapter in `ChangeSet.gs` are both present. The Apps Script source adapter binds the transaction to `LockService.getScriptLock()`, project-scoped authorization, the seven source tables, the durable `Change_Set_Journal`, and audit helpers. Tests cover adapter wiring, project scoping, optimistic revisions, provenance, partial-write compensation, rollback failure, and blocking uncertain Prepared transactions. These remain automated source/mock checks; live Apps Script/Sheets acceptance is still outstanding.
