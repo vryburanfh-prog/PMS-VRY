@@ -1423,6 +1423,7 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiCreateEvmActualCost: { recordKey: 'item', requiredRecordFields: ['Actual_Cost_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Approval_Status'] },
   apiReviewEvmActualCost: { requiredTopLevelFields: ['id', 'status'] },
   apiSubmitEvmPeriodControl: { recordKey: 'item', requiredRecordFields: ['EVM_Control_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Status'] },
+  apiCalculateEvmPeriod: { recordKey: 'item', requiredRecordFields: ['EVM_Period_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Status'] },
   apiApproveEvmPeriodControl: { requiredTopLevelFields: ['id', 'status', 'reconciledCount', 'reconciledTotal', 'reconciledEarnedValueCount', 'reconciledEarnedValueTotal'] },
   apiExportScopedDatasetCsv: {
     requiredTopLevelFields: ['dataset', 'module', 'rowCount', 'filename', 'csvContent', 'missingTabs'],
