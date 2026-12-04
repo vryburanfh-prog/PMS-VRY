@@ -7978,6 +7978,15 @@ function apiGetPortfolioControlsSummary(filters) {
       return ids.has(id) && (!excludeArchived || !isTruthySheetFlag_(row.Is_Archived));
     });
   };
+  const readScopedOptional = function (tabName, moduleName, excludeArchived) {
+    if (!canView(moduleName)) return null;
+    const records = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+    return records.filter(function (row) {
+      const id = String(row.Project_ID || '').trim();
+      return ids.has(id) && (!excludeArchived || !isTruthySheetFlag_(row.Is_Archived));
+    });
+  };
   const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const validIsoDate = function (value) {
     const raw = String(value || '').trim();
@@ -7990,7 +7999,8 @@ function apiGetPortfolioControlsSummary(filters) {
     meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'portfolio-controls-summary', asOfDate: today },
     statusDate: today, projectCount: 0,
     criticalRisks: 0, openIssues: 0, overdueMilestones: 0, delayedActivities: 0,
-    baselineDriftActivities: 0, unbaselinedActivities: 0, snapshotOnlyActivities: 0, projectsWithBaselineDrift: 0,
+    baselineDriftActivities: 0, unbaselinedActivities: 0, snapshotOnlyActivities: 0,
+    baselineDriftExecutionNodes: 0, unbaselinedExecutionNodes: 0, snapshotOnlyExecutionNodes: 0, projectsWithBaselineDrift: 0,
     projectsOverBudget: 0, projectsOverCommitted: 0, totalAlerts: 0, totalActionableAlerts: 0,
     warningCounts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }, projects: []
   };
@@ -7998,6 +8008,8 @@ function apiGetPortfolioControlsSummary(filters) {
   const issues = readScoped(DB_CONFIG.TABS.ISSUES, 'Issues', 'Project_ID', true);
   const milestones = readScoped(DB_CONFIG.TABS.MILESTONES, 'Milestones', 'Project_ID', true);
   const activities = readScoped(DB_CONFIG.TABS.ACTIVITIES, 'WBS_Schedule', 'Project_ID', true);
+  const subActivities = readScopedOptional(DB_CONFIG.TABS.SUB_ACTIVITIES, 'WBS_Schedule', true);
+  const tasks = readScopedOptional(DB_CONFIG.TABS.TASKS, 'WBS_Schedule', true);
   const baselines = readScoped(DB_CONFIG.TABS.BASELINES, 'WBS_Schedule', 'Project_ID', false);
   const financial = readScoped(DB_CONFIG.TABS.FINANCIAL, 'Financial_Monitoring', 'Project_ID', false);
   const byProject = function (rows, pid) {
@@ -8009,10 +8021,12 @@ function apiGetPortfolioControlsSummary(filters) {
     const pIssues = byProject(issues, pid);
     const pMilestones = byProject(milestones, pid);
     const pActivities = byProject(activities, pid);
+    const pSubActivities = byProject(subActivities, pid);
+    const pTasks = byProject(tasks, pid);
     const pBaselines = byProject(baselines, pid);
     const pFinancial = byProject(financial, pid);
-    const baselineQuality = pActivities !== null && pBaselines !== null
-      ? buildAppsScriptBaselineSummary_(pActivities, pBaselines, pid) : null;
+    const baselineQuality = pActivities !== null && pSubActivities !== null && pTasks !== null && pBaselines !== null
+      ? buildAppsScriptBaselineSummary_(pActivities, pBaselines, pid, pSubActivities, pTasks) : null;
     const criticalRisks = pRisks ? pRisks.filter(function (row) {
       const status = String(row.Current_Status || row.Status || '').trim().toLowerCase();
       const rating = String(row.Risk_Rating || '').trim().toUpperCase();
@@ -8065,9 +8079,9 @@ function apiGetPortfolioControlsSummary(filters) {
     if (pActivities !== null && pBaselines !== null) {
       if (!baselineQuality || !baselineQuality.available) {
         addAlert('BASELINE_UNAVAILABLE', 'info', 'baseline', null, (baselineQuality && baselineQuality.reason) || 'Approved baseline snapshot is unavailable');
-      } else if (baselineQuality.changedActivityCount > 0 || baselineQuality.missingActivityCount > 0 || baselineQuality.snapshotOnlyActivityCount > 0) {
-        const driftCount = baselineQuality.changedActivityCount + baselineQuality.missingActivityCount + baselineQuality.snapshotOnlyActivityCount;
-        addAlert('BASELINE_DRIFT', 'medium', 'baselineDriftActivities', driftCount, 'Baseline snapshot comparison found ' + driftCount + ' drift or coverage exception(s)');
+      } else if (baselineQuality.changedExecutionNodeCount > 0 || baselineQuality.missingExecutionNodeCount > 0 || baselineQuality.snapshotOnlyExecutionNodeCount > 0) {
+        const driftCount = baselineQuality.changedExecutionNodeCount + baselineQuality.missingExecutionNodeCount + baselineQuality.snapshotOnlyExecutionNodeCount;
+        addAlert('BASELINE_DRIFT', 'medium', 'baselineDriftExecutionNodes', driftCount, 'Baseline snapshot comparison found ' + driftCount + ' execution-node drift or coverage exception(s)');
       }
     }
     if (pFinancial === null) addAlert('FINANCIAL_UNAVAILABLE', 'info', 'financialMonitoring', null, 'Financial Monitoring data is unavailable to this account');
@@ -8093,6 +8107,9 @@ function apiGetPortfolioControlsSummary(filters) {
         ? baselineQuality.missingActivityCount : null,
       snapshotOnlyActivities: baselineQuality && baselineQuality.available
         ? baselineQuality.snapshotOnlyActivityCount : null,
+      baselineDriftExecutionNodes: baselineQuality && baselineQuality.available ? baselineQuality.changedExecutionNodeCount : null,
+      unbaselinedExecutionNodes: baselineQuality && baselineQuality.available ? baselineQuality.missingExecutionNodeCount : null,
+      snapshotOnlyExecutionNodes: baselineQuality && baselineQuality.available ? baselineQuality.snapshotOnlyExecutionNodeCount : null,
       baselineQualityAvailable: baselineQuality ? baselineQuality.available : null,
       baselineQualityReason: baselineQuality && !baselineQuality.available ? baselineQuality.reason : null,
       overBudget: budget === null || actual === null ? null : actual > budget,
@@ -8102,7 +8119,7 @@ function apiGetPortfolioControlsSummary(filters) {
         risks: pRisks !== null,
         issues: pIssues !== null,
         milestones: pMilestones !== null,
-        schedule: pActivities !== null,
+        schedule: pActivities !== null && pSubActivities !== null && pTasks !== null,
         financialMonitoring: pFinancial !== null
       }
     };
@@ -8137,6 +8154,12 @@ function apiGetPortfolioControlsSummary(filters) {
       ? null : rows.reduce(function (sum, row) { return sum + row.unbaselinedActivities; }, 0),
     snapshotOnlyActivities: rows.some(function (row) { return row.snapshotOnlyActivities === null; })
       ? null : rows.reduce(function (sum, row) { return sum + row.snapshotOnlyActivities; }, 0),
+    baselineDriftExecutionNodes: rows.some(function (row) { return row.baselineDriftExecutionNodes === null; })
+      ? null : rows.reduce(function (sum, row) { return sum + row.baselineDriftExecutionNodes; }, 0),
+    unbaselinedExecutionNodes: rows.some(function (row) { return row.unbaselinedExecutionNodes === null; })
+      ? null : rows.reduce(function (sum, row) { return sum + row.unbaselinedExecutionNodes; }, 0),
+    snapshotOnlyExecutionNodes: rows.some(function (row) { return row.snapshotOnlyExecutionNodes === null; })
+      ? null : rows.reduce(function (sum, row) { return sum + row.snapshotOnlyExecutionNodes; }, 0),
     projectsWithBaselineDrift: rows.some(function (row) { return row.baselineQualityAvailable === null; })
       ? null : rows.filter(function (row) { return row.baselineDriftActivities > 0 || row.unbaselinedActivities > 0 || row.snapshotOnlyActivities > 0; }).length,
     projectsOverBudget: rows.some(function (row) { return row.overBudget === null; }) ? null
