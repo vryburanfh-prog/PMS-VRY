@@ -173,6 +173,8 @@ test('Sub WBS reparenting is blocked while linked records retain the old hierarc
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes('previousParentId !== nextParentId'), 'parent changes must be detected');
   assert.ok(fn.includes('changeSetHasProjectReference_'), 'dependent references must be checked fail-closed');
+  assert.ok(fn.includes('existing.Sub_WBS_ID'), 're-parent guard must use the existing record ID before the new record ID is declared');
+  assert.ok(!fn.includes('entry[1], subWbsId,'), 're-parent guard must not reference the not-yet-declared subWbsId variable');
   for (const [tab, field] of [
     ['ACTIVITIES', 'Sub_WBS_ID'],
     ['FINANCIAL', 'Sub_WBS_ID'],
