@@ -1390,7 +1390,13 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiCreateEvmActualCost: { recordKey: 'item', requiredRecordFields: ['Actual_Cost_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Approval_Status'] },
   apiReviewEvmActualCost: { requiredTopLevelFields: ['id', 'status'] },
   apiSubmitEvmPeriodControl: { recordKey: 'item', requiredRecordFields: ['EVM_Control_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Status'] },
-  apiApproveEvmPeriodControl: { requiredTopLevelFields: ['id', 'status', 'reconciledCount', 'reconciledTotal', 'reconciledEarnedValueCount', 'reconciledEarnedValueTotal'] }
+  apiApproveEvmPeriodControl: { requiredTopLevelFields: ['id', 'status', 'reconciledCount', 'reconciledTotal', 'reconciledEarnedValueCount', 'reconciledEarnedValueTotal'] },
+  apiExportScopedDatasetCsv: {
+    requiredTopLevelFields: ['dataset', 'module', 'rowCount', 'filename', 'csvContent', 'missingTabs'],
+    stringTopLevelFields: ['dataset', 'module', 'filename', 'csvContent'],
+    numberTopLevelFields: ['rowCount'],
+    arrayTopLevelFields: ['missingTabs']
+  }
 });
 
 function validateApiV2Response_(endpoint, data) {
@@ -1430,6 +1436,21 @@ function validateApiV2Response_(endpoint, data) {
   });
   (schema.booleanTopLevelFields || []).forEach(function (field) {
     if (typeof data[field] !== 'boolean') {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  (schema.stringTopLevelFields || []).forEach(function (field) {
+    if (typeof data[field] !== 'string') {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  (schema.numberTopLevelFields || []).forEach(function (field) {
+    if (typeof data[field] !== 'number' || !Number.isFinite(data[field])) {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  (schema.arrayTopLevelFields || []).forEach(function (field) {
+    if (!Array.isArray(data[field])) {
       throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
     }
   });
