@@ -96,3 +96,12 @@ The target execution hierarchy is **Project → Main WBS → Activity → Sub-Ac
 ### Direct-parent Task identity (additive)
 
 The `Tasks` table records an explicit immediate parent through `Parent_Type` (`MAIN_WBS`, `ACTIVITY`, or `SUB_ACTIVITY`) and `Parent_ID`. The existing `Main_WBS_ID`, `Activity_ID`, and `Sub_Activity_ID` columns remain as ancestry references for scoped reporting and compatibility. A Task must have exactly one immediate parent; the ancestry columns are populated only for ancestors that exist. This is an additive header migration and does not rewrite existing Task rows.
+
+
+### Hierarchy-aware progress inputs and roll-up
+
+The additive migration appends `Reported_Planned_Progress`, `Reported_Actual_Progress`, and `Progress_Input_Initialized` to `Activities_Schedule`, `Sub_Activities`, and `Tasks`. On the first child-aware recalculation, existing progress values are copied into the reported-input fields before any parent values are recalculated. Thereafter, user-entered progress remains in the reported fields while canonical `Planned_Progress` and `Actual_Progress` on parent records represent the calculated roll-up. This prevents a parent calculation from destroying its last manually reported value when its child records are later archived.
+
+The hierarchy-aware calculator rolls up only immediate children at each tier: Task → Sub-Activity, Sub-Activity and direct Tasks → Activity, Activities and direct Tasks → Main WBS, then Main WBS → Project. It supports approved activity weights, manually approved sibling allocations, quantity-based accomplishment, and duration-based weighting. Missing inputs remain unavailable; a valid 0% remains 0%. It validates project ownership, direct-parent identity, and full ancestry before writing. Progress writes and input initialization are protected by rollback snapshots.
+
+**Fail-closed limitation:** `Accepted Quantity-Based Accomplishment` currently remains available for the legacy Activity-level workflow only. New Sub-Activity/Task writes are blocked under that method until Quality Acceptance records can reference those child levels and the acceptance evidence can be validated there. Do not switch a project with active child records to this method. Child-level CPM/dependency integration and financial/quality/EVM/reporting links remain separate Phase 3 gates.
