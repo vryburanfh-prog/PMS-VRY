@@ -6,7 +6,7 @@
 
 ## 1. API surface and security boundary
 
-The current Phase 3 branch contains **102 application `api*` declarations across `Code.gs`, `Governance.gs`, and `EVM.gs`**: 101 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 102 names, including `apiLoginWithGoogleCredential` from `Security.gs` and the 10 new EVM operations; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
+The current Phase 3 branch contains **103 application `api*` declarations across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`**: 102 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 103 names, including `apiLoginWithGoogleCredential` from `Security.gs`, the 10 EVM operations, and the approved change-set transaction endpoint; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
 
 Important distinctions:
 
@@ -413,3 +413,8 @@ Baseline revisions must supersede the latest approved baseline and reference an 
 
 
 EVM status-date policy: a snapshot is accepted only at the approved time-phased control-period end date. The current baseline schema stores period-level planned value, not a daily/weekly PV curve; therefore the API refuses mid-period status dates instead of silently assuming linear planned-value accrual.
+
+
+### Approved change-set transaction
+
+`ChangeSet.gs` adds `apiApplyApprovedChangeSet`, which validates the versioned change-set contract, rechecks Approvals permission under ScriptLock, requires an approved project-owned change request and complete approval stages, verifies source/target baseline provenance, preflights every target revision, writes a durable transaction journal, applies the allowlisted module operations, writes an audit event, and compensates in reverse order on failure. The additive migration provisions `Change_Set_Journal` and backfills `Record_Revision` plus change provenance columns on the seven canonical module tables. Approved document revisions and quality workflow decisions are excluded from direct change-set mutation.
