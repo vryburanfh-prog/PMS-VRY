@@ -410,3 +410,6 @@ Baseline revisions must supersede the latest approved baseline and reference an 
 ### Earned Value Management — Phase 3 operational APIs
 
 `EVM.gs` adds 10 authenticated RPC endpoints: `apiCreateEvmCostBaseline`, `apiApproveEvmCostBaseline`, `apiCreateEvmEarnedValueEvidence`, `apiReviewEvmEarnedValueEvidence`, `apiCreateEvmActualCost`, `apiReviewEvmActualCost`, `apiSubmitEvmPeriodControl`, `apiApproveEvmPeriodControl`, `apiCalculateEvmPeriod`, and `apiGetEvmProjectData`. They use Financial Monitoring permissions, project assignment checks, the Apps Script ScriptLock for mutations, and existing audit helpers. The endpoints are added to the private API dispatcher allowlist. Runtime deployment and integration verification remain outstanding.
+
+
+EVM status-date policy: a snapshot is accepted only at the approved time-phased control-period end date. The current baseline schema stores period-level planned value, not a daily/weekly PV curve; therefore the API refuses mid-period status dates instead of silently assuming linear planned-value accrual.
