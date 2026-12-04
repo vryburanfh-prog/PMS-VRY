@@ -127,6 +127,31 @@ function validateAppsScriptChangeSet_(raw) {
   return result;
 }
 
+function changeSetAssertProjectReference_(tab, idField, referenceId, projectId, label) {
+  const id = String(referenceId || '').trim();
+  if (!id) return null;
+  const record = findRecordRowById_(tab, idField, id);
+  if (!record) throw new Error(label + ' reference was not found: ' + id);
+  const owner = String(record.Project_ID || record.Assigned_Project_ID || '').trim();
+  if (owner !== String(projectId || '').trim()) throw new Error(label + ' reference belongs to another project.');
+  return record;
+}
+
+function changeSetValidateProjectReferences_(domain, projectId, record) {
+  if (['schedule', 'cost', 'resources', 'risk'].indexOf(domain) === -1) return true;
+  const mainId = String(record && record.Main_WBS_ID || '').trim();
+  const subId = String(record && record.Sub_WBS_ID || '').trim();
+  if (mainId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId, projectId, 'Main WBS');
+  if (subId) {
+    const sub = changeSetAssertProjectReference_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId, projectId, 'Sub WBS');
+    const parentId = String(sub && (sub.Parent_Main_WBS_ID || sub.Main_WBS_ID) || '').trim();
+    if (mainId && parentId && parentId !== mainId) {
+      throw new Error('Sub WBS reference does not belong to the selected Main WBS.');
+    }
+  }
+  return true;
+}
+
 function changeSetDomainRecord_(domain, recordId, projectId) {
   const cfg = changeSetDomainConfig_(domain);
   if (!cfg) throw new Error('Unsupported change-set domain: ' + domain);
