@@ -18,6 +18,8 @@ test('Apps Script change-set adapter parses and exposes the approved-application
 
 test('change-set operations are project-scoped, revision-checked, locked and journaled', () => {
  assert.ok(source.includes("assertPermission_('Approvals', 'approve', pid)"));
+ assert.ok(source.includes('function changeSetRequireProject_('));
+ assert.ok(!source.includes('evmRequireProject_(projectId'));
  assert.ok(source.includes("lock.waitLock(15000)"));
  assert.ok(source.includes('adapter.writeJournal(journal)'));
  assert.ok(source.includes('Number(current.Record_Revision) !== operation.expectedRevision'));
@@ -48,5 +50,6 @@ test('change-set validator enforces schema, sequential baselines, unique operati
 
 test('approved documents and accepted quality records cannot be destructively changed', () => {
  assert.ok(source.includes("domain === 'documents' && String(current.Status || '') === 'Approved'"));
- assert.ok(source.includes("domain === 'quality' && String(current.Status || '') === 'Accepted'"));
+ assert.ok(source.includes("if (domain === 'quality') throw new Error('Quality inspection records cannot be deleted"));
+ assert.ok(source.includes('Document and quality workflow decisions must use their dedicated approval endpoints.'));
 });
