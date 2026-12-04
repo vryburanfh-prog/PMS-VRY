@@ -782,3 +782,20 @@ test('V2 validates admin, calendar, project-control and database-transfer respon
   success: true, updated: 'Projects', backupUrl: 'https://drive.google.test/file/3', backupId: 'FILE-3'
  }), /Invalid response field updated/);
 });
+
+
+test('V2 validates reviewed Progress Log response identity', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Response_('apiReviewProgressLog', {
+  success: true, log: { Log_ID: 'LOG-1', Project_ID: 'P-1', Approval_Status: 'Approved' },
+  rollupSummary: null
+ }), true);
+ assert.throws(() => context.validateApiV2Response_('apiReviewProgressLog', {
+  success: true, log: { Log_ID: 'LOG-1', Approval_Status: 'Approved' }
+ }), /Missing response field log.Project_ID/);
+});
