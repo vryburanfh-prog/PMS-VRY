@@ -1204,9 +1204,9 @@ test('repeating the same Progress Log review decision is idempotent and does not
 test('Progress review revalidates saved WBS hierarchy against the linked activity', () => {
   const reviewFn = extractFunction('apiReviewProgressLog');
   assert.match(reviewFn, /Progress log Main WBS no longer matches the linked activity/);
-  assert.match(reviewFn, /Progress log Sub WBS no longer matches the linked activity/);
+  assert.match(reviewFn, /Progress log legacy Sub WBS no longer matches the linked activity/);
   assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Main WBS'\)/);
-  assert.match(reviewFn, /assertRecordProjectOwnership_\(subWbs, pid, 'Progress Sub WBS'\)/);
+  assert.match(reviewFn, /assertRecordProjectOwnership_\(subWbs, pid, 'Legacy Progress Sub WBS'\)/);
   assert.match(reviewFn, /subWbs\.Parent_Main_WBS_ID/);
 });
 
@@ -1218,21 +1218,22 @@ test('Progress Log save and review endpoints enforce the immutable scope and dec
   assert.match(reviewFn, /assertProgressLogDecisionTransition_\(existing\.Approval_Status, normalized\)/);
 });
 
-test('WBS schedule RPC includes additive versioned metadata and a two-tier hierarchy', () => {
+test('WBS schedule RPC exposes the revised execution hierarchy and legacy compatibility fields', () => {
   const fn = extractFunction('apiGetProjectWbsAndSchedule');
   const context = {
-    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies' } },
     assertPermission_: () => ({ role: 'Project Manager', permissions: {
       WBS_Schedule: { view: true, create: true, edit: true }
     } }),
     findRecordRowById_: () => ({ Project_ID: 'P-1', Progress_Method: 'Approved Activity Weights' }),
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => true }),
     getTableRecords_: tab => tab === 'MainWbs'
       ? [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1' }]
       : tab === 'SubWbs'
         ? [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1' }]
         : tab === 'Activities'
           ? [{ Project_ID: 'P-1', Activity_ID: 'A-1' }]
-          : [{ Project_ID: 'P-1', Predecessor_ID: 'A-1', Successor_ID: 'A-2' }],
+          : tab === 'Dependencies' ? [{ Project_ID: 'P-1', Predecessor_ID: 'A-1', Successor_ID: 'A-2' }] : [],
     isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
     isActiveDependencyRecord_: () => true,
     buildAppsScriptCpmSummary_: () => ({
@@ -1245,14 +1246,19 @@ test('WBS schedule RPC includes additive versioned metadata and a two-tier hiera
   assert.equal(result.meta.contract, 'pms-vry.apps-script-rpc');
   assert.equal(result.meta.schemaVersion, 1);
   assert.equal(result.meta.endpoint, 'project-wbs-and-schedule');
-  assert.equal(result.meta.wbsHierarchyDepth, 2);
+  assert.equal(result.meta.wbsHierarchyDepth, 4);
+  assert.equal(result.meta.legacySubWbsActive, false);
+  assert.equal(result.meta.childHierarchySchemaAvailable, true);
   assert.equal(result.meta.calendarApplied, false);
   assert.equal(result.meta.cpmAvailable, true);
   assert.equal(result.cpm.available, true);
   assert.deepEqual(Array.from(result.cpm.criticalActivityIds), ['A-1']);
   assert.equal(result.mainWbs.length, 1);
   assert.equal(result.subWbs.length, 1);
-  assert.equal(result.wbsHierarchyDepth, 2);
+  assert.equal(result.subActivities.length, 0);
+  assert.equal(result.tasks.length, 0);
+  assert.equal(result.legacySubWbs.length, 1);
+  assert.equal(result.wbsHierarchyDepth, 4);
 });
 
 test('WBS schedule endpoint uses accepted quality quantities only with Quality Management permission', () => {
