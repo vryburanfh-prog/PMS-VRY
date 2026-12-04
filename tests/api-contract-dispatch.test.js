@@ -52,7 +52,7 @@ test('V2 preserves existing envelope data while ensuring endpoint and request ID
  const body = security.slice(start, end);
  assert.ok(body.includes('endpoint: endpoint || \'unknown\', requestId: requestId'));
  assert.ok(body.includes('if (!Array.isArray(args)) throw new Error(\'API arguments must be an array.\')'));
- assert.ok(body.includes('(suppliedRequestId || Utilities.getUuid()).slice(0, 80)'));
+ assert.ok(body.includes("/^[A-Za-z0-9._:-]{1,80}$/.test(suppliedRequestId) ? suppliedRequestId : Utilities.getUuid()"));
  assert.ok(body.includes('Object.assign({}, data.meta'));
 });
 
