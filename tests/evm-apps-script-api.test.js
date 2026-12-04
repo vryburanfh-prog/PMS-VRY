@@ -126,22 +126,23 @@ test('actual-cost closure is scoped to the same approved baseline revision', () 
  assert.ok(endpoint.includes("Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)"));
 });
 
-test('actual-cost ledger transactions remain project-scoped across baseline revisions', () => {
+test('actual-cost ledger transactions are bound to the exact approved baseline revision', () => {
  const createStart = source.indexOf('function apiCreateEvmActualCost(');
  const reviewStart = source.indexOf('function apiReviewEvmActualCost(', createStart);
  const calcStart = source.indexOf('function apiCalculateEvmPeriod(', reviewStart);
  const submit = source.slice(createStart, reviewStart);
  const review = source.slice(reviewStart, calcStart);
  const calc = source.slice(calcStart, source.indexOf('function apiGetEvmProjectData(', calcStart));
- assert.ok(submit.includes('Actual_Cost_ID: \'\', Project_ID: auth.projectId, Cost_Date: costDate'));
- assert.ok(!submit.includes('Cost_Baseline_ID: baseline.Cost_Baseline_ID'));
- assert.ok(!review.includes('evmGetLatestApprovedBaseline_'));
- assert.ok(calc.includes("String(r.Project_ID) === auth.projectId && Boolean(periodMap[String(r.Control_Period || '').trim()])"));
+ assert.ok(submit.includes('Cost_Baseline_ID: baseline.Cost_Baseline_ID'));
+ assert.ok(submit.includes('Baseline_Revision: baseline.Baseline_Revision'));
+ assert.ok(review.includes('evmGetLatestApprovedBaseline_'));
+ assert.ok(calc.includes('String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)'));
+ assert.ok(calc.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
 });
-test('actual-cost period closure remains global across baseline revisions', () => {
+test('actual-cost period closure is scoped to the same approved baseline revision', () => {
  const submit = source.slice(source.indexOf('function apiCreateEvmActualCost('), source.indexOf('function apiReviewEvmActualCost('));
- assert.ok(submit.includes("String(r.Project_ID) === auth.projectId && String(r.Control_Period) === String(payload.Control_Period || '').trim() && String(r.Status) === 'Approved'"));
- assert.ok(!submit.includes("String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)"));
+ assert.ok(submit.includes("String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)"));
+ assert.ok(submit.includes("Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)"));
 });
 test('cumulative EV evidence is scoped to the approved baseline revision', () => {
  const calc = source.slice(source.indexOf('function apiCalculateEvmPeriod('), source.indexOf('function apiGetEvmProjectData('));
@@ -162,7 +163,7 @@ test('cumulative EVM excludes rejected records and blocks unreviewed records', (
  const start = source.indexOf('function apiCalculateEvmPeriod(');
  const end = source.indexOf('function apiGetEvmProjectData(', start);
  const endpoint = source.slice(start, end);
- assert.ok((endpoint.match(/String(r.Approval_Status) !== 'Rejected'/g) || []).length >= 2);
+ assert.ok(endpoint.split("String(r.Approval_Status) !== 'Rejected'").length - 1 >= 2);
  assert.ok(endpoint.includes('All cumulative Actual Cost records must be reviewed'));
  assert.ok(endpoint.includes('All cumulative Earned Value evidence must be reviewed'));
 });
