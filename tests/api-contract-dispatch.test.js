@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+const indexHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 test('versioned API dispatcher parses and wraps legacy RPC responses', () => {
  assert.doesNotThrow(() => new vm.Script(security));
@@ -133,4 +134,69 @@ test('V2 replaces unsafe caller request IDs before returning the envelope', () =
  vm.runInContext(security.slice(start, end), context);
  const result = context.apiDispatchV2('legacyEndpoint', [], 'token', 'bad\nrequest');
  assert.equal(result.meta.requestId, 'safe-generated-id');
+});
+
+function countCallArguments_(source, openIndex) {
+ let parens = 1, braces = 0, brackets = 0, quote = null, escaped = false;
+ let lineComment = false, blockComment = false, commas = 0, hasArgument = false;
+ for (let i = openIndex + 1; i < source.length; i++) {
+  const ch = source[i], next = source[i + 1];
+  if (lineComment) { if (ch === '\n') lineComment = false; continue; }
+  if (blockComment) { if (ch === '*' && next === '/') { blockComment = false; i++; } continue; }
+  if (quote) {
+   if (escaped) { escaped = false; continue; }
+   if (ch === '\\') { escaped = true; continue; }
+   if (ch === quote) quote = null;
+   continue;
+  }
+  if (ch === '/' && next === '/') { lineComment = true; i++; continue; }
+  if (ch === '/' && next === '*') { blockComment = true; i++; continue; }
+  if (ch === "'" || ch === '"' || ch === '`') { quote = ch; hasArgument = true; continue; }
+  if (ch === '(') { parens++; hasArgument = true; continue; }
+  if (ch === ')') { parens--; if (parens === 0) return commas + (hasArgument ? 1 : 0); hasArgument = true; continue; }
+  if (ch === '{') { braces++; hasArgument = true; continue; }
+  if (ch === '}') { braces--; hasArgument = true; continue; }
+  if (ch === '[') { brackets++; hasArgument = true; continue; }
+  if (ch === ']') { brackets--; hasArgument = true; continue; }
+  if (ch === ',' && parens === 1 && braces === 0 && brackets === 0) { commas++; hasArgument = false; continue; }
+  if (!/\s/.test(ch)) hasArgument = true;
+ }
+ return -1;
+}
+
+test('main PMO RPC adapter uses V2 and preserves legacy success/failure callback semantics', () => {
+ const start = indexHtml.indexOf('const PMS_SERVER_RUN =');
+ const end = indexHtml.indexOf('window.addEventListener', start);
+ const adapter = indexHtml.slice(start, end);
+ assert.ok(start >= 0 && end > start);
+ assert.ok(adapter.includes('.apiDispatchV2(prop, args, token)'));
+ assert.ok(adapter.includes("result.meta.contract === 'pms-vry.apps-script-rpc'"));
+ assert.ok(adapter.includes('ok(result.data)'));
+ assert.ok(adapter.includes('success: false'));
+ assert.ok(adapter.includes('errorCode: String(apiError.code || \'INTERNAL_ERROR\')'));
+ assert.ok(!adapter.includes('.apiDispatch(prop, args, token)'));
+});
+
+test('all schema-covered PMO client calls match their V2 top-level argument arity', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ const schemas = vm.runInContext('API_V2_REQUEST_SCHEMAS_', context);
+ const calls = [...indexHtml.matchAll(/\.((?:api)[A-Za-z0-9_]+)\s*\(/g)];
+ const checked = [];
+ for (const match of calls) {
+  const endpoint = match[1], schema = schemas[endpoint];
+  if (!schema) continue;
+  const open = match.index + match[0].lastIndexOf('(');
+  const count = countCallArguments_(indexHtml, open);
+  const minimum = schema.args.filter(spec => spec.optional !== true).length;
+  assert.ok(count >= minimum && count <= schema.args.length,
+   endpoint + ' at line ' + (indexHtml.slice(0, open).split('\n').length) + ' has ' + count +
+   ' args; V2 expects ' + minimum + '..' + schema.args.length);
+  checked.push(endpoint);
+ }
+ assert.ok(checked.length > 0, 'the main client must exercise at least one V2 schema');
 });
