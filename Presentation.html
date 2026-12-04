@@ -547,6 +547,48 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
   </div>
 
   <script>
+<script>
+    // Route dashboard RPC calls through the versioned API contract while
+    // preserving the callback behavior expected by this legacy client.
+    const PMS_SERVER_RUN = (() => {
+      let successHandler = null, failureHandler = null;
+      const proxy = new Proxy({}, { get(_target, prop) {
+        if (prop === 'withSuccessHandler') return fn => { successHandler = fn; return proxy; };
+        if (prop === 'withFailureHandler') return fn => { failureHandler = fn; return proxy; };
+        if (typeof prop === 'string' && prop.indexOf('api') === 0) return (...args) => {
+          const ok = successHandler, fail = failureHandler;
+          successHandler = null; failureHandler = null;
+          const token = sessionStorage.getItem('pmo_auth_token') || '';
+          google.script.run.withSuccessHandler(result => {
+            if (result && result.meta && result.meta.contract === 'pms-vry.apps-script-rpc' && result.meta.schemaVersion === 1) {
+              if (result.success === true) {
+                if (ok) ok(result.data);
+                return;
+              }
+              const apiError = result.error || {};
+              const message = String(apiError.message || 'Request failed.');
+              const legacyFailure = Object.assign({}, apiError.details || {}, {
+                success: false,
+                message: message,
+                error: message,
+                errorCode: String(apiError.code || 'INTERNAL_ERROR'),
+                code: String(apiError.code || 'INTERNAL_ERROR'),
+                retryable: apiError.retryable === true
+              });
+              if (ok) ok(legacyFailure);
+              else if (fail) fail(new Error(message));
+              return;
+            }
+            if (ok) ok(result);
+          })
+            .withFailureHandler(error => { if (fail) fail(error); else console.error(error); })
+            .apiDispatchV2(prop, args, token);
+        };
+        return undefined;
+      }});
+      return proxy;
+    })();
+
     let APP_STATE = {
       ctx: null,
       settings: {},
