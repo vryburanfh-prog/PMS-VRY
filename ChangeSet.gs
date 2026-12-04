@@ -177,6 +177,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       const nextRevision = Number(payload.Record_Revision);
       if (!Number.isInteger(nextRevision) || nextRevision !== Number(current.Record_Revision) + 1) throw new Error('Stale record revision for ' + recordId);
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions are immutable; create a new revision instead.');
+      if (domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')) throw new Error('Accepted quality inspection records are immutable; use the controlled quality workflow.');
       const clean = changeSetCleanPayload_(domain, recordId, pid, actor, payload, nextRevision, false);
       updateRecordById_(cfg.tab, cfg.id, recordId, clean);
     },
@@ -239,9 +240,13 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
     }
     const approval = adapter.getApprovalSummary(changeSet.changeRequestId, changeSet.projectId);
     if (!approval || approval.complete !== true || approval.rejected === true) throw new Error('All required approval stages must be approved before applying a change set.');
+    if (String(request.Source_Baseline_ID || '') !== changeSet.sourceBaselineId || Number(request.Source_Baseline_Revision) !== changeSet.sourceBaselineRevision ||
+        String(request.Approved_Baseline_ID || '') !== changeSet.targetBaselineId || Number(request.Approved_Baseline_Revision) !== changeSet.targetBaselineRevision) {
+      throw new Error('Change request source/approved baseline provenance does not match the change set.');
+    }
     const source = adapter.getBaseline(changeSet.sourceBaselineId, changeSet.projectId);
     const target = adapter.getBaseline(changeSet.targetBaselineId, changeSet.projectId);
-    if (!source || Number(source.Revision_Number) !== changeSet.sourceBaselineRevision ||
+    if (!source || String(source.Status) !== 'Approved' || Number(source.Revision_Number) !== changeSet.sourceBaselineRevision ||
         !target || Number(target.Revision_Number) !== changeSet.targetBaselineRevision || String(target.Status) !== 'Approved') {
       throw new Error('Source/target baseline identity, revision, or approval does not match the change set.');
     }
