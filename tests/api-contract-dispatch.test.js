@@ -241,3 +241,31 @@ test('change-set nested validation runs only after project authorization', () =>
  assert.ok(endpoint.indexOf('changeSetRequireProject_(projectId)') < endpoint.indexOf('validateAppsScriptChangeSet_(rawChangeSet)'),
   'the nested change-set validator must run after project authorization');
 });
+
+test('main client authentication, session and logout calls use the V2 adapter', () => {
+ const start = indexHtml.indexOf('const PMS_SERVER_RUN = (() =>');
+ const end = indexHtml.indexOf('    })();', start) + '    })();'.length;
+ assert.ok(start >= 0 && end > start);
+ const adapter = indexHtml.slice(start, end);
+ assert.ok(adapter.includes("prop === 'apiLoginWithGoogleCredential'"));
+ assert.ok(adapter.includes("prop === 'apiLoginWithPassword'"));
+ assert.ok(indexHtml.includes('.apiLoginWithGoogleCredential(response.credential)'));
+ assert.ok(indexHtml.includes('.apiLoginWithPassword('));
+ assert.ok(indexHtml.includes('.apiGetSessionContext()'));
+ assert.ok(indexHtml.includes('.apiLogout()'));
+ assert.ok(!indexHtml.includes('.apiDispatch('), 'the browser must not call the legacy generic dispatcher directly');
+ assert.ok(!indexHtml.slice(end).includes('google.script.run'), 'all main-client RPCs outside the adapter must use V2');
+});
+
+test('V2 login schemas preserve legacy empty-field handling', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Request_('apiLoginWithGoogleCredential', ['']), true);
+ assert.equal(context.validateApiV2Request_('apiLoginWithPassword', ['', '']), true);
+ assert.equal(context.validateApiV2Request_('apiLogout', []), true);
+ assert.throws(() => context.validateApiV2Request_('apiLoginWithPassword', ['user']), /argument count/);
+});
