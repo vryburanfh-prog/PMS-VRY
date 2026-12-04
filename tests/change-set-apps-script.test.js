@@ -196,3 +196,15 @@ test('one approved change request cannot receive multiple distinct change-set tr
  assert.ok(source.includes('relatedTransactions.length > 1 || relatedTransactions.some(function (row)'));
  assert.ok(source.includes('already has a different change-set transaction'));
 });
+
+test('change-set adapter rechecks project permission, assignment and active project under lock', () => {
+ const start = source.indexOf('withLock: function (callback) {');
+ const end = source.indexOf('getTransaction: function', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ const lock = body.indexOf('lock.waitLock(15000)');
+ const permission = body.indexOf("assertPermission_('Approvals', 'approve', pid)");
+ const assignment = body.indexOf('assertProjectAssignment_(lockedContext, pid)');
+ const project = body.indexOf("findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)");
+ assert.ok(lock >= 0 && permission > lock && assignment > permission && project > assignment);
+});
