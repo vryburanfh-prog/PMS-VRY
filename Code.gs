@@ -2367,13 +2367,13 @@ function apiSaveExecutionDependency(projectId, payload) {
     const successor = findExecutionScheduleNode_(pid, successorId);
     if (successor.type === 'ACTIVITY') throw new Error('Activity dependencies remain managed by the Activity schedule editor.');
     const relation = normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead_Days);
-    const ctx = assertPermission_('Dependencies', 'create', pid);
     if (wouldCreateDependencyCycle_(pid, predecessorId, successorId)) throw new Error('This dependency would create a circular schedule relationship.');
     const rows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
       String(row.Project_ID || '').trim() === pid &&
       String(row.Predecessor_ID || '').trim() === predecessorId &&
       String(row.Successor_ID || '').trim() === successorId);
     const active = rows.find(isActiveDependencyRecord_);
+    const ctx = assertPermission_('Dependencies', active ? 'edit' : 'create', pid);
     const now = getNowTimestamp_();
     if (active) {
       if (String(active.Remarks || '') !== 'Linked via Execution Hierarchy') {
@@ -2383,8 +2383,13 @@ function apiSaveExecutionDependency(projectId, payload) {
         Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag,
         Updated_By: ctx.email, Updated_At: now
       });
-      writeAuditLog_(ctx, 'UPDATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', active.Dependency_ID,
-        result.previous, result.updated, 'Updated execution hierarchy dependency');
+      try {
+        writeAuditLog_(ctx, 'UPDATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', active.Dependency_ID,
+          result.previous, result.updated, 'Updated execution hierarchy dependency');
+      } catch (error) {
+        updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', active.Dependency_ID, result.previous);
+        throw error;
+      }
       return { success: true, dependency: result.updated };
     }
     const record = {
@@ -2394,8 +2399,13 @@ function apiSaveExecutionDependency(projectId, payload) {
       Remarks: 'Linked via Execution Hierarchy'
     };
     const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4, record);
-    writeAuditLog_(ctx, 'CREATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', id, null, record,
-      'Created execution hierarchy dependency');
+    try {
+      writeAuditLog_(ctx, 'CREATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', id, null, record,
+        'Created execution hierarchy dependency');
+    } catch (error) {
+      deleteRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', id);
+      throw error;
+    }
     return { success: true, dependency: Object.assign({}, record, { Dependency_ID: id }) };
   } finally { if (ownsLock) lock.releaseLock(); }
 }
@@ -7579,6 +7589,33 @@ function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
 function buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, projectId) {
   const nodes = [];
   const metadata = {};
+  if (typeof assertExecutionChildOwnership_ === 'function') {
+    const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(row =>
+      String(row.Project_ID || '').trim() === String(projectId) && !isTruthySheetFlag_(row.Is_Archived));
+    assertExecutionChildOwnership_(projectId, mainRows, activities || []);
+  }
+  (subActivities || []).forEach(row => {
+    const ancestry = resolveExecutionParent_('ACTIVITY', row.Activity_ID, projectId);
+    if (String(row.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID) {
+      throw new Error('CPM unavailable: Sub-Activity has inconsistent Activity/Main WBS ancestry.');
+    }
+  });
+  (tasks || []).forEach(row => {
+    let type = String(row.Parent_Type || '').trim().toUpperCase();
+    let id = String(row.Parent_ID || '').trim();
+    if (!type) {
+      type = row.Sub_Activity_ID ? 'SUB_ACTIVITY' : row.Activity_ID ? 'ACTIVITY' : 'MAIN_WBS';
+      id = type === 'SUB_ACTIVITY' ? row.Sub_Activity_ID : type === 'ACTIVITY' ? row.Activity_ID : row.Main_WBS_ID;
+    } else if (!id) {
+      throw new Error('CPM unavailable: Task Parent_Type is set but Parent_ID is missing.');
+    }
+    const ancestry = resolveExecutionParent_(type, id, projectId);
+    if (String(row.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID ||
+        String(row.Activity_ID || '').trim() !== ancestry.Activity_ID ||
+        String(row.Sub_Activity_ID || '').trim() !== ancestry.Sub_Activity_ID) {
+      throw new Error('CPM unavailable: Task has inconsistent immediate parent ancestry.');
+    }
+  });
   function addNode(row, type, idField, nameField, parentType, parentId) {
     const id = String(row && row[idField] || '').trim();
     if (!id) throw new Error('CPM unavailable: ' + type + ' is missing its ID.');
