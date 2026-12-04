@@ -4892,7 +4892,7 @@ function apiGetRoleAccessAdminData(projectId) {
 function apiExportScopedDatasetCsv(datasetKey, projectId) {
   const key = String(datasetKey || '').trim().toLowerCase();
   const pid = projectId ? String(projectId).trim() : '';
-  let moduleName = 'Projects', rows = [], filename = 'export.csv', auditCtx = null, auditModule = '', auditRecordId = '', auditDescription = '';
+  let moduleName = 'Projects', rows = [], filename = 'export.csv', auditCtx = null, auditModule = '', auditRecordId = '', auditDescription = '', missingTabs = [];
   if (key === 'workload') {
     if (!pid) throw new Error('Project_ID is required to export Team Workload.');
     moduleName = 'Team_Workload'; auditCtx = assertPermission_('Team_Workload', 'export', pid);
@@ -4935,9 +4935,11 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
     const config = exportConfig[key];
     moduleName = config.module;
     auditCtx = assertPermission_(config.module, 'export', pid);
+    const spreadsheet = getMasterSpreadsheet_();
     config.tabs.forEach(entry => {
       const tabName = DB_CONFIG.TABS[entry[0]];
-      if (!tabName) return;
+      if (!tabName) { missingTabs.push(entry[0]); return; }
+      if (!spreadsheet.getSheetByName(tabName)) { missingTabs.push(tabName); return; }
       safePhase12Rows_(tabName).filter(row => String(row.Project_ID || '').trim() === pid)
         .forEach(row => rows.push(Object.assign({}, row, { Export_Record_Type: entry[1] })));
     });
@@ -4953,7 +4955,7 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
   }
   const csvText = convertRecordsToCsv_(rows);
   if (auditCtx) writeAuditLog_(auditCtx, 'EXPORT_CSV', auditModule, auditRecordId, null, { count: rows.length }, auditDescription);
-  return { success: true, dataset: key, module: moduleName, rowCount: rows.length, filename: filename, csvContent: csvText };
+  return { success: true, dataset: key, module: moduleName, rowCount: rows.length, filename: filename, csvContent: csvText, missingTabs: missingTabs };
 }
 function convertRecordsToCsv_(rows) {
   if (!rows || !rows.length) {
