@@ -2917,6 +2917,20 @@ function renderProjectControlsKPIs(data) {
         const budget = sumFinancialField('Budget_Amount');
         const committed = sumFinancialField('Committed_Amount');
         const actual = sumFinancialField('Actual_Spend');
+        const evmPeriod = res.access.schedule && res.access.financialMonitoring ? res.evmPeriod : null;
+        const evmPv = evmPeriod ? Number(evmPeriod.pv) : NaN;
+        const evmEv = evmPeriod ? Number(evmPeriod.ev) : NaN;
+        const evmAc = evmPeriod ? Number(evmPeriod.ac) : NaN;
+        const evmBac = evmPeriod && evmPeriod.baseline ? Number(evmPeriod.baseline.bac) : NaN;
+        const evmSpi = Number.isFinite(evmPv) && evmPv > 0 && Number.isFinite(evmEv) ? evmEv / evmPv : null;
+        const evmCpi = Number.isFinite(evmAc) && evmAc > 0 && Number.isFinite(evmEv) ? evmEv / evmAc : null;
+        const evmEac = Number.isFinite(evmBac) && evmBac > 0 && evmCpi > 0 ? evmBac / evmCpi : null;
+        const evmEtc = evmEac != null ? evmEac - evmAc : null;
+        const evmVac = evmEac != null ? evmBac - evmEac : null;
+        const evmSummary = evmPeriod
+          ? 'Cumulative EVM (' + (evmPeriod.asOfDate || 'period end') + ', ' + (evmPeriod.baseline.currencyCode || 'currency') + '): SPI ' + fmt(evmSpi) +
+            ' · CPI ' + fmt(evmCpi) + ' · EAC ' + fmt(evmEac) + ' · ETC ' + fmt(evmEtc) + ' · VAC ' + fmt(evmVac)
+          : 'EVM unavailable: no approved cumulative period snapshot';
         const sections = [
           { title: 'Schedule & baselines', allowed: res.access.schedule, value: res.access.schedule ? metric(count(res.activities)) : 'Restricted',
             detail: 'Activities · Planned: ' + (res.access.schedule ? weightedProgress(scheduleRows, 'Planned_Progress') : 'Restricted') +
@@ -2932,8 +2946,10 @@ function renderProjectControlsKPIs(data) {
           { title: 'Issues', allowed: res.access.issues, value: res.access.issues ? metric(count(res.issues)) : 'Restricted',
             detail: 'Issue records', extra: 'Open: ' + (res.access.issues ? openIssues : 'Restricted') },
           { title: 'Financial monitoring', allowed: res.access.financialMonitoring, value: res.access.financialMonitoring ? metric(count(res.financialItems)) : 'Restricted',
-            detail: 'Financial records · Currency not inferred · EVM unavailable without approved time-phased PV/EV',
-            extra: res.access.financialMonitoring && financeRows.length ? 'Budget: ' + fmt(budget) + ' · Committed: ' + fmt(committed) + ' · Spent: ' + fmt(actual) : (res.access.financialMonitoring ? 'No financial records' : 'Restricted') }
+            detail: 'Financial records · EVM uses approved cumulative PV, EV and AC at period end',
+            extra: res.access.financialMonitoring
+              ? (financeRows.length ? 'Budget: ' + fmt(budget) + ' · Committed: ' + fmt(committed) + ' · Spent: ' + fmt(actual) : 'No Financial Monitoring records') + ' · ' + evmSummary
+              : 'Restricted' }
         ];
         const cards = sections.map(function (section) {
           return '<div class="rounded-lg border border-slate-200 p-3"><div class="font-semibold text-slate-800">' + section.title + '</div>' +
