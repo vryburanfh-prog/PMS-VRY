@@ -1618,36 +1618,48 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
   const action = isUpdate ? updateAction : createAction;
   const snapshot = isUpdate ? Object.assign({}, existing) : null;
   if (snapshot) delete snapshot._rowIndex;
-  let priorAuditIds = [];
+  let priorAuditIds = null;
+  let auditAttempted = false;
   try {
     if (isUpdate) {
+      // Capture the before-audit set before changing the record so a read failure
+      // cannot turn existing audit history into a cleanup target.
+      priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === String(action) &&
+          String(row.Module_Name || '') === String(moduleName) &&
+          String(row.Record_ID || '') === String(recordId);
+      }).map(function (row) { return String(row.Audit_ID || '').trim(); });
       updateRecordById_(tabName, idColumn, recordId, record);
     } else {
       recordId = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record);
+      // The ID is now known and no audit write has started yet. If this read
+      // fails, rollback the created row but leave all prior audit history alone.
+      priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === String(action) &&
+          String(row.Module_Name || '') === String(moduleName) &&
+          String(row.Record_ID || '') === String(recordId);
+      }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     }
-    priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-      return String(row.Action || '') === String(action) &&
-        String(row.Module_Name || '') === String(moduleName) &&
-        String(row.Record_ID || '') === String(recordId);
-    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    auditAttempted = true;
     writeAuditLog_(ctx, action, moduleName, recordId, snapshot, record, isUpdate ? updateDescription : createDescription);
     return recordId;
   } catch (error) {
     const rollbackErrors = [];
     function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
-    if (recordId) {
+    const attemptedRecordId = recordId || String(record && record[idColumn] || '').trim();
+    if (attemptedRecordId) {
       attempt('saved record', function () {
-        if (isUpdate) updateRecordById_(tabName, idColumn, recordId, snapshot);
-        else deleteRecordsByIds_(tabName, idColumn, [recordId]);
+        if (isUpdate) updateRecordById_(tabName, idColumn, attemptedRecordId, snapshot);
+        else deleteRecordsByIds_(tabName, idColumn, [attemptedRecordId]);
       });
-      attempt('failed audit entry', function () {
+      if (auditAttempted && priorAuditIds) attempt('failed audit entry', function () {
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
         const prior = {};
         priorAuditIds.forEach(function (id) { prior[id] = true; });
         const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
           return String(row.Action || '') === String(action) &&
             String(row.Module_Name || '') === String(moduleName) &&
-            String(row.Record_ID || '') === String(recordId) &&
+            String(row.Record_ID || '') === String(attemptedRecordId) &&
             !prior[String(row.Audit_ID || '').trim()];
         }).map(function (row) { return row.Audit_ID; });
         deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
