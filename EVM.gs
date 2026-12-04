@@ -379,11 +379,33 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
         Number(record.Baseline_Revision) !== Number(latestBaseline.Baseline_Revision)) {
       throw new Error('Period control must be approved against the current approved cost-baseline revision.');
     }
+    const controlStart = evmDate_(record.Period_Start, 'Period_Start');
+    const controlEnd = evmDate_(record.Period_End, 'Period_End');
+    const controlAsOf = evmDate_(record.As_Of_Date, 'As_Of_Date');
+    let baselinePeriods;
+    try { baselinePeriods = JSON.parse(String(latestBaseline.Time_Phased_Periods_JSON || '[]')); }
+    catch (_) { throw new Error('Approved cost baseline periods are invalid JSON.'); }
+    const baselinePeriod = Array.isArray(baselinePeriods) ? baselinePeriods.find(function (p) {
+      return String(p.controlPeriod) === String(record.Control_Period);
+    }) : null;
+    if (!baselinePeriod || String(baselinePeriod.startDate) !== controlStart ||
+        String(baselinePeriod.endDate) !== controlEnd || controlAsOf !== controlEnd) {
+      throw new Error('Period control dates and status date must match the approved baseline period.');
+    }
+    if (String(record.Currency_Code || '').toUpperCase() !== String(latestBaseline.Currency_Code || '').toUpperCase()) {
+      throw new Error('Period control currency must match the approved cost baseline.');
+    }
+    if (!String(record.Measurement_Method || '').trim()) throw new Error('Period control Measurement_Method is required.');
 
     const earnedValues = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(record.Cost_Baseline_ID) &&
-        Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period) &&
-        String(r.Evidence_Date) >= String(record.Period_Start) && String(r.Evidence_Date) <= String(record.As_Of_Date);
+        Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period);
+    });
+    earnedValues.forEach(function (r) {
+      const evidenceDate = evmDate_(r.Evidence_Date, 'Earned Value Evidence_Date');
+      if (evidenceDate < controlStart || evidenceDate > controlAsOf) {
+        throw new Error('Earned Value evidence date is outside the selected approved control period: ' + String(r.EV_Evidence_ID || ''));
+      }
     });
     if (earnedValues.some(function (r) { return String(r.Approval_Status) !== 'Approved' && String(r.Approval_Status) !== 'Rejected'; })) throw new Error('Every Earned Value evidence record in the selected period must be reviewed before period completeness can be approved.');
     const approvedEarnedValues = earnedValues.filter(function (r) { return String(r.Approval_Status) === 'Approved'; });
@@ -397,8 +419,13 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
     }
     const actuals = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(record.Cost_Baseline_ID) &&
-        Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period) &&
-        String(r.Cost_Date) >= String(record.Period_Start) && String(r.Cost_Date) <= String(record.As_Of_Date);
+        Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period);
+    });
+    actuals.forEach(function (r) {
+      const costDate = evmDate_(r.Cost_Date, 'Actual Cost Cost_Date');
+      if (costDate < controlStart || costDate > controlAsOf) {
+        throw new Error('Actual Cost date is outside the selected approved control period: ' + String(r.Actual_Cost_ID || ''));
+      }
     });
     if (actuals.some(function (r) { return String(r.Approval_Status) !== 'Approved' && String(r.Approval_Status) !== 'Rejected'; })) throw new Error('Every actual-cost record in the selected period must be reviewed before ledger completeness can be approved.');
     const approvedActuals = actuals.filter(function (r) { return String(r.Approval_Status) === 'Approved'; });
