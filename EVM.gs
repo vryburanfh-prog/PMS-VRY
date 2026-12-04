@@ -344,7 +344,7 @@ function apiCalculateEvmPeriod(projectId, input) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const auth = evmRequireProject_(projectId, 'view');
+    const auth = evmRequireProject_(projectId, 'create');
     const actor = evmRequireActor_(auth.context);
     if (!input || typeof input !== 'object') throw new Error('EVM calculation input is required.');
     const period = String(input.Control_Period || '').trim();
