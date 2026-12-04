@@ -333,3 +333,101 @@ The active hierarchy is now defined as **Project → Main WBS → Activity → S
 Both `index.html` and `Presentation.html` now show the active hierarchy in their WBS tree and Gantt, remove Sub WBS from overview filters and progress-log selection, and hide historical Sub WBS selectors in registry and Team Workload forms. Child Sub-Activity/Task records can be displayed when present. **Remaining hierarchy work:** implement authenticated child-level create/update/archive/delete APIs; extend cross-module references and permissions; implement Task → Sub-Activity → Activity → Main WBS → Project roll-up with method-specific weights/quantity/duration and rollback; and integrate child-level dependencies, CPM, baselines, Gantt, EVM and quality evidence. Child rows are currently schema/read/display foundations only and do not yet drive progress or CPM.
 
 No production deployment, live spreadsheet migration, live data mutation, paid API/service, or paid runner has been used. Runtime identity/browser acceptance and disposable Sheets migration rehearsal remain unperformed. Phase 3 remains in progress.
+
+---
+
+## Phase 3 — Revised integrated completion roadmap (2026-12-04)
+
+**This section supersedes earlier Phase 3 status summaries and remaining-work lists above wherever they conflict.** It consolidates the additional recommendations and fixes into the existing Phase 3 scope; it does not create a new phase or authorize production deployment.
+
+**Repository checkpoint:** Draft PR #105 remains open, unmerged and source-only. The latest PR head inspected for this roadmap update is `18804ab26308cdf6de84c1deabb8100c2b72206b`. The PR description records successful automated checks at the preceding verified source checkpoint (Project Controls 443, Project Health 173, PMO Snapshot Integrity 186); do not attribute those results to a later head unless fresh workflow runs confirm it. No production deployment, live spreadsheet migration, live-data mutation, paid API/service, paid runner, or spending-limit change is authorized or claimed.
+
+### A. Execution hierarchy and progress — mandatory acceptance
+
+- Support **Project → Main WBS → Activity → Sub-Activity → Task**, with Sub-Activities and Tasks optional. Activities must remain independently executable and must be usable as the lowest execution level when no children are added.
+- Support Tasks directly under Main WBS, Activity, or Sub-Activity, with exactly one immediate parent and complete ancestry available for reporting, permissions, scheduling and roll-up.
+- Preserve existing Activity IDs and historical references. Keep legacy Sub WBS out of active hierarchy and do not silently delete, convert or remap historical records.
+- Implement authenticated, project-scoped child create/edit/archive operations with server-side parent validation, audit history, optimistic concurrency where applicable, and rollback. Any hard delete must be explicitly constrained by complete reference preflight; archive is the safer default.
+- Apply depth-adaptive roll-up: Activity's own approved progress is used when it has no execution children; otherwise calculate from applicable lowest-level descendants. Directly parented Tasks must roll up to their immediate parent. Never count a parent and its descendants twice.
+- Respect the selected progress method and its approved inputs: approved Activity weights, manually approved WBS weights, quantity-based accomplishment, accepted quantity-based accomplishment, or duration-based weighting. Do not invent equal weights or fallback weights. Validate complete coverage, positive/valid denominators, quantities, durations and hierarchy consistency.
+- Preserve true 0%. Missing, invalid, out-of-range or incomplete required inputs remain unavailable and must not be coerced to zero or silently substituted.
+- Roll progress consistently from execution records through Activity, Main WBS and Project, with compensation/rollback if any multi-record write fails. Recalculation must not mutate unrelated fields.
+- Keep `index.html` and `Presentation.html` consistent for editing, display, filters, Gantt, progress logs, reports and unavailable states.
+
+### B. Scheduling, CPM, Gantt and baseline interconnection
+
+- Integrate Activity, Sub-Activity and Task nodes with the same scheduling contract; validate ownership, parent ancestry, supported dependency types, duplicate links and cycles.
+- Preserve FS/SS/FF/SF relationships, signed working-day lead/lag, forward/backward passes, total/free float where supported, and critical-path membership. Clearly distinguish calculated criticality from manually flagged critical records.
+- Apply explicit versioned project calendars, holidays, exceptions, timezone and calendar assignment provenance. Do not assume a default workweek or holiday set.
+- Ensure child-level date/duration changes trigger only the necessary downstream schedule recalculation and are reflected in both web clients, reports and API responses.
+- Preserve immutable approved baselines and calendar identity/version. Compare current forecast to approved baseline without silently rewriting historical baseline values.
+- Validate schedule/progress interactions, dependency deletion/re-parenting, baseline side effects and rollback. Generic Change Set metadata updates must not bypass dedicated scheduling/dependency APIs.
+
+### C. Financial monitoring and Earned Value Management
+
+- Preserve source links between Financial Monitoring, commitments, actual costs, procurement and EVM AC evidence. Prevent orphaned, duplicate or cross-project links.
+- Ensure Activity/child-level costs and earned value evidence cannot be double-counted through parent roll-ups.
+- Keep PV based on an approved, hashed, time-phased cost baseline; EV based on reviewed objective evidence and the selected progress/accepted-quantity method; AC based on reviewed period cost evidence.
+- Preserve currency, status date, baseline revision, period boundaries, approval provenance and cumulative PV/EV/AC reconciliation. Reject out-of-period or ambiguous evidence rather than silently omitting it.
+- Calculate SPI/CPI and forecasts only when denominators and source evidence are valid; explicitly represent unavailable metrics. Do not infer operational EVM from aggregate budget, commitments or unapproved progress.
+- Ensure schedule and financial permission checks both apply before exposing approved EVM snapshots. Revalidate baseline/source links when closing periods and executing approved changes.
+
+### D. Quality management and execution evidence
+
+- Integrate inspection requests/results, acceptance evidence, NCR, corrective/preventive action (CAPA), verification and punch-list items with the applicable Project/WBS/Activity/Sub-Activity/Task ancestry.
+- Ensure only explicitly accepted, project-scoped quality quantities contribute to progress when the project selects accepted-quantity progress.
+- Preserve evidence, responsible parties, status transitions, due dates, approval decisions and audit history.
+- Prevent deletion or re-parenting of execution records referenced by inspections, NCRs, acceptance records, actions, EVM evidence or documents. Fail closed on ambiguous/orphaned references.
+
+### E. Governance, change control and document control
+
+- Complete Change Request/Change Order impact assessment across scope, schedule, cost, resources, risk, documents and quality.
+- Require the latest approved source baseline and the next consecutive approved target baseline; retain immutable baseline history and one fingerprinted transaction per approved request.
+- Apply approved changes through the dedicated change-set transaction with permission/assignment rechecks under lock, optimistic revision checks, durable before-images, apply-attempt journal, reverse-order compensation and explicit `Committed`, `Rolled_Back` or `Rollback_Failed` recovery states.
+- Keep generic change-set updates limited to positive per-domain allowlists of safe descriptive/administrative metadata. **Generic creates remain disabled** until required-field, ownership, side-effect and rollback validation is complete. Do not use generic changes for dependencies/CPM, progress, baseline dates, time-phased costs, workflow decisions or other derived/controlled fields.
+- Complete approval stages, role/delegation ceilings, separation of duties, immutable decision attribution, rejection evidence, aging/escalation and audit-linked transitions.
+- Preserve Unified Action Register links to risks, issues, meetings, reports, approvals, documents and quality records; maintain owner, priority, due date, status and evidence.
+- Preserve meeting decisions/minutes and cancellation history; document revision immutability, sequential supersession, review/approval/rejection and transmittal issue/receipt acknowledgment.
+
+### F. API contracts, security and safe retries
+
+- Maintain the versioned V2 gateway and legacy compatibility while completing endpoint-specific nested request/response schemas for every browser-used and integration endpoint. Top-level arity/type validation alone is not sufficient for release.
+- Complete delegated authorization/call-graph mapping and verify module permission, project assignment, active-project status and record ownership for every read/write path. Recheck sensitive authorization after acquiring ScriptLock and before protected reads/writes.
+- Ensure caller payloads cannot set project/record identity, revision, transaction provenance, audit fields, or workflow actor/timestamp fields.
+- Extend idempotency and transaction metadata to legacy mutation endpoints only where stable request fingerprints and replay semantics can be guaranteed. Request/correlation IDs alone are not idempotency keys. Avoid retrying non-idempotent operations blindly, including notifications or external side effects.
+- Standardize safe error envelopes, stable error codes, retryability metadata and correlation IDs without leaking sensitive data. Preserve legacy callback behavior until callers are migrated.
+- Maintain least privilege and project-scoped access for both browser clients and all APIs.
+
+### G. Database integrity, cross-module references and recovery
+
+- Finish a documented foreign-key/reference inventory across WBS, execution hierarchy, dependencies, calendars/baselines, financials, procurement, workload, risks, issues/actions, documents, quality and EVM.
+- For each reference family, cover create/update/re-parent/archive/delete behavior, same-project ownership, active/inactive status, missing project ownership and orphan handling. Ambiguous or unscoped references must fail closed.
+- Protect parent records from deletion/archive while active children or dependent records remain; allow safe archive/reassignment only through validated workflows.
+- Audit cross-sheet operations for lock scope, fresh reads under lock, optimistic revision checks, before-images, compensation, audit consistency and lock release. ScriptLock alone is not a transaction.
+- Add injected-failure regression coverage at each write boundary for Phase 3 multi-sheet operations, including change sets, hierarchy saves, progress roll-up, dependencies, financial/EVM links, quality evidence and governance transitions.
+- Preserve failed-rollback evidence and actionable reconciliation state; never report a clean rollback if restoration was incomplete.
+- Ensure migration is additive, repeat-safe, versioned and non-destructive; preserve formulas, existing IDs, historical references and unrelated sheets. Document preflight, backup, postflight and rollback steps.
+
+### H. Both web clients, reports and user-facing consistency
+
+- Keep `index.html` and `Presentation.html` aligned for hierarchy editing, schedule/Gantt, progress methods, dependencies, approvals, quality, financial/EVM views and permission-aware actions.
+- Ensure reports/exports and PMO snapshots show correct hierarchy ancestry, progress method, unavailable values, baseline/calendar identity, source evidence and approval state.
+- Ensure filters, registries, Team Workload, Financial Monitoring and Procurement use valid active hierarchy references and do not expose retired Sub WBS as a new assignment level.
+- Apply safe output encoding and authorization to all user-controlled display values, public/client-facing deck payloads and exports.
+
+### I. Automated verification, runtime boundary and release evidence
+
+- Add regression tests for Activities-only execution, mixed hierarchy depth, direct Tasks at each supported parent level, true 0% versus unavailable, incomplete/invalid weights, quantity/duration methods, no double-counting, and rollback.
+- Add integration tests across progress ↔ schedule/CPM/Gantt ↔ baseline ↔ EVM/financial ↔ quality ↔ governance/API, including permissions and cross-project isolation.
+- Test actual behavior where feasible; source-regex assertions alone are insufficient for critical calculations and transaction semantics. Retain static checks for Apps Script syntax, HTML inline scripts, API inventory and schema coverage.
+- Obtain fresh successful Project Controls, Project Health and PMO Snapshot Integrity workflows on the actual latest PR head after the final source changes. Report exact commit, run IDs, pass/fail counts and any skipped tests; suite totals may overlap.
+- Keep source-level automated verification separate from Apps Script deployed-runtime, real-identity, browser and Google Sheets acceptance. Since the user has no budget and cannot perform live testing, do not initiate paid services, paid runners, billing changes or production writes. Any runtime/migration rehearsal must use an isolated disposable copy, remain zero-cost, and be separately authorized; if unavailable, document it as an unverified release limitation.
+- Complete handover documentation: architecture/API inventory, schema/migration and rollback runbook, progress-method definitions, scheduling/calendar rules, change-set recovery procedure, permissions matrix, known limitations, test evidence and deployment boundary.
+
+### Phase 3 completion definition
+
+Phase 3 is source-complete only when all source-level requirements above are implemented, cross-module reference/authorization/rollback audits are closed, both clients are aligned, regression and integration tests pass, and fresh CI is green on the exact latest PR head. Any deferred item must be explicitly listed with its risk and must not be described as completed.
+
+Source completion does **not** mean production acceptance. Deployed Apps Script runtime, real identity/browser behavior, and spreadsheet migration remain separate acceptance gates. No production deployment, live data migration, paid service, paid runner or spending-limit change is authorized by this roadmap update.
+
+**Current state:** Phase 3 remains in progress. Continue implementation on Draft PR #105; do not merge or deploy as part of this roadmap update.
