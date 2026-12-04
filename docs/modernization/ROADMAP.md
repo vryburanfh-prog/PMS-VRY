@@ -579,3 +579,5 @@ Fresh CI on the exact source head:
 - Runtime-executed regression cases cover valid success, valid failure, and malformed combinations including success with an error object, failure with partial data, blank messages and non-boolean retryability.
 - Source commit `64482f682d8fff194f02598f19fb92bba37800b0`; test commit `dcd600f3ff2cb4040301a9bf64f7dedbc93c124d`.
 - This hardens the common envelope but does not complete endpoint-specific response data schemas or prove all payload properties for each API family. Exact-head CI is required.
+
+- CI follow-up for scoped exports: the first Project Controls rerun exposed a Node VM cross-realm array comparison in the missing-tab regression (the actual API result was correct). Updated the assertion to normalize the VM array with `Array.from` before strict comparison. Test fix commit: `4aadf5050e1649faaea5f2297ce07f81b69887d2`. This is a test-harness correction, not a relaxation of schema-coverage behavior. Fresh exact-head CI required.
