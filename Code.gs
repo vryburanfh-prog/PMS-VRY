@@ -2317,11 +2317,11 @@ function apiGetGanttAndBaselines(projectId) {
 
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
-  const ganttSpreadsheet = getMasterSpreadsheet_();
-  const subActivities = canViewSchedule && ganttSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+  const ganttSpreadsheet = canViewSchedule && typeof getMasterSpreadsheet_ === 'function' ? getMasterSpreadsheet_() : null;
+  const subActivities = canViewSchedule && ganttSpreadsheet && ganttSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
     ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
-  const tasks = canViewSchedule && ganttSpreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
+  const tasks = canViewSchedule && ganttSpreadsheet && ganttSpreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
     ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
 
