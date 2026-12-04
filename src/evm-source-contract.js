@@ -23,13 +23,15 @@ function normalizeStoredCostBaseline(record, projectId) {
   try { periods = JSON.parse(String(record.Time_Phased_Periods_JSON || '')); }
   catch (_) { throw new Error('Approved cost baseline time-phased periods are invalid JSON'); }
   if (!Array.isArray(periods)) throw new Error('Approved cost baseline periods must be an array');
+  const bac = evmAmount(record.Budget_At_Completion, 'Budget_At_Completion');
+  if (bac <= 0) throw new Error('Budget at Completion must be greater than zero for EVM');
   return {
     baselineId: String(record.Cost_Baseline_ID || '').trim(),
     revision: Number(record.Baseline_Revision),
     status: String(record.Status),
     timePhased: true,
     currencyCode: String(record.Currency_Code || '').trim().toUpperCase(),
-    bac: record.Budget_At_Completion,
+    bac: bac,
     periods: periods
   };
 }
