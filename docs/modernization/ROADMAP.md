@@ -506,3 +506,5 @@ Fresh CI on the exact source head:
 - Added a regression case proving Activity deletion is blocked while a project-scoped progress log references the Activity. The shared reference helper also treats missing project ownership as ambiguous and blocks rather than ignoring the row.
 - Source commit: `72fad12b9d108ab99e70bfc82d183d116f7834e9`; test commit: `6975ddeeb5d7bcbc1427068131739b79264a010b`.
 - Fresh three-workflow exact-head verification required.
+
+- Follow-up regression: added an explicit orphaned Progress_Updates row (missing Project_ID) case to prove Activity deletion preflight fails closed for ambiguous progress-log references. Test commit: `faa492bb4f5ee3bc25443cd48cca7defdd444725`.
