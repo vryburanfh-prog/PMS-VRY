@@ -431,3 +431,19 @@ This section supersedes earlier statements in this document that the API invento
 - **Current PR CI:** on PR #105 head `8fd2833ab2ddaceca49620b7a970b75388cd17e1`, GitHub Actions recorded successful jobs for Project Controls (run `47240194244`), Project Health (run `47240194253`), and PMO Snapshot Integrity (run `47240194302`). The runs are source-level automated validation; they do not prove Apps Script deployed-runtime or live spreadsheet acceptance.
 - **Remaining:** complete endpoint-level nested schemas and caller migration to V2, extend idempotency/transaction metadata across legacy mutation paths, finish the cross-module authorization/foreign-key/side-effect audit, and prepare final handover/release documentation.
 - **Release boundary:** PR #105 remains Draft and unmerged. No production deployment, spreadsheet migration, or live data mutation has been performed. Phase 3 is not complete until source-level work and the agreed acceptance gates are clearly separated and all source gates are satisfied.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04 (post-CI integrity hardening)
+
+This checkpoint supersedes the previous note that all follow-up commits were documentation-only. New source and regression-test changes were committed after the verified CI checkpoint, and fresh CI has not yet run on the latest head.
+
+- **Change-set idempotency:** committed transaction IDs are now bound to a canonical SHA-256 fingerprint of the normalized request. Replays with the same request remain idempotent; a changed payload or legacy journal row without a verifiable fingerprint is rejected. The additive migration adds `Request_Fingerprint` to `Change_Set_Journal`.
+- **Change-set compensation:** partial create/update/delete writes now attempt immediate local compensation. Failed local compensation is explicitly marked as rollback failure so the journal cannot incorrectly claim a clean rollback. Rollback deletion of a just-created quality inspection is allowed only for the same change-set ID and never for an accepted inspection.
+- **Baseline integrity:** change-set execution revalidates the schema-version-3 baseline snapshot and explicit calendar provenance at execution time, not only when the change request is approved.
+- **EVM period close:** approval now revalidates the period against the approved baseline, status date, and currency; it scans all EV/AC rows for that baseline period and rejects out-of-period dates rather than silently excluding malformed rows.
+- **API V2:** pre-wrapped envelopes now receive endpoint/request-ID metadata when missing; reused change-set fingerprints map to CONFLICT and uncertain rollback/recovery states map to TRANSACTION_FAILED.
+- **Database reset/runbook:** the migration runbook now documents 17 additive Phase 3 tabs, including EVM ledgers/controls/snapshots and the change-set journal. Start Fresh reset regression coverage includes the EVM and journal tabs while preserving the organization-level calendar catalog.
+- **Verification boundary:** latest verified source-code CI remains commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` (Project Controls 367/367, Project Health 171/171, PMO Snapshot Integrity 174/174). Current branch head `66930f44a516e260075d5cc7356ba82a0ce75a41` includes the newer source/test changes and has no fresh workflow runs attached. Do not treat the older green CI as validation of these newer changes.
+- **Remaining:** obtain fresh CI on the current source head; continue endpoint-specific schema/idempotency adoption and cross-module authorization/foreign-key/side-effect audit; complete final handover documentation. Live Apps Script/Sheets runtime acceptance and migration rehearsal remain unperformed. No production deployment or paid service has been used.
+
+Phase 3 remains **in progress**.
