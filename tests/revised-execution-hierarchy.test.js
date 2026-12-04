@@ -302,12 +302,16 @@ test('execution dependency creation and update roll back partial writes and audi
     const tables = { Dependencies: initialRows.map(row => ({ ...row })), AuditLogs: [] };
     // Recreate the function so each run closes over an independent table fixture.
     const context = {
-      DB_CONFIG: { TABS: { DEPENDENCIES: 'Dependencies', AUDIT_LOGS: 'AuditLogs' } },
+      DB_CONFIG: { TABS: { DEPENDENCIES: 'Dependencies', UNIFIED_ACTIONS: 'UnifiedActions', AUDIT_LOGS: 'AuditLogs' } },
       LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
       assertPermission_: () => ({ email: 'scheduler@example.com' }),
       findExecutionScheduleNode_: (pid, id) => ({ type: 'TASK', id: id }),
       getTableRecords_: tab => tables[tab] || [],
       isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE',
+      changeSetHasUnifiedActionReference_: (moduleName, id, projectId) =>
+        (tables.UnifiedActions || []).some(row => String(row.Source_Module || '') === moduleName &&
+          String(row.Source_Record_ID || '') === String(id) &&
+          (!String(row.Project_ID || '').trim() || String(row.Project_ID).trim() === String(projectId))),
       normalizeScheduleDependencyInput_: (type, lag) => ({ type: String(type || 'FS'), lag: Number(lag || 0) }),
       wouldCreateDependencyCycle_: () => false,
       getNowTimestamp_: () => 'now',
@@ -400,7 +404,7 @@ test('execution archive fails closed on missing or foreign ownership in matching
   function exercise(extraTables, expectedError) {
     const tables = Object.assign({
       Tasks: [], SubActivities: [], QualityAcceptance: [],
-      EarnedValueEvidence: [], Dependencies: [], AuditLogs: []
+      EarnedValueEvidence: [], Dependencies: [], UnifiedActions: [], AuditLogs: []
     }, extraTables || {});
     const context = {
       DB_CONFIG: { TABS: {
@@ -435,7 +439,13 @@ test('execution archive fails closed on missing or foreign ownership in matching
   ] }, /Quality Acceptance reference has missing or inconsistent project ownership/);
   exercise({ QualityAcceptance: [
     { Project_ID: 'P-1', Task_ID: 'T-1', Status: 'Accepted' }
-  ] }, /accepted Quality Acceptance records reference it/);
+  ] }, /active or accepted Quality Acceptance record references it/);
+  exercise({ QualityAcceptance: [
+    { Project_ID: 'P-1', Task_ID: 'T-1', Status: 'Pending' }
+  ] }, /active or accepted Quality Acceptance record references it/);
+  exercise({ UnifiedActions: [
+    { Project_ID: 'P-1', Source_Module: 'WBS_Schedule', Source_Record_ID: 'T-1' }
+  ] }, /Unified Action references it/);
   exercise({ EarnedValueEvidence: [
     { Project_ID: '', Task_ID: 'T-1', Approval_Status: 'Submitted' }
   ] }, /Earned Value reference has missing or inconsistent project ownership/);
