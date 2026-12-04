@@ -799,3 +799,22 @@ test('V2 validates reviewed Progress Log response identity', () => {
   success: true, log: { Log_ID: 'LOG-1', Approval_Status: 'Approved' }
  }), /Missing response field log.Project_ID/);
 });
+
+
+test('V2 validates calculated EVM snapshot identity and baseline linkage', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Response_('apiCalculateEvmPeriod', {
+  success: true, item: {
+   EVM_Period_ID: 'EVM-P-1', Project_ID: 'P-1', Cost_Baseline_ID: 'EVM-CB-1',
+   Control_Period: '2026-12', Status: 'Calculated'
+  }
+ }), true);
+ assert.throws(() => context.validateApiV2Response_('apiCalculateEvmPeriod', {
+  success: true, item: { EVM_Period_ID: 'EVM-P-1', Project_ID: 'P-1', Status: 'Calculated' }
+ }), /Missing response field item.Cost_Baseline_ID/);
+});
