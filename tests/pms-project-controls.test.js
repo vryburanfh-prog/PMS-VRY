@@ -47,7 +47,7 @@ test('EVM becomes available only with approved baseline, period values and evide
           { controlPeriod: '2026-03', startDate: '2026-03-01', endDate: '2026-03-31', plannedValue: 900000 }
         ] },
       controlPeriod: '2026-02', periodStart: '2026-02-01', periodEnd: '2026-02-28',
-      asOfDate: '2026-02-01', measurementMethod: 'Accepted Quantity',
+      asOfDate: '2026-02-28', measurementMethod: 'Accepted Quantity',
       earnedValueEvidenceIds: ['QA-1'], actualCostSource: 'Approved cost ledger',
       pv: 100000, ev: 90000, ac: 95000
     }
@@ -233,7 +233,7 @@ test('API adapter withholds EVM when schedule or financial permission is absent'
         { controlPeriod: '2026-03', startDate: '2026-03-01', endDate: '2026-03-31', plannedValue: 900000 }
       ] },
     controlPeriod: '2026-02', periodStart: '2026-02-01', periodEnd: '2026-02-28',
-    asOfDate: '2026-02-01', measurementMethod: 'Accepted Quantity',
+    asOfDate: '2026-02-28', measurementMethod: 'Accepted Quantity',
     earnedValueEvidenceIds: ['QA-1'], actualCostSource: 'Approved cost ledger',
     pv: 100000, ev: 90000, ac: 95000
   };
