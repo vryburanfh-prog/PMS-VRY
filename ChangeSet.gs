@@ -308,6 +308,11 @@ function apiApplyApprovedChangeSet(projectId, rawChangeSet) {
 function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
   const requestFingerprint = changeSetFingerprint_(changeSet);
   return adapter.withLock(function () {
+    const relatedTransactions = adapter.getTransactionsForRequest(changeSet.changeRequestId);
+    if (relatedTransactions.some(function (row) { return String(row.Change_Set_ID || '') !== changeSet.changeSetId; })) {
+      throw new Error('This approved change request already has a different change-set transaction; Administrator reconciliation is required.');
+    }
+    assertNoUnappliedApprovedChangeRequest_(changeSet.projectId, changeSet.changeRequestId);
     const prior = adapter.getTransaction(changeSet.changeSetId);
     if (prior && (!String(prior.Request_Fingerprint || '') || String(prior.Request_Fingerprint) !== requestFingerprint)) {
       throw new Error('Change-set ID has already been used with a different or unverifiable request fingerprint.');
