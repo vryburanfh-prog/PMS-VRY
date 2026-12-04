@@ -8,8 +8,8 @@
   ],
   "generatedAt": "2026-12-03",
   "applicationEndpointCount": 103,
-  "securityEntryPointCount": 4,
-  "count": 107,
+  "securityEntryPointCount": 5,
+  "count": 108,
   "scope": "Static top-level function signatures and preliminary guard-path labels. This is not a runtime authorization certification.",
   "endpoints": [
     {
@@ -843,6 +843,17 @@
         "token"
       ],
       "guard": "direct module permission guard"
+    },
+    {
+      "file": "Security.gs",
+      "name": "apiDispatchV2",
+      "parameters": [
+        "functionName",
+        "args",
+        "token",
+        "requestIdValue"
+      ],
+      "guard": "authenticated dispatcher gateway with versioned response envelope"
     },
     {
       "file": "Security.gs",
