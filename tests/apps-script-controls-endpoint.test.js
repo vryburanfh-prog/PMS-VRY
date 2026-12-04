@@ -840,15 +840,27 @@ test('portfolio baseline indicators count date drift, missing active rows and st
         { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-05' },
         { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Start_Date: '2026-01-06', Baseline_Finish_Date: '2026-01-10' }
       ],
-      Baselines: [{ Project_ID: 'P-1', Revision_Number: 2, Snapshot_JSON: JSON.stringify({ activities: [
-        { Activity_ID: 'A', Baseline_Start_Date: '2026-01-02', Baseline_Finish_Date: '2026-01-05' },
-        { Activity_ID: 'REMOVED', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-02' }
-      ] }) }]
+      SubActivities: [
+        { Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-01', Baseline_Finish_Date: '2026-02-05' },
+        { Project_ID: 'P-1', Sub_Activity_ID: 'SA-2', Baseline_Start_Date: '2026-02-06', Baseline_Finish_Date: '2026-02-10' }
+      ],
+      Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-03' }],
+      Baselines: [{ Project_ID: 'P-1', Revision_Number: 2, Snapshot_JSON: JSON.stringify({
+        activities: [
+          { Activity_ID: 'A', Baseline_Start_Date: '2026-01-02', Baseline_Finish_Date: '2026-01-05' },
+          { Activity_ID: 'REMOVED', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-02' }
+        ],
+        subActivities: [{ Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-02', Baseline_Finish_Date: '2026-02-05' }],
+        tasks: []
+      }) }]
     }
   });
   assert.equal(result.baselineDriftActivities, 1);
   assert.equal(result.unbaselinedActivities, 1);
   assert.equal(result.snapshotOnlyActivities, 1);
+  assert.equal(result.baselineDriftExecutionNodes, 2);
+  assert.equal(result.unbaselinedExecutionNodes, 3);
+  assert.equal(result.snapshotOnlyExecutionNodes, 1);
   assert.equal(result.projectsWithBaselineDrift, 1);
   assert.equal(result.projects[0].baselineQualityAvailable, true);
 });
