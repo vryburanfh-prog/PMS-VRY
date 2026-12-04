@@ -136,7 +136,7 @@ function assertGovernanceWbsReference_(projectId, wbsIdValue, label) {
   if (!wbsId) return null;
   const mainMatches = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(row =>
     String(row.Main_WBS_ID || '').trim() === wbsId);
-  const subMatches = (getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(row =>
+  const subMatches = ((typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])) || []).filter(row =>
     String(row.Sub_WBS_ID || '').trim() === wbsId);
   const matches = mainMatches.concat(subMatches);
   if (matches.length > 1) throw new Error(label + ' is ambiguous across Main WBS and Sub WBS records.');
