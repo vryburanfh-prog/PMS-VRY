@@ -194,7 +194,8 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     const docs = evmApprovedDocuments_(auth.projectId, payload.Evidence_Document_IDs, true, 'Earned Value evidence');
     if (getTableRecords_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS).some(function (r) { return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) && String(r.Control_Period) === String(payload.Control_Period || '').trim() && String(r.Status) === 'Approved'; })) throw new Error('This EVM control period is closed; late Earned Value evidence must be handled through a controlled adjustment process.');
     const record = {
-      EV_Evidence_ID: '', Project_ID: auth.projectId, Activity_ID: String(payload.Activity_ID || '').trim(),
+      EV_Evidence_ID: '', Project_ID: auth.projectId, Cost_Baseline_ID: baseline.Cost_Baseline_ID,
+      Baseline_Revision: baseline.Baseline_Revision, Activity_ID: String(payload.Activity_ID || '').trim(),
       WBS_ID: String(payload.WBS_ID || '').trim(), Control_Period: String(payload.Control_Period || '').trim(),
       Evidence_Date: evidenceDate, Measurement_Method: method,
       Earned_Value_Amount: evmMoney_(payload.Earned_Value_Amount, 'Earned_Value_Amount'),
@@ -221,6 +222,14 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
     const record = evmFindOwnedRecord_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', evidenceId, auth.projectId, 'Earned Value evidence');
     if (String(record.Approval_Status) !== 'Submitted') throw new Error('Only Submitted Earned Value evidence can be reviewed.');
     if (String(record.Submitted_By || '').trim().toLowerCase() === actor) throw new Error('The evidence submitter cannot approve their own evidence.');
+    const currentBaseline = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
+      return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
+    }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); })[0];
+    if (!currentBaseline || String(record.Cost_Baseline_ID) !== String(currentBaseline.Cost_Baseline_ID) ||
+        Number(record.Baseline_Revision) !== Number(currentBaseline.Baseline_Revision)) {
+      throw new Error('Earned Value evidence must be reviewed against the current approved cost-baseline revision.');
+    }
+
     if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
     evmApprovedDocuments_(auth.projectId, JSON.parse(String(record.Evidence_Document_IDs_JSON || '[]')), true, 'Earned Value evidence');
     const next = String(decision || '').trim();
@@ -349,7 +358,8 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
     if (String(record.Status) !== 'Submitted') throw new Error('Only Submitted period controls can be approved.');
     if (String(record.Submitted_By || '').trim().toLowerCase() === actor) throw new Error('The period-control submitter cannot approve their own reconciliation.');
     const earnedValues = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Control_Period) === String(record.Control_Period) &&
+      return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(record.Cost_Baseline_ID) &&
+        Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period) &&
         String(r.Evidence_Date) >= String(record.Period_Start) && String(r.Evidence_Date) <= String(record.As_Of_Date);
     });
     if (earnedValues.some(function (r) { return String(r.Approval_Status) !== 'Approved'; })) throw new Error('Every Earned Value evidence record in the selected period must be reviewed before period completeness can be approved.');
@@ -423,7 +433,8 @@ function apiCalculateEvmPeriod(projectId, input) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID);
     });
     const allActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && Boolean(periodMap[String(r.Control_Period || '').trim()]);
+      return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
+        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && Boolean(periodMap[String(r.Control_Period || '').trim()]);
     });
     const actualCostsByPeriod = {};
     allActualCosts.forEach(function (r) {
