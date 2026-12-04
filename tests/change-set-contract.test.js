@@ -103,3 +103,11 @@ test('blocks baseline dates and identity sequencing fields from generic change s
   assert.throws(() => validateStructuredChangeSet(input), /dedicated workflow field/);
  }
 });
+
+test('blocks risk status and target-resolution workflow fields from generic change sets', () => {
+ for (const field of ['Current_Status', 'Target_Resolution_Date']) {
+  const input = validChangeSet();
+  input.operations[0] = { operationId: 'OP-1', domain: 'risk', action: 'update', recordId: 'RISK-1', expectedRevision: 1, payload: { [field]: 'value' } };
+  assert.throws(() => validateStructuredChangeSet(input), /dedicated workflow field/);
+ }
+});
