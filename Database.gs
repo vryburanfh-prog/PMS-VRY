@@ -304,8 +304,12 @@ function createProjectCalendarVersion_(definitionValue, changeReasonValue, actor
     const definitionJson = JSON.stringify(calendar);
     if (matching.length > 1) throw new Error('Calendar version key is duplicated.');
     if (matching.length === 1) {
+      const storedJson = String(matching[0].Definition_JSON || '');
+      if (projectCalendarDefinitionHash_(storedJson) !== String(matching[0].Definition_Hash || '').trim().toLowerCase()) {
+        throw new Error('Existing calendar version definition hash does not match its stored definition.');
+      }
       let stored;
-      try { stored = normalizeProjectCalendarDefinition_(JSON.parse(String(matching[0].Definition_JSON || ''))); }
+      try { stored = normalizeProjectCalendarDefinition_(JSON.parse(storedJson)); }
       catch (_) { throw new Error('Existing calendar version definition is invalid.'); }
       if (JSON.stringify(stored) !== definitionJson) {
         throw new Error('Calendar versions are immutable; create the next version instead.');
@@ -376,8 +380,12 @@ function assignProjectCalendarToProject_(projectIdValue, calendarIdValue, calend
     const matchingCalendars = calendarRows.filter(row => String(row.Calendar_ID || '').trim() === calendarId &&
       Number(row.Version) === calendarVersion);
     if (matchingCalendars.length !== 1) throw new Error('Requested calendar version is missing or duplicated.');
+    const storedDefinitionJson = String(matchingCalendars[0].Definition_JSON || '');
+    if (projectCalendarDefinitionHash_(storedDefinitionJson) !== String(matchingCalendars[0].Definition_Hash || '').trim().toLowerCase()) {
+      throw new Error('Requested calendar definition hash does not match its stored definition.');
+    }
     let calendar;
-    try { calendar = normalizeProjectCalendarDefinition_(JSON.parse(String(matchingCalendars[0].Definition_JSON || ''))); }
+    try { calendar = normalizeProjectCalendarDefinition_(JSON.parse(storedDefinitionJson)); }
     catch (error) { throw new Error('Requested calendar definition is invalid: ' + error.message); }
     if (calendar.calendarId !== calendarId || calendar.version !== calendarVersion) {
       throw new Error('Requested calendar definition identity does not match its catalog key.');
