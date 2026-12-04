@@ -345,6 +345,10 @@ test('execution child archive fails closed while active CPM dependencies referen
   const end = source.indexOf('\\nfunction ', start + 10);
   const fn = source.slice(start, end < 0 ? undefined : end);
   assert.match(fn, /dependencyReferences = \(getTableRecords_\(DB_CONFIG\.TABS\.DEPENDENCIES\)/);
+  assert.match(fn, /DB_CONFIG\.TABS\.QUALITY_ACCEPTANCE/);
+  assert.match(fn, /acceptedReferences\.length/);
+  assert.match(fn, /DB_CONFIG\.TABS\.EVM_EARNED_VALUE_EVIDENCE/);
+  assert.match(fn, /earnedValueReferences\.length/);
   assert.match(fn, /dependencyReferences\.forEach\(row => \{/);
   assert.match(fn, /dependency reference has missing or inconsistent project ownership/);
   assert.match(fn, /isActiveDependencyRecord_\(row\)/);
