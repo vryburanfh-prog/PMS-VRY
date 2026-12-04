@@ -306,7 +306,12 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  assert.equal(context.changeSetValidateDeleteSafety_('cost', 'FIN-2', 'P-1', {}), true);
  tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'Risks', Source_Record_ID: 'RISK-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('risk', 'RISK-1', 'P-1', {}), /Unified Action references it/);
+ tables.Unified_Actions = [{ Source_Module: 'Risks', Source_Record_ID: 'RISK-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('risk', 'RISK-1', 'P-1', {}), /Unified Action references it/);
  tables.Unified_Actions = [];
+ tables.Financial_Monitoring = [{ Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+ tables.Financial_Monitoring = [];
  assert.throws(() => context.changeSetValidateDeleteSafety_('documents', 'DOC-1', 'P-1', {}), /controlled document workflow/);
  assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, null), /controlled quality workflow/);
  assert.equal(context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), true);
