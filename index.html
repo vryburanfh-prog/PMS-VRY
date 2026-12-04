@@ -5882,13 +5882,22 @@ button, input, select, textarea { min-height: 2.25rem; }
       if(include('kpis')) body+=`<h2>1. Project Performance Summary</h2><div class="kpis"><div class="kpi">Actual progress<strong>${formatOverviewProgress_(p.Overall_Actual_Progress, 1)}</strong></div><div class="kpi">Planned progress<strong>${formatOverviewProgress_(p.Overall_Planned_Progress, 1)}</strong></div><div class="kpi">Open risks<strong>${d.risks?.open||0}</strong></div><div class="kpi">Open issues<strong>${d.issues?.open||0}</strong></div></div><p><b>Project Status:</b> ${escapeHtmlSafe_(p.Project_Status||'—')} · <b>Health:</b> ${escapeHtmlSafe_(p.Project_Health||'—')}</p>`;
       if(include('graphs')) { const canvases=['project-main-wbs-chart','project-overall-progress-chart']; const imgs=canvases.map(id=>{const c=document.getElementById(id);try{return c?`<div class="chart"><img src="${c.toDataURL('image/png')}"/></div>`:''}catch(e){return ''}}).join(''); body+='<h2>2. Progress Graphs</h2>'+imgs; }
       if(include('wbs')) {
-        const rows=[];
-        (d.mainWbs||[]).forEach(m=>{rows.push({'Level':'Main WBS','WBS / Activity ID':m.id,'Name':m.name,'Weight (%)':m.weight,'Actual (%)':m.progress,'Planned (%)':m.planned,'Status':m.status});
-          (d.subWbs||[]).filter(x=>String(x.parentId)===String(m.id)).forEach(sub=>{rows.push({'Level':'  Sub WBS','WBS / Activity ID':sub.id,'Name':sub.name,'Weight (%)':sub.weight,'Actual (%)':sub.progress,'Planned (%)':sub.planned,'Status':sub.status});
-            (d.activities||[]).filter(a=>String(a.subWbsId)===String(sub.id)).forEach(a=>rows.push({'Level':'    Activity','WBS / Activity ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));});
-          (d.activities||[]).filter(a=>String(a.mainWbsId)===String(m.id)&&!a.subWbsId).forEach(a=>rows.push({'Level':'  Direct Activity','WBS / Activity ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));
+        const rows = [];
+        const subActivities = d.subActivities || [];
+        const tasks = d.tasks || [];
+        (d.mainWbs || []).forEach(main => {
+          rows.push({'Level':'Main WBS','ID':main.id,'Name':main.name,'Weight (%)':main.weight,'Actual (%)':main.progress,'Planned (%)':main.planned,'Status':main.status});
+          (d.activities || []).filter(activity => String(activity.mainWbsId) === String(main.id)).forEach(activity => {
+            rows.push({'Level':'  Activity','ID':activity.id,'Name':activity.name,'Weight (%)':activity.weight,'Actual (%)':activity.progress,'Planned (%)':'—','Status':activity.status});
+            subActivities.filter(sub => String(sub.Activity_ID || '') === String(activity.id)).forEach(sub => {
+              rows.push({'Level':'    Sub-Activity','ID':sub.Sub_Activity_ID,'Name':sub.Sub_Activity_Name,'Weight (%)':sub.Activity_Weight,'Actual (%)':sub.Actual_Progress,'Planned (%)':sub.Planned_Progress,'Status':sub.Status});
+              tasks.filter(task => String(task.Sub_Activity_ID || '') === String(sub.Sub_Activity_ID || '')).forEach(task => {
+                rows.push({'Level':'      Task','ID':task.Task_ID,'Name':task.Task_Name,'Weight (%)':task.Task_Weight,'Actual (%)':task.Actual_Progress,'Planned (%)':task.Planned_Progress,'Status':task.Status});
+              });
+            });
+          });
         });
-        body+='<h2>3. Hierarchical WBS &amp; Progress Breakdown</h2>'+reportTable_(rows);
+        body+='<h2>3. Project Execution Hierarchy &amp; Progress Detail</h2>'+reportTable_(rows);
       }
       if(include('narratives')) body+='<h2>4. Weekly Narrative Updates · '+escapeHtmlSafe_(d.currentReportingWeek||'')+'</h2>'+(d.weeklyNarratives||[]).map(r=>`<h3>${escapeHtmlSafe_(r.Project_Module||r.Main_WBS_ID)} — ${r.Submitted?'Submitted':'Report Not Submitted'}</h3><p><b>Lead:</b> ${escapeHtmlSafe_(r.Project_Module_Lead||'—')}</p><p><b>Accomplishments:</b> ${escapeHtmlSafe_(r.Key_Accomplishments||'—')}</p><p><b>Ongoing:</b> ${escapeHtmlSafe_(r.Ongoing_Activities||'—')}</p><p><b>Concerns:</b> ${escapeHtmlSafe_(r.Major_Concerns_Risks||'—')}</p><p><b>Management attention:</b> ${escapeHtmlSafe_(r.Management_Attention_Required||'—')}</p><p><b>Next steps:</b> ${escapeHtmlSafe_(r.Next_Steps||'—')}</p>`).join('');
       if(include('risks')) body+='<h2>5. Risk &amp; Issue Register</h2><h3>Risks · Open: '+(d.risks?.open||0)+'</h3>'+reportTable_((d.riskRecords||[]).map(r=>({'Risk ID':r.Risk_ID,'Description':r.Risk_Description,'Cause':r.Risk_Cause,'Impact':r.Potential_Impact,'Rating':r.Risk_Rating,'Owner':r.Risk_Owner,'Target Date':r.Target_Resolution_Date,'Status':r.Current_Status})))+'<h3>Issues · Open: '+(d.issues?.open||0)+'</h3>'+reportTable_((d.issueRecords||[]).map(r=>({'Issue ID':r.Issue_ID,'Subject':r.Issue_Subject,'Description':r.Issue_Description,'Priority':r.Priority,'Owner':r.Responsible_Person,'Due Date':r.Due_Date,'Status':r.Issue_Status}))); 
@@ -5897,10 +5906,28 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.remove(); openPrintDocument_('Project Report — '+(p.Project_Name||p.Project_ID),body);
     }
     function exportHierarchicalWbsTree_() {
-      const w=APP_STATE.wbsData||{}, project=APP_STATE.allProjects.find(x=>String(x.Project_ID)===String(APP_STATE.selectedProjectId))||{}; let rows=[];
-      const cpmCriticalIds = new Set(w.cpm && w.cpm.available === true && Array.isArray(w.cpm.criticalActivityIds) ? w.cpm.criticalActivityIds.map(String) : []);
-      (w.mainWbs||[]).forEach(m=>{rows.push({'Level':'Main WBS','ID':m.Main_WBS_ID,'Name':m.Module_Name,'Responsible':m.Responsible_Team_Lead,'Weight':m.WBS_Weight,'Progress':m.Actual_Progress,'Baseline Start':m.Baseline_Start_Date,'Baseline Finish':m.Baseline_Finish_Date,'Duration (days)':m.Baseline_Duration,'Status':m.Status});(w.activities||[]).filter(a=>String(a.Main_WBS_ID)===String(m.Main_WBS_ID)&&!a.Sub_WBS_ID).forEach(a=>rows.push({'Level':'Activity','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':cpmCriticalIds.has(String(a.Activity_ID)),'Status':a.Status}));(w.subWbs||[]).filter(s=>String(s.Parent_Main_WBS_ID)===String(m.Main_WBS_ID)).forEach(s=>{rows.push({'Level':'  Sub WBS','ID':s.Sub_WBS_ID,'Name':s.Task_Name,'Responsible':s.Responsible_Person,'Weight':s.WBS_Weight,'Progress':s.Actual_Progress,'Baseline Start':s.Baseline_Start_Date,'Baseline Finish':s.Baseline_Finish_Date,'Duration (days)':s.Baseline_Duration,'Status':s.Status});(w.activities||[]).filter(a=>String(a.Sub_WBS_ID)===String(s.Sub_WBS_ID)).forEach(a=>rows.push({'Level':'    Activity','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));});});
-      openPrintDocument_('Hierarchical WBS & Schedule Tree',reportHeader_('Hierarchical WBS & Schedule Tree',project)+'<p class="muted">Two-tier WBS hierarchy: Main WBS → Sub WBS → Activities, with activities also allowed directly under Main WBS.</p><h2>Hierarchical Work Breakdown &amp; Schedule</h2>'+reportTable_(rows)+'<h2>Schedule Dependencies</h2>'+reportTable_((w.dependencies||[]).map(d=>({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
+      const w = APP_STATE.wbsData || {};
+      const project = APP_STATE.allProjects.find(x => String(x.Project_ID) === String(APP_STATE.selectedProjectId)) || {};
+      const rows = [];
+      const criticalIds = new Set(w.cpm && w.cpm.available === true && Array.isArray(w.cpm.criticalActivityIds) ? w.cpm.criticalActivityIds.map(String) : []);
+      const subActivities = w.subActivities || [];
+      const tasks = w.tasks || [];
+      (w.mainWbs || []).forEach(main => {
+        rows.push({'Level':'Main WBS','ID':main.Main_WBS_ID,'Name':main.Module_Name,'Responsible':main.Responsible_Team_Lead,'Weight':main.WBS_Weight,'Progress':main.Actual_Progress,'Baseline Start':main.Baseline_Start_Date,'Baseline Finish':main.Baseline_Finish_Date,'Duration (days)':main.Baseline_Duration,'Status':main.Status});
+        (w.activities || []).filter(activity => {
+          const legacy = (w.legacySubWbs || w.subWbs || []).find(row => String(row.Sub_WBS_ID || '') === String(activity.Sub_WBS_ID || ''));
+          return String(activity.Main_WBS_ID || (legacy && legacy.Parent_Main_WBS_ID) || '') === String(main.Main_WBS_ID);
+        }).forEach(activity => {
+          rows.push({'Level':'  Activity','ID':activity.Activity_ID,'Name':activity.Activity_Name,'Responsible':activity.Responsible_Person,'Weight':activity.Activity_Weight,'Progress':activity.Actual_Progress,'Baseline Start':activity.Baseline_Start_Date,'Baseline Finish':activity.Baseline_Finish_Date,'Forecast Finish':activity.Forecast_Finish_Date,'Duration (days)':activity.Baseline_Duration,'Variance (days)':activity.Schedule_Variance_Days,'Critical Path':criticalIds.has(String(activity.Activity_ID)),'Status':activity.Status});
+          subActivities.filter(sub => String(sub.Activity_ID || '') === String(activity.Activity_ID)).forEach(sub => {
+            rows.push({'Level':'    Sub-Activity','ID':sub.Sub_Activity_ID,'Name':sub.Sub_Activity_Name,'Responsible':sub.Responsible_Person,'Weight':sub.Activity_Weight,'Progress':sub.Actual_Progress,'Baseline Start':sub.Baseline_Start_Date,'Baseline Finish':sub.Baseline_Finish_Date,'Duration (days)':sub.Baseline_Duration,'Status':sub.Status});
+            tasks.filter(task => String(task.Sub_Activity_ID || '') === String(sub.Sub_Activity_ID || '')).forEach(task => {
+              rows.push({'Level':'      Task','ID':task.Task_ID,'Name':task.Task_Name,'Responsible':task.Assigned_To_Email,'Weight':task.Task_Weight,'Progress':task.Actual_Progress,'Baseline Start':task.Baseline_Start_Date,'Baseline Finish':task.Baseline_Finish_Date,'Duration (days)':task.Baseline_Duration,'Status':task.Status});
+            });
+          });
+        });
+      });
+      openPrintDocument_('Project Execution Hierarchy & Schedule Tree', reportHeader_('Project Execution Hierarchy & Schedule Tree', project) + '<p class="muted">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task. Legacy Sub WBS records are retained separately for traceability.</p><h2>Execution Hierarchy &amp; Schedule</h2>' + reportTable_(rows) + '<h2>Schedule Dependencies</h2>' + reportTable_((w.dependencies || []).map(d => ({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
     }
     function exportCurrentModuleReport_() {
       const tab=APP_STATE.selectedProjectTab; const pid=APP_STATE.selectedProjectId; if(!pid)return;
