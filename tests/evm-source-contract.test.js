@@ -44,7 +44,7 @@ test('rejects draft or cross-project cost baselines', () => {
 });
 
 test('rejects unapproved, wrong-currency, wrong-method and duplicate EV evidence', () => {
-  assert.throws(() => buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [{ ...earnedValueEvidence[0], Approval_Status: 'Submitted' }] }), /unapproved evidence/);
+  assert.throws(() => buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [{ ...earnedValueEvidence[0], Approval_Status: 'Submitted' }] }), /unreviewed evidence/g);
   assert.throws(() => buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [{ ...earnedValueEvidence[0], Currency_Code: 'USD' }] }), /currency does not match/);
   assert.throws(() => buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [{ ...earnedValueEvidence[0], Measurement_Method: 'Percent Complete' }] }), /method is inconsistent/);
   assert.throws(() => buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [earnedValueEvidence[0], earnedValueEvidence[0]] }), /duplicate record ID/);
