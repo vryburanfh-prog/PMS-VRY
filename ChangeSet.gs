@@ -250,10 +250,15 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
       throw new Error('Cannot delete this Activity while Earned Value evidence, quality records or Unified Actions reference it.');
     }
   } else if (domain === 'cost') {
-    const linkedActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (row) {
-      return String(row.Project_ID || '').trim() === pid && String(row.Source_Financial_ID || '') === id;
+    const linkedActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).some(function (row) {
+      const referencesFinancialItem = String(row.Source_Financial_ID || '').trim() === id;
+      if (!referencesFinancialItem) return false;
+      // Missing project ownership is ambiguous; only an explicit other-project
+      // owner can be excluded from this project's delete preflight.
+      const owner = String(row.Project_ID || '').trim();
+      return !owner || owner === pid;
     });
-    if (linkedActualCosts.length) throw new Error('Cannot delete this Financial Monitoring item because EVM Actual Cost evidence references it.');
+    if (linkedActualCosts) throw new Error('Cannot delete this Financial Monitoring item because EVM Actual Cost evidence references it.');
   } else if (domain === 'risk') {
     if (changeSetHasUnifiedActionReference_('Risks', id, pid)) {
       throw new Error('Cannot delete this Risk while a Unified Action references it.');
