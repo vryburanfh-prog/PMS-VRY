@@ -211,12 +211,14 @@ function apiGetGovernanceData(projectId) {
 }
 
 function apiSaveMeetingRecord(projectId, payload) {
-  const ctx = assertPermission_('Meeting_Management', 'create', projectId);
+  let ctx = assertPermission_('Meeting_Management', 'create', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Meeting_Management', 'create', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const pid = String(projectId || '').trim();
     if (!pid) throw new Error('Project_ID is required.');
     if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)) throw new Error('Project not found.');
@@ -253,12 +255,14 @@ function apiSaveMeetingRecord(projectId, payload) {
 
 function apiTransitionMeetingRecord(projectId, meetingId, nextStatus, payload) {
   const targetStatus = governanceText_(nextStatus, 'nextStatus');
-  const ctx = assertPermission_('Meeting_Management', targetStatus === 'Closed' ? 'approve' : 'edit', projectId);
+  let ctx = assertPermission_('Meeting_Management', targetStatus === 'Closed' ? 'approve' : 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Meeting_Management', targetStatus === 'Closed' ? 'approve' : 'edit', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.MEETINGS, 'Meeting_ID', meetingId);
     assertRecordProjectOwnership_(existing, projectId, 'Meeting');
     const from = String(existing.Status || 'Scheduled');
@@ -302,12 +306,14 @@ function apiTransitionMeetingRecord(projectId, meetingId, nextStatus, payload) {
 }
 
 function apiSaveChangeRequest(projectId, payload) {
-  const ctx = assertPermission_('Change_Management', 'create', projectId);
+  let ctx = assertPermission_('Change_Management', 'create', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Change_Management', 'create', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const pid = String(projectId || '').trim();
     if (!pid) throw new Error('Project_ID is required.');
     if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)) throw new Error('Project not found.');
@@ -344,12 +350,14 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
   const input = stagePayload || {};
   const status = String(input.Status || input.status || 'Pending');
   const decisionAction = ['Approved', 'Rejected', 'Skipped'].includes(status);
-  const ctx = assertPermission_('Approvals', decisionAction ? 'approve' : 'edit', projectId);
+  let ctx = assertPermission_('Approvals', decisionAction ? 'approve' : 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Approvals', decisionAction ? 'approve' : 'edit', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const change = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
     assertRecordProjectOwnership_(change, projectId, 'Change Request');
     if (String(change.Status || '') !== 'InReview') throw new Error('Change approvals can only be recorded while the request is InReview.');
@@ -531,12 +539,14 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
   const action = String(nextStatus || '').trim() === 'Approved' || String(nextStatus || '').trim() === 'Rejected'
     ? 'approve' : 'edit';
   const moduleName = action === 'approve' ? 'Approvals' : 'Change_Management';
-  const ctx = assertPermission_(moduleName, action, projectId);
+  let ctx = assertPermission_(moduleName, action, projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_(moduleName, action, projectId);
+    assertProjectAssignment_(ctx, projectId);
     const current = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
     assertRecordProjectOwnership_(current, projectId, 'Change Request');
     const approvals = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(row =>
@@ -642,12 +652,14 @@ function assertUnifiedActionSource_(projectId, sourceModuleValue, sourceRecordId
 function apiUpsertUnifiedAction(projectId, payload) {
   const input = payload || {};
   const actionId = String(input.Action_ID || input.actionId || '').trim();
-  const ctx = assertPermission_('Action_Register', actionId ? 'edit' : 'create', projectId);
+  let ctx = assertPermission_('Action_Register', actionId ? 'edit' : 'create', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Action_Register', actionId ? 'edit' : 'create', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const status = String(input.Status || input.status || 'Open');
     if (!['Open', 'InProgress', 'Blocked', 'Completed', 'Cancelled'].includes(status)) throw new Error('Invalid action status.');
     const sourceModule = governanceText_(input.Source_Module || input.sourceModule, 'Source_Module');
@@ -709,12 +721,14 @@ function apiUpsertUnifiedAction(projectId, payload) {
 }
 
 function apiTransitionUnifiedAction(projectId, actionId, nextStatus) {
-  const ctx = assertPermission_('Action_Register', 'edit', projectId);
+  let ctx = assertPermission_('Action_Register', 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Action_Register', 'edit', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Action_ID', actionId);
     assertRecordProjectOwnership_(existing, projectId, 'Unified Action');
     const from = String(existing.Status || 'Open');
@@ -743,12 +757,14 @@ function apiTransitionUnifiedAction(projectId, actionId, nextStatus) {
 }
 
 function apiCreateDocumentRevision(projectId, payload) {
-  const ctx = assertPermission_('Document_Control', 'create', projectId);
+  let ctx = assertPermission_('Document_Control', 'create', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Document_Control', 'create', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const input = payload || {};
     const documentNumber = governanceText_(input.Document_Number || input.documentNumber, 'Document_Number');
     const rows = (getTableRecords_(DB_CONFIG.TABS.DOCUMENT_REGISTER) || []).filter(row =>
@@ -784,12 +800,14 @@ function apiCreateDocumentRevision(projectId, payload) {
 }
 
 function apiSubmitDocumentRevisionForReview(projectId, documentRecordId) {
-  const ctx = assertPermission_('Document_Control', 'edit', projectId);
+  let ctx = assertPermission_('Document_Control', 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Document_Control', 'edit', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (String(existing.Status || '') !== 'Draft') throw new Error('Only Draft document revisions can be submitted for review.');
@@ -820,7 +838,7 @@ function apiSubmitDocumentRevisionForReview(projectId, documentRecordId) {
 }
 
 function apiAcknowledgeDocumentTransmittal(projectId, documentRecordId, recipientEmail, receiptComments) {
-  const ctx = assertPermission_('Document_Control', 'edit', projectId);
+  let ctx = assertPermission_('Document_Control', 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
   const recipient = governanceText_(recipientEmail, 'recipientEmail').toLowerCase();
   if (recipient !== String(ctx.email || '').trim().toLowerCase()) {
@@ -830,6 +848,11 @@ function apiAcknowledgeDocumentTransmittal(projectId, documentRecordId, recipien
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Document_Control', 'edit', projectId);
+    assertProjectAssignment_(ctx, projectId);
+    if (recipient !== String(ctx.email || '').trim().toLowerCase()) {
+      throw new Error('Only the authenticated transmittal recipient may acknowledge receipt.');
+    }
     assertGovernanceProjectUser_(projectId, recipient, 'Transmittal recipient');
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
@@ -855,13 +878,15 @@ function apiAcknowledgeDocumentTransmittal(projectId, documentRecordId, recipien
 }
 
 function apiRejectDocumentRevision(projectId, documentRecordId, reviewerComments) {
-  const ctx = assertPermission_('Document_Control', 'approve', projectId);
+  let ctx = assertPermission_('Document_Control', 'approve', projectId);
   assertProjectAssignment_(ctx, projectId);
   const comments = governanceText_(reviewerComments, 'reviewerComments');
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Document_Control', 'approve', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (String(existing.Status || '') !== 'UnderReview') throw new Error('Only UnderReview document revisions can be rejected.');
@@ -880,12 +905,14 @@ function apiRejectDocumentRevision(projectId, documentRecordId, reviewerComments
 }
 
 function apiApproveDocumentRevision(projectId, documentRecordId, reviewerComments) {
-  const ctx = assertPermission_('Document_Control', 'approve', projectId);
+  let ctx = assertPermission_('Document_Control', 'approve', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Document_Control', 'approve', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (String(existing.Status || '') !== 'UnderReview') {
@@ -908,12 +935,14 @@ function apiApproveDocumentRevision(projectId, documentRecordId, reviewerComment
 }
 
 function apiSaveQualityInspection(projectId, payload) {
-  const ctx = assertPermission_('Quality_Management', 'create', projectId);
+  let ctx = assertPermission_('Quality_Management', 'create', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Quality_Management', 'create', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const input = payload || {};
     const activityId = String(input.Activity_ID || input.activityId || '').trim();
     if (activityId) assertRecordProjectOwnership_(
@@ -945,12 +974,14 @@ function apiSaveQualityInspection(projectId, payload) {
 }
 
 function apiRecordQualityInspectionResult(projectId, inspectionId, resultValue, inspectionDate, inspector, evidenceIds) {
-  const ctx = assertPermission_('Quality_Management', 'approve', projectId);
+  let ctx = assertPermission_('Quality_Management', 'approve', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Quality_Management', 'approve', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID', inspectionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Inspection');
     if (!['Requested', 'Scheduled'].includes(String(existing.Status || ''))) {
@@ -975,12 +1006,14 @@ function apiRecordQualityInspectionResult(projectId, inspectionId, resultValue, 
 }
 
 function apiCreateQualityNcr(projectId, payload) {
-  const ctx = assertPermission_('Quality_Management', 'create', projectId);
+  let ctx = assertPermission_('Quality_Management', 'create', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Quality_Management', 'create', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const input = payload || {};
     const inspectionId = String(input.Inspection_ID || input.inspectionId || '').trim();
     if (inspectionId) assertRecordProjectOwnership_(
@@ -1011,12 +1044,14 @@ function apiCreateQualityNcr(projectId, payload) {
 }
 
 function apiCreateQualityAction(projectId, payload) {
-  const ctx = assertPermission_('Quality_Management', 'create', projectId);
+  let ctx = assertPermission_('Quality_Management', 'create', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Quality_Management', 'create', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const input = payload || {};
     const ncrId = governanceText_(input.NCR_ID || input.ncrId, 'NCR_ID');
     assertRecordProjectOwnership_(
@@ -1053,12 +1088,14 @@ function apiCreateQualityAction(projectId, payload) {
 }
 
 function apiTransitionQualityAction(projectId, qualityActionId, nextStatus) {
-  const ctx = assertPermission_('Quality_Management', 'edit', projectId);
+  let ctx = assertPermission_('Quality_Management', 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Quality_Management', 'edit', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', qualityActionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Action');
     const from = String(existing.Status || 'Open');
@@ -1080,12 +1117,14 @@ function apiTransitionQualityAction(projectId, qualityActionId, nextStatus) {
 }
 
 function apiVerifyQualityAction(projectId, qualityActionId, evidenceIds, verificationPassed) {
-  const ctx = assertPermission_('Quality_Management', 'approve', projectId);
+  let ctx = assertPermission_('Quality_Management', 'approve', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Quality_Management', 'approve', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', qualityActionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Action');
     if (String(existing.Status || '') !== 'ReadyForVerification') {
@@ -1109,12 +1148,14 @@ function apiVerifyQualityAction(projectId, qualityActionId, evidenceIds, verific
 }
 
 function apiRecordQualityAcceptance(projectId, payload) {
-  const ctx = assertPermission_('Quality_Management', 'approve', projectId);
+  let ctx = assertPermission_('Quality_Management', 'approve', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Quality_Management', 'approve', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const input = payload || {};
     const activityId = governanceText_(input.Activity_ID || input.activityId, 'Activity_ID');
     assertRecordProjectOwnership_(
@@ -1147,12 +1188,14 @@ function apiRecordQualityAcceptance(projectId, payload) {
 }
 
 function apiTransitionQualityNcr(projectId, ncrId, nextStatus, evidenceIds, verificationPassed) {
-  const ctx = assertPermission_('Quality_Management', nextStatus === 'Closed' ? 'approve' : 'edit', projectId);
+  let ctx = assertPermission_('Quality_Management', nextStatus === 'Closed' ? 'approve' : 'edit', projectId);
   assertProjectAssignment_(ctx, projectId);
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
+    ctx = assertPermission_('Quality_Management', nextStatus === 'Closed' ? 'approve' : 'edit', projectId);
+    assertProjectAssignment_(ctx, projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID', ncrId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality NCR');
     const from = String(existing.Status || 'Open');
