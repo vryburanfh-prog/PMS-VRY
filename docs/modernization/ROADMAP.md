@@ -773,3 +773,13 @@ All three workflows passed on this exact code/test head:
 - PMO Snapshot Integrity — run [#47444283810](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444283810): **187 passed / 0 failed**.
 
 The subsequent roadmap/API-inventory edits are documentation-only. PR #105 remains open, Draft, unmerged and mergeable. Remaining Phase 3 release gates are unchanged; this checkpoint does not declare Phase 3 complete.
+
+
+### Continuation — execution archive cross-module reference preflight (2026-12-04)
+
+- Extended `apiArchiveExecutionRecord` so Sub-Activity and Task archive operations fail closed when matching Progress Updates, Quality Inspections, or Quality NCR records still reference the execution node.
+- Each matching reference must explicitly belong to the same project; missing or inconsistent project ownership blocks the archive rather than silently ignoring the row.
+- Added regression cases for same-project progress and inspection references and missing/foreign ownership on progress/NCR references.
+- Source commit: `120718ea8c4916ec511a5bf0253c16b88994387c`; initial test-fixture correction: `8d50c0d6480437d5aa4b7a789c51527d9c437ea0`.
+- Exact-head CI on `8d50c0d6480437d5aa4b7a789c51527d9c437ea0`: Project Controls **494 passed / 0 failed** (run [#47444945352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444945352)); Project Health **175 passed / 0 failed** (run [#47444945409](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444945409)); PMO Snapshot Integrity **187 passed / 0 failed** (run [#47444945337](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444945337)).
+- Phase 3 remains in progress. Remaining gates include the wider cross-module FK inventory, additional rollback/failure injection across all governed writes, remaining nested response schemas and delegated call-graph coverage, legacy mutation idempotency, report/export parity, and final handover plus exact-head CI. No live Apps Script runtime or production migration is claimed.
