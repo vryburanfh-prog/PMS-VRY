@@ -3900,6 +3900,8 @@ function apiDeleteFinancialItem(projectId, financialId) {
     const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
     if (!existing) throw new Error('Financial item not found: ' + financialId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Financial item does not belong to the active project.');
+    // Keep the dedicated legacy delete endpoint aligned with change-set preflight.
+    changeSetValidateDeleteSafety_('cost', financialId, pid, existing, null);
     return deleteRecordWithAuditRollbackUnderLock_(finTab, 'Financial_ID', financialId,
       'DELETE_FINANCIAL', finTab, ctx, existing, 'Deleted financial monitoring item');
   } finally { lock.releaseLock(); }
