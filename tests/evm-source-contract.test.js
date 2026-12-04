@@ -25,7 +25,7 @@ const input = {
   projectId: 'P-001', costBaseline, controlPeriod: '2026-12',
   periodStart: '2026-12-01', periodEnd: '2026-12-31', asOfDate: '2026-12-31',
   measurementMethod: 'Accepted Deliverables', earnedValueEvidence,
-  actualCostRecords, actualCostSourceComplete: true
+  actualCostRecords, actualCostSourceComplete: true, earnedValueSourceComplete: true
 };
 
 test('aggregates approved, project-scoped EV and AC from dated records', () => {
@@ -97,4 +97,10 @@ test('later period snapshots use cumulative PV, EV and AC through the status dat
  assert.equal(result.pv, 1000);
  assert.equal(result.ev, 260);
  assert.equal(result.ac, 200);
+});
+
+test('requires explicit EV source completeness and permits an attested zero-EV period', () => {
+ assert.throws(() => buildApprovedEvmPeriodInput({ ...input, earnedValueSourceComplete: false }), /Earned Value source completeness must be explicitly confirmed/);
+ const result = buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [], earnedValueSourceComplete: true });
+ assert.equal(result.ev, 0);
 });
