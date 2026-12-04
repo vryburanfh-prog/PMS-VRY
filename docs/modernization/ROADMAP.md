@@ -459,3 +459,12 @@ Fresh CI on the exact source head:
 - Added runtime-mocked regression coverage for missing ownership, foreign ownership, accepted quality evidence, and submitted EVM evidence.
 - Source commit: 85c14c2aa2f4d7a6e3941277b7cce2c60c28f0d3; regression test commit: 7c7ac61f7d7cf0d6accd45deaa2ad4bda6d751a0.
 - Verification pending: no workflow run or combined status is currently reported for the latest test commit. Do not treat this change as CI-verified until fresh checks run on the exact branch head.
+
+
+### Execution archive dependency integrity follow-up — 2026-12-04
+
+- Sub-Activity and Task archive now blocks while any Quality Acceptance row remains active (all statuses except Rejected, Cancelled/Canceled, Withdrawn, or Superseded). This closes the gap where a pending acceptance could otherwise be left pointing at an archived execution node.
+- Sub-Activity and Task archive now also blocks while a Unified Action in the WBS_Schedule source module references the execution node; the action must be closed or reassigned through governance first.
+- Added regression coverage for pending Quality Acceptance and Unified Action references, retaining ownership, accepted-evidence and EVM checks.
+- Source commit: 292366a2a9b02e36e2be11216e0c6327d01ae828; test commit: a9898d910534688b8ddbbcc4fe951fae9edaee1f.
+- CI verification is pending for the updated source and test commits; do not treat this as verified until all three required workflows pass on the exact final PR head.
