@@ -96,3 +96,20 @@ test('baseline summary rejects duplicate child IDs in the immutable snapshot', (
   assert.equal(result.available, false);
   assert.match(result.reason, /duplicate Sub_Activity_ID/);
 });
+
+test('project controls and portfolio summaries pass active child rows into baseline and CPM calculations', () => {
+  const projectStart = source.indexOf('function apiGetProjectControlsInputs(');
+  const portfolioStart = source.indexOf('function apiGetPortfolioControlsSummary(');
+  const portfolioEnd = source.indexOf('\\nfunction ', portfolioStart + 10);
+  const projectEnd = source.indexOf('\\nfunction ', projectStart + 10);
+  const projectApi = source.slice(projectStart, projectEnd);
+  const portfolioApi = source.slice(portfolioStart, portfolioEnd);
+  assert.match(projectApi, /readOptionalRows\(DB_CONFIG\.TABS\.SUB_ACTIVITIES, scheduleAllowed, true\)/);
+  assert.match(projectApi, /readOptionalRows\(DB_CONFIG\.TABS\.TASKS, scheduleAllowed, true\)/);
+  assert.match(projectApi, /buildAppsScriptExecutionCpmSummary_\(activities, subActivities \|\| \[\], tasks \|\| \[\]/);
+  assert.match(projectApi, /buildAppsScriptBaselineSummary_\(activities, baselines, pid, subActivities \|\| \[\], tasks \|\| \[\]/);
+  assert.match(portfolioApi, /readScopedOptional\(DB_CONFIG\.TABS\.SUB_ACTIVITIES/);
+  assert.match(portfolioApi, /readScopedOptional\(DB_CONFIG\.TABS\.TASKS/);
+  assert.match(portfolioApi, /baselineDriftExecutionNodes/);
+  assert.match(portfolioApi, /unbaselinedExecutionNodes/);
+});
