@@ -443,3 +443,10 @@ Source-link deduplication is enforced within a baseline revision: an accepted Qu
 
 
 The project-controls drilldown now consumes the latest validated cumulative EVM snapshot returned by `apiGetProjectControlsInputs` and displays SPI, CPI, EAC, ETC and VAC with the snapshot status date and explicit baseline currency. It displays EVM only when both schedule and financial-monitoring permissions are granted; otherwise it reports the module as restricted/unavailable without leaking EVM data.
+
+
+## Revised execution hierarchy — 2026-12-04
+
+The active hierarchy contract is **Project → Main WBS → Activity → Sub-Activity → Task**. `Activities_Schedule` remains the stable Activity-level table; the additive migration provisions `Sub_Activities` and `Tasks` with explicit parent and project keys, and sets `Execution_Hierarchy_Depth=4` plus `Execution_Hierarchy_Version=2` on projects. The retired `Sub_WBS` table is not a required migration input and is not read, written, backfilled, renamed, converted, or deleted by migration. It is consulted only by compatibility paths when a current Activity still has a historical `Sub_WBS_ID`. The legacy `apiSaveSubWbs` endpoint now rejects writes, and new Activity-to-Sub-WBS assignments are rejected.
+
+The main and presentation clients now align the WBS tree, Gantt, overview filters, progress-log Activity selector, and historical reference fields to the new active hierarchy. Sub-Activity and Task records are currently returned by schedule/Gantt/overview APIs and displayed in the UI when present, but their mutation APIs, dependency participation, progress roll-up, EVM/quality evidence mapping, and complete cross-module foreign-key coverage are not yet implemented. Existing Activity progress rolls directly to Main WBS; child records do not yet contribute to progress or CPM.
