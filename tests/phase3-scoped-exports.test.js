@@ -49,6 +49,9 @@ function runExport(dataset, rowsByTab, options) {
       return { email: 'pm@example.test', permissions: { Projects: { export: true } }, assignedProjectIds: ['P-1'] };
     },
     safePhase12Rows_: tab => { reads.push(tab); return rowsByTab[tab] || []; },
+    getMasterSpreadsheet_: () => ({
+      getSheetByName: tab => (options && options.missingTabs || []).includes(tab) ? null : ({})
+    }),
     convertRecordsToCsv_: rows => JSON.stringify(rows),
     writeAuditLog_: (...args) => audits.push(args),
     isPhase12AdminCtx_: () => false,
@@ -123,5 +126,23 @@ test('both dashboard clients expose matching scoped Phase 3 export choices', () 
     for (const key of ['schedule', 'progress', 'weekly_reports', 'quality', 'evm']) {
       assert.ok(html.includes("exportScopedDataset('" + key + "')"), name + ' client must expose ' + key + ' export');
     }
+  }
+});
+
+
+test('scoped schedule exports report unmigrated tabs instead of silently treating them as empty', () => {
+  const result = runExport('schedule', {
+    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }]
+  }, { missingTabs: ['Sub_Activities', 'Tasks'] });
+  assert.deepEqual(result.result.missingTabs, ['Sub_Activities', 'Tasks']);
+  assert.equal(result.result.rowCount, 1);
+  assert.equal(result.reads.includes('Sub_Activities'), false);
+  assert.equal(result.reads.includes('Tasks'), false);
+});
+
+test('both clients warn when an export has incomplete database schema coverage', () => {
+  for (const [name, html] of [['main', indexHtml], ['presentation', presentationHtml]]) {
+    assert.ok(html.includes('res.missingTabs'), name + ' client must surface missing export tabs');
+    assert.ok(html.includes('incomplete schema coverage'), name + ' client must explain partial export coverage');
   }
 });
