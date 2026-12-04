@@ -1159,7 +1159,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
     ctx = assertPermission_('Quality_Management', 'approve', projectId);
     assertProjectAssignment_(ctx, projectId);
     const input = payload || {};
-    const activityId = String(input.Activity_ID || input.activityId || '').trim();
+    let activityId = String(input.Activity_ID || input.activityId || '').trim();
     const subActivityId = String(input.Sub_Activity_ID || input.subActivityId || '').trim();
     const taskId = String(input.Task_ID || input.taskId || '').trim();
     const childTargetCount = [subActivityId, taskId].filter(Boolean).length;
