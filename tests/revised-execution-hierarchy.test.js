@@ -95,3 +95,15 @@ test('both PMO clients provide edit and archive controls for child execution rec
     assert.match(client, /apiArchiveExecutionRecord\(kind, id, APP_STATE\.selectedProjectId, true, reason\)/);
   }
 });
+
+
+test('parent archive and delete preflight protect active Sub-Activity and Task references', () => {
+  const changes = fs.readFileSync(path.join(__dirname, '..', 'ChangeSet.gs'), 'utf8');
+  const source = codeSource();
+  assert.match(changes, /DB_CONFIG\.TABS\.SUB_ACTIVITIES, 'Main_WBS_ID'/);
+  assert.match(changes, /DB_CONFIG\.TABS\.TASKS, 'Main_WBS_ID'/);
+  assert.match(changes, /DB_CONFIG\.TABS\.SUB_ACTIVITIES, 'Activity_ID'/);
+  assert.match(changes, /DB_CONFIG\.TABS\.TASKS, 'Activity_ID'/);
+  assert.match(source, /Archive or reassign active Activities, Sub-Activities and Tasks before archiving this Main WBS/);
+  assert.match(source, /Archive or reassign active Sub-Activities and Tasks before archiving this Activity/);
+});
