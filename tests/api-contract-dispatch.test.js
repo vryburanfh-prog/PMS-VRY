@@ -511,7 +511,7 @@ test('V2 validates execution hierarchy Main WBS, Activity, Sub-Activity and opti
 test('V2 validates hierarchy mutation response payloads and required execution identity', () => {
  const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
  const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
- const helperEnd = security.indexOf('\\nfunction apiDispatchV2(', helperStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
  const context = {};
  vm.createContext(context);
  vm.runInContext(security.slice(registryStart, helperEnd), context);
