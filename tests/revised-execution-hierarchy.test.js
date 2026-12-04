@@ -1,0 +1,38 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+const ui = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const runbook = fs.readFileSync(path.join(__dirname, '..', 'docs', 'modernization', 'PHASE3_SCHEMA_MIGRATION_RUNBOOK.md'), 'utf8');
+
+test('revised hierarchy schema provisions Sub-Activities and Tasks additively', () => {
+  assert.match(database, /SUB_ACTIVITIES:\s*'Sub_Activities'/);
+  assert.match(database, /TASKS:\s*'Tasks'/);
+  assert.match(database, /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.SUB_ACTIVITIES,[\s\S]*?'Sub_Activity_ID'[\s\S]*?'Activity_ID'[\s\S]*?true\);/);
+  assert.match(database, /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.TASKS,[\s\S]*?'Task_ID'[\s\S]*?'Sub_Activity_ID'[\s\S]*?true\);/);
+});
+
+test('legacy Sub WBS is optional and is not deleted or promoted by migration', () => {
+  const migration = database.match(/function runPMSecurityMigration_\(\) \{[\s\S]*?\n\}/);
+  assert.ok(migration);
+  assert.doesNotMatch(migration[0], /requiredExistingTabs\s*=\s*\[[^\]]*SUB_WBS/);
+  assert.match(migration[0], /if \(ss\.getSheetByName\(DB_CONFIG\.TABS\.SUB_WBS\)\)/);
+  assert.match(migration[0], /Legacy Sub_WBS rows are intentionally left untouched/);
+  assert.doesNotMatch(migration[0], /deleteSheet\([^)]*SUB_WBS/);
+});
+
+test('schedule interface no longer presents legacy Sub WBS as an active hierarchy tier', () => {
+  assert.match(ui, /Project → Main WBS → Activity → Sub-Activity → Task/);
+  assert.match(ui, /Legacy Sub WBS records are retained in the database for traceability only/);
+  assert.match(ui, /const childSubs = \[\]; \/\/ Legacy Sub WBS is not an active hierarchy level/);
+  assert.match(ui, /const directMainActs = activities\.filter/);
+});
+
+test('migration documentation describes the no-remap and no-delete compatibility boundary', () => {
+  assert.match(runbook, /Existing `Activities_Schedule` rows remain stable Activity-level records/);
+  assert.match(runbook, /No automatic promotion or deletion of legacy Sub WBS records/);
+});
