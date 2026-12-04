@@ -1597,7 +1597,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
       try { rollSummary = recalculateProjectProgressEngine_(pid); }
       catch (error) {
         rollbackExecutionMutationAndRecalculate_(cfg[0], cfg[1], String(recordId), pid,
-          existing, action, priorAuditIds, error);
+          existing, action, priorAuditIds, error, 'WBS_Structure');
         throw error;
       }
     }
@@ -2301,7 +2301,7 @@ function preserveExecutionFields_(record, normalized, existing, fieldPairs) {
   return record;
 }
 
-function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, projectId, existing, auditAction, priorAuditIds, originalError) {
+function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, projectId, existing, auditAction, priorAuditIds, originalError, moduleName) {
   const rollbackErrors = [];
   function attempt(label, action) {
     try { action(); } catch (error) { rollbackErrors.push(label + ': ' + error.message); }
@@ -2316,7 +2316,7 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
     (priorAuditIds || []).forEach(id => { prior[String(id)] = true; });
     const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
       String(row.Action || '') === String(auditAction) &&
-      String(row.Module_Name || '') === 'WBS_Schedule' &&
+      String(row.Module_Name || '') === String(moduleName || 'WBS_Schedule') &&
       String(row.Record_ID || '') === String(recordId) &&
       !prior[String(row.Audit_ID || '').trim()]
     ).map(row => row.Audit_ID);
