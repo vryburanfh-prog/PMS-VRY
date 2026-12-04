@@ -139,7 +139,7 @@ test('calendar version creation is immutable, sequential and idempotent', () => 
   const rows = [];
   const context = {
     DB_CONFIG: { TABS: { PROJECT_CALENDARS: 'Project_Calendars' } },
-    assertAdministrator_: ctx => ctx,
+    assertAdministrator_: ctx => ctx || { isAdmin: true, email: 'admin@example.test' },
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
     getTableRecords_: () => rows,
@@ -211,7 +211,10 @@ test('project calendar assignment uses compare-and-set assignment versions', () 
   const first = context.assignProjectCalendarToProject_('P-1', 'CAL-1', 2, 0);
   assert.equal(first.assignment.assignmentVersion, 1);
   assert.equal(assignments.length, 1);
+  assert.equal(permissionCalls.length, 2, 'calendar assignment permission must be refreshed after lock acquisition');
   assert.deepEqual(JSON.parse(JSON.stringify(permissionCalls[0])), ['WBS_Schedule', 'edit', 'P-1']);
+  assert.deepEqual(JSON.parse(JSON.stringify(permissionCalls[1])), ['WBS_Schedule', 'edit', 'P-1']);
+  assert.equal(assignmentCalls.length, 2, 'project assignment must be rechecked after lock acquisition');
   assert.equal(assignmentCalls[0][1], 'P-1');
   assert.throws(() => context.assignProjectCalendarToProject_('P-1', 'CAL-1', 2, 0),
     /assignment changed/);
@@ -264,4 +267,18 @@ test('Apps Script calendar adapter fails closed on missing or duplicate catalog 
     { Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(definition) }
   ]);
   assert.throws(() => duplicate.getProjectCalendarForProject_('P-1'), /missing or duplicated/);
+});
+
+test('calendar mutation helpers reauthorize Administrator and project scope under ScriptLock', () => {
+ const create = extract('createProjectCalendarVersion_');
+ const assign = extract('assignProjectCalendarToProject_');
+ for (const body of [create, assign]) {
+  const lock = body.indexOf('waitLock(15000)');
+  const tryAt = body.indexOf('try {', lock);
+  const auth = body.indexOf('assertAdministrator_()', tryAt);
+  const projectAuth = body.indexOf("assertPermission_('WBS_Schedule', 'edit', projectId)", tryAt);
+  assert.ok(lock >= 0 && tryAt > lock);
+  assert.ok((auth > tryAt) || (projectAuth > tryAt), 'authorization must be refreshed after acquiring the lock');
+ }
+ assert.ok(assign.indexOf('assertProjectAssignment_(ctx, projectId)', assign.indexOf('waitLock(15000)')) > assign.indexOf('waitLock(15000)'));
 });
