@@ -686,6 +686,7 @@ test('progress log save compensates the log, linked activity, and audit entry wh
 });
 
 test('progress log review fails closed when its linked Activity is missing or belongs to another project', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiReviewProgressLog(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end);
