@@ -222,3 +222,38 @@ test('V2 document revision schema validates identity, sequential revision input 
     Revision: 'next', Drive_File_ID: 'DRIVE-FILE-2'
   }]), /Invalid number field Revision/);
 });
+
+
+test('V2 meeting transition schema validates conditional minutes, cancellation and decisions payloads', () => {
+  assert.equal(context.validateApiV2Request_('apiTransitionMeetingRecord', [
+    'P-1', 'MTG-1', 'Held', { minutes: 'Coordination completed.', decisions: { items: ['Proceed'] } }
+  ]), true);
+  assert.equal(context.validateApiV2Request_('apiTransitionMeetingRecord', [
+    'P-1', 'MTG-1', 'Cancelled', { cancellationReason: 'Meeting superseded.' }
+  ]), true);
+  assert.throws(() => context.validateApiV2Request_('apiTransitionMeetingRecord', [
+    'P-1', 'MTG-1', 'Held', { decisions: 'not-an-object' }
+  ]), /Invalid object field Decisions_JSON/);
+  assert.throws(() => context.validateApiV2Request_('apiTransitionMeetingRecord', [
+    'P-1', 'MTG-1', 'Held', { minutes: 42 }
+  ]), /Invalid string field Minutes/);
+});
+
+test('V2 change approval schema validates delegated approver identity, role and stage order', () => {
+  assert.equal(context.validateApiV2Request_('apiRecordChangeApproval', [
+    'P-1', 'CR-1', {
+      stageKey: 'technical-review', order: 1, requiredRole: 'Project Manager',
+      assignedTo: 'pm@example.test', status: 'Pending', dueAt: '2026-12-12',
+      comments: 'Initial assignment.'
+    }
+  ]), true);
+  assert.throws(() => context.validateApiV2Request_('apiRecordChangeApproval', [
+    'P-1', 'CR-1', { stageKey: 'technical-review', order: 'first', requiredRole: 'Project Manager', assignedTo: 'pm@example.test' }
+  ]), /Invalid number field Stage_Order/);
+  assert.throws(() => context.validateApiV2Request_('apiRecordChangeApproval', [
+    'P-1', 'CR-1', { stageKey: 'technical-review', order: 1, requiredRole: 'Project Manager' }
+  ]), /Missing required field Assigned_To/);
+  assert.throws(() => context.validateApiV2Request_('apiRecordChangeApproval', [
+    'P-1', 'CR-1', { stageKey: 'technical-review', order: 1, requiredRole: 'Project Manager', assignedTo: 'pm@example.test', skipReason: 12 }
+  ]), /Invalid string field Skip_Reason/);
+});
