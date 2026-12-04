@@ -468,3 +468,8 @@ Targeted regression coverage now verifies that `apiBuildUnifiedPmoDigest` and `a
 
 
 Scoped exports now return `missingTabs` when an expected source tab has not yet been migrated. The main and Presentation clients warn that the CSV is partial while still allowing available tables to be exported. Regression tests cover the missing-tab response and both-client warning behavior.
+
+
+### V2 response-envelope invariants
+
+`apiDispatchV2` validates already-versioned responses before pass-through: success responses require `error: null`; failure responses require `data: null` plus a stable uppercase error code, non-empty message, and boolean retryability. Malformed versioned payloads are normalized to the gateway's standard error envelope. Runtime tests cover valid success/failure and malformed envelope combinations. Endpoint-specific response payload schemas remain a separate open item.
