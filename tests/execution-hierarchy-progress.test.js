@@ -140,7 +140,7 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
   const sandbox = {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks' } },
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-    getMasterSpreadsheet_: () => ({ getSheetByName: name => name === 'Missing' ? null : ({ getRange: () => ({ getValues: () => [headers] }) }) }),
+    getMasterSpreadsheet_: () => ({ getSheetByName: name => name === 'Missing' ? null : ({ getLastColumn: () => headers.length, getRange: () => ({ getValues: () => [headers] }) }) }),
     getOptionalTableRecords_: name => tables[name] || [],
     getTableRecords_: name => tables[name] || [],
     findRecordRowById_: (name, key, id) => (tables[name] || []).find(row => String(row[key]) === String(id)) || null,
