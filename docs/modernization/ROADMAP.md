@@ -745,3 +745,17 @@ All three workflows passed on this exact head:
 - PMO Snapshot Integrity — run [#47443812515](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443812515): **187 passed / 0 failed**.
 
 The additional PMO test asserts that the meeting-transition, change-request and delegated-approval object payloads are registered in the nested V2 request schema. The Project Health workflow now also runs the V2 schema and API-auth coverage suites when the relevant Security, test or Phase 3 documentation paths change. All three jobs completed successfully; PR #105 remains open, Draft, unmerged and mergeable.
+
+
+### Corrected governance schema coverage test and exact-head verification — 2026-12-05
+
+**Verified PR head:** `aa3a7a603b23c10745ed512695a50bc809ee8c2f`.
+
+The governance nested-schema coverage regression now checks that change-request, approval-stage, meeting-save, meeting-transition and Unified Action object payloads are registered. It verifies key aliases and required stage/approver fields. A test-only assertion mismatch was corrected against the actual `Attendees` field name; no production schema was weakened.
+
+All three workflows passed on this exact head:
+- Project Controls Tests — run [#47444166118](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444166118): **494 passed / 0 failed**.
+- Project Health Tests — run [#47444165931](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444165931): **175 passed / 0 failed**.
+- PMO Snapshot Integrity — run [#47444166030](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444166030): **187 passed / 0 failed**.
+
+PR #105 remains open, Draft, unmerged and mergeable. The latest roadmap and API inventory now record these exact-head results; the final docs/test checkpoint will be reverified after the remaining Phase 3 work.
