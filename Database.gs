@@ -886,6 +886,26 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
   }
 }
 
+function initializeExecutionProgressInputs_(tabName, idField, rows) {
+  const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
+  if (!sheet) throw new Error('Execution progress schema is unavailable: ' + tabName);
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(value => String(value).trim());
+  ['Reported_Planned_Progress', 'Reported_Actual_Progress', 'Progress_Input_Initialized'].forEach(field => {
+    if (headers.indexOf(field) < 0) throw new Error('Execution progress schema is missing ' + field + ' in ' + tabName + '. Run the additive Phase 3 migration.');
+  });
+  const pending = (rows || []).filter(row =>
+    row.Progress_Input_Initialized !== true && String(row.Progress_Input_Initialized || '').toUpperCase() !== 'TRUE');
+  if (!pending.length) return 0;
+  return batchUpdateRecordsById_(tabName, idField, pending.map(row => ({
+    id: row[idField],
+    updates: {
+      Reported_Planned_Progress: row.Planned_Progress == null ? '' : row.Planned_Progress,
+      Reported_Actual_Progress: row.Actual_Progress == null ? '' : row.Actual_Progress,
+      Progress_Input_Initialized: true
+    }
+  })));
+}
+
 /**
  * Configurable Weighted Progress Roll-Up Engine:
  * Rolls up Planned_Progress and Actual_Progress from Activities -> Sub_WBS -> Main_WBS -> Projects
@@ -994,6 +1014,54 @@ function recalculateProjectProgressEngine_(projectId) {
         }
         activity.__Effective_Main_WBS_ID = effectiveMainId;
       });
+    }
+
+    const executionSubActivities = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+      ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(row =>
+          String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived))
+      : [];
+    const executionTasks = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.TASKS)
+      ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(row =>
+          String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived))
+      : [];
+
+    // Child-level progress uses a separate preserved input value so recalculated
+    // parent progress never destroys the last user-reported value.
+    if (executionSubActivities.length || executionTasks.length) {
+      progressSnapshots = {
+        project: Object.assign({}, project),
+        mainWbs: mainWbsList.map(row => Object.assign({}, row)),
+        activities: activities.map(row => Object.assign({}, row)),
+        subActivities: executionSubActivities.map(row => Object.assign({}, row)),
+        tasks: executionTasks.map(row => Object.assign({}, row))
+      };
+      initializeExecutionProgressInputs_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activities);
+      initializeExecutionProgressInputs_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', executionSubActivities);
+      initializeExecutionProgressInputs_(DB_CONFIG.TABS.TASKS, 'Task_ID', executionTasks);
+
+      const hierarchyResult = calculateExecutionHierarchyProgress_(
+        pid, method, mainWbsList, activities, executionSubActivities, executionTasks, {}
+      );
+      if (hierarchyResult.activityUpdates.length) {
+        batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', hierarchyResult.activityUpdates);
+      }
+      if (hierarchyResult.subActivityUpdates.length) {
+        batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', hierarchyResult.subActivityUpdates);
+      }
+      if (hierarchyResult.mainUpdates.length) {
+        batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', hierarchyResult.mainUpdates);
+      }
+      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+        Overall_Planned_Progress: hierarchyResult.overallPlanned,
+        Overall_Actual_Progress: hierarchyResult.overallActual,
+        Updated_At: getNowTimestamp_()
+      });
+      return {
+        projectId: pid, method: method,
+        overallPlanned: hierarchyResult.overallPlanned, overallActual: hierarchyResult.overallActual,
+        mainUpdated: hierarchyResult.mainUpdated, activityUpdated: hierarchyResult.activityUpdated,
+        subActivityUpdated: hierarchyResult.subActivityUpdated, taskCount: hierarchyResult.taskCount
+      };
     }
 
     progressSnapshots = {
@@ -1185,6 +1253,33 @@ function recalculateProjectProgressEngine_(projectId) {
         if (progressSnapshots.mainWbs.length) {
           batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
             progressSnapshots.mainWbs.map(function (row) { return { id: row.Main_WBS_ID, updates: row }; }));
+        }
+      });
+      attemptProgressRollback('Activity progress and preserved inputs', function () {
+        if (progressSnapshots.activities && progressSnapshots.activities.length) {
+          batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
+            progressSnapshots.activities.map(row => {
+              const snapshot = Object.assign({}, row); delete snapshot._rowIndex;
+              return { id: row.Activity_ID, updates: snapshot };
+            }));
+        }
+      });
+      attemptProgressRollback('Sub-Activity progress and preserved inputs', function () {
+        if (progressSnapshots.subActivities && progressSnapshots.subActivities.length) {
+          batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
+            progressSnapshots.subActivities.map(row => {
+              const snapshot = Object.assign({}, row); delete snapshot._rowIndex;
+              return { id: row.Sub_Activity_ID, updates: snapshot };
+            }));
+        }
+      });
+      attemptProgressRollback('Task preserved inputs', function () {
+        if (progressSnapshots.tasks && progressSnapshots.tasks.length) {
+          batchUpdateRecordsById_(DB_CONFIG.TABS.TASKS, 'Task_ID',
+            progressSnapshots.tasks.map(row => {
+              const snapshot = Object.assign({}, row); delete snapshot._rowIndex;
+              return { id: row.Task_ID, updates: snapshot };
+            }));
         }
       });
       attemptProgressRollback('Project progress', function () {
