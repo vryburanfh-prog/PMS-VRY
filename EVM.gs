@@ -143,6 +143,7 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
   const subId = String(subActivityId || '').trim();
   const task = String(taskId || '').trim();
   const wbs = String(wbsId || '').trim();
+  let executionMainWbsId = '';
   const targets = [activity, subId, task].filter(Boolean);
   if (targets.length > 1 && !(subId && activity && targets.length === 2) && !(task && activity && targets.length === 2)) {
     throw new Error('Earned Value evidence must identify one execution node and its optional Activity ancestry.');
@@ -150,10 +151,14 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
   if (activity) {
     const activityRow = evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activity, pid, 'Earned Value Activity');
     if (String(activityRow.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference an archived Activity.');
+    executionMainWbsId = String(activityRow.Main_WBS_ID || '').trim();
   }
   if (subId) {
     const sub = evmFindOwnedRecord_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', subId, pid, 'Earned Value Sub-Activity');
     if (String(sub.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference an archived Sub-Activity.');
+    const subMainWbsId = String(sub.Main_WBS_ID || '').trim();
+    if (executionMainWbsId && subMainWbsId && executionMainWbsId !== subMainWbsId) throw new Error('Earned Value Sub-Activity does not belong to the referenced Activity Main WBS.');
+    executionMainWbsId = subMainWbsId || executionMainWbsId;
     const parentActivityId = String(sub.Activity_ID || '').trim();
     if (activity && parentActivityId !== activity) throw new Error('Earned Value Activity_ID must match the Sub-Activity ancestry.');
     if (parentActivityId) {
@@ -167,6 +172,9 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
   if (task) {
     const taskRow = evmFindOwnedRecord_(DB_CONFIG.TABS.TASKS, 'Task_ID', task, pid, 'Earned Value Task');
     if (String(taskRow.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference an archived Task.');
+    const taskMainWbsId = String(taskRow.Main_WBS_ID || '').trim();
+    if (executionMainWbsId && taskMainWbsId && executionMainWbsId !== taskMainWbsId) throw new Error('Earned Value Task does not belong to the referenced Activity Main WBS.');
+    executionMainWbsId = taskMainWbsId || executionMainWbsId;
     const parentActivityId = String(taskRow.Activity_ID || '').trim();
     if (activity && parentActivityId !== activity) throw new Error('Earned Value Activity_ID must match the Task ancestry.');
     if (parentActivityId) {
@@ -194,6 +202,10 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
     const record = main || legacy;
     if (!record) throw new Error('Earned Value WBS not found: ' + wbs);
     if (String(record.Project_ID || '').trim() !== pid) throw new Error('Earned Value WBS belongs to another project.');
+    const referencedMainWbsId = main ? wbs : String(record.Parent_Main_WBS_ID || record.Parent_WBS_ID || '').trim();
+    if (executionMainWbsId && referencedMainWbsId && executionMainWbsId !== referencedMainWbsId) {
+      throw new Error('Earned Value WBS_ID must match the execution node Main WBS ancestry.');
+    }
   }
   return true;
 }
