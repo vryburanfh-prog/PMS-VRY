@@ -591,3 +591,11 @@ Fresh CI on the exact source head:
 - Exact-head CI required.
 
 - Shared V2 nested-field validation now supports boolean fields as well as strings, numbers, arrays and objects. This was required for strict `Is_Critical` validation on interactive Gantt updates; a regression exposed the missing validator branch, which is now corrected. Source fix `d3ae423957334b181a15176355233f8d2ce1ae5b`; test coverage `63e000ef14699a5166400910e41de495846fb45e` with test-harness extraction correction `61e66f42f20cfc33f47900b0cdfb7ab81ceabdf6`. Project Controls and Project Health passed on the source-fix head; fresh PMO Snapshot verification is required on the final documentation head.
+
+
+### Project create/update nested API schemas — 2026-12-04
+
+- Added V2 nested request validation for `apiCreateProject` and `apiUpdateProject`. Project creation requires a non-empty `Project_Name`; optional project identity, client, descriptions, classifications, manager/team/location, currency, date, status and progress fields are type-checked. Contract value, approved budget and planned/actual progress accept numeric values, including genuine zero, while rejecting non-numeric input.
+- Regression coverage includes valid create/update payloads, missing project name, invalid financial amount and invalid progress input. Existing project APIs retain responsibility for project authorization, business ranges and field allowlists.
+- Source commit `2354f2cbc82965fbe2f26f72195b58475dc48ff4`; test commits `6c7000385b72c9561564df0ebc5308d7bf12c872` and `552d388d8391717fcd27afb773476020c6b6157f`.
+- Exact-head CI required.
