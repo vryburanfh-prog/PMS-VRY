@@ -19,13 +19,13 @@ assert.notEqual(end, -1);
 const calculate = vm.runInNewContext('(' + source.slice(start, end) + ')');
 
 function fixture() {
-  const mainWbs = [{ Main_WBS_ID: 'M1', WBS_Weight: 100 }];
-  const activities = [{ Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 60, Planned_Progress: 50, Actual_Progress: 40 }];
-  const subActivities = [{ Sub_Activity_ID: 'S1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 50, Planned_Progress: 20, Actual_Progress: 10 }];
+  const mainWbs = [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }];
+  const activities = [{ Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 60, Planned_Progress: 50, Actual_Progress: 40 }];
+  const subActivities = [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 50, Planned_Progress: 20, Actual_Progress: 10 }];
   const tasks = [
-    { Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 50, Planned_Progress: 100, Actual_Progress: 80 },
-    { Task_ID: 'T2', Parent_Type: 'ACTIVITY', Parent_ID: 'A1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Task_Weight: 50, Planned_Progress: 60, Actual_Progress: 40 },
-    { Task_ID: 'T3', Parent_Type: 'MAIN_WBS', Parent_ID: 'M1', Main_WBS_ID: 'M1', Task_Weight: 40, Planned_Progress: 0, Actual_Progress: 0 }
+    { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 50, Planned_Progress: 100, Actual_Progress: 80 },
+    { Project_ID: 'P1', Task_ID: 'T2', Parent_Type: 'ACTIVITY', Parent_ID: 'A1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Task_Weight: 50, Planned_Progress: 60, Actual_Progress: 40 },
+    { Project_ID: 'P1', Task_ID: 'T3', Parent_Type: 'MAIN_WBS', Parent_ID: 'M1', Main_WBS_ID: 'M1', Task_Weight: 40, Planned_Progress: 0, Actual_Progress: 0 }
   ];
   return { mainWbs, activities, subActivities, tasks };
 }
