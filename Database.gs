@@ -29,6 +29,7 @@ const DB_CONFIG = {
     EVM_ACTUAL_COSTS: 'EVM_Actual_Costs',
     EVM_PERIOD_SNAPSHOTS: 'EVM_Period_Snapshots',
     EVM_PERIOD_CONTROLS: 'EVM_Period_Controls',
+    CHANGE_SET_JOURNAL: 'Change_Set_Journal',
     PROGRESS_UPDATES: 'Progress_Updates',
     MILESTONES: 'Milestones',
     DELIVERABLES: 'Deliverables',
@@ -1393,6 +1394,33 @@ function runPMSecurityMigration_() {
       'Evidence_Document_IDs_JSON', 'Status', 'Submitted_By', 'Submitted_At',
       'Approved_By', 'Approved_At', 'Record_Revision'
     ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, [
+      'Change_Set_ID', 'Project_ID', 'Change_Request_ID', 'Actor_ID', 'Status',
+      'Operations_JSON', 'Failure_Message', 'Rollback_Errors_JSON',
+      'Created_At', 'Updated_At'
+    ], true);
+
+    // Optimistic revisions and change provenance are additive metadata on the
+    // seven canonical module tables used by the approved change-set adapter.
+    const changeSetRevisionTables = [
+      [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'],
+      [DB_CONFIG.TABS.FINANCIAL, 'Financial_ID'],
+      [DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID'],
+      [DB_CONFIG.TABS.RISKS, 'Risk_ID'],
+      [DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID'],
+      [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID']
+    ];
+    changeSetRevisionTables.forEach(function (entry) {
+      ensureSheetAndHeaders(entry[0], [
+        'Record_Revision', 'Change_Set_ID', 'Change_Request_ID', 'Updated_By', 'Updated_At'
+      ], false);
+      (getTableRecords_(entry[0]) || []).forEach(function (row) {
+        if (!Number.isInteger(Number(row.Record_Revision)) || Number(row.Record_Revision) < 1) {
+          updateRecordById_(entry[0], entry[1], row[entry[1]], { Record_Revision: 1 });
+        }
+      });
+    });
 
     // Backfill only blank metadata fields. Existing populated values are preserved.
     const fillBlankFields = function (sheetName, keyField, row, values) {
