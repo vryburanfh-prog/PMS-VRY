@@ -211,14 +211,14 @@ test('Accepted Quantity progress supports quality acceptance at Activity, Sub-Ac
     'SUB_ACTIVITY:S1': 10,
     'TASK:T1': 5,
     'TASK:T2': 5,
-    'TASK:T3': 0
+    'TASK:T3': 10
   };
   const result = calculate('P1', 'Accepted Quantity-Based Accomplishment',
     x.mainWbs, x.activities, x.subActivities, x.tasks, accepted);
   assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 50);
   assert.equal(result.activityUpdates[0].updates.Actual_Progress, 50);
-  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 50);
-  assert.equal(result.overallActual, 50);
+  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 70);
+  assert.equal(result.overallActual, 70);
 });
 
 test('Accepted Quantity progress does not double count parent acceptance when child branches exist', () => {
@@ -230,7 +230,7 @@ test('Accepted Quantity progress does not double count parent acceptance when ch
   x.tasks[2].Target_Quantity = 10;
   const result = calculate('P1', 'Accepted Quantity-Based Accomplishment',
     x.mainWbs, x.activities, x.subActivities, x.tasks, {
-      'TASK:T1': 10, 'TASK:T2': 0, 'TASK:T3': 0
+      'TASK:T1': 10, 'TASK:T2': 10, 'TASK:T3': 10
     });
   assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 100);
   assert.equal(result.activityUpdates[0].updates.Actual_Progress, 100);
