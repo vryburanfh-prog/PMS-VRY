@@ -82,3 +82,19 @@ test('period calculator derives EV and AC from approved source records rather th
 test('rejects partial-period status dates rather than assuming a linear PV distribution', () => {
  assert.throws(() => buildApprovedEvmPeriodInput({ ...input, asOfDate: '2026-12-03' }), /must equal the selected control-period end date/);
 });
+
+test('later period snapshots use cumulative PV, EV and AC through the status date', () => {
+ const nextInput = {
+  ...input,
+  controlPeriod: '2027-01',
+  periodStart: '2027-01-01',
+  periodEnd: '2027-01-31',
+  asOfDate: '2027-01-31',
+  earnedValueEvidence: [...earnedValueEvidence, { ...earnedValueEvidence[0], EV_Evidence_ID: 'EV-003', Control_Period: '2027-01', Evidence_Date: '2027-01-10', Earned_Value_Amount: 60 }],
+  actualCostRecords: [...actualCostRecords, { ...actualCostRecords[0], Actual_Cost_ID: 'AC-003', Control_Period: '2027-01', Cost_Date: '2027-01-10', Actual_Cost_Amount: 50 }]
+ };
+ const result = buildApprovedEvmPeriodInput(nextInput);
+ assert.equal(result.pv, 1000);
+ assert.equal(result.ev, 260);
+ assert.equal(result.ac, 200);
+});
