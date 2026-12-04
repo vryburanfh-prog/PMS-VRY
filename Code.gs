@@ -2468,9 +2468,6 @@ function apiSaveSubActivity(payload) {
     const projectId = String(payload.Project_ID || '').trim();
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
     if (!project) throw new Error('Project not found.');
-    if (String(project.Progress_Method || '') === 'Accepted Quantity-Based Accomplishment') {
-      throw new Error('Sub-Activity writes are disabled for Accepted Quantity-Based Accomplishment until child-level Quality Acceptance links are implemented.');
-    }
     const requestedId = String(payload.Sub_Activity_ID || '').trim();
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Sub-Activity record not found.');
@@ -2552,9 +2549,6 @@ function apiSaveTask(payload) {
     const projectId = String(payload.Project_ID || '').trim();
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
     if (!project) throw new Error('Project not found.');
-    if (String(project.Progress_Method || '') === 'Accepted Quantity-Based Accomplishment') {
-      throw new Error('Task writes are disabled for Accepted Quantity-Based Accomplishment until child-level Quality Acceptance links are implemented.');
-    }
     const requestedId = String(payload.Task_ID || '').trim();
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Task record not found.');
