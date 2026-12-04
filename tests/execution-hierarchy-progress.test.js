@@ -87,3 +87,10 @@ test('accepted-quantity mode fails closed until child-level acceptance links are
   const x = fixture();
   assert.throws(() => calculate('P1', 'Accepted Quantity-Based Accomplishment', x.mainWbs, x.activities, x.subActivities, x.tasks), /child-level Quality Acceptance links/);
 });
+
+
+test('requires Parent_ID when a Task explicitly declares Parent_Type', () => {
+  const x = fixture();
+  x.tasks[0].Parent_ID = '';
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /Parent_Type but no explicit Parent_ID/);
+});
