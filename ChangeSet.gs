@@ -287,6 +287,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       const current = changeSetDomainRecord_(domain, recordId, pid);
       if (current) throw new Error('Create target already exists: ' + recordId);
       const clean = changeSetCleanPayload_(domain, recordId, pid, actor, payload, Number(payload.Record_Revision) || 1, true);
+      changeSetValidateProjectReferences_(domain, pid, clean);
       try {
         insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, clean);
       } catch (writeError) {
@@ -312,6 +313,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions are immutable; create a new revision instead.');
       if (domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')) throw new Error('Accepted quality inspection records are immutable; use the controlled quality workflow.');
       const clean = changeSetCleanPayload_(domain, recordId, pid, actor, payload, nextRevision, false);
+      changeSetValidateProjectReferences_(domain, pid, Object.assign({}, current, clean));
       try {
         updateRecordById_(cfg.tab, cfg.id, recordId, clean);
       } catch (writeError) {
