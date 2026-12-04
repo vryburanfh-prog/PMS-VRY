@@ -206,3 +206,19 @@ test('V2 weekly-report schema requires a reporting week or reporting period', ()
     Reporting_Week: '2026-W49', Overall_Actual_Progress: 'unknown'
   }]), /Invalid number field Overall_Actual_Progress/);
 });
+
+
+test('V2 document revision schema validates identity, sequential revision input and file reference', () => {
+  assert.equal(context.validateApiV2Request_('apiCreateDocumentRevision', ['P-1', {
+    documentNumber: 'DOC-001', title: 'As-Built Drawing', documentType: 'Drawing',
+    revision: 2, driveFileId: 'DRIVE-FILE-2', expiryDate: '2027-12-31'
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiCreateDocumentRevision', ['P-1', {
+    Document_Number: 'DOC-001', Title: 'As-Built Drawing', Document_Type: 'Drawing',
+    Revision: 2
+  }]), /Missing required field Drive_File_ID/);
+  assert.throws(() => context.validateApiV2Request_('apiCreateDocumentRevision', ['P-1', {
+    Document_Number: 'DOC-001', Title: 'As-Built Drawing', Document_Type: 'Drawing',
+    Revision: 'next', Drive_File_ID: 'DRIVE-FILE-2'
+  }]), /Invalid number field Revision/);
+});
