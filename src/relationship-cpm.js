@@ -1,9 +1,15 @@
 'use strict';
 
 function wholeNumber(value, label) {
-  if (typeof value !== 'number' || !Number.isFinite(value) || !Number.isInteger(value)) {
+  if ((typeof value !== 'number' && typeof value !== 'string') ||
+      (typeof value === 'string' && value.trim() === '')) {
     throw new TypeError(label + ' must be a finite whole number');
   }
+  const number = Number(value);
+  if (!Number.isFinite(number) || !Number.isInteger(number)) {
+    throw new TypeError(label + ' must be a finite whole number');
+  }
+  return number;
 }
 
 function normalizeRelationship(value, successorId) {
@@ -18,8 +24,8 @@ function normalizeRelationship(value, successorId) {
     throw new TypeError('dependency type for ' + successorId + ' must be FS, SS, FF, or SF');
   }
   const lag = item.lag == null ? 0 : item.lag;
-  wholeNumber(lag, 'lag/lead for ' + successorId);
-  return { id, type, lag };
+  const normalizedLag = wholeNumber(lag, 'lag/lead for ' + successorId);
+  return { id, type, lag: normalizedLag };
 }
 
 function calculateRelationshipCpm(input) {
@@ -31,19 +37,20 @@ function calculateRelationshipCpm(input) {
     if (!item || typeof item.id !== 'string' || !item.id.trim()) {
       throw new TypeError('activity at index ' + index + ' must have a non-empty string id');
     }
-    if (byId.has(item.id)) throw new Error('duplicate activity id: ' + item.id);
-    wholeNumber(item.duration, 'duration for ' + item.id);
-    if (item.duration < 0) throw new TypeError('duration for ' + item.id + ' must be non-negative');
+    const id = item.id.trim();
+    if (byId.has(id)) throw new Error('duplicate activity id: ' + id);
+    const duration = wholeNumber(item.duration, 'duration for ' + id);
+    if (duration < 0) throw new TypeError('duration for ' + id + ' must be non-negative');
     const raw = item.predecessors == null ? [] : item.predecessors;
     if (!Array.isArray(raw)) throw new TypeError('predecessors for ' + item.id + ' must be an array');
-    const relationships = raw.map(value => normalizeRelationship(value, item.id));
+    const relationships = raw.map(value => normalizeRelationship(value, id));
     const seen = new Set();
     relationships.forEach(rel => {
-      if (rel.id === item.id) throw new Error('activity cannot depend on itself: ' + item.id);
-      if (seen.has(rel.id)) throw new Error('duplicate predecessor for activity: ' + item.id);
+      if (rel.id === id) throw new Error('activity cannot depend on itself: ' + id);
+      if (seen.has(rel.id)) throw new Error('duplicate predecessor for activity: ' + id);
       seen.add(rel.id);
     });
-    byId.set(item.id, { id: item.id, duration: item.duration, predecessors: relationships });
+    byId.set(id, { id, duration, predecessors: relationships });
   });
 
   const successors = new Map([...byId.keys()].map(id => [id, []]));
