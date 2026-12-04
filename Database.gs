@@ -1065,6 +1065,21 @@ function recalculateProjectProgressEngine_(projectId) {
         if (refs.length !== 1 || !refs[0][2].has(refs[0][1])) {
           throw new Error('Accepted quality quantity ' + acceptanceId + ' references a missing, archived, ambiguous, or cross-project execution record.');
         }
+        const nodeType = refs[0][0];
+        const nodeId = refs[0][1];
+        if (row.Execution_Node_Type && String(row.Execution_Node_Type).trim() !== nodeType) {
+          throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Execution_Node_Type.');
+        }
+        if (row.Execution_Node_ID && String(row.Execution_Node_ID).trim() !== nodeId) {
+          throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Execution_Node_ID.');
+        }
+        const targetRow = refs[0][2].get(nodeId);
+        if (nodeType === 'SUB_ACTIVITY' && String(row.Activity_ID || '').trim() !== String(targetRow.Activity_ID || '').trim()) {
+          throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Activity ancestry.');
+        }
+        if (nodeType === 'TASK' && String(row.Activity_ID || '').trim() !== String(targetRow.Activity_ID || '').trim()) {
+          throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Task Activity ancestry.');
+        }
         if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Accepted quality quantity ' + acceptanceId + ' must be finite and positive.');
         const key = refs[0][0] + ':' + refs[0][1];
         acceptedByExecutionNode[key] = (acceptedByExecutionNode[key] || 0) + quantity;
