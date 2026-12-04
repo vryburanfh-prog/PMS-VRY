@@ -460,3 +460,8 @@ V2 endpoint-specific nested field validation additionally covers workload assign
 ## 3B. Delegated authorization call paths
 
 Targeted regression coverage now verifies that `apiBuildUnifiedPmoDigest` and `apiGetEscalationsData` establish privileged-management and project-view authorization before aggregating executive dashboard, alert-threshold, and schedule-risk API results. `apiGetPortfolioControlsSummary` is runtime-tested to delegate scope to `apiGetPortfolioData`, which owns portfolio authorization. This is a focused set of delegated paths; a complete endpoint/helper call graph and deployed Apps Script identity checks remain release gates.
+
+
+## 3C. Phase 3 scoped CSV exports
+
+`apiExportScopedDatasetCsv` now supports project-scoped `schedule`, `progress`, `weekly_reports`, `quality`, and `evm` datasets in addition to the existing portfolio, workload, procurement, and financial exports. Schedule exports combine Main WBS, Activities, Sub-Activities, Tasks, CPM dependencies and schedule baselines; Quality combines inspections, NCRs, quality actions and acceptance; EVM combines cost baselines, EV evidence, Actual Cost, period controls and cumulative snapshots. Every new dataset requires its own module `export` permission before reads, filters rows to the selected project, tags combined rows with `Export_Record_Type`, and writes an audit entry. Both browser clients expose the same choices. CI tests cover scoping, permission-before-read behavior, audit logging and client parity. This does not replace endpoint-specific export acceptance against a deployed Apps Script project.
