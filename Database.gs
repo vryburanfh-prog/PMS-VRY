@@ -28,6 +28,7 @@ const DB_CONFIG = {
     EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
     EVM_ACTUAL_COSTS: 'EVM_Actual_Costs',
     EVM_PERIOD_SNAPSHOTS: 'EVM_Period_Snapshots',
+    EVM_PERIOD_CONTROLS: 'EVM_Period_Controls',
     PROGRESS_UPDATES: 'Progress_Updates',
     MILESTONES: 'Milestones',
     DELIVERABLES: 'Deliverables',
@@ -1384,6 +1385,13 @@ function runPMSecurityMigration_() {
       'Schedule_Performance_Index', 'Cost_Performance_Index',
       'Estimate_At_Completion', 'Estimate_To_Complete', 'Variance_At_Completion',
       'Status', 'Calculated_By', 'Calculated_At', 'Record_Revision'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, [
+      'EVM_Control_ID', 'Project_ID', 'Cost_Baseline_ID', 'Baseline_Revision',
+      'Control_Period', 'Period_Start', 'Period_End', 'As_Of_Date', 'Currency_Code',
+      'Declared_Actual_Cost_Count', 'Declared_Actual_Cost_Total', 'Reconciliation_Note',
+      'Evidence_Document_IDs_JSON', 'Status', 'Submitted_By', 'Submitted_At',
+      'Approved_By', 'Approved_At', 'Record_Revision'
     ], true);
 
     // Backfill only blank metadata fields. Existing populated values are preserved.
