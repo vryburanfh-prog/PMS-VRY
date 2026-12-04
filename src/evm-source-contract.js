@@ -57,8 +57,9 @@ function collectApprovedPeriodSources(records, config) {
       throw new Error(config.collectionLabel + ' record date is outside the selected control period: ' + id);
     }
     if (date > config.asOfDate) return;
+    if (String(record.Approval_Status || '') === 'Rejected') return;
     if (String(record.Approval_Status || '') !== 'Approved') {
-      throw new Error(config.collectionLabel + ' contains unapproved evidence for the selected period: ' + id);
+      throw new Error(config.collectionLabel + ' contains unreviewed evidence for the selected period: ' + id);
     }
     const currency = String(record.Currency_Code || '').trim().toUpperCase();
     if (currency !== config.currencyCode) {
