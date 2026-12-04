@@ -1189,6 +1189,7 @@ function validateApiV2Request_(endpoint, args) {
       if (spec.type === 'string') valid = typeof value === 'string' && (spec.allowEmpty === true || value.trim().length > 0);
       else if (spec.type === 'array') valid = Array.isArray(value);
       else if (spec.type === 'object') valid = value !== null && typeof value === 'object' && !Array.isArray(value);
+      else if (spec.type === 'boolean') valid = typeof value === 'boolean';
       else if (spec.type === 'number') valid = Number.isFinite(Number(value)) && String(value).trim() !== '';
       if (!valid) throw new TypeError('Invalid ' + spec.type + ' field ' + field + ' for ' + endpoint + '.');
     });
