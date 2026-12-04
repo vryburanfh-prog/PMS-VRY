@@ -874,6 +874,23 @@ const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
   apiAdminDeleteUser: { args: [{ type: 'string' }, { type: 'string' }] }
 });
 
+const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
+  apiCreateEvmEarnedValueEvidence: {
+    argumentIndex: 1,
+    fields: {
+      Measurement_Method: { type: 'string', required: true },
+      Evidence_Date: { type: 'string', required: true },
+      Control_Period: { type: 'string', required: true },
+      Earned_Value_Amount: { type: 'number', required: true },
+      Currency_Code: { type: 'string', required: true },
+      Activity_ID: { type: 'string' },
+      WBS_ID: { type: 'string' },
+      Source_Acceptance_ID: { type: 'string' },
+      Evidence_Document_IDs: { type: 'array' }
+    }
+  }
+});
+
 function validateApiV2Request_(endpoint, args) {
   const schema = API_V2_REQUEST_SCHEMAS_[String(endpoint || '').trim()];
   if (!schema) return true;
@@ -898,6 +915,26 @@ function validateApiV2Request_(endpoint, args) {
     else if (spec.type === 'number') valid = Number.isFinite(Number(value));
     if (!valid) throw new TypeError('Invalid ' + spec.type + ' argument ' + (index + 1) + ' for ' + endpoint + '.');
   });
+  const nestedSchema = API_V2_OBJECT_SCHEMAS_[String(endpoint || '').trim()];
+  if (nestedSchema) {
+    const payload = args[nestedSchema.argumentIndex];
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      throw new TypeError('Invalid object argument ' + (nestedSchema.argumentIndex + 1) + ' for ' + endpoint + '.');
+    }
+    Object.keys(nestedSchema.fields).forEach(function (field) {
+      const spec = nestedSchema.fields[field];
+      const value = payload[field];
+      if (value === undefined || value === null || value === '') {
+        if (spec.required) throw new TypeError('Missing required field ' + field + ' for ' + endpoint + '.');
+        return;
+      }
+      let valid = false;
+      if (spec.type === 'string') valid = typeof value === 'string' && value.trim().length > 0;
+      else if (spec.type === 'array') valid = Array.isArray(value);
+      else if (spec.type === 'number') valid = Number.isFinite(Number(value)) && String(value).trim() !== '';
+      if (!valid) throw new TypeError('Invalid ' + spec.type + ' field ' + field + ' for ' + endpoint + '.');
+    });
+  }
   return true;
 }
 
