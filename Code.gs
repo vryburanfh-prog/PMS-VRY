@@ -2238,6 +2238,54 @@ function apiSaveActivity(payload) {
  * Resolve an active hierarchy parent and return its immutable project ancestry.
  * Parent resolution is repeated while ScriptLock is held by the caller.
  */
+function assertExecutionReparentSafe_(recordTypeValue, recordIdValue, projectIdValue) {
+  const type = String(recordTypeValue || '').trim().toUpperCase();
+  const recordId = String(recordIdValue || '').trim();
+  const projectId = String(projectIdValue || '').trim();
+  if (!recordId || !projectId || (type !== 'SUB_ACTIVITY' && type !== 'TASK')) {
+    throw new Error('A valid execution record type, ID and project are required for re-parent validation.');
+  }
+  const referenceSpecs = type === 'SUB_ACTIVITY' ? [
+    [DB_CONFIG.TABS.TASKS, 'Sub_Activity_ID', 'Task'],
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Sub_Activity_ID', 'Progress update'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Sub_Activity_ID', 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Sub_Activity_ID', 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, 'Sub_Activity_ID', 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Sub_Activity_ID', 'Earned Value evidence']
+  ] : [
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Task_ID', 'Progress update'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Task_ID', 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Task_ID', 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, 'Task_ID', 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Task_ID', 'Earned Value evidence']
+  ];
+  const readOptional = function (tabName) {
+    return typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+  };
+  for (let i = 0; i < referenceSpecs.length; i++) {
+    const spec = referenceSpecs[i];
+    const matches = readOptional(spec[0]).filter(function (row) {
+      return String(row[spec[1]] || '').trim() === recordId;
+    });
+    matches.forEach(function (row) {
+      if (String(row.Project_ID || '').trim() !== projectId) {
+        throw new Error('Cannot re-parent this ' + type + ': ' + spec[2] +
+          ' reference has missing or inconsistent project ownership.');
+      }
+    });
+    if (matches.length) {
+      throw new Error('Cannot re-parent this ' + type + ' while ' + spec[2] +
+        ' records reference it; retain the existing parent or reassign the governed records first.');
+    }
+  }
+  if (typeof changeSetHasUnifiedActionReference_ === 'function' &&
+      changeSetHasUnifiedActionReference_('WBS_Schedule', recordId, projectId)) {
+    throw new Error('Cannot re-parent this ' + type + ' while a Unified Action references it; reassign the action through the governance workflow first.');
+  }
+  return true;
+}
+
 function resolveExecutionParent_(parentTypeValue, parentIdValue, projectIdValue) {
   const parentType = String(parentTypeValue || '').trim().toUpperCase();
   const parentId = String(parentIdValue || '').trim();
@@ -2520,6 +2568,10 @@ function apiSaveSubActivity(payload) {
     const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
     const activityId = String(payload.Activity_ID || (existing && existing.Activity_ID) || '').trim();
     const ancestry = resolveExecutionParent_('ACTIVITY', activityId, projectId);
+    if (existing && (String(existing.Activity_ID || '').trim() !== ancestry.Activity_ID ||
+        String(existing.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID)) {
+      assertExecutionReparentSafe_('SUB_ACTIVITY', requestedId, projectId);
+    }
     const normalized = normalizeExecutionChildPayload_({
       Name: payload.Sub_Activity_Name,
       Code: payload.Sub_Activity_Code,
@@ -2607,6 +2659,15 @@ function apiSaveTask(payload) {
       parentType === 'ACTIVITY' ? existing.Activity_ID : existing.Main_WBS_ID) : '';
     const parentId = String(payload.Parent_ID || (existing && existing.Parent_ID) || inferredLegacyParentId || '').trim();
     const ancestry = resolveExecutionParent_(parentType, parentId, projectId);
+    const existingParentType = existing ? String(existing.Parent_Type || '').trim().toUpperCase() || inferredLegacyParentType : '';
+    const existingParentId = existing ? String(existing.Parent_ID || '').trim() || inferredLegacyParentId : '';
+    const parentChanged = Boolean(existing) && (
+      existingParentType !== parentType || existingParentId !== parentId ||
+      String(existing.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID ||
+      String(existing.Activity_ID || '').trim() !== ancestry.Activity_ID ||
+      String(existing.Sub_Activity_ID || '').trim() !== ancestry.Sub_Activity_ID
+    );
+    if (parentChanged) assertExecutionReparentSafe_('TASK', requestedId, projectId);
     const normalized = normalizeExecutionChildPayload_({
       Name: payload.Task_Name, Code: payload.Task_Code, Description: payload.Description,
       Sequence: payload.Sequence, Assigned_To_User_ID: payload.Assigned_To_User_ID,
