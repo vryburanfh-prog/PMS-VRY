@@ -64,6 +64,8 @@ function evmValidateQualityAcceptance_(projectId, acceptanceId, activityId, wbsI
   if (!id) return null;
   const acceptance = evmFindOwnedRecord_(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, projectId, 'Quality acceptance');
   if (String(acceptance.Status || '') !== 'Accepted') throw new Error('Earned Value source acceptance must have Accepted status.');
+  evmValidateEvidenceReferences_(projectId, acceptance.Activity_ID, acceptance.WBS_ID,
+    acceptance.Sub_Activity_ID, acceptance.Task_ID);
   if (activityId && String(acceptance.Activity_ID || '') !== String(activityId)) throw new Error('Earned Value Activity_ID must match the source quality acceptance.');
   if (wbsId && String(acceptance.WBS_ID || '') !== String(wbsId)) throw new Error('Earned Value WBS_ID must match the source quality acceptance.');
   if (subActivityId && String(acceptance.Sub_Activity_ID || '') !== String(subActivityId)) throw new Error('Earned Value Sub_Activity_ID must match the source quality acceptance.');
