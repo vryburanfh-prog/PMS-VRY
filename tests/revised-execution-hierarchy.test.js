@@ -564,6 +564,47 @@ test('execution mutation rollback removes only the new record and audit entry, t
 });
 
 
+test('execution mutation rollback restores the prior parent and fields after a failed re-parent roll-up', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackExecutionMutationAndRecalculate_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const before = { Task_ID: 'T-1', Project_ID: 'P-1', Parent_Type: 'ACTIVITY', Parent_ID: 'A-1',
+    Main_WBS_ID: 'M-1', Activity_ID: 'A-1', Sub_Activity_ID: '', Task_Name: 'Install cable' };
+  const tables = {
+    Tasks: [Object.assign({}, before, { Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-2',
+      Sub_Activity_ID: 'SA-2', Activity_ID: 'A-2', Main_WBS_ID: 'M-2', Task_Name: 'Changed task' })],
+    AuditLogs: [
+      { Audit_ID: 'AUD-OLD', Action: 'UPDATE_TASK', Module_Name: 'WBS_Schedule', Record_ID: 'T-1' },
+      { Audit_ID: 'AUD-NEW', Action: 'UPDATE_TASK', Module_Name: 'WBS_Schedule', Record_ID: 'T-1' }
+    ]
+  };
+  let recalculated = 0;
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'AuditLogs' } },
+    updateRecordById_: (tab, field, id, value) => {
+      const row = tables[tab].find(item => String(item[field]) === String(id));
+      Object.assign(row, value);
+    },
+    deleteRecordsByIds_: (tab, field, ids) => {
+      tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field])));
+    },
+    invalidateTableCache_: () => {},
+    getTableRecords_: tab => tables[tab] || [],
+    recalculateProjectProgressEngine_: () => { recalculated++; throw new Error('injected recalculation failure'); }
+  };
+  const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  rollback('Tasks', 'Task_ID', 'T-1', 'P-1', before, 'UPDATE_TASK', ['AUD-OLD'],
+    new Error('injected re-parent recalculation failure'), 'WBS_Schedule');
+  assert.deepEqual(tables.Tasks[0], before);
+  assert.deepEqual(tables.AuditLogs.map(row => row.Audit_ID), ['AUD-OLD']);
+  assert.equal(recalculated, 1);
+});
+
 test('Daily Progress Log save fails closed on a stale supplied Log_ID instead of creating a duplicate', () => {
   const source = codeSource();
   const start = source.indexOf('function apiSaveProgressLog(');
