@@ -6362,7 +6362,7 @@ function buildDeterministicClientSlideDeck_(factPacket, audienceTone) {
       },
       {
         slideNumber: 4, layout: 'risk_mitigation', title: 'Risks and Open Issues',
-        headlineTakeaway: 'The listed risks and issues require review through their assigned project controls.',
+        headlineTakeaway: 'Risk and issue information is limited to records included in this snapshot.',
         metrics: [], bullets: riskBullets.concat(issueBullets).length
           ? riskBullets.concat(issueBullets)
           : [hasRiskData ? 'No open risks or issues were included in the current project snapshot.' : 'Risk and issue data was not included in the selected scope.'],
@@ -6373,7 +6373,7 @@ function buildDeterministicClientSlideDeck_(factPacket, audienceTone) {
         headlineTakeaway: 'Use the current registers and approved calendar to confirm the next actions.',
         metrics: [], bullets: [
           'Confirm accountable owners and due dates for any open items listed in the source registers.',
-          'Review upcoming milestone dates against the currently assigned approved project calendar.',
+          'Review upcoming milestone dates against the project calendar assigned to the schedule, if configured.',
           'Resolve unavailable or incomplete source values before using them in external reporting.'
         ],
         speakerNotes: 'These are recommended review actions, not claims that work has already been completed.'
