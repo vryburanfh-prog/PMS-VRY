@@ -897,8 +897,11 @@ function recalculateProjectProgressEngine_(projectId) {
     }
     const mainWbsList = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [])
       .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
-    const subWbsList = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])
-      .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE');
+    // Legacy Sub_WBS rows are lookup-only for resolving historical Activity parents.
+    // They never receive progress and are never included as an earned-work level.
+    const legacySubWbsList = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.SUB_WBS)
+      ? (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(s => String(s.Project_ID || '').trim() === pid)
+      : [];
     let activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
       .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
 
@@ -947,29 +950,30 @@ function recalculateProjectProgressEngine_(projectId) {
       return seen;
     };
     const mainIds = assertUniqueIds(mainWbsList, 'Main_WBS_ID', 'Main WBS');
-    const subIds = assertUniqueIds(subWbsList, 'Sub_WBS_ID', 'Sub WBS');
-    if (subWbsList.length && !mainWbsList.length) {
-      throw new Error('Sub WBS records cannot be rolled up without their Main WBS parents.');
-    }
-    subWbsList.forEach(sub => {
-      const parentId = String(sub.Parent_Main_WBS_ID || '').trim();
-      if (!parentId || !mainIds.has(parentId)) {
-        throw new Error('Sub WBS ' + String(sub.Sub_WBS_ID || '') + ' has a missing or cross-project Main WBS parent.');
-      }
+    const legacySubIds = new Set();
+    const legacySubParentById = new Map();
+    legacySubWbsList.forEach(sub => {
+      const subId = String(sub.Sub_WBS_ID || '').trim();
+      const parentId = String(sub.Parent_Main_WBS_ID || sub.Parent_WBS_ID || '').trim();
+      if (!subId || legacySubIds.has(subId)) throw new Error('Legacy Sub WBS IDs are missing or duplicated.');
+      legacySubIds.add(subId);
+      if (!parentId || !mainIds.has(parentId)) throw new Error('Legacy Sub WBS ' + subId + ' has a missing or cross-project Main WBS parent.');
+      legacySubParentById.set(subId, parentId);
     });
     if (mainWbsList.length) {
       activities.forEach(activity => {
         const subId = String(activity.Sub_WBS_ID || '').trim();
         const mainId = String(activity.Main_WBS_ID || '').trim();
-        if (subId) {
-          const sub = subWbsList.find(item => String(item.Sub_WBS_ID || '').trim() === subId);
-          if (!sub) throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references a missing or cross-project Sub WBS.');
-          if (mainId && mainId !== String(sub.Parent_Main_WBS_ID || '').trim()) {
-            throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has inconsistent Main/Sub WBS parents.');
-          }
-        } else if (!mainId || !mainIds.has(mainId)) {
+        const legacyParentId = subId ? legacySubParentById.get(subId) : '';
+        if (subId && !legacyParentId) throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references an unknown legacy Sub WBS.');
+        if (mainId && legacyParentId && mainId !== legacyParentId) {
+          throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has inconsistent legacy Sub WBS parent context.');
+        }
+        const effectiveMainId = mainId || legacyParentId;
+        if (!effectiveMainId || !mainIds.has(effectiveMainId)) {
           throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has a missing or cross-project Main WBS parent.');
         }
+        activity.__Effective_Main_WBS_ID = effectiveMainId;
       });
     }
 
@@ -985,11 +989,7 @@ function recalculateProjectProgressEngine_(projectId) {
         Planned_Progress: row.Planned_Progress,
         Actual_Progress: row.Actual_Progress
       })),
-      subWbs: subWbsList.map(row => ({
-        Sub_WBS_ID: row.Sub_WBS_ID,
-        Planned_Progress: row.Planned_Progress,
-        Actual_Progress: row.Actual_Progress
-      }))
+      // No legacy Sub_WBS progress snapshot: legacy rows are read-only references.
     };
 
     const progressValue = value => {
@@ -1043,42 +1043,16 @@ function recalculateProjectProgressEngine_(projectId) {
       };
 
       assert100(mainWbsList, 'WBS_Weight', 'Main WBS allocation');
-      const subUpdates = [];
-      subWbsList.forEach(sub => {
-        const sid = String(sub.Sub_WBS_ID || '').trim();
-        const childActs = activities.filter(a => String(a.Sub_WBS_ID || '').trim() === sid);
-        if (!childActs.length) {
-          sub.Planned_Progress = null;
-          sub.Actual_Progress = null;
-        } else {
-          assert100(childActs, 'Activity_Weight', 'Activities under Sub WBS ' + sid);
-          sub.Planned_Progress = weightedMetric(childActs, 'Activity_Weight', 'Planned_Progress');
-          sub.Actual_Progress = weightedMetric(childActs, 'Activity_Weight', 'Actual_Progress');
-        }
-        subUpdates.push({ id: sub.Sub_WBS_ID, updates: {
-          Planned_Progress: sub.Planned_Progress, Actual_Progress: sub.Actual_Progress
-        }});
-      });
-      if (subUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subUpdates);
-
       const mainUpdates = [];
       mainWbsList.forEach(main => {
         const mid = String(main.Main_WBS_ID || '').trim();
-        const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
-        const directActs = activities.filter(a =>
-          String(a.Main_WBS_ID || '').trim() === mid && !String(a.Sub_WBS_ID || '').trim());
-        const childRows = [
-          ...childSubs.map(sub => ({
-            weight: sub.WBS_Weight,
-            planned: sub.Planned_Progress,
-            actual: sub.Actual_Progress
-          })),
-          ...directActs.map(activity => ({
-            weight: activity.Activity_Weight,
-            planned: activity.Planned_Progress,
-            actual: activity.Actual_Progress
-          }))
-        ];
+        const childRows = activities.filter(activity =>
+          String(activity.__Effective_Main_WBS_ID || activity.Main_WBS_ID || '').trim() === mid
+        ).map(activity => ({
+          weight: activity.Activity_Weight,
+          planned: activity.Planned_Progress,
+          actual: activity.Actual_Progress
+        }));
         if (childRows.length) {
           assert100(childRows, 'weight', 'Children of Main WBS ' + mid);
           main.Planned_Progress = weightedMetric(childRows.map(row => ({
@@ -1108,7 +1082,7 @@ function recalculateProjectProgressEngine_(projectId) {
         projectId: pid, method: method,
         overallPlanned: overallPlanned, overallActual: overallActual,
         overallEarnedWeight: overallActual,
-        mainUpdated: mainUpdates.length, subUpdated: subUpdates.length, subSubUpdated: 0
+        mainUpdated: mainUpdates.length, subUpdated: 0, subSubUpdated: 0
       };
     }
 
@@ -1144,39 +1118,17 @@ function recalculateProjectProgressEngine_(projectId) {
       return { planned: calculate('Planned_Progress'), actual: calculate('Actual_Progress') };
     };
 
-    // Activities -> Sub WBS. Missing or invalid inputs propagate as unavailable.
-    const subUpdates = [];
-    subWbsList.forEach(sub => {
-      const sid = String(sub.Sub_WBS_ID || '').trim();
-      const childActs = activities.filter(a => String(a.Sub_WBS_ID || '').trim() === sid);
-      const roll = computeWeightedAvg(childActs, true);
-      sub.Planned_Progress = roll ? roll.planned : null;
-      sub.Actual_Progress = roll ? roll.actual : null;
-      subUpdates.push({ id: sub.Sub_WBS_ID, updates: {
-        Planned_Progress: sub.Planned_Progress, Actual_Progress: sub.Actual_Progress
-      }});
-    });
-    if (subUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subUpdates);
-
-    // Sub WBS + direct Main WBS activities -> Main WBS.
+    // Activity-level records roll directly into Main WBS. Legacy Sub WBS is not a progress tier.
     const mainUpdates = [];
     mainWbsList.forEach(main => {
       const mid = String(main.Main_WBS_ID || '').trim();
-      const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
-      const directActs = activities.filter(a =>
-        String(a.Main_WBS_ID || '').trim() === mid && !String(a.Sub_WBS_ID || '').trim());
-      const combined = [
-        ...childSubs.map(sub => ({
-          Planned_Progress: sub.Planned_Progress, Actual_Progress: sub.Actual_Progress,
-          WBS_Weight: sub.WBS_Weight, Target_Quantity: sub.Target_Quantity,
-          Baseline_Duration: sub.Baseline_Duration
-        })),
-        ...directActs.map(activity => ({
-          Planned_Progress: activity.Planned_Progress, Actual_Progress: activity.Actual_Progress,
-          WBS_Weight: activity.Activity_Weight, Target_Quantity: activity.Target_Quantity,
-          Actual_Quantity: activity.Actual_Quantity, Baseline_Duration: activity.Baseline_Duration, __isActivity: true
-        }))
-      ];
+      const combined = activities.filter(activity =>
+        String(activity.__Effective_Main_WBS_ID || activity.Main_WBS_ID || '').trim() === mid
+      ).map(activity => ({
+        Planned_Progress: activity.Planned_Progress, Actual_Progress: activity.Actual_Progress,
+        WBS_Weight: activity.Activity_Weight, Target_Quantity: activity.Target_Quantity,
+        Actual_Quantity: activity.Actual_Quantity, Baseline_Duration: activity.Baseline_Duration, __isActivity: true
+      }));
       const roll = computeWeightedAvg(combined, false);
       main.Planned_Progress = roll ? roll.planned : null;
       main.Actual_Progress = roll ? roll.actual : null;
@@ -1200,7 +1152,7 @@ function recalculateProjectProgressEngine_(projectId) {
     return {
       projectId: pid, method: method,
       overallPlanned: finalPlanned, overallActual: finalActual,
-      mainUpdated: mainUpdates.length, subUpdated: subUpdates.length, subSubUpdated: 0
+      mainUpdated: mainUpdates.length, subUpdated: 0, subSubUpdated: 0
     };
   } catch (error) {
     const rollbackErrors = [];
@@ -1210,12 +1162,6 @@ function recalculateProjectProgressEngine_(projectId) {
       }
     }
     if (progressSnapshots) {
-      attemptProgressRollback('Sub WBS progress', function () {
-        if (progressSnapshots.subWbs.length) {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID',
-            progressSnapshots.subWbs.map(function (row) { return { id: row.Sub_WBS_ID, updates: row }; }));
-        }
-      });
       attemptProgressRollback('Main WBS progress', function () {
         if (progressSnapshots.mainWbs.length) {
           batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
