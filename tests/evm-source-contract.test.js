@@ -23,7 +23,7 @@ const actualCostRecords = [
 ];
 const input = {
   projectId: 'P-001', costBaseline, controlPeriod: '2026-12',
-  periodStart: '2026-12-01', periodEnd: '2026-12-31', asOfDate: '2026-12-03',
+  periodStart: '2026-12-01', periodEnd: '2026-12-31', asOfDate: '2026-12-31',
   measurementMethod: 'Accepted Deliverables', earnedValueEvidence,
   actualCostRecords, actualCostSourceComplete: true
 };
@@ -79,8 +79,6 @@ test('period calculator derives EV and AC from approved source records rather th
  assert.equal(result.periodPlannedValue, 400);
 });
 
-test('records dated after the as-of date do not enter the period snapshot', () => {
- const result = buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [...earnedValueEvidence, { ...earnedValueEvidence[0], EV_Evidence_ID: 'EV-LATER', Evidence_Date: '2026-12-20' }], actualCostRecords: [...actualCostRecords, { ...actualCostRecords[0], Actual_Cost_ID: 'AC-LATER', Cost_Date: '2026-12-20' }] });
- assert.equal(result.ev, 200);
- assert.equal(result.ac, 150);
+test('rejects partial-period status dates rather than assuming a linear PV distribution', () => {
+ assert.throws(() => buildApprovedEvmPeriodInput({ ...input, asOfDate: '2026-12-03' }), /must equal the selected control-period end date/);
 });
