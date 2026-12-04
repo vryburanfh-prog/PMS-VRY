@@ -913,24 +913,24 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Control_Period: { type: 'string', required: true },
       Earned_Value_Amount: { type: 'number', required: true },
       Currency_Code: { type: 'string', required: true },
-      Activity_ID: { type: 'string' },
-      Sub_Activity_ID: { type: 'string' },
-      Task_ID: { type: 'string' },
-      WBS_ID: { type: 'string' },
-      Source_Acceptance_ID: { type: 'string' },
+      Activity_ID: { type: 'string', allowEmpty: true },
+      Sub_Activity_ID: { type: 'string', allowEmpty: true },
+      Task_ID: { type: 'string', allowEmpty: true },
+      WBS_ID: { type: 'string', allowEmpty: true },
+      Source_Acceptance_ID: { type: 'string', allowEmpty: true },
       Evidence_Document_IDs: { type: 'array' }
     }
   },
   apiRecordQualityAcceptance: {
     argumentIndex: 1,
     fields: {
-      Activity_ID: { type: 'string' },
-      Sub_Activity_ID: { type: 'string' },
-      Task_ID: { type: 'string' },
-      WBS_ID: { type: 'string' },
+      Activity_ID: { type: 'string', allowEmpty: true },
+      Sub_Activity_ID: { type: 'string', allowEmpty: true },
+      Task_ID: { type: 'string', allowEmpty: true },
+      WBS_ID: { type: 'string', allowEmpty: true },
       Acceptance_Type: { type: 'string', required: true },
       Accepted_Quantity: { type: 'number', required: true },
-      Unit: { type: 'string' },
+      Unit: { type: 'string', allowEmpty: true },
       evidenceIds: { type: 'array' }
     }
   },
@@ -942,8 +942,8 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Cost_Category: { type: 'string', required: true },
       Actual_Cost_Amount: { type: 'number', required: true },
       Currency_Code: { type: 'string', required: true },
-      Description: { type: 'string' },
-      Source_Financial_ID: { type: 'string' },
+      Description: { type: 'string', allowEmpty: true },
+      Source_Financial_ID: { type: 'string', allowEmpty: true },
       Evidence_Document_IDs: { type: 'array' }
     }
   },
