@@ -1,0 +1,41 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'EVM.gs'), 'utf8');
+
+test('EVM Apps Script APIs use project permission checks and script locks', () => {
+  ['apiCreateEvmCostBaseline','apiApproveEvmCostBaseline','apiCreateEvmEarnedValueEvidence','apiReviewEvmEarnedValueEvidence','apiCreateEvmActualCost','apiReviewEvmActualCost','apiSubmitEvmPeriodControl','apiApproveEvmPeriodControl','apiCalculateEvmPeriod','apiGetEvmProjectData'].forEach(name => {
+    assert.ok(source.includes('function ' + name + '('), 'missing ' + name);
+  });
+  assert.ok((source.match(/LockService\.getScriptLock\(\)/g) || []).length >= 9);
+  assert.ok(source.includes("assertPermission_('Financials', action, pid)"));
+});
+
+test('EVM approvals enforce submitter and approver separation', () => {
+  assert.ok(source.includes('The baseline creator cannot approve their own baseline.'));
+  assert.ok(source.includes('The evidence submitter cannot approve their own evidence.'));
+  assert.ok(source.includes('The cost submitter cannot approve their own transaction.'));
+  assert.ok(source.includes('The period-control submitter cannot approve their own reconciliation.'));
+});
+
+test('period completeness is independently approved and reconciled to actual-cost rows', () => {
+  assert.ok(source.includes('apiSubmitEvmPeriodControl'));
+  assert.ok(source.includes('apiApproveEvmPeriodControl'));
+  assert.ok(source.includes('Actual Cost ledger count or total does not match'));
+  assert.ok(source.includes('An independently approved actual-cost ledger completeness control is required'));
+});
+
+test('EVM calculation persists provenance, variances, indices and forecasts', () => {
+  ['Earned_Value_Evidence_IDs_JSON','Actual_Cost_Record_IDs_JSON','Schedule_Variance','Cost_Variance','Schedule_Performance_Index','Cost_Performance_Index','Estimate_At_Completion','Estimate_To_Complete','Variance_At_Completion'].forEach(field => assert.ok(source.includes(field)));
+  assert.ok(source.includes('insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS'));
+});
+
+test('EVM actual cost and earned value records require explicit evidence and baseline currency', () => {
+  assert.ok(source.includes('At least one supporting evidence document is required.'));
+  assert.ok(source.includes('Evidence currency must match the approved baseline.'));
+  assert.ok(source.includes('Actual Cost currency must match the approved baseline.'));
+});
