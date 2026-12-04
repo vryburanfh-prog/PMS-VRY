@@ -75,8 +75,13 @@ test('uncertain Prepared transactions are blocked from automatic replay', () => 
 });
 
 test('partial update/delete writes attempt immediate local compensation', () => {
+ assert.ok(source.includes('Change-set create failed and its immediate compensation also failed'));
  assert.ok(source.includes('Change-set update failed and its immediate compensation also failed'));
  assert.ok(source.includes('Change-set delete failed and its immediate compensation also failed'));
+ assert.ok(source.includes('failure.rollbackFailed = true'));
+ assert.ok(source.includes('if (error && error.rollbackFailed) rollbackErrors.push'));
+ assert.ok(source.includes('adapter.deleteRecord(operation.domain, operation.recordId, changeSet.changeSetId)'));
+ assert.ok(source.includes('Rollback target is not owned by this change set'));
 });
 
 test('change-set request fingerprint canonicalizes object key order but preserves operation order', () => {
@@ -157,4 +162,11 @@ test('committed change-set replay is idempotent only when the fingerprint matche
  assert.deepEqual(fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), {
    success: true, replayed: true, changeSetId: 'CS-1'
  });
+});
+
+test('quality record rollback is narrowly permitted only for the creating change set', () => {
+ assert.ok(source.includes('deleteRecord: function (domain, recordId, rollbackChangeSetId)'));
+ assert.ok(source.includes("domain === 'quality' && !rollbackChangeSetId"));
+ assert.ok(source.includes("String(current.Change_Set_ID || '') !== String(rollbackChangeSetId)"));
+ assert.ok(source.includes("domain === 'quality' && (String(current.Status || '') === 'Accepted'"));
 });
