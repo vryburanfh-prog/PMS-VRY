@@ -140,7 +140,7 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId) {
   if (activity) evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activity, pid, 'Earned Value Activity');
   if (wbs) {
     const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', wbs);
-    const sub = main ? null : findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs);
+    const sub = main ? null : (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs);
     const record = main || sub;
     if (!record) throw new Error('Earned Value WBS not found: ' + wbs);
     if (String(record.Project_ID || '').trim() !== pid) throw new Error('Earned Value WBS belongs to another project.');
