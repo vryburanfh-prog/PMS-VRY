@@ -1451,6 +1451,7 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiSaveDigestTriggerConfig: { requiredTopLevelFields: ['isAdmin', 'activeTriggerCount', 'config', 'history'], booleanTopLevelFields: ['isAdmin'], numberTopLevelFields: ['activeTriggerCount'], objectTopLevelFields: ['config'], arrayTopLevelFields: ['history'] },
   apiUpsertEscalationItem: { requiredTopLevelFields: ['escalations', 'candidates', 'counts'], arrayTopLevelFields: ['escalations', 'candidates'], objectTopLevelFields: ['counts'] },
   apiCapturePmoSnapshot: { requiredTopLevelFields: ['current', 'snapshots'], objectTopLevelFields: ['current'], arrayTopLevelFields: ['snapshots'] },
+  apiApplyApprovedChangeSet: { requiredTopLevelFields: ['replayed', 'changeSetId'], booleanTopLevelFields: ['replayed'], stringTopLevelFields: ['changeSetId'] },
   apiCreateDatabaseBackupCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
   apiCreateDatabaseTemplateCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
   apiImportDatabaseFromGoogleSheet: { requiredTopLevelFields: ['updated', 'backupUrl', 'backupId'], arrayTopLevelFields: ['updated'], stringTopLevelFields: ['backupUrl', 'backupId'] }
