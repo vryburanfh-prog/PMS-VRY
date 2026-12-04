@@ -1446,6 +1446,7 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiCreateProjectCalendarVersion: { requiredTopLevelFields: ['result'], objectTopLevelFields: ['result'] },
   apiAssignProjectCalendar: { requiredTopLevelFields: ['result'], objectTopLevelFields: ['result'] },
   apiSaveProjectControlRecord: { objectTopLevelFields: ['record'] },
+  apiReviewProgressLog: { recordKey: 'log', requiredRecordFields: ['Log_ID', 'Project_ID', 'Approval_Status'] },
   apiCreateDatabaseBackupCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
   apiCreateDatabaseTemplateCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
   apiImportDatabaseFromGoogleSheet: { requiredTopLevelFields: ['updated', 'backupUrl', 'backupId'], arrayTopLevelFields: ['updated'], stringTopLevelFields: ['backupUrl', 'backupId'] }
