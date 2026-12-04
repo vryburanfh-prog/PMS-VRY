@@ -266,7 +266,7 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
   DB_CONFIG: { TABS: {
    SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', FINANCIAL: 'Financial_Monitoring',
    TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
-   QUALITY_ACCEPTANCE: 'Quality_Acceptance', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
+   QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
    EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
   } },
   getTableRecords_: tab => tables[tab] || [],
@@ -315,6 +315,9 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  assert.throws(() => context.changeSetValidateDeleteSafety_('documents', 'DOC-1', 'P-1', {}), /controlled document workflow/);
  assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, null), /controlled quality workflow/);
  assert.equal(context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), true);
+ tables.Quality_NCR = [{ Project_ID: 'P-1', Inspection_ID: 'INSP-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), /related NCR references it/);
+ tables.Quality_NCR = [];
  tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'Quality_Management', Source_Record_ID: 'INSP-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), /Unified Action references it/);
 });
