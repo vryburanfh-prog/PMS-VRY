@@ -121,3 +121,15 @@ test('V2 nested schemas validate Unified Action and quality inspection/NCR requi
     Description: 'Damaged material'
   }]), /Missing required field Severity/);
 });
+
+
+test('V2 Quality corrective action schema validates NCR, owner and verification fields', () => {
+  assert.equal(context.validateApiV2Request_('apiCreateQualityAction', ['P-1', {
+    ncrId: 'NCR-1', actionType: 'Corrective', description: 'Replace damaged connector',
+    ownerEmail: 'qa@example.com', dueDate: '2026-12-12', verificationMethod: 'Reinspection'
+  }]), true);
+  assert.throws(() => context.validateApiV2Request_('apiCreateQualityAction', ['P-1', {
+    NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Replace damaged connector',
+    Owner_Email: 'qa@example.com', Due_Date: '2026-12-12'
+  }]), /Missing required field Verification_Method/);
+});
