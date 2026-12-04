@@ -435,3 +435,6 @@ A follow-up audit tightened source provenance: every Actual Cost transaction is 
 
 
 Rejected EV/AC submissions remain in the audit trail but are excluded from the approved EVM calculation basis and snapshot source-ID lists. A period cannot be closed or calculated while any source row remains unreviewed; the period reconciliation counts and totals only Approved rows. This allows a rejected submission to be corrected and resubmitted without permanently blocking the period.
+
+
+Source-link deduplication is enforced within a baseline revision: an accepted Quality Acceptance record cannot be credited twice as EV, and a Financial Monitoring source cannot be entered twice as an EVM Actual Cost transaction. Rejected submissions may be replaced; approved or still-pending source links remain reserved.
