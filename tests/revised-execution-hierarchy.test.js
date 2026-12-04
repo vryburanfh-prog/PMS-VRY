@@ -312,6 +312,10 @@ test('execution dependency creation and update roll back partial writes and audi
         (tables.UnifiedActions || []).some(row => String(row.Source_Module || '') === moduleName &&
           String(row.Source_Record_ID || '') === String(id) &&
           (!String(row.Project_ID || '').trim() || String(row.Project_ID).trim() === String(projectId))),
+      changeSetHasUnifiedActionReference_: (moduleName, id, projectId) =>
+        (tables.UnifiedActions || []).some(row => String(row.Source_Module || '') === moduleName &&
+          String(row.Source_Record_ID || '') === String(id) &&
+          (!String(row.Project_ID || '').trim() || String(row.Project_ID).trim() === String(projectId))),
       normalizeScheduleDependencyInput_: (type, lag) => ({ type: String(type || 'FS'), lag: Number(lag || 0) }),
       wouldCreateDependencyCycle_: () => false,
       getNowTimestamp_: () => 'now',
@@ -365,7 +369,7 @@ test('execution child archive fails closed while active CPM dependencies referen
   const fn = source.slice(start, end < 0 ? undefined : end);
   assert.match(fn, /dependencyReferences = \(getTableRecords_\(DB_CONFIG\.TABS\.DEPENDENCIES\)/);
   assert.match(fn, /DB_CONFIG\.TABS\.QUALITY_ACCEPTANCE/);
-  assert.match(fn, /acceptedReferences\.length/);
+  assert.match(fn, /blockingAcceptanceReferences\.length/);
   assert.match(fn, /DB_CONFIG\.TABS\.EVM_EARNED_VALUE_EVIDENCE/);
   assert.match(fn, /earnedValueReferences\.length/);
   assert.match(fn, /dependencyReferences\.forEach\(row => \{/);
@@ -411,7 +415,7 @@ test('execution archive fails closed on missing or foreign ownership in matching
         TASKS: 'Tasks', SUB_ACTIVITIES: 'SubActivities',
         QUALITY_ACCEPTANCE: 'QualityAcceptance',
         EVM_EARNED_VALUE_EVIDENCE: 'EarnedValueEvidence',
-        DEPENDENCIES: 'Dependencies', AUDIT_LOGS: 'AuditLogs'
+        DEPENDENCIES: 'Dependencies', UNIFIED_ACTIONS: 'UnifiedActions', AUDIT_LOGS: 'AuditLogs'
       } },
       LockService: { getScriptLock: () => ({
         hasLock: () => false, waitLock: () => {}, releaseLock: () => {}
