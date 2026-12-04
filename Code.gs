@@ -4966,20 +4966,6 @@ function convertRecordsToCsv_(rows) {
         headers.push(k);
       }
     });
-
-function convertRecordsToCsv_(rows) {
-  if (!rows || !rows.length) {
-    return 'No_Records\n';
-  }
-  const headers = [];
-  const seen = {};
-  rows.forEach(r => {
-    Object.keys(r || {}).forEach(k => {
-      if (!seen[k]) {
-        seen[k] = true;
-        headers.push(k);
-      }
-    });
   });
 
   const escapeCell = val => {
