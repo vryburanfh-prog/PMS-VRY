@@ -758,10 +758,10 @@ function contractErrorCode_(error) {
   if (/permission denied|not authorized|access denied|not assigned to this project/i.test(message)) return 'PERMISSION_DENIED';
   if (/project not found|project .* archived/i.test(message)) return 'PROJECT_NOT_FOUND';
   if (/record not found|item not found|baseline not found|request not found/i.test(message)) return 'RECORD_NOT_FOUND';
-  if (/stale|already exists|duplicate|conflict|revision mismatch/i.test(message)) return 'CONFLICT';
+  if (/stale|already exists|already been used|duplicate|conflict|revision mismatch|request fingerprint/i.test(message)) return 'CONFLICT';
   if (/database table not found|schema .* unavailable|column .* not found/i.test(message)) return 'SCHEMA_UNAVAILABLE';
   if (/dependency unavailable|api method not found|not available/i.test(message)) return 'DEPENDENCY_UNAVAILABLE';
-  if (/rollback|transaction|change-set application failed/i.test(message)) return 'TRANSACTION_FAILED';
+  if (/rollback|transaction|change-set application failed|prior execution remains prepared|administrator reconciliation is required/i.test(message)) return 'TRANSACTION_FAILED';
   if (/required|invalid|must be|cannot |unsupported|outside|mismatch|exceeds|only .* can|only .* may/i.test(message)) return 'VALIDATION_ERROR';
   return 'INTERNAL_ERROR';
 }
@@ -773,7 +773,14 @@ function apiDispatchV2(functionName, args, token, requestIdValue) {
     const data = apiDispatch(endpoint, args, token);
     if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' && data.meta.schemaVersion === 1 &&
         typeof data.success === 'boolean' && Object.prototype.hasOwnProperty.call(data, 'data') &&
-        Object.prototype.hasOwnProperty.call(data, 'error')) return data;
+        Object.prototype.hasOwnProperty.call(data, 'error')) {
+      return Object.assign({}, data, {
+        meta: Object.assign({}, data.meta, {
+          endpoint: data.meta.endpoint || endpoint || 'unknown',
+          requestId: data.meta.requestId || requestId
+        })
+      });
+    }
     return {
       success: true, data: data === undefined ? null : data, error: null,
       meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint, requestId: requestId }
