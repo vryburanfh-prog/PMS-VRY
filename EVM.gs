@@ -541,6 +541,57 @@ function apiCalculateEvmPeriod(projectId, input) {
   } finally { lock.releaseLock(); }
 }
 
+function buildLatestApprovedEvmPeriodForProject_(projectId) {
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required.');
+  const baseline = evmGetLatestApprovedBaseline_(pid);
+  if (!baseline) return null;
+  const snapshots = getTableRecords_(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS).filter(function (r) {
+    return String(r.Project_ID) === pid && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
+      Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && String(r.Status) === 'Calculated';
+  }).sort(function (a, b) {
+    const dateOrder = String(b.As_Of_Date || '').localeCompare(String(a.As_Of_Date || ''));
+    if (dateOrder) return dateOrder;
+    return String(b.Calculated_At || '').localeCompare(String(a.Calculated_At || ''));
+  });
+  if (!snapshots.length) return null;
+  const snapshot = snapshots[0];
+  let periods;
+  let earnedValueEvidenceIds;
+  try {
+    periods = JSON.parse(String(baseline.Time_Phased_Periods_JSON || ''));
+    earnedValueEvidenceIds = JSON.parse(String(snapshot.Earned_Value_Evidence_IDs_JSON || '[]'));
+  } catch (_) {
+    throw new Error('Approved EVM baseline or snapshot provenance is invalid JSON.');
+  }
+  if (!Array.isArray(periods) || !Array.isArray(earnedValueEvidenceIds)) throw new Error('Approved EVM baseline or snapshot structure is invalid.');
+  return {
+    snapshotId: String(snapshot.EVM_Period_ID || ''),
+    baseline: {
+      baselineId: String(baseline.Cost_Baseline_ID),
+      revision: Number(baseline.Baseline_Revision),
+      status: 'Approved',
+      timePhased: true,
+      currencyCode: String(baseline.Currency_Code || ''),
+      bac: Number(baseline.Budget_At_Completion),
+      periods: periods
+    },
+    controlPeriod: String(snapshot.Control_Period || ''),
+    periodStart: String(snapshot.Period_Start || ''),
+    periodEnd: String(snapshot.Period_End || ''),
+    asOfDate: String(snapshot.As_Of_Date || ''),
+    measurementMethod: String(snapshot.Measurement_Method || ''),
+    earnedValueEvidenceIds: earnedValueEvidenceIds,
+    earnedValueSourceComplete: true,
+    actualCostSource: 'Approved EVM_Actual_Costs ledger; period completeness reconciled',
+    pv: Number(snapshot.Planned_Value),
+    ev: Number(snapshot.Earned_Value),
+    ac: Number(snapshot.Actual_Cost),
+    metricBasis: String(snapshot.Metric_Basis || ''),
+    forecastMethod: String(snapshot.Forecast_Method || '')
+  };
+}
+
 function apiGetEvmProjectData(projectId) {
   const auth = evmRequireProject_(projectId, 'view');
   const pid = auth.projectId;
