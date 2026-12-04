@@ -1121,6 +1121,21 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Overall_Planned_Progress: { type: 'number' },
       Overall_Actual_Progress: { type: 'number' }
     }
+  },
+  apiQuickUpdateGanttActivity: {
+    argumentIndex: 1,
+    fields: {
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Forecast_Start_Date: { type: 'string', allowEmpty: true },
+      Forecast_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true },
+      Is_Critical: { type: 'boolean' }
+    }
   }
 });
 
