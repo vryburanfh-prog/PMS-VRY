@@ -967,6 +967,67 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Due_At: { type: 'string', aliases: ['dueAt'] },
       Skip_Reason: { type: 'string', aliases: ['skipReason'] }
     }
+  },
+  apiSaveTeamWorkloadAssignment: {
+    argumentIndex: 1,
+    fields: {
+      Employee_Name: { type: 'string', required: true },
+      Workload_Allocation_Pct: { type: 'number' },
+      Main_WBS_ID: { type: 'string', allowEmpty: true },
+      Sub_WBS_ID: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSaveProcurementItem: {
+    argumentIndex: 1,
+    fields: {
+      Item_Description: { type: 'string', required: true },
+      Quantity: { type: 'number' },
+      Unit_Cost: { type: 'number' },
+      Total_Cost: { type: 'number' },
+      Main_WBS_ID: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSaveFinancialItem: {
+    argumentIndex: 1,
+    fields: {
+      Cost_Category: { type: 'string', required: true },
+      Budget_Amount: { type: 'number' },
+      Committed_Amount: { type: 'number' },
+      Actual_Spend: { type: 'number' },
+      Main_WBS_ID: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiUpsertUnifiedAction: {
+    argumentIndex: 1,
+    fields: {
+      Source_Module: { type: 'string', aliases: ['sourceModule'], required: true },
+      Source_Record_ID: { type: 'string', aliases: ['sourceRecordId'], required: true },
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Owner_Email: { type: 'string', aliases: ['owner'], required: true },
+      Priority: { type: 'string', aliases: ['priority'], required: true },
+      Due_Date: { type: 'string', aliases: ['dueDate'], required: true },
+      Status: { type: 'string', aliases: ['status'] },
+      evidenceIds: { type: 'array' }
+    }
+  },
+  apiSaveQualityInspection: {
+    argumentIndex: 1,
+    fields: {
+      Inspection_Type: { type: 'string', aliases: ['inspectionType'], required: true },
+      Activity_ID: { type: 'string', aliases: ['activityId'], allowEmpty: true },
+      WBS_ID: { type: 'string', aliases: ['wbsId'], allowEmpty: true },
+      evidenceIds: { type: 'array' }
+    }
+  },
+  apiCreateQualityNcr: {
+    argumentIndex: 1,
+    fields: {
+      Description: { type: 'string', aliases: ['description'], required: true },
+      Severity: { type: 'string', aliases: ['severity'], required: true },
+      Inspection_ID: { type: 'string', aliases: ['inspectionId'], allowEmpty: true },
+      Activity_ID: { type: 'string', aliases: ['activityId'], allowEmpty: true },
+      WBS_ID: { type: 'string', aliases: ['wbsId'], allowEmpty: true }
+    }
   }
 });
 
