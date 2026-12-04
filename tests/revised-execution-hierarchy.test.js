@@ -430,7 +430,11 @@ test('execution archive fails closed on missing or foreign ownership in matching
       getTableRecords_: tab => tables[tab] || [],
       getOptionalTableRecords_: tab => tables[tab] || [],
       isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
-      isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE'
+      isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE',
+      changeSetHasUnifiedActionReference_: (moduleName, id, projectId) =>
+        (tables.UnifiedActions || []).some(row => String(row.Source_Module || '') === moduleName &&
+          String(row.Source_Record_ID || '') === String(id) &&
+          (!String(row.Project_ID || '').trim() || String(row.Project_ID).trim() === String(projectId)))
     };
     const archive = vm.runInNewContext('(' + archiveSource + ')', context);
     assert.throws(() => archive('TASK', 'T-1', 'P-1', true), expectedError);
