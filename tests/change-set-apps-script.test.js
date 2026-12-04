@@ -215,6 +215,10 @@ test('change-set adapter rejects reserved and workflow fields instead of silentl
  assert.ok(source.includes("if (create && (domain === 'documents' || domain === 'quality'))"));
  assert.ok(source.includes("'Transmittal_Received_By', 'Transmittal_Received_At'"));
  assert.ok(source.includes("'Evidence_Document_IDs_JSON', 'Inspection_Result'"));
+ assert.ok(source.includes("'Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days'"));
+ assert.ok(source.includes("'Budget_Amount', 'Committed_Amount', 'Actual_Spend'"));
+ assert.ok(source.includes("'Workload_Allocation_Pct', 'Assignment_Status'"));
+ assert.ok(source.includes("'Probability', 'Impact_Level', 'Risk_Rating'"));
 });
 
 test('change-set validates Main/Sub WBS foreign keys against project ownership and parent linkage', () => {
