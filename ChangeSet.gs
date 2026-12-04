@@ -35,6 +35,7 @@ function changeSetRevision_(value, label) {
 }
 
 function changeSetCanonicalJson_(value) {
+  if (typeof value === 'undefined') return 'null';
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) {
     return '[' + value.map(function (item) { return changeSetCanonicalJson_(item); }).join(',') + ']';
@@ -190,7 +191,21 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       const current = changeSetDomainRecord_(domain, recordId, pid);
       if (current) throw new Error('Create target already exists: ' + recordId);
       const clean = changeSetCleanPayload_(domain, recordId, pid, actor, payload, Number(payload.Record_Revision) || 1, true);
-      insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, clean);
+      try {
+        insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, clean);
+      } catch (writeError) {
+        try {
+          const partial = changeSetDomainRecord_(domain, recordId, pid);
+          if (partial) deleteRecordById_(cfg.tab, cfg.id, recordId);
+        } catch (restoreError) {
+          const failure = new Error('Change-set create failed and its immediate compensation also failed: ' +
+            String(writeError && writeError.message || writeError) + '; ' +
+            String(restoreError && restoreError.message || restoreError));
+          failure.rollbackFailed = true;
+          throw failure;
+        }
+        throw writeError;
+      }
     },
     updateRecord: function (domain, recordId, payload) {
       const cfg = changeSetDomainConfig_(domain);
@@ -209,19 +224,23 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
           delete restore._rowIndex;
           updateRecordById_(cfg.tab, cfg.id, recordId, restore);
         } catch (restoreError) {
-          throw new Error('Change-set update failed and its immediate compensation also failed: ' +
+          const failure = new Error('Change-set update failed and its immediate compensation also failed: ' +
             String(writeError && writeError.message || writeError) + '; ' +
             String(restoreError && restoreError.message || restoreError));
+          failure.rollbackFailed = true;
+          throw failure;
         }
         throw writeError;
       }
     },
-    deleteRecord: function (domain, recordId) {
+    deleteRecord: function (domain, recordId, rollbackChangeSetId) {
       const cfg = changeSetDomainConfig_(domain);
       const current = changeSetDomainRecord_(domain, recordId, pid);
       if (!current) throw new Error('Delete target not found: ' + recordId);
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions cannot be deleted.');
-      if (domain === 'quality') throw new Error('Quality inspection records cannot be deleted through a change set; use the controlled quality workflow.');
+      if (domain === 'quality' && !rollbackChangeSetId) throw new Error('Quality inspection records cannot be deleted through a change set; use the controlled quality workflow.');
+      if (rollbackChangeSetId && String(current.Change_Set_ID || '') !== String(rollbackChangeSetId)) throw new Error('Rollback target is not owned by this change set: ' + recordId);
+      if (domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')) throw new Error('Accepted quality inspection records are immutable, including during rollback.');
       try {
         deleteRecordById_(cfg.tab, cfg.id, recordId);
       } catch (deleteError) {
@@ -232,9 +251,11 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
             insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, restore);
           }
         } catch (restoreError) {
-          throw new Error('Change-set delete failed and its immediate compensation also failed: ' +
+          const failure = new Error('Change-set delete failed and its immediate compensation also failed: ' +
             String(deleteError && deleteError.message || deleteError) + '; ' +
             String(restoreError && restoreError.message || restoreError));
+          failure.rollbackFailed = true;
+          throw failure;
         }
         throw deleteError;
       }
@@ -349,10 +370,11 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
       return { success: true, replayed: false, changeSetId: changeSet.changeSetId, affectedCount: applied.length };
     } catch (error) {
       const rollbackErrors = [];
+      if (error && error.rollbackFailed) rollbackErrors.push(String(error.message || error));
       for (let i = applied.length - 1; i >= 0; i--) {
         const item = applied[i], operation = item.operation;
         try {
-          if (operation.action === 'create') adapter.deleteRecord(operation.domain, operation.recordId);
+          if (operation.action === 'create') adapter.deleteRecord(operation.domain, operation.recordId, changeSet.changeSetId);
           else adapter.restoreRecord(operation.domain, operation.recordId, item.before);
         } catch (rollbackError) {
           rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
