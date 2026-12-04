@@ -3004,31 +3004,27 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   if (payload.Activity_ID) {
     progressActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID);
     assertRecordProjectOwnership_(progressActivity, pid, 'Progress activity');
-    // Validate against the activity's actual parent. In a two-tier WBS,
-    // activities may be linked directly to Main WBS or nested under Sub WBS.
+    // Active hierarchy is Main WBS -> Activity. A legacy Sub_WBS_ID may
+    // remain on historical Activity rows, but new progress logs do not need it.
     const activitySubWbsId = String(progressActivity.Sub_WBS_ID || '').trim();
     const selectedSubWbsId = String(payload.Sub_WBS_ID || '').trim();
     const activityMainWbsId = String(progressActivity.Main_WBS_ID || '').trim();
     const selectedMainWbsId = String(payload.Main_WBS_ID || '').trim();
-
+    let effectiveActivityMainId = activityMainWbsId;
     if (activitySubWbsId) {
-      if (!selectedSubWbsId || activitySubWbsId !== selectedSubWbsId) {
-        throw new Error('Selected activity does not belong to the selected Sub WBS.');
+      const legacySub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId);
+      assertRecordProjectOwnership_(legacySub, pid, 'Legacy Activity Sub WBS');
+      const legacyParentId = String(legacySub.Parent_Main_WBS_ID || legacySub.Parent_WBS_ID || '').trim();
+      if (effectiveActivityMainId && effectiveActivityMainId !== legacyParentId) {
+        throw new Error('Activity Main WBS does not match its retained legacy Sub WBS parent.');
       }
-      if (!progressSub) throw new Error('Select the Sub WBS linked to the selected activity.');
-      if (String(progressSub.Sub_WBS_ID || '').trim() !== activitySubWbsId) {
-        throw new Error('Selected activity does not belong to the selected Sub WBS.');
-      }
-    } else {
-      if (selectedSubWbsId) {
-        throw new Error('This is a direct Main WBS activity. Clear the Sub WBS selection and try again.');
-      }
-      if (!selectedMainWbsId || activityMainWbsId !== selectedMainWbsId) {
-        throw new Error('Selected activity does not belong to the selected Main WBS.');
-      }
+      effectiveActivityMainId = effectiveActivityMainId || legacyParentId;
     }
-    if (selectedMainWbsId && activityMainWbsId && activityMainWbsId !== selectedMainWbsId) {
+    if (!selectedMainWbsId || effectiveActivityMainId !== selectedMainWbsId) {
       throw new Error('Selected activity does not belong to the selected Main WBS.');
+    }
+    if (selectedSubWbsId && selectedSubWbsId !== activitySubWbsId) {
+      throw new Error('Selected legacy Sub WBS does not match the Activity historical reference.');
     }
     if (['Completed', 'Closed'].indexOf(String(progressActivity.Status || '').trim()) !== -1 || Number(progressActivity.Actual_Progress || 0) >= 100) throw new Error('Completed activities cannot be selected for a new Daily Progress Log.');
     if (!['Not Started', 'In Progress'].includes(String(progressActivity.Status || '').trim())) throw new Error('Only Not Started or In Progress activities can be selected.');
@@ -3192,22 +3188,30 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     const savedSubWbsId = String(existing.Sub_WBS_ID || '').trim();
     const activityMainWbsId = String(linkedActivity.Main_WBS_ID || '').trim();
     const activitySubWbsId = String(linkedActivity.Sub_WBS_ID || '').trim();
-    if (!savedMainWbsId || savedMainWbsId !== activityMainWbsId) {
+    let effectiveActivityMainId = activityMainWbsId;
+    if (activitySubWbsId) {
+      const legacySub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId);
+      assertRecordProjectOwnership_(legacySub, pid, 'Legacy Activity Sub WBS');
+      const legacyParentId = String(legacySub.Parent_Main_WBS_ID || legacySub.Parent_WBS_ID || '').trim();
+      if (effectiveActivityMainId && effectiveActivityMainId !== legacyParentId) {
+        throw new Error('Linked Activity has inconsistent Main WBS and legacy Sub WBS parent context.');
+      }
+      effectiveActivityMainId = effectiveActivityMainId || legacyParentId;
+    }
+    if (!savedMainWbsId || savedMainWbsId !== effectiveActivityMainId) {
       throw new Error('Progress log Main WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
     }
     const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', savedMainWbsId);
     assertRecordProjectOwnership_(mainWbs, pid, 'Progress Main WBS');
-    if (activitySubWbsId) {
+    if (savedSubWbsId) {
       if (savedSubWbsId !== activitySubWbsId) {
-        throw new Error('Progress log Sub WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
+        throw new Error('Progress log legacy Sub WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
       }
       const subWbs = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', savedSubWbsId);
-      assertRecordProjectOwnership_(subWbs, pid, 'Progress Sub WBS');
-      if (String(subWbs.Parent_Main_WBS_ID || '').trim() !== savedMainWbsId) {
-        throw new Error('Progress log Sub WBS no longer belongs to the saved Main WBS.');
+      assertRecordProjectOwnership_(subWbs, pid, 'Legacy Progress Sub WBS');
+      if (String(subWbs.Parent_Main_WBS_ID || subWbs.Parent_WBS_ID || '').trim() !== savedMainWbsId) {
+        throw new Error('Progress log legacy Sub WBS no longer belongs to the saved Main WBS.');
       }
-    } else if (savedSubWbsId) {
-      throw new Error('Progress log has a Sub WBS but its linked activity is directly under Main WBS.');
     }
   }
   const reviewActivity = normalized === 'Approved' && applyToSchedule ? linkedActivity : null;
