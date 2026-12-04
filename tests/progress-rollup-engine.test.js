@@ -23,6 +23,7 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], 
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     getMasterSpreadsheet_: () => ({ getSheetByName: () => true }),
+    getOptionalTableRecords_: name => tables[name] || [],
     getTableRecords_: name => tables[name] || [],
     findRecordRowById_: (name, key, id) => (tables[name] || []).find(row => String(row[key]) === String(id)) || null,
     batchUpdateRecordsById_: (name, key, updates) => {
