@@ -202,6 +202,12 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
     getTransaction: function (changeSetId) {
       return findRecordRowById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', changeSetId);
     },
+    getTransactionsForRequest: function (changeRequestId) {
+      return (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
+        return String(row.Project_ID || '').trim() === pid &&
+          String(row.Change_Request_ID || '').trim() === String(changeRequestId || '').trim();
+      });
+    },
     getChangeRequest: function (changeRequestId) {
       return findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
     },
