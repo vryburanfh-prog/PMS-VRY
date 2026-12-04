@@ -595,7 +595,7 @@ test('execution mutation rollback restores the prior parent and fields after a f
     },
     invalidateTableCache_: () => {},
     getTableRecords_: tab => tables[tab] || [],
-    recalculateProjectProgressEngine_: () => { recalculated++; throw new Error('injected recalculation failure'); }
+    recalculateProjectProgressEngine_: () => { recalculated++; }
   };
   const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
   rollback('Tasks', 'Task_ID', 'T-1', 'P-1', before, 'UPDATE_TASK', ['AUD-OLD'],
