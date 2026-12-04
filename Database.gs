@@ -1371,7 +1371,7 @@ function runPMSecurityMigration_() {
       'Submitted_At', 'Approved_By', 'Approved_At', 'Record_Revision'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, [
-      'Actual_Cost_ID', 'Project_ID', 'Cost_Date', 'Control_Period',
+      'Actual_Cost_ID', 'Project_ID', 'Cost_Baseline_ID', 'Baseline_Revision', 'Cost_Date', 'Control_Period',
       'Cost_Category', 'Description', 'Actual_Cost_Amount', 'Currency_Code',
       'Source_Financial_ID', 'Evidence_Document_IDs_JSON', 'Approval_Status',
       'Submitted_By', 'Submitted_At', 'Approved_By', 'Approved_At',
