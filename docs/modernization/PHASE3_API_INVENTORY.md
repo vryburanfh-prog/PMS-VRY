@@ -1,12 +1,12 @@
 # Phase 3 — Apps Script API and Module Integration Inventory
 
 **Baseline inspected:** `main` at `d1e2c704e7e906d88d9a3a4c29635e2243edc2ca`  
-**Inventory type:** Static source inventory of Apps Script RPC functions in `Code.gs` and `Governance.gs`, the private API allowlist, and endpoint-level authorization patterns in `Security.gs`.  
+**Inventory type:** Static source inventory of Apps Script RPC functions across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`, the private API allowlist, security/dispatch entry points in `Security.gs`, and endpoint-level authorization patterns.  
 **Status:** Endpoint names and allowlist coverage are cross-checked on the Phase 3 branch. This remains a static source audit: detailed payload schemas, delegated call graphs, runtime authorization, and all transaction/rollback paths are not yet fully verified. The complete function signatures and parameter names are tracked in [PHASE3_API_SIGNATURES.md](PHASE3_API_SIGNATURES.md) and its machine-readable [JSON manifest](PHASE3_API_SIGNATURES.json).
 
 ## 1. API surface and security boundary
 
-The current Phase 3 branch contains **103 application `api*` declarations across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`**: 102 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 103 names, including `apiLoginWithGoogleCredential` from `Security.gs`, the 10 EVM operations, and the approved change-set transaction endpoint; password login and logout are explicit dispatcher exceptions. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
+The current Phase 3 branch contains **103 application `api*` declarations across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`**: 102 private dashboard RPC methods plus the intentionally public tokenized client-deck reader. The private allowlist contains 103 names, including `apiLoginWithGoogleCredential` from `Security.gs`, the 10 EVM operations, and the approved change-set transaction endpoint; password login and logout are explicit dispatcher exceptions. The signature manifest also records five security/dispatch declarations, for 108 declarations total. `tests/api-auth-coverage.test.js` verifies private API/allowlist synchronization and authentication-wrapper coverage.
 
 Important distinctions:
 
@@ -157,7 +157,7 @@ The current source already has important integration paths that Phase 3 must pre
 | Progress log save/review | Progress log and approval state | Linked activity quantity/progress/status/dates, WBS/project roll-up, audit |
 | Weighted progress recalculation | Sub WBS, Main WBS, Project progress | Multi-level derived progress and audit |
 | Baseline capture | Project_Baselines snapshot | Captures Main/Sub WBS, activities, active dependencies |
-| Approved change (future) | Change record and approval | Controlled scope/schedule/cost/risk/document/quality propagation; not yet implemented as one governed transaction |
+| Approved change-set | Approved change request/stage and source/target baseline provenance | Lock-protected, revision-preflighted allowlisted mutation with durable journal, audit, reverse-order compensation, and recovery block on uncertain rollback; dedicated document/quality decisions remain in their own workflows |
 
 ## 4. Versioned metadata introduced on modern controls endpoints
 
@@ -167,20 +167,20 @@ The following endpoints now expose an additive `meta` object while preserving th
 - `apiGetProjectControlsInputs()`: schemaVersion 1, as-of date, selected `Progress_Method`, percentage convention `percent-0-100`, CPM duration unit, and explicit no-calendar flag.
 - `apiGetPortfolioControlsSummary()`: schemaVersion 1 and as-of date, including its empty-portfolio response.
 
-This is an additive migration step only. It does not yet provide a universal `data/error` envelope, machine-readable error codes, or a schema registry for every legacy RPC method.
+This remains an additive migration. `Security.gs` now provides the opt-in `apiDispatchV2` gateway, which wraps allowlisted legacy results in the version-1 `success/data/error/meta` envelope and normalizes errors to stable codes with request IDs and retryability metadata. Legacy `apiDispatch` remains unchanged. V2 adoption is opt-in; endpoint-specific nested schemas and caller migration are not yet universal.
 
-## 5. Common contract gaps to close
+## 5. Remaining common-contract adoption gaps
 
 The following are requirements for the Phase 3 API contract, not claims that every endpoint currently lacks every control:
 
-1. **Envelope:** define stable `success`, `data`, `error`, and `meta` semantics; keep legacy fields during migration.
-2. **Schema version:** define endpoint-specific request/response versions and backward-compatibility/deprecation policy.
+1. **Envelope adoption:** the V2 envelope and stable error-code mapping exist; migrate callers incrementally while preserving legacy response compatibility.
+2. **Schema version:** define endpoint-specific nested request/response schemas, version policy, and backward-compatibility/deprecation rules.
 3. **Identity:** define canonical project-scoped record keys and parent/foreign-key ownership rules.
 4. **Permission metadata:** standardize which modules/actions were authorized and which sections are restricted; never infer permission from a client request.
 5. **Value semantics:** standardize absent, null/unavailable, empty list, false, and numeric zero; date-only strings, timezone, currency, and 0–100 percentage units.
 6. **Derived data:** identify source records, calculation method/version, baseline revision, and status date for every derived value.
-7. **Mutation contract:** define idempotency for retryable calls, lock scope, transaction/compensation boundary, audit event, and rollback failure reporting.
-8. **Cross-module synchronization:** define owning module and direction of each relationship; prevent circular writes and silent updates to approved baselines.
+7. **Mutation contract:** extend endpoint-specific idempotency keys, lock scope, transaction/compensation metadata, audit events, and rollback failure reporting beyond the change-set transaction adapter.
+8. **Cross-module synchronization:** finish endpoint-by-endpoint ownership/direction mapping and prove synchronization behavior; approved baseline mutations must go through the controlled change-set path.
 9. **Coverage and freshness:** expose restricted, incomplete, stale, and missing-source counts separately from clean/zero values.
 10. **Testing:** add contract tests for authorization, project ownership, malformed keys, partial failures, rollback, and cross-module consistency.
 
@@ -191,23 +191,25 @@ The following are requirements for the Phase 3 API contract, not claims that eve
 - Keep a single source of truth for each record. Consumers read through the owning module's authorized adapter; derived dashboards do not become alternate masters.
 - Use explicit orchestration for multi-module transactions. Avoid an event bus until actual scale/need justifies it.
 - Preserve current legacy endpoint names and response fields while introducing additive contract metadata and shared validation helpers.
-- Do not allow automatic baseline mutation. Only a future approved Change/Approval workflow may authorize baseline revision creation.
+- Do not allow automatic baseline mutation. Approved baseline-affecting changes must use the implemented controlled change-set path, with dedicated document-revision and quality decisions retained in their owning workflows.
 
-## 7. Next audit tasks
+## 7. Remaining audit tasks
 
-- [ ] Extract request fields, response fields, source tabs, and error semantics for all 92 top-level application RPC declarations.
+- [ ] Complete nested request/response schemas, validation constraints, and stable error semantics by endpoint family; the V2 envelope is available but adoption remains opt-in.
 - [ ] Verify effective permission and project-ownership behavior for every endpoint, including dynamic registry/module configurations and delegated calls.
 - [ ] Trace record ID generation and foreign-key validation for each source/consumer relationship.
-- [ ] Document transaction/rollback/audit behavior for every mutating endpoint.
-- [ ] Build contract fixtures for the high-coupling paths: Activity ↔ Dependency ↔ Progress ↔ WBS ↔ Project ↔ Baseline.
-- [ ] Propose an additive common response envelope and endpoint schema version policy.
-- [ ] Add regression coverage before changing any legacy response shape or module call chain.
+- [ ] Extend explicit idempotency and transaction metadata to retryable legacy mutations; retain the implemented change-set journal/compensation boundary.
+- [ ] Complete cross-module source-to-consumer traceability and regression fixtures for Activity ↔ Dependency ↔ Progress ↔ WBS ↔ Project ↔ Baseline, governance/quality, and EVM.
+- [ ] Reconcile the API signature manifest and endpoint inventory whenever declarations or parameters change.
+- [ ] Obtain deployed Apps Script/runtime and disposable-spreadsheet migration acceptance separately; automated Node CI does not certify live Sheets behavior.
+
+**Current automated checkpoint (2026-12-04):** PR #105 head `8fd2833ab2ddaceca49620b7a970b75388cd17e1` has successful Project Controls, Project Health, and PMO Snapshot Integrity workflow runs. These are source-level automated checks, not deployed-runtime acceptance.
 
 **Important:** the inventory is a static source map. It does not establish live Google Sheets schema correctness, real-user authorization behavior, or deployed Apps Script runtime acceptance.
 
 ## 8. Appendix A — RPC function signature index
 
-The following index was mechanically cross-checked against top-level `api*` declarations in `Code.gs` and `Governance.gs` at the current Phase 3 branch head. It records JavaScript entry-point parameter names only; payload object properties, field types, required/optional rules, response schemas, error codes, and delegated authorization remain separate audit items.
+The following legacy RPC index records JavaScript entry-point parameter names; it is not the complete 108-declaration signature manifest. The machine-readable manifest is authoritative for the full declaration set across `Code.gs`, `Governance.gs`, `EVM.gs`, `ChangeSet.gs`, and `Security.gs`. This human-readable appendix is a navigation aid; payload object properties, field types, required/optional rules, response schemas, error codes, and delegated authorization remain separate audit items.
 
 | RPC endpoint | Entry-point parameters |
 |---|---|
