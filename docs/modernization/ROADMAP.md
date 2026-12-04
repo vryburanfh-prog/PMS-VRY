@@ -313,12 +313,12 @@ Phase 3 remains **in progress**.
 
 ### Phase 3 implementation checkpoint — 2026-12-04 (V2 schemas, transaction and CI refresh)
 
-- V2 request schema registry now validates top-level argument count and primitive/container types for 51 Phase 3 RPC endpoints before dispatch; request IDs are constrained to safe characters/length. Nested payload/response schemas and universal caller migration remain open.
+- V2 request schema registry now validates top-level argument count and primitive/container types for 51 Phase 3 RPC endpoints before dispatch; request IDs are constrained to safe characters/length, and legacy success:false returns are normalized into stable error envelopes. Nested payload/response schemas and universal caller migration remain open.
 - Change-set caller payload validation now rejects caller-controlled project/record identity, revisions, transaction/audit fields and approval/workflow actors/timestamps. Document revision and quality inspection creation/result/evidence/transmittal decisions remain on dedicated APIs. The Apps Script adapter now exposes the request-journal reader required to enforce one transaction ID per request.
 - Change-set audit events are labelled as apply attempts until the durable journal determines Committed/Rolled_Back outcome. Project assignment and active-project status are rechecked inside the transaction lock.
 - Client presentation generation uses deterministic local output by default; Gemini external calls require two explicit Script Properties opt-ins and are otherwise not made.
 - Calendar mutation helpers reauthorize after ScriptLock, verify stored definition hashes, and reject incomplete/duplicated assignment history.
-- **Verification:** Project Controls 398/398 and PMO Snapshot Integrity 177/177 passed on source/test head 537462ef1c68d08bfb0178e4c1390144b02783c5. Project Health 171/171 passed on preceding source head 4a542430a44d02852602ba1510975f0caeb4f4f1; the only intervening change was a Project Controls test assertion correction. The current PR head includes documentation updates after the source/test head.
+- **Verification:** Project Controls 400/400 and PMO Snapshot Integrity 177/177 passed on source/test head 5428e34efa44281eee45fc8ef4e967317a3a0d82. Project Health 171/171 passed on preceding source head 4a542430a44d02852602ba1510975f0caeb4f4f1; intervening source changes are confined to the V2 gateway/request contract and its tests. The current PR head includes documentation updates after the source/test head.
 - **Remaining:** complete field-level allowlists and foreign-key/CPM side-effect validation for scope/schedule/cost/resources/risk; nested schemas and V2 caller adoption; idempotency across remaining legacy mutations; final handover documentation. Migration/runtime acceptance remains unperformed. No production deployment, live data change, paid service or spending-limit change has been initiated.
 
 Phase 3 remains **in progress**.
