@@ -423,3 +423,31 @@ test('V2 validates nested interactive Gantt date, progress and status fields bef
   Is_Critical: 'false'
  }]), /Invalid boolean field Is_Critical/);
 });
+
+
+test('V2 validates nested Project create and update payload types before dispatch', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Request_('apiCreateProject', [{
+  Project_Name: 'Fiber Network Upgrade', Client: 'Customer A',
+  Contract_Value: '1250000', Approved_Budget: 1000000,
+  Overall_Planned_Progress: 0, Overall_Actual_Progress: 0,
+  Contract_Start_Date: '2026-12-01'
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiCreateProject', [{
+  Client: 'Customer A'
+ }]), /Missing required field Project_Name/);
+ assert.throws(() => context.validateApiV2Request_('apiCreateProject', [{
+  Project_Name: 'Fiber Network Upgrade', Contract_Value: 'not-a-number'
+ }]), /Invalid number field Contract_Value/);
+ assert.equal(context.validateApiV2Request_('apiUpdateProject', ['P-1', {
+  Approved_Budget: '500000', Overall_Actual_Progress: 0, Project_Status: 'In Progress'
+ }, 'approved correction']), true);
+ assert.throws(() => context.validateApiV2Request_('apiUpdateProject', ['P-1', {
+  Overall_Actual_Progress: 'ahead'
+ }]), /Invalid number field Overall_Actual_Progress/);
+});
