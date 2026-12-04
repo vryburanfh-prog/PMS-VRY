@@ -1172,7 +1172,6 @@ function apiRecordQualityAcceptance(projectId, payload) {
       assertRecordProjectOwnership_(sub, projectId, 'Acceptance Sub-Activity');
       activityId = String(sub.Activity_ID || '').trim();
       if (suppliedActivityId && suppliedActivityId !== activityId) throw new Error('Acceptance Activity_ID must match the Sub-Activity ancestry.');
-      assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Sub-Activity parent Activity');
       if (String(sub.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Sub-Activities cannot receive quality acceptance.');
     }
     if (taskId) {
@@ -1181,8 +1180,12 @@ function apiRecordQualityAcceptance(projectId, payload) {
       const taskActivityId = String(task.Activity_ID || '').trim();
       if (suppliedActivityId && suppliedActivityId !== taskActivityId) throw new Error('Acceptance Task Activity ancestry is inconsistent.');
       if (!activityId && taskActivityId) activityId = taskActivityId;
-      if (activityId) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Task parent Activity');
       if (String(task.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Tasks cannot receive quality acceptance.');
+    }
+    if (activityId) {
+      const parentActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
+      assertRecordProjectOwnership_(parentActivity, projectId, 'Acceptance parent Activity');
+      if (String(parentActivity.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Activities cannot receive quality acceptance.');
     }
     const wbsId = String(input.WBS_ID || input.wbsId || '').trim();
     if (wbsId) assertGovernanceWbsReference_(projectId, wbsId, 'Acceptance WBS');
