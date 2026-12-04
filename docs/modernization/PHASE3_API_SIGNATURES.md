@@ -1,7 +1,7 @@
 # Phase 3 API Signature Inventory
 
-**Generated:** 2026-12-03  
-**Source files:** `Code.gs`, `Governance.gs`, `Security.gs`
+**Generated:** 2026-12-04  
+**Source files:** `Code.gs`, `Governance.gs`, `EVM.gs`, `ChangeSet.gs`, `Security.gs`
 
 The machine-readable inventory is [PHASE3_API_SIGNATURES.json](PHASE3_API_SIGNATURES.json). It records every top-level `api*` declaration, its source file, parameter names, and a preliminary static guard-path label.
 
@@ -20,4 +20,4 @@ The automated test `tests/api-signature-inventory.test.js` compares the JSON man
 
 ## Remaining contract work
 
-For each endpoint family, complete nested request/response field schemas, validation constraints, error codes, side effects, locking/idempotency behavior, and cross-module dependencies. Prioritize calendar/Gantt, progress/weekly reports, change approvals, unified actions, document control, quality records, and baseline operations.
+The V2 envelope and stable error mapping are implemented as an opt-in gateway. Remaining work is endpoint-specific nested request/response schemas, validation constraints, caller adoption, idempotency/transaction metadata on legacy mutations, and cross-module dependency coverage. The manifest is a signature index, not a runtime authorization certification.
