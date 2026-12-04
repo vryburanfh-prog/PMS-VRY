@@ -168,6 +168,29 @@ function normalizeProjectCalendarDefinition_(value) {
   };
 }
 
+function validateProjectCalendarAssignmentHistory_(assignmentRows, projectIdValue) {
+  const projectId = String(projectIdValue || '').trim();
+  const rows = (assignmentRows || []).slice().sort(function (a, b) {
+    return Number(a.Assignment_Version) - Number(b.Assignment_Version);
+  });
+  const seenIds = {};
+  let previousId = '';
+  rows.forEach(function (row, index) {
+    const assignmentId = String(row.Calendar_Assignment_ID || '').trim();
+    const version = Number(row.Assignment_Version);
+    const supersedes = String(row.Supersedes_Assignment_ID || '').trim();
+    if (!assignmentId || seenIds[assignmentId] ||
+        String(row.Project_ID || '').trim() !== projectId ||
+        !Number.isInteger(version) || version !== index + 1 ||
+        (index === 0 ? Boolean(supersedes) : supersedes !== previousId)) {
+      throw new Error('Project calendar assignment history is missing, duplicated, or out of sequence.');
+    }
+    seenIds[assignmentId] = true;
+    previousId = assignmentId;
+  });
+  return rows;
+}
+
 /**
  * Reads the latest explicit project calendar assignment. Missing schema or
  * missing assignment is represented as unassigned; no default workweek is used.
@@ -181,18 +204,15 @@ function getProjectCalendarForProject_(projectIdValue) {
   if (!ss.getSheetByName(calendarTab) || !ss.getSheetByName(assignmentTab)) {
     return { assigned: false, assignment: null, calendar: null, reason: 'Project calendar schema has not been migrated.' };
   }
-  const assignments = (getTableRecords_(assignmentTab) || [])
-    .filter(row => String(row.Project_ID || '').trim() === projectId)
-    .sort((a, b) => Number(b.Assignment_Version || 0) - Number(a.Assignment_Version || 0));
+  const assignments = validateProjectCalendarAssignmentHistory_(
+    (getTableRecords_(assignmentTab) || []).filter(row => String(row.Project_ID || '').trim() === projectId),
+    projectId
+  );
   if (!assignments.length) {
     return { assigned: false, assignment: null, calendar: null, reason: 'No explicit project calendar is assigned.' };
   }
-  const latestVersion = Number(assignments[0].Assignment_Version);
-  if (!Number.isInteger(latestVersion) || latestVersion < 1 ||
-      assignments.filter(row => Number(row.Assignment_Version) === latestVersion).length !== 1) {
-    throw new Error('Project calendar assignment history is inconsistent.');
-  }
-  const assignment = assignments[0];
+  const assignment = assignments[assignments.length - 1];
+  const latestVersion = Number(assignment.Assignment_Version);
   if (String(assignment.Status || '').trim() !== 'Active') {
     return { assigned: false, assignment: assignment, calendar: null, reason: 'The latest project calendar assignment is not active.' };
   }
@@ -390,17 +410,15 @@ function assignProjectCalendarToProject_(projectIdValue, calendarIdValue, calend
     if (calendar.calendarId !== calendarId || calendar.version !== calendarVersion) {
       throw new Error('Requested calendar definition identity does not match its catalog key.');
     }
-    const assignments = (getTableRecords_(assignmentTab) || []).filter(row =>
-      String(row.Project_ID || '').trim() === projectId);
-    const maxVersion = assignments.reduce((max, row) => Math.max(max, Number(row.Assignment_Version) || 0), 0);
-    if (assignments.some(row => Number(row.Assignment_Version) === maxVersion &&
-        assignments.filter(other => Number(other.Assignment_Version) === maxVersion).length > 1)) {
-      throw new Error('Project calendar assignment history is inconsistent.');
-    }
+    const assignments = validateProjectCalendarAssignmentHistory_(
+      (getTableRecords_(assignmentTab) || []).filter(row => String(row.Project_ID || '').trim() === projectId),
+      projectId
+    );
+    const previous = assignments.length ? assignments[assignments.length - 1] : null;
+    const maxVersion = previous ? Number(previous.Assignment_Version) : 0;
     if (maxVersion !== expectedVersion) {
       throw new Error('Project calendar assignment changed; reload before retrying.');
     }
-    const previous = assignments.find(row => Number(row.Assignment_Version) === maxVersion) || null;
     const record = {
       Project_ID: projectId,
       Calendar_ID: calendarId,
