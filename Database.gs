@@ -1290,7 +1290,7 @@ function runPMSecurityMigration_() {
       'Created_By', 'Created_At', 'Updated_By', 'Updated_At'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.TASKS, [
-      'Task_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_ID', 'Sub_Activity_ID', 'Task_Code',
+      'Task_ID', 'Project_ID', 'Parent_Type', 'Parent_ID', 'Main_WBS_ID', 'Activity_ID', 'Sub_Activity_ID', 'Task_Code',
       'Task_Name', 'Description', 'Sequence', 'Assigned_To_User_ID', 'Assigned_To_Email',
       'Unit', 'Target_Quantity', 'Actual_Quantity', 'Task_Weight', 'Baseline_Start_Date',
       'Baseline_Finish_Date', 'Baseline_Duration', 'Actual_Start_Date', 'Actual_Finish_Date',
