@@ -551,7 +551,7 @@ test('project-control registry, weekly report, workload, procurement and financi
   const cases = [
     ['apiSaveProjectControlRecord', /if \(rawId && !existing\) throw new Error\(registryKey \+ ' record not found:/],
     ['apiSaveWeeklyReport', /if \(rawId && !existing\) throw new Error\('Weekly report not found:/],
-    ['apiSaveTeamWorkload', /if \(rawId && !existing\) throw new Error\('Workload assignment not found:/],
+    ['apiSaveTeamWorkloadAssignment', /if \(rawId && !existing\) throw new Error\('Workload assignment not found:/],
     ['apiSaveProcurementItem', /if \(rawId && !existing\) throw new Error\('Procurement item not found:/],
     ['apiSaveFinancialItem', /if \(rawId && !existing\) throw new Error\('Financial item not found:/]
   ];
