@@ -207,6 +207,42 @@ test('progress recalculation restores Activity, Sub-Activity and Task rows when 
   assert.deepEqual(tables, before);
 });
 
+test('execution re-parenting fails closed while Tasks, Quality or EVM references retain old ancestry', () => {
+  const source = codeSource();
+  const start = source.indexOf('function assertExecutionReparentSafe_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const tables = {
+    Tasks: [{ Project_ID: 'P1', Sub_Activity_ID: 'SA-1' }],
+    Progress: [], Inspections: [], Acceptance: [], NCR: [], EVM: []
+  };
+  const context = {
+    DB_CONFIG: { TABS: {
+      TASKS: 'Tasks', PROGRESS_UPDATES: 'Progress', QUALITY_INSPECTIONS: 'Inspections',
+      QUALITY_ACCEPTANCE: 'Acceptance', QUALITY_NCR: 'NCR', EVM_EARNED_VALUE_EVIDENCE: 'EVM'
+    } },
+    getOptionalTableRecords_: tab => tables[tab] || [],
+    getTableRecords_: tab => tables[tab] || [],
+    changeSetHasUnifiedActionReference_: () => false
+  };
+  const guard = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /Task records reference it/);
+  tables.Tasks = [];
+  tables.Acceptance = [{ Project_ID: 'P2', Sub_Activity_ID: 'SA-1' }];
+  assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /missing or inconsistent project ownership/);
+  tables.Acceptance = [{ Project_ID: 'P1', Sub_Activity_ID: 'SA-1' }];
+  assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /Quality Acceptance records reference it/);
+  tables.Acceptance = [];
+  tables.EVM = [{ Project_ID: 'P1', Task_ID: 'T-1' }];
+  assert.throws(() => guard('TASK', 'T-1', 'P1'), /Earned Value evidence records reference it/);
+  tables.EVM = [];
+  assert.equal(guard('TASK', 'T-1', 'P1'), true);
+});
+
 test('execution child parent resolution rejects archived ancestors at every hierarchy level', () => {
   const source = codeSource();
   const start = source.indexOf('function resolveExecutionParent_(');
