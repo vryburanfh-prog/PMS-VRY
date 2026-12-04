@@ -2402,6 +2402,10 @@ function apiSaveExecutionDependency(projectId, payload) {
     const requiresEdit = Boolean(managed.length || activePair);
     const ctx = requiresEdit ? dependencyEditContext : dependencyCreateContext;
     if (!ctx) throw new Error('Permission denied: ' + (requiresEdit ? 'dependency edit' : 'dependency create') + ' access is required.');
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      ['ARCHIVE_EXECUTION_DEPENDENCY', 'UPDATE_EXECUTION_DEPENDENCY', 'CREATE_EXECUTION_DEPENDENCY'].includes(String(row.Action || '')) &&
+      String(row.Module_Name || '') === 'WBS_Schedule'
+    ).map(row => String(row.Audit_ID || '').trim());
     const now = getNowTimestamp_();
     const changed = [];
     let createdId = '';
@@ -2439,12 +2443,39 @@ function apiSaveExecutionDependency(projectId, payload) {
         'Created execution hierarchy dependency');
       return { success: true, dependency: Object.assign({}, record, { Dependency_ID: createdId }) };
     } catch (error) {
-      if (createdId) {
-        try { deleteRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', createdId); } catch (ignore) {}
+      const rollbackErrors = [];
+      function attemptRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError));
+        }
       }
-      changed.reverse().forEach(item => {
-        try { updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', item.id, item.previous); } catch (ignore) {}
+      if (createdId) {
+        attemptRollback('created dependency', function () {
+          deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdId]);
+        });
+      }
+      changed.slice().reverse().forEach(item => {
+        attemptRollback('dependency ' + item.id, function () {
+          updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', item.id, item.previous);
+        });
       });
+      attemptRollback('dependency audit entries', function () {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(id => { prior[String(id)] = true; });
+        const touchedIds = new Set(changed.map(item => String(item.id || '').trim()).concat(createdId ? [String(createdId)] : []));
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+          ['ARCHIVE_EXECUTION_DEPENDENCY', 'UPDATE_EXECUTION_DEPENDENCY', 'CREATE_EXECUTION_DEPENDENCY'].includes(String(row.Action || '')) &&
+          String(row.Module_Name || '') === 'WBS_Schedule' &&
+          touchedIds.has(String(row.Record_ID || '').trim()) &&
+          !prior[String(row.Audit_ID || '').trim()]
+        ).map(row => row.Audit_ID);
+        if (newIds.length) deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) {
+        throw new Error('Execution dependency update failed and rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
       throw error;
     }
   } finally { if (ownsLock) lock.releaseLock(); }
