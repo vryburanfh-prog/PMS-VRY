@@ -1397,7 +1397,7 @@ function runPMSecurityMigration_() {
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, [
       'Change_Set_ID', 'Project_ID', 'Change_Request_ID', 'Actor_ID', 'Status',
-      'Operations_JSON', 'Failure_Message', 'Rollback_Errors_JSON',
+      'Operations_JSON', 'Request_Fingerprint', 'Failure_Message', 'Rollback_Errors_JSON',
       'Created_At', 'Updated_At'
     ], true);
 
