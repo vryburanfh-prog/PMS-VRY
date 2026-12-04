@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const codeSource = () => fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
@@ -68,6 +69,61 @@ test('quality acceptance supports exactly one Activity, Sub-Activity or Task wit
   assert.match(fn, /Archived Activities cannot receive quality acceptance/);
 });
 
+
+
+test('quality acceptance API resolves child ancestry and rejects archived or cross-project targets at runtime', () => {
+  const governance = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
+  const start = governance.indexOf('function apiRecordQualityAcceptance(');
+  const open = governance.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < governance.length; i++) {
+    if (governance[i] === '{') depth++;
+    if (governance[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  const fn = vm.runInNewContext('(' + governance.slice(start, end) + ')', {
+    DB_CONFIG: { TABS: { SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', ACTIVITIES: 'Activities' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    assertPermission_: () => ({ email: 'qa@example.com' }),
+    assertProjectAssignment_: () => {},
+    findOptionalRecordRowById_: (tab, field, id) => ({
+      'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1' },
+      'SubActivities:SA-FOREIGN': { Project_ID: 'P-2', Activity_ID: 'ACT-2' },
+      'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1' },
+      'Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Is_Archived: true }
+    })[tab + ':' + id] || null,
+    findRecordRowById_: (tab, field, id) => ({
+      'Activities:ACT-1': { Project_ID: 'P-1' },
+      'Activities:ACT-ARCH': { Project_ID: 'P-1', Is_Archived: true }
+    })[tab + ':' + id] || null,
+    assertRecordProjectOwnership_: (row, projectId, label) => {
+      if (!row) throw new Error(label + ' not found.');
+      if (String(row.Project_ID) !== String(projectId)) throw new Error(label + ' belongs to another project.');
+      return row;
+    },
+    assertGovernanceWbsReference_: () => true,
+    assertGovernanceDocumentEvidence_: () => ['DOC-1'],
+    governanceText_: value => String(value),
+    getNowTimestamp_: () => '2026-12-04T00:00:00Z',
+    saveRecordAndAuditUnderLock_: (tab, field, record) => { fn.lastRecord = record; return 'QACC-1'; }
+  });
+  const payload = { Accepted_Quantity: 12, Unit: 'pcs', Acceptance_Type: 'Inspection', evidenceIds: ['DOC-1'] };
+  assert.equal(fn('P-1', { ...payload, Sub_Activity_ID: 'SA-1' }).success, true);
+  assert.equal(fn.lastRecord.Activity_ID, 'ACT-1');
+  assert.equal(fn.lastRecord.Sub_Activity_ID, 'SA-1');
+  assert.equal(fn.lastRecord.Execution_Node_Type, 'SUB_ACTIVITY');
+  assert.equal(fn.lastRecord.Execution_Node_ID, 'SA-1');
+  assert.equal(fn('P-1', { ...payload, Task_ID: 'T-1' }).success, true);
+  assert.equal(fn.lastRecord.Activity_ID, 'ACT-1');
+  assert.equal(fn.lastRecord.Execution_Node_Type, 'TASK');
+  assert.throws(() => fn('P-1', { ...payload, Sub_Activity_ID: 'SA-FOREIGN' }), /belongs to another project/);
+  assert.throws(() => fn('P-1', { ...payload, Sub_Activity_ID: 'SA-1', Task_ID: 'T-1' }), /exactly one Activity_ID/);
+  assert.throws(() => fn('P-1', { ...payload, Task_ID: 'T-ARCH' }), /Archived Tasks/);
+  assert.throws(() => fn('P-1', { ...payload, Activity_ID: 'ACT-ARCH' }), /Archived Activities/);
+});
 
 test('Sub-Activity and Task write APIs are authenticated, allowlisted, and parent-scoped', () => {
   const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
