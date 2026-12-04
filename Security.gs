@@ -768,16 +768,18 @@ function contractErrorCode_(error) {
 
 function apiDispatchV2(functionName, args, token, requestIdValue) {
   const endpoint = String(functionName || '').trim();
-  const requestId = String(requestIdValue || Utilities.getUuid()).trim().slice(0, 80);
+  const suppliedRequestId = String(requestIdValue || '').trim();
+  const requestId = (suppliedRequestId || Utilities.getUuid()).slice(0, 80);
   try {
+    if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
     const data = apiDispatch(endpoint, args, token);
     if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' && data.meta.schemaVersion === 1 &&
         typeof data.success === 'boolean' && Object.prototype.hasOwnProperty.call(data, 'data') &&
         Object.prototype.hasOwnProperty.call(data, 'error')) {
       return Object.assign({}, data, {
         meta: Object.assign({}, data.meta, {
-          endpoint: data.meta.endpoint || endpoint || 'unknown',
-          requestId: data.meta.requestId || requestId
+          contract: 'pms-vry.apps-script-rpc', schemaVersion: 1,
+          endpoint: endpoint || 'unknown', requestId: requestId
         })
       });
     }
