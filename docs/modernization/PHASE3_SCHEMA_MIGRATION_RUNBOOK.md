@@ -90,3 +90,8 @@ The migration uses built-in Apps Script and Google Drive services. It does not r
 ## 7. Revised execution hierarchy (additive foundation)
 
 The target execution hierarchy is **Project → Main WBS → Activity → Sub-Activity → Task**. `Activities_Schedule` remains the stable Activity-level source table in this first migration step so existing Activity IDs, dependency links, baselines, progress logs, and EVM evidence are not silently remapped. The new `Sub_Activities` and `Tasks` sheets are provisioned additively with project and parent keys. Their create/update APIs, scheduling/dependency participation, progress roll-up, and full UI editors are subsequent Phase 3 implementation gates; the UI therefore does not yet expose those incomplete editors. Existing `Sub_WBS` records are retained as legacy traceability data and are no longer displayed as an active hierarchy level. No automatic promotion or deletion of legacy Sub WBS records is performed.
+
+
+### Direct-parent Task identity (additive)
+
+The `Tasks` table records an explicit immediate parent through `Parent_Type` (`MAIN_WBS`, `ACTIVITY`, or `SUB_ACTIVITY`) and `Parent_ID`. The existing `Main_WBS_ID`, `Activity_ID`, and `Sub_Activity_ID` columns remain as ancestry references for scoped reporting and compatibility. A Task must have exactly one immediate parent; the ancestry columns are populated only for ancestors that exist. This is an additive header migration and does not rewrite existing Task rows.
