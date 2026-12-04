@@ -118,12 +118,12 @@ test('all EVM source submissions and period approvals use the latest approved ba
  assert.ok(source.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
 });
 
-test('actual-cost ledger remains closed across later baseline revisions', () => {
+test('actual-cost closure is scoped to the same approved baseline revision', () => {
  const start = source.indexOf('function apiCreateEvmActualCost(');
  const end = source.indexOf('function apiReviewEvmActualCost(', start);
  const endpoint = source.slice(start, end);
- assert.ok(endpoint.includes("String(r.Project_ID) === auth.projectId && String(r.Control_Period) === String(payload.Control_Period || '').trim() && String(r.Status) === 'Approved'"));
- assert.ok(!endpoint.includes("String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)"));
+ assert.ok(endpoint.includes("String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)"));
+ assert.ok(endpoint.includes("Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)"));
 });
 
 test('actual-cost records are bound to the exact approved baseline revision', () => {
