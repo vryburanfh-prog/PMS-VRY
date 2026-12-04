@@ -55,7 +55,7 @@ test('change-set validator enforces schema, sequential baselines, unique operati
 test('approved documents and accepted quality records cannot be destructively changed', () => {
  assert.ok(source.includes("domain === 'documents' && String(current.Status || '') === 'Approved'"));
  assert.ok(source.includes("domain === 'quality' && !rollbackChangeSetId"));
- assert.ok(source.includes('Document and quality workflow decisions must use their dedicated approval endpoints.'));
+ assert.ok(source.includes('Document and quality workflow decisions must use their dedicated approval endpoints: '));
 });
 
 test('approved change request and both approved baselines must match exact provenance', () => {
@@ -163,7 +163,7 @@ test('committed change-set replay is idempotent only when the fingerprint matche
    getTransactionsForRequest: () => [],
    getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'same-fingerprint' })
  };
- assert.deepEqual(fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), {
+ assert.deepEqual(JSON.parse(JSON.stringify(fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter))), {
    success: true, replayed: true, changeSetId: 'CS-1'
  });
 });
