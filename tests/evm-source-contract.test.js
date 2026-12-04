@@ -14,8 +14,8 @@ const costBaseline = {
   ])
 };
 const earnedValueEvidence = [
-  { EV_Evidence_ID: 'EV-001', Project_ID: 'P-001', Control_Period: '2026-12', Evidence_Date: '2026-12-02', Measurement_Method: 'Accepted Deliverables', Earned_Value_Amount: 120, Currency_Code: 'PHP', Approval_Status: 'Approved' },
-  { EV_Evidence_ID: 'EV-002', Project_ID: 'P-001', Control_Period: '2026-12', Evidence_Date: '2026-12-03', Measurement_Method: 'Accepted Deliverables', Earned_Value_Amount: 80, Currency_Code: 'PHP', Approval_Status: 'Approved' }
+  { EV_Evidence_ID: 'EV-001', Project_ID: 'P-001', Cost_Baseline_ID: 'CB-001', Baseline_Revision: 2, Control_Period: '2026-12', Evidence_Date: '2026-12-02', Measurement_Method: 'Accepted Deliverables', Earned_Value_Amount: 120, Currency_Code: 'PHP', Approval_Status: 'Approved' },
+  { EV_Evidence_ID: 'EV-002', Project_ID: 'P-001', Cost_Baseline_ID: 'CB-001', Baseline_Revision: 2, Control_Period: '2026-12', Evidence_Date: '2026-12-03', Measurement_Method: 'Accepted Deliverables', Earned_Value_Amount: 80, Currency_Code: 'PHP', Approval_Status: 'Approved' }
 ];
 const actualCostRecords = [
   { Actual_Cost_ID: 'AC-001', Project_ID: 'P-001', Control_Period: '2026-12', Cost_Date: '2026-12-02', Actual_Cost_Amount: 90, Currency_Code: 'PHP', Approval_Status: 'Approved' },
@@ -90,7 +90,7 @@ test('later period snapshots use cumulative PV, EV and AC through the status dat
   periodStart: '2027-01-01',
   periodEnd: '2027-01-31',
   asOfDate: '2027-01-31',
-  earnedValueEvidence: [...earnedValueEvidence, { ...earnedValueEvidence[0], EV_Evidence_ID: 'EV-003', Control_Period: '2027-01', Evidence_Date: '2027-01-10', Earned_Value_Amount: 60 }],
+  earnedValueEvidence: [...earnedValueEvidence, { ...earnedValueEvidence[0], EV_Evidence_ID: 'EV-003', Cost_Baseline_ID: 'CB-001', Baseline_Revision: 2, Control_Period: '2027-01', Evidence_Date: '2027-01-10', Earned_Value_Amount: 60 }],
   actualCostRecords: [...actualCostRecords, { ...actualCostRecords[0], Actual_Cost_ID: 'AC-003', Control_Period: '2027-01', Cost_Date: '2027-01-10', Actual_Cost_Amount: 50 }]
  };
  const result = buildApprovedEvmPeriodInput(nextInput);
@@ -119,4 +119,10 @@ test('later period EVM indices use cumulative planned value and cost performance
  assert.equal(result.cumulativePlannedValue, 1000);
  assert.equal(result.metrics.spi.value, 260 / 1000);
  assert.equal(result.metrics.cpi.value, 260 / 200);
+});
+
+test('earned-value evidence is bound to the exact approved baseline revision', () => {
+ const stale = { ...earnedValueEvidence[0], Cost_Baseline_ID: 'CB-OLD', Baseline_Revision: 1 };
+ const result = buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [stale] });
+ assert.equal(result.ev, 0);
 });
