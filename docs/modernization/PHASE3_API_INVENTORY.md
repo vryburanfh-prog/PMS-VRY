@@ -487,3 +487,8 @@ Project lifecycle RPCs now have nested V2 request schemas. `apiCreateProject` re
 ### Execution hierarchy write schemas — 2026-12-04
 
 `apiSaveMainWbs`, `apiSaveActivity`, `apiSaveSubActivity`, and `apiSaveTask` now have nested V2 field schemas in `Security.gs`. The schemas validate required identity/parent fields and optional scheduling, progress, quantity, weight, assignment, dependency and status values. Explicit 0 values remain valid. Task parent identifiers are optional in the gateway for update compatibility; new Task ancestry is still enforced by the domain API. See `tests/api-contract-dispatch.test.js` for regression coverage. Response payload schemas and deployed-runtime acceptance remain open.
+
+
+### Exact-head verification — 2026-12-04
+
+The execution hierarchy nested request schemas and their regression tests are verified on head `648975f8a4a965e1f58686c683fb519bb607ee2e`: Project Controls 470/0, Project Health 175/0, and PMO Snapshot Integrity 186/0. The Project Controls rerun includes the new Main WBS, Activity, Sub-Activity and Task request-schema cases. Subsequent commits require a new exact-head CI checkpoint.
