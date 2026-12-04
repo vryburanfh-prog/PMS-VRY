@@ -129,7 +129,9 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
     quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result']
   };
   Object.keys(payload || {}).forEach(function (key) {
-    if (systemFields.indexOf(key) !== -1) return;
+    if (systemFields.indexOf(key) !== -1) {
+      throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key);
+    }
     if ((domainBlockedFields[domain] || []).indexOf(key) !== -1) {
       throw new Error('Document and quality workflow decisions must use their dedicated approval endpoints: ' + key);
     }
