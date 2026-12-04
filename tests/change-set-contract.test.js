@@ -56,3 +56,21 @@ test('requires object payloads for create/update and prohibits payloads on delet
   const badDelete = validChangeSet(); badDelete.operations[2].payload = { status: 'Deleted' };
   assert.throws(() => validateStructuredChangeSet(badDelete), /must not include/);
 });
+
+test('rejects reserved system/workflow fields and dedicated document/quality create paths', () => {
+ const reserved = validChangeSet();
+ reserved.operations[0].payload.Record_Revision = 99;
+ assert.throws(() => validateStructuredChangeSet(reserved), /reserved system or workflow field/);
+ const documentCreate = validChangeSet();
+ documentCreate.operations[0] = { operationId: 'OP-DOC', domain: 'documents', action: 'create', recordId: 'DOC-1', payload: { title: 'Draft' } };
+ assert.throws(() => validateStructuredChangeSet(documentCreate), /dedicated creation endpoints/);
+ const qualityCreate = validChangeSet();
+ qualityCreate.operations[0] = { operationId: 'OP-QA', domain: 'quality', action: 'create', recordId: 'INSP-1', payload: { inspectionType: 'Hold Point' } };
+ assert.throws(() => validateStructuredChangeSet(qualityCreate), /dedicated creation endpoints/);
+ const documentUpdate = validChangeSet();
+ documentUpdate.operations[0] = { operationId: 'OP-DOC', domain: 'documents', action: 'update', recordId: 'DOC-1', expectedRevision: 1, payload: { Status: 'Approved' } };
+ assert.throws(() => validateStructuredChangeSet(documentUpdate), /dedicated workflow field/);
+ const qualityUpdate = validChangeSet();
+ qualityUpdate.operations[0] = { operationId: 'OP-QA', domain: 'quality', action: 'update', recordId: 'INSP-1', expectedRevision: 1, payload: { Evidence_Document_IDs_JSON: '[]' } };
+ assert.throws(() => validateStructuredChangeSet(qualityUpdate), /dedicated workflow field/);
+});
