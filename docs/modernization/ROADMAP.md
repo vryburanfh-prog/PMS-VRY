@@ -301,3 +301,11 @@ Phase 3 remains **in progress**.
 - The governance data model and change-set contract were corrected: the target baseline is already approved before change-set execution and is not created or rolled back inside the source-record transaction. The transaction applies the allowlisted source-record changes and journals compensation status.
 - Regression coverage was added for locked permission refresh, baseline history, request gating, one-transaction-per-request, and change-set journal integrity.
 - **Verification:** latest verified CI remains commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` (Project Controls 367/367, Project Health 171/171, PMO Snapshot Integrity 174/174). The current source/test head is newer and has no fresh workflow runs attached. These latest changes are not yet CI-verified. No live migration, production deployment, or paid service has been used.
+
+
+### Zero-cost presentation and authorization hardening — 2026-12-04
+
+- Client presentation generation now defaults to a deterministic local slide-deck builder. Gemini API calls are disabled unless both PMS_ENABLE_GEMINI_PRESENTATION_GENERATION=true and PMS_ALLOW_BILLABLE_GEMINI_USAGE=true are explicitly set in Script Properties. Existing GEMINI_API_KEY presence alone does not trigger an external request.
+- Client presentation generation rechecks project permission, privileged role, and project assignment immediately before any opted-in external call and again after acquiring the deck-write lock.
+- Deterministic fallback preserves genuine 0% and displays missing/invalid progress as Unavailable; it does not invent dates, statuses, or project metrics.
+- This protects the zero-budget constraint by preventing default external API usage. No Gemini API request has been made during this repository work.
