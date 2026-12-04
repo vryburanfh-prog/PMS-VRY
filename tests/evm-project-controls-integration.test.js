@@ -95,3 +95,14 @@ test('project controls UI displays cumulative EVM indices and forecast values fr
  assert.ok(index.includes('VAC '));
  assert.ok(index.includes('EVM unavailable: no approved cumulative period snapshot'));
 });
+
+test('project-controls EVM adapter rejects tampered cumulative snapshot metrics', () => {
+ const helper=extract(evmSource,'buildLatestApprovedEvmPeriodForProject_');
+ const baseline={Cost_Baseline_ID:'CB-2',Project_ID:'P-1',Baseline_Revision:2,Status:'Approved',Currency_Code:'PHP',Budget_At_Completion:1000,Time_Phased_Periods_JSON:JSON.stringify([
+  {controlPeriod:'2026-12',startDate:'2026-12-01',endDate:'2026-12-31',plannedValue:400},
+  {controlPeriod:'2027-01',startDate:'2027-01-01',endDate:'2027-01-31',plannedValue:600}
+ ])};
+ const snapshot={EVM_Period_ID:'EVM-2',Project_ID:'P-1',Cost_Baseline_ID:'CB-2',Baseline_Revision:2,Control_Period:'2027-01',Period_Start:'2027-01-01',Period_End:'2027-01-31',As_Of_Date:'2027-01-31',Measurement_Method:'Weighted Milestones',Earned_Value_Evidence_IDs_JSON:'["EV-1"]',Planned_Value:1000,Earned_Value:800,Actual_Cost:700,Schedule_Performance_Index:0.8,Cost_Performance_Index:800/700,Estimate_At_Completion:875,Estimate_To_Complete:175,Variance_At_Completion:125,Metric_Basis:'Cumulative-to-date at approved period-end status date',Forecast_Method:'BAC / cumulative CPI',Status:'Calculated'};
+ const context={evmGetLatestApprovedBaseline_:()=>baseline,DB_CONFIG:{TABS:{EVM_PERIOD_SNAPSHOTS:'snap'}},getTableRecords_:()=>[{...snapshot,Schedule_Performance_Index:0.5}]};
+ assert.throws(()=>vm.runInNewContext('('+helper+')',context)('P-1'),/performance indices or forecasts do not reconcile/);
+});
