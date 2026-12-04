@@ -453,3 +453,34 @@ test('EVM update transaction restores the before-image and removes only the fail
   assert.deepEqual(row, before);
   assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
 });
+
+
+test('EVM update transaction restores a row when the sheet adapter mutates and then throws', () => {
+  const start = source.indexOf('function evmPersistUpdateAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const before = { Actual_Cost_ID: 'AC-1', Project_ID: 'P-1', Approval_Status: 'Submitted', Record_Revision: 1 };
+  const row = Object.assign({}, before);
+  let writes = 0, auditCalls = 0;
+  const context = {
+    evmPriorAuditIds_: () => [],
+    updateRecordById_: (_tab, _field, _id, patch) => {
+      Object.assign(row, patch);
+      writes++;
+      if (writes === 1) throw new Error('injected partial update write failure');
+    },
+    evmWriteAudit_: () => { auditCalls++; },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('ActualCosts', 'Actual_Cost_ID', 'AC-1', before,
+    { Approval_Status: 'Approved', Record_Revision: 2 }, {}, 'REVIEW_EVM', 'test'),
+    /injected partial update write failure/);
+  assert.deepEqual(row, before);
+  assert.equal(writes, 2);
+  assert.equal(auditCalls, 0);
+});
