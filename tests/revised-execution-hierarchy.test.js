@@ -207,6 +207,40 @@ test('progress recalculation restores Activity, Sub-Activity and Task rows when 
   assert.deepEqual(tables, before);
 });
 
+test('execution child parent resolution rejects archived ancestors at every hierarchy level', () => {
+  const source = codeSource();
+  const start = source.indexOf('function resolveExecutionParent_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  assert.ok(start >= 0 && end > start);
+  const records = {
+    Main_WBS: { M1: { Project_ID: 'P1', Is_Archived: 'TRUE' } },
+    Activities: { A1: { Project_ID: 'P1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' } },
+    Sub_Activities: { S1: { Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' } }
+  };
+  const context = {
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities' } },
+    findRecordRowById_: (tab, field, id) => records[tab] && records[tab][id] || null,
+    assertRecordProjectOwnership_: (row, projectId, label) => {
+      if (!row) throw new Error(label + ' not found.');
+      if (String(row.Project_ID) !== String(projectId)) throw new Error(label + ' belongs to another project.');
+    },
+    isTruthySheetFlag_: value => value === true || String(value || '').toUpperCase() === 'TRUE'
+  };
+  const resolve = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => resolve('ACTIVITY', 'A1', 'P1'), /Archived Main WBS/);
+  records.Main_WBS.M1.Is_Archived = 'FALSE';
+  records.Activities.A1.Is_Archived = 'TRUE';
+  assert.throws(() => resolve('SUB_ACTIVITY', 'S1', 'P1'), /Archived Activity/);
+  records.Activities.A1.Is_Archived = 'FALSE';
+  records.Main_WBS.M1.Is_Archived = 'TRUE';
+  assert.throws(() => resolve('SUB_ACTIVITY', 'S1', 'P1'), /Archived Main WBS/);
+});
+
 test('Sub-Activity and Task write APIs are authenticated, allowlisted, and parent-scoped', () => {
   const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
   assert.match(codeSource(), /function apiSaveSubActivity\(payload\)/);
