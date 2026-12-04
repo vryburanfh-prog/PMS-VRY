@@ -46,3 +46,7 @@ test('EVM data sources remain separate from aggregate Financial Monitoring total
  assert.ok(databaseSource.includes('DB_CONFIG.TABS.EVM_ACTUAL_COSTS'));
  assert.ok(databaseSource.includes('DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE'));
 });
+
+test('EVM cost baseline migration includes immutable definition hash column', () => {
+ assert.ok(source.includes("'Definition_Hash'"));
+});
