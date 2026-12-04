@@ -2376,6 +2376,7 @@ function apiSaveExecutionDependency(projectId, payload) {
       throw new Error('This dependency would create a circular schedule relationship.');
     }
     const samePair = predecessorId ? managed.find(row => String(row.Predecessor_ID || '').trim() === predecessorId) : null;
+    if (!predecessorId && !managed.length) return { success: true, dependency: null, cleared: 0 };
     const allRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
       String(row.Project_ID || '').trim() === pid &&
       String(row.Predecessor_ID || '').trim() === predecessorId &&
@@ -2433,6 +2434,15 @@ function apiSaveExecutionDependency(projectId, payload) {
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
+function resolveExecutionBaselineDuration_(normalized) {
+  if (normalized.Baseline_Duration !== undefined && normalized.Baseline_Duration !== '') return normalized.Baseline_Duration;
+  const start = String(normalized.Baseline_Start_Date || '').trim();
+  const finish = String(normalized.Baseline_Finish_Date || '').trim();
+  if (!start || !finish) return '';
+  const duration = nullableNonNegativeNumber_(calculateDurationDays_(start, finish, false));
+  return duration === null ? '' : duration;
+}
+
 function apiSaveSubActivity(payload) {
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
@@ -2464,6 +2474,7 @@ function apiSaveSubActivity(payload) {
       Actual_Duration: payload.Actual_Duration, Planned_Progress: payload.Planned_Progress,
       Actual_Progress: payload.Actual_Progress, Status: payload.Status
     }, 'Sub-Activity');
+    normalized.Baseline_Duration = resolveExecutionBaselineDuration_(normalized);
     const now = getNowTimestamp_();
     const record = Object.assign({}, ancestry, {
       Project_ID: projectId, Sub_Activity_Code: String(normalized.Code || '').trim(),
@@ -2552,6 +2563,7 @@ function apiSaveTask(payload) {
       Actual_Duration: payload.Actual_Duration, Planned_Progress: payload.Planned_Progress,
       Actual_Progress: payload.Actual_Progress, Status: payload.Status
     }, 'Task');
+    normalized.Baseline_Duration = resolveExecutionBaselineDuration_(normalized);
     const now = getNowTimestamp_();
     const record = Object.assign({}, ancestry, {
       Project_ID: projectId, Task_Code: String(normalized.Code || '').trim(), Task_Name: normalized.Name,
