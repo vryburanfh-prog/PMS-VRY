@@ -108,6 +108,33 @@ test('V2 request schemas cover governance, calendar, change-set and EVM mutation
  ]) assert.ok(registry.includes(endpoint + ':'));
 });
 
+test('V2 validates nested Earned Value evidence payload fields before dispatch', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Request_('apiCreateEvmEarnedValueEvidence', ['P-1', {
+  Measurement_Method: 'Units Complete', Evidence_Date: '2026-12-04',
+  Control_Period: '2026-12', Earned_Value_Amount: '1250.00', Currency_Code: 'PHP',
+  Activity_ID: 'ACT-1', Evidence_Document_IDs: []
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiCreateEvmEarnedValueEvidence', ['P-1', {
+  Evidence_Date: '2026-12-04', Control_Period: '2026-12',
+  Earned_Value_Amount: 1250, Currency_Code: 'PHP'
+ }]), /Missing required field Measurement_Method/);
+ assert.throws(() => context.validateApiV2Request_('apiCreateEvmEarnedValueEvidence', ['P-1', {
+  Measurement_Method: 'Units Complete', Evidence_Date: '2026-12-04',
+  Control_Period: '2026-12', Earned_Value_Amount: 'not-a-number', Currency_Code: 'PHP'
+ }]), /Invalid number field Earned_Value_Amount/);
+ assert.throws(() => context.validateApiV2Request_('apiCreateEvmEarnedValueEvidence', ['P-1', {
+  Measurement_Method: 'Units Complete', Evidence_Date: '2026-12-04',
+  Control_Period: '2026-12', Earned_Value_Amount: 100, Currency_Code: 'PHP',
+  Evidence_Document_IDs: 'DOC-1'
+ }]), /Invalid array field Evidence_Document_IDs/);
+});
+
 test('V2 converts legacy success:false results into stable error envelopes', () => {
  const start = security.indexOf('function apiDispatchV2(');
  const end = security.indexOf('\nfunction apiDispatch(', start);
