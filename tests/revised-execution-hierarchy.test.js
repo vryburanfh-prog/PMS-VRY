@@ -14,6 +14,7 @@ test('revised hierarchy schema provisions Sub-Activities and Tasks additively', 
   assert.match(database, /TASKS:\s*'Tasks'/);
   assert.match(database, /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.SUB_ACTIVITIES,[\s\S]*?'Sub_Activity_ID'[\s\S]*?'Activity_ID'[\s\S]*?true\);/);
   assert.match(database, /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.TASKS,[\s\S]*?'Task_ID'[\s\S]*?'Sub_Activity_ID'[\s\S]*?true\);/);
+  assert.match(database, /'Task_ID', 'Project_ID', 'Parent_Type', 'Parent_ID', 'Main_WBS_ID', 'Activity_ID', 'Sub_Activity_ID'/);
 });
 
 test('legacy Sub WBS is optional and is not deleted or promoted by migration', () => {
