@@ -56,7 +56,7 @@ test('Apps Script EVM source parses as valid JavaScript', () => {
  assert.doesNotThrow(() => new vm.Script(source));
 });
 
-test('EVM evidence validates Activity and either Main/Sub WBS ownership before insert', () => {
+test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub WBS ownership before insert', () => {
  const start = source.indexOf('function evmFindOwnedRecord_(');
  const end = source.indexOf('\nfunction ', start + 10);
  const owned = source.slice(start, end);
@@ -64,11 +64,16 @@ test('EVM evidence validates Activity and either Main/Sub WBS ownership before i
  const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
  const helper = source.slice(helperStart, helperEnd);
  const context = {
-  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
+  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
   findOptionalRecordRowById_: () => null,
   findRecordRowById_: (tab, field, id) => {
    const rows = {
     'Activities:ACT-1': { Project_ID: 'P-1' },
+    'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1' },
+    'SubActivities:SA-2': { Project_ID: 'P-2', Activity_ID: 'ACT-2' },
+    'SubActivities:SA-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Is_Archived: true },
+    'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Is_Archived: false },
+    'Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
     'Main:MW-1': null, 'Sub:SW-1': { Project_ID: 'P-1' },
     'Main:MW-2': { Project_ID: 'P-2' }
    };
@@ -78,6 +83,12 @@ test('EVM evidence validates Activity and either Main/Sub WBS ownership before i
  vm.createContext(context);
  vm.runInContext(owned + '\n' + helper, context);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'SW-1'), true);
+ assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-1', ''), true);
+ assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-1'), true);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-2', ''), /belongs to another project/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-ARCH', ''), /archived Sub-Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-2'), /must match the Task ancestry/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-1', 'T-1'), /one execution node/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-X', ''), /Earned Value Activity not found/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-2'), /belongs to another project/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'WBS-X'), /not found/);
@@ -314,4 +325,24 @@ test('latest approved EVM baseline rejects gaps and duplicate revisions', () => 
    evmAssertBaselineIntegrity_: record => record
  });
  assert.throws(() => gap('P-1'), /missing, duplicated, or out of sequence/);
+});
+
+
+test('EVM source acceptance must match the exact Activity, Sub-Activity or Task evidence reference', () => {
+ const ownedStart = source.indexOf('function evmFindOwnedRecord_(');
+ const ownedEnd = source.indexOf('\\nfunction ', ownedStart + 10);
+ const qualityStart = source.indexOf('function evmValidateQualityAcceptance_(');
+ const qualityEnd = source.indexOf('\\nfunction ', qualityStart + 10);
+ const context = {
+  DB_CONFIG: { TABS: { QUALITY_ACCEPTANCE: 'Acceptance' } },
+  findRecordRowById_: () => ({
+   Project_ID: 'P-1', Status: 'Accepted', Activity_ID: 'ACT-1',
+   Sub_Activity_ID: 'SA-1', Task_ID: '', WBS_ID: 'MW-1'
+  })
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(ownedStart, ownedEnd) + '\\n' + source.slice(qualityStart, qualityEnd), context);
+ assert.ok(context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', 'SA-1', ''));
+ assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', 'SA-2', ''), /Sub_Activity_ID must match/);
+ assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', '', 'T-1'), /Task_ID must match/);
 });
