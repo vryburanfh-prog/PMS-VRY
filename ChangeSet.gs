@@ -219,6 +219,7 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
       [DB_CONFIG.TABS.RISKS, 'Related_Main_WBS_ID'],
       [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'WBS_ID'],
       [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'WBS_ID'],
+      [DB_CONFIG.TABS.QUALITY_NCR, 'WBS_ID'],
       [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'WBS_ID']
     ];
     const hasReferences = references.some(function (entry) {
@@ -235,7 +236,8 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     const linkedActivityRecords = [
       [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Activity_ID'],
       [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Activity_ID'],
-      [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Activity_ID']
+      [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Activity_ID'],
+      [DB_CONFIG.TABS.QUALITY_NCR, 'Activity_ID']
     ];
     if (linkedActivityRecords.some(function (entry) {
       return changeSetHasProjectReference_(entry[0], entry[1], id, pid);
@@ -255,6 +257,9 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     throw new Error('Document revisions cannot be deleted through a generic change set; use the controlled document workflow.');
   } else if (domain === 'quality') {
     if (!rollbackChangeSetId) throw new Error('Quality inspection records cannot be deleted through a generic change set; use the controlled quality workflow.');
+    if (changeSetHasProjectReference_(DB_CONFIG.TABS.QUALITY_NCR, 'Inspection_ID', id, pid)) {
+      throw new Error('Cannot roll back this Quality inspection while a related NCR references it.');
+    }
     if (changeSetHasUnifiedActionReference_('Quality_Management', id, pid)) {
       throw new Error('Cannot roll back this Quality record while a Unified Action references it.');
     }
