@@ -104,3 +104,8 @@ test('pure EVM period calculator uses cumulative planned value through the selec
  assert.ok(source.includes('cumulativePlannedValue: pv'));
  assert.ok(source.includes('metricBasis: \'Cumulative-to-date at approved period-end status date\''));
 });
+
+test('earned-value evidence is baseline-revision scoped at review and calculation', () => {
+ assert.ok(source.includes("String(record.Cost_Baseline_ID) !== String(currentBaseline.Cost_Baseline_ID)"));
+ assert.ok(source.includes("Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)"));
+});
