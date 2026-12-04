@@ -113,7 +113,7 @@ function evmAssertBaselineIntegrity_(record) {
 }
 
 function evmGetLatestApprovedBaseline_(projectId) {
-  return getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
+  const baseline = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
     return String(r.Project_ID) === String(projectId) && String(r.Status) === 'Approved';
   }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); })[0] || null;
   if (baseline) evmAssertBaselineIntegrity_(baseline);
