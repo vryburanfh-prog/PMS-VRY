@@ -214,6 +214,84 @@ function evmWriteAudit_(ctx, action, id, previous, next, reason) {
   writeAuditLog_(ctx, action, 'EVM', id, previous || null, next || null, reason || '');
 }
 
+function evmPriorAuditIds_(action, recordId) {
+  return (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+    return String(row.Action || '') === String(action) &&
+      String(row.Module_Name || '') === 'EVM' &&
+      String(row.Record_ID || '') === String(recordId);
+  }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+}
+
+function evmRemoveFailedAudit_(action, recordId, priorAuditIds) {
+  if (!recordId || !Array.isArray(priorAuditIds)) return;
+  invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+  const prior = {};
+  priorAuditIds.forEach(function (id) { prior[String(id)] = true; });
+  const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+    return String(row.Action || '') === String(action) &&
+      String(row.Module_Name || '') === 'EVM' &&
+      String(row.Record_ID || '') === String(recordId) &&
+      !prior[String(row.Audit_ID || '').trim()];
+  }).map(function (row) { return row.Audit_ID; });
+  if (newIds.length) deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+}
+
+function evmPersistNewRecordAndAuditUnderLock_(tabName, idColumn, prefix, padLength, record, ctx, action, description) {
+  let id = '';
+  let priorAuditIds = null;
+  let auditAttempted = false;
+  try {
+    id = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record);
+    id = String(id || record[idColumn] || '').trim();
+    priorAuditIds = evmPriorAuditIds_(action, id);
+    auditAttempted = true;
+    evmWriteAudit_(ctx, action, id, null, record, description);
+    return id;
+  } catch (error) {
+    const rollbackErrors = [];
+    const failedId = id || String(record && record[idColumn] || '').trim();
+    function attempt(label, fn) { try { fn(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + rollbackError.message); } }
+    if (failedId) attempt('created EVM record', function () {
+      deleteRecordsByIds_(tabName, idColumn, [failedId]);
+    });
+    if (auditAttempted && priorAuditIds) attempt('failed EVM audit entry', function () {
+      evmRemoveFailedAudit_(action, failedId, priorAuditIds);
+    });
+    if (rollbackErrors.length) {
+      throw new Error('EVM record write failed and automatic rollback was incomplete. Original error: ' +
+        String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
+  }
+}
+
+function evmPersistUpdateAndAuditUnderLock_(tabName, idColumn, recordId, existing, patch, ctx, action, description) {
+  const snapshot = Object.assign({}, existing || {});
+  delete snapshot._rowIndex;
+  const priorAuditIds = evmPriorAuditIds_(action, recordId);
+  let auditAttempted = false;
+  try {
+    updateRecordById_(tabName, idColumn, recordId, patch);
+    auditAttempted = true;
+    evmWriteAudit_(ctx, action, recordId, existing, Object.assign({}, existing, patch), description);
+    return true;
+  } catch (error) {
+    const rollbackErrors = [];
+    function attempt(label, fn) { try { fn(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + rollbackError.message); } }
+    attempt('restored EVM record', function () {
+      updateRecordById_(tabName, idColumn, recordId, snapshot);
+    });
+    if (auditAttempted) attempt('failed EVM audit entry', function () {
+      evmRemoveFailedAudit_(action, recordId, priorAuditIds);
+    });
+    if (rollbackErrors.length) {
+      throw new Error('EVM record update failed and automatic rollback was incomplete. Original error: ' +
+        String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
+  }
+}
+
 function evmNormalizePeriods_(periods, bac) {
   if (!Array.isArray(periods) || !periods.length) throw new Error('At least one time-phased baseline period is required.');
   const seen = {};
@@ -265,8 +343,7 @@ function apiCreateEvmCostBaseline(projectId, payload) {
       const change = evmFindOwnedRecord_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', record.Source_Change_Request_ID, auth.projectId, 'Change request');
       if (String(change.Status || change.Request_Status || '') !== 'Approved') throw new Error('A referenced change request must already be approved.');
     }
-    const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', 'EVM-CB', 5, record);
-    evmWriteAudit_(auth.context, 'CREATE_EVM_COST_BASELINE', id, null, record, 'Created draft time-phased cost baseline');
+    const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', 'EVM-CB', 5, record, auth.context, 'CREATE_EVM_COST_BASELINE', 'Created draft time-phased cost baseline');
     return { success: true, item: record };
   } finally { lock.releaseLock(); }
 }
@@ -298,8 +375,7 @@ function apiApproveEvmCostBaseline(projectId, baselineId) {
       throw new Error('The initial approved cost baseline must be revision 1.');
     }
     const patch = { Status: 'Approved', Approved_By: actor, Approved_At: getNowTimestamp_(), Updated_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
-    updateRecordById_(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', baselineId, patch);
-    evmWriteAudit_(auth.context, 'APPROVE_EVM_COST_BASELINE', baselineId, record, Object.assign({}, record, patch), 'Approved time-phased cost baseline');
+    evmPersistUpdateAndAuditUnderLock_(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', baselineId, record, patch, auth.context, 'APPROVE_EVM_COST_BASELINE', 'Approved time-phased cost baseline');
     return { success: true, id: baselineId, status: 'Approved' };
   } finally { lock.releaseLock(); }
 }
@@ -344,8 +420,7 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
       });
       if (priorEvidence) throw new Error('This accepted quality deliverable is already linked to Earned Value evidence for the current baseline revision.');
     }
-    const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', 'EVM-EV', 5, record);
-    evmWriteAudit_(auth.context, 'SUBMIT_EVM_EARNED_VALUE_EVIDENCE', id, null, record, 'Submitted objective Earned Value evidence');
+    const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', 'EVM-EV', 5, record, auth.context, 'SUBMIT_EVM_EARNED_VALUE_EVIDENCE', 'Submitted objective Earned Value evidence');
     return { success: true, item: record };
   } finally { lock.releaseLock(); }
 }
@@ -373,8 +448,7 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
     if (next !== 'Approved' && next !== 'Rejected') throw new Error('Decision must be Approved or Rejected.');
     if (next === 'Rejected' && !String(reason || '').trim()) throw new Error('A rejection reason is required.');
     const patch = { Approval_Status: next, Approved_By: actor, Approved_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
-    updateRecordById_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', evidenceId, patch);
-    evmWriteAudit_(auth.context, 'REVIEW_EVM_EARNED_VALUE_EVIDENCE', evidenceId, record, Object.assign({}, record, patch), reason || 'Reviewed Earned Value evidence');
+    evmPersistUpdateAndAuditUnderLock_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', evidenceId, record, patch, auth.context, 'REVIEW_EVM_EARNED_VALUE_EVIDENCE', reason || 'Reviewed Earned Value evidence');
     return { success: true, id: evidenceId, status: next };
   } finally { lock.releaseLock(); }
 }
@@ -415,8 +489,7 @@ function apiCreateEvmActualCost(projectId, payload) {
       const financial = evmFindOwnedRecord_(resolvePhase11TabName_('financials'), 'Financial_ID', record.Source_Financial_ID, auth.projectId, 'Financial monitoring item');
       if (String(financial.Cost_Category || '').trim() !== record.Cost_Category) throw new Error('Actual Cost category must match its linked Financial Monitoring item.');
     }
-    const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, 'Actual_Cost_ID', 'EVM-AC', 5, record);
-    evmWriteAudit_(auth.context, 'SUBMIT_EVM_ACTUAL_COST', id, null, record, 'Submitted dated actual-cost transaction');
+    const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, 'Actual_Cost_ID', 'EVM-AC', 5, record, auth.context, 'SUBMIT_EVM_ACTUAL_COST', 'Submitted dated actual-cost transaction');
     return { success: true, item: record };
   } finally { lock.releaseLock(); }
 }
@@ -443,8 +516,7 @@ function apiReviewEvmActualCost(projectId, actualCostId, decision, reason) {
     if (next !== 'Approved' && next !== 'Rejected') throw new Error('Decision must be Approved or Rejected.');
     if (next === 'Rejected' && !String(reason || '').trim()) throw new Error('A rejection reason is required.');
     const patch = { Approval_Status: next, Approved_By: actor, Approved_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
-    updateRecordById_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, 'Actual_Cost_ID', actualCostId, patch);
-    evmWriteAudit_(auth.context, 'REVIEW_EVM_ACTUAL_COST', actualCostId, record, Object.assign({}, record, patch), reason || 'Reviewed Actual Cost transaction');
+    evmPersistUpdateAndAuditUnderLock_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, 'Actual_Cost_ID', actualCostId, record, patch, auth.context, 'REVIEW_EVM_ACTUAL_COST', reason || 'Reviewed Actual Cost transaction');
     return { success: true, id: actualCostId, status: next };
   } finally { lock.releaseLock(); }
 }
@@ -491,8 +563,7 @@ function apiSubmitEvmPeriodControl(projectId, payload) {
         String(r.Control_Period) === period && String(r.As_Of_Date) === asOfDate && String(r.Status) !== 'Rejected';
     });
     if (existing) throw new Error('A period control for this baseline, period and as-of date already exists.');
-    const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', 'EVM-PC', 5, record);
-    evmWriteAudit_(auth.context, 'SUBMIT_EVM_PERIOD_CONTROL', id, null, record, 'Submitted EV and AC source-ledger completeness declaration');
+    const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', 'EVM-PC', 5, record, auth.context, 'SUBMIT_EVM_PERIOD_CONTROL', 'Submitted EV and AC source-ledger completeness declaration');
     return { success: true, item: record };
   } finally { lock.releaseLock(); }
 }
@@ -569,8 +640,7 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
       throw new Error('Actual Cost ledger count or total does not match the submitted reconciliation declaration.');
     }
     const patch = { Status: 'Approved', Approved_By: actor, Approved_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
-    updateRecordById_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', controlId, patch);
-    evmWriteAudit_(auth.context, 'APPROVE_EVM_PERIOD_CONTROL', controlId, record, Object.assign({}, record, patch), 'Approved reconciled EV and AC source-ledger completeness');
+    evmPersistUpdateAndAuditUnderLock_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', controlId, record, patch, auth.context, 'APPROVE_EVM_PERIOD_CONTROL', 'Approved reconciled EV and AC source-ledger completeness');
     return { success: true, id: controlId, status: 'Approved', reconciledCount: approvedActuals.length, reconciledTotal: total, reconciledEarnedValueCount: approvedEarnedValues.length, reconciledEarnedValueTotal: earnedValueTotal };
   } finally { lock.releaseLock(); }
 }
@@ -711,8 +781,7 @@ function apiCalculateEvmPeriod(projectId, input) {
       Forecast_Method: cpi !== null && cpi > 0 ? 'BAC / cumulative CPI' : 'Unavailable: cumulative CPI is zero or undefined',
       Status: 'Calculated', Calculated_By: actor, Calculated_At: getNowTimestamp_(), Record_Revision: 1
     };
-    const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, 'EVM_Period_ID', 'EVM-P', 5, record);
-    evmWriteAudit_(auth.context, 'CALCULATE_EVM_PERIOD', id, null, record, 'Calculated cumulative EVM snapshot at approved period-end status date');
+    const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, 'EVM_Period_ID', 'EVM-P', 5, record, auth.context, 'CALCULATE_EVM_PERIOD', 'Calculated cumulative EVM snapshot at approved period-end status date');
     return { success: true, item: record };
   } finally { lock.releaseLock(); }
 }
