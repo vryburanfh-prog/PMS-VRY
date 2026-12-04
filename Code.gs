@@ -7734,7 +7734,7 @@ function buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, d
  * This is diagnostic only; it does not approve, revise, or write a baseline.
  */
 
-function buildAppsScriptBaselineSummary_(activities, baselines, projectId) {
+function buildAppsScriptBaselineSummary_(activities, baselines, projectId, subActivities, tasks) {
   const candidates = (baselines || []).filter(function (row) {
     return String(row.Project_ID || '').trim() === String(projectId);
   }).sort(function (a, b) {
@@ -7751,45 +7751,87 @@ function buildAppsScriptBaselineSummary_(activities, baselines, projectId) {
   if (!snapshot || !Array.isArray(snapshot.activities)) {
     return { available: false, reason: 'Latest baseline snapshot has no activities array' };
   }
-  const saved = {};
-  for (let i = 0; i < snapshot.activities.length; i += 1) {
-    const row = snapshot.activities[i] || {};
-    const id = String(row.Activity_ID || '').trim();
-    if (!id) return { available: false, reason: 'Latest baseline snapshot contains an activity without Activity_ID' };
-    if (saved[id]) return { available: false, reason: 'Latest baseline snapshot contains duplicate Activity_ID values' };
-    saved[id] = row;
+
+  function summarizeNodeType(snapshotRows, currentRows, idField, label) {
+    const saved = {};
+    const sourceRows = Array.isArray(snapshotRows) ? snapshotRows : [];
+    for (let i = 0; i < sourceRows.length; i += 1) {
+      const row = sourceRows[i] || {};
+      const id = String(row[idField] || '').trim();
+      if (!id) return { available: false, reason: 'Latest baseline snapshot contains a ' + label + ' without ' + idField };
+      if (saved[id]) return { available: false, reason: 'Latest baseline snapshot contains duplicate ' + idField + ' values' };
+      saved[id] = row;
+    }
+    const active = (currentRows || []).filter(function (row) {
+      return String(row.Project_ID || '').trim() === String(projectId) &&
+        !isTruthySheetFlag_(row.Is_Archived);
+    });
+    const activeIds = {};
+    let matched = 0, missing = 0, changedStart = 0, changedFinish = 0, changed = 0;
+    active.forEach(function (row) {
+      const id = String(row[idField] || '').trim();
+      if (!id || activeIds[id]) throw new Error('Active ' + label + ' IDs are missing or duplicated.');
+      activeIds[id] = true;
+      const baseline = saved[id];
+      if (!baseline) { missing += 1; return; }
+      matched += 1;
+      const startChanged = String(row.Baseline_Start_Date || '') !== String(baseline.Baseline_Start_Date || '');
+      const finishChanged = String(row.Baseline_Finish_Date || '') !== String(baseline.Baseline_Finish_Date || '');
+      if (startChanged) changedStart += 1;
+      if (finishChanged) changedFinish += 1;
+      if (startChanged || finishChanged) changed += 1;
+    });
+    const snapshotOnly = Object.keys(saved).filter(function (id) { return !activeIds[id]; }).length;
+    return {
+      available: true, snapshotCount: sourceRows.length, activeCount: active.length,
+      matchedCount: matched, missingCount: missing, snapshotOnlyCount: snapshotOnly,
+      changedStartCount: changedStart, changedFinishCount: changedFinish, changedCount: changed
+    };
   }
-  const active = (activities || []).filter(function (row) {
-    return String(row.Project_ID || '').trim() === String(projectId) &&
-      !isTruthySheetFlag_(row.Is_Archived);
-  });
-  let matched = 0, missing = 0, changedStart = 0, changedFinish = 0, changedActivities = 0;
-  active.forEach(function (row) {
-    const baseline = saved[String(row.Activity_ID || '').trim()];
-    if (!baseline) { missing += 1; return; }
-    matched += 1;
-    const startChanged = String(row.Baseline_Start_Date || '') !== String(baseline.Baseline_Start_Date || '');
-    const finishChanged = String(row.Baseline_Finish_Date || '') !== String(baseline.Baseline_Finish_Date || '');
-    if (startChanged) changedStart += 1;
-    if (finishChanged) changedFinish += 1;
-    if (startChanged || finishChanged) changedActivities += 1;
-  });
+
+  let activitySummary, subActivitySummary, taskSummary;
+  try {
+    activitySummary = summarizeNodeType(snapshot.activities, activities, 'Activity_ID', 'Activity');
+    if (!activitySummary.available) return { available: false, reason: activitySummary.reason };
+    subActivitySummary = summarizeNodeType(snapshot.subActivities, subActivities, 'Sub_Activity_ID', 'Sub-Activity');
+    if (!subActivitySummary.available) return { available: false, reason: subActivitySummary.reason };
+    taskSummary = summarizeNodeType(snapshot.tasks, tasks, 'Task_ID', 'Task');
+    if (!taskSummary.available) return { available: false, reason: taskSummary.reason };
+  } catch (error) {
+    return { available: false, reason: String(error && error.message || error) };
+  }
+
+  const summaries = [activitySummary, subActivitySummary, taskSummary];
+  const sum = function (field) {
+    return summaries.reduce(function (total, item) { return total + Number(item[field] || 0); }, 0);
+  };
   return {
     available: true,
     baselineId: String(latest.Baseline_ID || ''),
     revision: Number(latest.Revision_Number) || null,
     name: String(latest.Baseline_Name || ''),
     approvedDate: String(latest.Approved_Date || ''),
-    snapshotActivityCount: snapshot.activities.length,
-    activeActivityCount: active.length,
-    matchedActivityCount: matched,
-    missingActivityCount: missing,
-    snapshotOnlyActivityCount: Object.keys(saved).filter(function (id) {
-      return !active.some(function (row) { return String(row.Activity_ID || '').trim() === id; });
-    }).length,
-    changedBaselineStartCount: changedStart,
-    changedBaselineFinishCount: changedFinish,
-    changedActivityCount: changedActivities
+    snapshotActivityCount: activitySummary.snapshotCount,
+    activeActivityCount: activitySummary.activeCount,
+    matchedActivityCount: activitySummary.matchedCount,
+    missingActivityCount: activitySummary.missingCount,
+    snapshotOnlyActivityCount: activitySummary.snapshotOnlyCount,
+    changedBaselineStartCount: activitySummary.changedStartCount,
+    changedBaselineFinishCount: activitySummary.changedFinishCount,
+    changedActivityCount: activitySummary.changedCount,
+    executionNodes: {
+      activities: activitySummary,
+      subActivities: subActivitySummary,
+      tasks: taskSummary
+    },
+    snapshotExecutionNodeCount: sum('snapshotCount'),
+    activeExecutionNodeCount: sum('activeCount'),
+    matchedExecutionNodeCount: sum('matchedCount'),
+    missingExecutionNodeCount: sum('missingCount'),
+    snapshotOnlyExecutionNodeCount: sum('snapshotOnlyCount'),
+    changedBaselineStartExecutionNodeCount: sum('changedStartCount'),
+    changedBaselineFinishExecutionNodeCount: sum('changedFinishCount'),
+    changedExecutionNodeCount: sum('changedCount')
   };
 }
 
