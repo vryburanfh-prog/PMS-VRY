@@ -850,7 +850,7 @@ function validateApiV2Request_(endpoint, args) {
 function apiDispatchV2(functionName, args, token, requestIdValue) {
   const endpoint = String(functionName || '').trim();
   const suppliedRequestId = String(requestIdValue || '').trim();
-  const requestId = (suppliedRequestId || Utilities.getUuid()).slice(0, 80);
+  const requestId = /^[A-Za-z0-9._:-]{1,80}$/.test(suppliedRequestId) ? suppliedRequestId : Utilities.getUuid();
   try {
     if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
     validateApiV2Request_(endpoint, args);
