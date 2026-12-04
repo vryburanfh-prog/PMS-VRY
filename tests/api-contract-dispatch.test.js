@@ -24,7 +24,7 @@ test('versioned API dispatcher normalizes errors without returning stack traces'
  const start = security.indexOf('function apiDispatchV2(');
  const end = security.indexOf('function apiDispatch(', start);
  const body = security.slice(start, end);
- assert.ok(body.includes('apiContractErrorCode_(error)'));
+ assert.ok(body.includes('contractErrorCode_(error)'));
  assert.ok(body.includes('retryable: retryable'));
  assert.ok(body.includes('catch (error)'));
  assert.ok(!body.includes('error.stack'));
