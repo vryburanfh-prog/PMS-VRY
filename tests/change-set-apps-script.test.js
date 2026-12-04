@@ -253,35 +253,65 @@ test('change-set validates Main/Sub WBS foreign keys against project ownership a
  assert.throws(() => context.changeSetValidateProjectReferences_('risk', 'P-1', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-2' }), /does not belong/);
 });
 
-test('change-set delete preflight protects WBS children, CPM dependencies and EVM source links', () => {
- const start = source.indexOf('function changeSetValidateDeleteSafety_(');
+test('change-set delete preflight protects WBS, CPM, quality, EVM and action references', () => {
+ const start = source.indexOf('function changeSetHasProjectReference_(');
  const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
  assert.ok(start >= 0 && end > start);
  const tables = {
-  Sub_WBS: [], Activities: [], Dependencies: [], EVM_Actual_Costs: []
+  Sub_WBS: [], Activities: [], Dependencies: [], Financial_Monitoring: [], Team_Workload: [], Risks: [],
+  Quality_Inspections: [], Quality_Acceptance: [], EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
  };
  const context = {
-  DB_CONFIG: { TABS: { SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', EVM_ACTUAL_COSTS: 'EVM_Actual_Costs' } },
+  DB_CONFIG: { TABS: {
+   SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', FINANCIAL: 'Financial_Monitoring',
+   TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
+   QUALITY_ACCEPTANCE: 'Quality_Acceptance', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
+   EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
+  } },
   getTableRecords_: tab => tables[tab] || [],
   isActiveDependencyRecord_: row => row.Active !== false
  };
  vm.createContext(context);
  vm.runInContext(source.slice(start, end), context);
  tables.Sub_WBS = [{ Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' }];
- assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /Sub WBS or Activities/);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
  tables.Sub_WBS = [];
+ for (const [tab, field, row] of [
+  ['Financial_Monitoring', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+  ['Team_Workload', 'Main_WBS_ID', { Assigned_Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+  ['Risks', 'Related_Main_WBS_ID', { Project_ID: 'P-1', Related_Main_WBS_ID: 'MW-1' }],
+  ['Quality_Inspections', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }],
+  ['Quality_Acceptance', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }],
+  ['EVM_Earned_Value_Evidence', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }]
+ ]) {
+  tables[tab] = [row];
+  assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+  tables[tab] = [];
+ }
  tables.Dependencies = [{ Project_ID: 'P-1', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /active schedule dependency/);
  tables.Dependencies = [];
+ for (const tab of ['EVM_Earned_Value_Evidence', 'Quality_Inspections', 'Quality_Acceptance']) {
+  tables[tab] = [{ Project_ID: 'P-1', Activity_ID: 'ACT-1' }];
+  assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /Earned Value evidence, quality records or Unified Actions/);
+  tables[tab] = [];
+ }
+ tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'WBS_Schedule', Source_Record_ID: 'ACT-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /Unified Actions reference it/);
+ tables.Unified_Actions = [];
  tables.EVM_Actual_Costs = [{ Project_ID: 'P-1', Source_Financial_ID: 'FIN-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), /EVM Actual Cost evidence/);
  tables.EVM_Actual_Costs = [];
  assert.equal(context.changeSetValidateDeleteSafety_('cost', 'FIN-2', 'P-1', {}), true);
+ tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'Risks', Source_Record_ID: 'RISK-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('risk', 'RISK-1', 'P-1', {}), /Unified Action references it/);
+ tables.Unified_Actions = [];
  assert.throws(() => context.changeSetValidateDeleteSafety_('documents', 'DOC-1', 'P-1', {}), /controlled document workflow/);
  assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, null), /controlled quality workflow/);
  assert.equal(context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), true);
+ tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'Quality_Management', Source_Record_ID: 'INSP-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), /Unified Action references it/);
 });
-
 test('Apps Script change sets enforce positive domain field allowlists and disable generic creates', () => {
  const start = source.indexOf('function changeSetDomainEditableFields_(');
  const end = source.indexOf('\nfunction validateAppsScriptChangeSet_(', start);
