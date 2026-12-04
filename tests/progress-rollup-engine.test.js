@@ -43,6 +43,7 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], 
       Object.assign(row, updates);
       return { previous, updated: row };
     },
+    assertExecutionChildOwnership_: () => {},
     getNowTimestamp_: () => '2026-12-03T00:00:00Z'
   };
   vm.createContext(sandbox);
