@@ -875,9 +875,14 @@ function apiDispatchV2(functionName, args, token, requestIdValue) {
       const code = allowedCodes.indexOf(suppliedCode) !== -1 ? suppliedCode : contractErrorCode_(new Error(legacyMessage));
       const retryable = typeof legacyError.retryable === 'boolean' ? legacyError.retryable :
         /timed out|timeout|temporarily unavailable|service unavailable|lock.*timeout/i.test(legacyMessage);
+      const legacyDetails = Object.assign({}, data);
+      ['success', 'message', 'error', 'errorCode', 'code', 'retryable'].forEach(function (key) { delete legacyDetails[key]; });
+      if (legacyError && Object.keys(legacyError).length) legacyDetails.legacyError = legacyError;
+      const errorPayload = { code: code, message: legacyMessage || 'Request failed.', retryable: retryable };
+      if (Object.keys(legacyDetails).length) errorPayload.details = legacyDetails;
       return {
         success: false, data: null,
-        error: { code: code, message: legacyMessage || 'Request failed.', retryable: retryable },
+        error: errorPayload,
         meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint || 'unknown', requestId: requestId }
       };
     }
