@@ -447,3 +447,12 @@ This checkpoint supersedes the previous note that all follow-up commits were doc
 - **Remaining:** obtain fresh CI on the current source head; continue endpoint-specific schema/idempotency adoption and cross-module authorization/foreign-key/side-effect audit; complete final handover documentation. Live Apps Script/Sheets runtime acceptance and migration rehearsal remain unperformed. No production deployment or paid service has been used.
 
 Phase 3 remains **in progress**.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04 (EVM baseline integrity)
+
+- EVM cost-baseline definitions now receive a canonical SHA-256 hash over project identity, revision, currency, BAC, exact time-phased period JSON, source change request, superseded baseline, creator and creation timestamp. The hash is rechecked before approval and whenever the latest approved baseline is consumed.
+- Approved EVM baseline revisions must form a unique, contiguous sequence beginning at revision 1; gaps, duplicates, or hash mismatches fail closed rather than selecting an arbitrary baseline.
+- The additive EVM cost-baseline schema now includes `Definition_Hash`; migration tests and source tests cover the field, canonical hash behavior, tamper detection, and revision-sequence validation.
+- Latest verified source-code CI remains commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` (Project Controls 367/367, Project Health 171/171, PMO Snapshot Integrity 174/174). Current head is newer and has no fresh workflow runs attached. The new EVM hash/revision work and other post-checkpoint source changes remain unverified by CI.
+- Phase 3 remains in progress; no live migration, production deployment, or paid service has been used.
