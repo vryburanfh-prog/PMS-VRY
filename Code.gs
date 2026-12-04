@@ -2892,21 +2892,25 @@ function apiGetProgressAndWeeklyReports(projectId) {
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
 
+  const legacySubById = new Map(subWbs.map(row => [String(row.id || ''), row]));
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
     .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 &&
       (progressPercent(a.Actual_Progress) === null || progressPercent(a.Actual_Progress) < 100))
-    .map(a => ({
-      id: a.Activity_ID,
-      name: a.Activity_Name,
-      mainWbsId: a.Main_WBS_ID,
-      subWbsId: a.Sub_WBS_ID,
-      targetQty: nullableNonNegativeNumber_(a.Target_Quantity),
-      actualQty: nullableNonNegativeNumber_(a.Actual_Quantity),
-      uom: a.Unit_Of_Measure || '',
-      actualPct: progressPercent(a.Actual_Progress),
-      status: a.Status || 'Not Started'
-    })) : [];
+    .map(a => {
+      const legacySub = legacySubById.get(String(a.Sub_WBS_ID || '').trim());
+      return {
+        id: a.Activity_ID,
+        name: a.Activity_Name,
+        mainWbsId: a.Main_WBS_ID || (legacySub && legacySub.parentId) || '',
+        subWbsId: a.Sub_WBS_ID || '',
+        targetQty: nullableNonNegativeNumber_(a.Target_Quantity),
+        actualQty: nullableNonNegativeNumber_(a.Actual_Quantity),
+        uom: a.Unit_Of_Measure || '',
+        actualPct: progressPercent(a.Actual_Progress),
+        status: a.Status || 'Not Started'
+      };
+    }) : [];
 
   const proj = canViewProjects ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid) : null;
 
@@ -2930,7 +2934,9 @@ function apiGetProgressAndWeeklyReports(projectId) {
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
-    wbsHierarchyDepth: 2,
+    wbsHierarchyDepth: 4,
+    activeHierarchy: ['Project', 'Main WBS', 'Activity', 'Sub-Activity', 'Task'],
+    legacySubWbsActive: false,
     permissions: {
       progressCreate: Boolean(progPerms.create),
       progressEdit: Boolean(progPerms.edit),
