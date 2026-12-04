@@ -443,3 +443,18 @@ test('permission seeding, policy updates, session revocation, and project rollup
   assert.match(rollup, /mutationLock\.waitLock\(15000\)/);
   assert.match(rollup, /finally\s*\{\s*if \(ownsMutationLock\) mutationLock\.releaseLock\(\);\s*\}/);
 });
+
+
+test('governance mutation object payloads are covered by nested V2 request schemas', () => {
+  const requestStart = security.indexOf('API_V2_REQUEST_SCHEMAS_ =');
+  const objectStart = security.indexOf('API_V2_OBJECT_SCHEMAS_ =', requestStart);
+  const validatorStart = security.indexOf('function validateApiV2Request_(', objectStart);
+  assert.ok(requestStart >= 0 && objectStart > requestStart && validatorStart > objectStart);
+  const objectSchemas = security.slice(objectStart, validatorStart);
+  for (const endpoint of ['apiSaveChangeRequest', 'apiRecordChangeApproval', 'apiTransitionMeetingRecord']) {
+    assert.match(objectSchemas, new RegExp('\\b' + endpoint + '\\s*:'));
+  }
+  assert.match(objectSchemas, /Stage_Order: \{ type: 'number', aliases: \['order'\], required: true \}/);
+  assert.match(objectSchemas, /Assigned_To: \{ type: 'string', aliases: \['assignedTo'\], required: true \}/);
+  assert.match(objectSchemas, /Impact_Assessment_JSON: \{ type: 'object', aliases: \['impactAssessment'\] \}/);
+});
