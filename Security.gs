@@ -1436,7 +1436,19 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiSetWbsRecordArchived: { requiredTopLevelFields: ['recordType', 'recordId', 'isArchived'], booleanTopLevelFields: ['isArchived'] },
   apiCreateProjectBaseline: { recordKey: 'baseline', requiredRecordFields: ['Baseline_ID', 'Project_ID', 'Revision_Number', 'Baseline_Name'] },
   apiQuickUpdateGanttActivity: { recordKey: 'activity', requiredRecordFields: ['Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_Name'], requireRollSummary: true },
-  apiSaveProcurementItem: { recordKey: 'item', requiredRecordFields: ['Procurement_ID', 'Project_ID', 'Item_Description'] }
+  apiSaveProcurementItem: { recordKey: 'item', requiredRecordFields: ['Procurement_ID', 'Project_ID', 'Item_Description'] },
+  apiCreateUser: { objectTopLevelFields: ['user'] },
+  apiUpdateUser: { objectTopLevelFields: ['user'] },
+  apiToggleUserStatus: { objectTopLevelFields: ['user'] },
+  apiAdminDeleteUser: { requiredTopLevelFields: ['deletedUserId', 'retainedAuditHistory'], stringTopLevelFields: ['deletedUserId'], booleanTopLevelFields: ['retainedAuditHistory'] },
+  apiDeleteWbsRecord: { requiredTopLevelFields: ['recordType', 'recordId'], stringTopLevelFields: ['recordType', 'recordId'] },
+  apiSaveProjectWbsDepth: { requiredTopLevelFields: ['depth', 'fixed'], numberTopLevelFields: ['depth'], booleanTopLevelFields: ['fixed'] },
+  apiCreateProjectCalendarVersion: { requiredTopLevelFields: ['result'], objectTopLevelFields: ['result'] },
+  apiAssignProjectCalendar: { requiredTopLevelFields: ['result'], objectTopLevelFields: ['result'] },
+  apiSaveProjectControlRecord: { objectTopLevelFields: ['record'] },
+  apiCreateDatabaseBackupCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
+  apiCreateDatabaseTemplateCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
+  apiImportDatabaseFromGoogleSheet: { requiredTopLevelFields: ['updated', 'backupUrl', 'backupId'], arrayTopLevelFields: ['updated'], stringTopLevelFields: ['backupUrl', 'backupId'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
@@ -1491,6 +1503,11 @@ function validateApiV2Response_(endpoint, data) {
   });
   (schema.arrayTopLevelFields || []).forEach(function (field) {
     if (!Array.isArray(data[field])) {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  (schema.objectTopLevelFields || []).forEach(function (field) {
+    if (!data[field] || typeof data[field] !== 'object' || Array.isArray(data[field])) {
       throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
     }
   });
