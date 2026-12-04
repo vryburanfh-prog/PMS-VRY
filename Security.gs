@@ -1039,6 +1039,42 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Due_Date: { type: 'string', aliases: ['dueDate'], required: true },
       Verification_Method: { type: 'string', aliases: ['verificationMethod'], required: true }
     }
+  },
+  apiCreateEvmCostBaseline: {
+    argumentIndex: 1,
+    fields: {
+      Currency_Code: { type: 'string', required: true },
+      Budget_At_Completion: { type: 'number', required: true },
+      Time_Phased_Periods: { type: 'array', required: true },
+      Source_Change_Request_ID: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSubmitEvmPeriodControl: {
+    argumentIndex: 1,
+    fields: {
+      Control_Period: { type: 'string', required: true },
+      Currency_Code: { type: 'string', required: true },
+      As_Of_Date: { type: 'string', required: true },
+      Period_Start: { type: 'string', required: true },
+      Period_End: { type: 'string', required: true },
+      Measurement_Method: { type: 'string', required: true },
+      Declared_EV_Evidence_Count: { type: 'number', required: true },
+      Declared_Earned_Value_Total: { type: 'number', required: true },
+      Declared_Actual_Cost_Count: { type: 'number', required: true },
+      Declared_Actual_Cost_Total: { type: 'number', required: true },
+      Reconciliation_Note: { type: 'string', required: true },
+      Evidence_Document_IDs: { type: 'array' }
+    }
+  },
+  apiCalculateEvmPeriod: {
+    argumentIndex: 1,
+    fields: {
+      Control_Period: { type: 'string', required: true },
+      Period_Start: { type: 'string', required: true },
+      Period_End: { type: 'string', required: true },
+      As_Of_Date: { type: 'string', required: true },
+      Measurement_Method: { type: 'string', required: true }
+    }
   }
 });
 
