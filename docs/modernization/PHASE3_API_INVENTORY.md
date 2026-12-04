@@ -455,3 +455,8 @@ The main and presentation clients now align the WBS tree, Gantt, overview filter
 ## 3A. Expanded nested request schemas (2026-12-04)
 
 V2 endpoint-specific nested field validation additionally covers workload assignment (`Employee_Name`, numeric allocation and WBS references), procurement (`Item_Description`, numeric quantity/unit/total costs and Main WBS), financial monitoring (`Cost_Category`, budget/committed/actual numeric values and Main WBS), Unified Actions (source module/record, title, owner, priority, due date, supported aliases), Quality Inspection (inspection type, optional Activity/WBS and evidence IDs), and Quality NCR (description, severity, optional inspection/Activity/WBS references). Regression tests cover valid aliases, required-field omissions, and invalid numeric types. Domain-level endpoint checks remain authoritative for ranges, project ownership, workflow and dates. This is partial nested-schema coverage, not a complete schema for every write endpoint or response.
+
+
+## 3B. Delegated authorization call paths
+
+Targeted regression coverage now verifies that `apiBuildUnifiedPmoDigest` and `apiGetEscalationsData` establish privileged-management and project-view authorization before aggregating executive dashboard, alert-threshold, and schedule-risk API results. `apiGetPortfolioControlsSummary` is runtime-tested to delegate scope to `apiGetPortfolioData`, which owns portfolio authorization. This is a focused set of delegated paths; a complete endpoint/helper call graph and deployed Apps Script identity checks remain release gates.
