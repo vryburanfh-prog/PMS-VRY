@@ -2652,6 +2652,23 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
         !isTruthySheetFlag_(row.Is_Archived));
       if (activeTasks.length) throw new Error('Archive or reassign active Tasks before archiving this Sub-Activity.');
     }
+    if (archiveFlag) {
+      // A child execution node may participate in CPM even when it has no
+      // quality/EVM child-level links yet. Never archive a node while an
+      // active dependency still points to it; otherwise the schedule graph
+      // would retain a dangling predecessor/successor.
+      const dependencyReferences = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
+        String(row.Predecessor_ID || '').trim() === String(recordIdValue).trim() ||
+        String(row.Successor_ID || '').trim() === String(recordIdValue).trim());
+      dependencyReferences.forEach(row => {
+        if (String(row.Project_ID || '').trim() !== String(projectIdValue || '').trim()) {
+          throw new Error('Cannot archive this execution record: a dependency reference has missing or inconsistent project ownership.');
+        }
+        if (isActiveDependencyRecord_(row)) {
+          throw new Error('Remove or reassign active schedule dependencies before archiving this execution record.');
+        }
+      });
+    }
     if (!archiveFlag) {
       if (type === 'SUB_ACTIVITY') {
         resolveExecutionParent_('ACTIVITY', existing.Activity_ID, projectIdValue);
