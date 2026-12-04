@@ -1188,8 +1188,8 @@ function recalculateProjectProgressEngine_(projectId) {
 }
 
 /**
- * Additive, repeatable schema migration for the RBAC and three-level WBS
- * enhancement. Run manually from the Apps Script editor after reviewing the
+ * Additive, repeatable schema migration for RBAC and the revised execution
+ * hierarchy. Run manually from the Apps Script editor after reviewing the
  * backup copy created by this function. Existing headers and records are kept.
  */
 function runPMSecurityMigration_() {
@@ -1260,19 +1260,8 @@ function runPMSecurityMigration_() {
       'WBS_Code', 'WBS_Level', 'WBS_Type', 'Sequence', 'Parent_WBS_ID',
       'Description', 'Created_By', 'Created_Date', 'Updated_By', 'Updated_Date'
     ], false);
-    ensureSheetAndHeaders(DB_CONFIG.TABS.SUB_WBS, [
-      'WBS_Code', 'WBS_Level', 'WBS_Type', 'Sequence', 'Parent_WBS_ID',
-      'Description', 'Created_By', 'Created_Date', 'Updated_By', 'Updated_Date'
-    ], false);
     // Revised execution hierarchy: Project > Main WBS > Activity > Sub-Activity > Task.
-    // Sub_WBS is retained as a legacy sheet for traceability only; it is not
-    // provisioned as an active hierarchy level and is not rewritten or deleted.
-    if (ss.getSheetByName(DB_CONFIG.TABS.SUB_WBS)) {
-      ensureSheetAndHeaders(DB_CONFIG.TABS.SUB_WBS, [
-        'WBS_Code', 'WBS_Level', 'WBS_Type', 'Sequence', 'Parent_WBS_ID',
-        'Description', 'Created_By', 'Created_Date', 'Updated_By', 'Updated_Date'
-      ], false);
-    }
+    // Legacy Sub_WBS is deliberately excluded from migration writes and remains untouched.
     // Existing Activity rows remain stable schedule/control records at level 2.
     ensureSheetAndHeaders(DB_CONFIG.TABS.ACTIVITIES, [
       'Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Created_By_Email', 'Updated_By_Email'
@@ -1471,18 +1460,8 @@ function runPMSecurityMigration_() {
       });
     });
 
-    // Legacy Sub_WBS rows are intentionally left untouched. They are retained
-    // for traceability and are not migrated into the new Activity hierarchy.
-    if (ss.getSheetByName(DB_CONFIG.TABS.SUB_WBS)) {
-      const subRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [];
-      subRows.forEach(function (r) {
-        fillBlankFields(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', r, {
-          WBS_Code: r.Sub_WBS_ID, WBS_Level: 2, WBS_Type: 'Legacy Sub WBS',
-          Sequence: Math.max(0, Number(r._rowIndex || 2) - 2),
-          Parent_WBS_ID: r.Parent_Main_WBS_ID, Description: r.Task_Description || ''
-        });
-      });
-    }
+    // Legacy Sub_WBS records are not read, backfilled, renamed, or converted by this migration.
+    // Compatibility readers resolve them only when an existing Activity still references one.
 
     const usersByEmail = {};
     const usersForAssignments = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
