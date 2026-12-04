@@ -132,3 +132,12 @@ test('actual-cost source aggregation ignores records from another baseline revis
  const result = buildApprovedEvmPeriodInput({ ...input, actualCostRecords: [...actualCostRecords, foreign] });
  assert.equal(result.ac, 150);
 });
+
+test('rejected EV and AC records are excluded while submitted records block calculation', () => {
+ const rejectedEv = { ...earnedValueEvidence[0], EV_Evidence_ID: 'EV-REJECTED', Approval_Status: 'Rejected' };
+ const rejectedAc = { ...actualCostRecords[0], Actual_Cost_ID: 'AC-REJECTED', Approval_Status: 'Rejected' };
+ const result = buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [...earnedValueEvidence, rejectedEv], actualCostRecords: [...actualCostRecords, rejectedAc] });
+ assert.equal(result.ev, 200);
+ assert.equal(result.ac, 150);
+ assert.throws(() => buildApprovedEvmPeriodInput({ ...input, actualCostRecords: [...actualCostRecords, { ...actualCostRecords[0], Actual_Cost_ID: 'AC-PENDING', Approval_Status: 'Submitted' }] }), /unreviewed evidence/);
+});
