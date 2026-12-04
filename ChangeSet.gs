@@ -149,6 +149,9 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       try {
         if (typeof AUTH_CONTEXT_CACHE_ !== 'undefined') AUTH_CONTEXT_CACHE_ = null;
         lockedContext = assertPermission_('Approvals', 'approve', pid);
+        assertProjectAssignment_(lockedContext, pid);
+        const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+        if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
         if (String(lockedContext.email || '').trim().toLowerCase() !== actor) throw new Error('Authenticated actor changed before change-set execution.');
         return callback();
       } finally {
