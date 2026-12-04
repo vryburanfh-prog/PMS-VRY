@@ -2,7 +2,7 @@
 
 **Baseline inspected:** `main` at `d1e2c704e7e906d88d9a3a4c29635e2243edc2ca`  
 **Inventory type:** Static source inventory of Apps Script RPC functions across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`, the private API allowlist, security/dispatch entry points in `Security.gs`, and endpoint-level authorization patterns.  
-**Status:** Endpoint names and allowlist coverage are cross-checked on the Phase 3 branch. The opt-in V2 gateway now has top-level argument count/type schemas for 51 Phase 3 endpoints. This remains a static source audit: nested payload/response schemas, delegated call graphs, deployed runtime authorization, domain-specific foreign keys, and all transaction/rollback paths are not yet fully verified. The complete function signatures and parameter names are tracked in [PHASE3_API_SIGNATURES.md](PHASE3_API_SIGNATURES.md) and its machine-readable [JSON manifest](PHASE3_API_SIGNATURES.json).
+**Status:** Endpoint names and allowlist coverage are cross-checked on the Phase 3 branch. The opt-in V2 gateway now has top-level argument count/type schemas for 102 API endpoints, including every one of the 90 API endpoints used by the main index.html PMO client. This remains a static source audit: nested payload/response schemas, delegated call graphs, deployed runtime authorization, domain-specific foreign keys, and all transaction/rollback paths are not yet fully verified. The complete function signatures and parameter names are tracked in [PHASE3_API_SIGNATURES.md](PHASE3_API_SIGNATURES.md) and its machine-readable [JSON manifest](PHASE3_API_SIGNATURES.json).
 
 ## 1. API surface and security boundary
 
@@ -370,7 +370,7 @@ The integration model is an explicit, permission-aware call graph inside Apps Sc
 
 - Complete domain-specific field allowlists and foreign-key validation for scope, schedule, cost, resources and risk. The generic change-set adapter does not yet safely propagate dependency/CPM mutations or every cross-module side effect.
 - The lock-protected change-set transaction and operational EVM APIs are implemented at source level; their migration and deployed-runtime acceptance remain outstanding.
-- Complete endpoint-specific nested request/response schemas, stable error semantics, and idempotency/transaction metadata for remaining legacy RPC families. V2 currently validates top-level argument arity/types for 51 Phase 3 endpoints.
+- Complete endpoint-specific nested request/response schemas, stable error semantics, and idempotency/transaction metadata for remaining legacy RPC families. V2 currently validates top-level argument arity/types for 102 API endpoints, covering all 90 endpoints used by the main index.html PMO client.
 - Rehearse the additive schema migration and all workflows on a disposable spreadsheet copy, then perform real-identity Apps Script and browser acceptance before production release. This gate remains waived/unperformed under the current no-live-testing constraint.
 
 ## 6. Versioned change-set payload foundation
