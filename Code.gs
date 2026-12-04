@@ -6274,7 +6274,7 @@ function apiGenerateClientPresentation(config) {
   };
 }
 
-function buildDeterministicClientSlideDeck_(factPacket, audienceTone) {
+function buildDeterministicClientSlideDeck_(factPacket, audienceTone, customPrompt) {
   const packet = factPacket || {};
   const project = packet.project || {};
   const scope = String(packet.focusScope || 'OVERALL');
@@ -6337,10 +6337,11 @@ function buildDeterministicClientSlideDeck_(factPacket, audienceTone) {
   }
   return {
     deckTitle: String(project.name || 'Project') + ' — Client Status Update',
-    subtitle: [String(project.client || 'Project'), String(audienceTone || 'Executive Briefing'), scope].join(' | '),
+    subtitle: [String(project.client || 'Project'), String(audienceTone || 'Executive Briefing'), scope, 'Deterministic local mode'].join(' | '),
     executiveSummary: 'This briefing summarizes the available project snapshot for ' +
       String(project.name || 'the selected project') +
-      '. Missing or invalid progress values are shown as Unavailable; dates and statuses are not inferred.',
+      '. Missing or invalid progress values are shown as Unavailable; dates and statuses are not inferred.' +
+      (String(customPrompt || '').trim() ? ' Custom AI instructions are not applied in deterministic local mode.' : ''),
     slides: [
       {
         slideNumber: 1, layout: 'kpi_summary', title: 'Project Snapshot',
@@ -6387,7 +6388,7 @@ function generateAiSlideDeckWithGemini_(factPacket, audienceTone, customPrompt) 
   const externalAiEnabled = scriptProperties.getProperty('PMS_ENABLE_GEMINI_PRESENTATION_GENERATION') === 'true';
   const billableUsageAllowed = scriptProperties.getProperty('PMS_ALLOW_BILLABLE_GEMINI_USAGE') === 'true';
   if (!externalAiEnabled || !billableUsageAllowed) {
-    return buildDeterministicClientSlideDeck_(factPacket, audienceTone);
+    return buildDeterministicClientSlideDeck_(factPacket, audienceTone, customPrompt);
   }
   const apiKey = String(scriptProperties.getProperty('GEMINI_API_KEY') || '').trim();
   if (!apiKey) {
