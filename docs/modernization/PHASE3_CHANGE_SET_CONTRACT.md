@@ -45,3 +45,11 @@ Approved document revisions and quality workflow decisions are protected from di
 
 
 **Baseline and request sequencing:** the transaction does not create or mutate the approved baseline. It requires an already approved target baseline and verifies the source/target are the latest consecutive approved revisions. An approved change request has one journal transaction ID; a second distinct transaction for the same request is rejected. New change requests cannot be submitted, and new schedule baselines cannot be created, while an earlier approved request has no Committed journal entry. Rolled_Back requests must retry the same change-set ID and fingerprint; Prepared/Rollback_Failed states require Administrator reconciliation.
+
+
+## Payload and workflow boundaries
+
+- Caller payloads cannot set project/record identity, record revision, transaction/request IDs, created/updated metadata, or approval/review/submission/request/verification/acceptance/closure actors and timestamps. The adapter stamps transaction provenance and audit fields itself.
+- Document revision creation and quality inspection-request creation must use their dedicated APIs. Change sets may update only non-workflow document/inspection metadata; they cannot set document number/revision/supersession, transmittal/reviewer/status fields, inspection result/status/evidence, or other workflow decisions.
+- The pure Node contract and Apps Script validator enforce the same reserved-field and document/quality workflow restrictions. The Apps Script clean-payload layer ignores only the trusted system envelope after caller payload validation.
+- Domain-specific field allowlists and foreign-key validation for scope, schedule, cost, resources, and risk are still a completion gate. In particular, schedule dependency changes must use the dependency/CPM validation path and cannot be treated as safely propagated by the generic change-set adapter alone.
