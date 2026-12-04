@@ -74,3 +74,12 @@ test('rejects reserved system/workflow fields and dedicated document/quality cre
  qualityUpdate.operations[0] = { operationId: 'OP-QA', domain: 'quality', action: 'update', recordId: 'INSP-1', expectedRevision: 1, payload: { Evidence_Document_IDs_JSON: '[]' } };
  assert.throws(() => validateStructuredChangeSet(qualityUpdate), /dedicated workflow field/);
 });
+
+test('rejects caller-supplied record identity and project ownership fields', () => {
+ const input = validChangeSet();
+ input.operations[0].payload.Activity_ID = 'ACT-OTHER';
+ assert.throws(() => validateStructuredChangeSet(input), /reserved system or workflow field/);
+ const resource = validChangeSet();
+ resource.operations[0] = { operationId: 'OP-RES', domain: 'resources', action: 'update', recordId: 'AS-1', expectedRevision: 1, payload: { Assigned_Project_ID: 'OTHER' } };
+ assert.throws(() => validateStructuredChangeSet(resource), /reserved system or workflow field/);
+});
