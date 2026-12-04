@@ -144,9 +144,9 @@ test('progress recalculation restores Activity, Sub-Activity and Task rows when 
       Overall_Planned_Progress: 20, Overall_Actual_Progress: 10 }],
     MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Planned_Progress: 20, Actual_Progress: 10 }],
     SubWbs: [],
-    Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Progress: 10, Progress_Input_Initialized: false }],
-    SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Activity_ID: 'A-1', Actual_Progress: 20, Progress_Input_Initialized: false }],
-    Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Activity_ID: 'A-1', Sub_Activity_ID: 'SA-1', Actual_Progress: 30, Progress_Input_Initialized: false }],
+    Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Progress: 10, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
+    SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Activity_ID: 'A-1', Actual_Progress: 20, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
+    Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Activity_ID: 'A-1', Sub_Activity_ID: 'SA-1', Actual_Progress: 30, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
     AuditLogs: []
   };
   const before = JSON.parse(JSON.stringify(tables));
