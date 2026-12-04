@@ -878,6 +878,23 @@ const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
 });
 
 const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
+  apiSaveSubActivity: {
+    argumentIndex: 0,
+    fields: {
+      Project_ID: { type: 'string', required: true },
+      Activity_ID: { type: 'string', required: true },
+      Sub_Activity_Name: { type: 'string', required: true }
+    }
+  },
+  apiSaveTask: {
+    argumentIndex: 0,
+    fields: {
+      Project_ID: { type: 'string', required: true },
+      Parent_Type: { type: 'string', required: true },
+      Parent_ID: { type: 'string', required: true },
+      Task_Name: { type: 'string', required: true }
+    }
+  },
   apiCreateEvmEarnedValueEvidence: {
     argumentIndex: 1,
     fields: {
