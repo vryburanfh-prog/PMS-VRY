@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'EVM.gs'), 'utf8');
 const periodCalculator = fs.readFileSync(path.join(__dirname, '..', 'src', 'evm-period.js'), 'utf8');
