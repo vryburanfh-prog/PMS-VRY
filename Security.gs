@@ -1075,6 +1075,40 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       As_Of_Date: { type: 'string', required: true },
       Measurement_Method: { type: 'string', required: true }
     }
+  },
+  apiSaveMeetingRecord: {
+    argumentIndex: 1,
+    fields: {
+      Meeting_Type: { type: 'string', aliases: ['meetingType'], required: true },
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Meeting_Date: { type: 'string', aliases: ['meetingDate'], required: true },
+      Chair_Email: { type: 'string', aliases: ['chairEmail'], allowEmpty: true },
+      Attendees: { type: 'array', aliases: ['attendees'] },
+      Agenda_JSON: { type: 'object', aliases: ['agenda'] },
+      Decisions_JSON: { type: 'object', aliases: ['decisions'] },
+      Minutes: { type: 'string', aliases: ['minutes'], allowEmpty: true }
+    }
+  },
+  apiSaveProgressLog: {
+    argumentIndex: 1,
+    fields: {
+      Activity_ID: { type: 'string', allowEmpty: true },
+      Main_WBS_ID: { type: 'string', allowEmpty: true },
+      Sub_WBS_ID: { type: 'string', allowEmpty: true },
+      Log_Date: { type: 'string', allowEmpty: true },
+      Quantity_Accomplished: { type: 'number' },
+      Reported_Progress_Pct: { type: 'number' }
+    }
+  },
+  apiSaveWeeklyReport: {
+    argumentIndex: 1,
+    fields: {
+      Reporting_Week: { type: 'string', allowEmpty: true },
+      Reporting_Period: { type: 'string', allowEmpty: true },
+      Main_WBS_ID: { type: 'string', allowEmpty: true },
+      Overall_Planned_Progress: { type: 'number' },
+      Overall_Actual_Progress: { type: 'number' }
+    }
   }
 });
 
@@ -1138,6 +1172,10 @@ function validateApiV2Request_(endpoint, args) {
       if (childCount > 1 || (childCount === 0 && !String(payload.Activity_ID || '').trim())) {
         throw new TypeError('Quality Acceptance must identify exactly one Activity, Sub-Activity, or Task execution node.');
       }
+    }
+    if (String(endpoint || '').trim() === 'apiSaveWeeklyReport' &&
+        !String(payload.Reporting_Week || payload.Reporting_Period || '').trim()) {
+      throw new TypeError('Weekly Report must identify a Reporting_Week or Reporting_Period.');
     }
     if (String(endpoint || '').trim() === 'apiCreateEvmEarnedValueEvidence' &&
         String(payload.Sub_Activity_ID || '').trim() && String(payload.Task_ID || '').trim()) {
