@@ -941,7 +941,7 @@ function apiGetProjectOverviewData(projectId) {
   const openDeliverables = deliverables.filter(function (d) { return !['approved', 'closed', 'completed'].includes(String(d.General_Status || d.Status || '').trim().toLowerCase()); });
   const openRisks = risks.filter(function (r) { return !['closed', 'resolved', 'accepted'].includes(String(r.Current_Status || r.Status || '').trim().toLowerCase()); });
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
-  const subWbs = canViewSchedule ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }) : [];
+  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }) : [];
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }) : [];
   const overviewSpreadsheet = getMasterSpreadsheet_();
   const subActivities = canViewSchedule && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
@@ -1448,7 +1448,7 @@ function apiGetProjectWbsAndSchedule(projectId) {
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
 
-  const subWbs = getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
@@ -1960,7 +1960,7 @@ function apiSaveActivity(payload) {
       assertRecordProjectOwnership_(activityMain, payload.Project_ID, 'Activity Main WBS');
     }
     if (payload.Sub_WBS_ID) {
-      activitySub = findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
+      activitySub = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID));
       assertRecordProjectOwnership_(activitySub, payload.Project_ID, 'Activity Sub WBS');
       if (payload.Main_WBS_ID && String(activitySub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Sub WBS does not belong to the selected Main WBS.');
       if (!payload.Main_WBS_ID) payload.Main_WBS_ID = String(activitySub.Parent_Main_WBS_ID || '');
@@ -2199,7 +2199,7 @@ function apiGetGanttAndBaselines(projectId) {
   const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
-  const subWbs = canViewSchedule ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
@@ -2374,7 +2374,7 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
     },
     mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     // Retain legacy rows in the immutable snapshot for traceability, but they are not an active hierarchy tier.
-    subWbs: getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
+    subWbs: (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
     activities: readRecords(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
     subActivities: getOptionalTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
     tasks: getOptionalTableRecords_(DB_CONFIG.TABS.TASKS).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
@@ -2464,7 +2464,7 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
     if (!project) throw new Error('Project not found.');
     const mainWbs = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
-    const subWbs = (getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+    const subWbs = ((typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
     const snapshots = {
       project: { Project_ID: project.Project_ID, Progress_Method: project.Progress_Method, Updated_At: project.Updated_At,
         Overall_Planned_Progress: project.Overall_Planned_Progress, Overall_Actual_Progress: project.Overall_Actual_Progress },
@@ -2611,7 +2611,7 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
-  const subWbs = canViewSchedule ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
 
@@ -2784,7 +2784,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
-  const subWbs = canViewSchedule ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
 
@@ -2928,7 +2928,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   let progressSub = null;
   if (payload.Sub_WBS_ID) {
     if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS before selecting a Sub WBS.');
-    progressSub = findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
+    progressSub = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID));
     assertRecordProjectOwnership_(progressSub, pid, 'Progress Sub WBS');
     if (payload.Main_WBS_ID && String(progressSub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Sub WBS does not belong to the selected Main WBS.');
   }
@@ -2943,7 +2943,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     const selectedMainWbsId = String(payload.Main_WBS_ID || '').trim();
     let effectiveActivityMainId = activityMainWbsId;
     if (activitySubWbsId) {
-      const legacySub = findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId);
+      const legacySub = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId));
       assertRecordProjectOwnership_(legacySub, pid, 'Legacy Activity Sub WBS');
       const legacyParentId = String(legacySub.Parent_Main_WBS_ID || legacySub.Parent_WBS_ID || '').trim();
       if (effectiveActivityMainId && effectiveActivityMainId !== legacyParentId) {
@@ -3121,7 +3121,7 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     const activitySubWbsId = String(linkedActivity.Sub_WBS_ID || '').trim();
     let effectiveActivityMainId = activityMainWbsId;
     if (activitySubWbsId) {
-      const legacySub = findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId);
+      const legacySub = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId));
       assertRecordProjectOwnership_(legacySub, pid, 'Legacy Activity Sub WBS');
       const legacyParentId = String(legacySub.Parent_Main_WBS_ID || legacySub.Parent_WBS_ID || '').trim();
       if (effectiveActivityMainId && effectiveActivityMainId !== legacyParentId) {
@@ -3138,7 +3138,7 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
       if (savedSubWbsId !== activitySubWbsId) {
         throw new Error('Progress log legacy Sub WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
       }
-      const subWbs = findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', savedSubWbsId);
+      const subWbs = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', savedSubWbsId) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', savedSubWbsId));
       assertRecordProjectOwnership_(subWbs, pid, 'Legacy Progress Sub WBS');
       if (String(subWbs.Parent_Main_WBS_ID || subWbs.Parent_WBS_ID || '').trim() !== savedMainWbsId) {
         throw new Error('Progress log legacy Sub WBS no longer belongs to the saved Main WBS.');
@@ -3369,7 +3369,7 @@ function apiGetProjectReferenceNames(projectId) {
     ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
   const sub = canViewSchedule
-    ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
+    ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
   const acts = canViewSchedule
     ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
@@ -3520,7 +3520,7 @@ function apiGetTeamWorkloadData(projectId) {
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
-  const subWbs = getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
 
