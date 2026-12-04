@@ -100,9 +100,16 @@ test('client presentation mutation rechecks project permission and assignment un
  const start = code.indexOf('function apiGenerateClientPresentation(');
  const end = code.indexOf('\nfunction ', start + 1);
  const body = code.slice(start, end);
+ const aiCall = body.indexOf('generateAiSlideDeckWithGemini_(factPacket');
+ const preAiAuth = body.lastIndexOf("ctx = assertPermission_('Projects', 'edit', pid)", aiCall);
+ const preAiRole = body.lastIndexOf('assertPrivilegedManagementRole_(pid)', aiCall);
+ const preAiAssignment = body.lastIndexOf('assertProjectAssignment_(ctx, pid)', aiCall);
  const lock = body.indexOf('deckLock.waitLock(10000)');
- const auth = body.indexOf("ctx = assertPermission_('Projects', 'edit', pid)", lock);
- const role = body.indexOf('assertPrivilegedManagementRole_(pid)', auth);
- const assignment = body.indexOf('assertProjectAssignment_(ctx, pid)', role);
- assert.ok(lock >= 0 && auth > lock && role > auth && assignment > role);
+ const postLockAuth = body.indexOf("ctx = assertPermission_('Projects', 'edit', pid)", lock);
+ const postLockRole = body.indexOf('assertPrivilegedManagementRole_(pid)', postLockAuth);
+ const postLockAssignment = body.indexOf('assertProjectAssignment_(ctx, pid)', postLockRole);
+ assert.ok(aiCall > preAiAuth && preAiRole > preAiAuth && preAiAssignment > preAiRole,
+   'permission, role and assignment must be refreshed before any opted-in external AI call');
+ assert.ok(lock >= 0 && postLockAuth > lock && postLockRole > postLockAuth && postLockAssignment > postLockRole,
+   'permission, role and assignment must be refreshed again under the deck-write lock');
 });
