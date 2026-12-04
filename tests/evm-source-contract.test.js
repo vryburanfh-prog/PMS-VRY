@@ -104,3 +104,19 @@ test('requires explicit EV source completeness and permits an attested zero-EV p
  const result = buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [], earnedValueSourceComplete: true });
  assert.equal(result.ev, 0);
 });
+
+test('later period EVM indices use cumulative planned value and cost performance', () => {
+ const nextInput = {
+  ...input,
+  controlPeriod: '2027-01',
+  periodStart: '2027-01-01',
+  periodEnd: '2027-01-31',
+  asOfDate: '2027-01-31',
+  earnedValueEvidence: [...earnedValueEvidence, { ...earnedValueEvidence[0], EV_Evidence_ID: 'EV-003', Control_Period: '2027-01', Evidence_Date: '2027-01-10', Earned_Value_Amount: 60 }],
+  actualCostRecords: [...actualCostRecords, { ...actualCostRecords[0], Actual_Cost_ID: 'AC-003', Control_Period: '2027-01', Cost_Date: '2027-01-10', Actual_Cost_Amount: 50 }]
+ };
+ const result = calculateApprovedEvmPeriodFromSources(nextInput);
+ assert.equal(result.cumulativePlannedValue, 1000);
+ assert.equal(result.metrics.spi.value, 260 / 1000);
+ assert.equal(result.metrics.cpi.value, 260 / 200);
+});
