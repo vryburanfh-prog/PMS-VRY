@@ -219,7 +219,7 @@ The following legacy RPC index records JavaScript entry-point parameter names; i
 | `apiUpdateUser` | `userId, payload` |
 | `apiAdminResetPassword` | `userId, newPassword` |
 | `apiAdminDeleteUser` | `userId, confirmationText` |
-| `apiToggleUserStatus` | `userId, setActive, reason` |
+| `apiToggleUserStatus` | `userId, setActive, reason (optional)` |
 | `apiGetProjectOverviewData` | `projectId` |
 | `apiGetPortfolioData` | `filters` |
 | `apiGetProjectRegisterData` | `filters` |
