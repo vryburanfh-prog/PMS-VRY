@@ -55,7 +55,8 @@ function assertEnvelope(value) {
   }
   if (value.success && value.error !== null) throw new TypeError('Successful response must have error: null');
   if (!value.success && (!value.error || !ERROR_CODES.includes(value.error.code) ||
-      !String(value.error.message || '').trim() || typeof value.error.retryable !== 'boolean' || value.data !== null)) {
+      typeof value.error.message !== 'string' || !value.error.message.trim() ||
+      typeof value.error.retryable !== 'boolean' || value.data !== null)) {
     throw new TypeError('Failed response must use a stable error object and null data');
   }
   return true;
