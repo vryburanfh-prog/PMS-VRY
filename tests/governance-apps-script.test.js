@@ -744,6 +744,7 @@ test('quality acceptance requires positive accepted quantity, activity ownership
     getTableRecords_: tab => tab === 'Document_Register'
       ? [{ Project_ID: 'P-1', Document_Record_ID: 'DOC-1', Status: 'Approved' }] : [],
     assertRecordProjectOwnership_: () => true,
+    resolveExecutionParent_: (type, id) => ({ Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' }),
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACC-1'; }
   });
