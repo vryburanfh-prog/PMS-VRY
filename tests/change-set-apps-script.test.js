@@ -226,10 +226,10 @@ test('change-set adapter rejects reserved and workflow fields instead of silentl
 });
 
 test('dedicated WBS delete endpoint reuses cross-module preflight for Main WBS and Activities and checks Sub WBS references', () => {
- const start = codeSource.indexOf('function apiDeleteWbsRecord(');
- const end = codeSource.indexOf('\nfunction assertScheduleActivityPermission_', start);
+ const start = code.indexOf('function apiDeleteWbsRecord(');
+ const end = code.indexOf('\nfunction assertScheduleActivityPermission_', start);
  assert.ok(start >= 0 && end > start);
- const body = codeSource.slice(start, end);
+ const body = code.slice(start, end);
  assert.ok(body.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
  assert.ok(body.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
  for (const field of ['Sub_WBS_ID', 'Related_Sub_WBS_ID', 'WBS_ID']) assert.ok(body.includes("'" + field + "'"));
