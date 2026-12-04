@@ -540,3 +540,11 @@ The V2 nested request registry now validates the object payloads for `apiTransit
 The following save APIs now reject a non-empty caller-supplied record ID when no matching record exists, returning a not-found error instead of silently treating the stale update as a create: `apiSaveProgressLog`, `apiSaveProjectControlRecord`, `apiSaveWeeklyReport`, `apiSaveTeamWorkloadAssignment`, `apiSaveProcurementItem`, and `apiSaveFinancialItem`. This reduces duplicate creation on stale-client retries. It is not a substitute for durable idempotency keys or deduplication tokens; those remain a separate Phase 3 gate.
 
 Verified on code/test head `bd689429d632e53252330f8d94e2f9790b24463d`: Project Controls 496/0, Project Health 175/0, PMO Snapshot Integrity 187/0.
+
+## 12. Change-set write-boundary compensation review — 2026-12-05
+
+The Apps Script and Node change-set executors now register each operation's before-image before invoking its write adapter. This is required because a spreadsheet adapter can persist a mutation and then throw while flushing or returning. If that happens, reverse-order compensation now includes the currently attempted operation rather than only earlier operations whose calls returned.
+
+Regression coverage injects post-mutation failures for update, create and delete operations and verifies the original record state is restored and the transaction journal is marked Rolled_Back. Exact-head Project Controls, Project Health and PMO Snapshot Integrity verification is recorded in the Phase 3 Roadmap.
+
+This is a bounded improvement, not proof that all mutation families are transactional. Ordinary legacy mutation endpoints still do not have a universal durable idempotency-key ledger; the V2 requestId remains a correlation identifier. Additional injected-failure coverage is still required for execution-child saves, dependency changes, progress roll-ups, quality/EVM links and governance transactions. Deployed Apps Script and spreadsheet runtime behavior remain unverified.
