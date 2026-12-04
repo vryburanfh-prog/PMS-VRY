@@ -548,3 +548,11 @@ The Apps Script and Node change-set executors now register each operation's befo
 Regression coverage injects post-mutation failures for update, create and delete operations and verifies the original record state is restored and the transaction journal is marked Rolled_Back. Exact-head Project Controls, Project Health and PMO Snapshot Integrity verification is recorded in the Phase 3 Roadmap.
 
 This is a bounded improvement, not proof that all mutation families are transactional. Ordinary legacy mutation endpoints still do not have a universal durable idempotency-key ledger; the V2 requestId remains a correlation identifier. Additional injected-failure coverage is still required for execution-child saves, dependency changes, progress roll-ups, quality/EVM links and governance transactions. Deployed Apps Script and spreadsheet runtime behavior remain unverified.
+
+## 13. Activity-only roll-up and archived ancestor validation — 2026-12-05
+
+The progress regression suite now proves that Activities can remain the only execution reference beneath Main WBS: with no Sub-Activities or Tasks, reported Activity progress still rolls up through approved Activity weights to Main WBS and Project. The hierarchy continues to require the Main WBS parent; this change does not introduce an unsupported Activity-without-Main-WBS mode.
+
+The execution-child parent resolver now validates archive state through the complete ancestry chain. A new child or an updated/restored child is rejected when its Activity parent or Main WBS ancestor is archived, including a Task created beneath a Sub-Activity whose Activity or Main WBS ancestor is archived. VM tests cover each ancestor failure case.
+
+Exact-head CI on a8a2b3741431a252dfbb7a43f9a41f40238c23ae passed Project Controls 502/502, Project Health 175/175 and PMO Snapshot Integrity 187/187 (0 failures). This closes the identified archived-ancestor gap and adds activity-only roll-up evidence; it does not close the complete cross-module reference matrix, universal legacy mutation idempotency, all-family rollback injection, delegated authorization call-graph audit, remaining response schemas, or both-client reporting/export parity. Deployed Apps Script/Sheets runtime behavior remains unverified.
