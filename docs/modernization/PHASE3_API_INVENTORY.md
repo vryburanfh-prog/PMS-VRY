@@ -513,3 +513,8 @@ V2 response validation now covers successful saves for Main WBS, Activity, Sub-A
 ### Governance, quality and EVM response validation — 2026-12-04
 
 The V2 response registry covers mutation results for meeting records, change requests and approvals, Unified Actions, document revisions/transmittals, quality inspections/results/NCR/CAPA/acceptance, EVM cost baselines, EV evidence, Actual Cost and EVM period controls. It checks required response identity/status fields, including nonblank string identifiers and period-control reconciliation totals/counts. Exact source head `83044107734a2bd41ee0869aaf4dc897babeb321`: Project Controls 475/0, Project Health 175/0, PMO Snapshot Integrity 186/0. Response contracts for remaining endpoints remain open.
+
+
+### Scoped CSV export reliability and response contract — 2026-12-04
+
+`apiExportScopedDatasetCsv` now reads source tables strictly after authorization. Missing tabs are explicitly returned in `missingTabs` for every supported export family; failures reading an existing table now raise a source-specific error rather than returning a misleading empty dataset. The V2 response validator checks dataset, module, filename and CSV content strings, a finite numeric row count, and the missing-tabs array. Exact source head `b2d1870cccb7f777f052399795765bd23228e111`: Project Controls 478/0, Project Health 175/0, PMO Snapshot Integrity 186/0.
