@@ -3973,8 +3973,8 @@ function renderProjectControlsKPIs(data) {
                   <select id="p8-log-main" onchange="onLogMainWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sub WBS</label>
-                  <select id="p8-log-sub" onchange="onLogSubWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Legacy Sub WBS reference</label>
+                  <select id="p8-log-sub" onchange="onLogSubWbsChange(this.value)" class="hidden w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">${subOpts}</select>
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Schedule Activity</label>
@@ -4065,13 +4065,9 @@ function renderProjectControlsKPIs(data) {
       const subSel = document.getElementById('p8-log-sub');
       const actSel = document.getElementById('p8-log-act');
       if (!subSel || !actSel) return;
-
-      const subs = (st.subWbs || []).filter(s => String(s.parentId || '') === String(mainId || ''));
-      subSel.innerHTML = '<option value="">-- Direct Main WBS Activities / No Sub WBS --</option>' +
-        subs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
-      subSel.disabled = !mainId || subs.length === 0;
+      subSel.innerHTML = '<option value="">Legacy reference retained only</option>';
+      subSel.disabled = true;
       if (!mainId) {
-        subSel.innerHTML = '<option value="">-- Select Main WBS first --</option>';
         actSel.innerHTML = '<option value="">-- Select Main WBS first --</option>';
         actSel.disabled = true;
         return;
@@ -4079,7 +4075,9 @@ function renderProjectControlsKPIs(data) {
       onLogSubWbsChange('');
     }
 
-    function onLogSubWbsChange(subId) {
+    // The hidden Sub WBS field is retained only when editing an old log.
+    // Active selection lists all Activity records directly under Main WBS.
+    function onLogSubWbsChange(_legacySubId) {
       const st = APP_STATE.phase8State;
       const mainId = document.getElementById('p8-log-main')?.value || '';
       const actSel = document.getElementById('p8-log-act');
@@ -4089,31 +4087,31 @@ function renderProjectControlsKPIs(data) {
         actSel.disabled = true;
         return;
       }
-
-      const activities = (st.activities || []).filter(a => {
-        const activityMainId = String(a.mainWbsId || '');
-        const activitySubId = String(a.subWbsId || '');
-        return activityMainId === String(mainId) &&
-          (subId ? activitySubId === String(subId) : !activitySubId);
+      const legacySubById = new Map((st.subWbs || []).map(row => [String(row.id || row.Sub_WBS_ID || ''), row]));
+      const activities = (st.activities || []).filter(activity => {
+        const legacySub = legacySubById.get(String(activity.subWbsId || ''));
+        const effectiveMainId = String(activity.mainWbsId || (legacySub && (legacySub.parentId || legacySub.Parent_Main_WBS_ID)) || '');
+        return effectiveMainId === String(mainId);
       });
-      actSel.innerHTML = '<option value="">-- Select Schedule Activity --</option>' +
+      actSel.innerHTML = '<option value="">-- Select Activity --</option>' +
         activities.map(a => `<option value="${escapeHtmlSafe_(a.id)}">${escapeHtmlSafe_(a.id)}: ${escapeHtmlSafe_(a.name)}</option>`).join('');
       actSel.disabled = activities.length === 0;
-      if (!activities.length) {
-        actSel.innerHTML = '<option value="">-- No activities under this selection --</option>';
-      }
+      if (!activities.length) actSel.innerHTML = '<option value="">-- No Activities under this Main WBS --</option>';
     }
 
     function onLogActivityChange(actId) {
       if (!actId) return;
       const act = APP_STATE.phase8State.activities.find(a => String(a.id) === String(actId));
       if (!act) return;
-      if (act.mainWbsId) {
-        document.getElementById('p8-log-main').value = act.mainWbsId;
-        onLogMainWbsChange(act.mainWbsId);
+      const legacySub = (APP_STATE.phase8State.subWbs || []).find(row =>
+        String(row.id || row.Sub_WBS_ID || '') === String(act.subWbsId || ''));
+      const effectiveMainId = act.mainWbsId || (legacySub && (legacySub.parentId || legacySub.Parent_Main_WBS_ID)) || '';
+      if (effectiveMainId) {
+        document.getElementById('p8-log-main').value = effectiveMainId;
+        onLogMainWbsChange(effectiveMainId);
       }
-      document.getElementById('p8-log-sub').value = act.subWbsId || '';
-      onLogSubWbsChange(act.subWbsId || '');
+      document.getElementById('p8-log-sub').value = '';
+      onLogSubWbsChange('');
       document.getElementById('p8-log-act').value = act.id;
       if (!document.getElementById('p8-log-pct').value) {
         document.getElementById('p8-log-pct').value = act.actualPct == null ? '' : act.actualPct;
