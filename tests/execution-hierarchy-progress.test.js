@@ -108,3 +108,83 @@ test('Apps Script progress engine integrates child roll-up with source-input pre
   assert.match(code, /function rollbackExecutionMutationAndRecalculate_\(/);
   assert.match(code, /recalculateProjectProgressEngine_\(projectId\)/);
 });
+
+
+test('Apps Script engine persists multi-level roll-up, preserves reported inputs, and restores parent input when child is archived', () => {
+  const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const extract = (source, name) => {
+    const start = source.indexOf('function ' + name + '(');
+    assert.notEqual(start, -1, 'missing function ' + name);
+    const open = source.indexOf('{', start);
+    let depth = 0, end = -1;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '{') depth++;
+      if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+    }
+    assert.notEqual(end, -1, 'unterminated function ' + name);
+    return source.slice(start, end);
+  };
+  const tables = {
+    Projects: [{ Project_ID: 'P1', Progress_Method: 'Approved Activity Weights', Overall_Planned_Progress: 0, Overall_Actual_Progress: 0 }],
+    Main_WBS: [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }],
+    Sub_WBS: [],
+    Activities: [{ Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 60, Planned_Progress: 50, Actual_Progress: 40 }],
+    Sub_Activities: [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Activity_Weight: 50, Planned_Progress: 20, Actual_Progress: 10 }],
+    Tasks: [
+      { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 50, Planned_Progress: 100, Actual_Progress: 80 },
+      { Project_ID: 'P1', Task_ID: 'T2', Parent_Type: 'ACTIVITY', Parent_ID: 'A1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Task_Weight: 50, Planned_Progress: 60, Actual_Progress: 40 },
+      { Project_ID: 'P1', Task_ID: 'T3', Parent_Type: 'MAIN_WBS', Parent_ID: 'M1', Main_WBS_ID: 'M1', Task_Weight: 40, Planned_Progress: 0, Actual_Progress: 0 }
+    ]
+  };
+  const headers = ['Reported_Planned_Progress', 'Reported_Actual_Progress', 'Progress_Input_Initialized'];
+  const sandbox = {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: name => name === 'Missing' ? null : ({ getRange: () => ({ getValues: () => [headers] }) }) }),
+    getOptionalTableRecords_: name => tables[name] || [],
+    getTableRecords_: name => tables[name] || [],
+    findRecordRowById_: (name, key, id) => (tables[name] || []).find(row => String(row[key]) === String(id)) || null,
+    batchUpdateRecordsById_: (name, key, updates) => {
+      (updates || []).forEach(change => {
+        const row = (tables[name] || []).find(item => String(item[key]) === String(change.id));
+        if (row) Object.assign(row, change.updates);
+      });
+      return (updates || []).length;
+    },
+    updateRecordById_: (name, key, id, updates) => {
+      const row = (tables[name] || []).find(item => String(item[key]) === String(id));
+      if (!row) throw new Error('missing row ' + name + ':' + id);
+      Object.assign(row, updates);
+      return { updated: row };
+    },
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    getNowTimestamp_: () => '2026-12-04T00:00:00Z'
+  };
+  vm.createContext(sandbox);
+  const progressSource = fs.readFileSync(path.join(__dirname, '..', 'ExecutionHierarchyProgress.gs'), 'utf8');
+  vm.runInContext([
+    extract(database, 'assertExecutionChildOwnership_'),
+    extract(database, 'initializeExecutionProgressInputs_'),
+    extract(progressSource, 'calculateExecutionHierarchyProgress_'),
+    extract(database, 'recalculateProjectProgressEngine_'),
+    'this.runEngine = recalculateProjectProgressEngine_;'
+  ].join('\n'), sandbox);
+  const first = sandbox.runEngine('P1');
+  assert.equal(first.overallActual, 36);
+  assert.equal(tables.Sub_Activities[0].Actual_Progress, 80);
+  assert.equal(tables.Activities[0].Actual_Progress, 60);
+  assert.equal(tables.Main_WBS[0].Actual_Progress, 36);
+  assert.equal(tables.Activities[0].Reported_Actual_Progress, 40);
+  assert.equal(tables.Sub_Activities[0].Reported_Actual_Progress, 10);
+  assert.equal(tables.Tasks[0].Reported_Actual_Progress, 80);
+
+  tables.Tasks[0].Reported_Actual_Progress = 0;
+  const zero = sandbox.runEngine('P1');
+  assert.equal(zero.overallActual, 12);
+  assert.equal(tables.Sub_Activities[0].Actual_Progress, 0);
+
+  tables.Tasks[0].Is_Archived = 'TRUE';
+  const archived = sandbox.runEngine('P1');
+  assert.equal(archived.overallActual, 15);
+  assert.equal(tables.Sub_Activities[0].Actual_Progress, 10);
+});
