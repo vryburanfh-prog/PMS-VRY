@@ -137,7 +137,8 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     if (!rows.length) return;
     let total = 0;
     rows.forEach(row => {
-      const value = weight(row, type);
+      const rowType = typeof type === 'function' ? type(row) : type;
+      const value = weight(row, rowType);
       if (value === null || value > 100) throw new Error(label + ': weights must be numeric values between 0 and 100%.');
       total += value;
     });
