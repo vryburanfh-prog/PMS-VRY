@@ -426,3 +426,6 @@ EVM status-date policy: a snapshot is accepted only at the approved time-phased 
 
 
 Period-close completeness now covers both the earned-value evidence ledger and the actual-cost ledger. Each control-period approval reconciles the declared EV evidence count/amount and AC transaction count/amount against the approved source rows. Once approved, late EV/AC entries into that closed period are blocked; corrections require a separately governed adjustment process. Cumulative EVM snapshots require every prior control period to have an approved EV/AC completeness control.
+
+
+Cumulative EVM basis: for a selected period-end status date, PV is the sum of approved time-phased planned values from project start through the selected period; EV and AC are summed from the same cumulative set of closed, approved periods. SPI and CPI are cumulative indices, and EAC uses `BAC / cumulative CPI` when CPI is defined and positive. The snapshot records its cumulative metric basis and forecast method.
