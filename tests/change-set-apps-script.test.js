@@ -64,3 +64,13 @@ test('approved change request and both approved baselines must match exact prove
 test('accepted quality inspections are immutable through change-set updates', () => {
  assert.ok(source.includes("domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')"));
 });
+
+test('uncertain Prepared transactions are blocked from automatic replay', () => {
+ assert.ok(source.includes("String(prior.Status) === 'Prepared'"));
+ assert.ok(source.includes('Administrator reconciliation is required before retry'));
+});
+
+test('partial update/delete writes attempt immediate local compensation', () => {
+ assert.ok(source.includes('Change-set update failed and its immediate compensation also failed'));
+ assert.ok(source.includes('Change-set delete failed and its immediate compensation also failed'));
+});
