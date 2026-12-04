@@ -431,3 +431,23 @@ Phase 3 is source-complete only when all source-level requirements above are imp
 Source completion does **not** mean production acceptance. Deployed Apps Script runtime, real identity/browser behavior, and spreadsheet migration remain separate acceptance gates. No production deployment, live data migration, paid service, paid runner or spending-limit change is authorized by this roadmap update.
 
 **Current state:** Phase 3 remains in progress. Continue implementation on Draft PR #105; do not merge or deploy as part of this roadmap update.
+
+### Implementation checkpoint — 2026-12-04 (PR #105)
+
+**Verified source head:** `8502bf2bea5f4002f71476fc0f789c7e328e80ab`
+
+Completed in this checkpoint:
+- Quality Acceptance now accepts exactly one Activity, Sub-Activity or Task target, resolves and stores parent Activity ancestry where applicable, records explicit execution-node type/ID, and rejects archived or cross-project execution targets.
+- Accepted Quantity-Based Accomplishment maps accepted quantities to one explicit execution node and rolls up through the existing hierarchy calculation without counting the same acceptance at both parent and child levels. Invalid, duplicate, ambiguous, archived or cross-project references fail closed.
+- EVM evidence accepts Sub-Activity and Task references, validates project ownership and Activity ancestry, rejects archived execution nodes/parents, and revalidates the source Quality Acceptance identity during submission and review.
+- Project-controls inputs now return active Sub-Activity and Task rows and use the execution-hierarchy CPM summary where available.
+- Immutable baseline comparison now checks Activities, Sub-Activities and Tasks separately, preserving Activity-only response fields while adding hierarchy-wide drift, missing-node and snapshot-only counts. Legacy snapshots without child arrays report active child nodes as unbaselined rather than matched.
+- Portfolio controls and the main dashboard expose hierarchy-wide baseline drift/coverage indicators. Tests cover child date changes, legacy baseline coverage, duplicate child IDs, child acceptance API behavior and EVM reference ownership/ancestry.
+
+Fresh CI on the exact source head:
+- Project Controls: **451 passed / 0 failed** — run [#47343471105](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47343471105).
+- Project Health: **173 passed / 0 failed** — run [#47343471021](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47343471021).
+- PMO Snapshot Integrity: **186 passed / 0 failed** — run [#47343471018](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47343471018).
+
+**Still open:** full foreign-key/reference inventory and re-parent/archive/delete coverage across all modules; injected-failure rollback coverage for child/progress/quality/EVM/governance multi-sheet operations; endpoint-specific nested API schemas and delegated authorization mapping; legacy mutation idempotency/retry guarantees; complete report/export parity and handover evidence. Source-level CI does not verify deployed Apps Script runtime, real-identity/browser behavior or live Sheets migration. Those remain separate, unperformed release gates.
+
