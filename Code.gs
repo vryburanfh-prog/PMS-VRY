@@ -1872,128 +1872,10 @@ function apiSaveMainWbs(payload) {
  * Creates or updates a Sub WBS task under a parent Main WBS.
  */
 function apiSaveSubWbs(payload) {
-  const mutationLock = LockService.getScriptLock();
-  const ownsMutationLock = !mutationLock.hasLock();
-  if (ownsMutationLock) mutationLock.waitLock(15000);
-  try {
-  const existing = payload.Sub_WBS_ID ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : null;
-  const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Sub WBS record');
-  const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
-  // Preserve fields not exposed by the current edit form.
-  if (isUpdate) payload = Object.assign({}, existing, payload);
-
-  const depthProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', payload.Project_ID);
-  if (Number(depthProject && depthProject.WBS_Hierarchy_Depth || 2) < 2) throw new Error('This project is configured for Level 1 WBS only.');
-  if (!payload.Project_ID || !payload.Parent_Main_WBS_ID || !String(payload.Task_Name || '').trim()) {
-    throw new Error('Project ID, Parent Main WBS ID, and Task Name are required for Sub WBS.');
-  }
-  const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Parent_Main_WBS_ID);
-  assertRecordProjectOwnership_(parentMain, payload.Project_ID, 'Parent Main WBS');
-
-  // Re-parenting a Sub WBS changes the hierarchy context for every linked
-  // record that stores both Sub_WBS_ID and Main_WBS_ID. Block the move until
-  // those records are deliberately re-linked through their owning workflows.
-  const previousParentId = String(existing && (existing.Parent_Main_WBS_ID || existing.Parent_WBS_ID) || '').trim();
-  const nextParentId = String(payload.Parent_Main_WBS_ID || '').trim();
-  if (isUpdate && previousParentId && previousParentId !== nextParentId) {
-    const dependentReferences = [
-      [DB_CONFIG.TABS.ACTIVITIES, 'Sub_WBS_ID'],
-      [DB_CONFIG.TABS.FINANCIAL, 'Sub_WBS_ID'],
-      [DB_CONFIG.TABS.TEAM_WORKLOAD, 'Sub_WBS_ID'],
-      [DB_CONFIG.TABS.RISKS, 'Related_Sub_WBS_ID'],
-      [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'WBS_ID'],
-      [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'WBS_ID'],
-      [DB_CONFIG.TABS.QUALITY_NCR, 'WBS_ID'],
-      [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'WBS_ID']
-    ];
-    const hasDependentReferences = dependentReferences.some(function (entry) {
-      return changeSetHasProjectReference_(entry[0], entry[1], existing.Sub_WBS_ID, payload.Project_ID);
-    });
-    if (hasDependentReferences) {
-      throw new Error('Cannot move this Sub WBS to another Main WBS while Activities, financial/workload records, risks, quality records or EVM evidence still reference it; re-link those records through their dedicated workflows first.');
-    }
-  }
-
-  const resolveNonNegativeInput = function (field) {
-    const raw = String(payload[field] == null ? '' : payload[field]).trim();
-    if (raw === '') return '';
-    const parsed = nullableNonNegativeNumber_(raw);
-    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
-    return parsed;
-  };
-  const resolveProgressInput = function (field) {
-    const raw = String(payload[field] == null ? '' : payload[field]).trim();
-    if (raw === '') return '';
-    const parsed = nullableProgressPercent_(raw);
-    if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
-    return parsed;
-  };
-  const resolveDurationInput = function (field, startField, finishField) {
-    const raw = String(payload[field] == null ? '' : payload[field]).trim();
-    if (raw !== '') {
-      const parsed = nullableNonNegativeNumber_(raw);
-      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
-      return parsed;
-    }
-    const startDate = String(payload[startField] || '').trim();
-    const finishDate = String(payload[finishField] || '').trim();
-    if (!startDate || !finishDate) return '';
-    const calculated = calculateDurationDays_(startDate, finishDate, false);
-    const parsedCalculated = nullableNonNegativeNumber_(calculated);
-    return parsedCalculated === null ? '' : parsedCalculated;
-  };
-  const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
-  const actDur = resolveDurationInput('Actual_Duration', 'Actual_Start_Date', 'Actual_Finish_Date');
-  const dependencyInput = normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead);
-
-  let subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : '';
-  const subWbsCode = String(payload.WBS_Code || subWbsId).trim();
-  if (!subWbsCode) throw new Error('Sub WBS Code is required.');
-  if ((getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(function (x) {
-    return String(x.Project_ID) === String(payload.Project_ID) &&
-      String(x.Parent_Main_WBS_ID) === String(payload.Parent_Main_WBS_ID) &&
-      String(x.WBS_Code || x.Sub_WBS_ID || '').trim().toLowerCase() === subWbsCode.toLowerCase() &&
-      String(x.Sub_WBS_ID) !== subWbsId && !isTruthySheetFlag_(x.Is_Archived);
-  })) throw new Error('Duplicate Sub WBS Code under this Main WBS.');
-  const now = getNowTimestamp_();
-  const record = {
-    Sub_WBS_ID: subWbsId,
-    WBS_Code: subWbsCode, WBS_Level: 2, WBS_Type: 'Sub WBS',
-    Sequence: Number(payload.Sequence) || 0, Parent_WBS_ID: String(payload.Parent_Main_WBS_ID).trim(),
-    Description: String(payload.Description || payload.Task_Description || '').trim(),
-    Created_By: isUpdate ? existing.Created_By : ctx.email, Created_Date: isUpdate ? existing.Created_Date : now,
-    Updated_By: ctx.email, Updated_Date: now,
-    Project_ID: String(payload.Project_ID).trim(),
-    Parent_Main_WBS_ID: String(payload.Parent_Main_WBS_ID).trim(),
-    Task_Name: String(payload.Task_Name).trim(),
-    Task_Description: String(payload.Task_Description || '').trim(),
-    Responsible_Person: String(payload.Responsible_Person || '').trim(),
-    WBS_Weight: resolveNonNegativeInput('WBS_Weight'),
-    Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
-    Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
-    Baseline_Duration: baseDur,
-    Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
-    Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
-    Actual_Duration: actDur,
-    Predecessor_Activity: String(payload.Predecessor_Activity || '').trim(),
-    Dependency_Type: dependencyInput.type,
-    Lag_Or_Lead: dependencyInput.lag,
-    Planned_Progress: resolveProgressInput('Planned_Progress'),
-    Actual_Progress: resolveProgressInput('Actual_Progress'),
-    Status: String(payload.Status || 'Not Started').trim(),
-    Is_Archived: 'FALSE',
-    Remarks: String(payload.Remarks || '').trim()
-  };
-
-  subWbsId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record, isUpdate, existing,
-    'SWBS', 3, ctx, 'CREATE_SUB_WBS', 'UPDATE_SUB_WBS', 'WBS_Schedule',
-    'Created Sub WBS', 'Updated Sub WBS');
-
-  return { success: true, subWbs: record };
-  } finally {
-    if (ownsMutationLock) mutationLock.releaseLock();
-  }
+  // Retired hierarchy writes are intentionally blocked. Existing records remain
+  // available to compatibility readers and can be archived/deleted only through
+  // the governed legacy record endpoints.
+  throw new Error('Sub WBS is a retired legacy hierarchy level and cannot be created or updated. Create Activities directly under Main WBS.');
 }
 
 function apiSaveProjectWbsDepth(projectId, depth) {
@@ -2062,6 +1944,11 @@ function apiSaveActivity(payload) {
     const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
     // Preserve fields not exposed by the current edit form.
     if (isUpdate) payload = Object.assign({}, existing, payload);
+    const requestedLegacySubId = String(payload.Sub_WBS_ID || '').trim();
+    const existingLegacySubId = String(existing && existing.Sub_WBS_ID || '').trim();
+    if (requestedLegacySubId && requestedLegacySubId !== existingLegacySubId) {
+      throw new Error('New Sub WBS assignments are retired. Assign Activities directly to Main WBS.');
+    }
   
     if (!payload.Project_ID || !String(payload.Activity_Name || '').trim()) {
       throw new Error('Project ID and Activity Name are required.');
