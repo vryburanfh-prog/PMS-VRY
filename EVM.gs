@@ -54,6 +54,21 @@ function evmEvidenceDocuments_(value, required) {
   return normalized;
 }
 
+function evmApprovedDocuments_(projectId, value, required, label) {
+  const ids = evmEvidenceDocuments_(value, required);
+  return assertGovernanceDocumentEvidence_(projectId, ids, label || 'EVM evidence', required === true);
+}
+
+function evmValidateQualityAcceptance_(projectId, acceptanceId, activityId, wbsId) {
+  const id = String(acceptanceId || '').trim();
+  if (!id) return null;
+  const acceptance = evmFindOwnedRecord_(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, projectId, 'Quality acceptance');
+  if (String(acceptance.Status || '') !== 'Accepted') throw new Error('Earned Value source acceptance must have Accepted status.');
+  if (activityId && String(acceptance.Activity_ID || '') !== String(activityId)) throw new Error('Earned Value Activity_ID must match the source quality acceptance.');
+  if (wbsId && String(acceptance.WBS_ID || '') !== String(wbsId)) throw new Error('Earned Value WBS_ID must match the source quality acceptance.');
+  return acceptance;
+}
+
 function evmFindOwnedRecord_(tab, idField, id, projectId, label) {
   const record = findRecordRowById_(tab, idField, id);
   if (!record) throw new Error(label + ' not found: ' + id);
@@ -173,7 +188,7 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     const evidenceDate = evmDate_(payload.Evidence_Date, 'Evidence_Date');
     const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === String(payload.Control_Period || '').trim(); });
     if (!baselinePeriod || evidenceDate < String(baselinePeriod.startDate) || evidenceDate > String(baselinePeriod.endDate)) throw new Error('Earned Value evidence date must fall within its approved baseline control period.');
-    const docs = evmEvidenceDocuments_(payload.Evidence_Document_IDs, true);
+    const docs = evmApprovedDocuments_(auth.projectId, payload.Evidence_Document_IDs, true, 'Earned Value evidence');
     const costDate = evmDate_(payload.Cost_Date, 'Cost_Date');
     const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === String(payload.Control_Period || '').trim(); });
     if (!baselinePeriod || costDate < String(baselinePeriod.startDate) || costDate > String(baselinePeriod.endDate)) throw new Error('Actual Cost date must fall within its approved baseline control period.');
@@ -189,7 +204,7 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     if (!record.Control_Period) throw new Error('Control_Period is required.');
     if (record.Currency_Code !== String(baseline.Currency_Code).toUpperCase()) throw new Error('Evidence currency must match the approved baseline.');
     if (!record.Activity_ID && !record.WBS_ID && !record.Source_Acceptance_ID) throw new Error('EV evidence must reference an Activity, WBS, or accepted deliverable.');
-    if (record.Source_Acceptance_ID) evmFindOwnedRecord_(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', record.Source_Acceptance_ID, auth.projectId, 'Quality acceptance');
+    if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
     const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', 'EVM-EV', 5, record);
     evmWriteAudit_(auth.context, 'SUBMIT_EVM_EARNED_VALUE_EVIDENCE', id, null, record, 'Submitted objective Earned Value evidence');
     return { success: true, item: record };
@@ -205,6 +220,8 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
     const record = evmFindOwnedRecord_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', evidenceId, auth.projectId, 'Earned Value evidence');
     if (String(record.Approval_Status) !== 'Submitted') throw new Error('Only Submitted Earned Value evidence can be reviewed.');
     if (String(record.Submitted_By || '').trim().toLowerCase() === actor) throw new Error('The evidence submitter cannot approve their own evidence.');
+    if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
+    evmApprovedDocuments_(auth.projectId, JSON.parse(String(record.Evidence_Document_IDs_JSON || '[]')), true, 'Earned Value evidence');
     const next = String(decision || '').trim();
     if (next !== 'Approved' && next !== 'Rejected') throw new Error('Decision must be Approved or Rejected.');
     if (next === 'Rejected' && !String(reason || '').trim()) throw new Error('A rejection reason is required.');
@@ -226,7 +243,7 @@ function apiCreateEvmActualCost(projectId, payload) {
       return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
     });
     if (!baseline) throw new Error('An approved cost baseline is required before submitting actual costs.');
-    const docs = evmEvidenceDocuments_(payload.Evidence_Document_IDs, true);
+    const docs = evmApprovedDocuments_(auth.projectId, payload.Evidence_Document_IDs, true, 'Actual Cost evidence');
     const record = {
       Actual_Cost_ID: '', Project_ID: auth.projectId, Cost_Date: costDate,
       Control_Period: String(payload.Control_Period || '').trim(), Cost_Category: String(payload.Cost_Category || '').trim(),
@@ -285,7 +302,7 @@ function apiSubmitEvmPeriodControl(projectId, payload) {
     const end = evmDate_(payload.Period_End, 'Period_End');
     if (!period || end < start || asOfDate < start || asOfDate > end) throw new Error('Valid control period dates and as-of date are required.');
     if (currency !== String(baseline.Currency_Code).toUpperCase()) throw new Error('Period control currency must match the approved baseline.');
-    const docs = evmEvidenceDocuments_(payload.Evidence_Document_IDs, false);
+    const docs = evmApprovedDocuments_(auth.projectId, payload.Evidence_Document_IDs, false, 'EVM period reconciliation evidence');
     const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === period; });
     if (!baselinePeriod || String(baselinePeriod.startDate) !== start || String(baselinePeriod.endDate) !== end) throw new Error('Period control dates must match the approved baseline period.');
     const record = {
