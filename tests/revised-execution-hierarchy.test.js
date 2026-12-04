@@ -125,6 +125,73 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
   assert.throws(() => fn('P-1', { ...payload, Activity_ID: 'ACT-ARCH' }), /Archived Activities/);
 });
 
+
+test('progress recalculation restores Activity, Sub-Activity and Task rows when the outer audit write fails', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiRecalculateWeightedProgress(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  const tables = {
+    Projects: [{ Project_ID: 'P-1', Progress_Method: 'Approved Activity Weights', Updated_At: 'before',
+      Overall_Planned_Progress: 20, Overall_Actual_Progress: 10 }],
+    MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Planned_Progress: 20, Actual_Progress: 10 }],
+    SubWbs: [],
+    Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Progress: 10, Progress_Input_Initialized: false }],
+    SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Activity_ID: 'A-1', Actual_Progress: 20, Progress_Input_Initialized: false }],
+    Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Activity_ID: 'A-1', Sub_Activity_ID: 'SA-1', Actual_Progress: 30, Progress_Input_Initialized: false }],
+    AuditLogs: []
+  };
+  const before = JSON.parse(JSON.stringify(tables));
+  const context = {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
+      ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', AUDIT_LOGS: 'AuditLogs' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    assertPermission_: () => ({ isAdmin: true }),
+    findRecordRowById_: (tab, field, id) => tables[tab].find(row => String(row[field]) === String(id)) || null,
+    getTableRecords_: tab => tables[tab] || [],
+    getOptionalTableRecords_: tab => tables[tab] || [],
+    updateRecordById_: (tab, field, id, updates) => {
+      const row = tables[tab].find(item => String(item[field]) === String(id));
+      if (!row) throw new Error('missing ' + tab + ' record');
+      Object.assign(row, updates);
+    },
+    batchUpdateRecordsById_: (tab, field, updates) => updates.forEach(item => {
+      const row = tables[tab].find(record => String(record[field]) === String(item.id));
+      if (!row) throw new Error('missing ' + tab + ' record');
+      Object.assign(row, item.updates);
+    }),
+    recalculateProjectProgressEngine_: () => {
+      tables.Activities[0].Actual_Progress = 100;
+      tables.Activities[0].Progress_Input_Initialized = true;
+      tables.Activities[0].Reported_Actual_Progress = 10;
+      tables.SubActivities[0].Actual_Progress = 100;
+      tables.SubActivities[0].Progress_Input_Initialized = true;
+      tables.SubActivities[0].Reported_Actual_Progress = 20;
+      tables.Tasks[0].Actual_Progress = 100;
+      tables.Tasks[0].Progress_Input_Initialized = true;
+      tables.Tasks[0].Reported_Actual_Progress = 30;
+      tables.MainWbs[0].Actual_Progress = 100;
+      tables.Projects[0].Overall_Actual_Progress = 100;
+      return { success: true };
+    },
+    writeAuditLog_: () => { throw new Error('injected audit failure'); },
+    invalidateTableCache_: () => {},
+    deleteRecordsByIds_: () => {},
+    getNowTimestamp_: () => 'after'
+  };
+  const recalculate = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => recalculate('P-1', 'Duration-Based Weighting'), /injected audit failure/);
+  assert.deepEqual(tables, before);
+});
+
 test('Sub-Activity and Task write APIs are authenticated, allowlisted, and parent-scoped', () => {
   const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
   assert.match(codeSource(), /function apiSaveSubActivity\(payload\)/);
