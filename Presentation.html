@@ -1746,6 +1746,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             (snap.mainWbs || []).forEach(m => { baselineLookup[m.Main_WBS_ID] = { start: m.Baseline_Start_Date, end: m.Baseline_Finish_Date }; });
             (snap.subWbs || []).forEach(s => { baselineLookup[s.Sub_WBS_ID] = { start: s.Baseline_Start_Date, end: s.Baseline_Finish_Date }; });
             (snap.activities || []).forEach(a => { baselineLookup[a.Activity_ID] = { start: a.Baseline_Start_Date, end: a.Baseline_Finish_Date }; });
+            (snap.subActivities || []).forEach(a => { baselineLookup[a.Sub_Activity_ID] = { start: a.Baseline_Start_Date, end: a.Baseline_Finish_Date }; });
+            (snap.tasks || []).forEach(a => { baselineLookup[a.Task_ID] = { start: a.Baseline_Start_Date, end: a.Baseline_Finish_Date }; });
           } catch (e) {}
         }
       }
