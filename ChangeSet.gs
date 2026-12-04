@@ -153,7 +153,9 @@ function changeSetValidateProjectReferences_(domain, projectId, record) {
   if (subId) {
     const sub = changeSetAssertProjectReference_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId, projectId, 'Sub WBS');
     const parentId = String(sub && (sub.Parent_Main_WBS_ID || sub.Main_WBS_ID) || '').trim();
-    if (mainId && parentId && parentId !== mainId) {
+    if (!parentId) throw new Error('Sub WBS reference has no parent Main WBS.');
+    if (!mainId) throw new Error('Sub WBS reference requires a Main WBS reference.');
+    if (parentId !== mainId) {
       throw new Error('Sub WBS reference does not belong to the selected Main WBS.');
     }
   }
