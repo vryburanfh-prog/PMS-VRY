@@ -69,3 +69,33 @@ test('V2 rejects non-array argument payloads and replaces untrusted reserved env
  assert.ok(body.includes("endpoint: endpoint || 'unknown', requestId: requestId"));
  assert.ok(body.includes("contract: 'pms-vry.apps-script-rpc', schemaVersion: 1"));
 });
+
+test('V2 validates top-level argument count and types for Phase 3 APIs before dispatch', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ assert.ok(registryStart >= 0 && helperStart > registryStart && helperEnd > helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Request_('apiAssignProjectCalendar', ['P-1', 'CAL-1', 2, 1]), true);
+ assert.throws(() => context.validateApiV2Request_('apiAssignProjectCalendar', ['P-1', 'CAL-1', 'two', 1]), /Invalid integer argument/);
+ assert.throws(() => context.validateApiV2Request_('apiSaveChangeRequest', ['P-1']), /Invalid argument count/);
+ assert.throws(() => context.validateApiV2Request_('apiApplyApprovedChangeSet', ['P-1', []]), /Invalid object argument/);
+ assert.equal(context.validateApiV2Request_('apiLegacyEndpoint', ['untyped', 1]), true);
+ const dispatcherStart = security.indexOf('function apiDispatchV2(');
+ const dispatcherEnd = security.indexOf('function apiDispatch(', dispatcherStart);
+ const dispatcher = security.slice(dispatcherStart, dispatcherEnd);
+ assert.ok(dispatcher.indexOf('validateApiV2Request_(endpoint, args)') < dispatcher.indexOf('apiDispatch(endpoint, args, token)'));
+});
+
+test('V2 request schemas cover governance, calendar, change-set and EVM mutation endpoints', () => {
+ const start = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const end = security.indexOf('function validateApiV2Request_(', start);
+ const registry = security.slice(start, end);
+ for (const endpoint of [
+  'apiCreateProjectCalendarVersion','apiAssignProjectCalendar','apiSaveChangeRequest',
+  'apiTransitionChangeRequest','apiApplyApprovedChangeSet','apiCreateEvmCostBaseline',
+  'apiReviewEvmActualCost','apiSubmitEvmPeriodControl','apiRecordQualityAcceptance'
+ ]) assert.ok(registry.includes(endpoint + ':'));
+});
