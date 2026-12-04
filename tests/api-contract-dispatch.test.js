@@ -158,6 +158,34 @@ test('V2 validates nested Actual Cost payload fields before dispatch', () => {
  }]), /Invalid number field Actual_Cost_Amount/);
 });
 
+test('V2 validates nested Change Request and Approval Stage payloads, including supported aliases', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Request_('apiSaveChangeRequest', ['P-1', {
+  title: 'Scope adjustment', rationale: 'Site access change',
+  impactAssessment: { scheduleDays: 3 }, supportingDocumentIds: []
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiSaveChangeRequest', ['P-1', {
+  title: 'Scope adjustment'
+ }]), /Missing required field Rationale/);
+ assert.throws(() => context.validateApiV2Request_('apiSaveChangeRequest', ['P-1', {
+  Title: 'Scope adjustment', Rationale: 'Reason',
+  Impact_Assessment_JSON: 'not-an-object'
+ }]), /Invalid object field Impact_Assessment_JSON/);
+ assert.equal(context.validateApiV2Request_('apiRecordChangeApproval', ['P-1', 'CR-1', {
+  stageKey: 'PMO', order: 1, requiredRole: 'Project Manager',
+  assignedTo: 'pm@example.com', status: 'Pending'
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiRecordChangeApproval', ['P-1', 'CR-1', {
+  stageKey: 'PMO', order: 'first', requiredRole: 'Project Manager',
+  assignedTo: 'pm@example.com'
+ }]), /Invalid number field Stage_Order/);
+});
+
 test('V2 converts legacy success:false results into stable error envelopes', () => {
  const start = security.indexOf('function apiDispatchV2(');
  const end = security.indexOf('\nfunction apiDispatch(', start);
