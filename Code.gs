@@ -943,11 +943,11 @@ function apiGetProjectOverviewData(projectId) {
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
   const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }) : [];
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }) : [];
-  const overviewSpreadsheet = getMasterSpreadsheet_();
-  const subActivities = canViewSchedule && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+  const overviewSpreadsheet = typeof getMasterSpreadsheet_ === 'function' ? getMasterSpreadsheet_() : null;
+  const subActivities = canViewSchedule && overviewSpreadsheet && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
     ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(function (row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); })
     : [];
-  const tasks = canViewSchedule && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
+  const tasks = canViewSchedule && overviewSpreadsheet && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
     ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(function (row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); })
     : [];
   return {
@@ -1453,11 +1453,11 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
-  const spreadsheet = getMasterSpreadsheet_();
-  const subActivities = spreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+  const spreadsheet = typeof getMasterSpreadsheet_ === 'function' ? getMasterSpreadsheet_() : null;
+  const subActivities = spreadsheet && spreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
     ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
-  const tasks = spreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
+  const tasks = spreadsheet && spreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
     ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
 
