@@ -86,7 +86,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
   assert.ok(end > start);
   const executionRows = { SubActivities: [], Tasks: [] };
   const fn = vm.runInNewContext('(' + governance.slice(start, end) + ')', {
-    DB_CONFIG: { TABS: { SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', ACTIVITIES: 'Activities' } },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', ACTIVITIES: 'Activities' } },
     LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => {},
