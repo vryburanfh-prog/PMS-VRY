@@ -2895,11 +2895,12 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
       applied: assignedCalendar
     },
     mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
-    // Retain legacy rows in the immutable snapshot for traceability, but they are not an active hierarchy tier.
-    subWbs: readOptionalRecords(DB_CONFIG.TABS.SUB_WBS),
+    // Retain only this project's legacy rows for traceability; never place
+    // another project's records into a project-scoped immutable baseline.
+    subWbs: readOptionalRecords(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     activities: readRecords(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
-    subActivities: readOptionalRecords(DB_CONFIG.TABS.SUB_ACTIVITIES),
-    tasks: readOptionalRecords(DB_CONFIG.TABS.TASKS),
+    subActivities: readOptionalRecords(DB_CONFIG.TABS.SUB_ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
+    tasks: readOptionalRecords(DB_CONFIG.TABS.TASKS).filter(r => String(r.Project_ID || '').trim() === pid),
     dependencies: readRecords(DB_CONFIG.TABS.DEPENDENCIES).filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r))
   };
 }
