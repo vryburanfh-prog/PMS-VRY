@@ -404,3 +404,24 @@ test('change-set allowlist fields exist in the canonical module write models', (
  for (const field of ['Title', 'Document_Type', 'Expiry_Date']) assert.ok(documentSchema.includes("'" + field + "'"), 'document field ' + field);
  for (const field of ['ITP_Reference', 'Checklist_Revision', 'Inspection_Type']) assert.ok(qualitySchema.includes("'" + field + "'"), 'quality field ' + field);
 });
+
+
+test('both change-set executors register before-images before attempting each write', () => {
+ const appsStart = source.indexOf('prepared.forEach(function (item)');
+ const appsEnd = source.indexOf('adapter.writeAudit({', appsStart);
+ assert.ok(appsStart >= 0 && appsEnd > appsStart);
+ const appsApply = source.slice(appsStart, appsEnd);
+ assert.ok(appsApply.indexOf('applied.push(item)') >= 0);
+ for (const call of ['adapter.createRecord(', 'adapter.updateRecord(', 'adapter.deleteRecord(']) {
+  assert.ok(appsApply.indexOf('applied.push(item)') < appsApply.indexOf(call), call + ' must be covered by compensation before invocation');
+ }
+ const nodeSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'change-set-transaction.js'), 'utf8');
+ const nodeStart = nodeSource.indexOf('prepared.forEach(item => {');
+ const nodeEnd = nodeSource.indexOf('adapter.writeAudit({', nodeStart);
+ assert.ok(nodeStart >= 0 && nodeEnd > nodeStart);
+ const nodeApply = nodeSource.slice(nodeStart, nodeEnd);
+ assert.ok(nodeApply.indexOf('applied.push(item)') >= 0);
+ for (const call of ['adapter.createRecord(', 'adapter.updateRecord(', 'adapter.deleteRecord(']) {
+  assert.ok(nodeApply.indexOf('applied.push(item)') < nodeApply.indexOf(call), call + ' must be covered by compensation before invocation');
+ }
+});
