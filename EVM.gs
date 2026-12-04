@@ -104,6 +104,7 @@ function apiCreateEvmCostBaseline(projectId, payload) {
     const approved = baselines.filter(function (r) { return String(r.Status) === 'Approved'; });
     const latestRevision = baselines.reduce(function (max, r) { return Math.max(max, Number(r.Baseline_Revision) || 0); }, 0);
     const previous = approved.sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); })[0] || null;
+    if (previous && !String(payload.Source_Change_Request_ID || '').trim()) throw new Error('A revised baseline requires an approved change request.');
     const record = {
       Cost_Baseline_ID: '', Project_ID: auth.projectId, Baseline_Revision: latestRevision + 1,
       Status: 'Draft', Currency_Code: currency, Budget_At_Completion: bac,
@@ -134,10 +135,21 @@ function apiApproveEvmCostBaseline(projectId, baselineId) {
     if (String(record.Created_By || '').trim().toLowerCase() === actor) throw new Error('The baseline creator cannot approve their own baseline.');
     const parsed = JSON.parse(String(record.Time_Phased_Periods_JSON || '[]'));
     evmNormalizePeriods_(parsed, evmMoney_(record.Budget_At_Completion, 'Budget_At_Completion'));
-    const existingApproved = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).some(function (r) {
+    const approvedBaselines = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
-    });
-    if (existingApproved) throw new Error('An approved cost baseline already exists. Create a new revision through the controlled change process.');
+    }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); });
+    const previousApproved = approvedBaselines[0] || null;
+    if (previousApproved) {
+      if (String(record.Supersedes_Cost_Baseline_ID || '') !== String(previousApproved.Cost_Baseline_ID)) {
+        throw new Error('A new approved baseline revision must explicitly supersede the latest approved baseline.');
+      }
+      if (!String(record.Source_Change_Request_ID || '').trim()) throw new Error('A revised baseline requires an approved change request.');
+      const change = evmFindOwnedRecord_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', record.Source_Change_Request_ID, auth.projectId, 'Change request');
+      if (String(change.Status || change.Request_Status || '') !== 'Approved') throw new Error('A revised baseline requires an approved change request.');
+      if (Number(record.Baseline_Revision) !== Number(previousApproved.Baseline_Revision) + 1) throw new Error('Baseline revision must increment exactly once.');
+    } else if (Number(record.Baseline_Revision) !== 1) {
+      throw new Error('The initial approved cost baseline must be revision 1.');
+    }
     const patch = { Status: 'Approved', Approved_By: actor, Approved_At: getNowTimestamp_(), Updated_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
     updateRecordById_(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', baselineId, patch);
     evmWriteAudit_(auth.context, 'APPROVE_EVM_COST_BASELINE', baselineId, record, Object.assign({}, record, patch), 'Approved time-phased cost baseline');
@@ -159,7 +171,12 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     const method = String(payload.Measurement_Method || '').trim();
     if (!method) throw new Error('Measurement_Method is required.');
     const evidenceDate = evmDate_(payload.Evidence_Date, 'Evidence_Date');
+    const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === String(payload.Control_Period || '').trim(); });
+    if (!baselinePeriod || evidenceDate < String(baselinePeriod.startDate) || evidenceDate > String(baselinePeriod.endDate)) throw new Error('Earned Value evidence date must fall within its approved baseline control period.');
     const docs = evmEvidenceDocuments_(payload.Evidence_Document_IDs, true);
+    const costDate = evmDate_(payload.Cost_Date, 'Cost_Date');
+    const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === String(payload.Control_Period || '').trim(); });
+    if (!baselinePeriod || costDate < String(baselinePeriod.startDate) || costDate > String(baselinePeriod.endDate)) throw new Error('Actual Cost date must fall within its approved baseline control period.');
     const record = {
       EV_Evidence_ID: '', Project_ID: auth.projectId, Activity_ID: String(payload.Activity_ID || '').trim(),
       WBS_ID: String(payload.WBS_ID || '').trim(), Control_Period: String(payload.Control_Period || '').trim(),
@@ -211,7 +228,7 @@ function apiCreateEvmActualCost(projectId, payload) {
     if (!baseline) throw new Error('An approved cost baseline is required before submitting actual costs.');
     const docs = evmEvidenceDocuments_(payload.Evidence_Document_IDs, true);
     const record = {
-      Actual_Cost_ID: '', Project_ID: auth.projectId, Cost_Date: evmDate_(payload.Cost_Date, 'Cost_Date'),
+      Actual_Cost_ID: '', Project_ID: auth.projectId, Cost_Date: costDate,
       Control_Period: String(payload.Control_Period || '').trim(), Cost_Category: String(payload.Cost_Category || '').trim(),
       Description: String(payload.Description || '').trim(),
       Actual_Cost_Amount: evmMoney_(payload.Actual_Cost_Amount, 'Actual_Cost_Amount'),
@@ -269,6 +286,8 @@ function apiSubmitEvmPeriodControl(projectId, payload) {
     if (!period || end < start || asOfDate < start || asOfDate > end) throw new Error('Valid control period dates and as-of date are required.');
     if (currency !== String(baseline.Currency_Code).toUpperCase()) throw new Error('Period control currency must match the approved baseline.');
     const docs = evmEvidenceDocuments_(payload.Evidence_Document_IDs, false);
+    const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === period; });
+    if (!baselinePeriod || String(baselinePeriod.startDate) !== start || String(baselinePeriod.endDate) !== end) throw new Error('Period control dates must match the approved baseline period.');
     const record = {
       EVM_Control_ID: '', Project_ID: auth.projectId, Cost_Baseline_ID: baseline.Cost_Baseline_ID,
       Baseline_Revision: baseline.Baseline_Revision, Control_Period: period, Period_Start: start,
