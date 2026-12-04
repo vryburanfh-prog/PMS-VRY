@@ -2351,6 +2351,7 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
       return record;
     });
   };
+  const readOptionalRecords = function(tabName) { return ss.getSheetByName(tabName) ? readRecords(tabName) : []; };
   const calendarState = typeof getProjectCalendarForProject_ === 'function'
     ? getProjectCalendarForProject_(pid)
     : { assigned: false, reason: 'Project calendar service is unavailable.' };
@@ -2374,10 +2375,10 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
     },
     mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     // Retain legacy rows in the immutable snapshot for traceability, but they are not an active hierarchy tier.
-    subWbs: (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
+    subWbs: readOptionalRecords(DB_CONFIG.TABS.SUB_WBS),
     activities: readRecords(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
-    subActivities: getOptionalTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
-    tasks: getOptionalTableRecords_(DB_CONFIG.TABS.TASKS).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
+    subActivities: readOptionalRecords(DB_CONFIG.TABS.SUB_ACTIVITIES),
+    tasks: readOptionalRecords(DB_CONFIG.TABS.TASKS),
     dependencies: readRecords(DB_CONFIG.TABS.DEPENDENCIES).filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r))
   };
 }
