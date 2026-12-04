@@ -1136,6 +1136,61 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Status: { type: 'string', allowEmpty: true },
       Is_Critical: { type: 'boolean' }
     }
+  },
+  apiCreateProject: {
+    argumentIndex: 0,
+    fields: {
+      Project_Name: { type: 'string', required: true },
+      Project_ID: { type: 'string', allowEmpty: true },
+      Client: { type: 'string', allowEmpty: true },
+      Project_Description: { type: 'string', allowEmpty: true },
+      Project_Category: { type: 'string', allowEmpty: true },
+      Project_Manager: { type: 'string', allowEmpty: true },
+      Project_Team: { type: 'string', allowEmpty: true },
+      Project_Location: { type: 'string', allowEmpty: true },
+      Currency: { type: 'string', allowEmpty: true },
+      Contract_Value: { type: 'number' },
+      Approved_Budget: { type: 'number' },
+      Contract_Start_Date: { type: 'string', allowEmpty: true },
+      Contract_Completion_Date: { type: 'string', allowEmpty: true },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Forecast_Completion_Date: { type: 'string', allowEmpty: true },
+      Actual_Completion_Date: { type: 'string', allowEmpty: true },
+      Progress_Method: { type: 'string', allowEmpty: true },
+      Overall_Planned_Progress: { type: 'number' },
+      Overall_Actual_Progress: { type: 'number' },
+      Project_Status: { type: 'string', allowEmpty: true },
+      Project_Health: { type: 'string', allowEmpty: true },
+      Priority: { type: 'string', allowEmpty: true },
+      Remarks: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiUpdateProject: {
+    argumentIndex: 1,
+    fields: {
+      Project_Name: { type: 'string', allowEmpty: true },
+      Client: { type: 'string', allowEmpty: true },
+      Project_Description: { type: 'string', allowEmpty: true },
+      Project_Category: { type: 'string', allowEmpty: true },
+      Project_Manager: { type: 'string', allowEmpty: true },
+      Project_Team: { type: 'string', allowEmpty: true },
+      Project_Location: { type: 'string', allowEmpty: true },
+      Currency: { type: 'string', allowEmpty: true },
+      Contract_Value: { type: 'number' },
+      Approved_Budget: { type: 'number' },
+      Contract_Start_Date: { type: 'string', allowEmpty: true },
+      Contract_Completion_Date: { type: 'string', allowEmpty: true },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Forecast_Completion_Date: { type: 'string', allowEmpty: true },
+      Actual_Completion_Date: { type: 'string', allowEmpty: true },
+      Progress_Method: { type: 'string', allowEmpty: true },
+      Overall_Planned_Progress: { type: 'number' },
+      Overall_Actual_Progress: { type: 'number' },
+      Project_Status: { type: 'string', allowEmpty: true },
+      Project_Health: { type: 'string', allowEmpty: true },
+      Priority: { type: 'string', allowEmpty: true },
+      Remarks: { type: 'string', allowEmpty: true }
+    }
   }
 });
 
