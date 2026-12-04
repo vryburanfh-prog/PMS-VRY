@@ -1208,7 +1208,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       if (!tbody) return;
 
       const { mainWbs, subWbs, activities } = APP_STATE.wbsData;
-      if (!mainWbs.length && !activities.length) {
+      if (!mainWbs.length && !activities.length && !(APP_STATE.wbsData.subActivities || []).length && !(APP_STATE.wbsData.tasks || []).length) {
         tbody.innerHTML = '<tr><td colspan="9" class="py-4 text-center text-slate-400">No WBS items or activities added yet for this project.</td></tr>';
         return;
       }
@@ -1278,6 +1278,13 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           directMainActs.forEach(a => {
             const critBadge = String(a.Is_Critical).toUpperCase() === 'TRUE' ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
             html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}</td></tr>`;
+            const childSubActivities = (APP_STATE.wbsData.subActivities || []).filter(sa => String(sa.Activity_ID || '') === String(a.Activity_ID));
+            childSubActivities.forEach(sa => {
+              html += '<tr class="bg-white text-slate-700"><td class="py-1.5 px-3 pl-14 font-mono">↳ ' + escapeHtmlSafe_(sa.Sub_Activity_ID || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Sub_Activity_Name || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Responsible_Person || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Activity_Weight == null || sa.Activity_Weight === '' ? '—' : sa.Activity_Weight) + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Baseline_Start_Date || '-') + ' → ' + escapeHtmlSafe_(sa.Baseline_Finish_Date || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Baseline_Duration == null || sa.Baseline_Duration === '' ? '—' : sa.Baseline_Duration) + '</td><td class="py-1.5 px-3">—</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Status || '-') + '</td><td class="py-1.5 px-3 text-right text-slate-400">Sub-Activity</td></tr>';
+              (APP_STATE.wbsData.tasks || []).filter(task => String(task.Sub_Activity_ID || '') === String(sa.Sub_Activity_ID || '')).forEach(task => {
+                html += '<tr class="bg-slate-50 text-slate-600"><td class="py-1.5 px-3 pl-20 font-mono">• ' + escapeHtmlSafe_(task.Task_ID || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Name || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Assigned_To_Email || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Weight == null || task.Task_Weight === '' ? '—' : task.Task_Weight) + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Start_Date || '-') + ' → ' + escapeHtmlSafe_(task.Baseline_Finish_Date || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Duration == null || task.Baseline_Duration === '' ? '—' : task.Baseline_Duration) + '</td><td class="py-1.5 px-3">—</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Status || '-') + '</td><td class="py-1.5 px-3 text-right text-slate-400">Task</td></tr>';
+              });
+            });
           });
         }
       });
