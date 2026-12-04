@@ -161,7 +161,7 @@ test('change requester cannot approve their own change; assigned approver can li
       assertProjectAssignment_: () => true,
       getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
       LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
-      DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', BASELINES: 'Project_Baselines' } },
+      DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', BASELINES: 'Project_Baselines', CHANGE_SET_JOURNAL: 'Change_Set_Journal' } },
       findRecordRowById_: (tab, key, id) => tab === 'Project_Baselines'
         ? (id === 'BL-1'
           ? { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
