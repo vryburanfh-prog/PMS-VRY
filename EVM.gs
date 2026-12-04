@@ -171,6 +171,7 @@ function apiCreateEvmCostBaseline(projectId, payload) {
     const approved = baselines.filter(function (r) { return String(r.Status) === 'Approved'; });
     const latestRevision = approved.reduce(function (max, r) { return Math.max(max, Number(r.Baseline_Revision) || 0); }, 0);
     const previous = approved.sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); })[0] || null;
+    if (previous) evmAssertBaselineIntegrity_(previous);
     if (previous && !String(payload.Source_Change_Request_ID || '').trim()) throw new Error('A revised baseline requires an approved change request.');
     const record = {
       Cost_Baseline_ID: '', Project_ID: auth.projectId, Baseline_Revision: latestRevision + 1,
