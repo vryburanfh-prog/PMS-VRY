@@ -69,6 +69,12 @@ function evmValidateQualityAcceptance_(projectId, acceptanceId, activityId, wbsI
   return acceptance;
 }
 
+function evmGetLatestApprovedBaseline_(projectId) {
+  return getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
+    return String(r.Project_ID) === String(projectId) && String(r.Status) === 'Approved';
+  }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); })[0] || null;
+}
+
 function evmFindOwnedRecord_(tab, idField, id, projectId, label) {
   const record = findRecordRowById_(tab, idField, id);
   if (!record) throw new Error(label + ' not found: ' + id);
@@ -182,9 +188,7 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     const auth = evmRequireProject_(projectId, 'create');
     const actor = evmRequireActor_(auth.context);
     if (!payload || typeof payload !== 'object') throw new Error('Earned Value evidence payload is required.');
-    const baseline = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).find(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
-    });
+    const baseline = evmGetLatestApprovedBaseline_(auth.projectId);
     if (!baseline) throw new Error('An approved cost baseline is required before submitting Earned Value evidence.');
     const method = String(payload.Measurement_Method || '').trim();
     if (!method) throw new Error('Measurement_Method is required.');
@@ -249,9 +253,7 @@ function apiCreateEvmActualCost(projectId, payload) {
     const auth = evmRequireProject_(projectId, 'create');
     const actor = evmRequireActor_(auth.context);
     if (!payload || typeof payload !== 'object') throw new Error('Actual Cost payload is required.');
-    const baseline = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).find(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
-    });
+    const baseline = evmGetLatestApprovedBaseline_(auth.projectId);
     if (!baseline) throw new Error('An approved cost baseline is required before submitting actual costs.');
     const docs = evmApprovedDocuments_(auth.projectId, payload.Evidence_Document_IDs, true, 'Actual Cost evidence');
     if (getTableRecords_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS).some(function (r) { return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) && String(r.Control_Period) === String(payload.Control_Period || '').trim() && String(r.Status) === 'Approved'; })) throw new Error('This EVM control period is closed; late Actual Cost transactions must be handled through a controlled adjustment process.');
@@ -305,9 +307,7 @@ function apiSubmitEvmPeriodControl(projectId, payload) {
     const auth = evmRequireProject_(projectId, 'create');
     const actor = evmRequireActor_(auth.context);
     if (!payload || typeof payload !== 'object') throw new Error('Period control payload is required.');
-    const baseline = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).find(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
-    });
+    const baseline = evmGetLatestApprovedBaseline_(auth.projectId);
     if (!baseline) throw new Error('An approved cost baseline is required before period reconciliation.');
     const period = String(payload.Control_Period || '').trim();
     const currency = evmCurrency_(payload.Currency_Code);
@@ -357,6 +357,12 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
     const record = evmFindOwnedRecord_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', controlId, auth.projectId, 'EVM period control');
     if (String(record.Status) !== 'Submitted') throw new Error('Only Submitted period controls can be approved.');
     if (String(record.Submitted_By || '').trim().toLowerCase() === actor) throw new Error('The period-control submitter cannot approve their own reconciliation.');
+    const latestBaseline = evmGetLatestApprovedBaseline_(auth.projectId);
+    if (!latestBaseline || String(record.Cost_Baseline_ID) !== String(latestBaseline.Cost_Baseline_ID) ||
+        Number(record.Baseline_Revision) !== Number(latestBaseline.Baseline_Revision)) {
+      throw new Error('Period control must be approved against the current approved cost-baseline revision.');
+    }
+
     const earnedValues = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(record.Cost_Baseline_ID) &&
         Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period) &&
@@ -430,7 +436,8 @@ function apiCalculateEvmPeriod(projectId, input) {
     });
     const currency = String(baseline.Currency_Code).toUpperCase();
     const controls = getTableRecords_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID);
+      return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
+        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision);
     });
     const allActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
