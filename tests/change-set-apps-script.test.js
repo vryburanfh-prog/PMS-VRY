@@ -260,7 +260,7 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  assert.ok(start >= 0 && end > start);
  const tables = {
   Sub_WBS: [], Activities: [], Dependencies: [], Financial_Monitoring: [], Team_Workload: [], Risks: [],
-  Quality_Inspections: [], Quality_Acceptance: [], EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
+  Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
  };
  const context = {
   DB_CONFIG: { TABS: {
@@ -283,6 +283,7 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
   ['Risks', 'Related_Main_WBS_ID', { Project_ID: 'P-1', Related_Main_WBS_ID: 'MW-1' }],
   ['Quality_Inspections', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }],
   ['Quality_Acceptance', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }],
+  ['Quality_NCR', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }],
   ['EVM_Earned_Value_Evidence', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }]
  ]) {
   tables[tab] = [row];
@@ -292,7 +293,7 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  tables.Dependencies = [{ Project_ID: 'P-1', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /active schedule dependency/);
  tables.Dependencies = [];
- for (const tab of ['EVM_Earned_Value_Evidence', 'Quality_Inspections', 'Quality_Acceptance']) {
+ for (const tab of ['EVM_Earned_Value_Evidence', 'Quality_Inspections', 'Quality_Acceptance', 'Quality_NCR']) {
   tables[tab] = [{ Project_ID: 'P-1', Activity_ID: 'ACT-1' }];
   assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /Earned Value evidence, quality records or Unified Actions/);
   tables[tab] = [];
