@@ -1570,7 +1570,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
     const pid = String(projectId || '').trim();
     if (archiveFlag && type === 'main') {
       const hasActiveChildren = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).some(row =>
-        String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
+        (!String(row.Project_ID || '').trim() || String(row.Project_ID || '').trim() === pid) && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
         (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).some(row =>
           String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
         (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
@@ -1579,7 +1579,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
     }
     if (archiveFlag && type === 'activity') {
       const hasActiveChildren = (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).some(row =>
-        String(row.Project_ID || '').trim() === pid && String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
+        (!String(row.Project_ID || '').trim() || String(row.Project_ID || '').trim() === pid) && String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
         (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
           String(row.Project_ID || '').trim() === pid && String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived));
       if (hasActiveChildren) throw new Error('Archive or reassign active Sub-Activities and Tasks before archiving this Activity.');
@@ -2516,7 +2516,7 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
     assertRecordProjectOwnership_(existing, projectIdValue, type + ' record');
     if (archiveFlag && type === 'SUB_ACTIVITY') {
       const activeTasks = (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(row =>
-        String(row.Project_ID || '').trim() === String(projectIdValue).trim() &&
+        (!String(row.Project_ID || '').trim() || String(row.Project_ID || '').trim() === String(projectIdValue).trim()) &&
         (String(row.Sub_Activity_ID || '').trim() === String(recordIdValue).trim() ||
          (String(row.Parent_Type || '').trim().toUpperCase() === 'SUB_ACTIVITY' &&
           String(row.Parent_ID || '').trim() === String(recordIdValue).trim())) &&
