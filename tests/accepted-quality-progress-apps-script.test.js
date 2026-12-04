@@ -28,6 +28,8 @@ test('Apps Script accepted quantity roll-up validates execution-node IDs, owners
   assert.match(fn, /must be finite and positive/);
   assert.match(fn, /acceptedByExecutionNode\[key\]/);
   assert.match(fn, /acceptedQuantityByExecutionNode\['ACTIVITY:' \+ String\(item\.Activity_ID \|\| ''\)\.trim\(\)/);
+  assert.match(fn, /targets a non-leaf Activity with active child work/);
+  assert.match(fn, /targets a non-leaf Sub-Activity with active Tasks/);
   assert.match(fn, /Activity_ID: activity\.Activity_ID/);
 });
 
