@@ -1815,6 +1815,30 @@ function apiSaveSubWbs(payload) {
   const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Parent_Main_WBS_ID);
   assertRecordProjectOwnership_(parentMain, payload.Project_ID, 'Parent Main WBS');
 
+  // Re-parenting a Sub WBS changes the hierarchy context for every linked
+  // record that stores both Sub_WBS_ID and Main_WBS_ID. Block the move until
+  // those records are deliberately re-linked through their owning workflows.
+  const previousParentId = String(existing && (existing.Parent_Main_WBS_ID || existing.Parent_WBS_ID) || '').trim();
+  const nextParentId = String(payload.Parent_Main_WBS_ID || '').trim();
+  if (isUpdate && previousParentId && previousParentId !== nextParentId) {
+    const dependentReferences = [
+      [DB_CONFIG.TABS.ACTIVITIES, 'Sub_WBS_ID'],
+      [DB_CONFIG.TABS.FINANCIAL, 'Sub_WBS_ID'],
+      [DB_CONFIG.TABS.TEAM_WORKLOAD, 'Sub_WBS_ID'],
+      [DB_CONFIG.TABS.RISKS, 'Related_Sub_WBS_ID'],
+      [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'WBS_ID'],
+      [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'WBS_ID'],
+      [DB_CONFIG.TABS.QUALITY_NCR, 'WBS_ID'],
+      [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'WBS_ID']
+    ];
+    const hasDependentReferences = dependentReferences.some(function (entry) {
+      return changeSetHasProjectReference_(entry[0], entry[1], subWbsId, payload.Project_ID);
+    });
+    if (hasDependentReferences) {
+      throw new Error('Cannot move this Sub WBS to another Main WBS while Activities, financial/workload records, risks, quality records or EVM evidence still reference it; re-link those records through their dedicated workflows first.');
+    }
+  }
+
   const resolveNonNegativeInput = function (field) {
     const raw = String(payload[field] == null ? '' : payload[field]).trim();
     if (raw === '') return '';
