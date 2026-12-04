@@ -56,7 +56,9 @@ function runExport(dataset, rowsByTab, options) {
   };
   vm.createContext(context);
   const fn = vm.runInContext('(' + exportSource + ')', context);
-  return { result: fn(dataset, 'P-1'), reads, audits, permissionCalls };
+  let result = null, error = null;
+  try { result = fn(dataset, 'P-1'); } catch (caught) { error = caught; }
+  return { result, error, reads, audits, permissionCalls };
 }
 
 test('schedule CSV export includes hierarchy and baseline rows but filters every row to the selected project', () => {
@@ -107,6 +109,7 @@ test('Progress and weekly report exports remain separately permission-scoped', (
 
 test('new scoped export paths authorize before reading source tables', () => {
   const result = runExport('schedule', { Main_WBS: [{ Project_ID: 'P-1' }] }, { deny: true });
+  assert.match(result.error.message, /Permission Denied/);
   assert.equal(result.reads.length, 0);
   assert.equal(result.audits.length, 0);
 });
