@@ -177,6 +177,7 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     const children = tasksBySub.get(sid) || [];
     const values = derived(sub, children, 'TASK', 'Tasks of Sub-Activity ' + sid, 'SUB_ACTIVITY');
     subProgress.set(sid, values);
+    sub.__CalculatedProgress = values;
     subUpdates.push({ id: sid, updates: values });
   });
 
@@ -188,6 +189,7 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     const values = derived(activity, children, row => row.Task_ID ? 'TASK' : 'SUB_ACTIVITY',
       'Children of Activity ' + aid, 'ACTIVITY');
     activityProgress.set(aid, values);
+    activity.__CalculatedProgress = values;
     activityUpdates.push({ id: aid, updates: values });
   });
 
@@ -201,6 +203,7 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
       Actual_Progress: average(children, 'Actual_Progress', row => row.Task_ID ? 'TASK' : 'ACTIVITY', 'Children of Main WBS ' + mid)
     } : { Planned_Progress: null, Actual_Progress: null };
     mainProgress.set(mid, values);
+    main.__CalculatedProgress = values;
     mainUpdates.push({ id: mid, updates: values });
   });
   const overallPlanned = mains.length
