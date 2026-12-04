@@ -2261,7 +2261,12 @@ function preserveExecutionFields_(record, normalized, existing, fieldPairs) {
   if (!existing) return record;
   fieldPairs.forEach(function (pair) {
     const source = pair[0], target = pair[1];
-    if (!Object.prototype.hasOwnProperty.call(normalized, source)) record[target] = existing[target];
+    if (!Object.prototype.hasOwnProperty.call(normalized, source)) {
+      const initialized = existing.Progress_Input_Initialized === true ||
+        String(existing.Progress_Input_Initialized || '').toUpperCase() === 'TRUE';
+      record[target] = target.indexOf('Reported_') === 0 && !initialized
+        ? existing[source] : existing[target];
+    }
   });
   return record;
 }
@@ -2879,6 +2884,9 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
       if (rawPlanned !== '' && planned === null) throw new Error('Planned progress must be a number between 0 and 100.');
       patch.Planned_Progress = rawPlanned === '' ? '' : planned;
       patch.Reported_Planned_Progress = patch.Planned_Progress;
+      patch.Reported_Actual_Progress = (existing.Progress_Input_Initialized === true ||
+        String(existing.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+        ? existing.Reported_Actual_Progress : existing.Actual_Progress;
       patch.Progress_Input_Initialized = true;
     }
     if (updates.Actual_Progress !== undefined) {
@@ -2887,6 +2895,9 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
       if (rawActual !== '' && actual === null) throw new Error('Actual progress must be a number between 0 and 100.');
       patch.Actual_Progress = rawActual === '' ? '' : actual;
       patch.Reported_Actual_Progress = patch.Actual_Progress;
+      patch.Reported_Planned_Progress = (existing.Progress_Input_Initialized === true ||
+        String(existing.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+        ? existing.Reported_Planned_Progress : existing.Planned_Progress;
       patch.Progress_Input_Initialized = true;
     }
     if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
@@ -3354,6 +3365,9 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     if (mayApplyToSchedule && record.Activity_ID && activitySnapshot && pctVal !== '') {
       const actPatch = {
         Actual_Progress: pctVal,
+        Reported_Planned_Progress: (activitySnapshot.Progress_Input_Initialized === true ||
+          String(activitySnapshot.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+          ? activitySnapshot.Reported_Planned_Progress : activitySnapshot.Planned_Progress,
         Reported_Actual_Progress: pctVal,
         Progress_Input_Initialized: true,
         Actual_Quantity: qtyDone !== '' ? qtyDone : (nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity) === null ? '' : nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity)),
@@ -3516,6 +3530,9 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
         const existingActualQuantity = nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity);
         const actPatch = {
           Actual_Progress: pctVal,
+          Reported_Planned_Progress: (activitySnapshot.Progress_Input_Initialized === true ||
+            String(activitySnapshot.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+            ? activitySnapshot.Reported_Planned_Progress : activitySnapshot.Planned_Progress,
           Reported_Actual_Progress: pctVal,
           Progress_Input_Initialized: true,
           Actual_Quantity: qtyDone !== null ? qtyDone : (existingActualQuantity === null ? '' : existingActualQuantity),
