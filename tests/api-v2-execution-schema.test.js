@@ -87,7 +87,7 @@ test('V2 nested schemas validate required workload, procurement and financial fi
     Item_Description: 'Fiber cable', Quantity: 10, Unit_Cost: 25, Main_WBS_ID: 'WBS-1'
   }]), true);
   assert.throws(() => context.validateApiV2Request_('apiSaveProcurementItem', ['P-1', {
-    Item_Description: 'Fiber cable', Quantity: -1
+    Item_Description: 'Fiber cable', Quantity: 'ten'
   }]), /Invalid number field Quantity/);
 
   assert.equal(context.validateApiV2Request_('apiSaveFinancialItem', ['P-1', {
