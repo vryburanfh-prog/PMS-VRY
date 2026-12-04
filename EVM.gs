@@ -300,7 +300,7 @@ function apiSubmitEvmPeriodControl(projectId, payload) {
     const asOfDate = evmDate_(payload.As_Of_Date, 'As_Of_Date');
     const start = evmDate_(payload.Period_Start, 'Period_Start');
     const end = evmDate_(payload.Period_End, 'Period_End');
-    if (!period || end < start || asOfDate < start || asOfDate > end) throw new Error('Valid control period dates and as-of date are required.');
+    if (!period || end < start || asOfDate !== end) throw new Error('EVM period controls must use the approved period-end date as the status date; partial-period PV is not inferred.');
     if (currency !== String(baseline.Currency_Code).toUpperCase()) throw new Error('Period control currency must match the approved baseline.');
     const docs = evmApprovedDocuments_(auth.projectId, payload.Evidence_Document_IDs, false, 'EVM period reconciliation evidence');
     const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === period; });
@@ -369,7 +369,7 @@ function apiCalculateEvmPeriod(projectId, input) {
     const end = evmDate_(input.Period_End, 'Period_End');
     const asOf = evmDate_(input.As_Of_Date, 'As_Of_Date');
     const method = String(input.Measurement_Method || '').trim();
-    if (!period || !method || end < start || asOf < start || asOf > end) throw new Error('Valid control period, measurement method and period dates are required.');
+    if (!period || !method || end < start || asOf !== end) throw new Error('EVM snapshots must use the approved period-end date as the status date; partial-period PV is not inferred.');
     const baselines = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
     }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); });
