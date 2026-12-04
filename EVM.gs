@@ -576,6 +576,9 @@ function buildLatestApprovedEvmPeriodForProject_(projectId) {
   });
   if (!snapshots.length) return null;
   const snapshot = snapshots[0];
+  if (String(snapshot.Currency_Code || '').toUpperCase() !== String(baseline.Currency_Code || '').toUpperCase()) throw new Error('Latest EVM snapshot currency does not match its approved cost baseline.');
+  if (String(snapshot.Metric_Basis || '') !== 'Cumulative-to-date at approved period-end status date') throw new Error('Latest EVM snapshot metric basis is unsupported.');
+  if (String(snapshot.As_Of_Date || '') !== String(snapshot.Period_End || '')) throw new Error('Latest EVM snapshot is not a period-end status-date snapshot.');
   let periods;
   let earnedValueEvidenceIds;
   try {
