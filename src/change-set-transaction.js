@@ -25,6 +25,9 @@ function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
     if (prior && prior.Status === 'Committed') {
       return { committed: true, replayed: true, changeSetId: changeSet.changeSetId };
     }
+    if (prior && prior.Status === 'Prepared') {
+      throw new Error('Change set is blocked because a prior execution remains Prepared; administrator reconciliation is required');
+    }
     if (prior && prior.Status === 'Rollback_Failed') {
       throw new Error('Change set is blocked because a prior rollback failed; administrator reconciliation is required');
     }
@@ -33,13 +36,21 @@ function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
         String(request.Status || request.status || '') !== 'Approved') {
       throw new Error('Change set requires an approved change request belonging to the same project');
     }
+    const requestSourceId = String(request.Source_Baseline_ID || request.sourceBaselineId || '');
+    const requestSourceRevision = Number(request.Source_Baseline_Revision != null ? request.Source_Baseline_Revision : request.sourceBaselineRevision);
+    const requestTargetId = String(request.Approved_Baseline_ID || request.approvedBaselineId || '');
+    const requestTargetRevision = Number(request.Approved_Baseline_Revision != null ? request.Approved_Baseline_Revision : request.approvedBaselineRevision);
+    if (requestSourceId !== changeSet.sourceBaselineId || requestSourceRevision !== changeSet.sourceBaselineRevision ||
+        requestTargetId !== changeSet.targetBaselineId || requestTargetRevision !== changeSet.targetBaselineRevision) {
+      throw new Error('Change request source/approved baseline provenance does not match the change set');
+    }
     const approval = adapter.getApprovalSummary(changeSet.changeRequestId, changeSet.projectId);
     if (!approval || approval.complete !== true || approval.rejected === true) {
       throw new Error('All required approval stages must be approved before applying a change set');
     }
     const source = adapter.getBaseline(changeSet.sourceBaselineId, changeSet.projectId);
     const target = adapter.getBaseline(changeSet.targetBaselineId, changeSet.projectId);
-    if (!source || Number(source.Revision_Number || source.revision) !== changeSet.sourceBaselineRevision ||
+    if (!source || String(source.Status || source.status || '') !== 'Approved' || Number(source.Revision_Number || source.revision) !== changeSet.sourceBaselineRevision ||
         !target || Number(target.Revision_Number || target.revision) !== changeSet.targetBaselineRevision ||
         String(target.Status || target.status || '') !== 'Approved') {
       throw new Error('Source/target baseline identity, revision, or approval does not match the change set');
@@ -111,7 +122,7 @@ function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
           rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
         }
       }
-      const status = rollbackErrors.length ? 'Rollback_Failed' : 'Rolled_Back';
+      let status = rollbackErrors.length ? 'Rollback_Failed' : 'Rolled_Back';
       try {
         adapter.writeJournal(Object.assign({}, journal, {
           Status: status, Failure_Message: String(error && error.message || error),
@@ -120,6 +131,7 @@ function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
         }));
       } catch (journalError) {
         rollbackErrors.push('Unable to persist rollback result: ' + String(journalError && journalError.message || journalError));
+        status = 'Rollback_Failed';
       }
       if (rollbackErrors.length) {
         const failure = new Error('Change-set application failed and rollback is incomplete: ' + rollbackErrors.join('; '));
