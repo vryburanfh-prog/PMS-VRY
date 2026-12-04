@@ -48,7 +48,11 @@ function runExport(dataset, rowsByTab, options) {
       if (options && options.deny) throw new Error('Permission Denied');
       return { email: 'pm@example.test', permissions: { Projects: { export: true } }, assignedProjectIds: ['P-1'] };
     },
-    safePhase12Rows_: tab => { reads.push(tab); return rowsByTab[tab] || []; },
+    getTableRecords_: tab => {
+      reads.push(tab);
+      if (options && options.readErrorTab === tab) throw new Error('simulated source read failure');
+      return rowsByTab[tab] || [];
+    },
     getMasterSpreadsheet_: () => ({
       getSheetByName: tab => (options && options.missingTabs || []).includes(tab) ? null : ({})
     }),
@@ -145,4 +149,25 @@ test('both clients warn when an export has incomplete database schema coverage',
     assert.ok(html.includes('res.missingTabs'), name + ' client must surface missing export tabs');
     assert.ok(html.includes('incomplete schema coverage'), name + ' client must explain partial export coverage');
   }
+});
+
+
+test('scoped exports flag missing workload, procurement, financial and portfolio source tabs', () => {
+  const workload = runExport('workload', {}, { missingTabs: ['workload'] });
+  assert.deepEqual(Array.from(workload.result.missingTabs), ['workload']);
+  assert.equal(workload.result.rowCount, 0);
+  const procurement = runExport('procurement', {}, { missingTabs: ['procurement'] });
+  assert.deepEqual(Array.from(procurement.result.missingTabs), ['procurement']);
+  const financials = runExport('financials', {}, { missingTabs: ['financials'] });
+  assert.deepEqual(Array.from(financials.result.missingTabs), ['financials']);
+  const portfolio = runExport('portfolio', {}, { missingTabs: ['projects'] });
+  assert.deepEqual(Array.from(portfolio.result.missingTabs), ['projects']);
+});
+
+test('scoped exports fail rather than silently returning an empty dataset when a source read fails', () => {
+  const result = runExport('schedule', {
+    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }]
+  }, { readErrorTab: 'Activities' });
+  assert.match(result.error.message, /Unable to read export source table "Activities": simulated source read failure/);
+  assert.equal(result.audits.length, 0);
 });
