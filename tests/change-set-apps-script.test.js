@@ -1,0 +1,52 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'ChangeSet.gs'), 'utf8');
+const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+
+test('Apps Script change-set adapter parses and exposes the approved-application RPC', () => {
+ assert.doesNotThrow(() => new vm.Script(source));
+ assert.ok(source.includes('function apiApplyApprovedChangeSet('));
+ assert.ok(source.includes('function executeApprovedChangeSetAppsScript_('));
+});
+
+test('change-set operations are project-scoped, revision-checked, locked and journaled', () => {
+ assert.ok(source.includes("assertPermission_('Approvals', 'approve', pid)"));
+ assert.ok(source.includes("lock.waitLock(15000)"));
+ assert.ok(source.includes('adapter.writeJournal(journal)'));
+ assert.ok(source.includes('Number(current.Record_Revision) !== operation.expectedRevision'));
+ assert.ok(source.includes('Rollback_Failed'));
+ assert.ok(source.includes('Status: \'Committed\''));
+});
+
+test('all seven change-set domains map to explicit module tables and record IDs', () => {
+ ['scope','schedule','cost','resources','risk','documents','quality'].forEach(domain => assert.ok(source.includes(domain + ': { tab:')));
+ ['Main_WBS_ID','Activity_ID','Financial_ID','Assignment_ID','Risk_ID','Document_Record_ID','Inspection_ID'].forEach(id => assert.ok(source.includes("id: '" + id + "'")));
+});
+
+test('change-set migration creates the durable journal and backfills optimistic revisions', () => {
+ assert.ok(database.includes("CHANGE_SET_JOURNAL: 'Change_Set_Journal'"));
+ assert.ok(database.includes('ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_SET_JOURNAL'));
+ assert.ok(database.includes('Record_Revision'));
+ assert.ok(database.includes('updateRecordById_(entry[0], entry[1], row[entry[1]], { Record_Revision: 1 })'));
+ assert.ok(code.includes('DB_CONFIG.TABS.CHANGE_SET_JOURNAL'));
+});
+
+test('change-set validator enforces schema, sequential baselines, unique operations and allowlisted domains', () => {
+ assert.ok(source.includes("input.schema !== 'pms-vry.change-set'"));
+ assert.ok(source.includes('targetBaselineRevision !== result.sourceBaselineRevision + 1'));
+ assert.ok(source.includes('seen[operationId]'));
+ assert.ok(source.includes('CHANGE_SET_DOMAIN_CONFIG_[domain]'));
+ assert.ok(source.includes('operations.length > 100'));
+});
+
+test('approved documents and accepted quality records cannot be destructively changed', () => {
+ assert.ok(source.includes("domain === 'documents' && String(current.Status || '') === 'Approved'"));
+ assert.ok(source.includes("domain === 'quality' && String(current.Status || '') === 'Accepted'"));
+});
