@@ -479,3 +479,10 @@ Fresh CI on the exact source head:
 
 
 - Follow-up to CI harness correction: the mock helper was initially inserted into an earlier, unrelated archive test context rather than the new focused test. Added it to the exact focused VM context. Commit: f98902109fe7fde9143bab7c47c0fed62773ecf6. Re-run required.
+
+
+### Execution mutation compensation coverage — 2026-12-04
+
+- Added runtime-executed coverage for the shared Sub-Activity/Task/archive compensation helper. The test injects a progress-write failure after a mutation, verifies the newly created execution row is removed, preserves pre-existing audit history, removes only the new audit row, and confirms progress recalculation is attempted.
+- Added a second injected-failure case proving incomplete record rollback is surfaced explicitly as an automatic rollback failure rather than silently reported as a successful compensation.
+- Test commit: 764b0f3675e376d5cb874bca4a3378930b6dd97b. Fresh three-workflow verification is required on the new PR head.
