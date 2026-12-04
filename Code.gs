@@ -3550,6 +3550,9 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     Project_Manager_Remarks: String(payload.Project_Manager_Remarks || '').trim()
   };
 
+  // Validate both WBS tiers, including Sub-to-Main parent consistency.
+  changeSetValidateProjectReferences_('resources', pid, record);
+
   let prevClean = null;
   if (existing) {
     prevClean = Object.assign({}, existing);
@@ -3865,6 +3868,9 @@ function apiSaveFinancialItem(projectId, payload) {
     Financial_Status: String(payload.Financial_Status || 'On Track').trim(),
     Remarks: String(payload.Remarks || '').trim()
   };
+
+  // Reject dangling or cross-project WBS links before persisting financial data.
+  changeSetValidateProjectReferences_('cost', pid, record);
 
   let prevClean = null;
   finId = saveRecordAndAuditUnderLock_(finTab, 'Financial_ID', record, isUpdate, existing,
