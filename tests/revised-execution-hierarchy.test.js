@@ -546,6 +546,29 @@ test('Daily Progress Log save fails closed on a stale supplied Log_ID instead of
   assert.ok(body.indexOf('if (rawId && !existing)') < body.indexOf('const isUpdate = Boolean(existing);'));
 });
 
+test('project-control registry, weekly report, workload, procurement and financial saves reject stale supplied IDs', () => {
+  const source = codeSource();
+  const cases = [
+    ['apiSaveProjectControlRecord', /if \(rawId && !existing\) throw new Error\(registryKey \+ ' record not found:/],
+    ['apiSaveWeeklyReport', /if \(rawId && !existing\) throw new Error\('Weekly report not found:/],
+    ['apiSaveTeamWorkload', /if \(rawId && !existing\) throw new Error\('Workload assignment not found:/],
+    ['apiSaveProcurementItem', /if \(rawId && !existing\) throw new Error\('Procurement item not found:/],
+    ['apiSaveFinancialItem', /if \(rawId && !existing\) throw new Error\('Financial item not found:/]
+  ];
+  cases.forEach(([name, guard]) => {
+    const start = source.indexOf('function ' + name + '(');
+    assert.notEqual(start, -1, name + ' must exist');
+    const open = source.indexOf('{', start);
+    let depth = 0, end = -1;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '{') depth++;
+      if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+    }
+    assert.notEqual(end, -1, name + ' must be complete');
+    assert.match(source.slice(start, end), guard, name + ' must not turn a stale update into a create');
+  });
+});
+
 test('Main WBS and Activity updates fail closed on stale IDs after project-scoped authorization', () => {
   const source = codeSource();
   const mainStart = source.indexOf('function apiSaveMainWbs(payload)');
