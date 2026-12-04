@@ -25,6 +25,7 @@ function calendarContext(assignments, calendars, sheets = true) {
   const functions = [
     extract('normalizeProjectCalendarDefinition_'),
     extract('projectCalendarDefinitionHash_'),
+    extract('validateProjectCalendarAssignmentHistory_'),
     extract('getProjectCalendarForProject_')
   ].join('\n');
   const context = {
@@ -76,7 +77,7 @@ test('missing calendar schema or assignment remains explicitly unassigned', () =
 test('Apps Script calendar adapter resolves only the latest active project assignment', () => {
   const context = calendarContext([
     { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-1', Calendar_ID: 'CAL-1', Calendar_Version: 1, Assignment_Version: 1, Status: 'Superseded' },
-    { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-2', Calendar_ID: 'CAL-1', Calendar_Version: 2, Assignment_Version: 2, Status: 'Active' }
+    { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-2', Calendar_ID: 'CAL-1', Calendar_Version: 2, Assignment_Version: 2, Supersedes_Assignment_ID: 'CA-1', Status: 'Active' }
   ], [
     { Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(definition), Definition_Hash: '010203' }
   ]);
@@ -178,6 +179,7 @@ test('project calendar assignment uses compare-and-set assignment versions', () 
   const functions = [
     extract('normalizeProjectCalendarDefinition_'),
     extract('projectCalendarDefinitionHash_'),
+    extract('validateProjectCalendarAssignmentHistory_'),
     extract('assignProjectCalendarToProject_')
   ].join('\n');
   const calendars = [{
@@ -234,7 +236,7 @@ test('calendar assignments resolve project-isolated historical immutable version
     { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-P1-1', Calendar_ID: 'CAL-1',
       Calendar_Version: 1, Assignment_Version: 1, Status: 'Superseded' },
     { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-P1-2', Calendar_ID: 'CAL-1',
-      Calendar_Version: 2, Assignment_Version: 2, Status: 'Active' },
+      Calendar_Version: 2, Assignment_Version: 2, Supersedes_Assignment_ID: 'CA-P1-1', Status: 'Active' },
     { Project_ID: 'P-2', Calendar_Assignment_ID: 'CA-P2-1', Calendar_ID: 'CAL-1',
       Calendar_Version: 1, Assignment_Version: 1, Status: 'Active' }
   ];
@@ -284,4 +286,19 @@ test('calendar mutation helpers reauthorize Administrator and project scope unde
   assert.ok((auth > tryAt) || (projectAuth > tryAt), 'authorization must be refreshed after acquiring the lock');
  }
  assert.ok(assign.indexOf('assertProjectAssignment_(ctx, projectId)', assign.indexOf('waitLock(15000)')) > assign.indexOf('waitLock(15000)'));
+});
+
+test('calendar assignment history rejects missing revisions and broken supersedes links', () => {
+ const fn = extract('validateProjectCalendarAssignmentHistory_');
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(fn, context);
+ assert.throws(() => context.validateProjectCalendarAssignmentHistory_([
+  { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-1', Assignment_Version: 1 },
+  { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-3', Assignment_Version: 3, Supersedes_Assignment_ID: 'CA-1' }
+ ], 'P-1'), /missing, duplicated, or out of sequence/);
+ assert.throws(() => context.validateProjectCalendarAssignmentHistory_([
+  { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-1', Assignment_Version: 1 },
+  { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-2', Assignment_Version: 2, Supersedes_Assignment_ID: 'OTHER' }
+ ], 'P-1'), /missing, duplicated, or out of sequence/);
 });
