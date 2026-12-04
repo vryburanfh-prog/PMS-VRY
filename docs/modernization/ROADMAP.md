@@ -654,3 +654,13 @@ The first validation run caught a validator bug: the `isArchived` boolean check 
 - Project Controls: 475 passed / 0 failed (run 47365056210).
 - Project Health: 175 passed / 0 failed (run 47365070591).
 - PMO Snapshot Integrity: 186 passed / 0 failed (run 47365056070).
+
+
+### Phase 3 scoped export reliability — 2026-12-04
+
+Scoped CSV exports no longer use the permissive safe-read helper that silently converts source-table read exceptions into empty arrays. The export endpoint now checks table existence explicitly, reports missing tabs for Schedule, Progress, Weekly Reports, Quality, EVM, Workload, Procurement, Financials and Portfolio exports, and throws a source-specific error if an existing table cannot be read. This prevents a transient read failure from being presented as a successful zero-row export. The V2 response schema validates the export dataset/module/filename/content strings, numeric row count and missing-tab array.
+
+Exact source head: `b2d1870cccb7f777f052399795765bd23228e111`.
+- Project Controls: 478 passed / 0 failed (run 47365890486).
+- Project Health: 175 passed / 0 failed (run 47365890510).
+- PMO Snapshot Integrity: 186 passed / 0 failed (run 47365890508).
