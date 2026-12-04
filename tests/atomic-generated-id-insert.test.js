@@ -794,6 +794,18 @@ test('project update and procurement/financial save paths use shared transaction
   }
 });
 
+
+test('dedicated financial delete runs EVM reference preflight before deleting', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiDeleteFinancialItem(');
+  const end = code.indexOf('\\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  const preflight = "changeSetValidateDeleteSafety_('cost', financialId, pid, existing, null)";
+  assert.ok(fn.includes(preflight), 'financial delete must protect linked EVM actual-cost evidence');
+  assert.ok(fn.indexOf(preflight) < fn.indexOf('deleteRecordWithAuditRollbackUnderLock_'),
+    'financial delete must run reference preflight before deleting');
+});
+
 test('financial and workload writes validate project-owned WBS references before persistence', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   for (const [name, domain] of [
