@@ -1,0 +1,89 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'ExecutionHierarchyProgress.gs'), 'utf8');
+const start = source.indexOf('function calculateExecutionHierarchyProgress_(');
+assert.notEqual(start, -1);
+const open = source.indexOf('{', start);
+let depth = 0, end = -1;
+for (let i = open; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+}
+assert.notEqual(end, -1);
+const calculate = vm.runInNewContext('(' + source.slice(start, end) + ')');
+
+function fixture() {
+  const mainWbs = [{ Main_WBS_ID: 'M1', WBS_Weight: 100 }];
+  const activities = [{ Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 60, Planned_Progress: 50, Actual_Progress: 40 }];
+  const subActivities = [{ Sub_Activity_ID: 'S1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 50, Planned_Progress: 20, Actual_Progress: 10 }];
+  const tasks = [
+    { Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 50, Planned_Progress: 100, Actual_Progress: 80 },
+    { Task_ID: 'T2', Parent_Type: 'ACTIVITY', Parent_ID: 'A1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Task_Weight: 50, Planned_Progress: 60, Actual_Progress: 40 },
+    { Task_ID: 'T3', Parent_Type: 'MAIN_WBS', Parent_ID: 'M1', Main_WBS_ID: 'M1', Task_Weight: 40, Planned_Progress: 0, Actual_Progress: 0 }
+  ];
+  return { mainWbs, activities, subActivities, tasks };
+}
+
+test('rolls Tasks to Sub-Activity, Activity, Main WBS and Project without double counting parents', () => {
+  const x = fixture();
+  const result = calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks);
+  assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 80);
+  assert.equal(result.activityUpdates[0].updates.Actual_Progress, 60);
+  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 52);
+  assert.equal(result.overallActual, 52);
+});
+
+test('supports direct Tasks under Main WBS and Activity alongside deeper branches', () => {
+  const x = fixture();
+  const result = calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks);
+  assert.equal(result.taskCount, 3);
+  assert.equal(result.activityUpdates[0].updates.Actual_Progress, 60);
+});
+
+test('preserves valid zero progress and treats missing child progress as unavailable', () => {
+  const x = fixture();
+  x.tasks[0].Actual_Progress = 0;
+  let result = calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks);
+  assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 0);
+  x.tasks[0].Actual_Progress = '';
+  result = calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks);
+  assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, null);
+});
+
+test('rejects cross-project/orphan parent links and inconsistent ancestry', () => {
+  const x = fixture();
+  x.tasks[0].Parent_ID = 'MISSING';
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /invalid, missing, or cross-project/);
+  const y = fixture();
+  y.tasks[0].Main_WBS_ID = 'MISMATCH';
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', y.mainWbs, y.activities, y.subActivities, y.tasks), /inconsistent Main WBS ancestry/);
+});
+
+test('manual sibling weights must total 100 at every active parent level', () => {
+  const x = fixture();
+  x.tasks[0].Task_Weight = 45;
+  assert.throws(() => calculate('P1', 'Manually Approved WBS Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /must total exactly 100/);
+});
+
+test('quantity and duration methods use each immediate child’s own quantity or duration basis', () => {
+  const x = fixture();
+  x.tasks[0].Target_Quantity = 10; x.tasks[0].Actual_Quantity = 5;
+  x.tasks[1].Target_Quantity = 30; x.tasks[1].Actual_Quantity = 15;
+  x.tasks[2].Target_Quantity = 10; x.tasks[2].Actual_Quantity = 0;
+  const quantity = calculate('P1', 'Quantity-Based Accomplishment', x.mainWbs, x.activities, x.subActivities, x.tasks);
+  assert.equal(quantity.subActivityUpdates[0].updates.Actual_Progress, 50);
+  x.tasks.forEach(task => { task.Baseline_Duration = 10; });
+  const duration = calculate('P1', 'Duration-Based Weighting', x.mainWbs, x.activities, x.subActivities, x.tasks);
+  assert.equal(duration.subActivityUpdates[0].updates.Actual_Progress, 80);
+});
+
+test('accepted-quantity mode fails closed until child-level acceptance links are supported', () => {
+  const x = fixture();
+  assert.throws(() => calculate('P1', 'Accepted Quantity-Based Accomplishment', x.mainWbs, x.activities, x.subActivities, x.tasks), /child-level Quality Acceptance links/);
+});
