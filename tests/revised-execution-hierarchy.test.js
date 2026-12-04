@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const codeSource = () => fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const ui = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
@@ -48,4 +49,18 @@ test('Task display and Gantt support direct Main WBS, Activity, and Sub-Activity
     assert.match(client, /taskHasParent_\(task, 'ACTIVITY', a\.Activity_ID\)/);
     assert.match(client, /taskHasParent_\(task, 'SUB_ACTIVITY', sa\.Sub_Activity_ID\)/);
   }
+});
+
+
+test('Sub-Activity and Task write APIs are authenticated, allowlisted, and parent-scoped', () => {
+  const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+  assert.match(codeSource(), /function apiSaveSubActivity\(payload\)/);
+  assert.match(codeSource(), /function apiSaveTask\(payload\)/);
+  assert.match(codeSource(), /function apiArchiveExecutionRecord\(/);
+  assert.match(codeSource(), /resolveExecutionParent_\(parentType, parentId, projectId\)/);
+  assert.match(security, /"apiSaveSubActivity"/);
+  assert.match(security, /"apiSaveTask"/);
+  assert.match(security, /"apiArchiveExecutionRecord"/);
+  assert.match(security, /apiSaveSubActivity: \{ args: \[\{ type: 'object' \}\] \}/);
+  assert.match(security, /apiSaveTask: \{ args: \[\{ type: 'object' \}\] \}/);
 });
