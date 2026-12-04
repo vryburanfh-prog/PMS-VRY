@@ -592,7 +592,7 @@ test('V2 validates progress, weekly report, workload, financial and dependency r
 test('V2 validates successful governance, document and quality mutation response identities', () => {
  const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
  const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
- const helperEnd = security.indexOf('\\nfunction apiDispatchV2(', helperStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
  const context = {};
  vm.createContext(context);
  vm.runInContext(security.slice(registryStart, helperEnd), context);
