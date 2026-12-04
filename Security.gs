@@ -1448,6 +1448,9 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiAssignProjectCalendar: { requiredTopLevelFields: ['result'], objectTopLevelFields: ['result'] },
   apiSaveProjectControlRecord: { objectTopLevelFields: ['record'] },
   apiReviewProgressLog: { recordKey: 'log', requiredRecordFields: ['Log_ID', 'Project_ID', 'Approval_Status'] },
+  apiSaveDigestTriggerConfig: { requiredTopLevelFields: ['isAdmin', 'activeTriggerCount', 'config', 'history'], booleanTopLevelFields: ['isAdmin'], numberTopLevelFields: ['activeTriggerCount'], objectTopLevelFields: ['config'], arrayTopLevelFields: ['history'] },
+  apiUpsertEscalationItem: { requiredTopLevelFields: ['escalations', 'candidates', 'counts'], arrayTopLevelFields: ['escalations', 'candidates'], objectTopLevelFields: ['counts'] },
+  apiCapturePmoSnapshot: { requiredTopLevelFields: ['current', 'snapshots'], objectTopLevelFields: ['current'], arrayTopLevelFields: ['snapshots'] },
   apiCreateDatabaseBackupCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
   apiCreateDatabaseTemplateCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
   apiImportDatabaseFromGoogleSheet: { requiredTopLevelFields: ['updated', 'backupUrl', 'backupId'], arrayTopLevelFields: ['updated'], stringTopLevelFields: ['backupUrl', 'backupId'] }
