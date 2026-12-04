@@ -1688,6 +1688,17 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       return true;
     }
 
+function taskHasParent_(task, parentType, parentId) {
+  const type = String(task && task.Parent_Type || '').trim().toUpperCase();
+  const id = String(parentId || '').trim();
+  if (!task || !id) return false;
+  if (type) return type === String(parentType).toUpperCase() && String(task.Parent_ID || '').trim() === id;
+  if (parentType === 'SUB_ACTIVITY') return String(task.Sub_Activity_ID || '').trim() === id;
+  if (parentType === 'ACTIVITY') return !String(task.Sub_Activity_ID || '').trim() && String(task.Activity_ID || '').trim() === id;
+  if (parentType === 'MAIN_WBS') return !String(task.Sub_Activity_ID || '').trim() && !String(task.Activity_ID || '').trim() && String(task.Main_WBS_ID || '').trim() === id;
+  return false;
+}
+
     function renderWbsTree() {
       const tbody = document.getElementById('wbs-tree-tbody');
       if (!tbody) return;
@@ -1729,13 +1740,19 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             const effectiveMainId = String(a.Main_WBS_ID || (legacyParent && legacyParent.Parent_Main_WBS_ID) || '');
             return effectiveMainId === String(m.Main_WBS_ID);
           });
+          (APP_STATE.wbsData.tasks || []).filter(task => taskHasParent_(task, 'MAIN_WBS', m.Main_WBS_ID)).forEach(task => {
+            html += '<tr class="bg-slate-50 text-slate-600"><td class="py-1.5 px-3 pl-8 font-mono">• ' + escapeHtmlSafe_(task.Task_ID || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Name || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Assigned_To_Email || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Weight == null || task.Task_Weight === '' ? '—' : task.Task_Weight) + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Start_Date || '-') + ' → ' + escapeHtmlSafe_(task.Baseline_Finish_Date || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Duration == null || task.Baseline_Duration === '' ? '—' : task.Baseline_Duration) + '</td><td class="py-1.5 px-3">—</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Status || '-') + '</td><td class="py-1.5 px-3 text-right text-slate-400">Task</td></tr>';
+          });
           directMainActs.forEach(a => {
             const critBadge = cpmAvailable && cpmCriticalIds.has(String(a.Activity_ID)) ? '<span title="Calculated by the authoritative CPM engine" class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
             html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}${APP_STATE.wbsData.canManageWbs ? ` <button type="button" onclick="archiveWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)}, true)" class="px-2 py-1 rounded border border-amber-300 text-amber-700">Archive</button> <button type="button" onclick="deleteWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-rose-300 text-rose-700">Delete</button>` : ''}</td></tr>`;
+            (APP_STATE.wbsData.tasks || []).filter(task => taskHasParent_(task, 'ACTIVITY', a.Activity_ID)).forEach(task => {
+              html += '<tr class="bg-slate-50 text-slate-600"><td class="py-1.5 px-3 pl-14 font-mono">• ' + escapeHtmlSafe_(task.Task_ID || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Name || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Assigned_To_Email || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Weight == null || task.Task_Weight === '' ? '—' : task.Task_Weight) + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Start_Date || '-') + ' → ' + escapeHtmlSafe_(task.Baseline_Finish_Date || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Duration == null || task.Baseline_Duration === '' ? '—' : task.Baseline_Duration) + '</td><td class="py-1.5 px-3">—</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Status || '-') + '</td><td class="py-1.5 px-3 text-right text-slate-400">Task</td></tr>';
+            });
             const childSubActivities = (APP_STATE.wbsData.subActivities || []).filter(sa => String(sa.Activity_ID || '') === String(a.Activity_ID));
             childSubActivities.forEach(sa => {
               html += '<tr class="bg-white text-slate-700"><td class="py-1.5 px-3 pl-14 font-mono">↳ ' + escapeHtmlSafe_(sa.Sub_Activity_ID || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Sub_Activity_Name || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Responsible_Person || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Activity_Weight == null || sa.Activity_Weight === '' ? '—' : sa.Activity_Weight) + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Baseline_Start_Date || '-') + ' → ' + escapeHtmlSafe_(sa.Baseline_Finish_Date || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Baseline_Duration == null || sa.Baseline_Duration === '' ? '—' : sa.Baseline_Duration) + '</td><td class="py-1.5 px-3">—</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(sa.Status || '-') + '</td><td class="py-1.5 px-3 text-right text-slate-400">Sub-Activity</td></tr>';
-              (APP_STATE.wbsData.tasks || []).filter(task => String(task.Sub_Activity_ID || '') === String(sa.Sub_Activity_ID || '')).forEach(task => {
+              (APP_STATE.wbsData.tasks || []).filter(task => taskHasParent_(task, 'SUB_ACTIVITY', sa.Sub_Activity_ID)).forEach(task => {
                 html += '<tr class="bg-slate-50 text-slate-600"><td class="py-1.5 px-3 pl-20 font-mono">• ' + escapeHtmlSafe_(task.Task_ID || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Name || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Assigned_To_Email || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Weight == null || task.Task_Weight === '' ? '—' : task.Task_Weight) + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Start_Date || '-') + ' → ' + escapeHtmlSafe_(task.Baseline_Finish_Date || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Duration == null || task.Baseline_Duration === '' ? '—' : task.Baseline_Duration) + '</td><td class="py-1.5 px-3">—</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Status || '-') + '</td><td class="py-1.5 px-3 text-right text-slate-400">Task</td></tr>';
               });
             });
@@ -2371,6 +2388,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         rows.push({ type: 'MAIN', id: m.Main_WBS_ID, label: m.Module_Name, bStart: bl.start, bEnd: bl.end,
           fStart: m.Actual_Start_Date || m.Baseline_Start_Date, fEnd: m.Actual_Finish_Date || m.Baseline_Finish_Date,
           actualPct: overviewProgressValue_(m.Actual_Progress), status: m.Status, isCritical: false, depText: '' });
+        (APP_STATE.ganttData.tasks || []).filter(task => taskHasParent_(task, 'MAIN_WBS', m.Main_WBS_ID)).forEach(task => {
+          rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name, bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date, fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date, actualPct: overviewProgressValue_(task.Actual_Progress), status: task.Status, isCritical: false, depText: '' });
+        });
         const mainActivities = activities.filter(activity => {
           const legacySub = legacySubById.get(String(activity.Sub_WBS_ID || ''));
           const effectiveMainId = String(activity.Main_WBS_ID || (legacySub && legacySub.Parent_Main_WBS_ID) || '');
@@ -2379,12 +2399,15 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         mainActivities.forEach(activity => {
           usedActIds.add(activity.Activity_ID);
           rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
+          (APP_STATE.ganttData.tasks || []).filter(task => taskHasParent_(task, 'ACTIVITY', activity.Activity_ID)).forEach(task => {
+            rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name, bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date, fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date, actualPct: overviewProgressValue_(task.Actual_Progress), status: task.Status, isCritical: false, depText: '' });
+          });
           (APP_STATE.ganttData.subActivities || []).filter(sa => String(sa.Activity_ID || '') === String(activity.Activity_ID)).forEach(sa => {
             rows.push({ type: 'SUBSUB', id: sa.Sub_Activity_ID, label: sa.Sub_Activity_Name,
               bStart: sa.Baseline_Start_Date, bEnd: sa.Baseline_Finish_Date,
               fStart: sa.Actual_Start_Date || sa.Baseline_Start_Date, fEnd: sa.Actual_Finish_Date || sa.Baseline_Finish_Date,
               actualPct: overviewProgressValue_(sa.Actual_Progress), status: sa.Status, isCritical: false, depText: '' });
-            (APP_STATE.ganttData.tasks || []).filter(task => String(task.Sub_Activity_ID || '') === String(sa.Sub_Activity_ID)).forEach(task => {
+            (APP_STATE.ganttData.tasks || []).filter(task => taskHasParent_(task, 'SUB_ACTIVITY', sa.Sub_Activity_ID)).forEach(task => {
               rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name,
                 bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date,
                 fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date,
