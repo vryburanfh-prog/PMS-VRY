@@ -1380,11 +1380,11 @@ function runPMSecurityMigration_() {
     ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, [
       'EVM_Period_ID', 'Project_ID', 'Cost_Baseline_ID', 'Baseline_Revision',
       'Control_Period', 'Period_Start', 'Period_End', 'As_Of_Date',
-      'Measurement_Method', 'Earned_Value_Evidence_IDs_JSON',
+      'Measurement_Method', 'Metric_Basis', 'Earned_Value_Evidence_IDs_JSON',
       'Actual_Cost_Record_IDs_JSON', 'Currency_Code', 'Planned_Value',
       'Earned_Value', 'Actual_Cost', 'Schedule_Variance', 'Cost_Variance',
       'Schedule_Performance_Index', 'Cost_Performance_Index',
-      'Estimate_At_Completion', 'Estimate_To_Complete', 'Variance_At_Completion',
+      'Estimate_At_Completion', 'Estimate_To_Complete', 'Variance_At_Completion', 'Forecast_Method',
       'Status', 'Calculated_By', 'Calculated_At', 'Record_Revision'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, [
