@@ -166,6 +166,37 @@ function changeSetValidateProjectReferences_(domain, projectId, record) {
   return true;
 }
 
+function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rollbackChangeSetId) {
+  const pid = String(projectId || '').trim();
+  const id = String(recordId || '').trim();
+  if (domain === 'scope') {
+    const hasSubs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).some(function (row) {
+      return String(row.Project_ID || '').trim() === pid && String(row.Parent_Main_WBS_ID || '') === id;
+    });
+    const hasActivities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(function (row) {
+      return String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '') === id;
+    });
+    if (hasSubs || hasActivities) throw new Error('Cannot delete this Main WBS while Sub WBS or Activities still reference it; archive it or remove child records through the dedicated WBS workflow.');
+  } else if (domain === 'schedule') {
+    const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(function (row) {
+      return String(row.Project_ID || '').trim() === pid && isActiveDependencyRecord_(row);
+    });
+    if (dependencies.some(function (row) {
+      return String(row.Predecessor_ID || '') === id || String(row.Successor_ID || '') === id;
+    })) throw new Error('Cannot delete this Activity while an active schedule dependency references it; update the dependency through the CPM workflow first.');
+  } else if (domain === 'cost') {
+    const linkedActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (row) {
+      return String(row.Project_ID || '').trim() === pid && String(row.Source_Financial_ID || '') === id;
+    });
+    if (linkedActualCosts.length) throw new Error('Cannot delete this Financial Monitoring item because EVM Actual Cost evidence references it.');
+  } else if (domain === 'documents') {
+    throw new Error('Document revisions cannot be deleted through a generic change set; use the controlled document workflow.');
+  } else if (domain === 'quality' && !rollbackChangeSetId) {
+    throw new Error('Quality inspection records cannot be deleted through a generic change set; use the controlled quality workflow.');
+  }
+  return true;
+}
+
 function changeSetDomainRecord_(domain, recordId, projectId) {
   const cfg = changeSetDomainConfig_(domain);
   if (!cfg) throw new Error('Unsupported change-set domain: ' + domain);
@@ -345,6 +376,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       if (domain === 'quality' && !rollbackChangeSetId) throw new Error('Quality inspection records cannot be deleted through a change set; use the controlled quality workflow.');
       if (rollbackChangeSetId && String(current.Change_Set_ID || '') !== String(rollbackChangeSetId)) throw new Error('Rollback target is not owned by this change set: ' + recordId);
       if (domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')) throw new Error('Accepted quality inspection records are immutable, including during rollback.');
+      changeSetValidateDeleteSafety_(domain, recordId, pid, current, rollbackChangeSetId);
       try {
         deleteRecordById_(cfg.tab, cfg.id, recordId);
       } catch (deleteError) {
