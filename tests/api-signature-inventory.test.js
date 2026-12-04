@@ -24,9 +24,9 @@ test('Phase 3 API signature manifest matches all top-level Apps Script api* decl
   const expected = manifest.endpoints.map(({ file, name, parameters }) => ({ file, name, parameters }));
   const sort = values => values.sort((a, b) => a.file.localeCompare(b.file) || a.name.localeCompare(b.name));
   assert.deepEqual(sort(actual), sort(expected));
-  assert.equal(manifest.applicationEndpointCount, 106);
+  assert.equal(manifest.applicationEndpointCount, 107);
   assert.equal(manifest.securityEntryPointCount, 5);
-  assert.equal(manifest.count, 111);
+  assert.equal(manifest.count, 112);
 });
 
 test('public client deck exception is explicitly identified in the signature inventory', () => {
