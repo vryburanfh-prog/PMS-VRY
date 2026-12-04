@@ -1158,6 +1158,9 @@ function apiRecordQualityAcceptance(projectId, payload) {
   try {
     ctx = assertPermission_('Quality_Management', 'approve', projectId);
     assertProjectAssignment_(ctx, projectId);
+    const projectRecord = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+    if (!projectRecord) throw new Error('Project not found.');
+    const acceptedQuantityMode = String(projectRecord.Progress_Method || '') === 'Accepted Quantity-Based Accomplishment';
     const input = payload || {};
     let activityId = String(input.Activity_ID || input.activityId || '').trim();
     const subActivityId = String(input.Sub_Activity_ID || input.subActivityId || '').trim();
@@ -1203,6 +1206,45 @@ function apiRecordQualityAcceptance(projectId, payload) {
       assertRecordProjectOwnership_(parentActivity, projectId, 'Acceptance parent Activity');
       if (String(parentActivity.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Activities cannot receive quality acceptance.');
       if (!subActivityId && !taskId) resolveExecutionParent_('ACTIVITY', activityId, projectId);
+    }
+    if (acceptedQuantityMode) {
+      const readExecutionRows = function (tabName) {
+        return typeof getOptionalTableRecords_ === 'function'
+          ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+      };
+      const activeSubActivities = readExecutionRows(DB_CONFIG.TABS.SUB_ACTIVITIES).filter(row =>
+        String(row.Project_ID || '').trim() === String(projectId).trim() &&
+        !isTruthySheetFlag_(row.Is_Archived));
+      const activeTasks = readExecutionRows(DB_CONFIG.TABS.TASKS).filter(row =>
+        String(row.Project_ID || '').trim() === String(projectId).trim() &&
+        !isTruthySheetFlag_(row.Is_Archived));
+      if (activityId && !subActivityId && !taskId) {
+        const hasSubActivities = activeSubActivities.some(row => String(row.Activity_ID || '').trim() === activityId);
+        const hasDirectTasks = activeTasks.some(row => {
+          const parentType = String(row.Parent_Type || '').trim().toUpperCase() ||
+            (String(row.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+             String(row.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
+          const parentId = String(row.Parent_ID || '').trim() ||
+            (parentType === 'ACTIVITY' ? String(row.Activity_ID || '').trim() : '');
+          return parentType === 'ACTIVITY' && parentId === activityId;
+        });
+        if (hasSubActivities || hasDirectTasks) {
+          throw new Error('Accepted Quantity-Based Accomplishment requires acceptance at a leaf execution node; this Activity has active child work.');
+        }
+      }
+      if (subActivityId) {
+        const hasTasks = activeTasks.some(row => {
+          const parentType = String(row.Parent_Type || '').trim().toUpperCase() ||
+            (String(row.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+             String(row.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
+          const parentId = String(row.Parent_ID || '').trim() ||
+            (parentType === 'SUB_ACTIVITY' ? String(row.Sub_Activity_ID || '').trim() : '');
+          return parentType === 'SUB_ACTIVITY' && parentId === subActivityId;
+        });
+        if (hasTasks) {
+          throw new Error('Accepted Quantity-Based Accomplishment requires acceptance at a leaf execution node; this Sub-Activity has active Tasks.');
+        }
+      }
     }
     const wbsId = String(input.WBS_ID || input.wbsId || '').trim();
     if (wbsId) assertGovernanceWbsReference_(projectId, wbsId, 'Acceptance WBS');
