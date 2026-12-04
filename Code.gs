@@ -4915,7 +4915,9 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
         module: 'WBS_Schedule', tabs: [
           ['MAIN_WBS', 'Main_WBS'], ['ACTIVITIES', 'Activity'],
           ['SUB_ACTIVITIES', 'Sub_Activity'], ['TASKS', 'Task'],
-          ['DEPENDENCIES', 'Dependency'], ['BASELINES', 'Schedule_Baseline']
+          ['DEPENDENCIES', 'Dependency'], ['BASELINES', 'Schedule_Baseline'],
+          ['PROJECT_CALENDAR_ASSIGNMENTS', 'Project_Calendar_Assignment'],
+          ['MILESTONES', 'Milestone'], ['DELIVERABLES', 'Deliverable']
         ]
       },
       progress: { module: 'Progress', tabs: [['PROGRESS_UPDATES', 'Progress_Log']] },
