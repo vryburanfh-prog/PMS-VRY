@@ -3070,10 +3070,13 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   const prevClean = Object.assign({}, existing);
   delete prevClean._rowIndex;
 
-  const reviewActivity = normalized === 'Approved' && applyToSchedule && existing.Activity_ID
+  const linkedActivity = existing.Activity_ID
     ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID) : null;
-  const activitySnapshot = reviewActivity && String(reviewActivity.Project_ID || '').trim() === pid
-    ? Object.assign({}, reviewActivity) : null;
+  if (existing.Activity_ID) {
+    assertRecordProjectOwnership_(linkedActivity, pid, 'Progress activity');
+  }
+  const reviewActivity = normalized === 'Approved' && applyToSchedule ? linkedActivity : null;
+  const activitySnapshot = reviewActivity ? Object.assign({}, reviewActivity) : null;
   const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
     return String(row.Action || '') === 'REVIEW_PROGRESS_LOG' &&
       String(row.Module_Name || '') === 'Progress' &&
