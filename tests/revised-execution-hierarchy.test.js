@@ -461,3 +461,55 @@ test('execution archive fails closed on missing or foreign ownership in matching
     { Project_ID: 'P-1', Task_ID: 'T-1', Approval_Status: 'Submitted' }
   ] }, /submitted or approved Earned Value evidence references it/);
 });
+
+
+test('execution mutation rollback removes only the new record and audit entry, then recalculates prior progress', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackExecutionMutationAndRecalculate_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  function run(failRecordRollback) {
+    const tables = {
+      SubActivities: [{ Sub_Activity_ID: 'SA-NEW', Project_ID: 'P-1' }],
+      AuditLogs: [
+        { Audit_ID: 'AUD-OLD', Action: 'CREATE_SUB_ACTIVITY', Module_Name: 'WBS_Schedule', Record_ID: 'SA-NEW' },
+        { Audit_ID: 'AUD-NEW', Action: 'CREATE_SUB_ACTIVITY', Module_Name: 'WBS_Schedule', Record_ID: 'SA-NEW' }
+      ]
+    };
+    let recalculated = 0;
+    const context = {
+      DB_CONFIG: { TABS: { AUDIT_LOGS: 'AuditLogs' } },
+      updateRecordById_: () => {},
+      deleteRecordsByIds_: (tab, field, ids) => {
+        if (tab === 'SubActivities' && failRecordRollback) throw new Error('injected record rollback failure');
+        tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field])));
+      },
+      invalidateTableCache_: () => {},
+      getTableRecords_: tab => tables[tab] || [],
+      recalculateProjectProgressEngine_: () => { recalculated++; },
+    };
+    const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+    return { tables, recalculated, invoke: () => rollback(
+      'SubActivities', 'Sub_Activity_ID', 'SA-NEW', 'P-1', null,
+      'CREATE_SUB_ACTIVITY', ['AUD-OLD'], new Error('injected progress write failure')
+    ) };
+  }
+  const successful = run(false);
+  successful.invoke();
+  assert.deepEqual(successful.tables.SubActivities, []);
+  assert.deepEqual(successful.tables.AuditLogs.map(row => row.Audit_ID), ['AUD-OLD']);
+  assert.equal(successful.recalculated, 1);
+
+  const failed = run(true);
+  assert.throws(() => failed.invoke(), /automatic rollback was incomplete/);
+  assert.match(failed.tables.AuditLogs.map(row => row.Audit_ID).join(','), /AUD-OLD/);
+  assert.equal(failed.recalculated, 1);
+});
