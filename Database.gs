@@ -1358,7 +1358,7 @@ function runPMSecurityMigration_() {
     // period-dated AC in an explicit currency; no aggregate is silently reused.
     ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_COST_BASELINES, [
       'Cost_Baseline_ID', 'Project_ID', 'Baseline_Revision', 'Status',
-      'Currency_Code', 'Budget_At_Completion', 'Time_Phased_Periods_JSON',
+      'Currency_Code', 'Budget_At_Completion', 'Time_Phased_Periods_JSON', 'Definition_Hash',
       'Source_Change_Request_ID', 'Approved_By', 'Approved_At',
       'Created_By', 'Created_At', 'Updated_At', 'Supersedes_Cost_Baseline_ID',
       'Record_Revision'
