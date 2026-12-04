@@ -113,9 +113,15 @@ function evmAssertBaselineIntegrity_(record) {
 }
 
 function evmGetLatestApprovedBaseline_(projectId) {
-  const baseline = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
+  const baselines = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
     return String(r.Project_ID) === String(projectId) && String(r.Status) === 'Approved';
-  }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); })[0] || null;
+  }).sort(function (a, b) { return Number(a.Baseline_Revision) - Number(b.Baseline_Revision); });
+  for (let i = 0; i < baselines.length; i++) {
+    if (!Number.isInteger(Number(baselines[i].Baseline_Revision)) || Number(baselines[i].Baseline_Revision) !== i + 1) {
+      throw new Error('Approved EVM cost-baseline revisions are missing, duplicated, or out of sequence.');
+    }
+  }
+  const baseline = baselines.length ? baselines[baselines.length - 1] : null;
   if (baseline) evmAssertBaselineIntegrity_(baseline);
   return baseline;
 }
@@ -165,13 +171,8 @@ function apiCreateEvmCostBaseline(projectId, payload) {
     const bac = evmMoney_(payload.Budget_At_Completion, 'Budget_At_Completion');
     if (bac <= 0) throw new Error('Budget_At_Completion must be greater than zero for EVM.');
     const periods = evmNormalizePeriods_(payload.Time_Phased_Periods, bac);
-    const baselines = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
-      return String(r.Project_ID || '').trim() === auth.projectId;
-    });
-    const approved = baselines.filter(function (r) { return String(r.Status) === 'Approved'; });
-    const latestRevision = approved.reduce(function (max, r) { return Math.max(max, Number(r.Baseline_Revision) || 0); }, 0);
-    const previous = approved.sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); })[0] || null;
-    if (previous) evmAssertBaselineIntegrity_(previous);
+    const previous = evmGetLatestApprovedBaseline_(auth.projectId);
+    const latestRevision = previous ? Number(previous.Baseline_Revision) : 0;
     if (previous && !String(payload.Source_Change_Request_ID || '').trim()) throw new Error('A revised baseline requires an approved change request.');
     const record = {
       Cost_Baseline_ID: '', Project_ID: auth.projectId, Baseline_Revision: latestRevision + 1,
@@ -207,11 +208,7 @@ function apiApproveEvmCostBaseline(projectId, baselineId) {
     const approvedBac = evmMoney_(record.Budget_At_Completion, 'Budget_At_Completion');
     if (approvedBac <= 0) throw new Error('Budget_At_Completion must be greater than zero for EVM.');
     evmNormalizePeriods_(parsed, approvedBac);
-    const approvedBaselines = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
-    }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); });
-    const previousApproved = approvedBaselines[0] || null;
-    if (previousApproved) evmAssertBaselineIntegrity_(previousApproved);
+    const previousApproved = evmGetLatestApprovedBaseline_(auth.projectId);
     if (previousApproved) {
       if (String(record.Supersedes_Cost_Baseline_ID || '') !== String(previousApproved.Cost_Baseline_ID)) {
         throw new Error('A new approved baseline revision must explicitly supersede the latest approved baseline.');
@@ -503,12 +500,8 @@ function apiCalculateEvmPeriod(projectId, input) {
     const asOf = evmDate_(input.As_Of_Date, 'As_Of_Date');
     const method = String(input.Measurement_Method || '').trim();
     if (!period || !method || end < start || asOf !== end) throw new Error('EVM snapshots must use the approved period-end date as the status date; partial-period PV is not inferred.');
-    const baselines = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
-    }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); });
-    const baseline = baselines[0];
+    const baseline = evmGetLatestApprovedBaseline_(auth.projectId);
     if (!baseline) throw new Error('No approved cost baseline exists for this project.');
-    evmAssertBaselineIntegrity_(baseline);
     const periods = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).slice().sort(function (a, b) {
       return String(a.startDate).localeCompare(String(b.startDate));
     });
