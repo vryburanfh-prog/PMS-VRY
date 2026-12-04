@@ -760,12 +760,14 @@ test('project-scoped delete APIs serialize authorization and compensate delete/a
   ];
   apiNames.forEach(name => {
     const start = code.indexOf('function ' + name + '(');
-    const end = code.indexOf('function ', start + 10);
+    const end = code.indexOf('\\nfunction ', start + 10);
     const fn = code.slice(start, end < 0 ? code.length : end);
     assert.ok(fn.includes('LockService.getScriptLock()'), name + ' must serialize');
     assert.ok(fn.includes('deleteRecordWithAuditRollbackUnderLock_'), name + ' must use compensating helper');
   });
-  const wbs = code.slice(code.indexOf('function apiDeleteWbsRecord('), code.indexOf('function ', code.indexOf('function apiDeleteWbsRecord(') + 10));
+  const wbsStart = code.indexOf('function apiDeleteWbsRecord(');
+  const wbsEnd = code.indexOf('\\nfunction ', wbsStart + 10);
+  const wbs = code.slice(wbsStart, wbsEnd < 0 ? code.length : wbsEnd);
   assert.ok(wbs.includes('DELETE_WBS_RECORD'));
   assert.ok(wbs.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
   assert.ok(wbs.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
