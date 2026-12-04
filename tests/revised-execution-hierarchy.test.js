@@ -323,7 +323,7 @@ test('execution dependency creation and update roll back partial writes and audi
   }
   exercise([], { Predecessor_ID: 'T-1', Successor_ID: 'T-2', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 }, []);
   const original = { Dependency_ID: 'DEP-1', Project_ID: 'P-1', Predecessor_ID: 'T-1',
-    Successor_ID: 'T-2', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE',
+    Successor_ID: 'T-2', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE', Updated_By: '', Updated_At: '',
     Remarks: 'Linked via Execution Hierarchy' };
   exercise([original], { Predecessor_ID: 'T-1', Successor_ID: 'T-2', Dependency_Type: 'SS', Lag_Or_Lead_Days: 2 }, [original]);
 });
