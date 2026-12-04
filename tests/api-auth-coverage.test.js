@@ -8,6 +8,7 @@ const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const governance = fs.readFileSync(path.join(root, 'Governance.gs'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
 const evm = fs.readFileSync(path.join(root, 'EVM.gs'), 'utf8');
+const changeSet = fs.readFileSync(path.join(root, 'ChangeSet.gs'), 'utf8');
 
 const intentionalExceptions = new Set([
   'apiGetPublishedClientDeckByToken',
@@ -21,6 +22,7 @@ const apiNames = new Set([
   ...[...governance.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
   ...[...security.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
   ...[...evm.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
+  ...[...changeSet.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
 ]);
 const allowlistMatch = security.match(/var\s+PMS_API_ALLOWLIST_\s*=\s*(\[[\s\S]*?\]);/);
 assert.ok(allowlistMatch, 'PMS_API_ALLOWLIST_ must be declared');
