@@ -449,5 +449,5 @@ test('V2 validates nested Project create and update payload types before dispatc
  }, 'approved correction']), true);
  assert.throws(() => context.validateApiV2Request_('apiUpdateProject', ['P-1', {
   Overall_Actual_Progress: 'ahead'
- }]), /Invalid number field Overall_Actual_Progress/);
+ }, 'correction']), /Invalid number field Overall_Actual_Progress/);
 });
