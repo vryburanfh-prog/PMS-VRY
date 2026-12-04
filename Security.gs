@@ -767,6 +767,9 @@ function contractErrorCode_(error) {
 }
 
 const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
+  apiLoginWithPassword: { args: [{ type: 'string', allowEmpty: true }, { type: 'string', allowEmpty: true }] },
+  apiLoginWithGoogleCredential: { args: [{ type: 'string', allowEmpty: true }] },
+  apiLogout: { args: [] },
   apiCreateProjectCalendarVersion: { args: [{ type: 'object' }, { type: 'string' }] },
   apiAssignProjectCalendar: { args: [{ type: 'string' }, { type: 'string' }, { type: 'integer' }, { type: 'integer' }] },
   apiCreateProjectBaseline: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
