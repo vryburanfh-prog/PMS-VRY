@@ -2100,6 +2100,7 @@ function apiSaveActivity(payload) {
   
     let dependencyRows = [];
     let createdDependencyId = '';
+    let activityProgressRollup = null;
     try {
       // Synchronize the activity's single predecessor relationship; keep removed links as inactive history.
       dependencyRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
@@ -2147,7 +2148,10 @@ function apiSaveActivity(payload) {
           createdDependencyId = dependencyRecord.Dependency_ID;
         }
       }
-    
+
+      // Activity weights, quantities, progress and WBS assignment are inputs to
+      // the project roll-up; keep derived WBS/project progress in sync atomically.
+      activityProgressRollup = recalculateProjectProgressEngine_(record.Project_ID);
     
     } catch (dependencyError) {
       if (createdDependencyId) deleteRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', createdDependencyId);
@@ -2158,6 +2162,12 @@ function apiSaveActivity(payload) {
         });
       } else if (actId) {
         deleteRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId);
+      }
+      try {
+        recalculateProjectProgressEngine_(record.Project_ID);
+      } catch (rollupRollbackError) {
+        throw new Error('Activity save failed and progress roll-up restoration was incomplete. Original error: ' +
+          dependencyError.message + '. Roll-up rollback error: ' + rollupRollbackError.message);
       }
       throw dependencyError;
     }
@@ -2176,6 +2186,9 @@ function apiSaveActivity(payload) {
       attemptActivityRollback('activity record', function () {
         if (isUpdate) updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing);
         else deleteRecordsByIds_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', [actId]);
+      });
+      attemptActivityRollback('project progress roll-up', function () {
+        recalculateProjectProgressEngine_(record.Project_ID);
       });
       attemptActivityRollback('dependency rows', function () {
         if (createdDependencyId) deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId]);
@@ -2199,7 +2212,7 @@ function apiSaveActivity(payload) {
         auditError.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
       throw auditError;
     }
-    return { success: true, activity: record };
+    return { success: true, activity: record, rollSummary: activityProgressRollup };
   
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
