@@ -629,3 +629,16 @@ The V2 gateway now validates successful response payloads for Main WBS, Activity
 - Project Health: 175 passed, 0 failed (run 47363242495).
 - PMO Snapshot Integrity: 186 passed, 0 failed (run 47363242490).
 - This verification includes request schemas for Main WBS/Activity/Sub-Activity/Task and targeted response schemas for the same mutation family plus archive. Subsequent commits require fresh exact-head CI.
+
+
+### Phase 3 API response coverage and stale-update protection — 2026-12-04
+
+- Extended V2 successful-response validation to Progress Log, Weekly Report, Team Workload Assignment, Financial Monitoring Item and CPM Dependency writes, in addition to Main WBS, Activity, Sub-Activity, Task and execution archive operations. The dependency contract permits an explicit `dependency: null` when a managed link is cleared. Weekly Report responses must contain either a Reporting Week or Reporting Period. Required IDs/project ownership fields are checked before a success envelope is returned.
+- Main WBS and Activity save APIs now reject caller-supplied update IDs that do not resolve to an existing record, instead of silently treating stale update requests as creates. Main WBS authorization is checked before record lookup. Activity edit permission/project assignment is checked before resolving the caller-supplied Activity ID; owner-specific Team Member authorization remains enforced after the existing row is resolved.
+- New Task requests must include both `Parent_Type` and `Parent_ID` in V2. Task updates may omit these fields because the API resolves the existing persisted ancestry; the domain API still validates the parent and project ownership.
+- Exact source head: `9e99b6ea0e4771b03d6166120ff4901faa029989`.
+- Project Controls: 473 passed / 0 failed (run 47363994565).
+- Project Health: 175 passed / 0 failed (run 47363994724).
+- PMO Snapshot Integrity: 186 passed / 0 failed (run 47363994550).
+
+These checks cover only the listed endpoints. Full endpoint response-schema coverage, complete delegated authorization mapping and legacy mutation idempotency remain open.
