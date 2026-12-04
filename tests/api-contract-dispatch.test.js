@@ -496,9 +496,16 @@ test('V2 validates execution hierarchy Main WBS, Activity, Sub-Activity and opti
  // parent can be resolved from the persisted record; new-record ancestry is
  // still enforced by apiSaveTask after authorization.
  assert.equal(context.validateApiV2Request_('apiSaveTask', [{
-  Project_ID: 'P-1', Task_Name: 'Terminate fibers', Actual_Progress: 0,
-  Task_Weight: 0
+  Project_ID: 'P-1', Task_ID: 'TSK-1', Task_Name: 'Terminate fibers',
+  Actual_Progress: 0, Task_Weight: 0
  }]), true);
+ assert.equal(context.validateApiV2Request_('apiSaveTask', [{
+  Project_ID: 'P-1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SAC-1',
+  Task_Name: 'Terminate fibers', Actual_Progress: 0
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiSaveTask', [{
+  Project_ID: 'P-1', Task_Name: 'New Task'
+ }]), /Missing required field Parent_Type for new Task/);
  assert.throws(() => context.validateApiV2Request_('apiSaveTask', [{
   Project_ID: 'P-1', Task_Name: 'Terminate fibers', Task_Weight: 'large'
  }]), /Invalid number field Task_Weight/);
