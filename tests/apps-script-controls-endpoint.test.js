@@ -777,7 +777,7 @@ test('project drill-down displays a bounded CPM critical-path sequence', () => {
   assert.match(indexSource, /node\.nodeType/);
   assert.match(indexSource, /node\.nodeName/);
   assert.match(indexSource, /Critical path:/);
-  assert.match(indexSource, /criticalActivityIds\.length > 8/);
+  assert.match(indexSource, /criticalNodeIds\.length > 8/);
 });
 
 
