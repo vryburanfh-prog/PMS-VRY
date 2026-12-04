@@ -283,36 +283,6 @@ test('execution dependency creation and update roll back partial writes and audi
     }
   }
   assert.ok(end > start);
-  const api = vm.runInNewContext('(' + source.slice(start, end) + ')', {
-    DB_CONFIG: { TABS: { DEPENDENCIES: 'Dependencies', AUDIT_LOGS: 'AuditLogs' } },
-    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
-    assertPermission_: () => ({ email: 'scheduler@example.com' }),
-    findExecutionScheduleNode_: (pid, id) => ({ type: 'TASK', id: id }),
-    getTableRecords_: tab => tables[tab] || [],
-    isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE',
-    normalizeScheduleDependencyInput_: (type, lag) => ({ type: String(type || 'FS'), lag: Number(lag || 0) }),
-    wouldCreateDependencyCycle_: () => false,
-    getNowTimestamp_: () => 'now',
-    insertRecordWithGeneratedId_: (tab, field, prefix, digits, record) => {
-      record[field] = 'DEP-NEW';
-      tables[tab].push({ ...record });
-      return 'DEP-NEW';
-    },
-    updateRecordById_: (tab, field, id, updates) => {
-      const row = tables[tab].find(item => String(item[field]) === String(id));
-      const previous = { ...row };
-      Object.assign(row, updates);
-      return { previous, updated: { ...row } };
-    },
-    deleteRecordsByIds_: (tab, field, ids) => {
-      tables[tab] = tables[tab].filter(row => !ids.includes(row[field]));
-    },
-    invalidateTableCache_: () => {},
-    writeAuditLog_: (ctx, action, module, id) => {
-      tables.AuditLogs.push({ Audit_ID: 'AUD-1', Action: action, Module_Name: module, Record_ID: id });
-      throw new Error('injected dependency audit failure');
-    }
-  });
   function exercise(initialRows, payload, expectedRows) {
     const tables = { Dependencies: initialRows.map(row => ({ ...row })), AuditLogs: [] };
     // Recreate the function so each run closes over an independent table fixture.
