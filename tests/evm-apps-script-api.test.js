@@ -65,6 +65,7 @@ test('EVM evidence validates Activity and either Main/Sub WBS ownership before i
  const helper = source.slice(helperStart, helperEnd);
  const context = {
   DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
+  findOptionalRecordRowById_: () => null,
   findRecordRowById_: (tab, field, id) => {
    const rows = {
     'Activities:ACT-1': { Project_ID: 'P-1' },
@@ -95,7 +96,7 @@ test('EVM review revalidates mutable Activity/WBS and Financial Monitoring refer
  const calcStart = source.indexOf('function apiSubmitEvmPeriodControl(', acStart);
  const evReview = source.slice(evStart, acStart);
  const acReview = source.slice(acStart, calcStart);
- assert.ok(evReview.includes('evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID)'));
+ assert.ok(evReview.includes('evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID)'));
  assert.ok(evReview.includes('evmValidateQualityAcceptance_'));
  assert.ok(acReview.includes("evmFindOwnedRecord_(resolvePhase11TabName_('financials')"));
  assert.ok(acReview.includes('Actual Cost category no longer matches its linked Financial Monitoring item.'));
