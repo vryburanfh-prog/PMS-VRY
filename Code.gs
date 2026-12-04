@@ -2266,7 +2266,7 @@ function preserveExecutionFields_(record, normalized, existing, fieldPairs) {
   return record;
 }
 
-function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, existing, auditAction, priorAuditIds, originalError) {
+function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, projectId, existing, auditAction, priorAuditIds, originalError) {
   const rollbackErrors = [];
   function attempt(label, action) {
     try { action(); } catch (error) { rollbackErrors.push(label + ': ' + error.message); }
@@ -2288,7 +2288,7 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, ex
     deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
   });
   attempt('restored hierarchy progress', function () {
-    recalculateProjectProgressEngine_(String(existing && existing.Project_ID || ''));
+    recalculateProjectProgressEngine_(String(projectId || (existing && existing.Project_ID) || ''));
   });
   if (rollbackErrors.length) {
     throw new Error('Execution record save/archive failed and automatic rollback was incomplete. Original error: ' +
@@ -2372,7 +2372,7 @@ function apiSaveSubActivity(payload) {
     try { rollSummary = recalculateProjectProgressEngine_(projectId); }
     catch (error) {
       rollbackExecutionMutationAndRecalculate_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', id,
-        existing, auditAction, priorAuditIds, error);
+        projectId, existing, auditAction, priorAuditIds, error);
       throw error;
     }
     return { success: true, subActivity: Object.assign({}, record, { Sub_Activity_ID: id }), rollSummary };
@@ -2460,7 +2460,7 @@ function apiSaveTask(payload) {
     try { rollSummary = recalculateProjectProgressEngine_(projectId); }
     catch (error) {
       rollbackExecutionMutationAndRecalculate_(DB_CONFIG.TABS.TASKS, 'Task_ID', id,
-        existing, auditAction, priorAuditIds, error);
+        projectId, existing, auditAction, priorAuditIds, error);
       throw error;
     }
     return { success: true, task: Object.assign({}, record, { Task_ID: id }), rollSummary };
@@ -2508,7 +2508,7 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
     try { recalculateProjectProgressEngine_(String(projectIdValue)); }
     catch (error) {
       rollbackExecutionMutationAndRecalculate_(config[0], config[1], String(recordIdValue),
-        existing, auditAction, priorAuditIds, error);
+        String(projectIdValue), existing, auditAction, priorAuditIds, error);
       throw error;
     }
     return { success: true, recordType: type, recordId: String(recordIdValue), isArchived: Boolean(archiveFlag) };
