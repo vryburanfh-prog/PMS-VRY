@@ -960,6 +960,7 @@ function recalculateProjectProgressEngine_(projectId) {
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   let progressSnapshots = null;
+  let acceptedQuantityByExecutionNode = {};
   try {
     const pid = String(projectId || '').trim();
     if (!pid) throw new Error('Project_ID is required.');
@@ -984,38 +985,7 @@ function recalculateProjectProgressEngine_(projectId) {
     let activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
       .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
 
-    if (method === 'Accepted Quantity-Based Accomplishment') {
-      const spreadsheet = getMasterSpreadsheet_();
-      const acceptanceTab = DB_CONFIG.TABS.QUALITY_ACCEPTANCE;
-      if (!spreadsheet.getSheetByName(acceptanceTab)) {
-        throw new Error('Quality acceptance schema is not available for the selected progress method.');
-      }
-      const activityIds = new Set(activities.map(activity => String(activity.Activity_ID || '').trim()));
-      const acceptanceIds = new Set();
-      const acceptedByActivity = new Map();
-      (getTableRecords_(acceptanceTab) || []).filter(row =>
-        String(row.Project_ID || '').trim() === pid && String(row.Status || '').trim() === 'Accepted'
-      ).forEach(row => {
-        const acceptanceId = String(row.Acceptance_ID || '').trim();
-        const activityId = String(row.Activity_ID || '').trim();
-        const quantity = Number(row.Accepted_Quantity);
-        if (!acceptanceId || acceptanceIds.has(acceptanceId)) {
-          throw new Error('Accepted quality quantity records have missing or duplicate Acceptance_ID values.');
-        }
-        if (!activityId || !activityIds.has(activityId)) {
-          throw new Error('Accepted quality quantity ' + acceptanceId + ' references a missing or cross-project Activity_ID.');
-        }
-        if (!Number.isFinite(quantity) || quantity <= 0) {
-          throw new Error('Accepted quality quantity ' + acceptanceId + ' must be finite and positive.');
-        }
-        acceptanceIds.add(acceptanceId);
-        acceptedByActivity.set(activityId, (acceptedByActivity.get(activityId) || 0) + quantity);
-      });
-      activities = activities.map(activity => ({
-        ...activity,
-        Actual_Quantity: acceptedByActivity.get(String(activity.Activity_ID || '').trim()) || 0
-      }));
-    }
+
 
     // Validate project-scoped hierarchy before any progress write. Orphaned or
     // cross-project links must never be silently excluded from a roll-up.
@@ -1069,6 +1039,39 @@ function recalculateProjectProgressEngine_(projectId) {
           String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived))
       : [];
     assertExecutionChildOwnership_(pid, mainWbsList, activities);
+    if (method === 'Accepted Quantity-Based Accomplishment') {
+      const spreadsheet = getMasterSpreadsheet_();
+      const acceptanceTab = DB_CONFIG.TABS.QUALITY_ACCEPTANCE;
+      if (!spreadsheet.getSheetByName(acceptanceTab)) {
+        throw new Error('Quality acceptance schema is not available for the selected progress method.');
+      }
+      const activityById = new Map(activities.map(row => [String(row.Activity_ID || '').trim(), row]));
+      const subById = new Map(executionSubActivities.map(row => [String(row.Sub_Activity_ID || '').trim(), row]));
+      const taskById = new Map(executionTasks.map(row => [String(row.Task_ID || '').trim(), row]));
+      const acceptanceIds = new Set();
+      const acceptedByExecutionNode = {};
+      (getTableRecords_(acceptanceTab) || []).filter(row =>
+        String(row.Project_ID || '').trim() === pid && String(row.Status || '').trim() === 'Accepted'
+      ).forEach(row => {
+        const acceptanceId = String(row.Acceptance_ID || '').trim();
+        const refs = [
+          ['ACTIVITY', String(row.Activity_ID || '').trim(), activityById],
+          ['SUB_ACTIVITY', String(row.Sub_Activity_ID || '').trim(), subById],
+          ['TASK', String(row.Task_ID || '').trim(), taskById]
+        ].filter(item => item[1]);
+        const quantity = Number(row.Accepted_Quantity);
+        if (!acceptanceId || acceptanceIds.has(acceptanceId)) throw new Error('Accepted quality quantity records have missing or duplicate Acceptance_ID values.');
+        if (refs.length !== 1 || !refs[0][2].has(refs[0][1])) {
+          throw new Error('Accepted quality quantity ' + acceptanceId + ' references a missing, archived, ambiguous, or cross-project execution record.');
+        }
+        if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Accepted quality quantity ' + acceptanceId + ' must be finite and positive.');
+        const key = refs[0][0] + ':' + refs[0][1];
+        acceptedByExecutionNode[key] = (acceptedByExecutionNode[key] || 0) + quantity;
+        acceptanceIds.add(acceptanceId);
+      });
+      acceptedQuantityByExecutionNode = acceptedByExecutionNode;
+    }
+
 
     // Child-level progress uses a separate preserved input value so recalculated
     // parent progress never destroys the last user-reported value.
@@ -1085,7 +1088,7 @@ function recalculateProjectProgressEngine_(projectId) {
       initializeExecutionProgressInputs_(DB_CONFIG.TABS.TASKS, 'Task_ID', executionTasks);
 
       const hierarchyResult = calculateExecutionHierarchyProgress_(
-        pid, method, mainWbsList, activities, executionSubActivities, executionTasks, {}
+        pid, method, mainWbsList, activities, executionSubActivities, executionTasks, acceptedQuantityByExecutionNode
       );
       if (hierarchyResult.activityUpdates.length) {
         batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', hierarchyResult.activityUpdates);
@@ -1513,7 +1516,7 @@ function runPMSecurityMigration_() {
       'Verified_At', 'Evidence_Document_IDs_JSON'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, [
-      'Acceptance_ID', 'Project_ID', 'Activity_ID', 'WBS_ID', 'Acceptance_Type',
+      'Acceptance_ID', 'Project_ID', 'Activity_ID', 'Sub_Activity_ID', 'Task_ID', 'WBS_ID', 'Acceptance_Type',
       'Accepted_Quantity', 'Unit', 'Accepted_By', 'Accepted_At',
       'Evidence_Document_IDs_JSON', 'Status'
     ], true);
