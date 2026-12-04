@@ -467,6 +467,30 @@ function assertChangeApprovalBaselineSnapshot_(baseline) {
   return snapshot;
 }
 
+function getApprovedProjectBaselines_(projectId) {
+  const pid = String(projectId || '').trim();
+  if (!pid) throw new Error('Project_ID is required for baseline history validation.');
+  const rows = (getTableRecords_(DB_CONFIG.TABS.BASELINES) || []).filter(function (row) {
+    return String(row.Project_ID || '').trim() === pid &&
+      String(row.Approved_By || '').trim() && String(row.Approved_Date || '').trim() &&
+      String(row.Snapshot_JSON || '').trim();
+  }).sort(function (a, b) {
+    return Number(a.Revision_Number) - Number(b.Revision_Number);
+  });
+  const seenIds = {};
+  rows.forEach(function (row, index) {
+    const baselineId = String(row.Baseline_ID || '').trim();
+    const revision = Number(row.Revision_Number);
+    if (!baselineId || seenIds[baselineId] || !Number.isInteger(revision) || revision !== index + 1) {
+      throw new Error('Approved project baseline history is missing, duplicated, or out of sequence.');
+    }
+    seenIds[baselineId] = true;
+    assertRecordProjectOwnership_(row, pid, 'Approved baseline');
+    assertChangeApprovalBaselineSnapshot_(row);
+  });
+  return rows;
+}
+
 function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reason, approvedBaselineId) {
   const action = String(nextStatus || '').trim() === 'Approved' || String(nextStatus || '').trim() === 'Rejected'
     ? 'approve' : 'edit';
@@ -482,16 +506,30 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
     const approvals = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(row =>
       String(row.Project_ID || '').trim() === String(projectId) &&
       String(row.Change_Request_ID || '').trim() === String(changeRequestId));
+    const targetStatus = String(nextStatus || '').trim();
     let baseline = null;
-    if (String(nextStatus) === 'Approved') {
+    const baselineHistory = getApprovedProjectBaselines_(projectId);
+    if (targetStatus === 'Submitted') {
+      const sourceBaseline = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', current.Source_Baseline_ID);
+      assertRecordProjectOwnership_(sourceBaseline, projectId, 'Source baseline');
+      const sourceIndex = baselineHistory.findIndex(row => String(row.Baseline_ID) === String(sourceBaseline.Baseline_ID));
+      if (sourceIndex !== baselineHistory.length - 1 ||
+          Number(sourceBaseline.Revision_Number) !== Number(current.Source_Baseline_Revision)) {
+        throw new Error('A change request must be submitted against the latest approved source baseline.');
+      }
+    }
+    if (targetStatus === 'Approved') {
       baseline = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', approvedBaselineId);
       assertRecordProjectOwnership_(baseline, projectId, 'Approved baseline');
-      if (!baseline.Approved_By || !baseline.Approved_Date || !baseline.Snapshot_JSON) {
-        throw new Error('Approved baseline must include approver, date, and immutable snapshot.');
+      const sourceBaseline = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', current.Source_Baseline_ID);
+      assertRecordProjectOwnership_(sourceBaseline, projectId, 'Source baseline');
+      const sourceIndex = baselineHistory.findIndex(row => String(row.Baseline_ID) === String(sourceBaseline.Baseline_ID));
+      const targetIndex = baselineHistory.findIndex(row => String(row.Baseline_ID) === String(baseline.Baseline_ID));
+      if (sourceIndex !== baselineHistory.length - 2 || targetIndex !== baselineHistory.length - 1 ||
+          Number(sourceBaseline.Revision_Number) !== Number(current.Source_Baseline_Revision)) {
+        throw new Error('Change approval must use the latest consecutive source and target baseline revisions.');
       }
-      assertChangeApprovalBaselineSnapshot_(baseline);
     }
-    const targetStatus = String(nextStatus || '').trim();
     if (targetStatus === 'Approved' || targetStatus === 'Rejected') {
       if (String(current.Requested_By || '').trim().toLowerCase() === String(ctx.email || '').trim().toLowerCase()) {
         throw new Error('The change requester cannot approve or reject their own change request.');
