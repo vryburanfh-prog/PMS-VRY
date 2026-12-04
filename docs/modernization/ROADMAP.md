@@ -253,3 +253,16 @@ This checkpoint supersedes the 2026-12-03 Phase 3 implementation checkpoint abov
 - **Acceptance boundary:** the migration runbook is prepared but has not been run against any live or disposable spreadsheet. Apps Script deployed-runtime/real-identity/browser acceptance remains unverified. No production deployment, live spreadsheet write, paid service, paid runner or spending-limit change has been initiated.
 
 Phase 3 remains **in progress**, not complete. Repository source completion and live deployment acceptance are separate gates.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04 (CI and API audit refresh)
+
+This checkpoint supersedes the earlier 2026-12-04 checkpoint's statement that a fresh current-head CI run was still required.
+
+- **Verified source-code CI:** PR #105 code commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` passed Project Controls **367/367**, Project Health **171/171**, and PMO Snapshot Integrity **174/174**. GitHub run IDs: `47240194244`, `47240194253`, and `47240194302`. The three suites overlap; the totals are not unique test cases.
+- **Documentation-only follow-up:** subsequent commits refreshed the API inventory, signature manifest, architecture checkpoint, and change-set contract. No application source was changed after the verified code commit in this documentation refresh; CI counts above are therefore explicitly attributed to `8fd2833`, not to the later documentation commits.
+- **API inventory:** 103 application RPC declarations across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`, plus five security/dispatch declarations, 108 total. The JSON manifest is checked by `tests/api-signature-inventory.test.js`.
+- **API V2:** `apiDispatchV2` supplies an opt-in version-1 common response envelope, stable error codes, request IDs, and retryability metadata. Legacy dispatch remains available. Endpoint-specific nested schemas and migration of all legacy callers are not complete.
+- **Approved change-set:** the Apps Script adapter is present in `ChangeSet.gs`; it uses ScriptLock, project-scoped approval and baseline checks, optimistic record revisions, a durable journal, audit, reverse-order compensation, and blocks uncertain rollback states. Tests are source/mock checks, not live Sheets acceptance.
+- **Remaining source work:** complete endpoint-level nested schemas and V2 caller adoption; broaden idempotency/transaction metadata across legacy mutations; finish cross-module permission, ownership, foreign-key, and side-effect audit; finalize handover/release documentation.
+- **Acceptance boundary:** no production deployment, spreadsheet migration, live data mutation, paid service, or paid runner has been used. Deployed Apps Script/identity/browser acceptance and disposable-spreadsheet migration rehearsal remain unperformed. Phase 3 remains **in progress**.
