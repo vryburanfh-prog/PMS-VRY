@@ -56,6 +56,32 @@ test('Apps Script EVM source parses as valid JavaScript', () => {
  assert.doesNotThrow(() => new vm.Script(source));
 });
 
+test('EVM evidence validates Activity and either Main/Sub WBS ownership before insert', () => {
+ const start = source.indexOf('function evmFindOwnedRecord_(');
+ const end = source.indexOf('\nfunction ', start + 10);
+ const owned = source.slice(start, end);
+ const helperStart = source.indexOf('function evmValidateEvidenceReferences_(');
+ const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
+ const helper = source.slice(helperStart, helperEnd);
+ const context = {
+  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
+  findRecordRowById_: (tab, field, id) => {
+   const rows = {
+    'Activities:ACT-1': { Project_ID: 'P-1' },
+    'Main:MW-1': null, 'Sub:SW-1': { Project_ID: 'P-1' },
+    'Main:MW-2': { Project_ID: 'P-2' }
+   };
+   return Object.prototype.hasOwnProperty.call(rows, tab + ':' + id) ? rows[tab + ':' + id] : null;
+  }
+ };
+ vm.createContext(context);
+ vm.runInContext(owned + '\n' + helper, context);
+ assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'SW-1'), true);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-X', ''), /Earned Value Activity not found/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-2'), /belongs to another project/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'WBS-X'), /not found/);
+});
+
 test('EVM evidence must reference approved document revisions and accepted quality evidence', () => {
  assert.ok(source.includes('assertGovernanceDocumentEvidence_(projectId, ids'));
  assert.ok(source.includes("String(acceptance.Status || '') !== 'Accepted'"));
