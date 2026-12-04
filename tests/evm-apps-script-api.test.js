@@ -60,3 +60,12 @@ test('EVM evidence must reference approved document revisions and accepted quali
  assert.ok(source.includes('Earned Value Activity_ID must match the source quality acceptance.'));
  assert.ok(source.includes('Earned Value WBS_ID must match the source quality acceptance.'));
 });
+
+test('actual-cost date validation is contained in the actual-cost submission API', () => {
+ const start = source.indexOf('function apiCreateEvmActualCost(');
+ const end = source.indexOf('function apiReviewEvmActualCost(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.includes("const costDate = evmDate_(payload.Cost_Date, 'Cost_Date')"));
+ assert.ok(endpoint.includes('Cost_Date: costDate'));
+ assert.ok(!endpoint.includes('const baselinePeriod = undefined'));
+});
