@@ -588,6 +588,39 @@ function buildLatestApprovedEvmPeriodForProject_(projectId) {
     throw new Error('Approved EVM baseline or snapshot provenance is invalid JSON.');
   }
   if (!Array.isArray(periods) || !Array.isArray(earnedValueEvidenceIds)) throw new Error('Approved EVM baseline or snapshot structure is invalid.');
+  const periodIndex = periods.findIndex(function (p) { return String(p.controlPeriod) === String(snapshot.Control_Period); });
+  if (periodIndex < 0) throw new Error('Latest EVM snapshot period is not present in its approved baseline.');
+  const period = periods[periodIndex];
+  if (String(period.startDate) !== String(snapshot.Period_Start) || String(period.endDate) !== String(snapshot.Period_End) ||
+      String(snapshot.As_Of_Date) !== String(snapshot.Period_End)) throw new Error('Latest EVM snapshot dates do not match its approved baseline period-end.');
+  const bac = Number(baseline.Budget_At_Completion);
+  const pv = Number(snapshot.Planned_Value);
+  const ev = Number(snapshot.Earned_Value);
+  const ac = Number(snapshot.Actual_Cost);
+  const cumulativePv = periods.slice(0, periodIndex + 1).reduce(function (sum, item) {
+    const amount = Number(item.plannedValue);
+    if (!Number.isFinite(amount) || amount < 0) throw new Error('Approved baseline contains an invalid planned-value amount.');
+    return sum + amount;
+  }, 0);
+  if (![bac, pv, ev, ac].every(function (value) { return Number.isFinite(value) && value >= 0; }) || bac <= 0 ||
+      Math.abs(cumulativePv - pv) > 0.01 || ev > bac + 0.01) throw new Error('Latest EVM snapshot amounts do not reconcile to the approved cumulative baseline.');
+  const spi = pv > 0 ? ev / pv : null;
+  const cpi = ac > 0 ? ev / ac : null;
+  const eac = cpi !== null && cpi > 0 ? bac / cpi : null;
+  const etc = eac !== null ? eac - ac : null;
+  const vac = eac !== null ? bac - eac : null;
+  const storedMatches = function (stored, expected) {
+    if (expected === null) return stored == null || String(stored).trim() === '';
+    const value = Number(stored);
+    return Number.isFinite(value) && Math.abs(value - expected) <= 0.0001;
+  };
+  if (!storedMatches(snapshot.Schedule_Performance_Index, spi) ||
+      !storedMatches(snapshot.Cost_Performance_Index, cpi) ||
+      !storedMatches(snapshot.Estimate_At_Completion, eac) ||
+      !storedMatches(snapshot.Estimate_To_Complete, etc) ||
+      !storedMatches(snapshot.Variance_At_Completion, vac)) {
+    throw new Error('Latest EVM snapshot performance indices or forecasts do not reconcile to its cumulative source values.');
+  }
   return {
     snapshotId: String(snapshot.EVM_Period_ID || ''),
     baseline: {
@@ -596,7 +629,7 @@ function buildLatestApprovedEvmPeriodForProject_(projectId) {
       status: 'Approved',
       timePhased: true,
       currencyCode: String(baseline.Currency_Code || ''),
-      bac: Number(baseline.Budget_At_Completion),
+      bac: bac,
       periods: periods
     },
     controlPeriod: String(snapshot.Control_Period || ''),
@@ -607,9 +640,7 @@ function buildLatestApprovedEvmPeriodForProject_(projectId) {
     earnedValueEvidenceIds: earnedValueEvidenceIds,
     earnedValueSourceComplete: true,
     actualCostSource: 'Approved EVM_Actual_Costs ledger; period completeness reconciled',
-    pv: Number(snapshot.Planned_Value),
-    ev: Number(snapshot.Earned_Value),
-    ac: Number(snapshot.Actual_Cost),
+    pv: pv, ev: ev, ac: ac, spi: spi, cpi: cpi, eac: eac, etc: etc, vac: vac,
     metricBasis: String(snapshot.Metric_Basis || ''),
     forecastMethod: String(snapshot.Forecast_Method || '')
   };
