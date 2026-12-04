@@ -621,6 +621,14 @@ function runAppsScriptCpm(activities, dependencies, projectId) {
   return vm.runInNewContext('(' + fn + ')', context)(activities, dependencies, projectId || 'P-1');
 }
 
+
+test('project drill-down labels critical path nodes by execution level and name', () => {
+  assert.match(indexSource, /criticalNodeIds\.slice\(0, 8\)\.map/);
+  assert.match(indexSource, /node\.nodeType/);
+  assert.match(indexSource, /node\.nodeName/);
+  assert.match(indexSource, /criticalNodeIds\.length > 8/);
+});
+
 test('Apps Script CPM calculates duration, float and critical activities', () => {
   const activities = [
     { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 3 },
