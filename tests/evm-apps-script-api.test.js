@@ -351,6 +351,7 @@ test('EVM source acceptance must match the exact Activity, Sub-Activity or Task 
  const qualityEnd = source.indexOf('\nfunction ', qualityStart + 10);
  const context = {
   DB_CONFIG: { TABS: { QUALITY_ACCEPTANCE: 'Acceptance' } },
+  evmValidateEvidenceReferences_: () => true,
   findRecordRowById_: () => ({
    Project_ID: 'P-1', Status: 'Accepted', Activity_ID: 'ACT-1',
    Sub_Activity_ID: 'SA-1', Task_ID: '', WBS_ID: 'MW-1'
