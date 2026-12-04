@@ -1031,3 +1031,18 @@ test('CSV exports audit only after successful conversion and digest email surfac
   assert.ok(digestFn.includes('auditWarning: auditWarning'));
   assert.ok(digestFn.includes('MailApp.sendEmail'));
 });
+
+
+test('activity edits preserve independently managed CPM relationships', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveActivity(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('const managedDependencyRows = dependencyRows.filter'), 'only legacy activity-form links should be managed');
+  assert.ok(fn.includes("String(d.Remarks || '').trim() === 'Linked via WBS & Schedule'"), 'legacy form links must be identified explicitly');
+  assert.ok(fn.includes('managedDependencyRows.forEach'), 'only managed links may be deactivated');
+  assert.ok(fn.includes('const existingUnmanagedSelection'), 'existing independent links must be recognized');
+  assert.ok(fn.includes('separately managed CPM relationship'), 'conflicting edits must fail instead of mutating independent links');
+  assert.ok(!fn.includes('dependencyRows.forEach(function (d) {\n        if (!selectedPredecessor'),
+    'activity edits must not deactivate every active dependency for the successor');
+});
