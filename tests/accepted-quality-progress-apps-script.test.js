@@ -27,6 +27,8 @@ test('Apps Script accepted quantity roll-up validates execution-node IDs, owners
   assert.match(fn, /inconsistent Activity ancestry/);
   assert.match(fn, /must be finite and positive/);
   assert.match(fn, /acceptedByExecutionNode\[key\]/);
+  assert.match(fn, /acceptedQuantityByExecutionNode\['ACTIVITY:' \+ String\(item\.Activity_ID \|\| ''\)\.trim\(\)/);
+  assert.match(fn, /Activity_ID: activity\.Activity_ID/);
 });
 
 test('accepted quantity is calculated in memory without mutating quality acceptance source rows', () => {
