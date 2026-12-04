@@ -15,6 +15,10 @@ const CHANGE_SET_RESERVED_FIELDS = Object.freeze([
   'Submitted_By', 'Submitted_At', 'Requested_By', 'Requested_At',
   'Verified_By', 'Verified_At', 'Accepted_By', 'Accepted_At', 'Closed_By', 'Closed_At'
 ]);
+const CHANGE_SET_DOMAIN_ID_FIELDS = Object.freeze({
+  scope: 'Main_WBS_ID', schedule: 'Activity_ID', cost: 'Financial_ID',
+  resources: 'Assignment_ID', risk: 'Risk_ID', documents: 'Document_Record_ID', quality: 'Inspection_ID'
+});
 const CHANGE_SET_DOMAIN_BLOCKED_FIELDS = Object.freeze({
   documents: Object.freeze([
     'Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID',
@@ -47,7 +51,8 @@ function revision(value, label) {
 function validatePayloadFields(domain, payload) {
   const blocked = CHANGE_SET_DOMAIN_BLOCKED_FIELDS[domain] || [];
   Object.keys(payload).forEach(function (key) {
-    if (CHANGE_SET_RESERVED_FIELDS.includes(key)) {
+    if (CHANGE_SET_RESERVED_FIELDS.includes(key) || CHANGE_SET_DOMAIN_ID_FIELDS[domain] === key ||
+        (domain === 'resources' && key === 'Assigned_Project_ID')) {
       throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key);
     }
     if (blocked.includes(key)) {
@@ -111,5 +116,5 @@ function validateStructuredChangeSet(value) {
 
 module.exports = {
   CHANGE_SET_SCHEMA, CHANGE_SET_VERSION, CHANGE_DOMAINS, OPERATIONS,
-  CHANGE_SET_RESERVED_FIELDS, CHANGE_SET_DOMAIN_BLOCKED_FIELDS, validateStructuredChangeSet
+  CHANGE_SET_RESERVED_FIELDS, CHANGE_SET_DOMAIN_ID_FIELDS, CHANGE_SET_DOMAIN_BLOCKED_FIELDS, validateStructuredChangeSet
 };
