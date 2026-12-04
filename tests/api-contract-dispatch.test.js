@@ -36,3 +36,12 @@ test('legacy dispatcher remains available and V2 is an intentional gateway excep
  const auth = fs.readFileSync(path.join(__dirname, 'api-auth-coverage.test.js'), 'utf8');
  assert.ok(auth.includes("'apiDispatchV2'"));
 });
+
+test('V2 wraps legacy RPCs that only carry metadata instead of a full envelope', () => {
+ const start = security.indexOf('function apiDispatchV2(');
+ const end = security.indexOf('function apiDispatch(', start);
+ const body = security.slice(start, end);
+ assert.ok(body.includes("typeof data.success === 'boolean'"));
+ assert.ok(body.includes("Object.prototype.hasOwnProperty.call(data, 'data')"));
+ assert.ok(body.includes("Object.prototype.hasOwnProperty.call(data, 'error')"));
+});
