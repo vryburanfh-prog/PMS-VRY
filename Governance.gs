@@ -1173,19 +1173,36 @@ function apiRecordQualityAcceptance(projectId, payload) {
       activityId = String(sub.Activity_ID || '').trim();
       if (suppliedActivityId && suppliedActivityId !== activityId) throw new Error('Acceptance Activity_ID must match the Sub-Activity ancestry.');
       if (String(sub.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Sub-Activities cannot receive quality acceptance.');
+      const subAncestry = resolveExecutionParent_('ACTIVITY', activityId, projectId);
+      if (String(sub.Main_WBS_ID || '').trim() !== String(subAncestry.Main_WBS_ID || '').trim()) {
+        throw new Error('Acceptance Sub-Activity Main WBS ancestry is inconsistent.');
+      }
     }
     if (taskId) {
       const task = findOptionalRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', taskId);
       assertRecordProjectOwnership_(task, projectId, 'Acceptance Task');
-      const taskActivityId = String(task.Activity_ID || '').trim();
+      const taskParentType = String(task.Parent_Type || '').trim().toUpperCase() ||
+        (String(task.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+         String(task.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
+      const taskParentId = String(task.Parent_ID || '').trim() ||
+        (taskParentType === 'SUB_ACTIVITY' ? String(task.Sub_Activity_ID || '').trim() :
+         taskParentType === 'ACTIVITY' ? String(task.Activity_ID || '').trim() : String(task.Main_WBS_ID || '').trim());
+      const taskAncestry = resolveExecutionParent_(taskParentType, taskParentId, projectId);
+      if (String(task.Main_WBS_ID || '').trim() !== String(taskAncestry.Main_WBS_ID || '').trim() ||
+          String(task.Activity_ID || '').trim() !== String(taskAncestry.Activity_ID || '').trim() ||
+          String(task.Sub_Activity_ID || '').trim() !== String(taskAncestry.Sub_Activity_ID || '').trim()) {
+        throw new Error('Acceptance Task hierarchy ancestry is inconsistent.');
+      }
+      const taskActivityId = String(taskAncestry.Activity_ID || '').trim();
       if (suppliedActivityId && suppliedActivityId !== taskActivityId) throw new Error('Acceptance Task Activity ancestry is inconsistent.');
-      if (!activityId && taskActivityId) activityId = taskActivityId;
+      activityId = taskActivityId;
       if (String(task.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Tasks cannot receive quality acceptance.');
     }
     if (activityId) {
       const parentActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
       assertRecordProjectOwnership_(parentActivity, projectId, 'Acceptance parent Activity');
       if (String(parentActivity.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Activities cannot receive quality acceptance.');
+      if (!subActivityId && !taskId) resolveExecutionParent_('ACTIVITY', activityId, projectId);
     }
     const wbsId = String(input.WBS_ID || input.wbsId || '').trim();
     if (wbsId) assertGovernanceWbsReference_(projectId, wbsId, 'Acceptance WBS');
