@@ -498,3 +498,11 @@ Fresh CI on the exact source head:
 - Added regression coverage for valid canonical/alias payloads, missing required fields, and invalid numeric types.
 - Source commit: `97d312913fc6e7a470eb4a3a3049c7233cda1587`; test commits: `ee92f01591d84fe5cf19c5c2b1ca43938e2bdc0f` and `0236bc5d8a746d778714d4331fb65ef503521864`.
 - Fresh three-workflow exact-head verification is required. This expands request validation but does not complete endpoint-family response schemas or the full delegated authorization audit.
+
+
+### Activity deletion foreign-key follow-up — 2026-12-04
+
+- Expanded the shared schedule-domain delete preflight to include `Progress_Updates.Activity_ID`. This closes a referential-integrity gap where an Activity could be deleted while Daily Progress Logs still referenced it, leaving orphaned progress history and breaking traceability.
+- Added a regression case proving Activity deletion is blocked while a project-scoped progress log references the Activity. The shared reference helper also treats missing project ownership as ambiguous and blocks rather than ignoring the row.
+- Source commit: `72fad12b9d108ab99e70bfc82d183d116f7834e9`; test commit: `6975ddeeb5d7bcbc1427068131739b79264a010b`.
+- Fresh three-workflow exact-head verification required.
