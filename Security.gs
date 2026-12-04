@@ -895,10 +895,6 @@ function validateApiV2Request_(endpoint, args) {
     else if (spec.type === 'number') valid = Number.isFinite(Number(value));
     if (!valid) throw new TypeError('Invalid ' + spec.type + ' argument ' + (index + 1) + ' for ' + endpoint + '.');
   });
-  if (String(endpoint || '').trim() === 'apiApplyApprovedChangeSet') {
-    if (typeof validateAppsScriptChangeSet_ !== 'function') throw new Error('Change-set request validator is unavailable.');
-    validateAppsScriptChangeSet_(args[1]);
-  }
   return true;
 }
 
