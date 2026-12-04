@@ -759,3 +759,17 @@ All three workflows passed on this exact head:
 - PMO Snapshot Integrity — run [#47444166030](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444166030): **187 passed / 0 failed**.
 
 PR #105 remains open, Draft, unmerged and mergeable. The latest roadmap and API inventory now record these exact-head results; the final docs/test checkpoint will be reverified after the remaining Phase 3 work.
+
+
+### Governance nested-schema regression completion — 2026-12-05
+
+**Verified code/test head:** `161d78a81b9573c77b2bcb79a3ee8554c49b4286`.
+
+The static API-auth coverage regression now verifies the nested request contracts for change requests, meeting creation/transitions, delegated approval stages and Unified Actions, including the key camelCase aliases for stage order, approver identity, cancellation, minutes, delegation and skip reasons.
+
+All three workflows passed on this exact code/test head:
+- Project Controls — run [#47444283843](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444283843): **494 passed / 0 failed**.
+- Project Health — run [#47444283841](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444283841): **175 passed / 0 failed**.
+- PMO Snapshot Integrity — run [#47444283810](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444283810): **187 passed / 0 failed**.
+
+The subsequent roadmap/API-inventory edits are documentation-only. PR #105 remains open, Draft, unmerged and mergeable. Remaining Phase 3 release gates are unchanged; this checkpoint does not declare Phase 3 complete.
