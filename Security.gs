@@ -1357,7 +1357,7 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiSaveActivity: { recordKey: 'activity', requiredRecordFields: ['Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_Name'], requireRollSummary: true },
   apiSaveSubActivity: { recordKey: 'subActivity', requiredRecordFields: ['Sub_Activity_ID', 'Project_ID', 'Activity_ID', 'Sub_Activity_Name'], requireRollSummary: true },
   apiSaveTask: { recordKey: 'task', requiredRecordFields: ['Task_ID', 'Project_ID', 'Parent_Type', 'Parent_ID', 'Task_Name'], requireRollSummary: true },
-  apiArchiveExecutionRecord: { requiredTopLevelFields: ['recordType', 'recordId', 'isArchived'] },
+  apiArchiveExecutionRecord: { requiredTopLevelFields: ['recordType', 'recordId', 'isArchived'], booleanTopLevelFields: ['isArchived'] },
   apiSaveProgressLog: { recordKey: 'log', requiredRecordFields: ['Log_ID', 'Project_ID', 'Log_Date', 'Approval_Status'], requireRollSummary: true },
   apiSaveWeeklyReport: { recordKey: 'report', requiredRecordFields: ['Report_ID', 'Project_ID'], requiredOneOfRecordFields: ['Reporting_Week', 'Reporting_Period'] },
   apiSaveTeamWorkloadAssignment: { recordKey: 'assignment', requiredRecordFields: ['Assignment_ID', 'Assigned_Project_ID', 'Employee_Name'] },
@@ -1428,9 +1428,11 @@ function validateApiV2Response_(endpoint, data) {
       throw new TypeError('Missing response field ' + field + ' returned by ' + endpoint + '.');
     }
   });
-  if (schema.requiredTopLevelFields && typeof data.isArchived !== 'boolean') {
-    throw new TypeError('Invalid response field isArchived returned by ' + endpoint + '.');
-  }
+  (schema.booleanTopLevelFields || []).forEach(function (field) {
+    if (typeof data[field] !== 'boolean') {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
   return true;
 }
 
