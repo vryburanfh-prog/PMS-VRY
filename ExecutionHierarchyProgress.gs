@@ -23,6 +23,7 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     rows.forEach(row => {
       const id = idOf(row, field);
       if (!id || map.has(id)) throw new Error(label + ' IDs are missing or duplicated.');
+      if (idOf(row, 'Project_ID') !== pid) throw new Error(label + ' ' + id + ' has missing or cross-project Project_ID ownership.');
       map.set(id, row);
     });
     return map;
@@ -52,7 +53,7 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     if (!activity) throw new Error('Sub-Activity ' + idOf(sub, 'Sub_Activity_ID') + ' has a missing or cross-project Activity parent.');
     const mid = idOf(activity, '__Effective_Main_WBS_ID') || idOf(activity, 'Main_WBS_ID');
     const storedMid = idOf(sub, 'Main_WBS_ID');
-    if (storedMid && storedMid !== mid) throw new Error('Sub-Activity ' + idOf(sub, 'Sub_Activity_ID') + ' has inconsistent Main WBS ancestry.');
+    if (!storedMid || storedMid !== mid) throw new Error('Sub-Activity ' + idOf(sub, 'Sub_Activity_ID') + ' has missing or inconsistent Main WBS ancestry.');
     add(subsByActivity, aid, sub);
   });
 
@@ -81,9 +82,11 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     const expectedActivity = parentType === 'SUB_ACTIVITY' ? idOf(parent, 'Activity_ID') :
       parentType === 'ACTIVITY' ? parentId : '';
     const expectedSub = parentType === 'SUB_ACTIVITY' ? parentId : '';
-    if (idOf(task, 'Main_WBS_ID') && idOf(task, 'Main_WBS_ID') !== expectedMain) throw new Error('Task ' + taskId + ' has inconsistent Main WBS ancestry.');
-    if (idOf(task, 'Activity_ID') && idOf(task, 'Activity_ID') !== expectedActivity) throw new Error('Task ' + taskId + ' has inconsistent Activity ancestry.');
-    if (idOf(task, 'Sub_Activity_ID') && idOf(task, 'Sub_Activity_ID') !== expectedSub) throw new Error('Task ' + taskId + ' has inconsistent Sub-Activity ancestry.');
+    if (!idOf(task, 'Main_WBS_ID') || idOf(task, 'Main_WBS_ID') !== expectedMain) throw new Error('Task ' + taskId + ' has missing or inconsistent Main WBS ancestry.');
+    if (expectedActivity && idOf(task, 'Activity_ID') !== expectedActivity) throw new Error('Task ' + taskId + ' has missing or inconsistent Activity ancestry.');
+    if (!expectedActivity && idOf(task, 'Activity_ID')) throw new Error('Task ' + taskId + ' has unexpected Activity ancestry.');
+    if (expectedSub && idOf(task, 'Sub_Activity_ID') !== expectedSub) throw new Error('Task ' + taskId + ' has missing or inconsistent Sub-Activity ancestry.');
+    if (!expectedSub && idOf(task, 'Sub_Activity_ID')) throw new Error('Task ' + taskId + ' has unexpected Sub-Activity ancestry.');
     if (parentType === 'MAIN_WBS') add(directTasksByMain, parentId, task);
     else if (parentType === 'ACTIVITY') add(directTasksByActivity, parentId, task);
     else add(tasksBySub, parentId, task);
@@ -108,7 +111,7 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     const number = Number(value);
     return Number.isFinite(number) && number >= 0 ? number : null;
   };
-  const reported = (row, field) => row && row.Progress_Input_Initialized === true
+  const reported = (row, field) => row && (row.Progress_Input_Initialized === true || String(row.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
     ? row['Reported_' + field] : row && row[field];
   const weight = (row, type) => {
     if (method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment') return positiveValue(row.Target_Quantity);
