@@ -86,6 +86,9 @@ test('V2 validates top-level argument count and types for Phase 3 APIs before di
  assert.equal(context.validateApiV2Request_('apiLegacyEndpoint', ['untyped', 1]), true);
  assert.equal(context.validateApiV2Request_('apiGetPortfolioControlsSummary', []), true);
  assert.equal(context.validateApiV2Request_('apiGetPortfolioControlsSummary', [null]), true);
+ assert.equal(context.validateApiV2Request_('apiToggleUserStatus', ['U-1', false]), true, 'the audit reason is optional for existing two-argument callers');
+ assert.equal(context.validateApiV2Request_('apiToggleUserStatus', ['U-1', false, 'Administrative review']), true);
+ assert.throws(() => context.validateApiV2Request_('apiToggleUserStatus', ['U-1', false, 123]), /Invalid string argument/);
  const dispatcherStart = security.indexOf('function apiDispatchV2(');
  const dispatcherEnd = security.indexOf('function apiDispatch(', dispatcherStart);
  const dispatcher = security.slice(dispatcherStart, dispatcherEnd);
