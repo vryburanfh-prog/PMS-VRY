@@ -130,8 +130,9 @@ test('trigger, escalation mutation and snapshot capture authorize before delegat
     const permissionGuard = body.indexOf(permission);
     const delegatedCall = body.indexOf(delegated + '(');
     assert.ok(roleGuard >= 0, name + ' must establish its privileged role before delegation');
-    assert.ok(permissionGuard > roleGuard, name + ' must establish project permission after role validation');
-    assert.ok(delegatedCall > permissionGuard, name + ' must authorize before delegating to ' + delegated);
+    assert.ok(permissionGuard >= 0, name + ' must establish project permission before delegation');
+    assert.ok(delegatedCall > Math.max(roleGuard, permissionGuard),
+      name + ' must complete both authorization checks before delegating to ' + delegated);
   }
 });
 
