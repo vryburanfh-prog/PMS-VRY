@@ -1466,7 +1466,7 @@ function apiGetProjectWbsAndSchedule(projectId) {
   let cpmSummary = { available: false, reason: 'CPM summary helper is unavailable' };
   if (typeof buildAppsScriptCpmSummary_ === 'function') {
     try {
-      cpmSummary = buildAppsScriptCpmSummary_(activities, dependencies, pid);
+      cpmSummary = buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, pid);
     } catch (cpmError) {
       cpmSummary = { available: false, reason: String(cpmError && cpmError.message || cpmError) };
     }
@@ -2331,6 +2331,75 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
   }
 }
 
+function findExecutionScheduleNode_(projectId, nodeId) {
+  const pid = String(projectId || '').trim();
+  const id = String(nodeId || '').trim();
+  if (!pid || !id) throw new Error('Project_ID and schedule node ID are required.');
+  const configs = [
+    [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', 'ACTIVITY'],
+    [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', 'SUB_ACTIVITY'],
+    [DB_CONFIG.TABS.TASKS, 'Task_ID', 'TASK']
+  ];
+  const matches = [];
+  configs.forEach(config => {
+    const row = (getTableRecords_(config[0]) || []).find(item => String(item[config[1]] || '').trim() === id);
+    if (row) matches.push({ row: row, type: config[2], tab: config[0], idField: config[1] });
+  });
+  if (matches.length !== 1) throw new Error(matches.length ? 'Schedule node ID is ambiguous across hierarchy tables.' : 'Schedule node was not found.');
+  const match = matches[0];
+  assertRecordProjectOwnership_(match.row, pid, 'Schedule dependency node');
+  if (isTruthySheetFlag_(match.row.Is_Archived)) throw new Error('Archived schedule nodes cannot participate in dependencies.');
+  return match;
+}
+
+function apiSaveExecutionDependency(projectId, payload) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    if (!payload || typeof payload !== 'object') throw new Error('Dependency payload is required.');
+    const pid = String(projectId || '').trim();
+    const predecessorId = String(payload.Predecessor_ID || '').trim();
+    const successorId = String(payload.Successor_ID || '').trim();
+    if (!pid || !predecessorId || !successorId) throw new Error('Project_ID, Predecessor_ID, and Successor_ID are required.');
+    if (predecessorId === successorId) throw new Error('A schedule node cannot depend on itself.');
+    const predecessor = findExecutionScheduleNode_(pid, predecessorId);
+    const successor = findExecutionScheduleNode_(pid, successorId);
+    if (successor.type === 'ACTIVITY') throw new Error('Activity dependencies remain managed by the Activity schedule editor.');
+    const relation = normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead_Days);
+    const ctx = assertPermission_('Dependencies', 'create', pid);
+    if (wouldCreateDependencyCycle_(pid, predecessorId, successorId)) throw new Error('This dependency would create a circular schedule relationship.');
+    const rows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
+      String(row.Project_ID || '').trim() === pid &&
+      String(row.Predecessor_ID || '').trim() === predecessorId &&
+      String(row.Successor_ID || '').trim() === successorId);
+    const active = rows.find(isActiveDependencyRecord_);
+    const now = getNowTimestamp_();
+    if (active) {
+      if (String(active.Remarks || '') !== 'Linked via Execution Hierarchy') {
+        throw new Error('This relationship is managed by another schedule workflow and cannot be overwritten here.');
+      }
+      const result = updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', active.Dependency_ID, {
+        Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag,
+        Updated_By: ctx.email, Updated_At: now
+      });
+      writeAuditLog_(ctx, 'UPDATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', active.Dependency_ID,
+        result.previous, result.updated, 'Updated execution hierarchy dependency');
+      return { success: true, dependency: result.updated };
+    }
+    const record = {
+      Dependency_ID: '', Project_ID: pid, Predecessor_ID: predecessorId, Successor_ID: successorId,
+      Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag, Is_Active: 'TRUE',
+      Created_By: ctx.email, Created_At: now, Updated_By: ctx.email, Updated_At: now,
+      Remarks: 'Linked via Execution Hierarchy'
+    };
+    const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4, record);
+    writeAuditLog_(ctx, 'CREATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', id, null, record,
+      'Created execution hierarchy dependency');
+    return { success: true, dependency: Object.assign({}, record, { Dependency_ID: id }) };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
 function apiSaveSubActivity(payload) {
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
@@ -2594,7 +2663,7 @@ function apiGetGanttAndBaselines(projectId) {
   let cpm = { available: false, reason: 'WBS Schedule view permission is required' };
   if (canViewSchedule) {
     try {
-      cpm = buildAppsScriptCpmSummary_(activities, dependencies, pid);
+      cpm = buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, pid);
     } catch (error) {
       cpm = { available: false, reason: String(error && error.message || error) };
     }
@@ -2614,7 +2683,7 @@ function apiGetGanttAndBaselines(projectId) {
   if (canViewSchedule && cpm.available && scheduleCalendar.assigned &&
       scheduleCalendar.calendar && typeof mapAppsScriptCpmActivityDates_ === 'function') {
     try {
-      const anchorDates = activities.map(row => String(row.Baseline_Start_Date || '').trim())
+      const anchorDates = activities.concat(subActivities, tasks).map(row => String(row.Baseline_Start_Date || '').trim())
         .filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value))
         .sort();
       if (!anchorDates.length) throw new Error('No valid baseline activity start date is available as the schedule calendar anchor.');
@@ -7501,6 +7570,53 @@ function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
     lagLeadUnit: 'working-days',
     calendarNote: 'Durations and relationship lag/lead use working-day offsets; weekends, holidays, and resource calendars are not applied.'
   };
+}
+
+/**
+ * Extend CPM from legacy Activity-only records to all active execution schedule nodes.
+ * Node IDs remain their native Activity_ID, Sub_Activity_ID, or Task_ID values.
+ */
+function buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, projectId) {
+  const nodes = [];
+  const metadata = {};
+  function addNode(row, type, idField, nameField, parentType, parentId) {
+    const id = String(row && row[idField] || '').trim();
+    if (!id) throw new Error('CPM unavailable: ' + type + ' is missing its ID.');
+    let duration = row.Baseline_Duration;
+    if ((duration == null || String(duration).trim() === '') &&
+        String(row.Baseline_Start_Date || '').trim() && String(row.Baseline_Finish_Date || '').trim()) {
+      duration = calculateDurationDays_(row.Baseline_Start_Date, row.Baseline_Finish_Date, false);
+    }
+    const node = Object.assign({}, row, {
+      Activity_ID: id,
+      Baseline_Duration: duration,
+      Node_Type: type,
+      Node_Name: String(row[nameField] || id),
+      Node_Parent_Type: parentType || '',
+      Node_Parent_ID: parentId || ''
+    });
+    nodes.push(node);
+    metadata[id] = {
+      nodeType: type, nodeName: node.Node_Name,
+      parentType: node.Node_Parent_Type, parentId: node.Node_Parent_ID
+    };
+  }
+  (activities || []).forEach(row => addNode(row, 'ACTIVITY', 'Activity_ID', 'Activity_Name', 'MAIN_WBS', row.Main_WBS_ID));
+  (subActivities || []).forEach(row => addNode(row, 'SUB_ACTIVITY', 'Sub_Activity_ID', 'Sub_Activity_Name', 'ACTIVITY', row.Activity_ID));
+  (tasks || []).forEach(row => addNode(row, 'TASK', 'Task_ID', 'Task_Name',
+    String(row.Parent_Type || '').trim().toUpperCase(), row.Parent_ID));
+  const summary = buildAppsScriptCpmSummary_(nodes, dependencies, projectId);
+  if (!summary || summary.available !== true) return summary;
+  summary.activities = summary.activities.map(row => Object.assign({}, row, metadata[row.activityId] || {}));
+  summary.nodes = summary.activities;
+  summary.criticalNodeIds = summary.criticalActivityIds.slice();
+  summary.nodeCount = nodes.length;
+  summary.countsByNodeType = {
+    ACTIVITY: (activities || []).length,
+    SUB_ACTIVITY: (subActivities || []).length,
+    TASK: (tasks || []).length
+  };
+  return summary;
 }
 
 /**
