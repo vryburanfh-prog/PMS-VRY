@@ -154,14 +154,13 @@ test('Main WBS create path uses atomic generated ID insert and retains edit path
 });
 
 
-test('Sub WBS create path uses atomic generated ID insert and retains edit path', () => {
+test('retired Sub WBS API blocks new writes', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiSaveSubWbs(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.ok(fn.includes("saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record, isUpdate, existing"));
-  assert.ok(!fn.includes("generateNextId_(DB_CONFIG.TABS.SUB_WBS"));
-  assert.ok(fn.includes("'SWBS', 3, ctx, 'CREATE_SUB_WBS', 'UPDATE_SUB_WBS'"));
+  assert.match(fn, /Sub WBS is a retired legacy hierarchy level and cannot be created or updated/);
+  assert.doesNotMatch(fn, /saveRecordAndAuditUnderLock_|insertRecordWithGeneratedId_|updateRecordById_/);
 });
 
 
