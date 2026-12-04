@@ -1054,11 +1054,12 @@ function recalculateProjectProgressEngine_(projectId) {
         String(row.Project_ID || '').trim() === pid && String(row.Status || '').trim() === 'Accepted'
       ).forEach(row => {
         const acceptanceId = String(row.Acceptance_ID || '').trim();
-        const refs = [
-          ['ACTIVITY', String(row.Activity_ID || '').trim(), activityById],
-          ['SUB_ACTIVITY', String(row.Sub_Activity_ID || '').trim(), subById],
-          ['TASK', String(row.Task_ID || '').trim(), taskById]
-        ].filter(item => item[1]);
+        const subActivityId = String(row.Sub_Activity_ID || '').trim();
+        const taskId = String(row.Task_ID || '').trim();
+        const activityId = String(row.Activity_ID || '').trim();
+        const refs = subActivityId ? [['SUB_ACTIVITY', subActivityId, subById]] :
+          taskId ? [['TASK', taskId, taskById]] :
+          activityId ? [['ACTIVITY', activityId, activityById]] : [];
         const quantity = Number(row.Accepted_Quantity);
         if (!acceptanceId || acceptanceIds.has(acceptanceId)) throw new Error('Accepted quality quantity records have missing or duplicate Acceptance_ID values.');
         if (refs.length !== 1 || !refs[0][2].has(refs[0][1])) {
@@ -1516,7 +1517,7 @@ function runPMSecurityMigration_() {
       'Verified_At', 'Evidence_Document_IDs_JSON'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, [
-      'Acceptance_ID', 'Project_ID', 'Activity_ID', 'Sub_Activity_ID', 'Task_ID', 'WBS_ID', 'Acceptance_Type',
+      'Acceptance_ID', 'Project_ID', 'Activity_ID', 'Sub_Activity_ID', 'Task_ID', 'Execution_Node_Type', 'Execution_Node_ID', 'WBS_ID', 'Acceptance_Type',
       'Accepted_Quantity', 'Unit', 'Accepted_By', 'Accepted_At',
       'Evidence_Document_IDs_JSON', 'Status'
     ], true);
@@ -1532,7 +1533,7 @@ function runPMSecurityMigration_() {
       'Record_Revision'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, [
-      'EV_Evidence_ID', 'Project_ID', 'Cost_Baseline_ID', 'Baseline_Revision', 'Activity_ID', 'WBS_ID',
+      'EV_Evidence_ID', 'Project_ID', 'Cost_Baseline_ID', 'Baseline_Revision', 'Activity_ID', 'Sub_Activity_ID', 'Task_ID', 'WBS_ID',
       'Control_Period', 'Evidence_Date', 'Measurement_Method',
       'Earned_Value_Amount', 'Currency_Code', 'Source_Acceptance_ID',
       'Evidence_Document_IDs_JSON', 'Approval_Status', 'Submitted_By',
