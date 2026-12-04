@@ -2678,6 +2678,25 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
       if (activeTasks.length) throw new Error('Archive or reassign active Tasks before archiving this Sub-Activity.');
     }
     if (archiveFlag) {
+      const readOptionalReferences = function (tabName) {
+        return typeof getOptionalTableRecords_ === 'function'
+          ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+      };
+      const childField = type === 'SUB_ACTIVITY' ? 'Sub_Activity_ID' : 'Task_ID';
+      const acceptedReferences = readOptionalReferences(DB_CONFIG.TABS.QUALITY_ACCEPTANCE).filter(row =>
+        String(row.Project_ID || '').trim() === String(projectIdValue || '').trim() &&
+        String(row[childField] || '').trim() === String(recordIdValue).trim() &&
+        String(row.Status || '').trim() === 'Accepted');
+      if (acceptedReferences.length) {
+        throw new Error('Cannot archive this execution record while accepted Quality Acceptance records reference it. Reassign or supersede the acceptance through a governed workflow first.');
+      }
+      const earnedValueReferences = readOptionalReferences(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(row =>
+        String(row.Project_ID || '').trim() === String(projectIdValue || '').trim() &&
+        String(row[childField] || '').trim() === String(recordIdValue).trim() &&
+        String(row.Approval_Status || '').trim() !== 'Rejected');
+      if (earnedValueReferences.length) {
+        throw new Error('Cannot archive this execution record while submitted or approved Earned Value evidence references it.');
+      }
       // A child execution node may participate in CPM even when it has no
       // quality/EVM child-level links yet. Never archive a node while an
       // active dependency still points to it; otherwise the schedule graph
