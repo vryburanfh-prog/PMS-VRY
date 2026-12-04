@@ -20,6 +20,7 @@ const apiNames = new Set([
   ...[...code.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
   ...[...governance.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
   ...[...security.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
+  ...[...evm.matchAll(/function\\s+(api\\w+)\\s*\\(/g)].map(m => m[1]),
 ]);
 const allowlistMatch = security.match(/var\s+PMS_API_ALLOWLIST_\s*=\s*(\[[\s\S]*?\]);/);
 assert.ok(allowlistMatch, 'PMS_API_ALLOWLIST_ must be declared');
