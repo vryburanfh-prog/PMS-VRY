@@ -315,6 +315,10 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
   assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /progress logs, Earned Value evidence, quality records or Unified Actions/);
   tables[tab] = [];
  }
+ // An orphaned progress log is ambiguous and must fail closed too.
+ tables.Progress_Updates = [{ Activity_ID: 'ACT-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /progress logs, Earned Value evidence, quality records or Unified Actions/);
+ tables.Progress_Updates = [];
  tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'WBS_Schedule', Source_Record_ID: 'ACT-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /Unified Actions reference it/);
  tables.Unified_Actions = [];
