@@ -581,3 +581,11 @@ Fresh CI on the exact source head:
 - This hardens the common envelope but does not complete endpoint-specific response data schemas or prove all payload properties for each API family. Exact-head CI is required.
 
 - CI follow-up for scoped exports: the first Project Controls rerun exposed a Node VM cross-realm array comparison in the missing-tab regression (the actual API result was correct). Updated the assertion to normalize the VM array with `Array.from` before strict comparison. Test fix commit: `4aadf5050e1649faaea5f2297ce07f81b69887d2`. This is a test-harness correction, not a relaxation of schema-coverage behavior. Fresh exact-head CI required.
+
+
+### Interactive Gantt nested request schema — 2026-12-04
+
+- Added V2 nested payload validation for `apiQuickUpdateGanttActivity`: baseline/forecast/actual dates, planned/actual progress, status and critical-path flag are type-checked before dispatch. Existing endpoint validation continues to enforce progress ranges and schedule business rules.
+- Runtime tests cover valid zero-percent actual progress and reject malformed date, progress and boolean fields.
+- Source commit `2122669da547ac9a9e39d5420f2f56fb0046fda4`; test commit `63e000ef14699a5166400910e41de495846fb45e`.
+- Exact-head CI required.
