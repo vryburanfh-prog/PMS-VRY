@@ -1255,7 +1255,10 @@ function recalculateProjectProgressEngine_(projectId) {
           if (field === 'Actual_Progress' && (isActivity || item.__isActivity === true) &&
               (method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment')) {
             const target = positiveValue(item && item.Target_Quantity);
-            const actualQuantity = nonNegativeValue(item && item.Actual_Quantity);
+            const actualQuantity = method === 'Accepted Quantity-Based Accomplishment'
+              ? nonNegativeValue(acceptedQuantityByExecutionNode['ACTIVITY:' + String(item.Activity_ID || '').trim()] == null
+                ? 0 : acceptedQuantityByExecutionNode['ACTIVITY:' + String(item.Activity_ID || '').trim()])
+              : nonNegativeValue(item && item.Actual_Quantity);
             if (target === null || actualQuantity === null) return null;
             progress = Math.min(100, Number(((actualQuantity / target) * 100).toFixed(2)));
           }
@@ -1276,6 +1279,7 @@ function recalculateProjectProgressEngine_(projectId) {
       const combined = activities.filter(activity =>
         String(activity.__Effective_Main_WBS_ID || activity.Main_WBS_ID || '').trim() === mid
       ).map(activity => ({
+        Activity_ID: activity.Activity_ID,
         Planned_Progress: activity.Planned_Progress, Actual_Progress: activity.Actual_Progress,
         WBS_Weight: activity.Activity_Weight, Target_Quantity: activity.Target_Quantity,
         Actual_Quantity: activity.Actual_Quantity, Baseline_Duration: activity.Baseline_Duration, __isActivity: true
