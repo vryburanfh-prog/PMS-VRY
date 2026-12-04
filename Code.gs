@@ -1444,6 +1444,13 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
+  const spreadsheet = getMasterSpreadsheet_();
+  const subActivities = spreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+    ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const tasks = spreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
+    ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
 
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
@@ -1499,7 +1506,10 @@ function apiGetProjectWbsAndSchedule(projectId) {
       contract: 'pms-vry.apps-script-rpc',
       schemaVersion: 1,
       endpoint: 'project-wbs-and-schedule',
-      wbsHierarchyDepth: 2,
+      wbsHierarchyDepth: 4,
+      activeHierarchy: ['Project', 'Main WBS', 'Activity', 'Sub-Activity', 'Task'],
+      legacySubWbsActive: false,
+      childHierarchySchemaAvailable: Boolean(spreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES) && spreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)),
       progressMethod: progressMethod,
       qualityAcceptanceStatus: qualityAcceptanceStatus,
       qualityAcceptanceReason: qualityAcceptanceReason,
@@ -1508,10 +1518,14 @@ function apiGetProjectWbsAndSchedule(projectId) {
     },
     cpm: cpmSummary,
     mainWbs: mainWbs,
+    // Keep subWbs as a compatibility alias only; new clients must use legacySubWbs.
     subWbs: subWbs,
+    legacySubWbs: subWbs,
     activities: scheduleActivities,
+    subActivities: subActivities,
+    tasks: tasks,
     dependencies: dependencies,
-    wbsHierarchyDepth: 2, // Fixed two-tier hierarchy; legacy Level 3 columns remain for backward compatibility.
+    wbsHierarchyDepth: 4,
     canManageWbs: isPrivilegedProjectRole_(ctx.role),
     canCreateActivities: Boolean(ctx.permissions['Schedule_Activities'] && ctx.permissions['Schedule_Activities'].create),
     canEditActivities: Boolean(ctx.permissions['Schedule_Activities'] && ctx.permissions['Schedule_Activities'].edit),
