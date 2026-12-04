@@ -888,9 +888,20 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
 
 function assertExecutionChildOwnership_(projectId, mainRows, activityRows) {
   const pid = String(projectId || '').trim();
+  const ss = getMasterSpreadsheet_();
   const mainIds = new Set((mainRows || []).map(row => String(row.Main_WBS_ID || '').trim()).filter(Boolean));
   const activityIds = new Set((activityRows || []).map(row => String(row.Activity_ID || '').trim()).filter(Boolean));
-  const allSubActivities = getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || [];
+  const activitySheet = ss.getSheetByName(DB_CONFIG.TABS.ACTIVITIES);
+  if (activitySheet) {
+    (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).forEach(row => {
+      if (!mainIds.has(String(row.Main_WBS_ID || '').trim())) return;
+      if (String(row.Project_ID || '').trim() !== pid) {
+        throw new Error('Activity ' + String(row.Activity_ID || '') + ' has missing or cross-project ownership while referencing this project Main WBS.');
+      }
+    });
+  }
+  const subSheet = ss.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES);
+  const allSubActivities = subSheet ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []) : [];
   const subIds = new Set(allSubActivities.filter(row => String(row.Project_ID || '').trim() === pid)
     .map(row => String(row.Sub_Activity_ID || '').trim()).filter(Boolean));
   allSubActivities.forEach(row => {
@@ -901,7 +912,8 @@ function assertExecutionChildOwnership_(projectId, mainRows, activityRows) {
       throw new Error('Sub-Activity ' + String(row.Sub_Activity_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
     }
   });
-  const allTasks = getTableRecords_(DB_CONFIG.TABS.TASKS) || [];
+  const taskSheet = ss.getSheetByName(DB_CONFIG.TABS.TASKS);
+  const allTasks = taskSheet ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []) : [];
   allTasks.forEach(row => {
     const parentType = String(row.Parent_Type || '').trim().toUpperCase();
     const parentId = String(row.Parent_ID || '').trim();
