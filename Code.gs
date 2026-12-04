@@ -2699,10 +2699,14 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
       };
       const acceptanceReferences = findExecutionReferences(DB_CONFIG.TABS.QUALITY_ACCEPTANCE);
       assertExecutionReferenceOwnership(acceptanceReferences, 'Quality Acceptance');
-      const acceptedReferences = acceptanceReferences.filter(row =>
-        String(row.Status || '').trim() === 'Accepted');
-      if (acceptedReferences.length) {
-        throw new Error('Cannot archive this execution record while accepted Quality Acceptance records reference it. Reassign or supersede the acceptance through a governed workflow first.');
+      const blockingAcceptanceReferences = acceptanceReferences.filter(row =>
+        ['REJECTED', 'CANCELLED', 'CANCELED', 'WITHDRAWN', 'SUPERSEDED'].indexOf(
+          String(row.Status || '').trim().toUpperCase()) === -1);
+      if (blockingAcceptanceReferences.length) {
+        throw new Error('Cannot archive this execution record while an active or accepted Quality Acceptance record references it. Complete, reject, withdraw or reassign the acceptance through a governed workflow first.');
+      }
+      if (changeSetHasUnifiedActionReference_('WBS_Schedule', recordIdValue, projectIdValue)) {
+        throw new Error('Cannot archive this execution record while a Unified Action references it; close or reassign the action through the governance workflow first.');
       }
       const allEarnedValueReferences = findExecutionReferences(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE);
       assertExecutionReferenceOwnership(allEarnedValueReferences, 'Earned Value');
