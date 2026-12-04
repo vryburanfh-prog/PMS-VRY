@@ -1279,7 +1279,8 @@ function runPMSecurityMigration_() {
     // Legacy Sub_WBS is deliberately excluded from migration writes and remains untouched.
     // Existing Activity rows remain stable schedule/control records at level 2.
     ensureSheetAndHeaders(DB_CONFIG.TABS.ACTIVITIES, [
-      'Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Created_By_Email', 'Updated_By_Email'
+      'Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Created_By_Email', 'Updated_By_Email',
+      'Reported_Planned_Progress', 'Reported_Actual_Progress', 'Progress_Input_Initialized'
     ], false);
     ensureSheetAndHeaders(DB_CONFIG.TABS.SUB_ACTIVITIES, [
       'Sub_Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_ID', 'Sub_Activity_Code',
@@ -1287,7 +1288,8 @@ function runPMSecurityMigration_() {
       'Target_Quantity', 'Actual_Quantity', 'Activity_Weight', 'Baseline_Start_Date',
       'Baseline_Finish_Date', 'Baseline_Duration', 'Actual_Start_Date', 'Actual_Finish_Date',
       'Actual_Duration', 'Planned_Progress', 'Actual_Progress', 'Status', 'Is_Archived',
-      'Created_By', 'Created_At', 'Updated_By', 'Updated_At'
+      'Created_By', 'Created_At', 'Updated_By', 'Updated_At',
+      'Reported_Planned_Progress', 'Reported_Actual_Progress', 'Progress_Input_Initialized'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.TASKS, [
       'Task_ID', 'Project_ID', 'Parent_Type', 'Parent_ID', 'Main_WBS_ID', 'Activity_ID', 'Sub_Activity_ID', 'Task_Code',
@@ -1295,7 +1297,8 @@ function runPMSecurityMigration_() {
       'Unit', 'Target_Quantity', 'Actual_Quantity', 'Task_Weight', 'Baseline_Start_Date',
       'Baseline_Finish_Date', 'Baseline_Duration', 'Actual_Start_Date', 'Actual_Finish_Date',
       'Actual_Duration', 'Planned_Progress', 'Actual_Progress', 'Status', 'Is_Archived',
-      'Created_By', 'Created_At', 'Updated_By', 'Updated_At'
+      'Created_By', 'Created_At', 'Updated_By', 'Updated_At',
+      'Reported_Planned_Progress', 'Reported_Actual_Progress', 'Progress_Input_Initialized'
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.DEPENDENCIES, [
       'Is_Active', 'Created_By', 'Created_At', 'Updated_By', 'Updated_At'
