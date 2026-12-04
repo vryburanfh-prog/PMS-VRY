@@ -112,6 +112,7 @@ function apiCreateEvmCostBaseline(projectId, payload) {
     if (!payload || typeof payload !== 'object') throw new Error('Baseline payload is required.');
     const currency = evmCurrency_(payload.Currency_Code);
     const bac = evmMoney_(payload.Budget_At_Completion, 'Budget_At_Completion');
+    if (bac <= 0) throw new Error('Budget_At_Completion must be greater than zero for EVM.');
     const periods = evmNormalizePeriods_(payload.Time_Phased_Periods, bac);
     const baselines = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
       return String(r.Project_ID || '').trim() === auth.projectId;
@@ -149,7 +150,9 @@ function apiApproveEvmCostBaseline(projectId, baselineId) {
     if (String(record.Status) !== 'Draft') throw new Error('Only a Draft cost baseline can be approved.');
     if (String(record.Created_By || '').trim().toLowerCase() === actor) throw new Error('The baseline creator cannot approve their own baseline.');
     const parsed = JSON.parse(String(record.Time_Phased_Periods_JSON || '[]'));
-    evmNormalizePeriods_(parsed, evmMoney_(record.Budget_At_Completion, 'Budget_At_Completion'));
+    const approvedBac = evmMoney_(record.Budget_At_Completion, 'Budget_At_Completion');
+    if (approvedBac <= 0) throw new Error('Budget_At_Completion must be greater than zero for EVM.');
+    evmNormalizePeriods_(parsed, approvedBac);
     const approvedBaselines = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
     }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); });
@@ -331,7 +334,7 @@ function apiSubmitEvmPeriodControl(projectId, payload) {
     });
     if (existing) throw new Error('A period control for this baseline, period and as-of date already exists.');
     const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', 'EVM-PC', 5, record);
-    evmWriteAudit_(auth.context, 'SUBMIT_EVM_PERIOD_CONTROL', id, null, record, 'Submitted actual-cost ledger completeness declaration');
+    evmWriteAudit_(auth.context, 'SUBMIT_EVM_PERIOD_CONTROL', id, null, record, 'Submitted EV and AC source-ledger completeness declaration');
     return { success: true, item: record };
   } finally { lock.releaseLock(); }
 }
@@ -372,7 +375,7 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
     }
     const patch = { Status: 'Approved', Approved_By: actor, Approved_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
     updateRecordById_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', controlId, patch);
-    evmWriteAudit_(auth.context, 'APPROVE_EVM_PERIOD_CONTROL', controlId, record, Object.assign({}, record, patch), 'Approved reconciled actual-cost ledger completeness');
+    evmWriteAudit_(auth.context, 'APPROVE_EVM_PERIOD_CONTROL', controlId, record, Object.assign({}, record, patch), 'Approved reconciled EV and AC source-ledger completeness');
     return { success: true, id: controlId, status: 'Approved', reconciledCount: actuals.length, reconciledTotal: total, reconciledEarnedValueCount: earnedValues.length, reconciledEarnedValueTotal: earnedValueTotal };
   } finally { lock.releaseLock(); }
 }
