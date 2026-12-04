@@ -279,8 +279,8 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       }
     },
     writeAudit: function (event) {
-      writeAuditLog_(lockedContext, 'APPLY_APPROVED_CHANGE_SET', 'Change_Management', event.Change_Set_ID,
-        null, event, 'Applied approved structured change set affecting ' + event.Affected_Records_JSON);
+      writeAuditLog_(lockedContext, 'CHANGE_SET_APPLY_ATTEMPT', 'Change_Management', event.Change_Set_ID,
+        null, event, 'Recorded an approved change-set apply attempt; consult Change_Set_Journal for the authoritative committed or rollback outcome.');
     }
   };
 }
