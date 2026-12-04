@@ -53,6 +53,31 @@ function changeSetFingerprint_(changeSet) {
     return ('0' + (byte & 255).toString(16)).slice(-2);
   }).join('');
 }
+function changeSetValidatePayloadFields_(domain, action, payload) {
+  const cfg = changeSetDomainConfig_(domain);
+  const reserved = ['_rowIndex', 'Project_ID', cfg.project, cfg.id, 'Record_Revision', 'Change_Set_ID', 'Change_Request_ID',
+    'Created_By', 'Created_At', 'Updated_By', 'Updated_At', 'Approved_By', 'Approved_At', 'Approved_Date',
+    'Reviewed_By', 'Reviewed_At', 'Reviewed_Date', 'Submitted_By', 'Submitted_At', 'Requested_By', 'Requested_At',
+    'Verified_By', 'Verified_At', 'Accepted_By', 'Accepted_At', 'Closed_By', 'Closed_At'];
+  const domainBlockedFields = {
+    documents: ['Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID', 'Transmittal_Number',
+      'Transmittal_Issued_By', 'Transmittal_Issued_At', 'Transmittal_Received_By', 'Transmittal_Received_At',
+      'Transmittal_Receipt_Comments', 'Reviewer_Comments'],
+    quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result']
+  };
+  if (action === 'create' && (domain === 'documents' || domain === 'quality')) {
+    throw new Error('Document revisions and quality inspection requests must use their dedicated creation endpoints.');
+  }
+  Object.keys(payload || {}).forEach(function (key) {
+    if (reserved.indexOf(key) !== -1) {
+      throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key);
+    }
+    if ((domainBlockedFields[domain] || []).indexOf(key) !== -1) {
+      throw new Error('Document and quality workflow decisions must use their dedicated approval endpoints: ' + key);
+    }
+  });
+}
+
 function validateAppsScriptChangeSet_(raw) {
   const input = changeSetObject_(raw, 'changeSet');
   if (input.schema !== 'pms-vry.change-set' || Number(input.schemaVersion) !== 1) throw new Error('Unsupported change-set schema or version.');
@@ -88,9 +113,13 @@ function validateAppsScriptChangeSet_(raw) {
     if (action === 'create') {
       if (operation.expectedRevision != null) throw new Error('Create operations must not claim an existing record revision.');
       item.payload = changeSetObject_(operation.payload, 'create payload');
+      changeSetValidatePayloadFields_(domain, action, item.payload);
     } else {
       item.expectedRevision = changeSetRevision_(operation.expectedRevision, 'expectedRevision');
-      if (action === 'update') item.payload = changeSetObject_(operation.payload, 'update payload');
+      if (action === 'update') {
+        item.payload = changeSetObject_(operation.payload, 'update payload');
+        changeSetValidatePayloadFields_(domain, action, item.payload);
+      }
       if (action === 'delete' && operation.payload != null) throw new Error('Delete operations must not include a replacement payload.');
     }
     return item;
@@ -129,9 +158,7 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
     quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result']
   };
   Object.keys(payload || {}).forEach(function (key) {
-    if (systemFields.indexOf(key) !== -1) {
-      throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key);
-    }
+    if (systemFields.indexOf(key) !== -1) return;
     if ((domainBlockedFields[domain] || []).indexOf(key) !== -1) {
       throw new Error('Document and quality workflow decisions must use their dedicated approval endpoints: ' + key);
     }
