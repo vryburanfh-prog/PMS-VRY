@@ -6094,7 +6094,7 @@ function apiGenerateClientPresentation(config) {
   const audienceTone = String(cfg.audienceTone || 'Executive Steering Committee');
   const customPrompt = String(cfg.customPrompt || '').trim();
   assertPrivilegedManagementRole_(pid);
-  const ctx = assertPermission_('Projects', 'edit', pid);
+  let ctx = assertPermission_('Projects', 'edit', pid);
   if (customPrompt.length > 4000 || String(cfg.deckTitle || '').length > 200) throw new Error('Presentation title or instructions exceed the allowed length.');
 
   const projects = readSheetObjectsSafe_('Projects');
@@ -6198,13 +6198,16 @@ function apiGenerateClientPresentation(config) {
     }
   }
 
+  ctx = assertPermission_('Projects', 'edit', pid);
+  assertPrivilegedManagementRole_(pid);
+  assertProjectAssignment_(ctx, pid);
   const aiDeck = generateAiSlideDeckWithGemini_(factPacket, audienceTone, customPrompt);
   const deckTitle = String(cfg.deckTitle || aiDeck.deckTitle || `${project.Project_Name} — Client Status Update`).trim();
 
   let deckId = '';
   const shareToken = Utilities.getUuid().replace(/-/g, '');
   const nowIso = new Date().toISOString();
-  const actor = ctx.user.email;
+  let actor = '';
 
   const fullDeckPayload = {
     deckId: deckId,
@@ -6223,6 +6226,10 @@ function apiGenerateClientPresentation(config) {
   const ownsDeckLock = !deckLock.hasLock();
   if (ownsDeckLock) deckLock.waitLock(10000);
   try {
+    ctx = assertPermission_('Projects', 'edit', pid);
+    assertPrivilegedManagementRole_(pid);
+    assertProjectAssignment_(ctx, pid);
+    actor = ctx.user.email;
     const sh = ensureClientPresentationsSheet_();
     const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
     const idIndex = headers.indexOf('Deck_ID');
@@ -6267,8 +6274,122 @@ function apiGenerateClientPresentation(config) {
   };
 }
 
+function buildDeterministicClientSlideDeck_(factPacket, audienceTone) {
+  const packet = factPacket || {};
+  const project = packet.project || {};
+  const scope = String(packet.focusScope || 'OVERALL');
+  const formatPercent = function (value) {
+    if (value === null || value === undefined || String(value).trim() === '') return 'Unavailable';
+    const number = Number(value);
+    return Number.isFinite(number) && number >= 0 && number <= 100 ? number.toFixed(1) + '%' : 'Unavailable';
+  };
+  const firstValue = function (row, keys) {
+    for (let i = 0; i < keys.length; i++) {
+      const value = row && row[keys[i]];
+      if (value !== null && value !== undefined && String(value).trim() !== '') return String(value).trim();
+    }
+    return '';
+  };
+  const rowLabel = function (row) {
+    return firstValue(row, ['name', 'Module_Name', 'Sub_WBS_Name', 'Activity_Name', 'Milestone_Name',
+      'Deliverable_Name', 'Permit_Name', 'Risk_Title', 'Issue_Title', 'title', 'id', 'Activity_ID', 'Milestone_ID']);
+  };
+  const rowStatus = function (row) {
+    return firstValue(row, ['status', 'Status', 'Permit_Status', 'Approval_Status', 'Current_Status', 'Issue_Status']);
+  };
+  const progressBullets = (packet.wbsSummary || packet.selectedMainWbs || packet.selectedSubWbs || packet.activities || [])
+    .slice(0, 8).map(function (row) {
+      const label = rowLabel(row) || 'Unlabelled work item';
+      const actual = formatPercent(row.actualPct !== undefined ? row.actualPct : row.Actual_Progress);
+      const planned = formatPercent(row.plannedPct !== undefined ? row.plannedPct : row.Planned_Progress);
+      return label + ' — actual ' + actual + '; planned ' + planned;
+    });
+  const milestoneRows = (packet.milestones || []).slice(0, 8);
+  const deliverableRows = (packet.deliverables || []).slice(0, 8);
+  const milestoneBullets = milestoneRows.map(function (row) {
+    return (rowLabel(row) || 'Milestone') + (rowStatus(row) ? ' — ' + rowStatus(row) : '') +
+      (firstValue(row, ['Forecast_Date', 'Baseline_Date', 'Milestone_Date', 'Target_Date']) ?
+        ' — ' + firstValue(row, ['Forecast_Date', 'Baseline_Date', 'Milestone_Date', 'Target_Date']) : '');
+  });
+  deliverableRows.forEach(function (row) {
+    milestoneBullets.push((rowLabel(row) || 'Deliverable') + (rowStatus(row) ? ' — ' + rowStatus(row) : ''));
+  });
+  const risks = (packet.topRisks || packet.risks || []).slice(0, 6);
+  const issues = (packet.openIssues || packet.issues || []).slice(0, 6);
+  const riskBullets = risks.map(row => (rowLabel(row) || 'Risk') + (rowStatus(row) ? ' — ' + rowStatus(row) : ''));
+  const issueBullets = issues.map(row => (rowLabel(row) || 'Issue') + (rowStatus(row) ? ' — ' + rowStatus(row) : ''));
+  const hasRiskData = Object.prototype.hasOwnProperty.call(packet, 'topRisks') ||
+    Object.prototype.hasOwnProperty.call(packet, 'risks') ||
+    Object.prototype.hasOwnProperty.call(packet, 'openIssues') ||
+    Object.prototype.hasOwnProperty.call(packet, 'issues');
+  const overviewMetrics = [
+    { label: 'Project status', value: String(project.status || 'Unavailable') },
+    { label: 'Project health', value: String(project.health || 'Unavailable') },
+    { label: 'Planned progress', value: formatPercent(project.plannedProgressPct) },
+    { label: 'Actual progress', value: formatPercent(project.actualProgressPct) }
+  ];
+  const overviewBullets = [];
+  if (project.client) overviewBullets.push('Client: ' + String(project.client));
+  if (project.location) overviewBullets.push('Location: ' + String(project.location));
+  if (project.contractStart || project.contractFinish) {
+    overviewBullets.push('Contract period: ' + String(project.contractStart || 'Unavailable') +
+      ' to ' + String(project.contractFinish || 'Unavailable'));
+  }
+  return {
+    deckTitle: String(project.name || 'Project') + ' — Client Status Update',
+    subtitle: [String(project.client || 'Project'), String(audienceTone || 'Executive Briefing'), scope].join(' | '),
+    executiveSummary: 'This briefing summarizes the available project snapshot for ' +
+      String(project.name || 'the selected project') +
+      '. Missing or invalid progress values are shown as Unavailable; dates and statuses are not inferred.',
+    slides: [
+      {
+        slideNumber: 1, layout: 'kpi_summary', title: 'Project Snapshot',
+        headlineTakeaway: 'Current project status and progress are shown using the available project records.',
+        metrics: overviewMetrics, bullets: overviewBullets,
+        speakerNotes: 'Use only the displayed values; unavailable values must not be estimated.'
+      },
+      {
+        slideNumber: 2, layout: 'wbs_progress', title: 'Work Package Progress',
+        headlineTakeaway: 'Work-package progress is presented from the selected scope records.',
+        metrics: [], bullets: progressBullets.length ? progressBullets : ['No WBS or activity records were included in the selected scope.'],
+        speakerNotes: 'Progress values are shown only when the source values are valid.'
+      },
+      {
+        slideNumber: 3, layout: 'milestone_tracker', title: 'Milestones and Deliverables',
+        headlineTakeaway: 'Milestone and deliverable records included in this snapshot are listed below.',
+        metrics: [], bullets: milestoneBullets.length ? milestoneBullets : ['No milestone or deliverable records were included in the selected scope.'],
+        speakerNotes: 'Dates and statuses are copied from the source records without inference.'
+      },
+      {
+        slideNumber: 4, layout: 'risk_mitigation', title: 'Risks and Open Issues',
+        headlineTakeaway: 'The listed risks and issues require review through their assigned project controls.',
+        metrics: [], bullets: riskBullets.concat(issueBullets).length
+          ? riskBullets.concat(issueBullets)
+          : [hasRiskData ? 'No open risks or issues were included in the current project snapshot.' : 'Risk and issue data was not included in the selected scope.'],
+        speakerNotes: 'Confirm owners, responses and due dates in the source registers.'
+      },
+      {
+        slideNumber: 5, layout: 'next_steps', title: 'Management Follow-Through',
+        headlineTakeaway: 'Use the current registers and approved calendar to confirm the next actions.',
+        metrics: [], bullets: [
+          'Confirm accountable owners and due dates for any open items listed in the source registers.',
+          'Review upcoming milestone dates against the currently assigned approved project calendar.',
+          'Resolve unavailable or incomplete source values before using them in external reporting.'
+        ],
+        speakerNotes: 'These are recommended review actions, not claims that work has already been completed.'
+      }
+    ]
+  };
+}
+
 function generateAiSlideDeckWithGemini_(factPacket, audienceTone, customPrompt) {
-  const apiKey = String(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '').trim();
+  const scriptProperties = PropertiesService.getScriptProperties();
+  const externalAiEnabled = scriptProperties.getProperty('PMS_ENABLE_GEMINI_PRESENTATION_GENERATION') === 'true';
+  const billableUsageAllowed = scriptProperties.getProperty('PMS_ALLOW_BILLABLE_GEMINI_USAGE') === 'true';
+  if (!externalAiEnabled || !billableUsageAllowed) {
+    return buildDeterministicClientSlideDeck_(factPacket, audienceTone);
+  }
+  const apiKey = String(scriptProperties.getProperty('GEMINI_API_KEY') || '').trim();
   if (!apiKey) {
     throw new Error('Missing GEMINI_API_KEY in Apps Script Project Settings > Script Properties.');
   }
