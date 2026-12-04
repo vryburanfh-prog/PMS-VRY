@@ -2248,6 +2248,16 @@ function normalizeExecutionChildPayload_(payload, recordName) {
   return result;
 }
 
+
+function preserveExecutionFields_(record, normalized, existing, fieldPairs) {
+  if (!existing) return record;
+  fieldPairs.forEach(function (pair) {
+    const source = pair[0], target = pair[1];
+    if (!Object.prototype.hasOwnProperty.call(normalized, source)) record[target] = existing[target];
+  });
+  return record;
+}
+
 function apiSaveSubActivity(payload) {
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
@@ -2292,6 +2302,15 @@ function apiSaveSubActivity(payload) {
       Status: normalized.Status || (existing && existing.Status) || 'Not Started',
       Is_Archived: 'FALSE', Updated_By: ctx.email, Updated_At: now
     });
+    preserveExecutionFields_(record, normalized, existing, [
+      ['Code', 'Sub_Activity_Code'], ['Description', 'Description'], ['Sequence', 'Sequence'],
+      ['Responsible_Person', 'Responsible_Person'], ['Unit', 'Unit'], ['Target_Quantity', 'Target_Quantity'],
+      ['Actual_Quantity', 'Actual_Quantity'], ['Weight', 'Activity_Weight'],
+      ['Baseline_Start_Date', 'Baseline_Start_Date'], ['Baseline_Finish_Date', 'Baseline_Finish_Date'],
+      ['Baseline_Duration', 'Baseline_Duration'], ['Actual_Start_Date', 'Actual_Start_Date'],
+      ['Actual_Finish_Date', 'Actual_Finish_Date'], ['Actual_Duration', 'Actual_Duration'],
+      ['Planned_Progress', 'Planned_Progress'], ['Actual_Progress', 'Actual_Progress'], ['Status', 'Status']
+    ]);
     if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
     const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', record,
       Boolean(existing), existing, 'SAC', 4, ctx, 'CREATE_SUB_ACTIVITY', 'UPDATE_SUB_ACTIVITY',
@@ -2312,8 +2331,13 @@ function apiSaveTask(payload) {
     if (requestedId && !existing) throw new Error('Task record not found.');
     if (existing) assertRecordProjectOwnership_(existing, projectId, 'Task record');
     const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
-    const parentType = String(payload.Parent_Type || (existing && existing.Parent_Type) || '').trim().toUpperCase();
-    const parentId = String(payload.Parent_ID || (existing && existing.Parent_ID) || '').trim();
+    const inferredLegacyParentType = existing ?
+      (String(existing.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+       String(existing.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS') : '';
+    const parentType = String(payload.Parent_Type || (existing && existing.Parent_Type) || inferredLegacyParentType).trim().toUpperCase();
+    const inferredLegacyParentId = existing ? (parentType === 'SUB_ACTIVITY' ? existing.Sub_Activity_ID :
+      parentType === 'ACTIVITY' ? existing.Activity_ID : existing.Main_WBS_ID) : '';
+    const parentId = String(payload.Parent_ID || (existing && existing.Parent_ID) || inferredLegacyParentId || '').trim();
     const ancestry = resolveExecutionParent_(parentType, parentId, projectId);
     const normalized = normalizeExecutionChildPayload_({
       Name: payload.Task_Name, Code: payload.Task_Code, Description: payload.Description,
@@ -2343,6 +2367,16 @@ function apiSaveTask(payload) {
       Status: normalized.Status || (existing && existing.Status) || 'Not Started',
       Is_Archived: 'FALSE', Updated_By: ctx.email, Updated_At: now
     });
+    preserveExecutionFields_(record, normalized, existing, [
+      ['Code', 'Task_Code'], ['Description', 'Description'], ['Sequence', 'Sequence'],
+      ['Assigned_To_User_ID', 'Assigned_To_User_ID'], ['Assigned_To_Email', 'Assigned_To_Email'],
+      ['Unit', 'Unit'], ['Target_Quantity', 'Target_Quantity'], ['Actual_Quantity', 'Actual_Quantity'],
+      ['Weight', 'Task_Weight'], ['Baseline_Start_Date', 'Baseline_Start_Date'],
+      ['Baseline_Finish_Date', 'Baseline_Finish_Date'], ['Baseline_Duration', 'Baseline_Duration'],
+      ['Actual_Start_Date', 'Actual_Start_Date'], ['Actual_Finish_Date', 'Actual_Finish_Date'],
+      ['Actual_Duration', 'Actual_Duration'], ['Planned_Progress', 'Planned_Progress'],
+      ['Actual_Progress', 'Actual_Progress'], ['Status', 'Status']
+    ]);
     if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
     const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.TASKS, 'Task_ID', record,
       Boolean(existing), existing, 'TSK', 4, ctx, 'CREATE_TASK', 'UPDATE_TASK',
