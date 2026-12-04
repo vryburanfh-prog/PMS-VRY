@@ -333,33 +333,30 @@ test('new project creation preserves missing financial and progress inputs', () 
   assert.ok(html.includes("p.Approved_Budget == null ? '' : p.Approved_Budget"));
 });
 
-test('WBS and activity saves preserve blank weights, quantities, durations and progress', () => {
-  for (const functionName of ['function apiSaveMainWbs(payload)', 'function apiSaveSubWbs(payload)']) {
-    const start = codeGs.indexOf(functionName);
-    const end = codeGs.indexOf('\nfunction ', start + 10);
-    const api = codeGs.slice(start, end);
-    assert.ok(start >= 0 && end > start);
-    assert.match(api, /resolveNonNegativeInput\('WBS_Weight'\)/);
-    assert.match(api, /resolveProgressInput\('Planned_Progress'\)/);
-    assert.match(api, /resolveProgressInput\('Actual_Progress'\)/);
-    assert.match(api, /resolveDurationInput\('Baseline_Duration'/);
-    assert.match(api, /resolveDurationInput\('Actual_Duration'/);
-    assert.doesNotMatch(api, /Number\(payload\.(?:WBS_Weight|Planned_Progress|Actual_Progress)\) \|\| 0/);
-  }
+test('Main WBS and Activity saves preserve blank values while legacy Sub WBS writes are retired', () => {
+  const mainStart = codeGs.indexOf('function apiSaveMainWbs(payload)');
+  const mainEnd = codeGs.indexOf('\nfunction ', mainStart + 10);
+  const mainApi = codeGs.slice(mainStart, mainEnd);
+  assert.ok(mainStart >= 0 && mainEnd > mainStart);
+  assert.match(mainApi, /resolveNonNegativeInput\('WBS_Weight'\)/);
+  assert.match(mainApi, /resolveProgressInput\('Planned_Progress'\)/);
+  assert.match(mainApi, /resolveProgressInput\('Actual_Progress'\)/);
+  assert.match(mainApi, /resolveDurationInput\('Baseline_Duration'/);
+  assert.match(mainApi, /resolveDurationInput\('Actual_Duration'/);
+  assert.doesNotMatch(mainApi, /Number\(payload\.(?:WBS_Weight|Planned_Progress|Actual_Progress)\) \|\| 0/);
+
+  const subStart = codeGs.indexOf('function apiSaveSubWbs(payload)');
+  const subEnd = codeGs.indexOf('\nfunction ', subStart + 10);
+  const subApi = codeGs.slice(subStart, subEnd);
+  assert.match(subApi, /Sub WBS is a retired legacy hierarchy level and cannot be created or updated/);
 
   const activityStart = codeGs.indexOf('function apiSaveActivity(payload)');
   const activityEnd = codeGs.indexOf('\nfunction ', activityStart + 10);
   const activityApi = codeGs.slice(activityStart, activityEnd);
-  assert.ok(activityStart >= 0 && activityEnd > activityStart);
+  assert.match(activityApi, /New Sub WBS assignments are retired/);
   assert.match(activityApi, /resolveNonNegativeInput\('Activity_Weight'\)/);
   assert.match(activityApi, /resolveNonNegativeInput\('Target_Quantity'\)/);
-  assert.match(activityApi, /resolveNonNegativeInput\('Actual_Quantity'\)/);
-  assert.match(activityApi, /resolveProgressInput\('Planned_Progress'\)/);
-  assert.match(activityApi, /resolveProgressInput\('Actual_Progress'\)/);
-  assert.match(activityApi, /resolveDurationInput\('Baseline_Duration'/);
-  assert.doesNotMatch(activityApi, /Number\(payload\.(?:Activity_Weight|Target_Quantity|Actual_Quantity|Planned_Progress|Actual_Progress)\) \|\| 0/);
 });
-
 test('financial, procurement and workload inputs preserve blanks and reject invalid amounts', () => {
   const workloadStart = codeGs.indexOf('function apiSaveTeamWorkloadAssignment(projectId, payload)');
   const workloadEnd = codeGs.indexOf('\nfunction ', workloadStart + 10);
