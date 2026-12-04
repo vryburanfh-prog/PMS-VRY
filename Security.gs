@@ -890,7 +890,7 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
   apiSaveExecutionDependency: {
     argumentIndex: 1,
     fields: {
-      Predecessor_ID: { type: 'string', required: true },
+      Predecessor_ID: { type: 'string' },
       Successor_ID: { type: 'string', required: true },
       Dependency_Type: { type: 'string', required: true },
       Lag_Or_Lead_Days: { type: 'number', required: true }
