@@ -4908,6 +4908,39 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
     moduleName = 'Financials'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
     rows = safePhase12Rows_(resolvePhase12TabName_('financials')).filter(r => String(r.Project_ID || '').trim() === pid);
     filename = 'financials_' + pid + '.csv'; auditModule = 'Financials'; auditRecordId = pid; auditDescription = 'Exported financials CSV';
+  } else if (['schedule', 'progress', 'weekly_reports', 'quality', 'evm'].indexOf(key) !== -1) {
+    if (!pid) throw new Error('Project_ID is required to export ' + key + '.');
+    const exportConfig = {
+      schedule: {
+        module: 'WBS_Schedule', tabs: [
+          ['MAIN_WBS', 'Main_WBS'], ['ACTIVITIES', 'Activity'],
+          ['SUB_ACTIVITIES', 'Sub_Activity'], ['TASKS', 'Task'],
+          ['DEPENDENCIES', 'Dependency'], ['BASELINES', 'Schedule_Baseline']
+        ]
+      },
+      progress: { module: 'Progress', tabs: [['PROGRESS_UPDATES', 'Progress_Log']] },
+      weekly_reports: { module: 'Weekly_Reports', tabs: [['WEEKLY_REPORTS', 'Weekly_Report']] },
+      quality: { module: 'Quality_Management', tabs: [
+        ['QUALITY_INSPECTIONS', 'Quality_Inspection'], ['QUALITY_NCR', 'Quality_NCR'],
+        ['QUALITY_ACTIONS', 'Quality_Action'], ['QUALITY_ACCEPTANCE', 'Quality_Acceptance']
+      ] },
+      evm: { module: 'Financials', tabs: [
+        ['EVM_COST_BASELINES', 'EVM_Cost_Baseline'], ['EVM_EARNED_VALUE_EVIDENCE', 'EVM_Earned_Value_Evidence'],
+        ['EVM_ACTUAL_COSTS', 'EVM_Actual_Cost'], ['EVM_PERIOD_CONTROLS', 'EVM_Period_Control'],
+        ['EVM_PERIOD_SNAPSHOTS', 'EVM_Period_Snapshot']
+      ] }
+    };
+    const config = exportConfig[key];
+    moduleName = config.module;
+    auditCtx = assertPermission_(config.module, 'export', pid);
+    config.tabs.forEach(entry => {
+      const tabName = DB_CONFIG.TABS[entry[0]];
+      if (!tabName) return;
+      safePhase12Rows_(tabName).filter(row => String(row.Project_ID || '').trim() === pid)
+        .forEach(row => rows.push(Object.assign({}, row, { Export_Record_Type: entry[1] })));
+    });
+    filename = key + '_' + pid + '.csv'; auditModule = config.module;
+    auditRecordId = pid; auditDescription = 'Exported scoped ' + key + ' CSV';
   } else {
     moduleName = 'Projects'; auditCtx = assertPermission_('Projects', 'view', pid || null);
     const perms = auditCtx.permissions['Projects'] || {};
@@ -4920,6 +4953,20 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
   if (auditCtx) writeAuditLog_(auditCtx, 'EXPORT_CSV', auditModule, auditRecordId, null, { count: rows.length }, auditDescription);
   return { success: true, dataset: key, module: moduleName, rowCount: rows.length, filename: filename, csvContent: csvText };
 }
+function convertRecordsToCsv_(rows) {
+  if (!rows || !rows.length) {
+    return 'No_Records\n';
+  }
+  const headers = [];
+  const seen = {};
+  rows.forEach(r => {
+    Object.keys(r || {}).forEach(k => {
+      if (!seen[k]) {
+        seen[k] = true;
+        headers.push(k);
+      }
+    });
+
 function convertRecordsToCsv_(rows) {
   if (!rows || !rows.length) {
     return 'No_Records\n';
