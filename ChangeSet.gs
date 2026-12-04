@@ -309,7 +309,7 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
   const requestFingerprint = changeSetFingerprint_(changeSet);
   return adapter.withLock(function () {
     const relatedTransactions = adapter.getTransactionsForRequest(changeSet.changeRequestId);
-    if (relatedTransactions.some(function (row) { return String(row.Change_Set_ID || '') !== changeSet.changeSetId; })) {
+    if (relatedTransactions.length > 1 || relatedTransactions.some(function (row) { return String(row.Change_Set_ID || '') !== changeSet.changeSetId; })) {
       throw new Error('This approved change request already has a different change-set transaction; Administrator reconciliation is required.');
     }
     assertNoUnappliedApprovedChangeRequest_(changeSet.projectId, changeSet.changeRequestId);
