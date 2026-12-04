@@ -133,6 +133,21 @@ function evmFindOwnedRecord_(tab, idField, id, projectId, label) {
   return record;
 }
 
+function evmValidateEvidenceReferences_(projectId, activityId, wbsId) {
+  const pid = String(projectId || '').trim();
+  const activity = String(activityId || '').trim();
+  const wbs = String(wbsId || '').trim();
+  if (activity) evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activity, pid, 'Earned Value Activity');
+  if (wbs) {
+    const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', wbs);
+    const sub = main ? null : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs);
+    const record = main || sub;
+    if (!record) throw new Error('Earned Value WBS not found: ' + wbs);
+    if (String(record.Project_ID || '').trim() !== pid) throw new Error('Earned Value WBS belongs to another project.');
+  }
+  return true;
+}
+
 function evmWriteAudit_(ctx, action, id, previous, next, reason) {
   writeAuditLog_(ctx, action, 'EVM', id, previous || null, next || null, reason || '');
 }
@@ -256,6 +271,7 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     if (!record.Control_Period) throw new Error('Control_Period is required.');
     if (record.Currency_Code !== String(baseline.Currency_Code).toUpperCase()) throw new Error('Evidence currency must match the approved baseline.');
     if (!record.Activity_ID && !record.WBS_ID && !record.Source_Acceptance_ID) throw new Error('EV evidence must reference an Activity, WBS, or accepted deliverable.');
+    evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID);
     if (record.Source_Acceptance_ID) {
       evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
       const priorEvidence = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).find(function (r) {
