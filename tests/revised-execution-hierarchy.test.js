@@ -90,6 +90,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => {},
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
     findOptionalRecordRowById_: (tab, field, id) => ({
       'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1' },
       'SubActivities:SA-FOREIGN': { Project_ID: 'P-2', Activity_ID: 'ACT-2' },
