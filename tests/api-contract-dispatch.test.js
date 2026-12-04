@@ -101,3 +101,36 @@ test('V2 request schemas cover governance, calendar, change-set and EVM mutation
   'apiReviewEvmActualCost','apiSubmitEvmPeriodControl','apiRecordQualityAcceptance'
  ]) assert.ok(registry.includes(endpoint + ':'));
 });
+
+test('V2 converts legacy success:false results into stable error envelopes', () => {
+ const start = security.indexOf('function apiDispatchV2(');
+ const end = security.indexOf('\nfunction apiDispatch(', start);
+ const context = {
+  Utilities: { getUuid: () => 'generated-request-id' },
+  validateApiV2Request_: () => true,
+  apiDispatch: () => ({ success: false, message: 'Project not found for this request.' }),
+  contractErrorCode_: error => /project not found/i.test(error.message) ? 'PROJECT_NOT_FOUND' : 'INTERNAL_ERROR'
+ };
+ vm.createContext(context);
+ vm.runInContext(security.slice(start, end), context);
+ const result = context.apiDispatchV2('apiGetProjectControlsInputs', ['P-1'], 'token', 'request-1');
+ assert.equal(result.success, false);
+ assert.equal(result.data, null);
+ assert.equal(result.error.code, 'PROJECT_NOT_FOUND');
+ assert.equal(result.meta.requestId, 'request-1');
+});
+
+test('V2 replaces unsafe caller request IDs before returning the envelope', () => {
+ const start = security.indexOf('function apiDispatchV2(');
+ const end = security.indexOf('\nfunction apiDispatch(', start);
+ const context = {
+  Utilities: { getUuid: () => 'safe-generated-id' },
+  validateApiV2Request_: () => true,
+  apiDispatch: () => ({ ok: true }),
+  contractErrorCode_: () => 'INTERNAL_ERROR'
+ };
+ vm.createContext(context);
+ vm.runInContext(security.slice(start, end), context);
+ const result = context.apiDispatchV2('legacyEndpoint', [], 'token', 'bad\nrequest');
+ assert.equal(result.meta.requestId, 'safe-generated-id');
+});
