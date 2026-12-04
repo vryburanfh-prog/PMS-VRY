@@ -55,7 +55,7 @@ test('change-set validator enforces schema, sequential baselines, unique operati
 test('approved documents and accepted quality records cannot be destructively changed', () => {
  assert.ok(source.includes("domain === 'documents' && String(current.Status || '') === 'Approved'"));
  assert.ok(source.includes("domain === 'quality' && !rollbackChangeSetId"));
- assert.ok(source.includes('Document and quality workflow decisions must use their dedicated approval endpoints: '));
+ assert.ok(source.includes('Change-set payload cannot set a derived, financial, dependency or workflow-controlled field: '));
 });
 
 test('approved change request and both approved baselines must match exact provenance', () => {
