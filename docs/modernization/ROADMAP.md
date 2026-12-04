@@ -664,3 +664,13 @@ Exact source head: `b2d1870cccb7f777f052399795765bd23228e111`.
 - Project Controls: 478 passed / 0 failed (run 47365890486).
 - Project Health: 175 passed / 0 failed (run 47365890510).
 - PMO Snapshot Integrity: 186 passed / 0 failed (run 47365890508).
+
+
+### Core project and schedule response contracts — 2026-12-04
+
+V2 successful-response validation now also covers Project create/update/archive, WBS archive/restore, project baseline creation, interactive Gantt Activity updates and Procurement item saves. Project and Activity records must include their generated/persisted identity and required display/parent fields; baseline responses must include baseline identity, project, revision and name; archive responses must include a boolean archive state. Procurement responses must include the generated ID, project ID and item description.
+
+Exact source head: `8e40abd256fb8d7dc21869934f09f3d60c565361`.
+- Project Controls: 479 passed / 0 failed (run 47366356142).
+- Project Health: 175 passed / 0 failed (run 47366356276).
+- PMO Snapshot Integrity: 186 passed / 0 failed (run 47366356145).
