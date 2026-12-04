@@ -45,7 +45,7 @@ test('change-set validator enforces schema, sequential baselines, unique operati
  assert.ok(source.includes('targetBaselineRevision !== result.sourceBaselineRevision + 1'));
  assert.ok(source.includes('seen[operationId]'));
  assert.ok(source.includes('changeSetDomainConfig_(domain)'));
- assert.ok(!source.includes('var CHANGE_SET_DOMAIN_CONFIG_ = {'));
+ assert.ok(!source.includes('CHANGE_SET_DOMAIN_CONFIG_'));
  assert.ok(source.includes('operations.length > 100'));
 });
 
