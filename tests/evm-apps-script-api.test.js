@@ -83,3 +83,11 @@ test('EVM snapshots use cumulative-to-date sources and require every prior perio
  assert.ok(source.includes("Forecast_Method: cpi !== null && cpi > 0 ? 'BAC / cumulative CPI'"));
  assert.ok(source.includes('Cumulative Earned Value cannot exceed the approved Budget at Completion.'));
 });
+
+test('period close reconciles EV and AC ledgers and locks closed periods against late entries', () => {
+ assert.ok(source.includes('Declared_EV_Evidence_Count'));
+ assert.ok(source.includes('Declared_Earned_Value_Total'));
+ assert.ok(source.includes('Earned Value evidence count or total does not match'));
+ assert.ok(source.includes('late Earned Value evidence must be handled through a controlled adjustment process'));
+ assert.ok(source.includes('late Actual Cost transactions must be handled through a controlled adjustment process'));
+});
