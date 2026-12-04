@@ -18,8 +18,8 @@ const earnedValueEvidence = [
   { EV_Evidence_ID: 'EV-002', Project_ID: 'P-001', Cost_Baseline_ID: 'CB-001', Baseline_Revision: 2, Control_Period: '2026-12', Evidence_Date: '2026-12-03', Measurement_Method: 'Accepted Deliverables', Earned_Value_Amount: 80, Currency_Code: 'PHP', Approval_Status: 'Approved' }
 ];
 const actualCostRecords = [
-  { Actual_Cost_ID: 'AC-001', Project_ID: 'P-001', Control_Period: '2026-12', Cost_Date: '2026-12-02', Actual_Cost_Amount: 90, Currency_Code: 'PHP', Approval_Status: 'Approved' },
-  { Actual_Cost_ID: 'AC-002', Project_ID: 'P-001', Control_Period: '2026-12', Cost_Date: '2026-12-03', Actual_Cost_Amount: 60, Currency_Code: 'PHP', Approval_Status: 'Approved' }
+  { Actual_Cost_ID: 'AC-001', Project_ID: 'P-001', Cost_Baseline_ID: 'CB-001', Baseline_Revision: 2, Control_Period: '2026-12', Cost_Date: '2026-12-02', Actual_Cost_Amount: 90, Currency_Code: 'PHP', Approval_Status: 'Approved' },
+  { Actual_Cost_ID: 'AC-002', Project_ID: 'P-001', Cost_Baseline_ID: 'CB-001', Baseline_Revision: 2, Control_Period: '2026-12', Cost_Date: '2026-12-03', Actual_Cost_Amount: 60, Currency_Code: 'PHP', Approval_Status: 'Approved' }
 ];
 const input = {
   projectId: 'P-001', costBaseline, controlPeriod: '2026-12',
@@ -125,4 +125,10 @@ test('earned-value evidence is bound to the exact approved baseline revision', (
  const stale = { ...earnedValueEvidence[0], Cost_Baseline_ID: 'CB-OLD', Baseline_Revision: 1 };
  const result = buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [stale] });
  assert.equal(result.ev, 0);
+});
+
+test('actual-cost source aggregation ignores records from another baseline revision', () => {
+ const foreign = { ...actualCostRecords[0], Actual_Cost_ID: 'AC-FOREIGN', Cost_Baseline_ID: 'CB-OLD', Baseline_Revision: 1, Actual_Cost_Amount: 999 };
+ const result = buildApprovedEvmPeriodInput({ ...input, actualCostRecords: [...actualCostRecords, foreign] });
+ assert.equal(result.ac, 150);
 });
