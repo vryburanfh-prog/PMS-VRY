@@ -330,9 +330,9 @@ test('latest approved EVM baseline rejects gaps and duplicate revisions', () => 
 
 test('EVM source acceptance must match the exact Activity, Sub-Activity or Task evidence reference', () => {
  const ownedStart = source.indexOf('function evmFindOwnedRecord_(');
- const ownedEnd = source.indexOf('\\nfunction ', ownedStart + 10);
+ const ownedEnd = source.indexOf('\nfunction ', ownedStart + 10);
  const qualityStart = source.indexOf('function evmValidateQualityAcceptance_(');
- const qualityEnd = source.indexOf('\\nfunction ', qualityStart + 10);
+ const qualityEnd = source.indexOf('\nfunction ', qualityStart + 10);
  const context = {
   DB_CONFIG: { TABS: { QUALITY_ACCEPTANCE: 'Acceptance' } },
   findRecordRowById_: () => ({
@@ -341,7 +341,7 @@ test('EVM source acceptance must match the exact Activity, Sub-Activity or Task 
   })
  };
  vm.createContext(context);
- vm.runInContext(source.slice(ownedStart, ownedEnd) + '\\n' + source.slice(qualityStart, qualityEnd), context);
+ vm.runInContext(source.slice(ownedStart, ownedEnd) + '\n' + source.slice(qualityStart, qualityEnd), context);
  assert.ok(context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', 'SA-1', ''));
  assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', 'SA-2', ''), /Sub_Activity_ID must match/);
  assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', '', 'T-1'), /Task_ID must match/);
