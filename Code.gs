@@ -2182,6 +2182,201 @@ function apiSaveActivity(payload) {
   }
 }
 
+
+/**
+ * Resolve an active hierarchy parent and return its immutable project ancestry.
+ * Parent resolution is repeated while ScriptLock is held by the caller.
+ */
+function resolveExecutionParent_(parentTypeValue, parentIdValue, projectIdValue) {
+  const parentType = String(parentTypeValue || '').trim().toUpperCase();
+  const parentId = String(parentIdValue || '').trim();
+  const projectId = String(projectIdValue || '').trim();
+  if (!projectId || !parentId) throw new Error('Project_ID and Parent_ID are required.');
+  const config = {
+    MAIN_WBS: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'],
+    ACTIVITY: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'],
+    SUB_ACTIVITY: [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID']
+  };
+  if (!config[parentType]) throw new Error('Parent_Type must be MAIN_WBS, ACTIVITY, or SUB_ACTIVITY.');
+  const parent = findRecordRowById_(config[parentType][0], config[parentType][1], parentId);
+  assertRecordProjectOwnership_(parent, projectId, parentType + ' parent');
+  if (isTruthySheetFlag_(parent.Is_Archived)) throw new Error('Archived hierarchy records cannot receive new or updated children.');
+  if (parentType === 'MAIN_WBS') {
+    return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: parentId, Activity_ID: '', Sub_Activity_ID: '' };
+  }
+  if (parentType === 'ACTIVITY') {
+    const mainId = String(parent.Main_WBS_ID || '').trim();
+    if (!mainId) throw new Error('Activity parent has no Main_WBS_ID.');
+    assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId), projectId, 'Activity Main WBS');
+    return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: mainId, Activity_ID: parentId, Sub_Activity_ID: '' };
+  }
+  const activityId = String(parent.Activity_ID || '').trim();
+  const mainId = String(parent.Main_WBS_ID || '').trim();
+  if (!activityId || !mainId) throw new Error('Sub-Activity parent is missing its Activity or Main WBS ancestry.');
+  const activity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
+  assertRecordProjectOwnership_(activity, projectId, 'Sub-Activity Activity');
+  if (String(activity.Main_WBS_ID || '').trim() !== mainId) throw new Error('Sub-Activity ancestry does not match its Activity parent.');
+  assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId), projectId, 'Sub-Activity Main WBS');
+  return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: mainId, Activity_ID: activityId, Sub_Activity_ID: parentId };
+}
+
+function normalizeExecutionChildPayload_(payload, recordName) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error(recordName + ' payload must be an object.');
+  const result = {};
+  const fields = ['Code', 'Name', 'Description', 'Sequence', 'Responsible_Person', 'Assigned_To_User_ID',
+    'Assigned_To_Email', 'Unit', 'Target_Quantity', 'Actual_Quantity', 'Weight',
+    'Baseline_Start_Date', 'Baseline_Finish_Date', 'Baseline_Duration',
+    'Actual_Start_Date', 'Actual_Finish_Date', 'Actual_Duration',
+    'Planned_Progress', 'Actual_Progress', 'Status'];
+  fields.forEach(function (field) {
+    if (Object.prototype.hasOwnProperty.call(payload, field)) result[field] = payload[field];
+  });
+  const name = String(result.Name || '').trim();
+  if (!name) throw new Error(recordName + ' name is required.');
+  ['Target_Quantity', 'Actual_Quantity', 'Weight', 'Baseline_Duration', 'Actual_Duration', 'Sequence'].forEach(function (field) {
+    if (result[field] === undefined || result[field] === '') return;
+    const value = Number(result[field]);
+    if (!Number.isFinite(value) || value < 0) throw new Error(field + ' must be a non-negative number.');
+    result[field] = value;
+  });
+  ['Planned_Progress', 'Actual_Progress'].forEach(function (field) {
+    if (result[field] === undefined || result[field] === '') return;
+    const value = Number(result[field]);
+    if (!Number.isFinite(value) || value < 0 || value > 100) throw new Error(field + ' must be between 0 and 100.');
+    result[field] = value;
+  });
+  return result;
+}
+
+function apiSaveSubActivity(payload) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    if (!payload || typeof payload !== 'object') throw new Error('Sub-Activity payload is required.');
+    const projectId = String(payload.Project_ID || '').trim();
+    const requestedId = String(payload.Sub_Activity_ID || '').trim();
+    const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', requestedId) : null;
+    if (requestedId && !existing) throw new Error('Sub-Activity record not found.');
+    if (existing) assertRecordProjectOwnership_(existing, projectId, 'Sub-Activity record');
+    const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
+    const activityId = String(payload.Activity_ID || (existing && existing.Activity_ID) || '').trim();
+    const ancestry = resolveExecutionParent_('ACTIVITY', activityId, projectId);
+    const normalized = normalizeExecutionChildPayload_({
+      Name: payload.Sub_Activity_Name,
+      Code: payload.Sub_Activity_Code,
+      Description: payload.Description, Sequence: payload.Sequence,
+      Responsible_Person: payload.Responsible_Person, Unit: payload.Unit,
+      Target_Quantity: payload.Target_Quantity, Actual_Quantity: payload.Actual_Quantity,
+      Weight: payload.Activity_Weight, Baseline_Start_Date: payload.Baseline_Start_Date,
+      Baseline_Finish_Date: payload.Baseline_Finish_Date, Baseline_Duration: payload.Baseline_Duration,
+      Actual_Start_Date: payload.Actual_Start_Date, Actual_Finish_Date: payload.Actual_Finish_Date,
+      Actual_Duration: payload.Actual_Duration, Planned_Progress: payload.Planned_Progress,
+      Actual_Progress: payload.Actual_Progress, Status: payload.Status
+    }, 'Sub-Activity');
+    const now = getNowTimestamp_();
+    const record = Object.assign({}, ancestry, {
+      Project_ID: projectId, Sub_Activity_Code: String(normalized.Code || '').trim(),
+      Sub_Activity_Name: normalized.Name, Description: normalized.Description || '',
+      Sequence: normalized.Sequence === undefined ? '' : normalized.Sequence,
+      Responsible_Person: normalized.Responsible_Person || '', Unit: normalized.Unit || '',
+      Target_Quantity: normalized.Target_Quantity === undefined ? '' : normalized.Target_Quantity,
+      Actual_Quantity: normalized.Actual_Quantity === undefined ? '' : normalized.Actual_Quantity,
+      Activity_Weight: normalized.Weight === undefined ? '' : normalized.Weight,
+      Baseline_Start_Date: normalized.Baseline_Start_Date || '', Baseline_Finish_Date: normalized.Baseline_Finish_Date || '',
+      Baseline_Duration: normalized.Baseline_Duration === undefined ? '' : normalized.Baseline_Duration,
+      Actual_Start_Date: normalized.Actual_Start_Date || '', Actual_Finish_Date: normalized.Actual_Finish_Date || '',
+      Actual_Duration: normalized.Actual_Duration === undefined ? '' : normalized.Actual_Duration,
+      Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
+      Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Status: normalized.Status || (existing && existing.Status) || 'Not Started',
+      Is_Archived: 'FALSE', Updated_By: ctx.email, Updated_At: now
+    });
+    if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
+    const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', record,
+      Boolean(existing), existing, 'SAC', 4, ctx, 'CREATE_SUB_ACTIVITY', 'UPDATE_SUB_ACTIVITY',
+      'WBS_Schedule', 'Created Sub-Activity', 'Updated Sub-Activity');
+    return { success: true, subActivity: Object.assign({}, record, { Sub_Activity_ID: id }) };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiSaveTask(payload) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    if (!payload || typeof payload !== 'object') throw new Error('Task payload is required.');
+    const projectId = String(payload.Project_ID || '').trim();
+    const requestedId = String(payload.Task_ID || '').trim();
+    const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', requestedId) : null;
+    if (requestedId && !existing) throw new Error('Task record not found.');
+    if (existing) assertRecordProjectOwnership_(existing, projectId, 'Task record');
+    const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
+    const parentType = String(payload.Parent_Type || (existing && existing.Parent_Type) || '').trim().toUpperCase();
+    const parentId = String(payload.Parent_ID || (existing && existing.Parent_ID) || '').trim();
+    const ancestry = resolveExecutionParent_(parentType, parentId, projectId);
+    const normalized = normalizeExecutionChildPayload_({
+      Name: payload.Task_Name, Code: payload.Task_Code, Description: payload.Description,
+      Sequence: payload.Sequence, Assigned_To_User_ID: payload.Assigned_To_User_ID,
+      Assigned_To_Email: payload.Assigned_To_Email, Unit: payload.Unit,
+      Target_Quantity: payload.Target_Quantity, Actual_Quantity: payload.Actual_Quantity,
+      Weight: payload.Task_Weight, Baseline_Start_Date: payload.Baseline_Start_Date,
+      Baseline_Finish_Date: payload.Baseline_Finish_Date, Baseline_Duration: payload.Baseline_Duration,
+      Actual_Start_Date: payload.Actual_Start_Date, Actual_Finish_Date: payload.Actual_Finish_Date,
+      Actual_Duration: payload.Actual_Duration, Planned_Progress: payload.Planned_Progress,
+      Actual_Progress: payload.Actual_Progress, Status: payload.Status
+    }, 'Task');
+    const now = getNowTimestamp_();
+    const record = Object.assign({}, ancestry, {
+      Project_ID: projectId, Task_Code: String(normalized.Code || '').trim(), Task_Name: normalized.Name,
+      Description: normalized.Description || '', Sequence: normalized.Sequence === undefined ? '' : normalized.Sequence,
+      Assigned_To_User_ID: normalized.Assigned_To_User_ID || '', Assigned_To_Email: normalized.Assigned_To_Email || '',
+      Unit: normalized.Unit || '', Target_Quantity: normalized.Target_Quantity === undefined ? '' : normalized.Target_Quantity,
+      Actual_Quantity: normalized.Actual_Quantity === undefined ? '' : normalized.Actual_Quantity,
+      Task_Weight: normalized.Weight === undefined ? '' : normalized.Weight,
+      Baseline_Start_Date: normalized.Baseline_Start_Date || '', Baseline_Finish_Date: normalized.Baseline_Finish_Date || '',
+      Baseline_Duration: normalized.Baseline_Duration === undefined ? '' : normalized.Baseline_Duration,
+      Actual_Start_Date: normalized.Actual_Start_Date || '', Actual_Finish_Date: normalized.Actual_Finish_Date || '',
+      Actual_Duration: normalized.Actual_Duration === undefined ? '' : normalized.Actual_Duration,
+      Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
+      Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Status: normalized.Status || (existing && existing.Status) || 'Not Started',
+      Is_Archived: 'FALSE', Updated_By: ctx.email, Updated_At: now
+    });
+    if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
+    const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.TASKS, 'Task_ID', record,
+      Boolean(existing), existing, 'TSK', 4, ctx, 'CREATE_TASK', 'UPDATE_TASK',
+      'WBS_Schedule', 'Created Task', 'Updated Task');
+    return { success: true, task: Object.assign({}, record, { Task_ID: id }) };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValue, archiveFlag, reason) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const type = String(recordTypeValue || '').trim().toUpperCase();
+    const config = type === 'SUB_ACTIVITY' ? [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID'] :
+      type === 'TASK' ? [DB_CONFIG.TABS.TASKS, 'Task_ID'] : null;
+    if (!config) throw new Error('Execution record type must be SUB_ACTIVITY or TASK.');
+    const ctx = assertPrivilegedWbsRole_(projectIdValue, 'edit');
+    const existing = findRecordRowById_(config[0], config[1], recordIdValue);
+    assertRecordProjectOwnership_(existing, projectIdValue, type + ' record');
+    if (archiveFlag && type === 'SUB_ACTIVITY') {
+      const activeTasks = (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(row =>
+        String(row.Project_ID || '').trim() === String(projectIdValue).trim() &&
+        String(row.Sub_Activity_ID || '').trim() === String(recordIdValue).trim() && !isTruthySheetFlag_(row.Is_Archived));
+      if (activeTasks.length) throw new Error('Archive or reassign active Tasks before archiving this Sub-Activity.');
+    }
+    const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() };
+    saveRecordAndAuditUnderLock_(config[0], config[1], updates, true, existing, '', 0, ctx,
+      '', archiveFlag ? 'ARCHIVE_' + type : 'RESTORE_' + type, 'WBS_Schedule', '',
+      (archiveFlag ? 'Archived ' : 'Restored ') + type);
+    return { success: true, recordType: type, recordId: String(recordIdValue), isArchived: Boolean(archiveFlag) };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
 function apiGetGanttAndBaselines(projectId) {
   const ctx = assertPermission_('Gantt_Chart', 'view', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
