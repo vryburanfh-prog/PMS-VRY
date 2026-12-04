@@ -109,3 +109,10 @@ test('earned-value evidence is baseline-revision scoped at review and calculatio
  assert.ok(source.includes("String(record.Cost_Baseline_ID) !== String(currentBaseline.Cost_Baseline_ID)"));
  assert.ok(source.includes("Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)"));
 });
+
+test('all EVM source submissions and period approvals use the latest approved baseline revision', () => {
+ assert.ok(source.includes('function evmGetLatestApprovedBaseline_(projectId)'));
+ assert.ok(source.includes('const baseline = evmGetLatestApprovedBaseline_(auth.projectId)'));
+ assert.ok(source.includes('Period control must be approved against the current approved cost-baseline revision.'));
+ assert.ok(source.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
+});
