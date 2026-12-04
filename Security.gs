@@ -863,7 +863,7 @@ const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
   apiGetSystemReadinessStatus: { args: [{ type: 'string', allowEmpty: true }] },
   apiGetPresentationScopeOptions: { args: [{ type: 'string' }] },
   apiGenerateClientPresentation: { args: [{ type: 'object' }] },
-  apiToggleUserStatus: { args: [{ type: 'string' }, { type: 'boolean' }, { type: 'string' }] },
+  apiToggleUserStatus: { args: [{ type: 'string' }, { type: 'boolean' }, { type: 'string', optional: true }] },
   apiGetUsersList: { args: [] },
   apiAdminResetPassword: { args: [{ type: 'string' }, { type: 'string' }] },
   apiUpdateUser: { args: [{ type: 'string' }, { type: 'object' }] },
