@@ -1211,6 +1211,16 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Is_Critical: { type: 'boolean' }
     }
   },
+  apiSaveChangeRequest: {
+    argumentIndex: 1,
+    fields: {
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Rationale: { type: 'string', aliases: ['rationale'], required: true },
+      Description: { type: 'string', aliases: ['description'], allowEmpty: true },
+      Impact_Assessment_JSON: { type: 'object', aliases: ['impactAssessment'] },
+      Supporting_Document_IDs_JSON: { type: 'array', aliases: ['supportingDocumentIds'] }
+    }
+  },
   apiTransitionMeetingRecord: {
     argumentIndex: 3,
     fields: {
