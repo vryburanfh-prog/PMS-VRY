@@ -479,7 +479,8 @@ test('daily progress logs preserve blank progress and do not reset linked activi
 
 test('interactive Gantt preserves unavailable progress and blank quick edits', () => {
   assert.ok(html.includes('actualPct: overviewProgressValue_(m.Actual_Progress)'));
-  assert.ok(html.includes('actualPct: overviewProgressValue_(s.Actual_Progress)'));
+  assert.ok(html.includes('actualPct: overviewProgressValue_(sa.Actual_Progress)'));
+  assert.ok(html.includes('actualPct: overviewProgressValue_(task.Actual_Progress)'));
   assert.ok(html.includes('actualPct: overviewProgressValue_(a.Actual_Progress)'));
   assert.ok(html.includes('r.earnedWeight = assigned === null || r.actualPct === null ? null : assigned * r.actualPct / 100'));
   assert.ok(html.includes('const nonNegativeBasis = value =>'));
