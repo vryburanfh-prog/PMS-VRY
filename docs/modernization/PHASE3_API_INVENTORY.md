@@ -476,3 +476,6 @@ Scoped exports now return `missingTabs` when an expected source tab has not yet 
 
 
 Interactive Gantt updates (`apiQuickUpdateGanttActivity`) now have an endpoint-specific nested request schema for date fields, planned/actual progress, status, and critical-path boolean. V2 rejects incorrect field types before dispatch; domain-level range and scheduling validation remains in the endpoint. Regression coverage includes valid 0% actual progress and invalid date/numeric/boolean types.
+
+
+The nested request-field validator supports boolean values explicitly; this is used by `apiQuickUpdateGanttActivity.Is_Critical`. The API rejects string values such as `'false'` rather than coercing them. Runtime tests also cover valid `Actual_Progress: 0` and malformed date/numeric/boolean values.
