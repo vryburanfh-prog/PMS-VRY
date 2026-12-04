@@ -2361,52 +2361,75 @@ function apiSaveExecutionDependency(projectId, payload) {
     const pid = String(projectId || '').trim();
     const predecessorId = String(payload.Predecessor_ID || '').trim();
     const successorId = String(payload.Successor_ID || '').trim();
-    if (!pid || !predecessorId || !successorId) throw new Error('Project_ID, Predecessor_ID, and Successor_ID are required.');
-    if (predecessorId === successorId) throw new Error('A schedule node cannot depend on itself.');
-    const predecessor = findExecutionScheduleNode_(pid, predecessorId);
+    if (!pid || !successorId) throw new Error('Project_ID and Successor_ID are required.');
+    if (predecessorId && predecessorId === successorId) throw new Error('A schedule node cannot depend on itself.');
     const successor = findExecutionScheduleNode_(pid, successorId);
     if (successor.type === 'ACTIVITY') throw new Error('Activity dependencies remain managed by the Activity schedule editor.');
-    const relation = normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead_Days);
-    if (wouldCreateDependencyCycle_(pid, predecessorId, successorId)) throw new Error('This dependency would create a circular schedule relationship.');
-    const rows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
+    const managed = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
+      String(row.Project_ID || '').trim() === pid &&
+      String(row.Successor_ID || '').trim() === successorId &&
+      String(row.Remarks || '') === 'Linked via Execution Hierarchy' &&
+      isActiveDependencyRecord_(row));
+    const relation = predecessorId ? normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead_Days) : null;
+    const predecessor = predecessorId ? findExecutionScheduleNode_(pid, predecessorId) : null;
+    if (predecessorId && wouldCreateDependencyCycle_(pid, predecessorId, successorId)) {
+      throw new Error('This dependency would create a circular schedule relationship.');
+    }
+    const samePair = predecessorId ? managed.find(row => String(row.Predecessor_ID || '').trim() === predecessorId) : null;
+    const allRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
       String(row.Project_ID || '').trim() === pid &&
       String(row.Predecessor_ID || '').trim() === predecessorId &&
       String(row.Successor_ID || '').trim() === successorId);
-    const active = rows.find(isActiveDependencyRecord_);
-    const ctx = assertPermission_('Dependencies', active ? 'edit' : 'create', pid);
-    const now = getNowTimestamp_();
-    if (active) {
-      if (String(active.Remarks || '') !== 'Linked via Execution Hierarchy') {
-        throw new Error('This relationship is managed by another schedule workflow and cannot be overwritten here.');
-      }
-      const result = updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', active.Dependency_ID, {
-        Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag,
-        Updated_By: ctx.email, Updated_At: now
-      });
-      try {
-        writeAuditLog_(ctx, 'UPDATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', active.Dependency_ID,
-          result.previous, result.updated, 'Updated execution hierarchy dependency');
-      } catch (error) {
-        updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', active.Dependency_ID, result.previous);
-        throw error;
-      }
-      return { success: true, dependency: result.updated };
+    const activePair = predecessorId ? allRows.find(isActiveDependencyRecord_) : null;
+    if (activePair && !samePair) {
+      throw new Error('This relationship is managed by another schedule workflow and cannot be overwritten here.');
     }
-    const record = {
-      Dependency_ID: '', Project_ID: pid, Predecessor_ID: predecessorId, Successor_ID: successorId,
-      Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag, Is_Active: 'TRUE',
-      Created_By: ctx.email, Created_At: now, Updated_By: ctx.email, Updated_At: now,
-      Remarks: 'Linked via Execution Hierarchy'
-    };
-    const id = insertRecordWithGeneratedId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4, record);
+    const ctx = assertPermission_('Dependencies', (managed.length || activePair) ? 'edit' : 'create', pid);
+    const now = getNowTimestamp_();
+    const changed = [];
+    let createdId = '';
     try {
-      writeAuditLog_(ctx, 'CREATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', id, null, record,
+      // This form manages one primary predecessor for each child node. Other
+      // separately managed relationships are retained.
+      managed.forEach(row => {
+        if (predecessorId && String(row.Predecessor_ID || '').trim() === predecessorId) return;
+        const result = updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', row.Dependency_ID, {
+          Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: now
+        });
+        changed.push({ id: row.Dependency_ID, previous: result.previous });
+        writeAuditLog_(ctx, 'ARCHIVE_EXECUTION_DEPENDENCY', 'WBS_Schedule', row.Dependency_ID,
+          result.previous, result.updated, 'Removed execution hierarchy predecessor link');
+      });
+      if (!predecessorId) return { success: true, dependency: null, cleared: changed.length };
+      if (samePair) {
+        const result = updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', samePair.Dependency_ID, {
+          Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag,
+          Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: now
+        });
+        changed.push({ id: samePair.Dependency_ID, previous: result.previous });
+        writeAuditLog_(ctx, 'UPDATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', samePair.Dependency_ID,
+          result.previous, result.updated, 'Updated execution hierarchy dependency');
+        return { success: true, dependency: result.updated };
+      }
+      const record = {
+        Dependency_ID: '', Project_ID: pid, Predecessor_ID: predecessorId, Successor_ID: successorId,
+        Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag, Is_Active: 'TRUE',
+        Created_By: ctx.email, Created_At: now, Updated_By: ctx.email, Updated_At: now,
+        Remarks: 'Linked via Execution Hierarchy'
+      };
+      createdId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4, record);
+      writeAuditLog_(ctx, 'CREATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', createdId, null, record,
         'Created execution hierarchy dependency');
+      return { success: true, dependency: Object.assign({}, record, { Dependency_ID: createdId }) };
     } catch (error) {
-      deleteRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', id);
+      if (createdId) {
+        try { deleteRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', createdId); } catch (ignore) {}
+      }
+      changed.reverse().forEach(item => {
+        try { updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', item.id, item.previous); } catch (ignore) {}
+      });
       throw error;
     }
-    return { success: true, dependency: Object.assign({}, record, { Dependency_ID: id }) };
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
