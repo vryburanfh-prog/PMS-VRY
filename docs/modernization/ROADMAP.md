@@ -468,3 +468,11 @@ Fresh CI on the exact source head:
 - Added regression coverage for pending Quality Acceptance and Unified Action references, retaining ownership, accepted-evidence and EVM checks.
 - Source commit: 292366a2a9b02e36e2be11216e0c6327d01ae828; test commit: a9898d910534688b8ddbbcc4fe951fae9edaee1f.
 - CI verification is pending for the updated source and test commits; do not treat this as verified until all three required workflows pass on the exact final PR head.
+
+
+### CI regression correction — archive guard follow-up
+
+- The first CI pass for the archive guard surfaced two stale test-harness assumptions: the structural assertion still expected the previous accepted-only variable name, and the VM mock omitted the newly used Unified Action reference helper/tab.
+- Updated the structural assertion and supplied the explicit mocked Unified Action reference lookup. No production code behavior was weakened to satisfy the tests.
+- Test harness correction commit: fcc2d35d2967670ae80d1823bf12864d44ed938.
+- Re-run all three workflows on the resulting exact PR head before considering this follow-up verified.
