@@ -798,6 +798,7 @@ test('financial and workload writes validate project-owned WBS references before
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   for (const [name, domain] of [
     ['apiSaveFinancialItem', 'cost'],
+    ['apiSaveProcurementItem', 'cost'],
     ['apiSaveTeamWorkloadAssignment', 'resources']
   ]) {
     const start = code.indexOf('function ' + name + '(');
