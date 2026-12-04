@@ -508,3 +508,8 @@ V2 response validation now covers successful saves for Main WBS, Activity, Sub-A
 ### Stale update identifier handling
 
 `apiSaveMainWbs` and `apiSaveActivity` no longer silently create replacement records when an update request contains an unknown record ID. Main WBS authorization and Activity project-scoped edit authorization now occur before the corresponding record lookup. New Task request schemas conditionally require parent type and ID, while Task updates retain persisted-parent compatibility.
+
+
+### Governance, quality and EVM response validation — 2026-12-04
+
+The V2 response registry covers mutation results for meeting records, change requests and approvals, Unified Actions, document revisions/transmittals, quality inspections/results/NCR/CAPA/acceptance, EVM cost baselines, EV evidence, Actual Cost and EVM period controls. It checks required response identity/status fields, including nonblank string identifiers and period-control reconciliation totals/counts. Exact source head `83044107734a2bd41ee0869aaf4dc897babeb321`: Project Controls 475/0, Project Health 175/0, PMO Snapshot Integrity 186/0. Response contracts for remaining endpoints remain open.
