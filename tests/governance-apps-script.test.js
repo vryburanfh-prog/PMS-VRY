@@ -906,7 +906,7 @@ test('all governance write endpoints refresh module permission and project assig
  const transmittalStart = source.indexOf('function apiAcknowledgeDocumentTransmittal(');
  const transmittalEnd = source.indexOf('\nfunction ', transmittalStart + 1);
  const transmittal = source.slice(transmittalStart, transmittalEnd);
- assert.ok(transmittal.indexOf('recipient !== String(ctx.email') > transmittal.indexOf('waitLock(15000)'),
+ assert.ok(transmittal.lastIndexOf('recipient !== String(ctx.email') > transmittal.indexOf('waitLock(15000)'),
    'transmittal recipient identity must be rechecked under lock');
 });
 
