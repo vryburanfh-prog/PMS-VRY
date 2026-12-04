@@ -432,3 +432,6 @@ Cumulative EVM basis: for a selected period-end status date, PV is the sum of ap
 
 
 A follow-up audit tightened source provenance: every Actual Cost transaction is now explicitly bound to the exact approved cost-baseline ID and revision. Submission, independent review, period-close reconciliation, and cumulative snapshot selection all enforce that linkage. Earned Value evidence is likewise filtered by the exact approved baseline revision, preventing same-named periods or legacy records from leaking across a rebaseline.
+
+
+Rejected EV/AC submissions remain in the audit trail but are excluded from the approved EVM calculation basis and snapshot source-ID lists. A period cannot be closed or calculated while any source row remains unreviewed; the period reconciliation counts and totals only Approved rows. This allows a rejected submission to be corrected and resubmitted without permanently blocking the period.
