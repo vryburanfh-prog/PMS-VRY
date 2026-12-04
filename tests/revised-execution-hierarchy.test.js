@@ -131,3 +131,14 @@ test('execution child archive fails closed while active CPM dependencies referen
   assert.match(fn, /isActiveDependencyRecord_\(row\)/);
   assert.ok(fn.indexOf('dependencyReferences') < fn.indexOf('saveRecordAndAuditUnderLock_'));
 });
+
+
+test('project baseline snapshots exclude Sub WBS, Sub-Activity and Task rows owned by other projects', () => {
+  const source = codeSource();
+  const start = source.indexOf('function buildProjectBaselineSnapshotUnderLock_(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const fn = source.slice(start, end < 0 ? undefined : end);
+  for (const field of ['subWbs', 'subActivities', 'tasks']) {
+    assert.match(fn, new RegExp(field + ': readOptionalRecords\\(DB_CONFIG\\.TABS\\.[A-Z_]+\\)\\.filter\\(r => String\\(r\\.Project_ID \\|\\| \'\'\\)\\.trim\\(\\) === pid\\)'));
+  }
+});
