@@ -451,3 +451,58 @@ test('V2 validates nested Project create and update payload types before dispatc
   Overall_Actual_Progress: 'ahead'
  }, 'correction']), /Invalid number field Overall_Actual_Progress/);
 });
+
+
+test('V2 validates execution hierarchy Main WBS, Activity, Sub-Activity and optional Task payloads', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+
+ assert.equal(context.validateApiV2Request_('apiSaveMainWbs', [{
+  Project_ID: 'P-1', Module_Name: 'Network Deployment', WBS_Code: '1.0',
+  WBS_Weight: 0, Planned_Progress: 0, Actual_Progress: 0, Sequence: 1
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiSaveMainWbs', [{
+  Project_ID: 'P-1', Module_Name: 'Network Deployment', WBS_Code: '1.0',
+  WBS_Weight: 'heavy'
+ }]), /Invalid number field WBS_Weight/);
+ assert.throws(() => context.validateApiV2Request_('apiSaveMainWbs', [{
+  Project_ID: 'P-1', WBS_Code: '1.0'
+ }]), /Missing required field Module_Name/);
+
+ assert.equal(context.validateApiV2Request_('apiSaveActivity', [{
+  Project_ID: 'P-1', Main_WBS_ID: 'MWBS-1', Activity_Name: 'Install ODF',
+  Activity_Weight: '25', Planned_Progress: 0, Actual_Progress: 0,
+  Lag_Or_Lead_Days: 0, Baseline_Start_Date: '2026-12-01'
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiSaveActivity', [{
+  Project_ID: 'P-1', Main_WBS_ID: 'MWBS-1', Activity_Name: 'Install ODF',
+  Actual_Progress: 'not-a-percent'
+ }]), /Invalid number field Actual_Progress/);
+
+ assert.equal(context.validateApiV2Request_('apiSaveSubActivity', [{
+  Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_Name: 'Splice feeder',
+  Activity_Weight: 0, Actual_Progress: 0, Target_Quantity: '10'
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiSaveSubActivity', [{
+  Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_Name: 'Splice feeder',
+  Actual_Quantity: 'many'
+ }]), /Invalid number field Actual_Quantity/);
+
+ // Task parent fields remain optional for updates of legacy records whose
+ // parent can be resolved from the persisted record; new-record ancestry is
+ // still enforced by apiSaveTask after authorization.
+ assert.equal(context.validateApiV2Request_('apiSaveTask', [{
+  Project_ID: 'P-1', Task_Name: 'Terminate fibers', Actual_Progress: 0,
+  Task_Weight: 0
+ }]), true);
+ assert.throws(() => context.validateApiV2Request_('apiSaveTask', [{
+  Project_ID: 'P-1', Task_Name: 'Terminate fibers', Task_Weight: 'large'
+ }]), /Invalid number field Task_Weight/);
+ assert.throws(() => context.validateApiV2Request_('apiSaveTask', [{
+  Project_ID: 'P-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1'
+ }]), /Missing required field Task_Name/);
+});
