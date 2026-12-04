@@ -123,6 +123,7 @@ function buildApprovedEvmPeriodInput(input) {
     measurementMethod,
     earnedValueEvidenceIds: evidence.map(item => item.id),
     actualCostSource: 'Approved EVM_Actual_Costs ledger; completeness confirmed',
+    earnedValueSourceComplete: true,
     ev: evidence.reduce((sum, item) => sum + item.amount, 0),
     ac: costs.reduce((sum, item) => sum + item.amount, 0),
     pv: cumulativePeriods.reduce((sum, item) => sum + evmAmount(item.plannedValue, 'baseline period plannedValue'), 0)
