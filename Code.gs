@@ -2374,10 +2374,10 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
     },
     mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     // Retain legacy rows in the immutable snapshot for traceability, but they are not an active hierarchy tier.
-    subWbs: readRecords(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
+    subWbs: getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
     activities: readRecords(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
-    subActivities: (getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES) ? readRecords(DB_CONFIG.TABS.SUB_ACTIVITIES) : []).filter(r => String(r.Project_ID || '').trim() === pid),
-    tasks: (getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.TASKS) ? readRecords(DB_CONFIG.TABS.TASKS) : []).filter(r => String(r.Project_ID || '').trim() === pid),
+    subActivities: getOptionalTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
+    tasks: getOptionalTableRecords_(DB_CONFIG.TABS.TASKS).filter(r => String(r.Project_ID || '').trim() === pid).map(function (row) { const copy = Object.assign({}, row); delete copy._rowIndex; return copy; }),
     dependencies: readRecords(DB_CONFIG.TABS.DEPENDENCIES).filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r))
   };
 }
