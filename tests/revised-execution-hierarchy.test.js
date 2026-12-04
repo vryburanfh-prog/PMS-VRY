@@ -269,6 +269,95 @@ test('parent archive and delete preflight protect active Sub-Activity and Task r
 });
 
 
+
+test('execution dependency creation and update roll back partial writes and audit entries on failure', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiSaveExecutionDependency(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  const api = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+    DB_CONFIG: { TABS: { DEPENDENCIES: 'Dependencies', AUDIT_LOGS: 'AuditLogs' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    assertPermission_: () => ({ email: 'scheduler@example.com' }),
+    findExecutionScheduleNode_: (pid, id) => ({ type: 'TASK', id: id }),
+    getTableRecords_: tab => tables[tab] || [],
+    isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE',
+    normalizeScheduleDependencyInput_: (type, lag) => ({ type: String(type || 'FS'), lag: Number(lag || 0) }),
+    wouldCreateDependencyCycle_: () => false,
+    getNowTimestamp_: () => 'now',
+    insertRecordWithGeneratedId_: (tab, field, prefix, digits, record) => {
+      record[field] = 'DEP-NEW';
+      tables[tab].push({ ...record });
+      return 'DEP-NEW';
+    },
+    updateRecordById_: (tab, field, id, updates) => {
+      const row = tables[tab].find(item => String(item[field]) === String(id));
+      const previous = { ...row };
+      Object.assign(row, updates);
+      return { previous, updated: { ...row } };
+    },
+    deleteRecordsByIds_: (tab, field, ids) => {
+      tables[tab] = tables[tab].filter(row => !ids.includes(row[field]));
+    },
+    invalidateTableCache_: () => {},
+    writeAuditLog_: (ctx, action, module, id) => {
+      tables.AuditLogs.push({ Audit_ID: 'AUD-1', Action: action, Module_Name: module, Record_ID: id });
+      throw new Error('injected dependency audit failure');
+    }
+  });
+  function exercise(initialRows, payload, expectedRows) {
+    const tables = { Dependencies: initialRows.map(row => ({ ...row })), AuditLogs: [] };
+    // Recreate the function so each run closes over an independent table fixture.
+    const context = {
+      DB_CONFIG: { TABS: { DEPENDENCIES: 'Dependencies', AUDIT_LOGS: 'AuditLogs' } },
+      LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+      assertPermission_: () => ({ email: 'scheduler@example.com' }),
+      findExecutionScheduleNode_: (pid, id) => ({ type: 'TASK', id: id }),
+      getTableRecords_: tab => tables[tab] || [],
+      isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE',
+      normalizeScheduleDependencyInput_: (type, lag) => ({ type: String(type || 'FS'), lag: Number(lag || 0) }),
+      wouldCreateDependencyCycle_: () => false,
+      getNowTimestamp_: () => 'now',
+      insertRecordWithGeneratedId_: (tab, field, prefix, digits, record) => {
+        record[field] = 'DEP-NEW';
+        tables[tab].push({ ...record });
+        return 'DEP-NEW';
+      },
+      updateRecordById_: (tab, field, id, updates) => {
+        const row = tables[tab].find(item => String(item[field]) === String(id));
+        const previous = { ...row };
+        Object.assign(row, updates);
+        return { previous, updated: { ...row } };
+      },
+      deleteRecordsByIds_: (tab, field, ids) => {
+        tables[tab] = tables[tab].filter(row => !ids.includes(row[field]));
+      },
+      invalidateTableCache_: () => {},
+      writeAuditLog_: (ctx, action, module, id) => {
+        tables.AuditLogs.push({ Audit_ID: 'AUD-1', Action: action, Module_Name: module, Record_ID: id });
+        throw new Error('injected dependency audit failure');
+      }
+    };
+    const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+    assert.throws(() => fn('P-1', payload), /injected dependency audit failure/);
+    assert.deepEqual(tables.Dependencies, expectedRows);
+    assert.deepEqual(tables.AuditLogs, []);
+  }
+  exercise([], { Predecessor_ID: 'T-1', Successor_ID: 'T-2', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 }, []);
+  const original = { Dependency_ID: 'DEP-1', Project_ID: 'P-1', Predecessor_ID: 'T-1',
+    Successor_ID: 'T-2', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE',
+    Remarks: 'Linked via Execution Hierarchy' };
+  exercise([original], { Predecessor_ID: 'T-1', Successor_ID: 'T-2', Dependency_Type: 'SS', Lag_Or_Lead_Days: 2 }, [original]);
+});
+
 test('execution dependency writes authorize project scope before looking up schedule node IDs', () => {
   const source = codeSource();
   const start = source.indexOf('function apiSaveExecutionDependency(');
