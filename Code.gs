@@ -1664,9 +1664,13 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
         [DB_CONFIG.TABS.QUALITY_NCR, 'WBS_ID'],
         [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'WBS_ID']
       ];
-      const hasReferences = subReferences.some(function (entry) {
-        return changeSetHasProjectReference_(entry[0], entry[1], recordId, pid);
-      });
+      let hasReferences = false;
+      for (let i = 0; i < subReferences.length; i++) {
+        if (changeSetHasProjectReference_(subReferences[i][0], subReferences[i][1], recordId, pid)) {
+          hasReferences = true;
+          break;
+        }
+      }
       if (hasReferences) throw new Error('Cannot delete this Sub WBS while Activities, financial/workload records, risks, quality records or EVM evidence still reference it; archive it or remove dependent records first.');
     } else {
       // The dedicated WBS endpoint must enforce the same cross-module
