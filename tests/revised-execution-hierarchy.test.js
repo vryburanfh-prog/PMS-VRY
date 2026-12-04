@@ -107,3 +107,14 @@ test('parent archive and delete preflight protect active Sub-Activity and Task r
   assert.match(source, /Archive or reassign active Activities, Sub-Activities and Tasks before archiving this Main WBS/);
   assert.match(source, /Archive or reassign active Sub-Activities and Tasks before archiving this Activity/);
 });
+
+
+test('execution dependency writes authorize project scope before looking up schedule node IDs', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiSaveExecutionDependency(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const fn = source.slice(start, end < 0 ? undefined : end);
+  assert.ok(fn.indexOf("assertPermission_('Dependencies', 'create', pid)") < fn.indexOf('findExecutionScheduleNode_(pid, successorId)'));
+  assert.ok(fn.indexOf("assertPermission_('Dependencies', 'edit', pid)") < fn.indexOf('findExecutionScheduleNode_(pid, successorId)'));
+  assert.match(fn, /if \(!ctx\) throw new Error\('Permission denied:/);
+});
