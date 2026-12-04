@@ -166,3 +166,16 @@ test('cumulative EVM excludes rejected records and blocks unreviewed records', (
  assert.ok(endpoint.includes('All cumulative Actual Cost records must be reviewed'));
  assert.ok(endpoint.includes('All cumulative Earned Value evidence must be reviewed'));
 });
+
+test('EVM rejects duplicate accepted-deliverable and Financial Monitoring source links', () => {
+ const evStart = source.indexOf('function apiCreateEvmEarnedValueEvidence(');
+ const evEnd = source.indexOf('function apiReviewEvmEarnedValueEvidence(', evStart);
+ const acStart = source.indexOf('function apiCreateEvmActualCost(');
+ const acEnd = source.indexOf('function apiReviewEvmActualCost(', acStart);
+ const ev = source.slice(evStart, evEnd);
+ const ac = source.slice(acStart, acEnd);
+ assert.ok(ev.includes('already linked to Earned Value evidence for the current baseline revision'));
+ assert.ok(ev.includes("String(r.Approval_Status) !== 'Rejected'"));
+ assert.ok(ac.includes('already linked to an EVM Actual Cost transaction for the current baseline revision'));
+ assert.ok(ac.includes("String(r.Approval_Status) !== 'Rejected'"));
+});
