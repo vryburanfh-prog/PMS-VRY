@@ -134,7 +134,7 @@ test('scoped schedule exports report unmigrated tabs instead of silently treatin
   const result = runExport('schedule', {
     Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }]
   }, { missingTabs: ['Sub_Activities', 'Tasks'] });
-  assert.deepEqual(result.result.missingTabs, ['Sub_Activities', 'Tasks']);
+  assert.deepEqual(Array.from(result.result.missingTabs), ['Sub_Activities', 'Tasks']);
   assert.equal(result.result.rowCount, 1);
   assert.equal(result.reads.includes('Sub_Activities'), false);
   assert.equal(result.reads.includes('Tasks'), false);
