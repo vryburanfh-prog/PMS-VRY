@@ -752,6 +752,41 @@ function canonicalRoleIsAdmin_(roleName) { return normalizeRoleName_(roleName) =
 // Dispatcher is the only RPC surface used by the dashboard frontend. The
 // wrappers below also protect direct google.script.run calls to API functions.
 var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiApplyApprovedChangeSet", "apiAcknowledgeDocumentTransmittal", "apiAssignProjectCalendar", "apiArchiveProject", "apiBuildUnifiedPmoDigest", "apiCapturePmoSnapshot", "apiCreateDatabaseBackupCopy", "apiCreateProjectCalendarVersion", "apiCreateDocumentRevision", "apiCreateQualityNcr", "apiCreateQualityAction", "apiRecordQualityAcceptance", "apiRecordQualityInspectionResult", "apiTransitionQualityAction", "apiVerifyQualityAction", "apiCreateDatabaseTemplateCopy", "apiStartFreshDatabase", "apiCreateProject", "apiCreateProjectBaseline", "apiCreateUser", "apiDeleteFinancialItem", "apiDeleteProcurementItem", "apiDeleteProjectControlRecord", "apiDeleteTeamWorkloadAssignment", "apiDeleteWbsRecord", "apiDeleteWeeklyReport", "apiDispatchPmoDigestEmail", "apiExportScopedDatasetCsv", "apiApproveEvmCostBaseline", "apiApproveEvmPeriodControl", "apiCalculateEvmPeriod", "apiCreateEvmActualCost", "apiCreateEvmCostBaseline", "apiCreateEvmEarnedValueEvidence", "apiGetEvmProjectData", "apiGenerateClientPresentation", "apiGetAlertThresholdsData", "apiGetBootstrapData", "apiGetCrossModuleWorkData", "apiGetDigestTriggerStatus", "apiGetEscalationsData", "apiGetExecutiveDashboardData", "apiGetGanttAndBaselines", "apiGetGovernanceData", "apiGetPortfolioControlsSummary", "apiGetPortfolioData", "apiGetPresentationScopeOptions", "apiGetProcurementFinancialData", "apiGetProgressAndWeeklyReports", "apiGetProjectCalendar", "apiSubmitDocumentRevisionForReview", "apiRejectDocumentRevision", "apiApproveDocumentRevision", "apiRecordChangeApproval", "apiTransitionChangeRequest", "apiTransitionQualityNcr", "apiGetProjectControlRegistry", "apiGetProjectControlsInputs", "apiGetProjectEmployeeDirectory", "apiGetProjectModuleReportData", "apiGetProjectOverviewData", "apiGetProjectReferenceNames", "apiGetProjectRegisterData", "apiGetProjectWbsAndSchedule", "apiGetRoleAccessAdminData", "apiGetScheduleRiskData", "apiGetSessionContext", "apiGetSnapshotsAndTemplatesData", "apiGetSystemReadinessStatus", "apiGetTeamWorkloadData", "apiGetUsersList", "apiImportDatabaseFromGoogleSheet", "apiLoginWithGoogleCredential", "apiQuickUpdateGanttActivity", "apiRecalculateWeightedProgress", "apiReviewEvmActualCost", "apiReviewEvmEarnedValueEvidence", "apiReviewProgressLog", "apiSaveActivity", "apiSaveChangeRequest", "apiSaveQualityInspection", "apiSaveDigestTriggerConfig", "apiSaveFinancialItem", "apiSaveMainWbs", "apiSaveProcurementItem", "apiSaveProgressLog", "apiSaveProjectControlRecord", "apiSaveProjectWbsDepth", "apiSaveSubWbs", "apiSaveTeamWorkloadAssignment", "apiSaveWeeklyReport", "apiSubmitEvmPeriodControl", "apiSetWbsRecordArchived", "apiToggleUserStatus", "apiUpdateProject", "apiUpdateUser", "apiUpsertEscalationItem", "apiUpsertUnifiedAction", "apiTransitionUnifiedAction", "apiSaveMeetingRecord", "apiTransitionMeetingRecord"];
+function apiContractErrorCode_(error) {
+  const message = String(error && error.message || error || '').trim();
+  if (/authentication required|session has expired|sign in again|account inactive/i.test(message)) return 'AUTHENTICATION_REQUIRED';
+  if (/permission denied|not authorized|access denied|not assigned to this project/i.test(message)) return 'PERMISSION_DENIED';
+  if (/project not found|project .* archived/i.test(message)) return 'PROJECT_NOT_FOUND';
+  if (/record not found|item not found|baseline not found|request not found/i.test(message)) return 'RECORD_NOT_FOUND';
+  if (/stale|already exists|duplicate|conflict|revision mismatch/i.test(message)) return 'CONFLICT';
+  if (/database table not found|schema .* unavailable|column .* not found/i.test(message)) return 'SCHEMA_UNAVAILABLE';
+  if (/dependency unavailable|api method not found|not available/i.test(message)) return 'DEPENDENCY_UNAVAILABLE';
+  if (/rollback|transaction|change-set application failed/i.test(message)) return 'TRANSACTION_FAILED';
+  if (/required|invalid|must be|cannot |unsupported|outside|mismatch|exceeds|only .* can|only .* may/i.test(message)) return 'VALIDATION_ERROR';
+  return 'INTERNAL_ERROR';
+}
+
+function apiDispatchV2(functionName, args, token, requestIdValue) {
+  const endpoint = String(functionName || '').trim();
+  const requestId = String(requestIdValue || Utilities.getUuid()).trim().slice(0, 80);
+  try {
+    const data = apiDispatch(endpoint, args, token);
+    if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' && data.meta.schemaVersion === 1) return data;
+    return {
+      success: true, data: data === undefined ? null : data, error: null,
+      meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint, requestId: requestId }
+    };
+  } catch (error) {
+    const message = String(error && error.message || error || 'Unexpected server error').trim().slice(0, 500);
+    const retryable = /timed out|timeout|temporarily unavailable|service unavailable|lock.*timeout/i.test(message);
+    return {
+      success: false, data: null,
+      error: { code: apiContractErrorCode_(error), message: message || 'Request failed.', retryable: retryable },
+      meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint || 'unknown', requestId: requestId }
+    };
+  }
+}
+
 function apiDispatch(functionName, args, token) {
   const name = String(functionName || '');
   const allowed = PMS_API_ALLOWLIST_.indexOf(name) !== -1 || name === 'apiLoginWithPassword' || name === 'apiLoginWithGoogleCredential' || name === 'apiLogout';
