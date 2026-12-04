@@ -189,6 +189,9 @@ test('all schema-covered PMO client calls match their V2 top-level argument arit
  const schemas = vm.runInContext('API_V2_REQUEST_SCHEMAS_', context);
  const calls = [...indexHtml.matchAll(/\.((?:api)[A-Za-z0-9_]+)\s*\(/g)];
  const checked = [];
+ const usedEndpoints = new Set(calls.map(match => match[1]).filter(endpoint => endpoint !== 'apiDispatch' && endpoint !== 'apiDispatchV2'));
+ const missingSchemas = [...usedEndpoints].filter(endpoint => !schemas[endpoint]);
+ assert.deepEqual(missingSchemas, [], 'every main-client API endpoint must have a V2 request schema');
  for (const match of calls) {
   const endpoint = match[1], schema = schemas[endpoint];
   if (!schema) continue;
@@ -200,5 +203,5 @@ test('all schema-covered PMO client calls match their V2 top-level argument arit
    ' args; V2 expects ' + minimum + '..' + schema.args.length);
   checked.push(endpoint);
  }
- assert.ok(checked.length > 0, 'the main client must exercise at least one V2 schema');
+ assert.equal(new Set(checked).size, usedEndpoints.size, 'every main-client API endpoint must be checked against its V2 schema');
 });
