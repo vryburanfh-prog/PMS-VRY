@@ -50,12 +50,22 @@ test('V2 preserves existing envelope data while ensuring endpoint and request ID
  const start = security.indexOf('function apiDispatchV2(');
  const end = security.indexOf('function apiDispatch(', start);
  const body = security.slice(start, end);
- assert.ok(body.includes('requestId: data.meta.requestId || requestId'));
- assert.ok(body.includes('endpoint: data.meta.endpoint || endpoint || \'unknown\''));
+ assert.ok(body.includes('endpoint: endpoint || \'unknown\', requestId: requestId'));
+ assert.ok(body.includes('if (!Array.isArray(args)) throw new Error(\'API arguments must be an array.\')'));
+ assert.ok(body.includes('(suppliedRequestId || Utilities.getUuid()).slice(0, 80)'));
  assert.ok(body.includes('Object.assign({}, data.meta'));
 });
 
 test('V2 classifies reused request fingerprints as conflicts and uncertain transactions distinctly', () => {
  assert.match(security, /already been used\|duplicate\|conflict\|revision mismatch\|request fingerprint/);
  assert.match(security, /prior execution remains prepared\|administrator reconciliation is required/);
+});
+
+test('V2 rejects non-array argument payloads and replaces untrusted reserved envelope metadata', () => {
+ const start = security.indexOf('function apiDispatchV2(');
+ const end = security.indexOf('function apiDispatch(', start);
+ const body = security.slice(start, end);
+ assert.ok(body.includes("if (!Array.isArray(args)) throw new Error('API arguments must be an array.')"));
+ assert.ok(body.includes("endpoint: endpoint || 'unknown', requestId: requestId"));
+ assert.ok(body.includes("contract: 'pms-vry.apps-script-rpc', schemaVersion: 1"));
 });
