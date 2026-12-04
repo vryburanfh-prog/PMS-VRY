@@ -25,7 +25,7 @@ A change set is a deterministic, versioned description of proposed project-recor
 2. Rechecks the actor and permission after acquiring the shared Apps Script ScriptLock.
 3. Enforces one change-set transaction ID per approved change request and blocks overlapping uncommitted approved requests; a new schedule baseline is blocked while a prior approved request remains unapplied.
 4. Reads the change request, ordered approval summary, and source/target baselines; requires the request and both baseline identities/revisions to match the approved provenance and verifies that the pair is the latest consecutive approved baseline transition.
-5. Validates the change-set schema, project identity, sequential target baseline revision, operation count, unique operation IDs, supported domains/actions, and required optimistic record revisions.
+5. Validates the change-set schema, project identity, sequential target baseline revision, operation count, unique operation IDs, supported domains/actions, and required optimistic record revisions. The `apiDispatchV2` boundary invokes this same nested validator before dispatching `apiApplyApprovedChangeSet`, so malformed change-set objects are rejected before the endpoint runs.
 6. Preflights all target records for existence, project ownership, and expected revision before any source mutation.
 7. Writes a durable `Change_Set_Journal` Prepared record containing operation and before-image data before applying writes.
 8. Applies only the seven explicitly mapped domains (scope, schedule, cost, resources, risk, documents, quality), increments record revisions, and stamps change-set/request provenance.
