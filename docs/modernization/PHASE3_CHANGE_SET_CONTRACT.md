@@ -37,6 +37,26 @@ Approved document revisions and quality workflow decisions are protected from di
 
 **Acceptance boundary:** these guarantees are implemented in repository source and exercised through automated Node/VM regression tests with mocked sheet/runtime helpers. They are not proof of deployed Apps Script runtime behavior, live spreadsheet schema readiness, or a completed migration. No production or live spreadsheet writes have been performed.
 
+## Current Apps Script mutation allowlist
+
+The Node validator defines the versioned request shape; the Apps Script adapter applies a stricter operational policy. Generic change-set payloads are currently limited to existing-record metadata updates through positive per-domain field allowlists:
+
+| Domain | Allowed update fields |
+|---|---|
+| Scope | `Module_Name`, `Module_Description`, `Responsible_Team_Lead`, `Description`, `Remarks` |
+| Schedule | `Activity_Name`, `Responsible_Person`, `Remarks` |
+| Cost | `Cost_Category`, `Line_Item_Description`, `Remarks` |
+| Resources | `Employee_Name`, `Position`, `Department_Or_Team`, `Main_Scope_Of_Responsibility`, `Supporting_Scope`, `Project_Manager_Remarks` |
+| Risk | `Risk_Description`, `Risk_Cause`, `Potential_Impact`, `Risk_Owner`, `Mitigation_Plan`, `Contingency_Plan`, `Remarks`, `Related_Main_WBS_ID`, `Related_Sub_WBS_ID` |
+| Documents | `Title`, `Document_Type`, `Expiry_Date` |
+| Quality | `ITP_Reference`, `Checklist_Revision`, `Inspection_Type` |
+
+All other payload fields fail closed, even if a column happens to exist in a legacy sheet. Derived progress, baseline dates/weights, dependency/CPM fields, financial amounts/currency, resource allocation, risk probability/impact/status, document workflow fields, and quality result/evidence fields remain on their dedicated APIs. Risk-related Main/Sub WBS references are checked for project ownership and parent linkage.
+
+**Create restriction:** generic create operations are disabled in the Apps Script adapter until domain-specific required fields, foreign keys, and derived side effects are validated. The pure Node contract may still accept create-shaped operations because it validates structure only; it does not authorize execution.
+
+**Delete restriction:** deletes require domain-specific preflight. Main WBS deletion is blocked while Sub WBS or Activities reference it; Activity deletion is blocked while active CPM dependencies reference it; Financial Monitoring deletion is blocked while EVM Actual Cost evidence references it. Generic document and quality deletion is restricted to their dedicated workflows (quality rollback is allowed only for the same change-set transaction and never for an accepted inspection). Remaining cross-module foreign-key families and progress/CPM side-effect handling remain release gates.
+
 ## Tested transaction-orchestration reference implementation
 
 `src/change-set-transaction.js` now provides an adapter-driven execution engine with regression tests. It requires a lock provider, durable transaction lookup, approval/baseline readers, project-scoped record readers, journal persistence, CRUD operations, and audit persistence. It preflights all records before writes, checks project ownership and optimistic revisions, journals before mutation, increments record revisions, and treats a previously committed change-set ID as an idempotent replay. On write failure it compensates successful operations in reverse order and records either `Rolled_Back` or `Rollback_Failed`.
