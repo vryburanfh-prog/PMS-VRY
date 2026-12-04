@@ -114,3 +114,17 @@ test('blocks automatic replay of a transaction left in Prepared state', () => {
  assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), /prior execution remains Prepared/);
  assert.equal(adapter.journals.length, 0);
 });
+
+
+test('compensates the currently attempted operation when its adapter write mutates then throws', () => {
+  const { adapter, changeSet } = fixture();
+  const original = structuredClone(adapter.records.get('schedule:ACT-1'));
+  adapter.updateRecord = (domain, id, value) => {
+    adapter.records.set(domain + ':' + id, structuredClone(value));
+    throw new Error('simulated flush failure after mutation');
+  };
+  assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), /all applied operations were rolled back/);
+  assert.deepEqual(adapter.records.get('schedule:ACT-1'), original);
+  assert.equal(adapter.records.has('risk:RISK-2'), false);
+  assert.equal(adapter.journals.at(-1).Status, 'Rolled_Back');
+});
