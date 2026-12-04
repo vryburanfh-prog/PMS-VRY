@@ -867,7 +867,7 @@ test('an approved change request blocks a second request until its transaction i
    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_SET_JOURNAL: 'Change_Set_Journal' } },
    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
    getTableRecords_: tab => tab === 'Change_Requests' ? requests : [
-     { Project_ID: 'P-1', Change_Request_ID: 'CR-1', Change_Set_ID: 'CS-1', Request_Fingerprint: 'abc123', Status: 'Committed' }
+     { Project_ID: 'P-1', Change_Request_ID: 'CR-1', Change_Set_ID: 'CS-1', Request_Fingerprint: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', Status: 'Committed' }
    ]
  });
  assert.equal(committed.assertNoUnappliedApprovedChangeRequest_('P-1', 'CR-2'), true);
