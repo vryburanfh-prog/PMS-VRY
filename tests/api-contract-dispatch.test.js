@@ -109,7 +109,7 @@ test('V2 converts legacy success:false results into stable error envelopes', () 
  const context = {
   Utilities: { getUuid: () => 'generated-request-id' },
   validateApiV2Request_: () => true,
-  apiDispatch: () => ({ success: false, message: 'Project not found for this request.' }),
+  apiDispatch: () => ({ success: false, message: 'Project not found for this request.', field: 'Project_ID' }),
   contractErrorCode_: error => /project not found/i.test(error.message) ? 'PROJECT_NOT_FOUND' : 'INTERNAL_ERROR'
  };
  vm.createContext(context);
@@ -118,6 +118,7 @@ test('V2 converts legacy success:false results into stable error envelopes', () 
  assert.equal(result.success, false);
  assert.equal(result.data, null);
  assert.equal(result.error.code, 'PROJECT_NOT_FOUND');
+ assert.equal(result.error.details.field, 'Project_ID');
  assert.equal(result.meta.requestId, 'request-1');
 });
 
@@ -173,6 +174,7 @@ test('main PMO RPC adapter uses V2 and preserves legacy success/failure callback
  assert.ok(adapter.includes("result.meta.contract === 'pms-vry.apps-script-rpc'"));
  assert.ok(adapter.includes('ok(result.data)'));
  assert.ok(adapter.includes('success: false'));
+ assert.ok(adapter.includes('Object.assign({}, apiError.details || {}, {'));
  assert.ok(adapter.includes('errorCode: String(apiError.code || \'INTERNAL_ERROR\')'));
  assert.ok(!adapter.includes('.apiDispatch(prop, args, token)'));
 });
