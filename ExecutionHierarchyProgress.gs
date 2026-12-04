@@ -65,10 +65,10 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     if (!parentType) {
       parentType = idOf(task, 'Sub_Activity_ID') ? 'SUB_ACTIVITY' :
         idOf(task, 'Activity_ID') ? 'ACTIVITY' : 'MAIN_WBS';
-    }
-    if (!parentId) {
       parentId = parentType === 'SUB_ACTIVITY' ? idOf(task, 'Sub_Activity_ID') :
         parentType === 'ACTIVITY' ? idOf(task, 'Activity_ID') : idOf(task, 'Main_WBS_ID');
+    } else if (!parentId) {
+      throw new Error('Task ' + taskId + ' has Parent_Type but no explicit Parent_ID.');
     }
     const parentMap = parentRows[parentType];
     if (!parentMap || !parentMap.has(parentId)) {
