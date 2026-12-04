@@ -9,8 +9,10 @@ const DB_CONFIG = {
     SYSTEM_SETTINGS: 'System_Settings',
     PROJECTS: 'Projects',
     MAIN_WBS: 'Main_WBS',
-    SUB_WBS: 'Sub_WBS',
+    SUB_WBS: 'Sub_WBS', // Retained as a legacy archive; not an active hierarchy level.
     ACTIVITIES: 'Activities_Schedule',
+    SUB_ACTIVITIES: 'Sub_Activities',
+    TASKS: 'Tasks',
     DEPENDENCIES: 'Schedule_Dependencies',
     BASELINES: 'Project_Baselines',
     PROJECT_CALENDARS: 'Project_Calendars',
@@ -1249,7 +1251,7 @@ function runPMSecurityMigration_() {
     const backupName = ss.getName() + '_PRE_RBAC_MIGRATION_' + stamp;
     const backupFile = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy(backupName);
     const report = { backupName: backupName, backupId: backupFile.getId(), createdSheets: [], addedColumns: {}, permissionSeed: '', trustedAdminAllowlistSeeded: false, legacyDependenciesMigrated: 0 };
-    const requiredExistingTabs = [DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.USERS, DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES, DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.PROGRESS_UPDATES, DB_CONFIG.TABS.WEEKLY_REPORTS];
+    const requiredExistingTabs = [DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.USERS, DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.ACTIVITIES, DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.PROGRESS_UPDATES, DB_CONFIG.TABS.WEEKLY_REPORTS];
     const missingExistingTabs = requiredExistingTabs.filter(function (name) { return !ss.getSheetByName(name); });
     if (missingExistingTabs.length) throw new Error('Migration preflight failed. Required existing sheets are missing: ' + missingExistingTabs.join(', ') + '. No schema changes were applied.');
     const scriptProps = PropertiesService.getScriptProperties();
@@ -1312,11 +1314,35 @@ function runPMSecurityMigration_() {
       'WBS_Code', 'WBS_Level', 'WBS_Type', 'Sequence', 'Parent_WBS_ID',
       'Description', 'Created_By', 'Created_Date', 'Updated_By', 'Updated_Date'
     ], false);
-    // Fixed two-tier WBS: do not create a third WBS level.
-    // Keep existing legacy Activity columns untouched for backward compatibility.
+    // Revised execution hierarchy: Project > Main WBS > Activity > Sub-Activity > Task.
+    // Sub_WBS is retained as a legacy sheet for traceability only; it is not
+    // provisioned as an active hierarchy level and is not rewritten or deleted.
+    if (ss.getSheetByName(DB_CONFIG.TABS.SUB_WBS)) {
+      ensureSheetAndHeaders(DB_CONFIG.TABS.SUB_WBS, [
+        'WBS_Code', 'WBS_Level', 'WBS_Type', 'Sequence', 'Parent_WBS_ID',
+        'Description', 'Created_By', 'Created_Date', 'Updated_By', 'Updated_Date'
+      ], false);
+    }
+    // Existing Activity rows remain stable schedule/control records at level 2.
     ensureSheetAndHeaders(DB_CONFIG.TABS.ACTIVITIES, [
       'Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Created_By_Email', 'Updated_By_Email'
     ], false);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.SUB_ACTIVITIES, [
+      'Sub_Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_ID', 'Sub_Activity_Code',
+      'Sub_Activity_Name', 'Description', 'Sequence', 'Responsible_Person', 'Unit',
+      'Target_Quantity', 'Actual_Quantity', 'Activity_Weight', 'Baseline_Start_Date',
+      'Baseline_Finish_Date', 'Baseline_Duration', 'Actual_Start_Date', 'Actual_Finish_Date',
+      'Actual_Duration', 'Planned_Progress', 'Actual_Progress', 'Status', 'Is_Archived',
+      'Created_By', 'Created_At', 'Updated_By', 'Updated_At'
+    ], true);
+    ensureSheetAndHeaders(DB_CONFIG.TABS.TASKS, [
+      'Task_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_ID', 'Sub_Activity_ID', 'Task_Code',
+      'Task_Name', 'Description', 'Sequence', 'Assigned_To_User_ID', 'Assigned_To_Email',
+      'Unit', 'Target_Quantity', 'Actual_Quantity', 'Task_Weight', 'Baseline_Start_Date',
+      'Baseline_Finish_Date', 'Baseline_Duration', 'Actual_Start_Date', 'Actual_Finish_Date',
+      'Actual_Duration', 'Planned_Progress', 'Actual_Progress', 'Status', 'Is_Archived',
+      'Created_By', 'Created_At', 'Updated_By', 'Updated_At'
+    ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.DEPENDENCIES, [
       'Is_Active', 'Created_By', 'Created_At', 'Updated_By', 'Updated_At'
     ], false);
@@ -1495,14 +1521,18 @@ function runPMSecurityMigration_() {
       });
     });
 
-    const subRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [];
-    subRows.forEach(function (r) {
-      fillBlankFields(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', r, {
-        WBS_Code: r.Sub_WBS_ID, WBS_Level: 2, WBS_Type: 'Sub WBS',
-        Sequence: Math.max(0, Number(r._rowIndex || 2) - 2),
-        Parent_WBS_ID: r.Parent_Main_WBS_ID, Description: r.Task_Description || ''
+    // Legacy Sub_WBS rows are intentionally left untouched. They are retained
+    // for traceability and are not migrated into the new Activity hierarchy.
+    if (ss.getSheetByName(DB_CONFIG.TABS.SUB_WBS)) {
+      const subRows = getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [];
+      subRows.forEach(function (r) {
+        fillBlankFields(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', r, {
+          WBS_Code: r.Sub_WBS_ID, WBS_Level: 2, WBS_Type: 'Legacy Sub WBS',
+          Sequence: Math.max(0, Number(r._rowIndex || 2) - 2),
+          Parent_WBS_ID: r.Parent_Main_WBS_ID, Description: r.Task_Description || ''
+        });
       });
-    });
+    }
 
     const usersByEmail = {};
     const usersForAssignments = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
