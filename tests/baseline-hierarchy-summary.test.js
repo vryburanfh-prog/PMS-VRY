@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const ui = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const start = source.indexOf('function buildAppsScriptBaselineSummary_(');
 const open = source.indexOf('{', start);
 let depth = 0, end = -1;
@@ -112,4 +113,7 @@ test('project controls and portfolio summaries pass active child rows into basel
   assert.match(portfolioApi, /readScopedOptional\(DB_CONFIG\.TABS\.TASKS/);
   assert.match(portfolioApi, /baselineDriftExecutionNodes/);
   assert.match(portfolioApi, /unbaselinedExecutionNodes/);
+  assert.match(ui, /Execution Nodes with Baseline Date Changes/);
+  assert.match(ui, /Active Execution Nodes Missing from Baseline/);
+  assert.match(ui, /Baseline-only Execution Nodes/);
 });
