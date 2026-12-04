@@ -155,7 +155,8 @@ test('committed change-set replay is idempotent only when the fingerprint matche
    }
  }
  const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', {
-   changeSetFingerprint_: () => 'same-fingerprint'
+   changeSetFingerprint_: () => 'same-fingerprint',
+   assertNoUnappliedApprovedChangeRequest_: () => true
  });
  const adapter = {
    withLock: callback => callback(),
