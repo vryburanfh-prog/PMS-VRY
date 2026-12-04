@@ -3318,6 +3318,7 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
   const pid = String(projectId).trim();
   const rawId = String(payload[cfg.idCol] || '').trim();
   const existing = rawId ? findRecordRowById_(cfg.tab, cfg.idCol, rawId) : null;
+  if (rawId && !existing) throw new Error(registryKey + ' record not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, registryKey + ' record');
 
@@ -3907,6 +3908,7 @@ function apiSaveWeeklyReport(projectId, payload) {
 
   const rawId = String(payload.Report_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', rawId) : null;
+  if (rawId && !existing) throw new Error('Weekly report not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Weekly report');
 
@@ -4216,6 +4218,7 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
 
   const rawId = String(payload.Assignment_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', rawId) : null;
+  if (rawId && !existing) throw new Error('Workload assignment not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Workload assignment');
 
@@ -4457,6 +4460,7 @@ function apiSaveProcurementItem(projectId, payload) {
   const rawId = String(payload.Procurement_ID || '').trim();
   const procTab = resolvePhase10TabName_('procurement');
   const existing = rawId ? findRecordRowById_(procTab, 'Procurement_ID', rawId) : null;
+  if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
 
@@ -4544,6 +4548,7 @@ function apiSaveFinancialItem(projectId, payload) {
   const rawId = String(payload.Financial_ID || '').trim();
   const finTab = resolvePhase10TabName_('financials');
   const existing = rawId ? findRecordRowById_(finTab, 'Financial_ID', rawId) : null;
+  if (rawId && !existing) throw new Error('Financial item not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Financial item');
 
