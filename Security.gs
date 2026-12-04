@@ -1373,7 +1373,6 @@ function validateApiV2Response_(endpoint, data) {
         throw new TypeError('Missing response field ' + schema.recordKey + '.' + field + ' returned by ' + endpoint + '.');
       }
     });
-    (schema.requiredOneOfRecordFields || []).forEach(function (field) {});
     if (schema.requiredOneOfRecordFields &&
         !schema.requiredOneOfRecordFields.some(function (field) {
           return record[field] !== undefined && record[field] !== null && String(record[field]).trim() !== '';
