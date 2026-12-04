@@ -451,10 +451,10 @@ test('governance mutation object payloads are covered by nested V2 request schem
   const validatorStart = security.indexOf('function validateApiV2Request_(', objectStart);
   assert.ok(requestStart >= 0 && objectStart > requestStart && validatorStart > objectStart);
   const objectSchemas = security.slice(objectStart, validatorStart);
-  for (const endpoint of ['apiSaveChangeRequest', 'apiRecordChangeApproval', 'apiTransitionMeetingRecord']) {
+  for (const endpoint of ['apiSaveChangeRequest', 'apiRecordChangeApproval', 'apiTransitionMeetingRecord', 'apiSaveMeetingRecord', 'apiUpsertUnifiedAction']) {
     assert.match(objectSchemas, new RegExp('\\b' + endpoint + '\\s*:'));
   }
   assert.match(objectSchemas, /Stage_Order: \{ type: 'number', aliases: \['order'\], required: true \}/);
   assert.match(objectSchemas, /Assigned_To: \{ type: 'string', aliases: \['assignedTo'\], required: true \}/);
-  assert.match(objectSchemas, /Impact_Assessment_JSON: \{ type: 'object', aliases: \['impactAssessment'\] \}/);
+  assert.match(objectSchemas, /Impact_Assessment_JSON: \{ type: 'object', aliases: \['impactAssessment'\] \}/);\n  assert.match(objectSchemas, /Attendees_JSON: \{ type: 'array', aliases: \['attendees'\] \}/);\n  assert.match(objectSchemas, /Source_Module: \{ type: 'string', aliases: \['sourceModule'\], required: true \}/);
 });
