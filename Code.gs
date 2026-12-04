@@ -2266,6 +2266,36 @@ function preserveExecutionFields_(record, normalized, existing, fieldPairs) {
   return record;
 }
 
+function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, existing, auditAction, priorAuditIds, originalError) {
+  const rollbackErrors = [];
+  function attempt(label, action) {
+    try { action(); } catch (error) { rollbackErrors.push(label + ': ' + error.message); }
+  }
+  attempt('execution record', function () {
+    if (existing) updateRecordById_(tabName, idField, recordId, existing);
+    else deleteRecordsByIds_(tabName, idField, [recordId]);
+  });
+  attempt('execution audit entry', function () {
+    invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+    const prior = {};
+    (priorAuditIds || []).forEach(id => { prior[String(id)] = true; });
+    const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === String(auditAction) &&
+      String(row.Module_Name || '') === 'WBS_Schedule' &&
+      String(row.Record_ID || '') === String(recordId) &&
+      !prior[String(row.Audit_ID || '').trim()]
+    ).map(row => row.Audit_ID);
+    deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+  });
+  attempt('restored hierarchy progress', function () {
+    recalculateProjectProgressEngine_(String(existing && existing.Project_ID || ''));
+  });
+  if (rollbackErrors.length) {
+    throw new Error('Execution record save/archive failed and automatic rollback was incomplete. Original error: ' +
+      String(originalError && originalError.message || originalError) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+  }
+}
+
 function apiSaveSubActivity(payload) {
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
@@ -2273,6 +2303,11 @@ function apiSaveSubActivity(payload) {
   try {
     if (!payload || typeof payload !== 'object') throw new Error('Sub-Activity payload is required.');
     const projectId = String(payload.Project_ID || '').trim();
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+    if (!project) throw new Error('Project not found.');
+    if (String(project.Progress_Method || '') === 'Accepted Quantity-Based Accomplishment') {
+      throw new Error('Sub-Activity writes are disabled for Accepted Quantity-Based Accomplishment until child-level Quality Acceptance links are implemented.');
+    }
     const requestedId = String(payload.Sub_Activity_ID || '').trim();
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Sub-Activity record not found.');
@@ -2325,10 +2360,22 @@ function apiSaveSubActivity(payload) {
       ['Status', 'Status']
     ]);
     if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
+    const auditAction = existing ? 'UPDATE_SUB_ACTIVITY' : 'CREATE_SUB_ACTIVITY';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === auditAction && String(row.Module_Name || '') === 'WBS_Schedule' &&
+      String(row.Record_ID || '') === String(requestedId || '')
+    ).map(row => String(row.Audit_ID || '').trim());
     const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', record,
       Boolean(existing), existing, 'SAC', 4, ctx, 'CREATE_SUB_ACTIVITY', 'UPDATE_SUB_ACTIVITY',
       'WBS_Schedule', 'Created Sub-Activity', 'Updated Sub-Activity');
-    return { success: true, subActivity: Object.assign({}, record, { Sub_Activity_ID: id }) };
+    let rollSummary;
+    try { rollSummary = recalculateProjectProgressEngine_(projectId); }
+    catch (error) {
+      rollbackExecutionMutationAndRecalculate_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', id,
+        existing, auditAction, priorAuditIds, error);
+      throw error;
+    }
+    return { success: true, subActivity: Object.assign({}, record, { Sub_Activity_ID: id }), rollSummary };
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
@@ -2339,6 +2386,11 @@ function apiSaveTask(payload) {
   try {
     if (!payload || typeof payload !== 'object') throw new Error('Task payload is required.');
     const projectId = String(payload.Project_ID || '').trim();
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+    if (!project) throw new Error('Project not found.');
+    if (String(project.Progress_Method || '') === 'Accepted Quantity-Based Accomplishment') {
+      throw new Error('Task writes are disabled for Accepted Quantity-Based Accomplishment until child-level Quality Acceptance links are implemented.');
+    }
     const requestedId = String(payload.Task_ID || '').trim();
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Task record not found.');
@@ -2396,10 +2448,22 @@ function apiSaveTask(payload) {
       ['Status', 'Status']
     ]);
     if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
+    const auditAction = existing ? 'UPDATE_TASK' : 'CREATE_TASK';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === auditAction && String(row.Module_Name || '') === 'WBS_Schedule' &&
+      String(row.Record_ID || '') === String(requestedId || '')
+    ).map(row => String(row.Audit_ID || '').trim());
     const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.TASKS, 'Task_ID', record,
       Boolean(existing), existing, 'TSK', 4, ctx, 'CREATE_TASK', 'UPDATE_TASK',
       'WBS_Schedule', 'Created Task', 'Updated Task');
-    return { success: true, task: Object.assign({}, record, { Task_ID: id }) };
+    let rollSummary;
+    try { rollSummary = recalculateProjectProgressEngine_(projectId); }
+    catch (error) {
+      rollbackExecutionMutationAndRecalculate_(DB_CONFIG.TABS.TASKS, 'Task_ID', id,
+        existing, auditAction, priorAuditIds, error);
+      throw error;
+    }
+    return { success: true, task: Object.assign({}, record, { Task_ID: id }), rollSummary };
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
@@ -2434,9 +2498,19 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
       }
     }
     const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() };
+    const auditAction = (archiveFlag ? 'ARCHIVE_' : 'RESTORE_') + type;
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === auditAction && String(row.Module_Name || '') === 'WBS_Schedule' &&
+      String(row.Record_ID || '') === String(recordIdValue)
+    ).map(row => String(row.Audit_ID || '').trim());
     saveRecordAndAuditUnderLock_(config[0], config[1], updates, true, existing, '', 0, ctx,
-      '', archiveFlag ? 'ARCHIVE_' + type : 'RESTORE_' + type, 'WBS_Schedule', '',
-      (archiveFlag ? 'Archived ' : 'Restored ') + type);
+      '', auditAction, 'WBS_Schedule', '', (archiveFlag ? 'Archived ' : 'Restored ') + type);
+    try { recalculateProjectProgressEngine_(String(projectIdValue)); }
+    catch (error) {
+      rollbackExecutionMutationAndRecalculate_(config[0], config[1], String(recordIdValue),
+        existing, auditAction, priorAuditIds, error);
+      throw error;
+    }
     return { success: true, recordType: type, recordId: String(recordIdValue), isArchived: Boolean(archiveFlag) };
   } finally { if (ownsLock) lock.releaseLock(); }
 }
