@@ -597,7 +597,12 @@ test('project controls drill-down renders derived progress, exception and financ
     'Budget: ',
     'Committed: ',
     'Spent: ',
-    'Currency not inferred'
+    'Currency not inferred',
+    'matchedExecutionNodeCount',
+    'missingExecutionNodeCount',
+    'snapshotOnlyExecutionNodeCount',
+    'changedExecutionNodeCount',
+    'Execution nodes (Activities, Sub-Activities, Tasks)'
   ]) assert.ok(indexSource.includes(indicator), 'missing drill-down indicator: ' + indicator);
   assert.match(indexSource, /const highCritical = riskRows\.filter/);
   assert.match(indexSource, /const openIssues = issueRows\.filter/);
