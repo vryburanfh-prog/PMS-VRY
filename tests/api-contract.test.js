@@ -33,3 +33,29 @@ test('envelope assertion rejects inconsistent success/error/data combinations', 
   assert.throws(() => assertEnvelope({ success: true, data: {}, error: {}, meta: { contract: API_CONTRACT, schemaVersion: 1, endpoint: 'apiGet' } }), /error: null/);
   assert.throws(() => assertEnvelope({ success: false, data: {}, error: { code: 'CONFLICT', retryable: false }, meta: { contract: API_CONTRACT, schemaVersion: 1, endpoint: 'apiGet' } }), /null data/);
 });
+
+test('reserved envelope metadata cannot be overridden by caller-supplied metadata', () => {
+ const success = successEnvelope('apiGetProjectControlsInputs', {}, {
+   contract: 'attacker.contract', schemaVersion: 999, endpoint: '../admin', requestId: 'req-1'
+ });
+ assert.equal(success.meta.contract, API_CONTRACT);
+ assert.equal(success.meta.schemaVersion, 1);
+ assert.equal(success.meta.endpoint, 'apiGetProjectControlsInputs');
+ assert.equal(success.meta.requestId, 'req-1');
+ assert.equal(assertEnvelope(success), true);
+ const failure = errorEnvelope('apiSaveProgressLog', 'CONFLICT', 'Stale revision', {
+   meta: { contract: 'attacker.contract', schemaVersion: 999, endpoint: '../admin' }
+ });
+ assert.equal(failure.meta.contract, API_CONTRACT);
+ assert.equal(failure.meta.schemaVersion, 1);
+ assert.equal(failure.meta.endpoint, 'apiSaveProgressLog');
+ assert.equal(assertEnvelope(failure), true);
+});
+
+test('envelope assertion requires data/error fields and a non-empty safe error message', () => {
+ const meta = { contract: API_CONTRACT, schemaVersion: 1, endpoint: 'apiGet' };
+ assert.throws(() => assertEnvelope({ success: true, error: null, meta }), /data and error fields/);
+ assert.throws(() => assertEnvelope({
+   success: false, data: null, error: { code: 'CONFLICT', message: ' ', retryable: false }, meta
+ }), /stable error object/);
+});
