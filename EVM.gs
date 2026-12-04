@@ -140,6 +140,7 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
   const activity = String(activityId || '').trim();
   const subId = String(subActivityId || '').trim();
   const task = String(taskId || '').trim();
+  const wbs = String(wbsId || '').trim();
   const targets = [activity, subId, task].filter(Boolean);
   if (targets.length > 1 && !(subId && activity && targets.length === 2) && !(task && activity && targets.length === 2)) {
     throw new Error('Earned Value evidence must identify one execution node and its optional Activity ancestry.');
