@@ -15,8 +15,9 @@ const intentionalExceptions = new Set([
   'apiLoginWithPassword',
   'apiLogout',
   'apiDispatch',
+  'apiDispatchV2',
 ]);
-const authEntryPoints = new Set(['apiLoginWithGoogleCredential', 'apiLoginWithPassword', 'apiLogout', 'apiDispatch', 'apiGetSessionContext']);
+const authEntryPoints = new Set(['apiLoginWithGoogleCredential', 'apiLoginWithPassword', 'apiLogout', 'apiDispatch', 'apiDispatchV2', 'apiGetSessionContext']);
 const apiNames = new Set([
   ...[...code.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
   ...[...governance.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
