@@ -516,3 +516,12 @@ Fresh CI on the exact source head:
 - Added regression coverage for a valid aliased payload and a missing verification method.
 - Source commit: `62ffe45abd27701aac8e6ea92b875f7c927b656f`; test commit: `2f031aedf16573cf9a36b362fd0207177cbbc220`.
 - Fresh exact-head CI is required.
+
+
+### EVM baseline and period-control nested schemas — 2026-12-04
+
+- Added endpoint-specific V2 request schemas for `apiCreateEvmCostBaseline`, `apiSubmitEvmPeriodControl`, and `apiCalculateEvmPeriod`.
+- Validation now checks the required baseline currency/BAC/time-phased period array, period-end and EV/AC reconciliation declarations, reconciliation note, and calculation period/status-date/measurement basis fields before dispatch. Existing EVM domain functions continue to validate period calendars, amounts, positive BAC, currency, baseline linkage, and approval state.
+- Added regression tests for valid baseline/control/calculation payloads, missing required fields, and invalid numeric values.
+- Source commit: `2c7f34a64272e288869d3ced176e49983956bd94`; test commit: `f5623729c2b10260390af5be5361109c66e66016`.
+- Fresh exact-head three-workflow verification required.
