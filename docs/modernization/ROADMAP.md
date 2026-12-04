@@ -559,3 +559,5 @@ Fresh CI on the exact source head:
 - Both `index.html` and `Presentation.html` expose the same five new export choices. Added a dedicated CI test covering row scoping, module permission boundaries, audit logging, and client parity.
 - Source commit: `27268dd84f726708a3b5af24bde4197be61c1156`; client commits: `9b15a2433add5091d1ff2eb68d00855a4e45fb55`, `887d33bcb069021f890c246f24d6d933b46933c9`; test commit: `95c9156050dce650d94fc68ae018b8795a4bda35`; CI workflow commit: `c7545cb1ecc8308f337033c93745349d91105e16`.
 - Fresh exact-head three-workflow verification required.
+
+- Schedule export completeness follow-up: added project calendar assignment history, milestones, and deliverables alongside WBS hierarchy, CPM dependencies, and schedule baselines. Test fixture now declares the additional tabs. Source commit `d0897bf8e98b4cdfc13ade74b3b903627310455d`; test commit `ae6531e96affb6bb08733c0319d6e7a552847e6b`.
