@@ -1205,9 +1205,19 @@ function apiDispatchV2(functionName, args, token, requestIdValue) {
     if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
     validateApiV2Request_(endpoint, args);
     const data = apiDispatch(endpoint, args, token);
-    if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' && data.meta.schemaVersion === 1 &&
-        typeof data.success === 'boolean' && Object.prototype.hasOwnProperty.call(data, 'data') &&
+    if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' &&
+        data.meta.schemaVersion === 1 && typeof data.success === 'boolean' &&
+        Object.prototype.hasOwnProperty.call(data, 'data') &&
         Object.prototype.hasOwnProperty.call(data, 'error')) {
+      const validSuccess = data.success === true && data.error === null;
+      const validFailure = data.success === false && data.data === null &&
+        data.error && typeof data.error === 'object' &&
+        typeof data.error.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(data.error.code) &&
+        typeof data.error.message === 'string' && data.error.message.trim().length > 0 &&
+        typeof data.error.retryable === 'boolean';
+      if (!validSuccess && !validFailure) {
+        throw new Error('API returned a malformed versioned response.');
+      }
       return Object.assign({}, data, {
         meta: Object.assign({}, data.meta, {
           contract: 'pms-vry.apps-script-rpc', schemaVersion: 1,
