@@ -9,6 +9,7 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'ChangeSet.gs'), 'utf8');
 const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
 
 test('Apps Script change-set adapter parses and exposes the approved-application RPC', () => {
  assert.doesNotThrow(() => new vm.Script(source));
@@ -329,4 +330,42 @@ test('Apps Script change sets enforce positive domain field allowlists and disab
  assert.ok(source.includes('const allowedFields = changeSetDomainEditableFields_(domain)'));
  assert.ok(source.includes('allowedFields.indexOf(key) === -1'));
  assert.ok(source.includes('Generic change-set create operations are disabled'));
+ for (const domain of ['scope', 'schedule', 'cost', 'resources', 'risk', 'documents', 'quality']) {
+  for (const field of context.changeSetDomainEditableFields_(domain)) {
+   assert.doesNotThrow(() => context.changeSetValidatePayloadFields_(domain, 'update', { [field]: 'safe metadata' }),
+    domain + '.' + field + ' must be accepted by its own allowlist');
+  }
+ }
+});
+
+test('change-set allowlist fields exist in the canonical module write models', () => {
+ const functionBody = (sourceText, name) => {
+  const start = sourceText.indexOf('function ' + name + '(');
+  const end = sourceText.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, name + ' must exist');
+  return sourceText.slice(start, end);
+ };
+ const mainWbs = functionBody(code, 'apiSaveMainWbs');
+ const activity = functionBody(code, 'apiSaveActivity');
+ const financial = functionBody(code, 'apiSaveFinancialItem');
+ const workload = functionBody(code, 'apiSaveTeamWorkloadAssignment');
+ for (const field of ['Module_Name', 'Module_Description', 'Responsible_Team_Lead', 'Description', 'Remarks']) assert.ok(mainWbs.includes(field + ':'), 'scope field ' + field);
+ for (const field of ['Activity_Name', 'Responsible_Person', 'Remarks']) assert.ok(activity.includes(field + ':'), 'schedule field ' + field);
+ for (const field of ['Cost_Category', 'Line_Item_Description', 'Remarks']) assert.ok(financial.includes(field + ':'), 'cost field ' + field);
+ for (const field of ['Employee_Name', 'Position', 'Department_Or_Team', 'Main_Scope_Of_Responsibility', 'Supporting_Scope', 'Project_Manager_Remarks']) assert.ok(workload.includes(field + ':'), 'resource field ' + field);
+ const riskStart = presentation.indexOf("'Risks': {");
+ const riskEnd = presentation.indexOf("\n      'Issues':", riskStart);
+ assert.ok(riskStart >= 0 && riskEnd > riskStart);
+ const riskForm = presentation.slice(riskStart, riskEnd);
+ for (const field of ['Risk_Description', 'Risk_Cause', 'Potential_Impact', 'Risk_Owner', 'Mitigation_Plan', 'Contingency_Plan', 'Remarks', 'Related_Main_WBS_ID', 'Related_Sub_WBS_ID']) {
+  assert.ok(riskForm.includes("name: '" + field + "'"), 'risk field ' + field);
+ }
+ const documentStart = database.indexOf('ensureSheetAndHeaders(DB_CONFIG.TABS.DOCUMENT_REGISTER');
+ const qualityStart = database.indexOf('ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_INSPECTIONS', documentStart);
+ const qualityEnd = database.indexOf('ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_NCR', qualityStart);
+ assert.ok(documentStart >= 0 && qualityStart > documentStart && qualityEnd > qualityStart);
+ const documentSchema = database.slice(documentStart, qualityStart);
+ const qualitySchema = database.slice(qualityStart, qualityEnd);
+ for (const field of ['Title', 'Document_Type', 'Expiry_Date']) assert.ok(documentSchema.includes("'" + field + "'"), 'document field ' + field);
+ for (const field of ['ITP_Reference', 'Checklist_Revision', 'Inspection_Type']) assert.ok(qualitySchema.includes("'" + field + "'"), 'quality field ' + field);
 });
