@@ -3,12 +3,13 @@
     "Code.gs",
     "Governance.gs",
     "Security.gs",
-    "EVM.gs"
+    "EVM.gs",
+    "ChangeSet.gs"
   ],
   "generatedAt": "2026-12-03",
-  "applicationEndpointCount": 102,
+  "applicationEndpointCount": 103,
   "securityEntryPointCount": 4,
-  "count": 106,
+  "count": 107,
   "scope": "Static top-level function signatures and preliminary guard-path labels. This is not a runtime authorization certification.",
   "endpoints": [
     {
@@ -958,6 +959,15 @@
         "payload"
       ],
       "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "ChangeSet.gs",
+      "name": "apiApplyApprovedChangeSet",
+      "parameters": [
+        "projectId",
+        "rawChangeSet"
+      ],
+      "guard": "authenticated context check + project-scoped Approvals permission guard"
     }
   ]
 }
