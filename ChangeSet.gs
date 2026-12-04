@@ -1,0 +1,301 @@
+/**
+ * Phase 3 — Apps Script adapter for approved structured change sets.
+ * All transaction reads, preflight checks, writes, audit and compensation
+ * execute within one Apps Script ScriptLock critical section.
+ */
+
+var CHANGE_SET_DOMAIN_CONFIG_ = {
+  scope: { tab: DB_CONFIG.TABS.MAIN_WBS, id: 'Main_WBS_ID', project: 'Project_ID' },
+  schedule: { tab: DB_CONFIG.TABS.ACTIVITIES, id: 'Activity_ID', project: 'Project_ID' },
+  cost: { tab: DB_CONFIG.TABS.FINANCIAL, id: 'Financial_ID', project: 'Project_ID' },
+  resources: { tab: DB_CONFIG.TABS.TEAM_WORKLOAD, id: 'Assignment_ID', project: 'Assigned_Project_ID' },
+  risk: { tab: DB_CONFIG.TABS.RISKS, id: 'Risk_ID', project: 'Project_ID' },
+  documents: { tab: DB_CONFIG.TABS.DOCUMENT_REGISTER, id: 'Document_Record_ID', project: 'Project_ID' },
+  quality: { tab: DB_CONFIG.TABS.QUALITY_INSPECTIONS, id: 'Inspection_ID', project: 'Project_ID' }
+};
+
+function changeSetObject_(value, label) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(label + ' must be an object.');
+  return value;
+}
+function changeSetText_(value, label) {
+  const text = String(value == null ? '' : value).trim();
+  if (!text) throw new Error(label + ' is required.');
+  return text;
+}
+function changeSetRevision_(value, label) {
+  const revision = Number(value);
+  if (value == null || String(value).trim() === '' || !Number.isInteger(revision) || revision < 1) {
+    throw new Error(label + ' must be a positive integer.');
+  }
+  return revision;
+}
+function validateAppsScriptChangeSet_(raw) {
+  const input = changeSetObject_(raw, 'changeSet');
+  if (input.schema !== 'pms-vry.change-set' || Number(input.schemaVersion) !== 1) throw new Error('Unsupported change-set schema or version.');
+  const result = {
+    schema: input.schema, schemaVersion: 1,
+    changeSetId: changeSetText_(input.changeSetId, 'changeSetId'),
+    projectId: changeSetText_(input.projectId, 'projectId'),
+    changeRequestId: changeSetText_(input.changeRequestId, 'changeRequestId'),
+    sourceBaselineId: changeSetText_(input.sourceBaselineId, 'sourceBaselineId'),
+    sourceBaselineRevision: changeSetRevision_(input.sourceBaselineRevision, 'sourceBaselineRevision'),
+    targetBaselineId: changeSetText_(input.targetBaselineId, 'targetBaselineId'),
+    targetBaselineRevision: changeSetRevision_(input.targetBaselineRevision, 'targetBaselineRevision'),
+    operations: []
+  };
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(result.changeSetId)) throw new Error('changeSetId must be 1–80 safe identifier characters.');
+  if (result.sourceBaselineId === result.targetBaselineId || result.targetBaselineRevision !== result.sourceBaselineRevision + 1) {
+    throw new Error('Change set must target a new baseline at exactly the next revision.');
+  }
+  if (!Array.isArray(input.operations) || !input.operations.length || input.operations.length > 100) {
+    throw new Error('Change set must contain between 1 and 100 operations.');
+  }
+  const seen = {};
+  result.operations = input.operations.map(function (rawOperation, index) {
+    const operation = changeSetObject_(rawOperation, 'operations[' + index + ']');
+    const operationId = changeSetText_(operation.operationId, 'operationId');
+    if (seen[operationId]) throw new Error('Change-set operation IDs must be unique.');
+    seen[operationId] = true;
+    const domain = changeSetText_(operation.domain, 'domain');
+    if (!CHANGE_SET_DOMAIN_CONFIG_[domain]) throw new Error('Unsupported change-set domain: ' + domain);
+    const action = changeSetText_(operation.action, 'action');
+    if (['create', 'update', 'delete'].indexOf(action) === -1) throw new Error('Unsupported change-set action: ' + action);
+    const item = { operationId: operationId, domain: domain, action: action, recordId: changeSetText_(operation.recordId, 'recordId') };
+    if (action === 'create') {
+      if (operation.expectedRevision != null) throw new Error('Create operations must not claim an existing record revision.');
+      item.payload = changeSetObject_(operation.payload, 'create payload');
+    } else {
+      item.expectedRevision = changeSetRevision_(operation.expectedRevision, 'expectedRevision');
+      if (action === 'update') item.payload = changeSetObject_(operation.payload, 'update payload');
+      if (action === 'delete' && operation.payload != null) throw new Error('Delete operations must not include a replacement payload.');
+    }
+    return item;
+  });
+  return result;
+}
+
+function changeSetDomainRecord_(domain, recordId, projectId) {
+  const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+  if (!cfg) throw new Error('Unsupported change-set domain: ' + domain);
+  const record = findRecordRowById_(cfg.tab, cfg.id, recordId);
+  if (!record) return null;
+  const owner = String(record[cfg.project] || '').trim();
+  if (owner !== String(projectId).trim()) throw new Error('Change target belongs to another project: ' + recordId);
+  const normalized = Object.assign({}, record, { Project_ID: owner });
+  return normalized;
+}
+
+function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, revision, create) {
+  const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+  const sheet = getMasterSpreadsheet_().getSheetByName(cfg.tab);
+  if (!sheet) throw new Error('Database table not found: ' + cfg.tab);
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  const systemFields = ['_rowIndex', 'Project_ID', cfg.project, cfg.id, 'Record_Revision', 'Change_Set_ID', 'Change_Request_ID', 'Updated_By', 'Updated_At', 'Created_By', 'Created_At'];
+  const clean = {};
+  Object.keys(payload || {}).forEach(function (key) {
+    if (systemFields.indexOf(key) !== -1) return;
+    if (headers.indexOf(key) === -1) throw new Error('Field "' + key + '" is not part of the ' + domain + ' record schema.');
+    clean[key] = payload[key];
+  });
+  clean[cfg.id] = recordId;
+  clean[cfg.project] = String(projectId);
+  clean.Record_Revision = revision;
+  clean.Change_Set_ID = String(payload.Change_Set_ID || '');
+  clean.Change_Request_ID = String(payload.Change_Request_ID || '');
+  clean.Updated_By = actor;
+  clean.Updated_At = getNowTimestamp_();
+  if (create) {
+    if (headers.indexOf('Created_By') !== -1) clean.Created_By = actor;
+    if (headers.indexOf('Created_At') !== -1) clean.Created_At = getNowTimestamp_();
+  }
+  return clean;
+}
+
+function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
+  const pid = String(projectId).trim();
+  const actor = String(actorEmail).trim().toLowerCase();
+  let lockedContext = null;
+  return {
+    withLock: function (callback) {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(15000);
+      try {
+        if (typeof AUTH_CONTEXT_CACHE_ !== 'undefined') AUTH_CONTEXT_CACHE_ = null;
+        lockedContext = assertPermission_('Approvals', 'approve', pid);
+        if (String(lockedContext.email || '').trim().toLowerCase() !== actor) throw new Error('Authenticated actor changed before change-set execution.');
+        return callback();
+      } finally {
+        lock.releaseLock();
+      }
+    },
+    getTransaction: function (changeSetId) {
+      return findRecordRowById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', changeSetId);
+    },
+    getChangeRequest: function (changeRequestId) {
+      return findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
+    },
+    getApprovalSummary: function (changeRequestId, projectIdValue) {
+      const rows = getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS).filter(function (row) {
+        return String(row.Project_ID || '').trim() === String(projectIdValue) &&
+          String(row.Change_Request_ID || '').trim() === String(changeRequestId);
+      });
+      return governanceApprovalSummary_(rows);
+    },
+    getBaseline: function (baselineId, projectIdValue) {
+      const row = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', baselineId);
+      if (!row || String(row.Project_ID || '').trim() !== String(projectIdValue)) return null;
+      const approved = Boolean(String(row.Approved_By || '').trim() && String(row.Approved_Date || '').trim() && String(row.Snapshot_JSON || '').trim());
+      return Object.assign({}, row, { Status: approved ? 'Approved' : 'Draft' });
+    },
+    readRecord: function (domain, recordId, projectIdValue) {
+      return changeSetDomainRecord_(domain, recordId, projectIdValue);
+    },
+    writeJournal: function (journal) {
+      const record = Object.assign({}, journal);
+      const existing = findRecordRowById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', record.Change_Set_ID);
+      if (existing) {
+        updateRecordById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', record.Change_Set_ID, record);
+      } else {
+        insertRecordWithProvidedId_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', record.Change_Set_ID, record);
+      }
+    },
+    createRecord: function (domain, recordId, payload) {
+      const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+      const current = changeSetDomainRecord_(domain, recordId, pid);
+      if (current) throw new Error('Create target already exists: ' + recordId);
+      const clean = changeSetCleanPayload_(domain, recordId, pid, actor, payload, Number(payload.Record_Revision) || 1, true);
+      insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, clean);
+    },
+    updateRecord: function (domain, recordId, payload) {
+      const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+      const current = changeSetDomainRecord_(domain, recordId, pid);
+      if (!current) throw new Error('Update target not found: ' + recordId);
+      const nextRevision = Number(payload.Record_Revision);
+      if (!Number.isInteger(nextRevision) || nextRevision !== Number(current.Record_Revision) + 1) throw new Error('Stale record revision for ' + recordId);
+      if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions are immutable; create a new revision instead.');
+      const clean = changeSetCleanPayload_(domain, recordId, pid, actor, payload, nextRevision, false);
+      updateRecordById_(cfg.tab, cfg.id, recordId, clean);
+    },
+    deleteRecord: function (domain, recordId) {
+      const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+      const current = changeSetDomainRecord_(domain, recordId, pid);
+      if (!current) throw new Error('Delete target not found: ' + recordId);
+      if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions cannot be deleted.');
+      if (domain === 'quality' && String(current.Status || '') === 'Accepted') throw new Error('Accepted quality inspection records cannot be deleted.');
+      deleteRecordById_(cfg.tab, cfg.id, recordId);
+    },
+    restoreRecord: function (domain, recordId, snapshot) {
+      const cfg = CHANGE_SET_DOMAIN_CONFIG_[domain];
+      const current = findRecordRowById_(cfg.tab, cfg.id, recordId);
+      if (!current) {
+        const restored = Object.assign({}, snapshot);
+        delete restored._rowIndex;
+        insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, restored);
+      } else {
+        const restored = Object.assign({}, snapshot);
+        delete restored._rowIndex;
+        updateRecordById_(cfg.tab, cfg.id, recordId, restored);
+      }
+    },
+    writeAudit: function (event) {
+      evmWriteAudit_(lockedContext, 'APPLY_APPROVED_CHANGE_SET', event.Change_Set_ID,
+        null, event, 'Applied approved structured change set affecting ' + event.Affected_Records_JSON);
+    }
+  };
+}
+
+function apiApplyApprovedChangeSet(projectId, rawChangeSet) {
+  const auth = evmRequireProject_(projectId, 'approve');
+  const actor = evmRequireActor_(auth.context);
+  const changeSet = validateAppsScriptChangeSet_(rawChangeSet);
+  if (changeSet.projectId !== auth.projectId) throw new Error('Change set project does not match the active project.');
+  const adapter = createAppsScriptChangeSetAdapter_(auth.projectId, actor);
+  return executeApprovedChangeSetAppsScript_(changeSet, actor, adapter);
+}
+
+function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
+  return adapter.withLock(function () {
+    const prior = adapter.getTransaction(changeSet.changeSetId);
+    if (prior && String(prior.Status) === 'Committed') return { success: true, replayed: true, changeSetId: changeSet.changeSetId };
+    if (prior && String(prior.Status) === 'Rollback_Failed') throw new Error('Change set is blocked because a prior rollback failed; Administrator reconciliation is required.');
+    const request = adapter.getChangeRequest(changeSet.changeRequestId);
+    if (!request || String(request.Project_ID || '') !== changeSet.projectId || String(request.Status || '') !== 'Approved') {
+      throw new Error('Change set requires an approved change request belonging to the same project.');
+    }
+    const approval = adapter.getApprovalSummary(changeSet.changeRequestId, changeSet.projectId);
+    if (!approval || approval.complete !== true || approval.rejected === true) throw new Error('All required approval stages must be approved before applying a change set.');
+    const source = adapter.getBaseline(changeSet.sourceBaselineId, changeSet.projectId);
+    const target = adapter.getBaseline(changeSet.targetBaselineId, changeSet.projectId);
+    if (!source || Number(source.Revision_Number) !== changeSet.sourceBaselineRevision ||
+        !target || Number(target.Revision_Number) !== changeSet.targetBaselineRevision || String(target.Status) !== 'Approved') {
+      throw new Error('Source/target baseline identity, revision, or approval does not match the change set.');
+    }
+    const prepared = changeSet.operations.map(function (operation) {
+      const current = adapter.readRecord(operation.domain, operation.recordId, changeSet.projectId);
+      if (operation.action === 'create') {
+        if (current) throw new Error('Create target already exists: ' + operation.recordId);
+      } else {
+        if (!current) throw new Error('Change target does not exist: ' + operation.recordId);
+        if (String(current.Project_ID || '') !== changeSet.projectId) throw new Error('Change target belongs to another project: ' + operation.recordId);
+        if (Number(current.Record_Revision) !== operation.expectedRevision) throw new Error('Stale record revision for ' + operation.recordId);
+      }
+      return { operation: operation, before: current ? JSON.parse(JSON.stringify(current)) : null };
+    });
+    const now = getNowTimestamp_();
+    const journal = {
+      Change_Set_ID: changeSet.changeSetId, Project_ID: changeSet.projectId,
+      Change_Request_ID: changeSet.changeRequestId, Actor_ID: actor,
+      Status: 'Prepared', Operations_JSON: JSON.stringify(prepared),
+      Created_At: now, Updated_At: now, Failure_Message: '', Rollback_Errors_JSON: '[]'
+    };
+    adapter.writeJournal(journal);
+    const applied = [];
+    try {
+      prepared.forEach(function (item) {
+        const operation = item.operation;
+        const envelope = {
+          Project_ID: changeSet.projectId, Record_Revision: operation.action === 'create' ? 1 : operation.expectedRevision + 1,
+          Change_Set_ID: changeSet.changeSetId, Change_Request_ID: changeSet.changeRequestId, Updated_By: actor
+        };
+        const payload = Object.assign({}, operation.payload || {}, envelope);
+        if (operation.action === 'create') adapter.createRecord(operation.domain, operation.recordId, payload);
+        else if (operation.action === 'update') adapter.updateRecord(operation.domain, operation.recordId, payload);
+        else adapter.deleteRecord(operation.domain, operation.recordId);
+        applied.push(item);
+      });
+      adapter.writeAudit({
+        Project_ID: changeSet.projectId, Actor_ID: actor, Change_Set_ID: changeSet.changeSetId,
+        Change_Request_ID: changeSet.changeRequestId,
+        Affected_Records_JSON: JSON.stringify(prepared.map(function (item) {
+          return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action };
+        }))
+      });
+      adapter.writeJournal(Object.assign({}, journal, { Status: 'Committed', Updated_At: getNowTimestamp_() }));
+      return { success: true, replayed: false, changeSetId: changeSet.changeSetId, affectedCount: applied.length };
+    } catch (error) {
+      const rollbackErrors = [];
+      for (let i = applied.length - 1; i >= 0; i--) {
+        const item = applied[i], operation = item.operation;
+        try {
+          if (operation.action === 'create') adapter.deleteRecord(operation.domain, operation.recordId);
+          else adapter.restoreRecord(operation.domain, operation.recordId, item.before);
+        } catch (rollbackError) {
+          rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
+        }
+      }
+      let journalStatus = rollbackErrors.length ? 'Rollback_Failed' : 'Rolled_Back';
+      try {
+        adapter.writeJournal(Object.assign({}, journal, {
+          Status: journalStatus, Failure_Message: String(error && error.message || error),
+          Rollback_Errors_JSON: JSON.stringify(rollbackErrors), Updated_At: getNowTimestamp_()
+        }));
+      } catch (journalError) {
+        rollbackErrors.push('Unable to persist rollback result: ' + String(journalError && journalError.message || journalError));
+        journalStatus = 'Rollback_Failed';
+      }
+      if (rollbackErrors.length) throw new Error('Change-set application failed and rollback is incomplete: ' + rollbackErrors.join('; '));
+      throw new Error('Change-set application failed; all applied operations were rolled back: ' + String(error && error.message || error));
+    }
+  });
+}
