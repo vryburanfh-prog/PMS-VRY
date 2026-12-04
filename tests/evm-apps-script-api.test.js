@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'EVM.gs'), 'utf8');
+const periodCalculator = fs.readFileSync(path.join(__dirname, '..', 'src', 'evm-period.js'), 'utf8');
 
 test('EVM Apps Script APIs use project permission checks and script locks', () => {
   ['apiCreateEvmCostBaseline','apiApproveEvmCostBaseline','apiCreateEvmEarnedValueEvidence','apiReviewEvmEarnedValueEvidence','apiCreateEvmActualCost','apiReviewEvmActualCost','apiSubmitEvmPeriodControl','apiApproveEvmPeriodControl','apiCalculateEvmPeriod','apiGetEvmProjectData'].forEach(name => {
@@ -27,7 +28,7 @@ test('period completeness is independently approved and reconciled to actual-cos
   assert.ok(source.includes('apiApproveEvmPeriodControl'));
   assert.ok(source.includes('Actual Cost ledger count or total does not match'));
   assert.ok(source.includes('EVM_PERIOD_CONTROLS'));
-  assert.ok(source.includes('An independently approved actual-cost ledger completeness control is required'));
+  assert.ok(source.includes('Every cumulative control period requires an independently approved EV/AC completeness control'));
 });
 
 test('EVM calculation persists provenance, variances, indices and forecasts', () => {
@@ -78,7 +79,7 @@ test('Apps Script period controls and snapshots require the approved period-end 
 
 test('EVM snapshots use cumulative-to-date sources and require every prior period reconciliation', () => {
  assert.ok(source.includes('const cumulativePeriods = periods.slice(0, currentIndex + 1)'));
- assert.ok(source.includes('Every cumulative control period requires an independently approved actual-cost ledger completeness control'));
+ assert.ok(source.includes('Every cumulative control period requires an independently approved EV/AC completeness control'));
  assert.ok(source.includes("Metric_Basis: 'Cumulative-to-date at approved period-end status date'"));
  assert.ok(source.includes("Forecast_Method: cpi !== null && cpi > 0 ? 'BAC / cumulative CPI'"));
  assert.ok(source.includes('Cumulative Earned Value cannot exceed the approved Budget at Completion.'));
@@ -100,8 +101,8 @@ test('EVM calculation uses cumulative PV and BAC over cumulative CPI for EAC', (
 });
 
 test('pure EVM period calculator uses cumulative planned value through the selected period', () => {
- assert.ok(source.includes('const cumulativePeriods = normalizedPeriods.slice'));
- assert.ok(source.includes('cumulativePlannedValue: pv'));
+ assert.ok(periodCalculator.includes('const cumulativePeriods = normalizedPeriods.slice'));
+ assert.ok(periodCalculator.includes('cumulativePlannedValue: pv'));
  assert.ok(source.includes('metricBasis: \'Cumulative-to-date at approved period-end status date\''));
 });
 
