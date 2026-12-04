@@ -8,7 +8,7 @@ const path = require('node:path');
 const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const schemas = {
- EVM_COST_BASELINES: ['Cost_Baseline_ID','Project_ID','Baseline_Revision','Status','Currency_Code','Budget_At_Completion','Time_Phased_Periods_JSON','Source_Change_Request_ID','Approved_By','Approved_At','Record_Revision'],
+ EVM_COST_BASELINES: ['Cost_Baseline_ID','Project_ID','Baseline_Revision','Status','Currency_Code','Budget_At_Completion','Time_Phased_Periods_JSON','Definition_Hash','Source_Change_Request_ID','Approved_By','Approved_At','Record_Revision'],
  EVM_EARNED_VALUE_EVIDENCE: ['EV_Evidence_ID','Project_ID','Cost_Baseline_ID','Baseline_Revision','Control_Period','Evidence_Date','Measurement_Method','Earned_Value_Amount','Currency_Code','Evidence_Document_IDs_JSON','Approval_Status','Approved_By','Approved_At'],
  EVM_ACTUAL_COSTS: ['Actual_Cost_ID','Project_ID','Cost_Baseline_ID','Baseline_Revision','Cost_Date','Control_Period','Actual_Cost_Amount','Currency_Code','Evidence_Document_IDs_JSON','Approval_Status','Approved_By','Approved_At'],
  EVM_PERIOD_CONTROLS: ['EVM_Control_ID','Project_ID','Cost_Baseline_ID','Baseline_Revision','Control_Period','Period_Start','Period_End','As_Of_Date','Currency_Code','Measurement_Method','Declared_EV_Evidence_Count','Declared_Earned_Value_Total','Declared_Actual_Cost_Count','Declared_Actual_Cost_Total','Reconciliation_Note','Evidence_Document_IDs_JSON','Status','Submitted_By','Submitted_At','Approved_By','Approved_At','Record_Revision'],
@@ -48,5 +48,5 @@ test('EVM data sources remain separate from aggregate Financial Monitoring total
 });
 
 test('EVM cost baseline migration includes immutable definition hash column', () => {
- assert.ok(source.includes("'Definition_Hash'"));
+ assert.ok(databaseSource.includes("'Definition_Hash'"));
 });
