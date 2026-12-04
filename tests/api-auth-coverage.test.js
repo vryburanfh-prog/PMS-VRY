@@ -456,5 +456,6 @@ test('governance mutation object payloads are covered by nested V2 request schem
   }
   assert.match(objectSchemas, /Stage_Order: \{ type: 'number', aliases: \['order'\], required: true \}/);
   assert.match(objectSchemas, /Assigned_To: \{ type: 'string', aliases: \['assignedTo'\], required: true \}/);
-  assert.match(objectSchemas, /Impact_Assessment_JSON: \{ type: 'object', aliases: \['impactAssessment'\] \}/);\n  assert.match(objectSchemas, /Attendees_JSON: \{ type: 'array', aliases: \['attendees'\] \}/);\n  assert.match(objectSchemas, /Source_Module: \{ type: 'string', aliases: \['sourceModule'\], required: true \}/);
+  assert.match(objectSchemas, /Impact_Assessment_JSON: \{ type: 'object', aliases: \['impactAssessment'\] \}/);
+  assert.match(objectSchemas, /Attendees_JSON: \{ type: 'array', aliases: \['attendees'\] \}/);\n  assert.match(objectSchemas, /Source_Module: \{ type: 'string', aliases: \['sourceModule'\], required: true \}/);
 });
