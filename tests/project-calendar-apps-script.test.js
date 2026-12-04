@@ -170,15 +170,18 @@ test('calendar version creation is immutable, sequential and idempotent', () => 
   assert.throws(() => context.createProjectCalendarVersion_({
     ...definition, version: 3
   }, 'Skip version', actor), /previous calendar version/);
+  rows[0].Definition_Hash = 'tampered';
+  assert.throws(() => context.createProjectCalendarVersion_(versionOne, 'Tampered repeat', actor), /definition hash does not match/);
 });
 
 test('project calendar assignment uses compare-and-set assignment versions', () => {
   const functions = [
     extract('normalizeProjectCalendarDefinition_'),
+    extract('projectCalendarDefinitionHash_'),
     extract('assignProjectCalendarToProject_')
   ].join('\n');
   const calendars = [{
-    Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(definition)
+    Calendar_ID: 'CAL-1', Version: 2, Definition_JSON: JSON.stringify(definition), Definition_Hash: '010203'
   }];
   const assignments = [];
   const permissionCalls = [];
@@ -198,7 +201,7 @@ test('project calendar assignment uses compare-and-set assignment versions', () 
     getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
     getTableRecords_: tab => tab === 'Project_Calendars' ? calendars : assignments,
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
-    Utilities: { formatDate: () => '2026-12-03' },
+    Utilities: { formatDate: () => '2026-12-03', computeDigest: () => [1, 2, 3], DigestAlgorithm: { SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF-8' } },
     Session: { getScriptTimeZone: () => 'Asia/Manila' },
     saveRecordAndAuditUnderLock_: (tab, key, record) => {
       const id = 'CALASG-' + String(assignments.length + 1).padStart(6, '0');
