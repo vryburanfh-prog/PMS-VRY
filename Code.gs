@@ -2258,7 +2258,9 @@ function resolveExecutionParent_(parentTypeValue, parentIdValue, projectIdValue)
   if (parentType === 'ACTIVITY') {
     const mainId = String(parent.Main_WBS_ID || '').trim();
     if (!mainId) throw new Error('Activity parent has no Main_WBS_ID.');
-    assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId), projectId, 'Activity Main WBS');
+    const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
+    assertRecordProjectOwnership_(mainWbs, projectId, 'Activity Main WBS');
+    if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated descendants.');
     return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: mainId, Activity_ID: parentId, Sub_Activity_ID: '' };
   }
   const activityId = String(parent.Activity_ID || '').trim();
@@ -2266,8 +2268,11 @@ function resolveExecutionParent_(parentTypeValue, parentIdValue, projectIdValue)
   if (!activityId || !mainId) throw new Error('Sub-Activity parent is missing its Activity or Main WBS ancestry.');
   const activity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
   assertRecordProjectOwnership_(activity, projectId, 'Sub-Activity Activity');
+  if (isTruthySheetFlag_(activity.Is_Archived)) throw new Error('Archived Activity records cannot receive new or updated descendants.');
   if (String(activity.Main_WBS_ID || '').trim() !== mainId) throw new Error('Sub-Activity ancestry does not match its Activity parent.');
-  assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId), projectId, 'Sub-Activity Main WBS');
+  const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
+  assertRecordProjectOwnership_(mainWbs, projectId, 'Sub-Activity Main WBS');
+  if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated descendants.');
   return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: mainId, Activity_ID: activityId, Sub_Activity_ID: parentId };
 }
 
