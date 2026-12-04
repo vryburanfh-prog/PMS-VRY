@@ -534,3 +534,11 @@ Fresh CI on the exact source head:
 - Added regression tests for valid aliases, missing required meeting fields, invalid progress numbers, zero progress, and the Weekly Report one-of reporting-period rule.
 - Source commit: `a539a915bb0ca66a1905dac8e45e84868cd7b7bf`; test commit: `2c4b6a4ea7ae5cc4e8ebf022d93d5e90e48c8660`.
 - Fresh exact-head CI verification required.
+
+
+### Document revision nested request schema — 2026-12-04
+
+- Added V2 nested validation for document revision creation: document number, title, document type, numeric revision, and Drive file ID are required; transmittal number and expiry date are optional.
+- Regression coverage includes supported aliases, missing file identity, and invalid revision types. Existing document workflow still enforces sequential revision history, approval state, project scope, and document-control permission.
+- Source commit: `0e86a6b5466dbd95af7990d75e1fe5d1d7ebe5e0`; test commit: `9b4d8cbe793c7edbb558a5475e6cbd6d22ed9890`.
+- Fresh exact-head three-workflow verification required.
