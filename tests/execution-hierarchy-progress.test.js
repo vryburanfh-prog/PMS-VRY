@@ -71,6 +71,18 @@ test('manual sibling weights must total 100 at every active parent level', () =>
   assert.throws(() => calculate('P1', 'Manually Approved WBS Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /must total exactly 100/);
 });
 
+test('manual weights resolve Task and Activity weights correctly in mixed sibling groups', () => {
+  const x = fixture();
+  x.tasks[0].Task_Weight = 100; // sole Task under Sub-Activity
+  x.tasks[1].Task_Weight = 50;  // shares Activity parent with Sub-Activity
+  x.tasks[2].Task_Weight = 40;  // shares Main WBS parent with Activity
+  const result = calculate('P1', 'Manually Approved WBS Weights', x.mainWbs, x.activities, x.subActivities, x.tasks);
+  assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 80);
+  assert.equal(result.activityUpdates[0].updates.Actual_Progress, 60);
+  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 36);
+  assert.equal(result.overallActual, 36);
+});
+
 test('quantity and duration methods use each immediate child’s own quantity or duration basis', () => {
   const x = fixture();
   x.tasks[0].Target_Quantity = 10; x.tasks[0].Actual_Quantity = 5;
