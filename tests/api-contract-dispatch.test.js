@@ -587,3 +587,41 @@ test('V2 validates progress, weekly report, workload, financial and dependency r
   success: true, dependency: { Dependency_ID: 'DEP-1', Project_ID: 'P-1', Dependency_Type: 'FS' }
  }), /Missing response field dependency.Successor_ID/);
 });
+
+
+test('V2 validates successful governance, document and quality mutation response identities', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ const cases = [
+  ['apiSaveMeetingRecord', { meetingId: 'MTG-1', status: 'Scheduled' }],
+  ['apiTransitionMeetingRecord', { meetingId: 'MTG-1', status: 'Completed' }],
+  ['apiSaveChangeRequest', { changeRequestId: 'CR-1', status: 'Draft' }],
+  ['apiRecordChangeApproval', { approvalId: 'APR-1', status: 'Pending' }],
+  ['apiTransitionChangeRequest', { changeRequestId: 'CR-1', status: 'Submitted' }],
+  ['apiUpsertUnifiedAction', { actionId: 'ACTN-1', status: 'Open' }],
+  ['apiTransitionUnifiedAction', { actionId: 'ACTN-1', status: 'Closed' }],
+  ['apiCreateDocumentRevision', { documentRecordId: 'DOC-1', revision: 1 }],
+  ['apiSubmitDocumentRevisionForReview', { documentRecordId: 'DOC-1', status: 'UnderReview', transmittalNumber: 'TR-1' }],
+  ['apiAcknowledgeDocumentTransmittal', { documentRecordId: 'DOC-1', transmittalNumber: 'TR-1', receivedAt: '2026-12-04' }],
+  ['apiRejectDocumentRevision', { documentRecordId: 'DOC-1', status: 'Rejected' }],
+  ['apiApproveDocumentRevision', { documentRecordId: 'DOC-1', status: 'Approved' }],
+  ['apiSaveQualityInspection', { inspectionId: 'INSP-1', status: 'Requested' }],
+  ['apiRecordQualityInspectionResult', { inspectionId: 'INSP-1', status: 'Completed', result: 'Pass' }],
+  ['apiCreateQualityNcr', { ncrId: 'NCR-1', status: 'Open' }],
+  ['apiCreateQualityAction', { qualityActionId: 'QA-1', status: 'Open' }],
+  ['apiTransitionQualityAction', { qualityActionId: 'QA-1', status: 'In Progress' }],
+  ['apiVerifyQualityAction', { qualityActionId: 'QA-1', status: 'Verified' }],
+  ['apiRecordQualityAcceptance', { acceptanceId: 'QACC-1', status: 'Accepted', acceptedQuantity: 12 }],
+  ['apiTransitionQualityNcr', { ncrId: 'NCR-1', status: 'Closed' }]
+ ];
+ for (const [endpoint, payload] of cases) {
+  assert.equal(context.validateApiV2Response_(endpoint, Object.assign({ success: true }, payload)), true, endpoint);
+  const missing = Object.assign({ success: true }, payload);
+  delete missing[Object.keys(payload)[0]];
+  assert.throws(() => context.validateApiV2Response_(endpoint, missing), /Missing response field/ , endpoint);
+ }
+});
