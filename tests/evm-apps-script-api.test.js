@@ -34,7 +34,7 @@ test('period completeness is independently approved and reconciled to actual-cos
 
 test('EVM calculation persists provenance, variances, indices and forecasts', () => {
   ['Earned_Value_Evidence_IDs_JSON','Actual_Cost_Record_IDs_JSON','Schedule_Variance','Cost_Variance','Schedule_Performance_Index','Cost_Performance_Index','Estimate_At_Completion','Estimate_To_Complete','Variance_At_Completion'].forEach(field => assert.ok(source.includes(field)));
-  assert.ok(source.includes('insertRecordWithGeneratedId_(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS'));
+  assert.ok(source.includes('evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS'));
 });
 
 test('EVM actual cost and earned value records require explicit evidence and baseline currency', () => {
@@ -365,4 +365,91 @@ test('EVM source acceptance must match the exact Activity, Sub-Activity or Task 
  assert.deepEqual(Array.from(validatedAcceptanceRefs), ['P-1', 'ACT-1', 'MW-1', 'SA-1', '']);
  assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', 'SA-2', ''), /Sub_Activity_ID must match/);
  assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', '', 'T-1'), /Task_ID must match/);
+});
+
+
+test('EVM create transaction removes a partially written record when the sheet adapter throws', () => {
+  const start = source.indexOf('function evmPersistNewRecordAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const rows = [];
+  const context = {
+    insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+      record[idField] = 'EVM-1';
+      rows.push(Object.assign({}, record));
+      throw new Error('injected post-write sheet failure');
+    },
+    deleteRecordsByIds_: (tab, field, ids) => {
+      for (let i = rows.length - 1; i >= 0; i--) if (ids.includes(rows[i][field])) rows.splice(i, 1);
+    },
+    evmPriorAuditIds_: () => [],
+    evmWriteAudit_: () => { throw new Error('audit must not run after failed insert'); },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  const record = { EVM_Evidence_ID: '' };
+  assert.throws(() => persist('Evidence', 'EVM_Evidence_ID', 'EVM-EV', 5, record, {}, 'CREATE_EVM', 'test'),
+    /injected post-write sheet failure/);
+  assert.equal(rows.length, 0);
+});
+
+test('EVM create transaction removes a partially persisted audit entry after write failure', () => {
+  const start = source.indexOf('function evmPersistNewRecordAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const rows = [{ EV_Evidence_ID: 'EVM-1' }];
+  const audits = [];
+  const context = {
+    insertRecordWithGeneratedId_: (_tab, _field, _prefix, _pad, record) => { record.EV_Evidence_ID = 'EVM-1'; return 'EVM-1'; },
+    deleteRecordsByIds_: (tab, field, ids) => {
+      const target = tab === 'Evidence' ? rows : audits;
+      for (let i = target.length - 1; i >= 0; i--) if (ids.map(String).includes(String(target[i][field]))) target.splice(i, 1);
+    },
+    evmPriorAuditIds_: () => ['AUD-OLD'],
+    evmWriteAudit_: () => { audits.push({ Audit_ID: 'AUD-NEW' }); throw new Error('injected audit flush failure'); },
+    evmRemoveFailedAudit_: (_action, _id, prior) => {
+      for (let i = audits.length - 1; i >= 0; i--) if (!prior.includes(audits[i].Audit_ID)) audits.splice(i, 1);
+    }
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  const record = { EV_Evidence_ID: '' };
+  assert.throws(() => persist('Evidence', 'EV_Evidence_ID', 'EVM-EV', 5, record, {}, 'CREATE_EVM', 'test'),
+    /injected audit flush failure/);
+  assert.equal(rows.length, 0);
+  assert.deepEqual(audits.map(row => row.Audit_ID), ['AUD-OLD']);
+});
+
+test('EVM update transaction restores the before-image and removes only the failed audit entry', () => {
+  const start = source.indexOf('function evmPersistUpdateAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const before = { EV_Evidence_ID: 'EVM-1', Project_ID: 'P-1', Approval_Status: 'Submitted', Record_Revision: 1 };
+  const row = Object.assign({}, before);
+  const audits = [{ Audit_ID: 'AUD-OLD' }];
+  const context = {
+    evmPriorAuditIds_: () => ['AUD-OLD'],
+    updateRecordById_: (_tab, _field, _id, patch) => Object.assign(row, patch),
+    evmWriteAudit_: () => { audits.push({ Audit_ID: 'AUD-NEW' }); throw new Error('injected review audit failure'); },
+    evmRemoveFailedAudit_: (_action, _id, prior) => {
+      for (let i = audits.length - 1; i >= 0; i--) if (!prior.includes(audits[i].Audit_ID)) audits.splice(i, 1);
+    }
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('Evidence', 'EV_Evidence_ID', 'EVM-1', before,
+    { Approval_Status: 'Approved', Record_Revision: 2 }, {}, 'REVIEW_EVM', 'test'),
+    /injected review audit failure/);
+  assert.deepEqual(row, before);
+  assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
 });
