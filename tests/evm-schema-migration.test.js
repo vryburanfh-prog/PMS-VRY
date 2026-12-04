@@ -12,7 +12,7 @@ const schemas = {
  EVM_EARNED_VALUE_EVIDENCE: ['EV_Evidence_ID','Project_ID','Control_Period','Evidence_Date','Measurement_Method','Earned_Value_Amount','Currency_Code','Evidence_Document_IDs_JSON','Approval_Status','Approved_By','Approved_At'],
  EVM_ACTUAL_COSTS: ['Actual_Cost_ID','Project_ID','Cost_Date','Control_Period','Actual_Cost_Amount','Currency_Code','Evidence_Document_IDs_JSON','Approval_Status','Approved_By','Approved_At'],
  EVM_PERIOD_CONTROLS: ['EVM_Control_ID','Project_ID','Cost_Baseline_ID','Baseline_Revision','Control_Period','Period_Start','Period_End','As_Of_Date','Currency_Code','Measurement_Method','Declared_EV_Evidence_Count','Declared_Earned_Value_Total','Declared_Actual_Cost_Count','Declared_Actual_Cost_Total','Reconciliation_Note','Evidence_Document_IDs_JSON','Status','Submitted_By','Submitted_At','Approved_By','Approved_At','Record_Revision'],
- EVM_PERIOD_SNAPSHOTS: ['EVM_Period_ID','Project_ID','Cost_Baseline_ID','Baseline_Revision','Control_Period','Period_Start','Period_End','As_Of_Date','Earned_Value_Evidence_IDs_JSON','Actual_Cost_Record_IDs_JSON','Currency_Code','Planned_Value','Earned_Value','Actual_Cost','Schedule_Performance_Index','Cost_Performance_Index','Forecast_Method','Calculated_By','Calculated_At']
+ EVM_PERIOD_SNAPSHOTS: ['EVM_Period_ID','Project_ID','Cost_Baseline_ID','Baseline_Revision','Control_Period','Period_Start','Period_End','As_Of_Date','Measurement_Method','Metric_Basis','Earned_Value_Evidence_IDs_JSON','Actual_Cost_Record_IDs_JSON','Currency_Code','Planned_Value','Earned_Value','Actual_Cost','Schedule_Performance_Index','Cost_Performance_Index','Forecast_Method','Calculated_By','Calculated_At']
 };
 
 test('EVM source tables are registered in DB_CONFIG', () => {
