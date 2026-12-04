@@ -6988,6 +6988,11 @@ function apiGetProjectControlsInputs(projectId) {
   const risks = readRows(DB_CONFIG.TABS.RISKS, risksAllowed, true);
   const issues = readRows(DB_CONFIG.TABS.ISSUES, issuesAllowed, true);
   const financialItems = readRows(DB_CONFIG.TABS.FINANCIAL, financeAllowed, false);
+  let evmPeriod = null;
+  if (scheduleAllowed && financeAllowed && typeof buildLatestApprovedEvmPeriodForProject_ === 'function') {
+    try { evmPeriod = buildLatestApprovedEvmPeriodForProject_(pid); }
+    catch (error) { evmPeriod = null; }
+  }
   const qualityAcceptanceSheetExists = Boolean(qualityAllowed && getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.QUALITY_ACCEPTANCE));
   const qualityAcceptances = qualityAcceptanceSheetExists
     ? readRows(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, true, false) : null;
@@ -7037,6 +7042,7 @@ function apiGetProjectControlsInputs(projectId) {
     risks: risks,
     issues: issues,
     financialItems: financialItems,
+    evmPeriod: evmPeriod,
     qualityAcceptances: qualityAcceptances,
     cpm: cpm,
     baselineSummary: baselineSummary
