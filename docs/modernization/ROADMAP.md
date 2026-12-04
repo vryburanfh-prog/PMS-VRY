@@ -561,3 +561,5 @@ Fresh CI on the exact source head:
 - Fresh exact-head three-workflow verification required.
 
 - Schedule export completeness follow-up: added project calendar assignment history, milestones, and deliverables alongside WBS hierarchy, CPM dependencies, and schedule baselines. Test fixture now declares the additional tabs. Source commit `d0897bf8e98b4cdfc13ade74b3b903627310455d`; test commit `ae6531e96affb6bb08733c0319d6e7a552847e6b`.
+
+- Schedule export regression now populates and asserts project calendar assignment, milestone and deliverable rows (not only the WBS/CPM/baseline rows), proving all nine schedule record categories are included in the combined dataset. Test commit: `6292d4ee7e9a8776f7971e83020d90d31115fe83`.
