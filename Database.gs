@@ -336,9 +336,22 @@ function createProjectCalendarVersion_(definitionValue, changeReasonValue, actor
       }
       return { created: false, calendar: stored, recordId: matching[0].Calendar_Version_ID };
     }
-    if (calendar.version > 1 && !rows.some(row =>
-      String(row.Calendar_ID || '').trim() === calendar.calendarId && Number(row.Version) === calendar.version - 1)) {
-      throw new Error('The previous calendar version must exist before creating this version.');
+    if (calendar.version > 1) {
+      const previousVersions = rows.filter(row =>
+        String(row.Calendar_ID || '').trim() === calendar.calendarId && Number(row.Version) === calendar.version - 1);
+      if (previousVersions.length !== 1) {
+        throw new Error('The previous calendar version must exist exactly once before creating this version.');
+      }
+      const previousJson = String(previousVersions[0].Definition_JSON || '');
+      if (projectCalendarDefinitionHash_(previousJson) !== String(previousVersions[0].Definition_Hash || '').trim().toLowerCase()) {
+        throw new Error('Previous calendar version definition hash does not match its immutable catalog record.');
+      }
+      let previousDefinition;
+      try { previousDefinition = normalizeProjectCalendarDefinition_(JSON.parse(previousJson)); }
+      catch (_) { throw new Error('Previous calendar version definition is invalid.'); }
+      if (previousDefinition.calendarId !== calendar.calendarId || previousDefinition.version !== calendar.version - 1) {
+        throw new Error('Previous calendar version identity does not match its catalog key.');
+      }
     }
     if (calendar.version === 1 && rows.some(row => String(row.Calendar_ID || '').trim() === calendar.calendarId)) {
       throw new Error('Calendar version 1 already exists; create the next sequential version.');
