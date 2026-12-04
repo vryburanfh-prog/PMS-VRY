@@ -3266,7 +3266,7 @@ function renderProjectControlsKPIs(data) {
         searchFields: ['Milestone_ID', 'Milestone_Name', 'Responsible_Person', 'Milestone_Status'],
         fields: [
           { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
-          { name: 'Sub_WBS_ID', label: 'Sub WBS', type: 'sub_wbs' },
+          { name: 'Sub_WBS_ID', label: 'Legacy Sub WBS (historical)', type: 'sub_wbs' },
           { name: 'Milestone_Name', label: 'Milestone Name *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Milestone_Status', label: 'Status', type: 'select', options: ['Pending', 'In Progress', 'Completed', 'Delayed', 'Missed'] },
@@ -3293,7 +3293,7 @@ function renderProjectControlsKPIs(data) {
         searchFields: ['Deliverable_ID', 'Deliverable_Description', 'Responsible_Person', 'Approval_Status', 'General_Status'],
         fields: [
           { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
-          { name: 'Sub_WBS_ID', label: 'Sub WBS', type: 'sub_wbs' },
+          { name: 'Sub_WBS_ID', label: 'Legacy Sub WBS (historical)', type: 'sub_wbs' },
           { name: 'Deliverable_Description', label: 'Deliverable Description *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Revision_Number', label: 'Revision No.', type: 'text', placeholder: 'Rev 0' },
@@ -3322,7 +3322,7 @@ function renderProjectControlsKPIs(data) {
         searchFields: ['Permit_ID', 'Permit_Name', 'Government_Agency', 'Responsible_Person', 'Permit_Status'],
         fields: [
           { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
           { name: 'Permit_Name', label: 'Permit Name *', type: 'text', required: true, span: 2 },
           { name: 'Permit_Category', label: 'Category', type: 'text', placeholder: 'Environmental / LGU / Maritime' },
           { name: 'Government_Agency', label: 'Government Agency *', type: 'text', required: true },
@@ -3353,7 +3353,7 @@ function renderProjectControlsKPIs(data) {
         searchFields: ['Risk_ID', 'Risk_Description', 'Risk_Owner', 'Risk_Rating', 'Current_Status'],
         fields: [
           { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
           { name: 'Risk_Description', label: 'Risk Description *', type: 'text', required: true, span: 2 },
           { name: 'Risk_Cause', label: 'Risk Cause', type: 'text', span: 2 },
           { name: 'Potential_Impact', label: 'Potential Impact', type: 'text', span: 2 },
@@ -3383,7 +3383,7 @@ function renderProjectControlsKPIs(data) {
         searchFields: ['Issue_ID', 'Issue_Subject', 'Responsible_Person', 'Issue_Status', 'Priority'],
         fields: [
           { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
           { name: 'Issue_Subject', label: 'Issue Subject *', type: 'text', required: true, span: 2 },
           { name: 'Issue_Description', label: 'Issue Description', type: 'text', span: 2 },
           { name: 'Impact', label: 'Impact', type: 'text', span: 2 },
@@ -3436,7 +3436,7 @@ function renderProjectControlsKPIs(data) {
         searchFields: ['Approval_ID', 'Approval_Category', 'Approval_Description', 'Requesting_Person', 'Approving_Person_Or_Authority', 'Approval_Status'],
         fields: [
           { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
           { name: 'Approval_Category', label: 'Category', type: 'select', options: ['Design / Technical', 'Budget / Change Order', 'Schedule Baseline', 'Procurement / Award', 'Contractual', 'Other'] },
           { name: 'Approval_Description', label: 'Approval Description *', type: 'text', required: true, span: 2 },
           { name: 'Requesting_Person', label: 'Requester', type: 'text' },
@@ -3503,7 +3503,9 @@ function renderProjectControlsKPIs(data) {
         if (f.type === 'main_wbs') {
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>`;
         } else if (f.type === 'sub_wbs') {
-          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>`;
+          // Retain historical field values for editing old records, but do not
+          // expose retired Sub WBS as a selectable level in new forms.
+          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="hidden" aria-hidden="true" tabindex="-1">${subOpts}</select>`;
         } else if (f.type === 'select') {
           const opts = f.options.map(o => `<option value="${escapeHtmlSafe_(o)}">${escapeHtmlSafe_(o)}</option>`).join('');
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${opts}</select>`;
@@ -3513,8 +3515,8 @@ function renderProjectControlsKPIs(data) {
         }
 
         return `
-          <div class="${spanClass}">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">${escapeHtmlSafe_(f.label)}</label>
+          <div class="${spanClass} ${f.type === 'sub_wbs' ? 'hidden' : ''}">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1 ${f.type === 'sub_wbs' ? 'hidden' : ''}">${escapeHtmlSafe_(f.label)}</label>
             ${control}
           </div>
         `;
@@ -8090,7 +8092,7 @@ function renderDeckWbsCheckboxes_() {
   if (!box) return;
   const items = [
     ...(DECK_SCOPE_CACHE_.mainWbs || []).map(m => ({ id: m.id, label: `${m.id}: ${m.name} (${m.progress}%)` })),
-    ...(DECK_SCOPE_CACHE_.subWbs || []).map(s => ({ id: s.id, label: `↳ ${s.id}: ${s.name}` }))
+
   ];
   if (!items.length) {
     box.innerHTML = '<div class="text-slate-400 col-span-2">No WBS items found for this project.</div>';
