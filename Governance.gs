@@ -1021,7 +1021,7 @@ function apiCreateQualityNcr(projectId, payload) {
     if (inspectionId) assertRecordProjectOwnership_(
       findRecordRowById_(DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID', inspectionId), projectId, 'Quality Inspection'
     );
-    const activityId = String(input.Activity_ID || input.activityId || '').trim();
+    let activityId = String(input.Activity_ID || input.activityId || '').trim();
     if (activityId) assertRecordProjectOwnership_(
       findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'NCR Activity'
     );
@@ -1179,7 +1179,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
       const task = findOptionalRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', taskId);
       assertRecordProjectOwnership_(task, projectId, 'Acceptance Task');
       const taskActivityId = String(task.Activity_ID || '').trim();
-      if (suppliedActivityId && taskActivityId && suppliedActivityId !== taskActivityId) throw new Error('Acceptance Task Activity ancestry is inconsistent.');
+      if (suppliedActivityId && suppliedActivityId !== taskActivityId) throw new Error('Acceptance Task Activity ancestry is inconsistent.');
       if (!activityId && taskActivityId) activityId = taskActivityId;
       if (activityId) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Acceptance Task parent Activity');
       if (String(task.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Tasks cannot receive quality acceptance.');
