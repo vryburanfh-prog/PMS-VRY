@@ -69,10 +69,55 @@ function evmValidateQualityAcceptance_(projectId, acceptanceId, activityId, wbsI
   return acceptance;
 }
 
+function evmCanonicalJson_(value) {
+  if (typeof value === 'undefined') return 'null';
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return '[' + value.map(function (item) { return evmCanonicalJson_(item); }).join(',') + ']';
+  }
+  return '{' + Object.keys(value).filter(function (key) {
+    return typeof value[key] !== 'undefined';
+  }).sort().map(function (key) {
+    return JSON.stringify(key) + ':' + evmCanonicalJson_(value[key]);
+  }).join(',') + '}';
+}
+
+function evmBaselineFingerprint_(record) {
+  const basis = {
+    projectId: String(record.Project_ID || '').trim(),
+    baselineRevision: Number(record.Baseline_Revision),
+    currencyCode: String(record.Currency_Code || '').trim().toUpperCase(),
+    budgetAtCompletion: Number(record.Budget_At_Completion),
+    timePhasedPeriodsJson: String(record.Time_Phased_Periods_JSON || ''),
+    sourceChangeRequestId: String(record.Source_Change_Request_ID || '').trim(),
+    supersedesCostBaselineId: String(record.Supersedes_Cost_Baseline_ID || '').trim(),
+    createdBy: String(record.Created_By || '').trim().toLowerCase(),
+    createdAt: String(record.Created_At || '').trim()
+  };
+  const digest = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, evmCanonicalJson_(basis), Utilities.Charset.UTF_8
+  );
+  return digest.map(function (byte) {
+    return ('0' + (byte & 255).toString(16)).slice(-2);
+  }).join('');
+}
+
+function evmAssertBaselineIntegrity_(record) {
+  if (!record) throw new Error('Approved EVM cost baseline is required.');
+  const stored = String(record.Definition_Hash || '').trim().toLowerCase();
+  const actual = evmBaselineFingerprint_(record);
+  if (!/^[a-f0-9]{64}$/.test(stored) || stored !== actual) {
+    throw new Error('EVM cost baseline integrity check failed; immutable definition hash does not match.');
+  }
+  return record;
+}
+
 function evmGetLatestApprovedBaseline_(projectId) {
   return getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
     return String(r.Project_ID) === String(projectId) && String(r.Status) === 'Approved';
   }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); })[0] || null;
+  if (baseline) evmAssertBaselineIntegrity_(baseline);
+  return baseline;
 }
 
 function evmFindOwnedRecord_(tab, idField, id, projectId, label) {
@@ -136,6 +181,7 @@ function apiCreateEvmCostBaseline(projectId, payload) {
       Updated_At: getNowTimestamp_(), Supersedes_Cost_Baseline_ID: previous ? previous.Cost_Baseline_ID : '',
       Record_Revision: 1
     };
+    record.Definition_Hash = evmBaselineFingerprint_(record);
     if (record.Source_Change_Request_ID) {
       const change = evmFindOwnedRecord_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', record.Source_Change_Request_ID, auth.projectId, 'Change request');
       if (String(change.Status || change.Request_Status || '') !== 'Approved') throw new Error('A referenced change request must already be approved.');
@@ -154,6 +200,7 @@ function apiApproveEvmCostBaseline(projectId, baselineId) {
     const actor = evmRequireActor_(auth.context);
     const record = evmFindOwnedRecord_(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', baselineId, auth.projectId, 'Cost baseline');
     if (String(record.Status) !== 'Draft') throw new Error('Only a Draft cost baseline can be approved.');
+    evmAssertBaselineIntegrity_(record);
     if (String(record.Created_By || '').trim().toLowerCase() === actor) throw new Error('The baseline creator cannot approve their own baseline.');
     const parsed = JSON.parse(String(record.Time_Phased_Periods_JSON || '[]'));
     const approvedBac = evmMoney_(record.Budget_At_Completion, 'Budget_At_Completion');
@@ -163,6 +210,7 @@ function apiApproveEvmCostBaseline(projectId, baselineId) {
       return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
     }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); });
     const previousApproved = approvedBaselines[0] || null;
+    if (previousApproved) evmAssertBaselineIntegrity_(previousApproved);
     if (previousApproved) {
       if (String(record.Supersedes_Cost_Baseline_ID || '') !== String(previousApproved.Cost_Baseline_ID)) {
         throw new Error('A new approved baseline revision must explicitly supersede the latest approved baseline.');
@@ -234,9 +282,7 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
     const record = evmFindOwnedRecord_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', evidenceId, auth.projectId, 'Earned Value evidence');
     if (String(record.Approval_Status) !== 'Submitted') throw new Error('Only Submitted Earned Value evidence can be reviewed.');
     if (String(record.Submitted_By || '').trim().toLowerCase() === actor) throw new Error('The evidence submitter cannot approve their own evidence.');
-    const currentBaseline = getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && String(r.Status) === 'Approved';
-    }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); })[0];
+    const currentBaseline = evmGetLatestApprovedBaseline_(auth.projectId);
     if (!currentBaseline || String(record.Cost_Baseline_ID) !== String(currentBaseline.Cost_Baseline_ID) ||
         Number(record.Baseline_Revision) !== Number(currentBaseline.Baseline_Revision)) {
       throw new Error('Earned Value evidence must be reviewed against the current approved cost-baseline revision.');
@@ -461,6 +507,7 @@ function apiCalculateEvmPeriod(projectId, input) {
     }).sort(function (a, b) { return Number(b.Baseline_Revision) - Number(a.Baseline_Revision); });
     const baseline = baselines[0];
     if (!baseline) throw new Error('No approved cost baseline exists for this project.');
+    evmAssertBaselineIntegrity_(baseline);
     const periods = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).slice().sort(function (a, b) {
       return String(a.startDate).localeCompare(String(b.startDate));
     });
@@ -676,6 +723,7 @@ function buildLatestApprovedEvmPeriodForProject_(projectId) {
 function apiGetEvmProjectData(projectId) {
   const auth = evmRequireProject_(projectId, 'view');
   const pid = auth.projectId;
+  evmGetLatestApprovedBaseline_(pid);
   const collect = function (tab) {
     return getTableRecords_(tab).filter(function (r) { return String(r.Project_ID || '').trim() === pid; }).map(function (r) {
       const copy = Object.assign({}, r);
