@@ -890,7 +890,7 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
   apiSaveExecutionDependency: {
     argumentIndex: 1,
     fields: {
-      Predecessor_ID: { type: 'string' },
+      Predecessor_ID: { type: 'string', allowEmpty: true },
       Successor_ID: { type: 'string', required: true },
       Dependency_Type: { type: 'string', required: true },
       Lag_Or_Lead_Days: { type: 'number', required: true }
@@ -1017,7 +1017,7 @@ function validateApiV2Request_(endpoint, args) {
         return;
       }
       let valid = false;
-      if (spec.type === 'string') valid = typeof value === 'string' && value.trim().length > 0;
+      if (spec.type === 'string') valid = typeof value === 'string' && (spec.allowEmpty === true || value.trim().length > 0);
       else if (spec.type === 'array') valid = Array.isArray(value);
       else if (spec.type === 'object') valid = value !== null && typeof value === 'object' && !Array.isArray(value);
       else if (spec.type === 'number') valid = Number.isFinite(Number(value)) && String(value).trim() !== '';
