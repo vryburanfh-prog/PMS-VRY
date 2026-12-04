@@ -588,9 +588,9 @@ test('runtime: archived records are excluded and financial aggregates remain nul
 
 test('project controls drill-down renders derived progress, exception and financial indicators', () => {
   for (const indicator of [
-    'weightedProgress(scheduleRows, \'Planned_Progress\')',
-    'weightedProgress(scheduleRows, \'Actual_Progress\')',
-    'overdue(scheduleRows, \'Forecast_Finish_Date\', \'Status\')',
+    'weightedProgress(projectProgressRows, \'Planned_Progress\', projectProgressWeightField)',
+    'weightedProgress(projectProgressRows, \'Actual_Progress\', projectProgressWeightField)',
+    'overdue(executionRows, \'Forecast_Finish_Date\', \'Status\')',
     'overdue(milestoneRows, \'Forecast_Date\', \'Milestone_Status\')',
     'Open high / critical:',
     'Open: ',
@@ -602,7 +602,11 @@ test('project controls drill-down renders derived progress, exception and financ
     'missingExecutionNodeCount',
     'snapshotOnlyExecutionNodeCount',
     'changedExecutionNodeCount',
-    'Execution nodes (Activities, Sub-Activities, Tasks)'
+    'Execution nodes (Activities, Sub-Activities, Tasks)',
+    'critical execution nodes',
+    'Array.isArray(cpm.criticalNodeIds)',
+    'rowsFor(\'subActivities\')',
+    'rowsFor(\'tasks\')'
   ]) assert.ok(indexSource.includes(indicator), 'missing drill-down indicator: ' + indicator);
   assert.match(indexSource, /const highCritical = riskRows\.filter/);
   assert.match(indexSource, /const openIssues = issueRows\.filter/);
