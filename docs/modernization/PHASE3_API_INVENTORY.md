@@ -423,3 +423,6 @@ EVM status-date policy: a snapshot is accepted only at the approved time-phased 
 ### Versioned RPC response boundary
 
 `Security.gs` adds the opt-in `apiDispatchV2` gateway. It dispatches existing allowlisted RPC methods through the existing token-authenticated `apiDispatch` path, then wraps legacy endpoint results in the common `pms-vry.apps-script-rpc` version 1 envelope. Errors are normalized to stable codes (`AUTHENTICATION_REQUIRED`, `PERMISSION_DENIED`, `PROJECT_NOT_FOUND`, `RECORD_NOT_FOUND`, `VALIDATION_ERROR`, `CONFLICT`, `SCHEMA_UNAVAILABLE`, `DEPENDENCY_UNAVAILABLE`, `TRANSACTION_FAILED`, or `INTERNAL_ERROR`) with a request ID and retryability flag. The legacy `apiDispatch` remains unchanged for backwards compatibility; client migration to V2 is opt-in and can be staged module by module.
+
+
+Period-close completeness now covers both the earned-value evidence ledger and the actual-cost ledger. Each control-period approval reconciles the declared EV evidence count/amount and AC transaction count/amount against the approved source rows. Once approved, late EV/AC entries into that closed period are blocked; corrections require a separately governed adjustment process. Cumulative EVM snapshots require every prior control period to have an approved EV/AC completeness control.
