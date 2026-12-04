@@ -1535,8 +1535,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     function renderWbsScheduleSkeleton() {
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
-          <div class="text-right text-xs font-semibold text-slate-500">Fixed hierarchy: Main WBS → Level 2 Activities / Sub WBS → Level 3 Activities</div>
-          <div id="wbs-structure-panels" class="hidden space-y-4">
+          <div class="text-right text-xs font-semibold text-slate-500">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task</div>
+          <div id="wbs-structure-panels" class="hidden space-y-4">\n          <div class="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">Legacy Sub WBS records are retained in the database for traceability only. They are no longer displayed or managed as an active hierarchy level.</div>
           <!-- Main WBS Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
             <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Main WBS (Level 1 Module)</h3>
@@ -1563,7 +1563,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           </div>
 
           <!-- Sub WBS Form -->
-          <div id="wbs-sub-panel" class="p-4 rounded border border-slate-200 bg-slate-50/60">
+          <div id="wbs-sub-panel" class="hidden p-4 rounded border border-slate-200 bg-slate-50/60" aria-hidden="true">
             <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Sub WBS (Level 2 Task)</h3>
             <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="swbs-id">
@@ -1593,13 +1593,13 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           </div>
           <!-- Schedule Activity Form -->
           <div id="schedule-activity-panel" class="hidden mt-4 p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="act-form-title" class="font-bold text-slate-800 mb-2">3. Add Schedule Activity & Dependency</h3>
+            <h3 id="act-form-title" class="font-bold text-slate-800 mb-2">2. Add Activity & Schedule Dependency</h3>
             <form id="activity-form" onsubmit="handleSaveActivity(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="act-id">
               <select id="act-main-wbs" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="">-- Main WBS --</option>
               </select>
-              <select id="act-sub-wbs" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="act-sub-wbs" class="hidden border rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">
                 <option value="">-- Main WBS only / optional Sub WBS --</option>
               </select>
               <input type="text" id="act-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
@@ -1693,8 +1693,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           const activitySubSelect = document.getElementById('act-sub-wbs');
           if (structurePanel) structurePanel.classList.toggle('hidden', !res.canManageWbs);
           if (activityPanel) activityPanel.classList.toggle('hidden', !res.canCreateActivities);
-          if (subPanel) subPanel.classList.remove('hidden');
-          if (activitySubSelect) activitySubSelect.classList.remove('hidden');
+          if (subPanel) subPanel.classList.add('hidden');
+          if (activitySubSelect) activitySubSelect.classList.add('hidden');
           populateWbsDropdowns();
           renderWbsTree();
           renderDependenciesTable();
@@ -1744,7 +1744,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const cpmSummary = APP_STATE.wbsData.cpm || null;
       const cpmAvailable = Boolean(cpmSummary && cpmSummary.available === true && Array.isArray(cpmSummary.criticalActivityIds));
       const cpmCriticalIds = new Set(cpmAvailable ? cpmSummary.criticalActivityIds.map(String) : []);
-      if (!mainWbs.length && !subWbs.length && !activities.length) {
+      if (!mainWbs.length && !activities.length) {
         tbody.innerHTML = '<tr><td colspan="9" class="py-4 text-center text-slate-400">No WBS items or activities added yet for this project.</td></tr>';
         return;
       }
@@ -1771,12 +1771,12 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
         if (!collapsed) {
           // Level 2 schedule activities are direct children of Main WBS, alongside Sub WBS nodes.
-          const directMainActs = activities.filter(a => String(a.Main_WBS_ID) === String(m.Main_WBS_ID) && !a.Sub_WBS_ID);
+          const legacySubById = new Map(subWbs.map(row => [String(row.Sub_WBS_ID || ''), row]));\n          const directMainActs = activities.filter(a => {\n            const legacyParent = legacySubById.get(String(a.Sub_WBS_ID || ''));\n            const effectiveMainId = String(a.Main_WBS_ID || (legacyParent && legacyParent.Parent_Main_WBS_ID) || '');\n            return effectiveMainId === String(m.Main_WBS_ID);\n          });
           directMainActs.forEach(a => {
             const critBadge = cpmAvailable && cpmCriticalIds.has(String(a.Activity_ID)) ? '<span title="Calculated by the authoritative CPM engine" class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
             html += `<tr class="bg-slate-50/50"><td class="py-1.5 px-3 pl-8 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td><td class="py-1.5 px-3">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td><td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td><td class="py-1.5 px-3 text-right">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border">Edit</button>` : 'View only'}${APP_STATE.wbsData.canManageWbs ? ` <button type="button" onclick="archiveWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)}, true)" class="px-2 py-1 rounded border border-amber-300 text-amber-700">Archive</button> <button type="button" onclick="deleteWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-rose-300 text-rose-700">Delete</button>` : ''}</td></tr>`;
           });
-          const childSubs = subWbs.filter(s => String(s.Parent_Main_WBS_ID) === String(m.Main_WBS_ID));
+          const childSubs = []; // Legacy Sub WBS is not an active hierarchy level.
           childSubs.forEach(s => {
             const subCollapsed = Boolean(APP_STATE.collapsedSubIds[s.Sub_WBS_ID]);
             html += `
