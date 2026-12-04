@@ -840,7 +840,7 @@ function validateApiV2Request_(endpoint, args) {
     else if (spec.type === 'object') valid = value !== null && typeof value === 'object' && !Array.isArray(value);
     else if (spec.type === 'array') valid = Array.isArray(value);
     else if (spec.type === 'boolean') valid = typeof value === 'boolean';
-    else if (spec.type === 'integer') valid = Number.isInteger(value) || (typeof value === 'string' && /^-?\\d+$/.test(value.trim()));
+    else if (spec.type === 'integer') valid = Number.isInteger(value) || (typeof value === 'string' && /^-?\d+$/.test(value.trim()));
     else if (spec.type === 'number') valid = Number.isFinite(Number(value));
     if (!valid) throw new TypeError('Invalid ' + spec.type + ' argument ' + (index + 1) + ' for ' + endpoint + '.');
   });
