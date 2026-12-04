@@ -98,7 +98,7 @@ test('quantity and duration methods use each immediate child’s own quantity or
 test('accepted-quantity mode returns unavailable when a child has no accepted quantity or target', () => {
   const x = fixture();
   const result = calculate('P1', 'Accepted Quantity-Based Accomplishment', x.mainWbs, x.activities, x.subActivities, x.tasks, {});
-  assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 0);
+  assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, null);
   assert.equal(result.activityUpdates[0].updates.Actual_Progress, null);
 });
 
@@ -205,6 +205,7 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
 
 test('Accepted Quantity progress supports quality acceptance at Activity, Sub-Activity, and Task leaves', () => {
   const x = fixture();
+  x.mainWbs[0].Target_Quantity = 10;
   x.activities[0].Target_Quantity = 60;
   x.subActivities[0].Target_Quantity = 20;
   x.tasks.forEach(task => { task.Target_Quantity = 10; });
