@@ -544,4 +544,40 @@ test('V2 validates hierarchy mutation response payloads and required execution i
  assert.throws(() => context.validateApiV2Response_('apiArchiveExecutionRecord', {
   success: true, recordType: 'TASK', recordId: 'TSK-1', isArchived: 'true'
  }), /Invalid response field isArchived/);
+
+test('V2 validates progress, weekly report, workload, financial and dependency response records', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+
+ assert.equal(context.validateApiV2Response_('apiSaveProgressLog', {
+  success: true, log: { Log_ID: 'LOG-1', Project_ID: 'P-1', Log_Date: '2026-12-04', Approval_Status: 'Submitted' },
+  rollupSummary: null
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveWeeklyReport', {
+  success: true, report: { Report_ID: 'WKR-1', Project_ID: 'P-1', Reporting_Period: 'December 2026' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveTeamWorkloadAssignment', {
+  success: true, assignment: { Assignment_ID: 'WASG-1', Assigned_Project_ID: 'P-1', Employee_Name: 'Engineer A' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveFinancialItem', {
+  success: true, item: { Financial_ID: 'FIN-1', Project_ID: 'P-1', Cost_Category: 'Materials' }
+ }), true);
+ assert.equal(context.validateApiV2Response_('apiSaveExecutionDependency', {
+  success: true, dependency: null, cleared: 1
+ }), true);
+ assert.throws(() => context.validateApiV2Response_('apiSaveProgressLog', {
+  success: true, log: { Log_ID: 'LOG-1', Project_ID: 'P-1', Approval_Status: 'Submitted' }
+ }), /Missing response field log.Log_Date/);
+ assert.throws(() => context.validateApiV2Response_('apiSaveWeeklyReport', {
+  success: true, report: { Report_ID: 'WKR-1', Project_ID: 'P-1' }
+ }), /Missing one of response fields Reporting_Week or Reporting_Period/);
+ assert.throws(() => context.validateApiV2Response_('apiSaveExecutionDependency', {
+  success: true, dependency: { Dependency_ID: 'DEP-1', Project_ID: 'P-1', Dependency_Type: 'FS' }
+ }), /Missing response field dependency.Successor_ID/);
+});
+
 });
