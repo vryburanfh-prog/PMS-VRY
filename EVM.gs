@@ -435,6 +435,24 @@ function apiCalculateEvmPeriod(projectId, input) {
       if (!actualCostsByPeriod[key]) actualCostsByPeriod[key] = [];
       actualCostsByPeriod[key].push(r);
     });
+    const allEvidence = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
+      return String(r.Project_ID) === auth.projectId && Boolean(periodMap[String(r.Control_Period || '').trim()]);
+    });
+    const evidenceByPeriod = {};
+    allEvidence.forEach(function (r) {
+      const key = String(r.Control_Period || '').trim();
+      const definition = periodMap[key];
+      const evidenceDate = evmDate_(r.Evidence_Date, 'Evidence_Date');
+      if (evidenceDate < definition.startDate || evidenceDate > definition.endDate || evidenceDate > asOf) {
+        throw new Error('Earned Value evidence date is outside its approved cumulative control period: ' + String(r.EV_Evidence_ID || ''));
+      }
+      if (String(r.Approval_Status) !== 'Approved') throw new Error('All cumulative Earned Value evidence must be approved before EVM calculation.');
+      if (String(r.Measurement_Method) !== method) throw new Error('Earned Value evidence measurement method does not match the selected method.');
+      if (String(r.Currency_Code).toUpperCase() !== currency) throw new Error('Earned Value evidence currency does not match the approved baseline.');
+      if (!evidenceByPeriod[key]) evidenceByPeriod[key] = [];
+      evidenceByPeriod[key].push(r);
+    });
+    let ev = 0;
     let ac = 0;
     cumulativePeriods.forEach(function (p) {
       const key = String(p.controlPeriod);
@@ -459,24 +477,7 @@ function apiCalculateEvmPeriod(projectId, input) {
       ac += total;
       ev += evTotal;
     });
-    const allEvidence = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
-      return String(r.Project_ID) === auth.projectId && Boolean(periodMap[String(r.Control_Period || '').trim()]);
-    });
-    const evidenceByPeriod = {};
-    allEvidence.forEach(function (r) {
-      const key = String(r.Control_Period || '').trim();
-      const definition = periodMap[key];
-      const evidenceDate = evmDate_(r.Evidence_Date, 'Evidence_Date');
-      if (evidenceDate < definition.startDate || evidenceDate > definition.endDate || evidenceDate > asOf) {
-        throw new Error('Earned Value evidence date is outside its approved cumulative control period: ' + String(r.EV_Evidence_ID || ''));
-      }
-      if (String(r.Approval_Status) !== 'Approved') throw new Error('All cumulative Earned Value evidence must be approved before EVM calculation.');
-      if (String(r.Measurement_Method) !== method) throw new Error('Earned Value evidence measurement method does not match the selected method.');
-      if (String(r.Currency_Code).toUpperCase() !== currency) throw new Error('Earned Value evidence currency does not match the approved baseline.');
-      if (!evidenceByPeriod[key]) evidenceByPeriod[key] = [];
-      evidenceByPeriod[key].push(r);
-    });
-    let ev = 0;
+
     const bac = evmMoney_(baseline.Budget_At_Completion, 'Budget_At_Completion');
     if (ev > bac + 0.01) throw new Error('Cumulative Earned Value cannot exceed the approved Budget at Completion.');
     const spi = pv > 0 ? ev / pv : null;
