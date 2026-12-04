@@ -22,6 +22,7 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], 
   const sandbox = {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => true }),
     getTableRecords_: name => tables[name] || [],
     findRecordRowById_: (name, key, id) => (tables[name] || []).find(row => String(row[key]) === String(id)) || null,
     batchUpdateRecordsById_: (name, key, updates) => {
@@ -85,12 +86,12 @@ test('cross-project and orphaned WBS hierarchy references fail before progress w
     activities: [{ Activity_ID: 'A-1', Sub_WBS_ID: 'S-MISSING',
       Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 60 }]
   });
-  assert.match(orphanActivity.error && orphanActivity.error.message, /missing or cross-project Sub WBS/);
+  assert.match(orphanActivity.error && orphanActivity.error.message, /unknown legacy Sub WBS/);
   assert.equal(orphanActivity.tables.Main_WBS[0].Planned_Progress, 12);
   assert.equal(orphanActivity.tables.Projects[0].Overall_Actual_Progress, 77);
 });
 
-test('partial WBS write failure restores prior Sub WBS, Main WBS and Project progress values', () => {
+test('partial Main WBS write failure restores prior Main WBS and Project progress without mutating legacy Sub WBS', () => {
   const { error, tables } = runRollup({
     main: { Planned_Progress: 12, Actual_Progress: 13 },
     sub: [{ Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-1', WBS_Weight: 100,
@@ -191,4 +192,20 @@ test('out-of-range progress remains unavailable instead of being clamped', () =>
   assert.equal(result.overallPlanned, null);
   assert.equal(result.overallActual, null);
   assert.equal(tables.Projects[0].Overall_Actual_Progress, null);
+});
+
+
+test('legacy Sub WBS rows are lookup-only and never receive progress roll-ups', () => {
+  const { result, tables } = runRollup({
+    sub: [{ Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-1', WBS_Weight: 100,
+      Planned_Progress: 14, Actual_Progress: 15 }],
+    activities: [{ Activity_ID: 'A-1', Sub_WBS_ID: 'S-1', Activity_Weight: 100,
+      Planned_Progress: 50, Actual_Progress: 60 }]
+  });
+  assert.equal(result.overallPlanned, 50);
+  assert.equal(result.overallActual, 60);
+  assert.equal(result.subUpdated, 0);
+  assert.equal(tables.Main_WBS[0].Actual_Progress, 60);
+  assert.equal(tables.Sub_WBS[0].Planned_Progress, 14);
+  assert.equal(tables.Sub_WBS[0].Actual_Progress, 15);
 });
