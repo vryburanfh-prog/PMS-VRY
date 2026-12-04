@@ -661,3 +661,25 @@ test('V2 validates EVM baseline, evidence, actual-cost and period-control respon
   success: true, id: 'EVM-PC-1', status: 'Approved', reconciledCount: 2
  }), /Missing response field reconciledTotal/);
 });
+
+
+test('V2 validates scoped CSV export response shape and explicit missing-tab reporting', () => {
+ const registryStart = security.indexOf('const API_V2_REQUEST_SCHEMAS_ =');
+ const helperStart = security.indexOf('function validateApiV2Request_(', registryStart);
+ const helperEnd = security.indexOf('\nfunction apiDispatchV2(', helperStart);
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(security.slice(registryStart, helperEnd), context);
+ assert.equal(context.validateApiV2Response_('apiExportScopedDatasetCsv', {
+  success: true, dataset: 'schedule', module: 'WBS_Schedule', rowCount: 0,
+  filename: 'schedule_P-1.csv', csvContent: 'No_Records\n', missingTabs: ['Tasks']
+ }), true);
+ assert.throws(() => context.validateApiV2Response_('apiExportScopedDatasetCsv', {
+  success: true, dataset: 'schedule', module: 'WBS_Schedule', rowCount: '0',
+  filename: 'schedule_P-1.csv', csvContent: 'No_Records\n', missingTabs: []
+ }), /Invalid response field rowCount/);
+ assert.throws(() => context.validateApiV2Response_('apiExportScopedDatasetCsv', {
+  success: true, dataset: 'schedule', module: 'WBS_Schedule', rowCount: 0,
+  filename: 'schedule_P-1.csv', csvContent: 'No_Records\n', missingTabs: 'Tasks'
+ }), /Invalid response field missingTabs/);
+});
