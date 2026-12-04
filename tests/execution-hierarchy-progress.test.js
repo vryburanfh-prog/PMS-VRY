@@ -200,3 +200,39 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
   assert.equal(archived.overallActual, 15);
   assert.equal(tables.Sub_Activities[0].Actual_Progress, 10);
 });
+
+test('Accepted Quantity progress supports quality acceptance at Activity, Sub-Activity, and Task leaves', () => {
+  const x = fixture();
+  x.activities[0].Target_Quantity = 100;
+  x.subActivities[0].Target_Quantity = 20;
+  x.tasks.forEach(task => { task.Target_Quantity = 10; });
+  const accepted = {
+    'ACTIVITY:A1': 25,
+    'SUB_ACTIVITY:S1': 10,
+    'TASK:T1': 5,
+    'TASK:T2': 5,
+    'TASK:T3': 0
+  };
+  const result = calculate('P1', 'Accepted Quantity-Based Accomplishment',
+    x.mainWbs, x.activities, x.subActivities, x.tasks, accepted);
+  assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 50);
+  assert.equal(result.activityUpdates[0].updates.Actual_Progress, 50);
+  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 50);
+  assert.equal(result.overallActual, 50);
+});
+
+test('Accepted Quantity progress does not double count parent acceptance when child branches exist', () => {
+  const x = fixture();
+  x.activities[0].Target_Quantity = 100;
+  x.subActivities[0].Target_Quantity = 20;
+  x.tasks[0].Target_Quantity = 10;
+  x.tasks[1].Target_Quantity = 10;
+  x.tasks[2].Target_Quantity = 10;
+  const result = calculate('P1', 'Accepted Quantity-Based Accomplishment',
+    x.mainWbs, x.activities, x.subActivities, x.tasks, {
+      'TASK:T1': 10, 'TASK:T2': 0, 'TASK:T3': 0
+    });
+  assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 100);
+  assert.equal(result.activityUpdates[0].updates.Actual_Progress, 100);
+  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 100);
+});
