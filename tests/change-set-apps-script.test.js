@@ -179,3 +179,10 @@ test('change-set baseline reads fail closed when immutable schema-v3 snapshot pr
  assert.ok(getter.includes('assertChangeApprovalBaselineSnapshot_(row)'));
  assert.ok(getter.includes('validSnapshot && String(row.Approved_By'));
 });
+
+test('change-set execution requires latest consecutive approved baseline history', () => {
+ assert.ok(source.includes('getApprovedProjectBaselines_(changeSet.projectId)'));
+ assert.ok(source.includes('sourceBaselineIndex !== approvedBaselineHistory.length - 2'));
+ assert.ok(source.includes('targetBaselineIndex !== approvedBaselineHistory.length - 1'));
+ assert.ok(source.includes('latest consecutive approved source and target baselines'));
+});
