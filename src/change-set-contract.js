@@ -8,6 +8,24 @@ const CHANGE_SET_SCHEMA = 'pms-vry.change-set';
 const CHANGE_SET_VERSION = 1;
 const CHANGE_DOMAINS = Object.freeze(['scope', 'schedule', 'cost', 'resources', 'risk', 'documents', 'quality']);
 const OPERATIONS = Object.freeze(['create', 'update', 'delete']);
+const CHANGE_SET_RESERVED_FIELDS = Object.freeze([
+  'Project_ID', 'Record_Revision', 'Change_Set_ID', 'Change_Request_ID',
+  'Created_By', 'Created_At', 'Updated_By', 'Updated_At',
+  'Approved_By', 'Approved_At', 'Approved_Date', 'Reviewed_By', 'Reviewed_At', 'Reviewed_Date',
+  'Submitted_By', 'Submitted_At', 'Requested_By', 'Requested_At',
+  'Verified_By', 'Verified_At', 'Accepted_By', 'Accepted_At', 'Closed_By', 'Closed_At'
+]);
+const CHANGE_SET_DOMAIN_BLOCKED_FIELDS = Object.freeze({
+  documents: Object.freeze([
+    'Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID',
+    'Transmittal_Number', 'Transmittal_Issued_By', 'Transmittal_Issued_At',
+    'Transmittal_Received_By', 'Transmittal_Received_At', 'Transmittal_Receipt_Comments', 'Reviewer_Comments'
+  ]),
+  quality: Object.freeze([
+    'Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result',
+    'Requested_By', 'Requested_At', 'Verified_By', 'Verified_At', 'Accepted_By', 'Accepted_At'
+  ])
+});
 
 function object(value, label) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -25,6 +43,17 @@ function revision(value, label) {
     throw new TypeError(label + ' must be a positive integer');
   }
   return Number(value);
+}
+function validatePayloadFields(domain, payload) {
+  const blocked = CHANGE_SET_DOMAIN_BLOCKED_FIELDS[domain] || [];
+  Object.keys(payload).forEach(function (key) {
+    if (CHANGE_SET_RESERVED_FIELDS.includes(key)) {
+      throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key);
+    }
+    if (blocked.includes(key)) {
+      throw new Error('Change-set payload cannot set dedicated workflow field for ' + domain + ': ' + key);
+    }
+  });
 }
 function validateStructuredChangeSet(value) {
   const input = object(value, 'changeSet');
@@ -57,10 +86,17 @@ function validateStructuredChangeSet(value) {
     const result = { operationId, domain, action, recordId };
     if (action === 'create') {
       if (item.expectedRevision != null) throw new Error('Create operations must not claim an existing record revision');
+      if (domain === 'documents' || domain === 'quality') {
+        throw new Error('Document revisions and quality inspection requests must use their dedicated creation endpoints');
+      }
       result.payload = object(item.payload, 'create payload');
+      validatePayloadFields(domain, result.payload);
     } else {
       result.expectedRevision = revision(item.expectedRevision, 'expectedRevision');
-      if (action === 'update') result.payload = object(item.payload, 'update payload');
+      if (action === 'update') {
+        result.payload = object(item.payload, 'update payload');
+        validatePayloadFields(domain, result.payload);
+      }
       if (action === 'delete' && item.payload != null) throw new Error('Delete operations must not include a replacement payload');
     }
     return result;
@@ -75,5 +111,5 @@ function validateStructuredChangeSet(value) {
 
 module.exports = {
   CHANGE_SET_SCHEMA, CHANGE_SET_VERSION, CHANGE_DOMAINS, OPERATIONS,
-  validateStructuredChangeSet
+  CHANGE_SET_RESERVED_FIELDS, CHANGE_SET_DOMAIN_BLOCKED_FIELDS, validateStructuredChangeSet
 };
