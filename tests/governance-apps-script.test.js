@@ -143,7 +143,7 @@ test('change request create endpoint stores a Draft linked to the latest project
 test('change requester cannot approve their own change; assigned approver can link the next baseline', () => {
   const current = {
     Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'InReview',
-    Requested_By: 'requester@example.com', Source_Baseline_ID: 'BL-1', Source_Baseline_Revision: 3,
+    Requested_By: 'requester@example.com', Source_Baseline_ID: 'BL-1', Source_Baseline_Revision: 1,
     Title: 'Resequence', Rationale: 'Access restriction', Impact_Assessment_JSON: JSON.stringify(impacts)
   };
   const approvals = [{
@@ -155,17 +155,21 @@ test('change requester cannot approve their own change; assigned approver can li
     let saved = null;
     const context = runFunctions([
       'governanceText_', 'governanceObject_', 'governanceImpactAssessment_',
-      'governanceApprovalSummary_', 'governanceChangeTransition_', 'assertChangeApprovalBaselineSnapshot_', 'apiTransitionChangeRequest'
+      'governanceApprovalSummary_', 'governanceChangeTransition_', 'assertChangeApprovalBaselineSnapshot_', 'getApprovedProjectBaselines_', 'apiTransitionChangeRequest'
     ], {
       assertPermission_: () => ({ email, role: 'Project Manager', isAdmin: false }),
       assertProjectAssignment_: () => true,
       LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
       DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', BASELINES: 'Project_Baselines' } },
       findRecordRowById_: (tab, key, id) => tab === 'Project_Baselines'
-        ? { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 4, Approved_By: 'pmo@example.com',
-            Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
+        ? (id === 'BL-1'
+          ? { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
+          : { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" })
         : current,
-      getTableRecords_: () => approvals,
+      getTableRecords_: tab => tab === 'Project_Baselines' ? [
+        { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" },
+        { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
+      ] : approvals,
       assertRecordProjectOwnership_: () => true,
       getNowTimestamp_: () => '2026-12-03T00:00:00Z',
       saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'CR-1'; }
@@ -182,7 +186,7 @@ test('change requester cannot approve their own change; assigned approver can li
   );
   assert.equal(result.status, 'Approved');
   assert.equal(approver.getSaved()[2].Approved_Baseline_ID, 'BL-2');
-  assert.equal(approver.getSaved()[2].Approved_Baseline_Revision, 4);
+  assert.equal(approver.getSaved()[2].Approved_Baseline_Revision, 2);
 });
 
 test('change approval baseline snapshots require complete schedule and calendar provenance', () => {
