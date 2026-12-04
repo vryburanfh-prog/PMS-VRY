@@ -550,3 +550,12 @@ Fresh CI on the exact source head:
 - This complements the existing runtime test that verifies portfolio-controls summary delegates project scope to the permission-aware portfolio data path.
 - Test commit: `caca1aade15192708adf629a85316a94ff4f68e4`.
 - This is targeted call-graph coverage, not a complete delegated authorization inventory for every API/helper; remaining endpoint families still require audit and deployed-runtime verification.
+
+
+### Phase 3 scoped CSV export parity — 2026-12-04
+
+- Expanded `apiExportScopedDatasetCsv` with project-scoped exports for WBS/Schedule (Main WBS, Activities, Sub-Activities, Tasks, dependencies, schedule baselines), Progress Logs, Weekly Reports, Quality (inspections, NCRs, quality actions, acceptances), and EVM (cost baselines, EV evidence, Actual Cost, period controls, period snapshots).
+- Each new export requires its own module `export` permission before reading source tables, filters every row to the selected Project_ID, adds `Export_Record_Type` for combined multi-tab datasets, and writes an export audit entry.
+- Both `index.html` and `Presentation.html` expose the same five new export choices. Added a dedicated CI test covering row scoping, module permission boundaries, audit logging, and client parity.
+- Source commit: `27268dd84f726708a3b5af24bde4197be61c1156`; client commits: `9b15a2433add5091d1ff2eb68d00855a4e45fb55`, `887d33bcb069021f890c246f24d6d933b46933c9`; test commit: `95c9156050dce650d94fc68ae018b8795a4bda35`; CI workflow commit: `c7545cb1ecc8308f337033c93745349d91105e16`.
+- Fresh exact-head three-workflow verification required.
