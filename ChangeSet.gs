@@ -33,6 +33,25 @@ function changeSetRevision_(value, label) {
   }
   return revision;
 }
+
+function changeSetCanonicalJson_(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return '[' + value.map(function (item) { return changeSetCanonicalJson_(item); }).join(',') + ']';
+  }
+  return '{' + Object.keys(value).filter(function (key) {
+    return typeof value[key] !== 'undefined';
+  }).sort().map(function (key) {
+    return JSON.stringify(key) + ':' + changeSetCanonicalJson_(value[key]);
+  }).join(',') + '}';
+}
+function changeSetFingerprint_(changeSet) {
+  const canonical = changeSetCanonicalJson_(changeSet);
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, canonical, Utilities.Charset.UTF_8);
+  return digest.map(function (byte) {
+    return ('0' + (byte & 255).toString(16)).slice(-2);
+  }).join('');
+}
 function validateAppsScriptChangeSet_(raw) {
   const input = changeSetObject_(raw, 'changeSet');
   if (input.schema !== 'pms-vry.change-set' || Number(input.schemaVersion) !== 1) throw new Error('Unsupported change-set schema or version.');
@@ -261,8 +280,12 @@ function apiApplyApprovedChangeSet(projectId, rawChangeSet) {
 }
 
 function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
+  const requestFingerprint = changeSetFingerprint_(changeSet);
   return adapter.withLock(function () {
     const prior = adapter.getTransaction(changeSet.changeSetId);
+    if (prior && (!String(prior.Request_Fingerprint || '') || String(prior.Request_Fingerprint) !== requestFingerprint)) {
+      throw new Error('Change-set ID has already been used with a different or unverifiable request fingerprint.');
+    }
     if (prior && String(prior.Status) === 'Committed') return { success: true, replayed: true, changeSetId: changeSet.changeSetId };
     if (prior && String(prior.Status) === 'Rollback_Failed') throw new Error('Change set is blocked because a prior rollback failed; Administrator reconciliation is required.');
     if (prior && String(prior.Status) === 'Prepared') throw new Error('A prior change-set execution remains Prepared; Administrator reconciliation is required before retry.');
@@ -297,7 +320,7 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
     const journal = {
       Change_Set_ID: changeSet.changeSetId, Project_ID: changeSet.projectId,
       Change_Request_ID: changeSet.changeRequestId, Actor_ID: actor,
-      Status: 'Prepared', Operations_JSON: JSON.stringify(prepared),
+      Status: 'Prepared', Request_Fingerprint: requestFingerprint, Operations_JSON: JSON.stringify(prepared),
       Created_At: now, Updated_At: now, Failure_Message: '', Rollback_Errors_JSON: '[]'
     };
     adapter.writeJournal(journal);
