@@ -901,3 +901,17 @@ test('all governance write endpoints refresh module permission and project assig
  assert.ok(transmittal.indexOf('recipient !== String(ctx.email') > transmittal.indexOf('waitLock(15000)'),
    'transmittal recipient identity must be rechecked under lock');
 });
+
+test('approved change requests block new schedule baselines until a fingerprinted transaction commits', () => {
+ const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+ const start = code.indexOf('function apiCreateProjectBaseline(');
+ const end = code.indexOf('\nfunction ', start + 1);
+ assert.ok(start >= 0 && end > start);
+ const body = code.slice(start, end);
+ const gate = body.indexOf('assertNoUnappliedApprovedChangeRequest_(pid');
+ const insert = body.indexOf('insertRecordWithGeneratedId_');
+ assert.ok(gate > body.indexOf('lock.waitLock(15000)') && insert > gate);
+ assert.ok(source.includes('assertNoUnappliedApprovedChangeRequest_(projectId, current.Change_Request_ID)'));
+ assert.ok(source.includes('latest approved source baseline'));
+ assert.ok(source.includes('latest consecutive source and target baseline revisions'));
+});
