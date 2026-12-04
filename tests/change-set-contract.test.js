@@ -95,3 +95,11 @@ test('blocks derived schedule/progress, financial, resource-allocation and risk-
   assert.throws(() => validateStructuredChangeSet(input), /dedicated workflow field/);
  }
 });
+
+test('blocks baseline dates and identity sequencing fields from generic change sets', () => {
+ for (const [domain, field] of [['scope', 'WBS_Code'], ['scope', 'Sequence'], ['schedule', 'Baseline_Start_Date'], ['schedule', 'Activity_Code']]) {
+  const input = validChangeSet();
+  input.operations[0] = { operationId: 'OP-1', domain, action: 'update', recordId: 'REC-1', expectedRevision: 1, payload: { [field]: 'value' } };
+  assert.throws(() => validateStructuredChangeSet(input), /dedicated workflow field/);
+ }
+});
