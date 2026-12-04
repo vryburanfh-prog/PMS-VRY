@@ -605,10 +605,13 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
           Change_Set_ID: changeSet.changeSetId, Change_Request_ID: changeSet.changeRequestId, Updated_By: actor
         };
         const payload = Object.assign({}, operation.payload || {}, envelope);
+        // Record the before-image before attempting the write: a Sheets write can
+        // partially persist and then throw, so the attempted operation must also
+        // be included in reverse-order compensation.
+        applied.push(item);
         if (operation.action === 'create') adapter.createRecord(operation.domain, operation.recordId, payload);
         else if (operation.action === 'update') adapter.updateRecord(operation.domain, operation.recordId, payload);
         else adapter.deleteRecord(operation.domain, operation.recordId);
-        applied.push(item);
       });
       adapter.writeAudit({
         Project_ID: changeSet.projectId, Actor_ID: actor, Change_Set_ID: changeSet.changeSetId,
