@@ -525,3 +525,12 @@ Fresh CI on the exact source head:
 - Added regression tests for valid baseline/control/calculation payloads, missing required fields, and invalid numeric values.
 - Source commit: `2c7f34a64272e288869d3ced176e49983956bd94`; test commit: `f5623729c2b10260390af5be5361109c66e66016`.
 - Fresh exact-head three-workflow verification required.
+
+
+### Meeting, progress-log and weekly-report request schemas — 2026-12-04
+
+- Added endpoint-specific V2 nested schemas for meeting creation, Daily Progress Log submission, and Weekly Report submission.
+- Meeting schema validates meeting type/title/date and supported optional structured fields. Progress-log schema validates linked Activity/WBS references and optional numeric quantity/progress inputs while preserving genuine 0%. Weekly Report schema validates optional numeric progress and requires either Reporting_Week or Reporting_Period.
+- Added regression tests for valid aliases, missing required meeting fields, invalid progress numbers, zero progress, and the Weekly Report one-of reporting-period rule.
+- Source commit: `a539a915bb0ca66a1905dac8e45e84868cd7b7bf`; test commit: `2c4b6a4ea7ae5cc4e8ebf022d93d5e90e48c8660`.
+- Fresh exact-head CI verification required.
