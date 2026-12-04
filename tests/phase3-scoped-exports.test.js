@@ -35,6 +35,7 @@ function runExport(dataset, rowsByTab, options) {
     DB_CONFIG: { TABS: {
       MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities',
       TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines',
+      PROJECT_CALENDAR_ASSIGNMENTS: 'Project_Calendar_Assignments', MILESTONES: 'Milestones', DELIVERABLES: 'Deliverables',
       PROGRESS_UPDATES: 'Progress_Updates', WEEKLY_REPORTS: 'Weekly_Reports',
       QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
       QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance',
