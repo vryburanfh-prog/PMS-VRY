@@ -533,3 +533,10 @@ The V2 nested request registry now validates the object payloads for `apiTransit
 ### Change-request submission nested request schema — 2026-12-05
 
 `apiSaveChangeRequest` now validates required Title and Rationale fields, optional Description, an object-shaped Impact Assessment and an array of supporting document IDs. The aliases accepted by the Governance API are explicitly represented. Project ownership, baseline provenance capture and document evidence authorization remain enforced by the domain API. Regression tests cover accepted aliases, missing rationale and invalid object/array types. All three workflows passed on exact PR head `161d78a81b9573c77b2bcb79a3ee8554c49b4286`: Project Controls 494/0, Project Health 175/0, and PMO Snapshot Integrity 187/0.
+
+
+### Stale update identifier behavior — 2026-12-05
+
+The following save APIs now reject a non-empty caller-supplied record ID when no matching record exists, returning a not-found error instead of silently treating the stale update as a create: `apiSaveProgressLog`, `apiSaveProjectControlRecord`, `apiSaveWeeklyReport`, `apiSaveTeamWorkloadAssignment`, `apiSaveProcurementItem`, and `apiSaveFinancialItem`. This reduces duplicate creation on stale-client retries. It is not a substitute for durable idempotency keys or deduplication tokens; those remain a separate Phase 3 gate.
+
+Verified on code/test head `bd689429d632e53252330f8d94e2f9790b24463d`: Project Controls 496/0, Project Health 175/0, PMO Snapshot Integrity 187/0.
