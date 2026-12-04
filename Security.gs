@@ -901,6 +901,27 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Source_Financial_ID: { type: 'string' },
       Evidence_Document_IDs: { type: 'array' }
     }
+  },
+  apiSaveChangeRequest: {
+    argumentIndex: 1,
+    fields: {
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Rationale: { type: 'string', aliases: ['rationale'], required: true },
+      Impact_Assessment_JSON: { type: 'object', aliases: ['impactAssessment'] },
+      supportingDocumentIds: { type: 'array' }
+    }
+  },
+  apiRecordChangeApproval: {
+    argumentIndex: 2,
+    fields: {
+      Stage_Key: { type: 'string', aliases: ['stageKey'], required: true },
+      Stage_Order: { type: 'number', aliases: ['order'], required: true },
+      Required_Role: { type: 'string', aliases: ['requiredRole'], required: true },
+      Assigned_To: { type: 'string', aliases: ['assignedTo'], required: true },
+      Status: { type: 'string', aliases: ['status'] },
+      Due_At: { type: 'string', aliases: ['dueAt'] },
+      Skip_Reason: { type: 'string', aliases: ['skipReason'] }
+    }
   }
 });
 
@@ -936,8 +957,17 @@ function validateApiV2Request_(endpoint, args) {
     }
     Object.keys(nestedSchema.fields).forEach(function (field) {
       const spec = nestedSchema.fields[field];
-      const value = payload[field];
-      if (value === undefined || value === null || value === '') {
+      const names = [field].concat(spec.aliases || []);
+      let value;
+      let supplied = false;
+      for (let i = 0; i < names.length; i++) {
+        if (Object.prototype.hasOwnProperty.call(payload, names[i])) {
+          value = payload[names[i]];
+          supplied = true;
+          break;
+        }
+      }
+      if (!supplied || value === undefined || value === null || value === '') {
         if (spec.required) throw new TypeError('Missing required field ' + field + ' for ' + endpoint + '.');
         return;
       }
