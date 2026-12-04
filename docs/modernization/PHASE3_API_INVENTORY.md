@@ -528,3 +528,8 @@ Additional V2 response contracts validate Project create/update/archive, WBS arc
 ### Governance transition and delegated approval request schemas — 2026-12-05
 
 The V2 nested request registry now validates the object payloads for `apiTransitionMeetingRecord` and `apiRecordChangeApproval`. Meeting transition inputs validate optional cancellation reason, minutes and structured decisions while leaving status-dependent requiredness to the domain transition logic. Approval-stage inputs validate stage key/order, required role, assigned approver, status, decision/comments, delegation source, due date and skip reason, including the documented camelCase aliases. These contracts are gateway-level shape/type checks only; the Governance API remains responsible for workflow state, project assignment, approver identity/role matching, delegation authorization and decision immutability. Regression cases cover accepted aliases and malformed nested values. Exact-head CI verification is pending.
+
+
+### Change-request submission nested request schema — 2026-12-05
+
+`apiSaveChangeRequest` now validates required Title and Rationale fields, optional Description, an object-shaped Impact Assessment and an array of supporting document IDs. The aliases accepted by the Governance API are explicitly represented. Project ownership, baseline provenance capture and document evidence authorization remain enforced by the domain API. Regression tests cover accepted aliases, missing rationale and invalid object/array types. Exact-head CI verification is pending.
