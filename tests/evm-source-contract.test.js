@@ -62,7 +62,7 @@ test('requires explicit AC ledger completeness, but allows a complete zero-cost 
 });
 
 test('rejects dates outside the selected period and ignores records for other projects or periods', () => {
-  assert.throws(() => buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [{ ...earnedValueEvidence[0], Evidence_Date: '2026-11-30' }] }), /outside the selected as-of period/);
+  assert.throws(() => buildApprovedEvmPeriodInput({ ...input, earnedValueEvidence: [{ ...earnedValueEvidence[0], Evidence_Date: '2026-11-30' }] }), /outside the selected control period/);
   const result = buildApprovedEvmPeriodInput({
     ...input,
     earnedValueEvidence: [...earnedValueEvidence, { ...earnedValueEvidence[0], EV_Evidence_ID: 'EV-OTHER', Project_ID: 'P-OTHER' }],
