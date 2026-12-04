@@ -482,3 +482,8 @@ The nested request-field validator supports boolean values explicitly; this is u
 
 
 Project lifecycle RPCs now have nested V2 request schemas. `apiCreateProject` requires `Project_Name` and type-checks optional identity, client, descriptive, classification, manager/team/location, currency, date, status, budget and progress fields. `apiUpdateProject` type-checks the corresponding editable fields. Numeric validation preserves zero and rejects non-numeric values; authorization, domain ranges and endpoint field allowlists remain enforced by the project APIs.
+
+
+### Execution hierarchy write schemas — 2026-12-04
+
+`apiSaveMainWbs`, `apiSaveActivity`, `apiSaveSubActivity`, and `apiSaveTask` now have nested V2 field schemas in `Security.gs`. The schemas validate required identity/parent fields and optional scheduling, progress, quantity, weight, assignment, dependency and status values. Explicit 0 values remain valid. Task parent identifiers are optional in the gateway for update compatibility; new Task ancestry is still enforced by the domain API. See `tests/api-contract-dispatch.test.js` for regression coverage. Response payload schemas and deployed-runtime acceptance remain open.
