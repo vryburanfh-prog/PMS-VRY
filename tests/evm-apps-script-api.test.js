@@ -180,3 +180,18 @@ test('EVM rejects duplicate accepted-deliverable and Financial Monitoring source
  assert.ok(ac.includes('already linked to an EVM Actual Cost transaction for the current baseline revision'));
  assert.ok(ac.includes("String(r.Approval_Status) !== 'Rejected'"));
 });
+
+test('period approval revalidates the baseline period and rejects out-of-period ledger rows', () => {
+ const start = source.indexOf('function apiApproveEvmPeriodControl(');
+ const end = source.indexOf('function apiCalculateEvmPeriod(', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ assert.ok(body.includes('baselinePeriod.startDate'));
+ assert.ok(body.includes('baselinePeriod.endDate'));
+ assert.ok(body.includes('controlAsOf !== controlEnd'));
+ assert.ok(body.includes('Period control currency must match the approved cost baseline'));
+ assert.ok(body.includes('Earned Value evidence date is outside the selected approved control period'));
+ assert.ok(body.includes('Actual Cost date is outside the selected approved control period'));
+ assert.doesNotMatch(body, /String\(r\.Evidence_Date\) >= String\(record\.Period_Start\)/);
+ assert.doesNotMatch(body, /String\(r\.Cost_Date\) >= String\(record\.Period_Start\)/);
+});
