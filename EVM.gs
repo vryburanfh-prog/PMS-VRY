@@ -189,9 +189,6 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === String(payload.Control_Period || '').trim(); });
     if (!baselinePeriod || evidenceDate < String(baselinePeriod.startDate) || evidenceDate > String(baselinePeriod.endDate)) throw new Error('Earned Value evidence date must fall within its approved baseline control period.');
     const docs = evmApprovedDocuments_(auth.projectId, payload.Evidence_Document_IDs, true, 'Earned Value evidence');
-    const costDate = evmDate_(payload.Cost_Date, 'Cost_Date');
-    const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === String(payload.Control_Period || '').trim(); });
-    if (!baselinePeriod || costDate < String(baselinePeriod.startDate) || costDate > String(baselinePeriod.endDate)) throw new Error('Actual Cost date must fall within its approved baseline control period.');
     const record = {
       EV_Evidence_ID: '', Project_ID: auth.projectId, Activity_ID: String(payload.Activity_ID || '').trim(),
       WBS_ID: String(payload.WBS_ID || '').trim(), Control_Period: String(payload.Control_Period || '').trim(),
@@ -244,6 +241,9 @@ function apiCreateEvmActualCost(projectId, payload) {
     });
     if (!baseline) throw new Error('An approved cost baseline is required before submitting actual costs.');
     const docs = evmApprovedDocuments_(auth.projectId, payload.Evidence_Document_IDs, true, 'Actual Cost evidence');
+    const costDate = evmDate_(payload.Cost_Date, 'Cost_Date');
+    const baselinePeriod = JSON.parse(String(baseline.Time_Phased_Periods_JSON || '[]')).find(function (p) { return String(p.controlPeriod) === String(payload.Control_Period || '').trim(); });
+    if (!baselinePeriod || costDate < String(baselinePeriod.startDate) || costDate > String(baselinePeriod.endDate)) throw new Error('Actual Cost date must fall within its approved baseline control period.');
     const record = {
       Actual_Cost_ID: '', Project_ID: auth.projectId, Cost_Date: costDate,
       Control_Period: String(payload.Control_Period || '').trim(), Cost_Category: String(payload.Cost_Category || '').trim(),
