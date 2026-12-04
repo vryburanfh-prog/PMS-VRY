@@ -733,3 +733,15 @@ All three Phase 3 CI workflows completed successfully on this exact head:
 - PMO Snapshot Integrity — run [#47443619405](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443619405): **186 passed / 0 failed**.
 
 The Project Controls log confirms that the new meeting-transition, change-approval and change-request nested-schema tests all executed. PR #105 remains open, Draft, unmerged and mergeable. The roadmap and API inventory have since been updated with this exact-head evidence; the workflow trigger includes both documents so the documentation checkpoint also receives fresh CI. No production deployment, live spreadsheet migration or live-data mutation has occurred.
+
+
+### Three-workflow verification — governance API contract expansion — 2026-12-05
+
+**Verified PR head:** `a21bc769583eb723d208fe5087c4bc67dd62f445`.
+
+All three workflows passed on this exact head:
+- Project Controls Tests — run [#47443812526](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443812526): **494 passed / 0 failed**.
+- Project Health Tests — run [#47443812469](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443812469): **175 passed / 0 failed**.
+- PMO Snapshot Integrity — run [#47443812515](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443812515): **187 passed / 0 failed**.
+
+The additional PMO test asserts that the meeting-transition, change-request and delegated-approval object payloads are registered in the nested V2 request schema. The Project Health workflow now also runs the V2 schema and API-auth coverage suites when the relevant Security, test or Phase 3 documentation paths change. All three jobs completed successfully; PR #105 remains open, Draft, unmerged and mergeable.
