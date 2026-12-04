@@ -542,3 +542,11 @@ Fresh CI on the exact source head:
 - Regression coverage includes supported aliases, missing file identity, and invalid revision types. Existing document workflow still enforces sequential revision history, approval state, project scope, and document-control permission.
 - Source commit: `0e86a6b5466dbd95af7990d75e1fe5d1d7ebe5e0`; test commit: `9b4d8cbe793c7edbb558a5475e6cbd6d22ed9890`.
 - Fresh exact-head three-workflow verification required.
+
+
+### Delegated PMO authorization regression coverage — 2026-12-04
+
+- Added a call-order regression test for the delegated PMO digest and escalation readers. It verifies that privileged-management and project-view authorization are established before the endpoints aggregate executive dashboard, alert-threshold, and schedule-risk API results.
+- This complements the existing runtime test that verifies portfolio-controls summary delegates project scope to the permission-aware portfolio data path.
+- Test commit: `caca1aade15192708adf629a85316a94ff4f68e4`.
+- This is targeted call-graph coverage, not a complete delegated authorization inventory for every API/helper; remaining endpoint families still require audit and deployed-runtime verification.
