@@ -116,3 +116,18 @@ test('portfolio controls delegates project scope to the portfolio authorization 
   assert.equal(result.projectCount, 0);
   assert.deepEqual(JSON.parse(JSON.stringify(result.projects)), []);
 });
+
+
+test('delegated PMO digest and escalation readers authorize scope before invoking module APIs', () => {
+  for (const name of ['apiBuildUnifiedPmoDigest', 'apiGetEscalationsData']) {
+    const body = extract(name);
+    const roleGuard = body.indexOf('assertPrivilegedManagementRole_(');
+    const permissionGuard = body.indexOf("assertPermission_('Projects', 'view'");
+    assert.ok(roleGuard >= 0, name + ' must enforce the privileged management role');
+    assert.ok(permissionGuard > roleGuard, name + ' must establish project view permission after role validation');
+    for (const delegated of ['apiGetExecutiveDashboardData', 'apiGetAlertThresholdsData', 'apiGetScheduleRiskData']) {
+      const call = body.indexOf(delegated + '(');
+      if (call >= 0) assert.ok(call > permissionGuard, name + ' must authorize before delegating to ' + delegated);
+    }
+  }
+});
