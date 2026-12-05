@@ -5255,7 +5255,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
   const visibleProjects = projectsAll.filter(p => {
     const pKey = String(p.Project_ID || '').trim();
     if (!pKey) return false;
-    return ctx.isGlobalViewer || ctx.assignedProjectIds.includes(pKey);
+    return ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(pKey);
   });
 
   const visibleIdSet = new Set(visibleProjects.map(p => String(p.Project_ID || '').trim()));
@@ -5363,9 +5363,9 @@ function apiGetExecutiveDashboardData(activeProjectId) {
   const rawAudit = safePhase11Records_(resolvePhase11TabName_('audit'));
   const currentUserEmail = String(ctx.userEmail || ctx.email || '').trim().toLowerCase();
 
-  const filteredAudit = ctx.isAdmin ? rawAudit
+  const filteredAudit = ctx.isAdmin === true ? rawAudit
     .filter(a => {
-      if (ctx.isGlobalViewer) return true;
+      if (ctx.isGlobalViewer === true) return true;
       const aProj = String(a.Project_ID || '').trim();
       if (aProj && visibleIdSet.has(aProj)) return true;
       const actor = String(a.Actor_Email || a.User_Email || a.Changed_By || '').trim().toLowerCase();
@@ -5686,7 +5686,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     const pKey = String(p.Project_ID || '').trim();
     if (!pKey) return;
     projectMap[pKey] = p.Project_Name || pKey;
-    if (ctx.isGlobalViewer || ctx.assignedProjectIds.includes(pKey)) {
+    if (ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(pKey)) {
       visibleIds.add(pKey);
     }
   });
