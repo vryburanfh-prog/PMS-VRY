@@ -452,7 +452,7 @@ test('Issue deletion fails closed while a Unified Action references the Issue', 
 
 test('Weekly Report deletion preserves Unified Action source references', () => {
  const start = code.indexOf('function apiDeleteWeeklyReport(');
- const end = code.indexOf('\\nfunction ', start + 1);
+ const end = code.indexOf('\nfunction ', start + 1);
  assert.ok(start >= 0 && end > start);
  const body = code.slice(start, end);
  assert.ok(body.includes("changeSetHasUnifiedActionReference_('Weekly_Reports', reportId, pid)"));
