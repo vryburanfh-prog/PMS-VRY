@@ -988,3 +988,16 @@ test('execution restore rejects stale stored ancestry and repairs missing legacy
   assert.equal(subActivity.savedUpdates.Main_WBS_ID, 'MW-1');
   assert.equal(subActivity.savedUpdates.Activity_ID, 'A-1');
 });
+
+test('ordinary Sub-Activity and Task saves cannot implicitly restore archived records', () => {
+  const source = codeSource();
+  const subStart = source.indexOf('function apiSaveSubActivity(');
+  const taskStart = source.indexOf('function apiSaveTask(');
+  const archiveStart = source.indexOf('function apiArchiveExecutionRecord(');
+  const subSource = source.slice(subStart, taskStart);
+  const taskSource = source.slice(taskStart, archiveStart);
+  assert.match(subSource, /if \(existing && isTruthySheetFlag_\(existing\.Is_Archived\)\)\s*\{\s*throw new Error\('Archived Sub-Activities cannot be edited through the ordinary save endpoint; restore the Sub-Activity first\.'/);
+  assert.match(taskSource, /if \(existing && isTruthySheetFlag_\(existing\.Is_Archived\)\)\s*\{\s*throw new Error\('Archived Tasks cannot be edited through the ordinary save endpoint; restore the Task first\.'/);
+  assert.ok(subSource.indexOf('Archived Sub-Activities cannot be edited') < subSource.indexOf("Is_Archived: 'FALSE'"));
+  assert.ok(taskSource.indexOf('Archived Tasks cannot be edited') < taskSource.indexOf("Is_Archived: 'FALSE'"));
+});
