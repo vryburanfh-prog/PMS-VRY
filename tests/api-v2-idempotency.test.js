@@ -180,3 +180,39 @@ test('ledger migration defines the exact ordered headers required by the V2 gate
     if (index > 0) assert.ok(position > migration.indexOf("'" + expected[index - 1] + "'"));
   });
 });
+
+
+test('duplicate scope rows in the durable ledger fail closed before mutation', () => {
+  const h = createHarness();
+  const args = [{ Project_ID: 'P-1' }];
+  h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key);
+  h.rows.push(h.rows[1].slice());
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key),
+    /IDEMPOTENCY_LEDGER_INTEGRITY/);
+  assert.equal(h.calls, 1);
+});
+
+test('different project scopes do not collide when the same actor reuses a key', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-2' }], 'token', key);
+  assert.equal(h.calls, 2);
+  assert.equal(h.rows.length, 3);
+});
+
+test('ledger reservation failure prevents the business mutation from running', () => {
+  const h = createHarness();
+  h.context.insertRecord_ = () => { throw new Error('ledger unavailable'); };
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /ledger unavailable/);
+  assert.equal(h.calls, 0);
+});
+
+test('an unresolved in-progress ledger record is not dispatched a second time', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  h.rows[1][h.headers.indexOf('Status')] = 'IN_PROGRESS';
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_IN_PROGRESS/);
+  assert.equal(h.calls, 1);
+});
