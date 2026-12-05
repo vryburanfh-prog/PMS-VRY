@@ -876,6 +876,8 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Document_Register', 'DOC-1', 'P-1', { Status: 'Approved' }), /Approved document revisions are immutable/);
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Change_Requests', 'CR-1', 'P-1', { Status: 'Approved' }), /Submitted or decided Change Requests/);
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Quality_Inspections', 'INSP-1', 'P-1', { Status: 'Accepted' }), /Accepted Quality Inspection records are immutable/);
+  assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Document_Register', 'DOC-2', 'P-1', { Status: 'approved' }), /Approved document revisions are immutable/);
+  assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Change_Requests', 'CR-2', 'P-1', { Status: 'in review' }), /Submitted or decided Change Requests/);
   for (const tab of ['Main_WBS', 'Sub_WBS', 'Activities', 'Sub_Activities', 'Tasks']) {
     assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_(tab, 'NODE-1', 'P-1', {}),
       /dedicated archive\/delete workflows/);
