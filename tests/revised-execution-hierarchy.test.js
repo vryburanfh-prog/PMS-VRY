@@ -712,7 +712,7 @@ test('Main WBS and Activity updates fail closed on stale IDs after project-scope
 test('Main WBS and Activity archive preflight blocks governed cross-module references', () => {
   const source = codeSource();
   const start = source.indexOf('function assertWbsArchiveReferenceSafe_(');
-  const end = source.indexOf('\\nfunction apiSetWbsRecordArchived(', start);
+  const end = source.indexOf('\nfunction apiSetWbsRecordArchived(', start);
   assert.ok(start >= 0 && end > start, 'archive reference preflight helper must exist');
   const tabs = [
     'PROGRESS_UPDATES', 'FINANCIAL', 'TEAM_WORKLOAD', 'RISKS',
@@ -743,7 +743,7 @@ test('Main WBS and Activity archive preflight blocks governed cross-module refer
   context.rows = {};
   assert.equal(context.assertWbsArchiveReferenceSafe_('activity', 'A-1', 'P-1'), true);
   const archiveStart = source.indexOf('function apiSetWbsRecordArchived(');
-  const archiveEnd = source.indexOf('\\nfunction ', archiveStart + 1);
+  const archiveEnd = source.indexOf('\nfunction ', archiveStart + 1);
   const archiveBody = source.slice(archiveStart, archiveEnd);
   assert.ok(archiveBody.includes('assertWbsArchiveReferenceSafe_(type, recordId, pid)'));
 });
