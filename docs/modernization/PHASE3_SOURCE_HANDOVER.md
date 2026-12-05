@@ -234,3 +234,21 @@ Exact source/test head: `9a9b9bb47a9ddf1bc1a64e483bd2595aef52325c`.
 - Total: **900 passed / 0 failed**.
 
 This closes the generic-delete safeguard for known Unified Action source modules only. The broader cross-module reference matrix remains open for other foreign-key families, archive/restore semantics and transaction side effects.
+
+
+## 19. Quality and Earned Value archived-reference parity — 2026-12-05
+
+Added fail-closed active-reference validation to quality and EVM paths:
+- `assertGovernanceWbsReference_` now rejects archived Main/Sub WBS references and checks that legacy Sub WBS references resolve to exactly one same-project, active Main WBS parent.
+- Quality Inspection and NCR create paths validate Activity ownership and active Activity/Main WBS ancestry.
+- EVM evidence validation rejects archived execution Main WBS, archived explicit Main/Sub WBS references, and legacy Sub WBS records with missing, cross-project or archived parent Main WBS.
+- Unified Action source resolution rejects archived source records before creating a new action.
+- Added regression coverage in `tests/governance-apps-script.test.js` and `tests/evm-apps-script-api.test.js`.
+
+Exact source/test head: `105330f0b0807dceed047c9dc763afdaf2776713`.
+- Project Controls: **539 passed / 0 failed** — run [#47477551837](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477551837).
+- Project Health: **175 passed / 0 failed** — run [#47477551924](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477551924).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47477551882](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477551882).
+- Total: **902 passed / 0 failed**.
+
+The broader item 4 cross-module audit remains in progress. The listed test evidence is Node/mock/static only and does not verify deployed Apps Script or live Google Sheets behavior.

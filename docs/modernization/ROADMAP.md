@@ -25,7 +25,7 @@ Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases
 
 ## Phase 3 — Scheduling, progress standards, API architecture, workflow, governance, and quality
 
-**Current source status (2026-12-05):** Phase 3 remains in progress on Draft PR #105. Latest source/test head: `9a9b9bb47a9ddf1bc1a64e483bd2595aef52325c`; Project Controls **537 passed / 0 failed**, Project Health **175 passed / 0 failed**, and PMO Snapshot Integrity **188 passed / 0 failed** (900 total). These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
+**Current source status (2026-12-05):** Phase 3 remains in progress on Draft PR #105. Latest source/test head: `105330f0b0807dceed047c9dc763afdaf2776713`; Project Controls **539 passed / 0 failed**, Project Health **175 passed / 0 failed**, and PMO Snapshot Integrity **188 passed / 0 failed** (902 total). These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
 
 - **Scheduling and Gantt:** one relationship-aware CPM contract across Apps Script and Node, FS/SS/FF/SF dependencies, signed whole-working-day lag/lead, cycle detection, forward/backward passes, total float, critical path, and explicit separation of calculated criticality from manually marked critical activities.
 - **Project calendars:** immutable versioned calendar definitions, explicit working weekdays/holidays/exceptions/timezone metadata, compare-and-set project assignment history, calendar-aware Gantt forecast dates, and exact calendar version/hash retained in approved schedule baselines. No default workweek or holiday set is assumed.
@@ -985,3 +985,23 @@ Exact source/test head: `9a9b9bb47a9ddf1bc1a64e483bd2595aef52325c`.
 - Total: **900 passed / 0 failed**.
 
 This closes the generic-delete protection for the source-module types listed above. It does not imply that every cross-module reference outside the Unified Action source registry has been exhausted; continue the foreign-key, archive/restore and transaction side-effect audit.
+
+
+### Quality and Earned Value archived-reference parity — 2026-12-05
+
+The next source audit identified that quality governance WBS lookup and EVM evidence validation checked project ownership but did not consistently reject archived WBS ancestors. Quality Inspection/NCR creation also accepted Activity references without verifying that the Activity and its Main WBS parent were active. Unified Action creation could target an archived source record.
+
+Implemented:
+- Quality WBS reference validation rejects archived Main WBS and legacy Sub WBS records, and verifies the legacy Sub WBS has exactly one same-project, active Main WBS parent.
+- Quality Inspection and NCR Activity references now require an active Activity with an active, same-project Main WBS parent.
+- Earned Value evidence validates the active state of its execution Main WBS, explicit Main WBS and legacy Sub WBS references, including legacy Sub WBS parent ownership/existence/active state.
+- New Unified Actions cannot target archived source records.
+- Regression tests cover archived WBS/Activity ancestry, invalid legacy parent links and archived Unified Action sources.
+
+Exact source/test head: `105330f0b0807dceed047c9dc763afdaf2776713`.
+- Project Controls: **539 passed / 0 failed** — run [#47477551837](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477551837).
+- Project Health: **175 passed / 0 failed** — run [#47477551924](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477551924).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47477551882](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477551882).
+- Total: **902 passed / 0 failed**.
+
+The source audit remains open for remaining module reference families and archive/restore/re-parent/transaction side effects. This increment does not claim that all cross-module relationships are exhaustively covered.
