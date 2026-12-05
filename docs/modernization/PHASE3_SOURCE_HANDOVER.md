@@ -252,3 +252,21 @@ Exact source/test head: `105330f0b0807dceed047c9dc763afdaf2776713`.
 - Total: **902 passed / 0 failed**.
 
 The broader item 4 cross-module audit remains in progress. The listed test evidence is Node/mock/static only and does not verify deployed Apps Script or live Google Sheets behavior.
+
+
+## 20. Activity and Main WBS archive-state write-path parity — 2026-12-05
+
+Additional archive-state bypasses were closed:
+- `apiSaveActivity` rejects ordinary updates to archived Activities; archived predecessors cannot be selected for a new or updated dependency.
+- `apiSaveMainWbs` now requires an existing, active project and rejects updates to an archived Main WBS. This prevents its normal record payload (`Is_Archived: FALSE`) from bypassing the dedicated restore workflow or restoring a WBS under an archived project.
+- Dedicated archive/restore APIs remain the only supported way to change the archive state.
+
+Regression test added in `tests/change-set-apps-script.test.js`.
+
+Exact source/test head: `4ad90e08d8cd1fd046e37d228d3c05c746ccea54`.
+- Project Controls: **540 passed / 0 failed** — run [#47477918750](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477918750).
+- Project Health: **175 passed / 0 failed** — run [#47477918757](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477918757).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47477918740](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477918740).
+- Total: **903 passed / 0 failed**.
+
+**Remaining boundary:** Item 4 is not yet complete. The audit still needs to finish the broader source-reference inventory and check all remaining module mutation/restore/transaction side effects. No deployed or live-data behavior is implied by these Node/mock/static tests.
