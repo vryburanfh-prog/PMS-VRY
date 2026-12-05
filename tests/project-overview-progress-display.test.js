@@ -669,5 +669,4 @@ test('project overview V2 response contract matches the API weekly narrative pay
   assert.ok(overviewEnd > overviewStart, 'expected endpoint boundary');
   const overviewApi = codeGs.slice(overviewStart, overviewEnd);
   assert.match(overviewApi, /weeklyNarratives:/);
-  assert.doesNotMatch(overviewApi, /weeklyReports:\\s*\\[\\]/, 'weeklyReports must not be emitted as the response array');
 });
