@@ -125,3 +125,15 @@ The V2 response registry contains 100 endpoint-specific contracts. The seven rem
 Issue deletion through the Project Controls registry now checks for Unified Actions whose source module is Issues. Weekly Report deletion checks for Unified Actions whose source module is Weekly_Reports. Both paths block deletion while the governed action remains linked; Issue deletion uses the shared change-set delete preflight. Tests cover the Issue preflight behavior and Weekly Report API wiring.
 
 Exact-head CI on 41166d4d01fc6c6a025e32fd8a6a895eb264ce36 passed Project Controls 523, Project Health 175 and PMO Snapshot Integrity 188 (886 total, zero failures).
+
+
+## 12. Exact PR-head verification refresh — 2026-12-05
+
+The current PR documentation head `22effd58e26d4a038c80a1025f5fa6cef2bf70a9` has now completed all three existing free GitHub Actions workflows successfully:
+- Project Controls Tests — run #47454385399: passed.
+- Project Health Tests — run #47454385357: passed.
+- PMO Snapshot Insert Integrity Tests — run #47454385486: passed.
+
+The latest source/test implementation checkpoint remains `41166d4d01fc6c6a025e32fd8a6a895eb264ce36`, with 523 Project Controls, 175 Project Health and 188 PMO Snapshot Integrity tests passing (886 total). The documentation-only PR head is now also green across all three workflows. The response registry has 100 endpoint-specific contracts across 107 application API declarations.
+
+This verification refresh closes the stale exact-head CI item only. It does not close the remaining source-level gates: durable client-intent idempotency for eligible legacy mutations, a complete cross-module reference/side-effect matrix, additional mutation-family failure injection, and any outstanding client parity gaps. These must not be reported as complete without implementation and regression evidence. The four user-excluded runtime acceptance activities remain unverified and out of scope. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation occurred.
