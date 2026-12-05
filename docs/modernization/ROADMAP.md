@@ -1514,3 +1514,10 @@ At head `2648ee00ef10946bc398424c7c2197a41198c8d5`, all three required workflows
 - Total: **1,017 passed / 0 failed**.
 
 These are source-level Node/mock/static checks only. They do not constitute deployed Apps Script runtime, browser acceptance, or disposable-spreadsheet migration/restore rehearsal.
+
+
+### Phase 4 — Change Set uncertain commit-journal boundary
+- The rollback review identified a dangerous ambiguity: if all Change Set operations and the audit entry succeeded but the final `Committed` journal write threw after a possible partial persist, the general catch path would roll back the data. A partially persisted `Committed` status could then incorrectly replay as success after the data had been rolled back.
+- The executor now distinguishes failure of the final commit-journal write from failures during the operation sequence. Once all operations and the audit entry have succeeded, an uncertain final journal write does **not** trigger automatic rollback. The error explicitly requires Administrator reconciliation; a persisted `Committed` state replays as committed, while a remaining `Prepared` state blocks automatic retry.
+- Added runtime-mocked regression coverage for both outcomes: the journal write throws before persistence and after a simulated partial persistence.
+- Earlier operation failures continue through reverse-order compensation and retain the existing `Rolled_Back` / `Rollback_Failed` handling.
