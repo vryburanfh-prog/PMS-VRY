@@ -18,10 +18,13 @@ function sourceTabInventory() {
 test('Phase 1–5 schema inventory covers every current DB_CONFIG tab exactly once', () => {
   const source = sourceTabInventory();
   assert.equal(source.length, 45);
-  assert.equal(manifest.tables.length, source.length);
-  const actual = manifest.tables.map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName }));
-  assert.deepEqual(actual, source);
-  assert.equal(new Set(manifest.tables.map(item => item.tableKey)).size, source.length);
+  const dbConfigTables = manifest.tables.filter(item => !item.auxiliary)
+    .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName }));
+  assert.deepEqual(dbConfigTables, source);
+  assert.equal(manifest.summary.auxiliaryTabs, 3);
+  assert.deepEqual(manifest.tables.filter(item => item.auxiliary).map(item => item.sheetName).sort(),
+    ['Client_Presentations', 'Escalations', 'PMO_Snapshots'].sort());
+  assert.equal(new Set(manifest.tables.map(item => item.tableKey)).size, manifest.tables.length);
 });
 
 test('schema draft fails closed for fresh initialization until legacy headers are recovered', () => {
@@ -53,5 +56,35 @@ test('all declared header arrays and additive extensions have unique non-empty f
       assert.equal(new Set(headers).size, headers.length, table.tableKey + ' contains duplicate headers');
     }
     assert.ok(table.status, table.tableKey + ' must declare schema completeness status');
+  }
+});
+
+
+test('source-defined authentication, escalation, PMO snapshot and client-deck headers match the manifest', () => {
+  const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
+  const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+  const readArray = (source, name) => {
+    const index = source.indexOf(name);
+    assert.ok(index >= 0, 'missing header constant ' + name);
+    const start = source.indexOf('[', index);
+    let depth = 0, quote = null, escaped = false, end = -1;
+    for (let i = start; i < source.length; i++) {
+      const ch = source[i];
+      if (quote) { if (escaped) escaped = false; else if (ch === '\\\\') escaped = true; else if (ch === quote) quote = null; continue; }
+      if (ch === "'" || ch === '"') quote = ch;
+      else if (ch === '[') depth++;
+      else if (ch === ']') { depth--; if (!depth) { end = i; break; } }
+    }
+    return [...source.slice(start, end + 1).matchAll(/['"]([^'"]+)['"]/g)].map(match => match[1]);
+  };
+  const expectations = [
+    ['AUTH_CREDENTIALS', readArray(security, 'AUTH_CREDENTIAL_HEADERS_')],
+    ['AUTH_SESSIONS', readArray(security, 'AUTH_SESSION_HEADERS_')],
+    ['ESCALATIONS', readArray(code, 'PHASE18_HEADERS_')],
+    ['PMO_SNAPSHOTS', readArray(code, 'PHASE19_HEADERS_')],
+    ['CLIENT_PRESENTATIONS', readArray(code, 'CLIENT_DECKS_HEADERS_')]
+  ];
+  for (const [key, headers] of expectations) {
+    assert.deepEqual(manifest.tables.find(item => item.tableKey === key).headers, headers, key);
   }
 });
