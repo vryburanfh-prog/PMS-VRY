@@ -221,3 +221,16 @@ Exact source/test head: `49d011ac67324a897feebc3745541223ec9ade62`.
 - Total: **899 passed / 0 failed**.
 
 The broader cross-module reference/side-effect matrix remains in progress. This is not a claim that every source-linked module has been exhaustively covered.
+
+
+## 18. Unified Action source-delete coverage expansion — 2026-12-05
+
+The Unified Action source validator defines the supported source-module families. The generic Project Controls delete API now maps the source record's database table and ID column to that module and blocks deletion if a Unified Action still references it. This extends the existing explicit Risk and Issue checks to Change Management, Approvals, Document Control, Quality Management records, WBS Schedule Activities, Weekly Reports and Meetings. A regression test exercises the mapping and confirms the generic delete endpoint uses it before deletion.
+
+Exact source/test head: `9a9b9bb47a9ddf1bc1a64e483bd2595aef52325c`.
+- Project Controls: **537 passed / 0 failed** — run [#47476566687](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476566687).
+- Project Health: **175 passed / 0 failed** — run [#47476566669](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476566669).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47476566665](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476566665).
+- Total: **900 passed / 0 failed**.
+
+This closes the generic-delete safeguard for known Unified Action source modules only. The broader cross-module reference matrix remains open for other foreign-key families, archive/restore semantics and transaction side effects.
