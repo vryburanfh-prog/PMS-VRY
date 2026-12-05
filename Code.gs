@@ -1848,7 +1848,10 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
           break;
         }
       }
-      if (hasReferences) throw new Error('Cannot delete this Sub WBS while Activities, financial/workload records, risks, quality records or EVM evidence still reference it; archive it or remove dependent records first.');
+      if (hasReferences) throw new Error('Cannot delete this Sub WBS while Activities, progress, financial/workload records, risks, quality records or EVM evidence still reference it; archive it or remove dependent records first.');
+      if (changeSetHasUnifiedActionReference_('WBS_Structure', recordId, pid)) {
+        throw new Error('Cannot delete this Sub WBS while a Unified Action references it.');
+      }
     } else {
       // The dedicated WBS endpoint must enforce the same cross-module
       // protections as approved change-set deletion.
