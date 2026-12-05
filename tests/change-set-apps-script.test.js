@@ -564,3 +564,47 @@ test('cross-module WBS references reject archived nodes and preserve Weekly Repo
  assert.ok(code.includes("Archived Activities cannot receive new or updated Progress Logs."));
  assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Weekly Reports."));
 });
+
+
+test('Main WBS archive is blocked while a Weekly Report retains its WBS reference', () => {
+ const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
+ const end = code.indexOf('\\nfunction apiSetWbsRecordArchived(', start);
+ assert.ok(start >= 0 && end > start);
+ const tabs = { Weekly_Reports: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }] };
+ const context = {
+  DB_CONFIG: { TABS: {
+   PROGRESS_UPDATES: 'Progress_Updates', WEEKLY_REPORTS: 'Weekly_Reports',
+   FINANCIAL: 'Financial', PROCUREMENT: 'Procurement', TEAM_WORKLOAD: 'Workload',
+   RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
+   QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR',
+   EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence'
+  } },
+  getOptionalTableRecords_: tab => tabs[tab] || [],
+  getTableRecords_: tab => tabs[tab] || []
+ };
+ vm.createContext(context);
+ vm.runInContext(code.slice(start, end), context);
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /Weekly Report record references it/);
+ tabs.Weekly_Reports = [{ Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /missing or inconsistent project ownership/);
+});
+
+test('progress, activity and weekly report mutations reject archived hierarchy targets', () => {
+ const activityStart = code.indexOf('function apiSaveActivity(');
+ const activityEnd = code.indexOf('\\nfunction ', activityStart + 1);
+ const activityBody = code.slice(activityStart, activityEnd);
+ assert.ok(activityBody.includes('Archived Main WBS records cannot receive new or updated Activities.'));
+ const progressStart = code.indexOf('function apiSaveProgressLog(');
+ const progressEnd = code.indexOf('\\nfunction ', progressStart + 1);
+ const progressBody = code.slice(progressStart, progressEnd);
+ assert.ok(progressBody.includes('Archived Main WBS records cannot receive new or updated Progress Logs.'));
+ assert.ok(progressBody.includes('Archived Activities cannot receive new or updated Progress Logs.'));
+ const reviewStart = code.indexOf('function apiReviewProgressLog(');
+ const reviewEnd = code.indexOf('\\nfunction ', reviewStart + 1);
+ const reviewBody = code.slice(reviewStart, reviewEnd);
+ assert.ok(reviewBody.includes('Archived Activities cannot receive new or updated Progress Logs.'));
+ const weeklyStart = code.indexOf('function apiSaveWeeklyReport(');
+ const weeklyEnd = code.indexOf('\\nfunction ', weeklyStart + 1);
+ const weeklyBody = code.slice(weeklyStart, weeklyEnd);
+ assert.ok(weeklyBody.includes('Archived Main WBS records cannot receive new or updated Weekly Reports.'));
+});
