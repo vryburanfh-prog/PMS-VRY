@@ -236,6 +236,35 @@ test('dedicated WBS delete endpoint reuses cross-module preflight for Main WBS a
  assert.ok(body.includes('changeSetHasProjectReference_'));
 });
 
+test('Main WBS deletion matrix includes progress-update references and legacy Sub WBS parent aliases', () => {
+ const start = source.indexOf('function changeSetHasProjectReference_(');
+ const end = source.indexOf('\\nfunction changeSetDomainRecord_(', start);
+ assert.ok(start >= 0 && end > start);
+ const tables = {
+  Sub_WBS: [{ Project_ID: 'P-1', Parent_WBS_ID: 'MW-1' }],
+  Activities: [], Sub_Activities: [], Tasks: [], Progress_Updates: [], Financial_Monitoring: [],
+  Team_Workload: [], Risks: [], Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [],
+  EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
+ };
+ const context = {
+  DB_CONFIG: { TABS: {
+   SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks',
+   PROGRESS_UPDATES: 'Progress_Updates', FINANCIAL: 'Financial_Monitoring', TEAM_WORKLOAD: 'Team_Workload',
+   RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_ACCEPTANCE: 'Quality_Acceptance',
+   QUALITY_NCR: 'Quality_NCR', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
+   EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
+  } },
+  getTableRecords_: tab => tables[tab] || [],
+  isActiveDependencyRecord_: row => row.Active !== false
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+ tables.Sub_WBS = [];
+ tables.Progress_Updates = [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+});
+
 test('change-set validates Main/Sub WBS foreign keys against project ownership and parent linkage', () => {
  const startA = source.indexOf('function changeSetAssertProjectReference_(');
  const endA = source.indexOf('\nfunction changeSetDomainRecord_(', startA);
@@ -289,6 +318,7 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
  tables.Sub_WBS = [];
  for (const [tab, field, row] of [
+  ['Progress_Updates', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Financial_Monitoring', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Team_Workload', 'Main_WBS_ID', { Assigned_Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Risks', 'Related_Main_WBS_ID', { Project_ID: 'P-1', Related_Main_WBS_ID: 'MW-1' }],
