@@ -8214,10 +8214,10 @@ function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
   });
   if (missingSource.length || missingTarget.length) {
     const details = [];
-    if (missingSource.length) details.push('source is missing populated project-data tabs: ' + missingSource.join(', '));
-    if (missingTarget.length) details.push('target is missing populated project-data tabs: ' + missingTarget.join(', '));
+    if (missingSource.length) details.push('source is missing populated database tabs: ' + missingSource.join(', '));
+    if (missingTarget.length) details.push('target is missing populated database tabs: ' + missingTarget.join(', '));
     throw new Error('Database import would create an incomplete database dataset; ' + details.join('; ') +
-      '. Align the project-data sheet schema on both spreadsheets before importing. No data was changed.');
+      '. Align the database sheet schema on both spreadsheets before importing. No data was changed.');
   }
   return true;
 }
