@@ -479,6 +479,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       const cfg = changeSetDomainConfig_(domain);
       const current = changeSetDomainRecord_(domain, recordId, pid);
       if (!current) throw new Error('Update target not found: ' + recordId);
+      if (isTruthySheetFlag_(current.Is_Archived)) throw new Error('Archived records cannot be edited through a generic change set.');
       const nextRevision = Number(payload.Record_Revision);
       if (!Number.isInteger(nextRevision) || nextRevision !== Number(current.Record_Revision) + 1) throw new Error('Stale record revision for ' + recordId);
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions are immutable; create a new revision instead.');
