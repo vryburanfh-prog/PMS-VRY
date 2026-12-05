@@ -22,7 +22,8 @@ function createHarness(options) {
   const sheet = {
     getLastColumn: () => headers.length,
     getRange: (row, col, count) => ({ getValues: () => [headers] }),
-    getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) })
+    getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) }),
+    deleteRow: rowNumber => rows.splice(rowNumber - 1, 1)
   };
   const context = {
     DB_CONFIG: { TABS: { API_REQUEST_LEDGER: 'API_Request_Ledger' } },
@@ -278,4 +279,24 @@ test('every allowlisted endpoint is present and safe to invoke under the gateway
         endpoint + ' must release only a lock it acquired');
     }
   }
+});
+
+
+test('retention cleanup deletes only expired completed rows in bounded batches', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  h.rows[1][h.headers.indexOf('Expires_At')] = '2020-01-01T00:00:00.000Z';
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-2' }], 'token', 'intent-2026-12-05-save-0002');
+  assert.equal(h.rows.length, 2);
+  assert.equal(h.rows[1][h.headers.indexOf('Project_ID')], 'P-2');
+});
+
+test('retention cleanup never deletes expired INDETERMINATE records', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  h.rows[1][h.headers.indexOf('Expires_At')] = '2020-01-01T00:00:00.000Z';
+  h.rows[1][h.headers.indexOf('Status')] = 'INDETERMINATE';
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-2' }], 'token', 'intent-2026-12-05-save-0002');
+  assert.equal(h.rows.length, 3);
+  assert.equal(h.rows[1][h.headers.indexOf('Status')], 'INDETERMINATE');
 });
