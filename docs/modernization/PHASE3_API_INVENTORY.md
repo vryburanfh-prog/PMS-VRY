@@ -633,3 +633,17 @@ Current PR head at the time of this inventory update: 601c23c6aefbf6dd3f217fb33c
 The deletion matrix now also protects two previously uncovered Unified Action source families. Deleting an Issue through apiDeleteProjectControlRecord invokes the shared delete preflight and is blocked while a Unified Action references that Issue. Deleting a Weekly Report through apiDeleteWeeklyReport is likewise blocked while a Weekly_Reports Unified Action references it. The change-set helper now handles the issue domain, and regression tests execute the issue preflight against a matching Unified Action plus verify Weekly Report API wiring.
 
 Exact-head CI on 41166d4d01fc6c6a025e32fd8a6a895eb264ce36 passed Project Controls 523/523, Project Health 175/175 and PMO Snapshot Integrity 188/188 (886 total, zero failures).
+
+## 21. Final Phase 3 source/test checkpoint — 2026-12-05
+
+The endpoint inventory remains at **100 endpoint-specific response contracts across 107 application API declarations**. The remaining seven declarations are retired/disabled or success-only operations without richer payloads.
+
+Additional source hardening since the prior inventory checkpoint:
+- Restore-time execution ancestry is resolved and checked before Sub-Activity/Task restoration; missing legacy ancestry is normalized from the verified parent, while conflicting ancestry fails closed.
+- Ordinary Sub-Activity and Task saves cannot implicitly unarchive records.
+- Activity save captures prior audit IDs before Activity/dependency writes, closing an audit-read failure side-effect gap.
+- Presentation Gantt now mirrors main-client calendar controls and earned-weight display/calculation.
+
+Latest implementation/test head: `9b54d3fbf15817c740b40d83bc3f7668a38b2c97`. Exact PR-head CI: Project Controls **551/551**, Project Health **175/175**, PMO Snapshot Integrity **188/188**; total **914 passed, zero failures**. Runs: [Project Controls #47485935770](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935770), [Project Health #47485935725](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935725), [PMO Snapshot Integrity #47485935731](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935731).
+
+Durable idempotency for eligible legacy mutations remains unresolved: V2 requestId is correlation-only, and no unsafe payload-hash or per-retry generated-key deduplication has been introduced. The four runtime acceptance exclusions remain unverified and outside the source-only completion scope.
