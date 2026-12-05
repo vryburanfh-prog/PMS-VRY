@@ -4,7 +4,7 @@
 Implementation specification. This document does not authorize clearing, resetting, or migrating any live spreadsheet.
 
 ## Objective
-Provision a genuinely fresh PMO database that retains the complete Phase 1, Phase 2, and Phase 3 application architecture and modules while containing no inherited project execution data or historical operational transactions. The final schema must reflect the completed Phase 1–5 architecture; Phase 4 and Phase 5 additions must be incorporated before the initializer is finalized.
+Provision a genuinely fresh PMO database that retains the complete Phase 1–5 application architecture and modules, including all approved Phase 4 and Phase 5 additions before the final schema is frozen while containing no inherited project execution data or historical operational transactions. The final schema must reflect the completed Phase 1–5 architecture; Phase 4 and Phase 5 additions must be incorporated before the initializer is finalized.
 
 The initializer is separate from the additive `runPMSecurityMigration()` function. It must not repurpose or weaken that migration.
 
