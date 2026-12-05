@@ -622,7 +622,7 @@ test('Project Controls Risk save validates active project-owned WBS references',
 
 test('generic Project Controls deletion maps supported Unified Action source records', () => {
  const start = code.indexOf('function unifiedActionSourceModuleForRecord_(');
- const end = code.indexOf('\\nfunction apiDeleteProjectControlRecord(', start);
+ const end = code.indexOf('\nfunction apiDeleteProjectControlRecord(', start);
  assert.ok(start >= 0 && end > start);
  const context = { DB_CONFIG: { TABS: {
   RISKS: 'Risks', ISSUES: 'Issues', CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
@@ -639,7 +639,7 @@ test('generic Project Controls deletion maps supported Unified Action source rec
  assert.equal(context.unifiedActionSourceModuleForRecord_('Meetings', 'Meeting_ID'), 'Meetings');
  assert.equal(context.unifiedActionSourceModuleForRecord_('Unrelated', 'Record_ID'), '');
  const deleteStart = code.indexOf('function apiDeleteProjectControlRecord(');
- const deleteEnd = code.indexOf('\\nfunction ', deleteStart + 1);
+ const deleteEnd = code.indexOf('\nfunction ', deleteStart + 1);
  const deleteBody = code.slice(deleteStart, deleteEnd);
  assert.ok(deleteBody.includes('unifiedActionSourceModuleForRecord_(cfg.tab, cfg.idCol)'));
  assert.ok(deleteBody.includes('changeSetHasUnifiedActionReference_(actionSourceModule, recordId, pid)'));
