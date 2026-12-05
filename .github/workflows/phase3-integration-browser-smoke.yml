@@ -1,0 +1,73 @@
+name: Phase 3 Integration Browser Smoke
+
+on:
+  push:
+    branches:
+      - pms-modernization/phase3-scheduling-progress-api-foundation
+    paths:
+      - ".github/workflows/phase3-integration-browser-smoke.yml"
+      - ".github/scripts/integration-browser-smoke.cjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase3-integration-browser-smoke
+  cancel-in-progress: false
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check integration URL secret without revealing it
+        id: config
+        shell: bash
+        env:
+          GAS_TEST_WEB_APP_URL: ${{ secrets.GAS_TEST_WEB_APP_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GAS_TEST_WEB_APP_URL:-}" ]]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Browser smoke test skipped: add GAS_TEST_WEB_APP_URL as a repository Actions secret, then rerun this workflow."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Integration endpoint secret is present; its value will not be displayed."
+          fi
+
+      - name: Set up Node.js
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install pinned Playwright and Chromium
+        if: steps.config.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.55.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install chromium
+
+      - name: Test published integration site and Apps Script web app
+        if: steps.config.outputs.enabled == 'true'
+        shell: bash
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          GAS_TEST_WEB_APP_URL: ${{ secrets.GAS_TEST_WEB_APP_URL }}
+          PMS_TEST_SITE_URL: https://sites.google.com/view/pms-vry-integration-test/project-portfolio-control-system
+          REPORT_PATH: ${{ runner.temp }}/integration-browser-report.json
+        run: node .github/scripts/integration-browser-smoke.cjs
+
+      - name: Upload browser smoke evidence
+        if: always() && steps.config.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-integration-browser-smoke
+          path: ${{ runner.temp }}/integration-browser-report.json
+          if-no-files-found: warn
+          retention-days: 7
