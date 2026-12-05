@@ -72,7 +72,6 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
    if (type === 'MAIN_WBS') return { Main_WBS_ID: id, Activity_ID: '', Sub_Activity_ID: '' };
    throw new Error('invalid parent type');
   },
-  __evmRecords: null,
   findRecordRowById_: (tab, field, id) => {
    const rows = {
     'Activities:ACT-1': { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
@@ -110,6 +109,32 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-X', ''), /Earned Value Activity not found/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-2'), /belongs to another project/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'WBS-X'), /not found/);
+});
+
+test('EVM evidence rejects archived Main WBS and legacy Sub WBS ancestry', () => {
+ const functions = source.slice(source.indexOf('function evmFindOwnedRecord_('), source.indexOf('\\nfunction ', source.indexOf('function evmValidateEvidenceReferences_(') + 10));
+ const ownedStart = source.indexOf('function evmFindOwnedRecord_(');
+ const validateStart = source.indexOf('function evmValidateEvidenceReferences_(');
+ const validateEnd = source.indexOf('\\nfunction ', validateStart + 10);
+ const context = {
+  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
+  findOptionalRecordRowById_: (tab, field, id) => records[tab + ':' + id] || null,
+  findRecordRowById_: (tab, field, id) => records[tab + ':' + id] || null
+ };
+ const records = {
+  'Activities:ACT-1': { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
+  'Main:MW-1': { Project_ID: 'P-1', Is_Archived: 'TRUE' },
+  'Sub:SW-1': { Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false }
+ };
+ const vm = require('node:vm');
+ vm.createContext(context);
+ vm.runInContext(source.slice(ownedStart, validateEnd), context);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', ''), /archived execution Main WBS/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-1'), /archived WBS record/);
+ records['Main:MW-1'].Is_Archived = false;
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'), /archived/);
+ records['Main:MW-1'].Is_Archived = 'TRUE';
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'), /under an archived Main WBS/);
 });
 
 test('EVM evidence must reference approved document revisions and accepted quality evidence', () => {
