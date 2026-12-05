@@ -1637,6 +1637,10 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
     if (archiveFlag && type === 'main') {
       const hasActiveChildren = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).some(row =>
         String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
+        (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(row =>
+          String(row.Project_ID || '').trim() === pid &&
+          String(row.Parent_Main_WBS_ID || row.Parent_WBS_ID || '').trim() === String(recordId) &&
+          !isTruthySheetFlag_(row.Is_Archived)) ||
         (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).some(row =>
           String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
         (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
@@ -1652,6 +1656,23 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
     }
     if (archiveFlag && (type === 'main' || type === 'activity')) {
       assertWbsArchiveReferenceSafe_(type, recordId, pid);
+    }
+    if (!archiveFlag) {
+      // Re-resolve ancestry under the mutation lock so restored nodes cannot
+      // become active beneath an archived or missing parent.
+      if (type === 'main') {
+        const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+        assertRecordProjectOwnership_(project, pid, 'Main WBS project');
+        if (isTruthySheetFlag_(project.Is_Archived)) {
+          throw new Error('Restore the project before restoring its Main WBS records.');
+        }
+      } else if (type === 'activity') {
+        resolveExecutionParent_('MAIN_WBS', existing.Main_WBS_ID, pid);
+      } else if (type === 'sub') {
+        const parentMainId = String(existing.Parent_Main_WBS_ID || existing.Parent_WBS_ID || '').trim();
+        if (!parentMainId) throw new Error('Cannot restore this legacy Sub WBS without its Main WBS parent.');
+        resolveExecutionParent_('MAIN_WBS', parentMainId, pid);
+      }
     }
     const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE' };
     const action = archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD';
@@ -1798,6 +1819,7 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
         [DB_CONFIG.TABS.ACTIVITIES, 'Sub_WBS_ID'],
         [DB_CONFIG.TABS.FINANCIAL, 'Sub_WBS_ID'],
         [DB_CONFIG.TABS.TEAM_WORKLOAD, 'Sub_WBS_ID'],
+        [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Sub_WBS_ID'],
         [DB_CONFIG.TABS.RISKS, 'Related_Sub_WBS_ID'],
         [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'WBS_ID'],
         [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'WBS_ID'],
