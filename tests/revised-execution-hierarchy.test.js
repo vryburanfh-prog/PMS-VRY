@@ -118,6 +118,8 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     assertGovernanceDocumentEvidence_: () => ['DOC-1'],
     governanceText_: value => String(value),
     getNowTimestamp_: () => '2026-12-04T00:00:00Z',
+    recalculateProjectProgressEngine_: () => ({ projectId: 'P-1' }),
+    rollbackExecutionMutationAndRecalculate_: () => {},
     saveRecordAndAuditUnderLock_: (tab, field, record) => { fn.lastRecord = record; return 'QACC-1'; }
   });
   const payload = { Accepted_Quantity: 12, Unit: 'pcs', Acceptance_Type: 'Inspection', evidenceIds: ['DOC-1'] };
