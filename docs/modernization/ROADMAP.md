@@ -1367,3 +1367,14 @@ Completed the current source-level audit slice for Main WBS, Activity, Sub-Activ
 - Total: **988 passed / 0 failed**.
 
 This checkpoint is source-level Node/mock/static validation only. It does not prove deployed Apps Script runtime behavior, real account authorization, live spreadsheet writes, or browser acceptance. No migration, deployment, merge, or production database change was performed. The broader Phase 4 Item 2 cross-module audit remains open; continue reviewing remaining reporting, EVM, quality, financial, and transaction side effects before closing it.
+
+
+### Phase 4 Item 2 — Daily Progress Log and execution-node boundary (2026-12-05)
+
+The cross-module review found that the Daily Progress Log interface/API currently links schedule synchronization to Activity records only; it does not expose Sub-Activity or Task selectors. In a deeper execution hierarchy, synchronizing an approved log directly to an Activity that has active Sub-Activities or direct Tasks would write a parent value that the hierarchy progress engine subsequently derives from its children. That could make the log appear synchronized while its progress value does not govern the roll-up.
+
+The API now fails closed when a Daily Progress Log attempts to synchronize to a non-leaf Activity. The same leaf check runs again at approval/review time, and approval of a progress log now also rejects archived projects. The two client interfaces label the control as leaf-Activity-only. Logs may still be recorded as field notes without schedule synchronization; progress for deeper execution nodes is maintained on the relevant Sub-Activity or Task record, with Quality Acceptance also available for accepted-quantity progress methods.
+
+**Remaining limitation:** child-target Daily Progress Log entry is not implemented in this checkpoint. Do not represent the Daily Progress Log module as supporting direct Sub-Activity/Task progress entry until its schema, API, approval flow, and both client forms are extended together. This is an explicit follow-up for the remaining Item 2 audit, not a runtime acceptance claim.
+
+At code head 8070358c04ad7f3a3b1b9a6da932ba87bbcac8f3, all three required workflows passed: Project Controls **597/597**, Project Health **203/203**, and PMO Snapshot Integrity **190/190** (**990 passed / 0 failed**). This validates the source-level leaf-sync guard and its regression tests only.
