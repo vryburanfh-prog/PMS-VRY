@@ -21,7 +21,9 @@
     "dbConfigTabs": 45,
     "auxiliaryTabs": 3,
     "legacyOrPartialHeaderDefinitions": 19,
-    "sourceDefinedHeaderArrays": 29
+    "sourceDefinedHeaderArrays": 29,
+    "requiredFreshInitializationHeaderGaps": 18,
+    "optionalCompatibilityTablesWithoutFreshHeader": 1
   },
   "tables": [
     {
@@ -247,7 +249,7 @@
       "tableKey": "SUB_WBS",
       "sheetName": "Sub_WBS",
       "module": "Legacy WBS compatibility",
-      "status": "legacy-compatibility-table-header-not-yet-canonicalized",
+      "status": "retired-optional-compatibility-no-fresh-header",
       "headers": null,
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
@@ -256,7 +258,8 @@
         "function": "runPMSecurityMigration_"
       },
       "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Retired hierarchy level; retain only where source compatibility requires it. Do not seed or migrate historical Sub_WBS rows into a fresh database."
+      "notes": "Retired hierarchy level; not required for a fresh database and not part of the active execution hierarchy. Retain only as an optional legacy compatibility/archive tab when an existing database needs it. Do not create, seed, migrate, or populate historical Sub_WBS rows in a fresh database. Its historical header order is not a fresh-initialization blocker.",
+      "freshInitializationRequired": false
     },
     {
       "tableKey": "ACTIVITIES",
@@ -1311,5 +1314,25 @@
       "operationalDataPolicy": "headers-only-on-demand",
       "auxiliary": true
     }
+  ],
+  "unresolvedRequiredHeaderTables": [
+    "USERS",
+    "SYSTEM_SETTINGS",
+    "PROJECTS",
+    "MAIN_WBS",
+    "ACTIVITIES",
+    "DEPENDENCIES",
+    "PROGRESS_UPDATES",
+    "MILESTONES",
+    "DELIVERABLES",
+    "PERMITS",
+    "RISKS",
+    "ISSUES",
+    "REPOSITORY",
+    "WEEKLY_REPORTS",
+    "TEAM_WORKLOAD",
+    "APPROVALS",
+    "PROCUREMENT",
+    "FINANCIAL"
   ]
 }
