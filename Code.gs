@@ -8085,17 +8085,30 @@ function apiCreateDatabaseTemplateCopy() {
     try {
       var first = template.getSheets()[0];
       var usedFirst = false;
-      Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-        var name = DB_CONFIG.TABS[key];
+      function copyHeaderSheet_(name, fallbackHeaders) {
         var sourceSheet = source.getSheetByName(name);
-        if (!sourceSheet) return;
-        var lastCol = Math.max(1, sourceSheet.getLastColumn());
-        var headers = sourceSheet.getRange(1, 1, 1, lastCol).getValues();
+        var headers = sourceSheet
+          ? sourceSheet.getRange(1, 1, 1, Math.max(1, sourceSheet.getLastColumn())).getValues()[0]
+          : fallbackHeaders;
+        if ((!headers || !headers.length || !headers.some(function (value) { return String(value || '').trim(); })) && fallbackHeaders) {
+          headers = fallbackHeaders;
+        }
+        if (!headers || !headers.length || !headers.some(function (value) { return String(value || '').trim(); })) return;
         var target;
         if (!usedFirst) { target = first; target.setName(name); usedFirst = true; }
         else target = template.insertSheet(name);
-        target.getRange(1, 1, 1, lastCol).setValues(headers);
+        target.getRange(1, 1, 1, headers.length).setValues([headers]);
         target.setFrozenRows(1);
+      }
+      Object.keys(DB_CONFIG.TABS).forEach(function(key) {
+        copyHeaderSheet_(DB_CONFIG.TABS[key], null);
+      });
+      [
+        { name: 'Escalations', headers: PHASE18_HEADERS_ },
+        { name: 'PMO_Snapshots', headers: PHASE19_HEADERS_ },
+        { name: 'Client_Presentations', headers: CLIENT_DECKS_HEADERS_ }
+      ].forEach(function(item) {
+        copyHeaderSheet_(item.name, item.headers);
       });
       if (!usedFirst) first.setName('Template');
       return { success: true, id: template.getId(), name: template.getName(), url: template.getUrl() };
