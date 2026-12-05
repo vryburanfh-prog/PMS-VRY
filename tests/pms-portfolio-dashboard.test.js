@@ -2,6 +2,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildPmsPortfolioDashboardModel } = require('../src/pms-portfolio-dashboard');
+const fs = require('node:fs');
+const path = require('node:path');
+const appsScriptSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 
 const portfolio = {
   success: true,
@@ -12,6 +15,18 @@ const portfolio = {
   ],
   kpis: { totalProjects: 2, avgPortfolioProgress: 75, criticalRisks: 1, openIssues: 2 }
 };
+
+test('Apps Script portfolio KPI aggregation rejects coerced nonnumeric progress values', () => {
+ const start = appsScriptSource.indexOf('function apiGetPortfolioData(');
+ const end = appsScriptSource.indexOf('function ', start + 10);
+ const endpoint = appsScriptSource.slice(start, end);
+ assert.ok(endpoint.includes('const normalizePortfolioProgress = function (value)'));
+ assert.ok(endpoint.includes("typeof value !== 'number' && typeof value !== 'string'"));
+ assert.ok(endpoint.includes('normalizePortfolioProgress(p.Overall_Planned_Progress)'));
+ assert.ok(endpoint.includes('normalizePortfolioProgress(p.Overall_Actual_Progress)'));
+ assert.ok(!endpoint.includes('Number(plannedRaw)'));
+ assert.ok(!endpoint.includes('Number(actualRaw)'));
+});
 
 test('combines existing portfolio KPIs with project controls and warnings', () => {
   const model = buildPmsPortfolioDashboardModel(portfolio, [
