@@ -1129,15 +1129,19 @@ function apiGetPortfolioData(filters) {
   let progressSum = 0;
   let progressCount = 0;
 
+  const normalizePortfolioProgress = function (value) {
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    if (typeof value === 'string' && !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim())) return null;
+    if (value == null || String(value).trim() === '') return null;
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric >= 0 && numeric <= 100 ? numeric : null;
+  };
+
   if (canViewSchedule) {
     visibleProjects.forEach(p => {
-      const plannedRaw = p.Overall_Planned_Progress;
-      const actualRaw = p.Overall_Actual_Progress;
-      if (plannedRaw == null || actualRaw == null || String(plannedRaw).trim() === '' || String(actualRaw).trim() === '') return;
-      const planned = Number(plannedRaw);
-      const actual = Number(actualRaw);
-      if (!Number.isFinite(planned) || !Number.isFinite(actual) ||
-          planned < 0 || planned > 100 || actual < 0 || actual > 100) return;
+      const planned = normalizePortfolioProgress(p.Overall_Planned_Progress);
+      const actual = normalizePortfolioProgress(p.Overall_Actual_Progress);
+      if (planned == null || actual == null) return;
       progressSum += actual;
       progressCount++;
       if (actual > planned + 0.01) aheadCount++;
