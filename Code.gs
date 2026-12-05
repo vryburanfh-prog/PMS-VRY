@@ -1573,6 +1573,7 @@ function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
   const references = type === 'main' ? [
     [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Main_WBS_ID'], 'Progress update'],
     [DB_CONFIG.TABS.FINANCIAL, ['Main_WBS_ID'], 'Financial Monitoring'],
+    [DB_CONFIG.TABS.PROCUREMENT, ['Main_WBS_ID'], 'Procurement'],
     [DB_CONFIG.TABS.TEAM_WORKLOAD, ['Main_WBS_ID'], 'Team Workload'],
     [DB_CONFIG.TABS.RISKS, ['Related_Main_WBS_ID'], 'Risk'],
     [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['WBS_ID', 'Main_WBS_ID'], 'Quality inspection'],
