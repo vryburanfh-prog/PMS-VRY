@@ -1504,3 +1504,13 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The same audit found that Sub-Activity and Task save APIs read the project and target execution row before applying the privileged WBS permission check.
 - Both endpoints now authorize the requested create/edit action first, validate active project state through the shared execution guard, and only then read and validate the target Sub-Activity or Task.
 - Added regression coverage for the required authorization → project-state → target-read sequence.
+
+
+### Exact-head CI checkpoint — executive reporting and transaction-boundary audit
+At head `2648ee00ef10946bc398424c7c2197a41198c8d5`, all three required workflows passed:
+- Project Controls: **617 passed / 0 failed** — [run #47577519709](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47577519709)
+- Project Health: **210 passed / 0 failed** — [run #47577519720](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47577519720)
+- PMO Snapshot Integrity: **190 passed / 0 failed** — [run #47577519692](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47577519692)
+- Total: **1,017 passed / 0 failed**.
+
+These are source-level Node/mock/static checks only. They do not constitute deployed Apps Script runtime, browser acceptance, or disposable-spreadsheet migration/restore rehearsal.
