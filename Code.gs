@@ -2550,7 +2550,6 @@ function resolveExecutionParent_(parentTypeValue, parentIdValue, projectIdValue)
   const parentId = String(parentIdValue || '').trim();
   const projectId = String(projectIdValue || '').trim();
   if (!projectId || !parentId) throw new Error('Project_ID and Parent_ID are required.');
-  assertExecutionProjectActive_(projectId);
   const config = {
     MAIN_WBS: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'],
     ACTIVITY: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'],
@@ -2822,6 +2821,7 @@ function apiSaveSubActivity(payload) {
     const projectId = String(payload.Project_ID || '').trim();
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
     if (!project) throw new Error('Project not found.');
+    assertExecutionProjectActive_(projectId);
     const requestedId = String(payload.Sub_Activity_ID || '').trim();
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Sub-Activity record not found.');
@@ -2910,6 +2910,7 @@ function apiSaveTask(payload) {
     const projectId = String(payload.Project_ID || '').trim();
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
     if (!project) throw new Error('Project not found.');
+    assertExecutionProjectActive_(projectId);
     const requestedId = String(payload.Task_ID || '').trim();
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Task record not found.');
@@ -3089,6 +3090,7 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
     }
     let restoreAncestry = null;
     if (!archiveFlag) {
+      assertExecutionProjectActive_(projectIdValue);
       if (type === 'SUB_ACTIVITY') {
         restoreAncestry = resolveExecutionParent_('ACTIVITY', existing.Activity_ID, projectIdValue);
         const storedMainId = String(existing.Main_WBS_ID || '').trim();
