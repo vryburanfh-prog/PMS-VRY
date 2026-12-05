@@ -118,3 +118,10 @@ Current PR head: 601c23c6aefbf6dd3f217fb33cb700723a667815. Latest source/test im
 - Total: 884 passed / 0 failed
 
 The V2 response registry contains 100 endpoint-specific contracts. The seven remaining API declarations without richer response schemas are retired/disabled or success-only administrative/delete endpoints; their success/error outcome is still subject to the common V2 envelope. The user's four runtime exclusions remain out of scope and unverified. The remaining work is source-level idempotency design, broader cross-module reference coverage, additional mutation failure-injection and any remaining static client-parity gaps. Phase 3 is not marked complete while those source-level gates remain open.
+
+
+## 11. Additional Unified Action source-reference protection — 2026-12-05
+
+Issue deletion through the Project Controls registry now checks for Unified Actions whose source module is Issues. Weekly Report deletion checks for Unified Actions whose source module is Weekly_Reports. Both paths block deletion while the governed action remains linked; Issue deletion uses the shared change-set delete preflight. Tests cover the Issue preflight behavior and Weekly Report API wiring.
+
+Exact-head CI on 41166d4d01fc6c6a025e32fd8a6a895eb264ce36 passed Project Controls 523, Project Health 175 and PMO Snapshot Integrity 188 (886 total, zero failures).
