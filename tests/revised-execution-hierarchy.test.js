@@ -89,6 +89,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', ACTIVITIES: 'Activities' } },
     LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
     assertPermission_: () => ({ email: 'qa@example.com' }),
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     assertProjectAssignment_: () => {},
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
     findOptionalRecordRowById_: (tab, field, id) => ({
