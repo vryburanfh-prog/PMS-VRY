@@ -2269,7 +2269,7 @@ function taskHasParent_(task, parentType, parentId) {
       const call = PMS_SERVER_RUN.withSuccessHandler(finishSave).withFailureHandler(error => alert('Error: ' + error.message));
       if (kind === 'SUB_ACTIVITY') call.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveSubActivity', 'handleSaveExecutionChild_'))
         .apiSaveSubActivity(payload);
-      else if (kind === 'TASK') call.apiSaveTask(payload);
+      else if (kind === 'TASK') call.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveTask', 'handleSaveExecutionChild_')).apiSaveTask(payload);
       else alert('Select a valid execution record type.');
     }
 
