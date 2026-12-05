@@ -25,7 +25,7 @@ Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases
 
 ## Phase 3 — Scheduling, progress standards, API architecture, workflow, governance, and quality
 
-**Current source status (2026-12-05):** Phase 3 remains in progress on Draft PR #105. Latest source/test head: `4ad90e08d8cd1fd046e37d228d3c05c746ccea54`; Project Controls **540 passed / 0 failed**, Project Health **175 passed / 0 failed**, and PMO Snapshot Integrity **188 passed / 0 failed** (903 total). These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
+**Current source status (2026-12-05):** Phase 3 remains in progress on Draft PR #105. Latest source/test head: `761abd181eada2c56bf7410bee3eb3e161645bfd`; Project Controls **541 passed / 0 failed**, Project Health **175 passed / 0 failed**, and PMO Snapshot Integrity **188 passed / 0 failed** (904 total). These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
 
 - **Scheduling and Gantt:** one relationship-aware CPM contract across Apps Script and Node, FS/SS/FF/SF dependencies, signed whole-working-day lag/lead, cycle detection, forward/backward passes, total float, critical path, and explicit separation of calculated criticality from manually marked critical activities.
 - **Project calendars:** immutable versioned calendar definitions, explicit working weekdays/holidays/exceptions/timezone metadata, compare-and-set project assignment history, calendar-aware Gantt forecast dates, and exact calendar version/hash retained in approved schedule baselines. No default workweek or holiday set is assumed.
@@ -1022,3 +1022,16 @@ Exact source/test head: `4ad90e08d8cd1fd046e37d228d3c05c746ccea54`.
 - Total: **903 passed / 0 failed**.
 
 Item 4 remains open for continued foreign-key and side-effect inventory. This increment closes the listed Activity/Main WBS bypasses only; it does not establish universal archived-project read-only enforcement across every module.
+
+
+### Archived-project mutation boundary — 2026-12-05
+
+A cross-module write-path review found that project archive status was not enforced centrally by the permission gate, allowing an Administrator or another authorized role to potentially mutate child records after project archival. `assertPermission_` now rejects create/edit/approve/delete/import/export operations for an archived project across project modules, including for Administrators. Project view remains available, and the Projects module remains writable so authorized users can restore the project. A regression test covers the Administrator path, read-only access, and the restore exception.
+
+Exact source/test head: `761abd181eada2c56bf7410bee3eb3e161645bfd`.
+- Project Controls: **541 passed / 0 failed** — run [#47478124886](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47478124886).
+- Project Health: **175 passed / 0 failed** — run [#47478124901](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47478124901).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47478124884](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47478124884).
+- Total: **904 passed / 0 failed**.
+
+This closes the central permission-gate bypass for archived project mutations. It does not replace the remaining module-by-module review of references, restore behavior and transaction side effects.

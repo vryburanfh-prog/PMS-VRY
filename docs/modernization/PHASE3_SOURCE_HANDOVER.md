@@ -270,3 +270,18 @@ Exact source/test head: `4ad90e08d8cd1fd046e37d228d3c05c746ccea54`.
 - Total: **903 passed / 0 failed**.
 
 **Remaining boundary:** Item 4 is not yet complete. The audit still needs to finish the broader source-reference inventory and check all remaining module mutation/restore/transaction side effects. No deployed or live-data behavior is implied by these Node/mock/static tests.
+
+
+## 21. Archived-project mutation boundary — 2026-12-05
+
+The shared `assertPermission_` gate now makes archived projects read-only for all project-module mutations (create, edit, approve, delete, import and export), before the Administrator shortcut. Project view remains allowed. The Projects module is exempt so an authorized user can restore an archived project. This prevents privileged callers from bypassing archive status by invoking a different child-module API.
+
+Regression coverage in `tests/governance-role-permissions.test.js` verifies that an Administrator is blocked from mutating an archived project's Quality/WBS modules, can still view the project and can still invoke the Projects edit permission needed for restoration.
+
+Exact source/test head: `761abd181eada2c56bf7410bee3eb3e161645bfd`.
+- Project Controls: **541 passed / 0 failed** — run [#47478124886](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47478124886).
+- Project Health: **175 passed / 0 failed** — run [#47478124901](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47478124901).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47478124884](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47478124884).
+- Total: **904 passed / 0 failed**.
+
+**Boundary:** This is source-level permission enforcement. It is not deployed runtime verification. Continue the remaining item 4 foreign-key/reference inventory and module-specific archive/restore and transaction side-effect audit.
