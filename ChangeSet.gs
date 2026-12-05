@@ -213,12 +213,17 @@ function changeSetHasProjectReference_(tab, field, recordId, projectId) {
 function changeSetHasUnifiedActionReference_(sourceModule, recordId, projectId) {
   const pid = String(projectId || '').trim();
   const id = String(recordId || '').trim();
-  return (getTableRecords_(DB_CONFIG.TABS.UNIFIED_ACTIONS) || []).some(function (row) {
-    const owner = String(row.Project_ID || '').trim();
-    return (!owner || owner === pid) &&
-      String(row.Source_Module || '').trim() === sourceModule &&
+  const matches = (getTableRecords_(DB_CONFIG.TABS.UNIFIED_ACTIONS) || []).filter(function (row) {
+    return String(row.Source_Module || '').trim() === sourceModule &&
       String(row.Source_Record_ID || '').trim() === id;
   });
+  matches.forEach(function (row) {
+    const owner = String(row.Project_ID || '').trim();
+    if (owner && owner !== pid) {
+      throw new Error('Matching Unified Action reference has inconsistent project ownership for source record ' + id + '.');
+    }
+  });
+  return matches.length > 0;
 }
 
 function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rollbackChangeSetId) {
@@ -296,7 +301,10 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
       // Missing project ownership is ambiguous; only an explicit other-project
       // owner can be excluded from this project's delete preflight.
       const owner = String(row.Project_ID || '').trim();
-      return !owner || owner === pid;
+      if (!owner || owner !== pid) {
+        throw new Error('Cannot delete this Financial Monitoring item: matching EVM Actual Cost evidence has missing or inconsistent project ownership.');
+      }
+      return true;
     });
     if (linkedActualCosts) throw new Error('Cannot delete this Financial Monitoring item because EVM Actual Cost evidence references it.');
   } else if (domain === 'risk') {
