@@ -1378,3 +1378,14 @@ The API now fails closed when a Daily Progress Log attempts to synchronize to a 
 **Remaining limitation:** child-target Daily Progress Log entry is not implemented in this checkpoint. Do not represent the Daily Progress Log module as supporting direct Sub-Activity/Task progress entry until its schema, API, approval flow, and both client forms are extended together. This is an explicit follow-up for the remaining Item 2 audit, not a runtime acceptance claim.
 
 At code head 8070358c04ad7f3a3b1b9a6da932ba87bbcac8f3, all three required workflows passed: Project Controls **597/597**, Project Health **203/203**, and PMO Snapshot Integrity **190/190** (**990 passed / 0 failed**). This validates the source-level leaf-sync guard and its regression tests only.
+
+
+### Phase 4 Item 2 — Quality Acceptance to EVM child-node revalidation (2026-12-05)
+
+The EVM source audit confirmed that earned-value evidence can be submitted against Activity, Sub-Activity, or Task execution nodes and that its submission path validates the node ancestry. It also found that the review path revalidated the linked Quality Acceptance record without passing the evidence's Sub_Activity_ID and Task_ID. That left the review-time comparison less specific than the submission-time comparison.
+
+The EVM review path now passes the full Activity/WBS/Sub-Activity/Task reference tuple back into Quality Acceptance validation. Added a regression test to ensure the child execution IDs are revalidated at approval.
+
+**Exact-head validation:** at code head 4accbb3aef47c2b621c7b01f5e7236c66bf970f8, all three required workflows passed: Project Controls **598/598**, Project Health **203/203**, and PMO Snapshot Integrity **190/190** (**991 passed / 0 failed**).
+
+**Remaining cross-module traceability boundaries:** Daily Progress Log schedule synchronization is still Activity-only and is now guarded against syncing to non-leaf Activities; child-target log entry remains unimplemented. Quality Inspection and NCR records remain Activity/WBS-scoped in the current declared schema, while Quality Acceptance and EVM earned-value evidence support Sub-Activity/Task references. These are documented scope/traceability limitations for the remaining Item 2 review.
