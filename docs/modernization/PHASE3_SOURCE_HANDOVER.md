@@ -77,3 +77,26 @@ Because live testing is not available in this workflow, these checks are skipped
 - [Phase 3 API Inventory](PHASE3_API_INVENTORY.md)
 - [Phase 3 Schema Migration Runbook](PHASE3_SCHEMA_MIGRATION_RUNBOOK.md)
 - [Phase 3 Change Set Contract](PHASE3_CHANGE_SET_CONTRACT.md)
+
+
+## 8. Latest source-only continuation — 2026-12-05
+
+The response registry has been expanded from 96 to **100 endpoint-specific contracts**. New contracts cover authenticated session context, weighted-progress recalculation summary, the public client-deck response container, and the Start Fresh backup/reset result. The PMO digest email response allows an empty auditWarning string while still validating its type when present. Regression coverage includes valid and malformed response payloads.
+
+The latest code/test head for this continuation is 25f56be3a51f43c3d1e2c3a7c955b11f26bc703b; a follow-up documentation commit records the final scope boundary. Exact-head CI must be refreshed after documentation updates.
+
+### Runtime acceptance items explicitly excluded by the user
+These are not Phase 3 tasks and will not be used to block source-level completion:
+- Real Google account identity and role authorization acceptance
+- Deployed Apps Script runtime behavior
+- Browser acceptance of dashboards, Gantt, reports and exports
+- Disposable Google Sheets migration and restore rehearsal
+
+They remain **unverified**, not passed. The Phase 3 source closeout will rely on code review, deterministic Node/mock/static regression suites, repository-level consistency checks and free GitHub Actions. No live deployment, live spreadsheet mutation, paid service, paid runner or spending-limit adjustment is authorized.
+
+### Remaining source-level gates
+1. Safe durable idempotency for eligible legacy mutation flows; V2 requestId remains correlation-only. Do not add payload-hash deduplication or per-attempt UUIDs as a substitute.
+2. Broader cross-module foreign-key/reference and side-effect coverage for archive/delete/restore/re-parent flows beyond the currently protected families.
+3. Additional endpoint-specific failure-injection tests for uncovered mutation families, beyond shared audit, EVM, change-set, execution, dependency and progress compensation.
+4. Both-client parity and static regression coverage for dashboard, Gantt, progress, EVM, reports and exports.
+5. Fresh all-green CI on the final PR head and consistent roadmap/inventory/handover/PR metadata.
