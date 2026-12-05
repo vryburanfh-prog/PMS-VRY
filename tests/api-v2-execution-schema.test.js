@@ -358,3 +358,25 @@ test('V2 response schemas enforce stable container types across dashboard and re
     success: true, logs: [], weeklyReports: [], mainWbs: [], subWbs: [], activities: [], activeHierarchy: [], wbsHierarchyDepth: '4', legacySubWbsActive: false, permissions: {}
   }), /Invalid response field wbsHierarchyDepth/);
 });
+
+
+test('V2 response schemas cover bootstrap, controls, presentation and digest endpoints', () => {
+  const valid = {
+    apiBuildUnifiedPmoDigest: { digestText: '', counts: {} },
+    apiDispatchPmoDigestEmail: { recipients: ['pmo@example.test'], subject: 'PMO digest', auditWarning: '' },
+    apiGenerateClientPresentation: { deckId: 'DECK-1', shareToken: 'opaque-token', shareUrl: 'https://example.test/deck', deck: {} },
+    apiGetBootstrapData: { context: {}, scope: {}, settings: {}, users: [] },
+    apiGetRoleAccessAdminData: { isAdmin: false, currentUser: 'Member', currentRole: 'Project Team Member', rolePermissions: [], userAssignments: [] },
+    apiGetProjectControlsInputs: { project: {}, statusDate: '2026-12-05', access: {}, mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], milestones: [], risks: [], issues: [], financialItems: [], qualityAcceptances: [] },
+    apiGetProjectOverviewData: { project: {}, mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], weeklyReports: [] }
+  };
+  Object.entries(valid).forEach(([endpoint, payload]) => {
+    assert.equal(context.validateApiV2Response_(endpoint, { success: true, ...payload }), true, endpoint);
+  });
+  assert.throws(() => context.validateApiV2Response_('apiGetBootstrapData', {
+    success: true, context: {}, scope: {}, settings: [], users: []
+  }), /Invalid response field settings/);
+  assert.throws(() => context.validateApiV2Response_('apiGenerateClientPresentation', {
+    success: true, deckId: 'D-1', shareToken: 't', shareUrl: 'u', deck: []
+  }), /Invalid response field deck/);
+});
