@@ -270,6 +270,7 @@ test('legacy Sub WBS archive fails closed while progress, finance, workload, ris
  }
  tabs.Progress_Updates = [{ Sub_WBS_ID: 'SW-1' }];
  assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /missing or inconsistent project ownership/);
+ assert.ok(code.includes("changeSetHasUnifiedActionReference_('WBS_Structure', recordId, pid)"));
 });
 
 test('WBS restore validates active project and parent ancestry before restoring descendants', () => {
@@ -395,6 +396,8 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  tables.Progress_Updates = [];
  tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'WBS_Schedule', Source_Record_ID: 'ACT-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /Unified Actions reference it/);
+ tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'WBS_Structure', Source_Record_ID: 'MW-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /Unified Action references it/);
  tables.Unified_Actions = [];
  tables.EVM_Actual_Costs = [{ Project_ID: 'P-1', Source_Financial_ID: 'FIN-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), /EVM Actual Cost evidence/);
