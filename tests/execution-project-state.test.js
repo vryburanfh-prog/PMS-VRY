@@ -168,3 +168,15 @@ test('Gantt quick edit authorizes the supplied project before reading the Activi
  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('.apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);'));
  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8').includes('.apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);'));
 });
+
+
+test('Sub-Activity and Task saves authorize before project and target-record reads', () => {
+ for (const [name, tab] of [['apiSaveSubActivity', 'SUB_ACTIVITIES'], ['apiSaveTask', 'TASKS']]) {
+  const body = extractFunction(name);
+  const authAt = body.indexOf('assertPrivilegedWbsRole_(');
+  const projectGuardAt = body.indexOf('assertExecutionProjectActive_(projectId)');
+  const targetReadAt = body.indexOf('findRecordRowById_(DB_CONFIG.TABS.' + tab);
+  assert.ok(authAt >= 0 && projectGuardAt > authAt && targetReadAt > projectGuardAt,
+   name + ' must authorize first, validate project state second, and only then read the target record');
+ }
+});
