@@ -2542,6 +2542,19 @@ function assertExecutionReparentSafe_(recordTypeValue, recordIdValue, projectIdV
   return true;
 }
 
+
+function assertProjectWritableForMutation_(projectIdValue) {
+  const projectId = String(projectIdValue || '').trim();
+  if (!projectId) throw new Error('Project_ID is required.');
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  if (!project) throw new Error('Project not found: ' + projectId);
+  if (isTruthySheetFlag_(project.Is_Archived) ||
+      String(project.Project_Status || '').trim().toLowerCase() === 'archived') {
+    throw new Error('Archived projects are read-only; restore the project first.');
+  }
+  return project;
+}
+
 function assertExecutionProjectActive_(projectIdValue) {
   const projectId = String(projectIdValue || '').trim();
   if (!projectId) throw new Error('Project_ID is required.');
@@ -4801,6 +4814,7 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Workload assignment');
 
   const ctx = assertPermission_('Team_Workload', isUpdate ? 'edit' : 'create', pid);
+    assertProjectWritableForMutation_(pid);
 
   const empName = String(payload.Employee_Name || '').trim();
   if (!empName) {
@@ -4868,6 +4882,7 @@ function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
     if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Team_Workload', 'delete', pid);
+    assertProjectWritableForMutation_(pid);
     const existing = findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId);
     if (!existing) throw new Error('Workload assignment not found: ' + assignmentId);
     if (String(existing.Assigned_Project_ID || '').trim() !== pid) throw new Error('Assignment does not belong to the active project.');
@@ -5044,6 +5059,7 @@ function apiSaveProcurementItem(projectId, payload) {
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
 
   const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
+    assertProjectWritableForMutation_(pid);
 
   const itemName = String(payload.Item_Description || '').trim();
   if (!itemName) throw new Error('Item Description is required.');
@@ -5108,6 +5124,7 @@ function apiDeleteProcurementItem(projectId, procurementId) {
     if (!projectId || !procurementId) throw new Error('Project_ID and Procurement_ID are required.');
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Procurement', 'delete', pid);
+    assertProjectWritableForMutation_(pid);
     const procTab = resolvePhase10TabName_('procurement');
     const existing = findRecordRowById_(procTab, 'Procurement_ID', procurementId);
     if (!existing) throw new Error('Procurement item not found: ' + procurementId);
@@ -5133,6 +5150,7 @@ function apiSaveFinancialItem(projectId, payload) {
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Financial item');
 
   const ctx = assertPermission_('Financials', isUpdate ? 'edit' : 'create', pid);
+    assertProjectWritableForMutation_(pid);
 
   const category = String(payload.Cost_Category || '').trim();
   if (!category) throw new Error('Cost Category is required.');
@@ -5207,6 +5225,7 @@ function apiDeleteFinancialItem(projectId, financialId) {
     if (!projectId || !financialId) throw new Error('Project_ID and Financial_ID are required.');
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Financials', 'delete', pid);
+    assertProjectWritableForMutation_(pid);
     const finTab = resolvePhase10TabName_('financials');
     const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
     if (!existing) throw new Error('Financial item not found: ' + financialId);
