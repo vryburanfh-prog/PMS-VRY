@@ -467,7 +467,8 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
 
     // Recheck mutable cross-module references at approval, not only at submission.
     evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID);
-    if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
+    if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID,
+      record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID);
     evmApprovedDocuments_(auth.projectId, JSON.parse(String(record.Evidence_Document_IDs_JSON || '[]')), true, 'Earned Value evidence');
     const next = String(decision || '').trim();
     if (next !== 'Approved' && next !== 'Rejected') throw new Error('Decision must be Approved or Rejected.');
