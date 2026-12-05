@@ -492,6 +492,9 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       }
     },
     deleteRecord: function (domain, recordId, rollbackChangeSetId) {
+      if (domain === 'scope' || domain === 'schedule') {
+        throw new Error('Main WBS and Activity deletions must use the dedicated WBS workflow so project progress is recalculated and compensated.');
+      }
       const cfg = changeSetDomainConfig_(domain);
       const current = changeSetDomainRecord_(domain, recordId, pid);
       if (!current) throw new Error('Delete target not found: ' + recordId);
