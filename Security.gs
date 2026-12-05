@@ -1623,7 +1623,7 @@ function getIdempotencyLedgerSheet_() {
   const expected = ['Request_ID','Scope_Key','Endpoint','Actor_ID','Project_ID','Idempotency_Key',
     'Payload_Fingerprint','Status','Response_JSON','Created_At','Updated_At','Expires_At','Failure_Message'];
   const actual = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(function (v) { return String(v || '').trim(); });
-  if (expected.some(function (field, index) { return actual[index] !== field; })) {
+  if (actual.length !== expected.length || expected.some(function (field, index) { return actual[index] !== field; })) {
     throw new Error('API_Request_Ledger schema mismatch. No mutation was executed.');
   }
   return sheet;
@@ -1651,12 +1651,14 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
     const ix = {}; headers.forEach(function (h, i) { ix[h] = i; });
     let match = null;
     for (let r = 1; r < values.length; r++) {
-      if (String(values[r][ix.Scope_Key] || '') === scopeKey) { match = { row: r + 1, values: values[r] }; break; }
+      if (String(values[r][ix.Scope_Key] || '') !== scopeKey) continue;
+      if (match) throw new Error('IDEMPOTENCY_LEDGER_INTEGRITY: duplicate scope keys exist; no mutation was executed.');
+      match = { row: r + 1, values: values[r] };
     }
     const now = new Date();
-    const stamp = Utilities.formatDate(now, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss'Z'");
+    const stamp = now.toISOString();
     const expires = new Date(now.getTime() + PMS_IDEMPOTENCY_RETENTION_DAYS_ * 86400000);
-    const expiresStamp = Utilities.formatDate(expires, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss'Z'");
+    const expiresStamp = expires.toISOString();
     let reuseExpiredRow = false;
     if (match) {
       const old = match.values;
