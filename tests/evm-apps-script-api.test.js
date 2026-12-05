@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'EVM.gs'), 'utf8');
+const appSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const periodCalculator = fs.readFileSync(path.join(__dirname, '..', 'src', 'evm-period.js'), 'utf8');
 
 test('EVM Apps Script APIs use project permission checks and script locks', () => {
@@ -18,9 +19,9 @@ test('EVM Apps Script APIs use project permission checks and script locks', () =
 });
 
 test('Financial Monitoring category changes are blocked while active EVM Actual Cost records reference the item', () => {
- const start = source.indexOf('function apiSaveFinancialItem(');
- const end = source.indexOf('function apiDeleteFinancialItem(', start);
- const endpoint = source.slice(start, end);
+ const start = appSource.indexOf('function apiSaveFinancialItem(');
+ const end = appSource.indexOf('function apiDeleteFinancialItem(', start);
+ const endpoint = appSource.slice(start, end);
  assert.ok(endpoint.includes('DB_CONFIG.TABS.EVM_ACTUAL_COSTS'));
  assert.ok(endpoint.includes("String(row.Source_Financial_ID || '').trim() === rawId"));
  assert.ok(endpoint.includes("String(row.Approval_Status || '') !== 'Rejected'"));
