@@ -612,7 +612,7 @@ test('progress, activity and weekly report mutations reject archived hierarchy t
 
 test('Project Controls Risk save validates active project-owned WBS references', () => {
  const start = code.indexOf('function apiSaveProjectControlRecord(');
- const end = code.indexOf('\\nfunction ', start + 1);
+ const end = code.indexOf('\nfunction ', start + 1);
  assert.ok(start >= 0 && end > start);
  const body = code.slice(start, end);
  assert.ok(body.includes("changeSetValidateProjectReferences_('risk', pid, cleanRecord)"));
