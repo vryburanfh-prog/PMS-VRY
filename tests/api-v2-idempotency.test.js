@@ -241,8 +241,9 @@ test('every eligible mutation call in both PMO clients explicitly supplies a sta
     for (const endpoint of eligible) {
       let offset = 0;
       while ((offset = client.indexOf('.' + endpoint + '(', offset)) >= 0) {
-        const keyCall = client.lastIndexOf("pmsIdempotencyIntent_('" + endpoint + "'", offset);
-        assert.ok(keyCall >= 0 && offset - keyCall < 300,
+        const callContext = client.slice(Math.max(0, offset - 1000), offset);
+        const keyCall = callContext.lastIndexOf("pmsIdempotencyIntent_('" + endpoint + "'");
+        assert.ok(keyCall >= 0 && callContext.slice(keyCall).includes('withIdempotencyKey'),
           file + ': ' + endpoint + ' call has no endpoint-specific stable intent key');
         offset += endpoint.length + 2;
       }
