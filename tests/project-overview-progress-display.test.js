@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const codeGs = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const securityGs = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 const valueMatch = html.match(/    function overviewProgressValue_\([\s\S]*?\n    }\n/);
 const formatMatch = html.match(/    function formatOverviewProgress_\([\s\S]*?\n    }\n/);
 const rowsMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
@@ -650,4 +651,21 @@ test('overview no longer offers a Sub WBS filter or uses legacy Sub WBS as a pro
   const overview = html.slice(overviewStart, overviewEnd);
   assert.doesNotMatch(overview, /Specific Sub WBS/);
   assert.doesNotMatch(rowsMatch[0], /Sub WBS|subById|selected\.startsWith\('SUB:'/);
+});
+
+
+test('project overview V2 response contract matches the API weekly narrative payload', () => {
+  const responseSchemasStart = securityGs.indexOf('const API_V2_RESPONSE_SCHEMAS_');
+  assert.ok(responseSchemasStart >= 0, 'expected V2 response schema registry');
+  const schemaMatch = securityGs.slice(responseSchemasStart).match(/apiGetProjectOverviewData:\s*\{([^}]+)\}/);
+  assert.ok(schemaMatch, 'expected a V2 response schema for project overview');
+  assert.match(schemaMatch[1], /weeklyNarratives/);
+  assert.doesNotMatch(schemaMatch[1], /weeklyReports/);
+
+  const overviewStart = codeGs.indexOf('function apiGetProjectOverviewData(projectId)');
+  const overviewEnd = codeGs.indexOf('\\nfunction ', overviewStart + 10);
+  const overviewApi = codeGs.slice(overviewStart, overviewEnd);
+  assert.ok(overviewStart >= 0 && overviewEnd > overviewStart);
+  assert.match(overviewApi, /weeklyNarratives:/);
+  assert.doesNotMatch(overviewApi, /weeklyReports:/);
 });

@@ -368,7 +368,7 @@ test('V2 response schemas cover bootstrap, controls, presentation and digest end
     apiGetBootstrapData: { context: {}, scope: {}, settings: {}, users: [] },
     apiGetRoleAccessAdminData: { isAdmin: false, currentUser: 'Member', currentRole: 'Project Team Member', rolePermissions: [], userAssignments: [] },
     apiGetProjectControlsInputs: { project: {}, statusDate: '2026-12-05', access: {}, mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], milestones: [], risks: [], issues: [], financialItems: [], qualityAcceptances: [] },
-    apiGetProjectOverviewData: { project: {}, mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], weeklyReports: [] }
+    apiGetProjectOverviewData: { project: {}, mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], weeklyNarratives: [] }
   };
   Object.entries(valid).forEach(([endpoint, payload]) => {
     assert.equal(context.validateApiV2Response_(endpoint, { success: true, ...payload }), true, endpoint);
