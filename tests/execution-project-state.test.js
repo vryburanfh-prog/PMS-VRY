@@ -42,12 +42,13 @@ test('execution project guard rejects missing and archived projects', () => {
 
 test('Activity, Sub-Activity, Task and execution-dependency writes share the active-project guard', () => {
   const activity = extractFunction('apiSaveActivity');
-  const resolver = extractFunction('resolveExecutionParent_');
   const scheduleNode = extractFunction('findExecutionScheduleNode_');
   assert.match(activity, /assertExecutionProjectActive_\(payload\.Project_ID\)/);
-  assert.match(resolver, /assertExecutionProjectActive_\(projectId\)/);
   assert.match(scheduleNode, /assertExecutionProjectActive_\(pid\)/);
+  assert.match(extractFunction('apiSaveSubActivity'), /assertExecutionProjectActive_\(projectId\)/);
   assert.match(extractFunction('apiSaveSubActivity'), /resolveExecutionParent_\('ACTIVITY'/);
+  assert.match(extractFunction('apiSaveTask'), /assertExecutionProjectActive_\(projectId\)/);
   assert.match(extractFunction('apiSaveTask'), /resolveExecutionParent_\(parentType, parentId, projectId\)/);
+  assert.match(extractFunction('apiArchiveExecutionRecord'), /assertExecutionProjectActive_\(projectIdValue\)/);
   assert.match(extractFunction('apiSaveExecutionDependency'), /findExecutionScheduleNode_\(pid, successorId\)/);
 });
