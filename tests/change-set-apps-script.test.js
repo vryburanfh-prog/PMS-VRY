@@ -816,7 +816,7 @@ test('Change Set blocks unknown and incompletely evidenced prior journal states'
   { Status: 'Unknown', Request_Fingerprint: 'fingerprint-1' },
   { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: 'write failed', Rollback_Errors_JSON: 'not-json' },
   { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: '', Rollback_Errors_JSON: '[]' },
-  { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: 'write failed', Rollback_Errors_JSON: '[\\"restore failed\\"]' }
+  { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: 'write failed', Rollback_Errors_JSON: '["restore failed"]' }
  ]) {
   const adapter = {
    withLock: callback => callback(),
