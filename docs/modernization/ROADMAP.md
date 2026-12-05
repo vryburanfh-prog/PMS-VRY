@@ -1429,3 +1429,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The Change Set preflight and lock-held project recheck previously rejected `Is_Archived` but did not reject `Project_Status = Archived`, unlike the other Phase 4 project mutation guards.
 - Both the initial Change Set project guard and the in-lock revalidation now reject either archived representation; the in-lock check remains authoritative against state changes between preflight and execution.
 - Added regression coverage for both guard locations.
+
+
+### Phase 4 — Portfolio progress type validation
+- The portfolio dashboard progress normalizer previously used JavaScript numeric coercion directly. Boolean `false`/`true` and empty arrays could therefore be interpreted as legitimate 0%/1%/0% values instead of unavailable data.
+- Progress values are now accepted only from numeric values or decimal numeric strings, and must remain finite and within 0–100. Boolean, array, object, malformed string, and out-of-range values remain unavailable (`null`).
+- Added regression tests for boolean, array, and object inputs; existing tests continue to cover real numeric zero and numeric strings.
