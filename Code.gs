@@ -1358,36 +1358,72 @@ function apiCreateProject(payload) {
     Updated_At: nowTs
   };
 
-  if (newId) {
-    insertRecordWithProvidedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId, record);
-  } else {
-    newId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', 'PRJ', 3, record);
-  }
-
-  // Assign creator automatically if not global admin/management
-  const assignmentRecord = {
-    Assignment_ID: '',
-    Project_ID: newId,
-    User_ID: ctx.user.userId || '',
-    User_Email: ctx.user.email,
-    Project_Role: ctx.role || 'Project Lead',
-    Assigned_Role: ctx.role || 'Project Lead',
-    Assignment_Status: 'Active',
-    Assigned_By: ctx.user.email,
-    Assigned_At: nowDate,
-    Assignment_Date: nowDate,
-    Last_Updated: nowTs,
-    Is_Active: 'TRUE'
-  };
+  let assignmentId = '';
+  let priorAuditIds = null;
+  let auditAttempted = false;
   try {
-    insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4, assignmentRecord);
-  } catch (assignmentError) {
-    deleteRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId);
-    record.Project_ID = '';
-    throw assignmentError;
+    if (newId) {
+      insertRecordWithProvidedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId, record);
+    } else {
+      newId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', 'PRJ', 3, record);
+    }
+
+    // Assign creator automatically if not global admin/management.
+    const assignmentRecord = {
+      Assignment_ID: '',
+      Project_ID: newId,
+      User_ID: ctx.user.userId || '',
+      User_Email: ctx.user.email,
+      Project_Role: ctx.role || 'Project Lead',
+      Assigned_Role: ctx.role || 'Project Lead',
+      Assignment_Status: 'Active',
+      Assigned_By: ctx.user.email,
+      Assigned_At: nowDate,
+      Assignment_Date: nowDate,
+      Last_Updated: nowTs,
+      Is_Active: 'TRUE'
+    };
+    assignmentId = insertRecordWithGeneratedId_(
+      DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4, assignmentRecord
+    );
+
+    priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === 'CREATE_PROJECT' &&
+        String(row.Module_Name || '') === 'Projects' &&
+        String(row.Record_ID || '') === String(newId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    auditAttempted = true;
+    writeAuditLog_(ctx, 'CREATE_PROJECT', 'Projects', newId, null, record, 'Created project record');
+  } catch (error) {
+    const rollbackErrors = [];
+    function attempt(label, fn) { try { fn(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError)); } }
+    const attemptedAssignmentId = assignmentId || '';
+    const attemptedProjectId = newId || String(record.Project_ID || '').trim();
+    if (attemptedAssignmentId) attempt('creator project assignment', function () {
+      deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', [attemptedAssignmentId]);
+    });
+    if (attemptedProjectId) attempt('project record', function () {
+      deleteRecordsByIds_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', [attemptedProjectId]);
+    });
+    if (auditAttempted && priorAuditIds) attempt('failed project audit entry', function () {
+      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+      const prior = {};
+      priorAuditIds.forEach(function (id) { prior[id] = true; });
+      const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === 'CREATE_PROJECT' &&
+          String(row.Module_Name || '') === 'Projects' &&
+          String(row.Record_ID || '') === String(attemptedProjectId) &&
+          !prior[String(row.Audit_ID || '').trim()];
+      }).map(function (row) { return row.Audit_ID; });
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+    });
+    if (rollbackErrors.length) {
+      throw new Error('Project creation failed and automatic rollback was incomplete. Original error: ' +
+        String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
   }
 
-  writeAuditLog_(ctx, 'CREATE_PROJECT', 'Projects', newId, null, record, 'Created project record');
   return { success: true, project: record };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
