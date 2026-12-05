@@ -213,7 +213,7 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   const end = codeGs.indexOf('\nfunction buildExecutiveReportText_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = ctx\\.isAdmin === true \\|\\| Boolean\\(ctx\\.permissions\\['Financial_Monitoring'\\] && ctx\\.permissions\\['Financial_Monitoring'\\]\\.view === true\\)/);
+  assert.ok(api.includes("const canViewFinancial = ctx.isAdmin === true || Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view === true);"));
   assert.match(api, /const finAll = canViewFinancial \? safePhase11Records_/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Budget_Amount'\)/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Actual_Spend'\)/);
@@ -241,7 +241,7 @@ test('legacy threshold alerts gate financial reads by Financial Monitoring permi
   const end = codeGs.indexOf('\nfunction resolvePhase15TabName_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = ctx\\.isAdmin === true \\|\\| Boolean\\(ctx\\.permissions\\['Financial_Monitoring'\\] && ctx\\.permissions\\['Financial_Monitoring'\\]\\.view === true\\)/);
+  assert.ok(api.includes("const canViewFinancial = ctx.isAdmin === true || Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view === true);"));
   assert.match(api, /const financialRows = canViewFinancial\s*\?\s*safePhase14Rows_/);
   assert.match(api, /: \[\];/);
   assert.match(api, /nullableNonNegativeNumber_\(f\.Budget_Amount\)/);
@@ -408,7 +408,7 @@ test('executive and threshold alerts gate workload and procurement data by permi
   const execEnd = codeGs.indexOf('\nfunction buildExecutiveReportText_', execStart);
   const execApi = codeGs.slice(execStart, execEnd);
   assert.ok(execStart >= 0 && execEnd > execStart);
-  assert.match(execApi, /const canViewWorkload = ctx\\.isAdmin === true \\|\\| Boolean/);
+  assert.ok(execApi.includes("const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);"));
   assert.match(execApi, /const workloadAll = canViewWorkload[\s\S]*?: \[\]/);
   assert.match(execApi, /workloadData: \{/);
   assert.match(execApi, /overallocatedCount: workloadCoverageComplete \?/);
@@ -419,8 +419,8 @@ test('executive and threshold alerts gate workload and procurement data by permi
   const alertEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 15:', alertStart);
   const alertApi = codeGs.slice(alertStart, alertEnd);
   assert.ok(alertStart >= 0 && alertEnd > alertStart);
-  assert.match(alertApi, /const canViewWorkload = ctx\\.isAdmin === true \\|\\| Boolean/);
-  assert.match(alertApi, /const canViewProcurement = ctx\\.isAdmin === true \\|\\| Boolean/);
+  assert.ok(alertApi.includes("const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);"));
+  assert.ok(alertApi.includes("const canViewProcurement = ctx.isAdmin === true || Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view === true);"));
   assert.match(alertApi, /nullableNonNegativeNumber_\(w\.Workload_Allocation_Pct\)/);
   assert.match(alertApi, /workloadCoverageComplete/);
   assert.match(alertApi, /openProcurement: canViewProcurement \?/);
