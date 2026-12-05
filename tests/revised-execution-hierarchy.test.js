@@ -1046,3 +1046,48 @@ test('Presentation Gantt stays aligned with the main client calendar and earned-
     assert.match(renderer, /gantt-earned-weight-val/);
   }
 });
+
+
+test('CPM output retains inferred immediate parent metadata for legacy Tasks', () => {
+  const source = codeSource();
+  const start = source.indexOf('function buildAppsScriptExecutionCpmSummary_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  let capturedNodes = [];
+  const cpm = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
+    getTableRecords_: () => [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }],
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    assertExecutionChildOwnership_: () => true,
+    resolveExecutionParent_: (type, id) => {
+      if (type === 'ACTIVITY') return { Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' };
+      throw new Error('Unexpected parent type: ' + type);
+    },
+    buildAppsScriptCpmSummary_: nodes => {
+      capturedNodes = nodes;
+      return { available: true, activities: nodes.map(node => ({ activityId: node.Activity_ID })) };
+    },
+    calculateDurationDays_: () => 1
+  });
+  const result = cpm(
+    [{ Project_ID: 'P-1', Activity_ID: 'A-1', Main_WBS_ID: 'MW-1', Activity_Name: 'Activity', Baseline_Duration: 5 }],
+    [],
+    [{ Project_ID: 'P-1', Task_ID: 'T-1', Task_Name: 'Legacy Task', Main_WBS_ID: 'MW-1',
+      Activity_ID: 'A-1', Sub_Activity_ID: '', Baseline_Duration: 2 }],
+    [],
+    'P-1'
+  );
+  const taskNode = result.activities.find(row => row.activityId === 'T-1');
+  assert.ok(taskNode);
+  assert.equal(taskNode.parentType, 'ACTIVITY');
+  assert.equal(taskNode.parentId, 'A-1');
+  assert.equal(capturedNodes.find(row => row.Activity_ID === 'T-1').Node_Parent_Type, 'ACTIVITY');
+});
