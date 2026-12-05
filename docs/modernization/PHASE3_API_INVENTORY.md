@@ -626,3 +626,10 @@ The regression suite executes the helper with mocked sheet adapters and verifies
 ## 19. Current source checkpoint — 2026-12-05
 
 Current PR head at the time of this inventory update: 601c23c6aefbf6dd3f217fb33cb700723a667815. The latest source/test implementation head is 8327957efdcbe0491cdd5be067d3d921a943f34d. Exact-head PR workflows on 601c23c6aefbf6dd3f217fb33cb700723a667815 passed Project Controls 521/521, Project Health 175/175 and PMO Snapshot Integrity 188/188 (884 total, zero failures). The response registry contains 100 endpoint-specific contracts across 107 application API declarations; the remaining seven declarations are retired/disabled or success-only operations without richer response payloads. Runtime acceptance exclusions are documented in Section 17 and the Phase 3 Source Handover; they remain unverified and are out of the user's requested completion scope.
+
+
+## 20. Unified Action source-reference delete safeguards — 2026-12-05
+
+The deletion matrix now also protects two previously uncovered Unified Action source families. Deleting an Issue through apiDeleteProjectControlRecord invokes the shared delete preflight and is blocked while a Unified Action references that Issue. Deleting a Weekly Report through apiDeleteWeeklyReport is likewise blocked while a Weekly_Reports Unified Action references it. The change-set helper now handles the issue domain, and regression tests execute the issue preflight against a matching Unified Action plus verify Weekly Report API wiring.
+
+Exact-head CI on 41166d4d01fc6c6a025e32fd8a6a895eb264ce36 passed Project Controls 523/523, Project Health 175/175 and PMO Snapshot Integrity 188/188 (886 total, zero failures).
