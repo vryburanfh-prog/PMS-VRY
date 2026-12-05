@@ -155,8 +155,8 @@ test('import coverage treats populated auxiliary PMO sheets as part of the proje
   });
   assert.throws(() => context.assertDatabaseImportCoverage_(
     makeSpreadsheet({ Escalations: 2 }), makeSpreadsheet({})
-  ), /target is missing populated project-data tabs: Escalations/);
+  ), /target is missing populated database tabs: Escalations/);
   assert.throws(() => context.assertDatabaseImportCoverage_(
     makeSpreadsheet({}), makeSpreadsheet({ PMO_Snapshots: 3 })
-  ), /source is missing populated project-data tabs: PMO_Snapshots/);
+  ), /source is missing populated database tabs: PMO_Snapshots/);
 });
