@@ -1215,3 +1215,33 @@ The following work is formally carried into the Phase 4 workstream. The original
 4. Carry forward all Phase 4/5 schema additions into the final manifest; only then implement the fresh-database generator as a Phase 5 completion gate.
 
 Both carry-forwards remain subject to the repository's zero-cost constraint. No paid service, paid runner, billing activation, production deployment, or live database mutation is authorized by this roadmap update.
+
+
+## Phase 4 kickoff and Item 1 implementation evidence — 2026-12-05
+
+**Phase 4 is active** on the working branch pms-modernization/phase4-integration-workflow through draft PR #108. No merge, production deployment, Apps Script synchronization, or live spreadsheet modification is authorized.
+
+### Repository baseline and carry-forward verification
+- PR #108 is open, draft, unmerged, and reported mergeable; its base is main.
+- PR #108 carries forward the Project Overview V2 response-contract correction from #107 (weeklyNarratives) and the Phase 1–5 fresh-database specification from #106.
+- The fresh database remains a Phase 5 finalization gate. The existing live database, its pointer, and its operational data must remain untouched.
+- The PR description's 918 passing test count belongs to the earlier Phase 4 code/test commit, not the current Phase 4 head. Re-run all workflows against the exact implementation head before recording new evidence.
+
+### Item 1 — Durable mutation idempotency (implementation started)
+Source changes on the Phase 4 branch:
+- Database.gs: add API_Request_Ledger to the additive security migration with ordered columns for request identity, scope, actor, project, idempotency key, payload fingerprint, state, replay response, timestamps, expiry, and failure detail.
+- Security.gs: add an explicit eligible-mutation allowlist and opt-in durable request processing. The key is caller-supplied and distinct from the V2 correlation requestId; actor, endpoint, project scope, and key form the ledger scope. Same-key/same-payload completed requests replay the stored response. Same-key/different-payload requests conflict. Requests already in progress or indeterminate are never executed again automatically.
+- index.html: expose .withIdempotencyKey(key) on the V2 RPC proxy and pass the optional key as a separate fifth gateway argument. Existing callers remain compatible and legacy calls without a key retain legacy behavior.
+- tests/api-v2-idempotency.test.js: deterministic Node tests cover replay, conflicting payload, interrupted mutation/indeterminate state, lock scope, key validation, retention, positional project scope, explicit client opt-in, and endpoint eligibility.
+- Initial implementation commits: 7d21bf68de054dd025ec4a86d05c56b6de0b2705 (ledger schema), efe58c16fccd6e6d487d75498eabbe85d8b0f4ac (gateway), 426a25a561fd176f2fb921c66a064636086f90fa (project scope/client opt-in), d165653f43366e47cd9f6b7c1730407f9d9491b2 (RPC client), 7a7d4a038f72a6cec4fcf70b3e9a7bbd6ea0bdd2 (expiry behavior), and f87f2f5487d2514eec28df90b1c703145294fb8e (tests).
+
+### Item 1 — explicit remaining engineering gates
+This is an initial safe opt-in layer, not yet a claim of complete transactionally coupled idempotency:
+- The ledger reservation and each business mutation are separate Google Sheets writes. A shared ScriptLock serializes cooperating requests, but a process interruption can leave an IN_PROGRESS/INDETERMINATE row after zero, partial, or complete business effects. Such keys are blocked from automatic replay and require a read-only reconciliation procedure; no unsafe automatic retry is permitted.
+- Wire stable per-intent keys into actual create/update/delete UI actions. A new key must be created once per user intent and reused for retries; it must not be generated afresh on each retry. The generic RPC client only exposes the explicit opt-in hook at this checkpoint.
+- Add controlled recovery/reconciliation and retention cleanup for expired completed entries; never auto-expire or delete unresolved in-progress/indeterminate entries.
+- Extend the eligible endpoint matrix only after reviewing each endpoint's argument contract, authorization, project scope, side effects, and response size.
+- Add tests for concurrent duplicate requests under a lock-aware fake, lock contention/timeouts, malformed/corrupt ledger rows, ledger write failures before mutation, response persistence failures after mutation, and cross-project scope isolation.
+- Verify the additive migration's schema behavior with source-level tests. Do not run the migration against the user's live spreadsheet.
+
+**Validation status at this checkpoint:** implementation commits are present on the Phase 4 branch. Exact-head GitHub Actions results for the new idempotency test suite are pending; no live Apps Script/Sheets runtime validation has been performed. The 90-day policy currently permits a completed key to be reused after expiry by reinitializing its ledger row; unresolved states remain protected. Source-only evidence must not be described as Apps Script runtime acceptance.
