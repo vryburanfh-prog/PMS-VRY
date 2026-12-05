@@ -241,10 +241,9 @@ test('every eligible mutation call in both PMO clients explicitly supplies a sta
     for (const endpoint of eligible) {
       let offset = 0;
       while ((offset = client.indexOf('.' + endpoint + '(', offset)) >= 0) {
-        const proxyStart = client.lastIndexOf('PMS_SERVER_RUN', offset);
-        assert.ok(proxyStart >= 0, file + ': missing V2 proxy for ' + endpoint);
-        assert.match(client.slice(proxyStart, offset), /\\.withIdempotencyKey\\(/,
-          file + ': ' + endpoint + ' call has no stable intent key');
+        const keyCall = client.lastIndexOf("pmsIdempotencyIntent_('" + endpoint + "'", offset);
+        assert.ok(keyCall >= 0 && offset - keyCall < 300,
+          file + ': ' + endpoint + ' call has no endpoint-specific stable intent key');
         offset += endpoint.length + 2;
       }
     }
@@ -261,4 +260,23 @@ test('baseline creation returns a compact replay-safe response without its full 
   assert.match(body, /const responseBaseline = Object\\.assign\\(\\{\\}, record\\)/);
   assert.match(body, /delete responseBaseline\\.Snapshot_JSON/);
   assert.match(body, /snapshotCaptured: true/);
+});
+
+
+test('every allowlisted endpoint is present and safe to invoke under the gateway ScriptLock', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const governance = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
+  const allowlist = vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', createHarness().context);
+  for (const endpoint of allowlist) {
+    const source = [code, governance].find(text => text.includes('function ' + endpoint + '('));
+    assert.ok(source, 'missing source for allowlisted endpoint ' + endpoint);
+    const start = source.indexOf('function ' + endpoint + '(');
+    const end = source.indexOf('\nfunction ', start + 10);
+    const body = source.slice(start, end > start ? end : start + 6000);
+    if (body.includes('waitLock')) {
+      assert.match(body, /hasLock\\(\\)/, endpoint + ' must recognize a gateway-owned ScriptLock');
+      assert.match(body, /if\\s*\\(\\s*owns[A-Za-z]*Lock\\s*\\)\\s*[A-Za-z]*lock\\.releaseLock\\(\\)/,
+        endpoint + ' must release only a lock it acquired');
+    }
+  }
 });
