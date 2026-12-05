@@ -1172,10 +1172,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           Impact_Assessment_JSON: impactAssessment
         });
       } else if (kind === 'change-transition') {
-        runner.apiTransitionChangeRequest(projectId, value('gov-transition-change-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionChangeRequest', 'submitGovernanceForm_')).apiTransitionChangeRequest(projectId, value('gov-transition-change-id'),
           value('gov-transition-status'), value('gov-transition-reason'), value('gov-transition-baseline'));
       } else if (kind === 'approval') {
-        runner.apiRecordChangeApproval(projectId, value('gov-approval-change-id'), {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRecordChangeApproval', 'submitGovernanceForm_')).apiRecordChangeApproval(projectId, value('gov-approval-change-id'), {
           Stage_Key: value('gov-approval-stage'), Stage_Order: Number(value('gov-approval-order')),
           Required_Role: value('gov-approval-role'), Assigned_To: value('gov-approval-assignee'),
           Status: value('gov-approval-status'), Decision: value('gov-approval-decision'),
@@ -1184,31 +1184,31 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       } else if (kind === 'document-transition') {
         const id = value('gov-doc-action-id');
         const action = value('gov-doc-action');
-        if (action === 'submit') runner.apiSubmitDocumentRevisionForReview(projectId, id);
-        else if (action === 'approve') runner.apiApproveDocumentRevision(projectId, id, value('gov-doc-action-comments'));
-        else runner.apiRejectDocumentRevision(projectId, id, value('gov-doc-action-comments'));
+        if (action === 'submit') runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSubmitDocumentRevisionForReview', 'submitGovernanceForm_')).apiSubmitDocumentRevisionForReview(projectId, id);
+        else if (action === 'approve') runner.withIdempotencyKey(pmsIdempotencyIntent_('apiApproveDocumentRevision', 'submitGovernanceForm_')).apiApproveDocumentRevision(projectId, id, value('gov-doc-action-comments'));
+        else runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRejectDocumentRevision', 'submitGovernanceForm_')).apiRejectDocumentRevision(projectId, id, value('gov-doc-action-comments'));
       } else if (kind === 'transmittal-receipt') {
-        runner.apiAcknowledgeDocumentTransmittal(projectId, value('gov-transmittal-doc-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiAcknowledgeDocumentTransmittal', 'submitGovernanceForm_')).apiAcknowledgeDocumentTransmittal(projectId, value('gov-transmittal-doc-id'),
           value('gov-transmittal-recipient'), value('gov-transmittal-comments'));
       } else if (kind === 'ncr-transition') {
-        runner.apiTransitionQualityNcr(projectId, value('gov-ncr-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionQualityNcr', 'submitGovernanceForm_')).apiTransitionQualityNcr(projectId, value('gov-ncr-transition-id'),
           value('gov-ncr-transition-status'),
           value('gov-ncr-transition-evidence').split(',').map(item => item.trim()).filter(Boolean),
           Boolean(document.getElementById('gov-ncr-verification-passed').checked));
       } else if (kind === 'quality-action-transition') {
-        runner.apiTransitionQualityAction(projectId, value('gov-quality-action-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionQualityAction', 'submitGovernanceForm_')).apiTransitionQualityAction(projectId, value('gov-quality-action-transition-id'),
           value('gov-quality-action-transition-status'));
       } else if (kind === 'quality-action-verify') {
-        runner.apiVerifyQualityAction(projectId, value('gov-quality-action-verify-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiVerifyQualityAction', 'submitGovernanceForm_')).apiVerifyQualityAction(projectId, value('gov-quality-action-verify-id'),
           value('gov-quality-action-verify-evidence').split(',').map(item => item.trim()).filter(Boolean), true);
       } else if (kind === 'action') {
-        runner.apiUpsertUnifiedAction(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertUnifiedAction', 'submitGovernanceForm_')).apiUpsertUnifiedAction(projectId, {
           Source_Module: value('gov-action-source'), Source_Record_ID: value('gov-action-source-id'),
           Title: value('gov-action-title'), Owner_Email: value('gov-action-owner'),
           Priority: value('gov-action-priority'), Due_Date: value('gov-action-due'), Status: 'Open'
         });
       } else if (kind === 'action-transition') {
-        runner.apiTransitionUnifiedAction(projectId, value('gov-action-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionUnifiedAction', 'submitGovernanceForm_')).apiTransitionUnifiedAction(projectId, value('gov-action-transition-id'),
           value('gov-action-transition-status'));
       } else if (kind === 'meeting') {
         runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveMeetingRecord', 'submitGovernanceForm_'))
@@ -1219,32 +1219,32 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           Agenda_JSON: value('gov-meeting-agenda') || '{}'
         });
       } else if (kind === 'meeting-transition') {
-        runner.apiTransitionMeetingRecord(projectId, value('gov-meeting-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionMeetingRecord', 'submitGovernanceForm_')).apiTransitionMeetingRecord(projectId, value('gov-meeting-transition-id'),
           value('gov-meeting-transition-status'), {
             Minutes: value('gov-meeting-minutes'),
             Decisions_JSON: value('gov-meeting-decisions') || '{}',
             Cancellation_Reason: value('gov-meeting-cancel-reason')
           });
       } else if (kind === 'document') {
-        runner.apiCreateDocumentRevision(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiCreateDocumentRevision', 'submitGovernanceForm_')).apiCreateDocumentRevision(projectId, {
           Document_Number: value('gov-doc-number'), Title: value('gov-doc-title'),
           Document_Type: value('gov-doc-type'), Revision: Number(value('gov-doc-revision')),
           Drive_File_ID: value('gov-doc-drive-id')
         });
       } else if (kind === 'inspection') {
-        runner.apiSaveQualityInspection(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveQualityInspection', 'submitGovernanceForm_')).apiSaveQualityInspection(projectId, {
           Inspection_Type: value('gov-inspection-type'), Activity_ID: value('gov-inspection-activity')
         });
       } else if (kind === 'inspection-result') {
-        runner.apiRecordQualityInspectionResult(projectId, value('gov-inspection-result-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRecordQualityInspectionResult', 'submitGovernanceForm_')).apiRecordQualityInspectionResult(projectId, value('gov-inspection-result-id'),
           value('gov-inspection-result'), value('gov-inspection-date'), value('gov-inspector'),
           value('gov-inspection-evidence').split(',').map(item => item.trim()).filter(Boolean));
       } else if (kind === 'ncr') {
-        runner.apiCreateQualityNcr(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiCreateQualityNcr', 'submitGovernanceForm_')).apiCreateQualityNcr(projectId, {
           Description: value('gov-ncr-description'), Severity: value('gov-ncr-severity')
         });
       } else if (kind === 'quality-action') {
-        runner.apiCreateQualityAction(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiCreateQualityAction', 'submitGovernanceForm_')).apiCreateQualityAction(projectId, {
           NCR_ID: value('gov-quality-action-ncr'), Action_Type: value('gov-quality-action-type'),
           Description: value('gov-quality-action-description'), Owner_Email: value('gov-quality-action-owner'),
           Due_Date: value('gov-quality-action-due'), Verification_Method: value('gov-quality-action-method')
@@ -1254,7 +1254,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         const acceptanceNodeId = value('gov-acceptance-node-id');
         const acceptanceTarget = acceptanceNodeType === 'SUB_ACTIVITY' ? { Sub_Activity_ID: acceptanceNodeId } :
           acceptanceNodeType === 'TASK' ? { Task_ID: acceptanceNodeId } : { Activity_ID: acceptanceNodeId };
-        runner.apiRecordQualityAcceptance(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRecordQualityAcceptance', 'submitGovernanceForm_')).apiRecordQualityAcceptance(projectId, {
           ...acceptanceTarget, Accepted_Quantity: Number(value('gov-acceptance-quantity')),
           Unit: value('gov-acceptance-unit'),
           evidenceIds: value('gov-acceptance-evidence').split(',').map(item => item.trim()).filter(Boolean),
