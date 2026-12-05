@@ -213,7 +213,7 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   const end = codeGs.indexOf('\nfunction buildExecutiveReportText_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = canViewModule\('Financial_Monitoring'\)/);
+  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
   assert.match(api, /const finAll = canViewFinancial \? safePhase11Records_/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Budget_Amount'\)/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Actual_Spend'\)/);
@@ -230,7 +230,7 @@ test('executive portfolio API preserves nullable legacy financial totals and com
   const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
+  assert.match(api, /const canViewFinancial = canViewModule\('Financial_Monitoring'\)/);
   assert.match(api, /const totalBudget = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Approved_Budget'\) : null/);
   assert.match(api, /const totalActualSpend = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Actual_Expenditure'\) : null/);
   assert.doesNotMatch(api, /totalBudget \+= parseFloat/);
