@@ -1035,3 +1035,26 @@ Exact source/test head: `761abd181eada2c56bf7410bee3eb3e161645bfd`.
 - Total: **904 passed / 0 failed**.
 
 This closes the central permission-gate bypass for archived project mutations. It does not replace the remaining module-by-module review of references, restore behavior and transaction side effects.
+
+
+### Cross-module reference and side-effect audit continuation — 2026-12-05
+
+The next audit pass extended beyond WBS/execution and Financial-to-EVM links into account ownership, document evidence, change-control history and quality dependencies.
+
+Source safeguards added:
+- The shared project-reference preflight now treats a matching foreign-key row with an explicit different Project_ID as an ownership-integrity error instead of silently ignoring it. Missing ownership remains blocking. This avoids hiding duplicate-ID or corrupt cross-project references during delete preflight.
+- Activity deletion now blocks on all remaining CPM dependency references, including inactive/historical dependencies. Archive remains available when the dependency is inactive; physical deletion requires removing the dependency through the CPM workflow.
+- Permanent user deletion now blocks while Tasks, Unified Actions or Quality Actions still refer to the account by user ID or email, and while a pending Change Approval is assigned to the user's email. Reassign governed ownership first or deactivate the account instead.
+- Document Register deletion now checks evidence references in Change Requests, Unified Actions, Quality Inspections/NCRs/Actions/Acceptance and EVM evidence/actual-cost/period-control records, plus document revision supersedes links. Missing/inconsistent ownership and malformed evidence JSON fail closed.
+- Generic registry deletion now protects Change Requests referenced by approval stages, EVM cost baselines or change-set journals; Quality Inspections referenced by NCRs; NCRs referenced by Quality Actions; and Quality Acceptance records referenced by EVM evidence. Change Approval stages are protected as controlled governance history.
+
+Regression coverage was added for each new safeguard, including foreign-project FK mismatch, inactive CPM dependency retention, user ID/email references, pending approval assignment, nested document evidence references, malformed evidence metadata, and change-control/quality dependencies.
+
+Source/test head: f4f9d8a7a58908dfe06ec7366746fd3748e951e4.
+Exact-head free GitHub Actions:
+- Project Controls: **544 passed / 0 failed** — run [#47481025276](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47481025276).
+- Project Health: **175 passed / 0 failed** — run [#47481025269](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47481025269).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47481025320](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47481025320).
+- Total: **907 passed / 0 failed**.
+
+This closes the newly identified source gaps only. The wider cross-module reference matrix and transaction-side-effect audit remains open; do not mark Item 4 complete until remaining module families and restore/re-parent paths have been checked. All evidence is source-level Node/mock/static testing. The user's four runtime exclusions remain unverified and out of scope.
