@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const crypto = require('node:crypto');
 
 const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const helperStart = securitySource.indexOf('const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_');
 const helperEnd = securitySource.indexOf('function apiDispatchV2(', helperStart);
 assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Phase 4 idempotency helpers must exist');
@@ -151,4 +152,31 @@ test('only the explicit mutation allowlist is eligible; authentication and read 
   assert.equal(vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', h.context).includes('apiLoginWithPassword'), false);
   assert.equal(vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', h.context).includes('apiGetProjectOverviewData'), false);
   assert.equal(vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', h.context).includes('apiAdminResetPassword'), false);
+});
+
+
+test('ledger-only migration is additive and does not invoke Drive backup or destructive reset', () => {
+  const start = databaseSource.indexOf('function runPMPhase4IdempotencyMigration_()');
+  const end = databaseSource.indexOf('\nfunction runPMSecurityMigration_()', start);
+  assert.ok(start >= 0 && end > start);
+  const migration = databaseSource.slice(start, end);
+  assert.match(databaseSource.slice(0, 1800), /API_REQUEST_LEDGER:\s*'API_Request_Ledger'/);
+  assert.match(migration, /insertSheet\(name\)/);
+  assert.match(migration, /setValues\(\[headers\]\)/);
+  assert.match(migration, /No changes were made/);
+  assert.doesNotMatch(migration, /DriveApp|deleteSheet|clear\(|apiStartFreshDatabase/);
+  assert.doesNotMatch(migration, /setActiveSpreadsheet|openById/);
+});
+
+test('ledger migration defines the exact ordered headers required by the V2 gateway', () => {
+  const migrationStart = databaseSource.indexOf('function runPMPhase4IdempotencyMigration_()');
+  const migrationEnd = databaseSource.indexOf('\nfunction runPMSecurityMigration_()', migrationStart);
+  const migration = databaseSource.slice(migrationStart, migrationEnd);
+  const expected = ['Request_ID','Scope_Key','Endpoint','Actor_ID','Project_ID','Idempotency_Key',
+    'Payload_Fingerprint','Status','Response_JSON','Created_At','Updated_At','Expires_At','Failure_Message'];
+  expected.forEach((header, index) => {
+    const position = migration.indexOf("'" + header + "'");
+    assert.ok(position >= 0, 'missing ledger header ' + header);
+    if (index > 0) assert.ok(position > migration.indexOf("'" + expected[index - 1] + "'"));
+  });
 });
