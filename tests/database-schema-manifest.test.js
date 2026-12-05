@@ -121,3 +121,17 @@ test('manifest full and additive headers match every declared Database.gs migrat
       call.tableKey + ' migration headers differ from manifest');
   }
 });
+
+
+test('database template copies include auxiliary PMO sheets with source-defined header fallbacks', () => {
+  const start = databaseSource.indexOf('function apiCreateDatabaseTemplateCopy(');
+  const end = databaseSource.indexOf('\nfunction ', start + 10);
+  assert.ok(start >= 0 && end > start);
+  const body = databaseSource.slice(start, end);
+  for (const name of ['Escalations', 'PMO_Snapshots', 'Client_Presentations']) {
+    assert.ok(body.includes("name: '" + name + "'"), 'template must include ' + name);
+  }
+  assert.match(body, /PHASE18_HEADERS_/);
+  assert.match(body, /PHASE19_HEADERS_/);
+  assert.match(body, /CLIENT_DECKS_HEADERS_/);
+});
