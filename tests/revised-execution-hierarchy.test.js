@@ -836,6 +836,8 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
   assert.ok(start >= 0 && end > start, 'governed registry delete preflight helper must exist');
   const tabs = {
     CHANGE_APPROVALS: 'Change_Approvals',
+    MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities',
+    SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks',
     CHANGE_REQUESTS: 'Change_Requests',
     EVM_COST_BASELINES: 'EVM_Cost_Baselines',
     CHANGE_SET_JOURNAL: 'Change_Set_Journal',
@@ -870,6 +872,10 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
   }
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Change_Approvals', 'APP-1', 'P-1', {}), /cannot be permanently deleted/);
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Quality_Acceptance', 'ACC-1', 'P-1', {}), /Quality Acceptance records are progress evidence/);
+  for (const tab of ['Main_WBS', 'Sub_WBS', 'Activities', 'Sub_Activities', 'Tasks']) {
+    assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_(tab, 'NODE-1', 'P-1', {}),
+      /dedicated archive\/delete workflows/);
+  }
   const deleteStart = source.indexOf('function apiDeleteProjectControlRecord(');
   const deleteEnd = source.indexOf('\nfunction ', deleteStart + 1);
   const deleteBody = source.slice(deleteStart, deleteEnd);
