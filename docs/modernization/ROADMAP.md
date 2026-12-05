@@ -1498,3 +1498,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The Gantt quick-edit API accepted only an Activity_ID and read the Activity before deriving its project and checking permission. That prevented authorization from being completed before the target read.
 - The API now requires the active Project_ID, authorizes WBS Schedule edit access and project assignment before reading the Activity, verifies the Activity belongs to that project, and rejects archived Activity targets.
 - Both PMO clients now pass their selected project ID. Regression tests cover authorization-before-read, cross-project target validation, archived target rejection, and both client call sites.
+
+
+### Phase 4 — Execution hierarchy authorization-before-read ordering
+- The same audit found that Sub-Activity and Task save APIs read the project and target execution row before applying the privileged WBS permission check.
+- Both endpoints now authorize the requested create/edit action first, validate active project state through the shared execution guard, and only then read and validate the target Sub-Activity or Task.
+- Added regression coverage for the required authorization → project-state → target-read sequence.
