@@ -6,6 +6,7 @@ on:
       - 'Code.gs'
       - 'Security.gs'
       - 'tests/api-v2-execution-schema.test.js'
+      - 'tests/api-v2-idempotency.test.js'
       - 'tests/api-auth-coverage.test.js'
       - 'docs/modernization/ROADMAP.md'
       - 'docs/modernization/PHASE3_API_INVENTORY.md'
@@ -69,4 +70,4 @@ jobs:
         with:
           node-version: 20
       - name: Run project health and controls tests
-        run: node --test tests/project-health.test.js tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/apps-script-controls-endpoint.test.js
+        run: node --test tests/project-health.test.js tests/project-controls.test.js tests/project-controls-adapter.test.js tests/pms-project-controls.test.js tests/pms-portfolio-dashboard.test.js tests/project-overview-progress-display.test.js tests/apps-script-controls-endpoint.test.js tests/api-v2-idempotency.test.js
