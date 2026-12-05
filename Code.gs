@@ -1384,9 +1384,7 @@ function apiCreateProject(payload) {
       Last_Updated: nowTs,
       Is_Active: 'TRUE'
     };
-    assignmentId = insertRecordWithGeneratedId_(
-      DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4, assignmentRecord
-    );
+    assignmentId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4, assignmentRecord);
 
     priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
       return String(row.Action || '') === 'CREATE_PROJECT' &&
