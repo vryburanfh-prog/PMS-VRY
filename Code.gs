@@ -2752,25 +2752,28 @@ function apiSaveExecutionDependency(projectId, payload) {
     const now = getNowTimestamp_();
     const changed = [];
     let createdId = '';
+    let createdRecord = null;
     try {
       // This form manages one primary predecessor for each child node. Other
       // separately managed relationships are retained.
       managed.forEach(row => {
         if (predecessorId && String(row.Predecessor_ID || '').trim() === predecessorId) return;
-        const result = updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', row.Dependency_ID, {
+        // Register the before-image before attempting the write: Sheets may
+        // partially persist and then throw before updateRecordById_ returns.
+        changed.push({ id: row.Dependency_ID, previous: row });
+        updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', row.Dependency_ID, {
           Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: now
         });
-        changed.push({ id: row.Dependency_ID, previous: result.previous });
         writeAuditLog_(ctx, 'ARCHIVE_EXECUTION_DEPENDENCY', 'WBS_Schedule', row.Dependency_ID,
           result.previous, result.updated, 'Removed execution hierarchy predecessor link');
       });
       if (!predecessorId) return { success: true, dependency: null, cleared: changed.length };
       if (samePair) {
-        const result = updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', samePair.Dependency_ID, {
+        changed.push({ id: samePair.Dependency_ID, previous: samePair });
+        updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', samePair.Dependency_ID, {
           Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag,
           Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: now
         });
-        changed.push({ id: samePair.Dependency_ID, previous: result.previous });
         writeAuditLog_(ctx, 'UPDATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', samePair.Dependency_ID,
           result.previous, result.updated, 'Updated execution hierarchy dependency');
         return { success: true, dependency: result.updated };
@@ -2781,6 +2784,7 @@ function apiSaveExecutionDependency(projectId, payload) {
         Created_By: ctx.email, Created_At: now, Updated_By: ctx.email, Updated_At: now,
         Remarks: 'Linked via Execution Hierarchy'
       };
+      createdRecord = record;
       createdId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4, record);
       writeAuditLog_(ctx, 'CREATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', createdId, null, record,
         'Created execution hierarchy dependency');
@@ -2792,6 +2796,7 @@ function apiSaveExecutionDependency(projectId, payload) {
           rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError));
         }
       }
+      createdId = createdId || String(createdRecord && createdRecord.Dependency_ID || '').trim();
       if (createdId) {
         attemptRollback('created dependency', function () {
           deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdId]);
