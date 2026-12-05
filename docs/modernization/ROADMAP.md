@@ -1258,3 +1258,21 @@ At PR #108 head d9f307bad564c892bd3e0c05c981aeb41daf2225, all three source-level
 The idempotency test suite is now included in Project Controls and Project Health CI. The ledger-only migration runPMPhase4IdempotencyMigration_() is available and does not call DriveApp, create a Drive backup, clear sheets, or repoint the database. It was not executed. The broader runPMSecurityMigration_() also contains the ledger schema addition but retains its existing Drive backup behavior.
 
 **Item 1 remains in progress, not complete.** The server-side opt-in protocol and explicit key transport are implemented, but existing mutation form handlers have not yet been comprehensively wired to create one stable key per user intent and reuse it after transport failures. The separate ledger reservation and business mutation are serialized under ScriptLock but are not one atomic Sheets transaction; uncertain outcomes remain INDETERMINATE and must be reconciled, never automatically replayed. Continue endpoint-by-endpoint UI integration, transaction recovery design, concurrency/failure tests, and compatibility audit before closing Item 1.
+
+
+### Item 1 expanded integration checkpoint — 2026-12-05
+
+At Phase 4 PR #108 head 8ccebff03a81388c02ad03b5384102495302a607, all required source-level workflows passed:
+- Project Controls: 571 passed / 0 failed — run #47513746314.
+- Project Health: 195 passed / 0 failed — run #47513746300.
+- PMO Snapshot Integrity: 190 passed / 0 failed — run #47513746334.
+- Total: 956 passed / 0 failed.
+
+Further Item 1 implementation completed at this checkpoint:
+- The idempotency allowlist now covers reviewed Project/WBS/Activity/Task, Gantt, baseline, progress, weekly report, workload, procurement, financial, governance/change, document control, quality, PMO digest/escalation/snapshot, client-presentation, and EVM mutation endpoints. Destructive database reset/import, user credential/admin operations, and external digest email dispatch remain deliberately excluded pending separate side-effect and authorization review.
+- Both index.html and Presentation.html now pass stable, endpoint-specific intent keys for every UI call that targets an allowlisted mutation. The browser key is persisted in localStorage (sessionStorage fallback), scoped by active project, endpoint, and calling UI intent; it is cleared after a definitive server response and retained for indeterminate/in-progress outcomes or transport failures.
+- The shared gateway lock now wraps the mutation and the eligible APIs that acquire ScriptLock have been made lock-reentrant. This includes previously unconditional baseline/delete locks and the EVM mutation endpoints in EVM.gs. Tests enforce lock ownership and conditional release for every allowlisted endpoint.
+- Project baseline creation now returns a compact response without Snapshot_JSON, allowing safe response replay without returning the full stored baseline snapshot to the client.
+- Regression coverage now includes replay, conflicting payload, interrupted/indeterminate state, duplicate ledger scopes, project isolation, reservation failure, in-progress replay protection, retention expiry, exact schema/header behavior, UI key coverage, endpoint eligibility, and lock reentrancy.
+
+**Remaining Item 1 gates:** validate under Apps Script runtime on a disposable non-production spreadsheet; add lock-contention/concurrent-request tests using a more faithful lock fake; exercise ledger completion-write failure and response serialization edge cases; define an operator reconciliation workflow for INDETERMINATE rows; implement bounded cleanup of expired completed ledger rows; and review the intentionally excluded destructive/admin/email/file-creation endpoints before deciding whether they belong in the allowlist. The live database migration was not run. The dedicated ledger-only migration is available for a separately authorized disposable test spreadsheet and does not call DriveApp.
