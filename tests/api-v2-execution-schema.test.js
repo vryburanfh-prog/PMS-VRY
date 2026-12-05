@@ -20,11 +20,25 @@ for (let i = validatorOpen; i < source.length; i += 1) {
   }
 }
 assert.ok(requestStart >= 0 && objectStart > requestStart && validatorEnd > validatorStart);
+const responseSchemaStart = source.indexOf('const API_V2_RESPONSE_SCHEMAS_');
+const responseValidatorStart = source.indexOf('function validateApiV2Response_(', responseSchemaStart);
+const responseValidatorOpen = source.indexOf('{', responseValidatorStart);
+let responseDepth = 0, responseValidatorEnd = -1;
+for (let i = responseValidatorOpen; i < source.length; i += 1) {
+  if (source[i] === '{') responseDepth += 1;
+  if (source[i] === '}') {
+    responseDepth -= 1;
+    if (responseDepth === 0) { responseValidatorEnd = i + 1; break; }
+  }
+}
+assert.ok(responseSchemaStart >= 0 && responseValidatorEnd > responseValidatorStart);
 const context = vm.createContext({});
 vm.runInContext(
   source.slice(requestStart, objectStart) +
   source.slice(objectStart, validatorStart) +
-  source.slice(validatorStart, validatorEnd),
+  source.slice(validatorStart, validatorEnd) +
+  source.slice(responseSchemaStart, responseValidatorStart) +
+  source.slice(responseValidatorStart, responseValidatorEnd),
   context
 );
 
