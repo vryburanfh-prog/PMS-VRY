@@ -134,4 +134,9 @@ test('database template copies include auxiliary PMO sheets with source-defined 
   assert.match(body, /PHASE18_HEADERS_/);
   assert.match(body, /PHASE19_HEADERS_/);
   assert.match(body, /CLIENT_DECKS_HEADERS_/);
+  assert.match(body, /var ownsLock = !lock\.hasLock\(\)/);
+  assert.match(body, /DATABASE_TEMPLATE_EXPORT/);
+  assert.match(body, /writeAuditLog_\(ctx, auditAction/);
+  assert.match(body, /DriveApp\.getFileById\(template\.getId\(\)\)\.setTrashed\(true\)/);
+  assert.match(body, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS/);
 });
