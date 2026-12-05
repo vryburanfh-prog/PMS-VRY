@@ -1459,3 +1459,10 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The `apiGetPortfolioData` endpoint previously used truthiness for module view permissions. A non-boolean value such as the string `"false"` could be treated as granted access and cause restricted module rows to be read and included in the portfolio response.
 - Portfolio module access now requires `ctx.isAdmin === true` or an explicit `view === true` for the relevant module. The Administrator assignment-data path also requires an explicit boolean administrator flag.
 - Added a source-level regression guard to ensure the portfolio API does not revert to truthy permission checks.
+
+
+### Phase 4 — Executive dashboard and PMO digest authorization parity
+- The executive dashboard and threshold digest used truthiness for module view permissions. A malformed non-boolean value such as the string `"false"` could therefore be treated as permission and cause restricted workload, financial, procurement, progress, or weekly-report records to be read or included in reporting.
+- Both reporting endpoints now require `ctx.isAdmin === true` or an explicit `module.view === true` for each module. The unified PMO digest inherits the hardened source endpoints.
+- Added source-level regression assertions covering all affected module permission checks and rejecting the previous truthy-permission pattern.
+- No live Sheets data, deployment, or email dispatch was performed.
