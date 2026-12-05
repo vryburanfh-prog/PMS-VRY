@@ -602,7 +602,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       try { window.sessionStorage.removeItem(key); } catch (error) {}
     }
     function pmsIdempotencyIntent_(endpoint, intentId) {
-      const storageKey = 'pmo-idempotency:v1:' + String(endpoint || '') + ':' + String(intentId || 'default');
+      const projectScope = typeof APP_STATE !== 'undefined' && APP_STATE ? String(APP_STATE.selectedProjectId || '') : '';
+      const storageKey = 'pmo-idempotency:v1:' + projectScope + ':' + String(endpoint || '') + ':' + String(intentId || 'default');
       let key = pmsIdempotencyStorageGet_(storageKey);
       if (!key) {
         const randomPart = window.crypto && typeof window.crypto.randomUUID === 'function'
