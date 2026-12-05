@@ -132,7 +132,9 @@ test('EVM evidence rejects archived Main WBS and legacy Sub WBS ancestry', () =>
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', ''), /archived execution Main WBS/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-1'), /archived WBS record/);
  records['Main:MW-1'].Is_Archived = false;
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'), /archived/);
+ records['Sub:SW-1'].Is_Archived = true;
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'), /archived WBS record/);
+ records['Sub:SW-1'].Is_Archived = false;
  records['Main:MW-1'].Is_Archived = 'TRUE';
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'), /under an archived Main WBS/);
 });
