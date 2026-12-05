@@ -1491,7 +1491,7 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiGetBootstrapData: { requiredTopLevelFields: ['context', 'scope', 'settings', 'users'], objectTopLevelFields: ['context', 'scope', 'settings'], arrayTopLevelFields: ['users'] },
   apiGetRoleAccessAdminData: { requiredTopLevelFields: ['isAdmin', 'currentUser', 'currentRole', 'rolePermissions', 'userAssignments'], booleanTopLevelFields: ['isAdmin'], stringTopLevelFields: ['currentUser', 'currentRole'], arrayTopLevelFields: ['rolePermissions', 'userAssignments'] },
   apiGetProjectControlsInputs: { requiredTopLevelFields: ['project', 'statusDate', 'access', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], objectTopLevelFields: ['project', 'access'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], stringTopLevelFields: ['statusDate'] },
-  apiGetProjectOverviewData: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'] }
+  apiGetProjectOverviewData: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyNarratives'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyNarratives'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
