@@ -1186,3 +1186,32 @@ After Phase 5 source implementation is complete:
 - The final initializer and its runtime acceptance are not considered complete merely because source-level tests pass.
 
 **Scheduling rule:** Keep this as a Phase 5 completion / release-preparation gate. Continue recording schema changes during Phases 4 and 5, but defer final full-system database generation until the Phase 5 schema is stable and audited.
+
+## Phase 4 carry-forward register — PRs #106 and #107 (2026-12-05)
+
+The following work is formally carried into the Phase 4 workstream. The original draft PRs are retained as historical source branches and are **not** merged directly because PR #106 targets an obsolete Phase 3 branch and PR #107's initial regression test failed CI.
+
+### CF-04-01 — Project Overview V2 response contract (from PR #107)
+- Correct the apiGetProjectOverviewData response schema in Security.gs to require weeklyNarratives, matching the actual endpoint payload; remove the stale weeklyReports response requirement.
+- Align the V2 response-schema fixture and add a focused regression test proving the endpoint and validator agree.
+- Ensure the regression test locates the endpoint boundary reliably and does not depend on a literal escaped newline.
+- Run all three repository CI workflows on the Phase 4 branch before considering the correction validated.
+- Only after CI passes, prepare the correction for the controlled TEST Apps Script synchronization workflow. Do not deploy to production or change any spreadsheet data.
+- PR #107 remains open/draft until the Phase 4 implementation is validated and consolidated.
+
+### CF-04-02 — Full Phase 1–5 fresh database architecture (from PR #106)
+- Carry forward docs/modernization/FRESH_DATABASE_INITIALIZATION_SPEC.md as the governing design input, correcting its scope to the final combined Phase 1–5 architecture.
+- During Phase 4, build and maintain the canonical, versioned schema manifest: every tab, exact ordered headers, types, required/optional fields, identifiers, relationships, indexes, validation/status rules, static configuration, and module ownership.
+- Reconcile the manifest against Apps Script source, API contracts, web interface, RBAC, reports, migrations, and every Phase 4 schema change. Phase 5 must add its own schema changes before the manifest is frozen.
+- Add automated schema-drift and completeness checks. Do not infer completeness from the existing spreadsheet or the Phase 3 migration alone.
+- After Phase 5 is complete, implement and verify a separate Create Fresh Phase 1–5 Database action in the existing Administrator-only Database Tools interface. It must create a new spreadsheet, seed only approved static configuration, leave operational/history tables empty, and securely bootstrap the first Administrator.
+- Keep this distinct from Start Fresh Database, template copy, import, and backup. Never clear, overwrite, or automatically repoint the existing database. Do not run the final initializer during Phase 4.
+- Runtime rehearsal on a disposable spreadsheet remains a separate user-authorized release gate; source CI must not be described as runtime acceptance.
+
+### Phase 4 sequencing and acceptance
+1. Finish CF-04-01, including all CI checks and TEST Apps Script synchronization after validation.
+2. Start the canonical Phase 1–5 schema manifest and schema-drift tests for CF-04-02.
+3. Continue the existing Phase 4 durable mutation-idempotency work and cross-module workflow integration.
+4. Carry forward all Phase 4/5 schema additions into the final manifest; only then implement the fresh-database generator as a Phase 5 completion gate.
+
+Both carry-forwards remain subject to the repository's zero-cost constraint. No paid service, paid runner, billing activation, production deployment, or live database mutation is authorized by this roadmap update.
