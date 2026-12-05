@@ -5260,11 +5260,11 @@ function apiGetExecutiveDashboardData(activeProjectId) {
 
   const visibleIdSet = new Set(visibleProjects.map(p => String(p.Project_ID || '').trim()));
 
-  const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
-  const canViewFinancial = Boolean(ctx.isAdmin || (ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view));
-  const canViewProcurement = Boolean(ctx.isAdmin || (ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view));
-  const canViewProgress = Boolean(ctx.isAdmin || (ctx.permissions['Progress'] && ctx.permissions['Progress'].view));
-  const canViewWeeklyReports = canViewProgress && Boolean(ctx.isAdmin || (ctx.permissions['Weekly_Reports'] && ctx.permissions['Weekly_Reports'].view));
+  const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);
+  const canViewFinancial = ctx.isAdmin === true || Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view === true);
+  const canViewProcurement = ctx.isAdmin === true || Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view === true);
+  const canViewProgress = ctx.isAdmin === true || Boolean(ctx.permissions['Progress'] && ctx.permissions['Progress'].view === true);
+  const canViewWeeklyReports = canViewProgress && (ctx.isAdmin === true || Boolean(ctx.permissions['Weekly_Reports'] && ctx.permissions['Weekly_Reports'].view === true));
   const workloadAll = canViewWorkload
     ? safePhase11Records_(resolvePhase11TabName_('workload')).filter(w => visibleIdSet.has(String(w.Assigned_Project_ID || '').trim()))
     : [];
@@ -5691,9 +5691,9 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     }
   });
 
-  const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
-  const canViewFinancial = Boolean(ctx.isAdmin || (ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view));
-  const canViewProcurement = Boolean(ctx.isAdmin || (ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view));
+  const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);
+  const canViewFinancial = ctx.isAdmin === true || Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view === true);
+  const canViewProcurement = ctx.isAdmin === true || Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view === true);
   const workloadRows = canViewWorkload
     ? safePhase14Rows_(resolvePhase14TabName_('workload')).filter(w => visibleIds.has(String(w.Assigned_Project_ID || '').trim()))
     : [];
