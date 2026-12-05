@@ -549,17 +549,39 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
   <script>
     // Route dashboard RPC calls through the versioned API contract while
     // preserving the callback behavior expected by this legacy client.
+    function pmsIdempotencyIntent_(endpoint, intentId) {
+      const storageKey = 'pmo-idempotency:v1:' + String(endpoint || '') + ':' + String(intentId || 'default');
+      let key = sessionStorage.getItem(storageKey) || '';
+      if (!key) {
+        const randomPart = window.crypto && typeof window.crypto.randomUUID === 'function'
+          ? window.crypto.randomUUID()
+          : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2));
+        key = 'pmo-' + randomPart;
+        sessionStorage.setItem(storageKey, key);
+      }
+      return { key: key, storageKey: storageKey };
+    }
+
     const PMS_SERVER_RUN = (() => {
-      let successHandler = null, failureHandler = null, pendingIdempotencyKey = '';
+      let successHandler = null, failureHandler = null, pendingIdempotencyKey = '', pendingIdempotencyStorageKey = '';
       const proxy = new Proxy({}, { get(_target, prop) {
         if (prop === 'withSuccessHandler') return fn => { successHandler = fn; return proxy; };
         if (prop === 'withFailureHandler') return fn => { failureHandler = fn; return proxy; };
-        if (prop === 'withIdempotencyKey') return key => { pendingIdempotencyKey = String(key || ''); return proxy; };
+        if (prop === 'withIdempotencyKey') return value => {
+          const request = value && typeof value === 'object' ? value : { key: String(value || ''), storageKey: '' };
+          pendingIdempotencyKey = String(request.key || '');
+          pendingIdempotencyStorageKey = String(request.storageKey || '');
+          return proxy;
+        };
         if (typeof prop === 'string' && prop.indexOf('api') === 0) return (...args) => {
           const ok = successHandler, fail = failureHandler, idempotencyKey = pendingIdempotencyKey;
-          successHandler = null; failureHandler = null; pendingIdempotencyKey = '';
+          const idempotencyStorageKey = pendingIdempotencyStorageKey;
+          successHandler = null; failureHandler = null; pendingIdempotencyKey = ''; pendingIdempotencyStorageKey = '';
           const token = sessionStorage.getItem('pmo_auth_token') || '';
           google.script.run.withSuccessHandler(result => {
+            const idempotencyMessage = String((result && result.error && result.error.message) || (result && result.message) || '');
+            const unresolvedIdempotency = /IDEMPOTENCY_(IN_PROGRESS|INDETERMINATE|REPLAY_UNAVAILABLE|RESPONSE_TOO_LARGE)/.test(idempotencyMessage);
+            if (idempotencyStorageKey && !unresolvedIdempotency) sessionStorage.removeItem(idempotencyStorageKey);
             if (result && result.meta && result.meta.contract === 'pms-vry.apps-script-rpc' && result.meta.schemaVersion === 1) {
               if (result.success === true) {
                 if (ok) ok(result.data);
@@ -1457,7 +1479,9 @@ function taskHasParent_(task, parentType, parentId) {
         Status: document.getElementById('mwbs-status').value,
         Remarks: document.getElementById('mwbs-remarks').value
       };
+      const idempotencyIntent = pmsIdempotencyIntent_('apiSaveMainWbs', [APP_STATE.selectedProjectId, payload.Main_WBS_ID || 'new'].join(':'));
       PMS_SERVER_RUN
+        .withIdempotencyKey(idempotencyIntent)
         .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Main WBS.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveMainWbs(payload);
