@@ -1475,11 +1475,10 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - This is source-level validation only; no live Sheets transaction or restore rehearsal was performed.
 
 
-### Phase 4 — Archived-project read-only coverage for operational and financial records
-- The cross-module mutation review found that Team Workload, Procurement, and Financial Monitoring save/delete endpoints checked module authorization and project ownership but did not reject a project archived through either `Is_Archived` or `Project_Status`.
-- Added a shared project-state guard and applied it after module authorization to all six save/delete endpoints. The existing ScriptLock remains held for the complete mutation path, so the state check and write stay within the same critical section.
-- Added regression coverage confirming all six endpoints authorize first and then enforce the archived-project guard.
-- No live spreadsheet changes or deployments were performed.
+### Phase 4 — Archived-project guard verification for operational and financial records
+- Follow-up review of `Security.gs` confirmed that `assertPermission_` already rejects archived projects for every non-view project-module action, including Team Workload, Procurement, and Financial Monitoring, before evaluating module permissions.
+- The extra project-state helper briefly added during the audit was redundant and has been removed to avoid duplicate project reads. The endpoint-level archive policy remains enforced by the shared authorization boundary.
+- Regression coverage is focused on the actual gap found: authorization now precedes caller-supplied target-record reads.
 
 
 ### Phase 4 — Operational record authorization-before-read ordering
