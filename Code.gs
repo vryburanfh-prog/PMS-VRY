@@ -3973,6 +3973,7 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID) : null;
   if (existing.Activity_ID) {
     assertRecordProjectOwnership_(linkedActivity, pid, 'Progress activity');
+    if (isTruthySheetFlag_(linkedActivity.Is_Archived)) throw new Error('Archived Activities cannot receive new or updated Progress Logs.');
     // Revalidate the saved WBS path at approval time: the activity may have
     // been re-parented after submission, or the referenced WBS may be stale.
     const savedMainWbsId = String(existing.Main_WBS_ID || '').trim();
@@ -3995,12 +3996,14 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     }
     const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', savedMainWbsId);
     assertRecordProjectOwnership_(mainWbs, pid, 'Progress Main WBS');
+    if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Progress Logs.');
     if (savedSubWbsId) {
       if (savedSubWbsId !== activitySubWbsId) {
         throw new Error('Progress log legacy Sub WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
       }
       const subWbs = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', savedSubWbsId) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', savedSubWbsId));
       assertRecordProjectOwnership_(subWbs, pid, 'Legacy Progress Sub WBS');
+      if (isTruthySheetFlag_(subWbs.Is_Archived)) throw new Error('Archived legacy Sub WBS records cannot receive new or updated Progress Logs.');
       if (String(subWbs.Parent_Main_WBS_ID || subWbs.Parent_WBS_ID || '').trim() !== savedMainWbsId) {
         throw new Error('Progress log legacy Sub WBS no longer belongs to the saved Main WBS.');
       }
