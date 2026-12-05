@@ -653,6 +653,7 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
     };
     adapter.writeJournal(journal);
     const applied = [];
+    let commitJournalWriteStarted = false;
     try {
       prepared.forEach(function (item) {
         const operation = item.operation;
@@ -676,9 +677,14 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
           return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action };
         }))
       });
+      commitJournalWriteStarted = true;
       adapter.writeJournal(Object.assign({}, journal, { Status: 'Committed', Updated_At: getNowTimestamp_() }));
       return { success: true, replayed: false, changeSetId: changeSet.changeSetId, affectedCount: applied.length };
     } catch (error) {
+      if (commitJournalWriteStarted) {
+        throw new Error('Change-set operations and audit were applied, but the commit journal write did not confirm. The journal may be Committed or remain Prepared; automatic rollback was not attempted. Administrator reconciliation is required before retry. Details: ' +
+          String(error && error.message || error));
+      }
       const rollbackErrors = [];
       if (error && error.rollbackFailed) rollbackErrors.push(String(error.message || error));
       for (let i = applied.length - 1; i >= 0; i--) {
