@@ -4034,6 +4034,36 @@ function assertProgressLogDecisionTransition_(currentStatus, nextStatus) {
   }
 }
 
+function assertProgressLogActivityLeaf_(projectIdValue, activityIdValue) {
+  const projectId = String(projectIdValue || '').trim();
+  const activityId = String(activityIdValue || '').trim();
+  if (!projectId || !activityId) throw new Error('Project_ID and Activity_ID are required for progress-log schedule synchronization.');
+  const readRows = function (tabName) {
+    return typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+  };
+  const subActivities = readRows(DB_CONFIG.TABS.SUB_ACTIVITIES).filter(row =>
+    String(row.Project_ID || '').trim() === projectId &&
+    String(row.Activity_ID || '').trim() === activityId &&
+    !isTruthySheetFlag_(row.Is_Archived));
+  if (subActivities.length) {
+    throw new Error('Daily Progress Logs can synchronize only to leaf Activities. This Activity has active Sub-Activities; update progress on the child execution records instead.');
+  }
+  const directTasks = readRows(DB_CONFIG.TABS.TASKS).filter(row => {
+    if (String(row.Project_ID || '').trim() !== projectId || isTruthySheetFlag_(row.Is_Archived)) return false;
+    const parentType = String(row.Parent_Type || '').trim().toUpperCase() ||
+      (String(row.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+       String(row.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
+    const parentId = String(row.Parent_ID || '').trim() ||
+      (parentType === 'ACTIVITY' ? String(row.Activity_ID || '').trim() : '');
+    return parentType === 'ACTIVITY' && parentId === activityId;
+  });
+  if (directTasks.length) {
+    throw new Error('Daily Progress Logs can synchronize only to leaf Activities. This Activity has direct Tasks; update progress on the Task records instead.');
+  }
+  return true;
+}
+
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -4156,6 +4186,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
 
   // Snapshot the progress log and optional linked activity before any write.
   const mayApplyToSchedule = shouldApplyProgressLogToSchedule_(isPrivilegedProjectRole_(ctx.role), statusVal, applyToSchedule);
+  if (mayApplyToSchedule && progressActivity) assertProgressLogActivityLeaf_(pid, progressActivity.Activity_ID);
   const activitySnapshot = mayApplyToSchedule && progressActivity
     ? Object.assign({}, progressActivity) : null;
   const auditAction = isUpdate ? 'UPDATE_PROGRESS_LOG' : 'CREATE_PROGRESS_LOG';
@@ -4259,6 +4290,7 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   if (!projectId || !logId) throw new Error('Project_ID and Log_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Progress', 'approve', pid);
+  assertExecutionProjectActive_(pid);
 
   const normalized = String(decision || '').trim();
   if (!['Approved', 'Rejected'].includes(normalized)) {
@@ -4321,6 +4353,7 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
     }
   }
   const reviewActivity = normalized === 'Approved' && applyToSchedule ? linkedActivity : null;
+  if (reviewActivity) assertProgressLogActivityLeaf_(pid, existing.Activity_ID);
   const activitySnapshot = reviewActivity ? Object.assign({}, reviewActivity) : null;
   const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
     return String(row.Action || '') === 'REVIEW_PROGRESS_LOG' &&
