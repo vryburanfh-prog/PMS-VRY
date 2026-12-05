@@ -231,6 +231,7 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
     assertPermission_: () => ({ email: 'other@example.com', role: 'Project Manager', isAdmin: false }),
     normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
@@ -820,6 +821,7 @@ test('quality inspection results require a valid date, allowed result and eviden
   const context = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceDocumentEvidence_', 'apiRecordQualityInspectionResult'], {
     assertPermission_: () => ({ email: 'inspector@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { QUALITY_INSPECTIONS: 'Quality_Inspections', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Inspection_ID: 'INSP-1', Status: 'Requested' }),
@@ -845,6 +847,7 @@ test('quality NCR closure requires verification and evidence before a transactio
   const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiTransitionQualityNcr'], {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { QUALITY_NCR: 'Quality_NCR', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({
