@@ -533,3 +533,34 @@ test('Weekly Report deletion preserves Unified Action source references', () => 
  assert.ok(body.includes("changeSetHasUnifiedActionReference_('Weekly_Reports', reportId, pid)"));
  assert.ok(body.includes('Cannot delete this Weekly Report while a Unified Action references it'));
 });
+
+
+test('cross-module WBS references reject archived nodes and preserve Weekly Report links', () => {
+ const start = source.indexOf('function changeSetAssertProjectReference_(');
+ const end = source.indexOf('\\nfunction changeSetValidateProjectReferences_(', start);
+ assert.ok(start >= 0 && end > start);
+ const rows = {
+  Main_WBS: [{ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: 'TRUE' }],
+  Sub_WBS: [{ Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' }]
+ };
+ const context = {
+  DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+  findRecordRowById_: (tab, field, id) => (rows[tab] || []).find(row => String(row[field]) === String(id)) || null
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ assert.throws(() => context.changeSetAssertProjectReference_('Main_WBS', 'Main_WBS_ID', 'MW-1', 'P-1', 'Record Main WBS'), /reference is archived/);
+ rows.Main_WBS[0].Is_Archived = false;
+ rows.Sub_WBS[0].Is_Archived = true;
+ assert.throws(() => context.changeSetAssertProjectReference_('Sub_WBS', 'Sub_WBS_ID', 'SW-1', 'P-1', 'Record Sub WBS'), /reference is archived/);
+
+ const mainDeleteStart = source.indexOf('function changeSetValidateDeleteSafety_(');
+ const mainDeleteEnd = source.indexOf('\\nfunction changeSetDomainRecord_(', mainDeleteStart);
+ const deleteBody = source.slice(mainDeleteStart, mainDeleteEnd);
+ assert.ok(deleteBody.includes('[DB_CONFIG.TABS.WEEKLY_REPORTS, \'Main_WBS_ID\']'));
+ assert.ok(code.includes("[DB_CONFIG.TABS.WEEKLY_REPORTS, ['Main_WBS_ID'], 'Weekly Report']"));
+ assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Activities."));
+ assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Progress Logs."));
+ assert.ok(code.includes("Archived Activities cannot receive new or updated Progress Logs."));
+ assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Weekly Reports."));
+});
