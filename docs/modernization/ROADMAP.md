@@ -1082,3 +1082,25 @@ All three exact-head PR workflows passed:
 - Total: **910 passed / 0 failed**.
 
 The broader Item 4 audit remains open until the remaining reference families and transaction side effects have been checked. The four runtime activities excluded by the user remain unverified: live Google identity/role authorization, deployed Apps Script behavior, browser acceptance, and disposable Google Sheets migration/restore rehearsal. No production deployment or live spreadsheet mutation was performed.
+
+### Phase 3 continuation — cross-module audit, restore safety, rollback and client parity — 2026-12-05
+
+The source-only cross-module audit was extended through the supported project-reference families and destructive paths. Reviewed links include execution hierarchy and CPM dependencies; Progress Updates and Weekly Reports; Financial Monitoring and EVM Actual Cost provenance; Team Workload and WBS references; Risks and Issues to Unified Actions; Document Register evidence and revision supersedes links; Change Requests, approval stages, cost baselines and change-set journals; Quality Inspections, NCRs, Quality Actions and Quality Acceptance; user ownership/assignee references; and project calendar assignment history. Matching references with missing or foreign project ownership fail closed where the guarded workflow requires project ownership. Generic deletion cannot bypass governed hierarchy, quality or change-control retention rules.
+
+Additional corrections in this continuation:
+- Restoring Sub-Activities and Tasks now resolves the current parent under ScriptLock, rejects conflicting stored ancestry, and fills missing legacy ancestry from the verified parent.
+- Ordinary Sub-Activity and Task save endpoints reject archived records; only the explicit archive/restore workflow can restore them.
+- Activity save now snapshots prior audit IDs before the first Activity/dependency write. An audit-history read failure therefore cannot strand a changed Activity, dependency set or progress roll-up.
+- The Presentation client Gantt now includes the same administrator project-calendar setup/status, assigned-weight and earned-weight columns, and earned-weight summary as the main client.
+- Added regression tests for restore ancestry mismatch/repair, archived-save bypass prevention, Activity audit snapshot ordering, and main/Presentation Gantt parity.
+
+Latest implementation/test head: `9b54d3fbf15817c740b40d83bc3f7668a38b2c97`.
+Exact PR-head free GitHub Actions:
+- Project Controls: **551 passed / 0 failed** — run [#47485935770](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935770).
+- Project Health: **175 passed / 0 failed** — run [#47485935725](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935725).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47485935731](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935731).
+- Total: **914 passed / 0 failed**.
+
+**Remaining explicit limitation:** durable idempotency for ordinary legacy mutations is not implemented. V2 requestId remains correlation-only. No payload-hash deduplication or per-retry generated key was introduced because neither reliably identifies the same user intent. A durable idempotency key requires a stable caller-supplied intent key and a replay/ledger contract across the mutation boundary. This remains a source-level design gate unless explicitly moved to a later phase; do not describe it as completed.
+
+The four user-approved runtime exclusions remain unverified and outside this source-only work: real Google account identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance, and disposable Google Sheets migration/restore rehearsal. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change was performed.
