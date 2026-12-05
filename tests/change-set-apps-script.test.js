@@ -84,7 +84,7 @@ test('Change Set cost updates preserve Financial Monitoring to EVM source proven
 });
 
 test('uncertain Prepared transactions are blocked from automatic replay', () => {
- assert.ok(source.includes("String(prior.Status) === 'Prepared'"));
+ assert.ok(source.includes("priorStatus === 'Prepared'"));
  assert.ok(source.includes('Administrator reconciliation is required before retry'));
 });
 
