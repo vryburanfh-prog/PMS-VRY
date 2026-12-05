@@ -1245,3 +1245,16 @@ This is an initial safe opt-in layer, not yet a claim of complete transactionall
 - Verify the additive migration's schema behavior with source-level tests. Do not run the migration against the user's live spreadsheet.
 
 **Validation status at this checkpoint:** implementation commits are present on the Phase 4 branch. Exact-head GitHub Actions results for the new idempotency test suite are pending; no live Apps Script/Sheets runtime validation has been performed. The 90-day policy currently permits a completed key to be reused after expiry by reinitializing its ledger row; unresolved states remain protected. Source-only evidence must not be described as Apps Script runtime acceptance.
+
+
+### Item 1 source checkpoint — exact-head CI verified (2026-12-05)
+
+At PR #108 head d9f307bad564c892bd3e0c05c981aeb41daf2225, all three source-level workflows passed:
+- Project Controls: 564 passed / 0 failed — run #47512045974.
+- Project Health: 188 passed / 0 failed — run #47512046006.
+- PMO Snapshot Integrity: 190 passed / 0 failed — run #47512045933.
+- Total: 942 passed / 0 failed.
+
+The idempotency test suite is now included in Project Controls and Project Health CI. The ledger-only migration runPMPhase4IdempotencyMigration_() is available and does not call DriveApp, create a Drive backup, clear sheets, or repoint the database. It was not executed. The broader runPMSecurityMigration_() also contains the ledger schema addition but retains its existing Drive backup behavior.
+
+**Item 1 remains in progress, not complete.** The server-side opt-in protocol and explicit key transport are implemented, but existing mutation form handlers have not yet been comprehensively wired to create one stable key per user intent and reuse it after transport failures. The separate ledger reservation and business mutation are serialized under ScriptLock but are not one atomic Sheets transaction; uncertain outcomes remain INDETERMINATE and must be reconciled, never automatically replayed. Continue endpoint-by-endpoint UI integration, transaction recovery design, concurrency/failure tests, and compatibility audit before closing Item 1.
