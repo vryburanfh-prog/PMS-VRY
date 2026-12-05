@@ -569,6 +569,27 @@ function apiAdminResetPassword(userId, newPassword) {
     lock.releaseLock();
   }
 }
+function assertUserDeletionHasNoGovernedReferences_(userId) {
+  const id = String(userId || '').trim();
+  if (!id) throw new Error('User_ID is required for account-reference validation.');
+  const checks = [
+    [DB_CONFIG.TABS.TASKS, 'Assigned_To_User_ID', 'Task assignee'],
+    [DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Owner_User_ID', 'Unified Action owner'],
+    [DB_CONFIG.TABS.QUALITY_ACTIONS, 'Owner_User_ID', 'Quality Action owner']
+  ];
+  checks.forEach(function (entry) {
+    const tabName = entry[0];
+    if (!tabName) return;
+    const rows = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+    if (rows.some(function (row) { return String(row[entry[1]] || '').trim() === id; })) {
+      throw new Error('Cannot permanently delete this user while a ' + entry[2] +
+        ' record references the account; reassign the governed record first or deactivate the user instead.');
+    }
+  });
+  return true;
+}
+
 function apiAdminDeleteUser(userId, confirmationText) {
   let ctx;
   const id = String(userId || '').trim();
@@ -590,6 +611,8 @@ function apiAdminDeleteUser(userId, confirmationText) {
     // concurrent requests to each remove one of the final two administrators.
     const target = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', id);
     if (!target) throw new Error('User not found. Refresh the user list and try again.');
+    // Preserve cross-module assignee/owner foreign keys before removing the user profile.
+    assertUserDeletionHasNoGovernedReferences_(id);
     const targetRole = normalizeRoleName_(target.Role_Name || target.Role_ID);
     if (targetRole === 'Administrator' && isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)) {
       const activeAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (u) {
