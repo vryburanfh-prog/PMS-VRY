@@ -892,3 +892,12 @@ Exact current source/test head at this checkpoint: `177c094dcf93de10abdade08cd2b
 - Total: **880 passed / 0 failed**.
 
 Phase 3 is still not release-complete. Remaining source gates include durable idempotency for ordinary legacy mutations, the complete cross-module reference/side-effect matrix, exhaustive endpoint-level failure injection, remaining endpoint response schemas and full client parity. Deployed Apps Script/Google identity/browser acceptance and disposable Sheets migration/restore rehearsal remain unverified and are skipped under the no-live-testing constraint. PR #105 remains Draft/open/unmerged; no production deployment or live data mutation.
+
+
+## Phase 3 source-only closeout scope — 2026-12-05
+
+The user has explicitly excluded four live acceptance activities from Phase 3: real Google account identity/role authorization, deployed Apps Script runtime behavior, browser acceptance of dashboards/Gantt/reports/exports, and disposable Google Sheets migration/restore rehearsal. These activities are **out of scope**, not pending user actions; they remain unverified and must not be marked passed. Phase 3 source-level completion will be assessed using repository implementation, static/mock regression coverage, source consistency checks, and zero-cost GitHub Actions only. No production deployment or live spreadsheet data mutation is authorized.
+
+The V2 response registry now has **100 endpoint-specific response contracts**. Four additions validate session context, weighted-progress recalculation summary, public client-deck container, and Start Fresh backup/reset result. Digest dispatch accepts an empty auditWarning string as a valid success result and validates it as a string when present. New regression tests cover valid and malformed response payloads.
+
+The remaining Phase 3 work is limited to source-level gates: safe durable idempotency for eligible mutation flows (without unsafe payload-hash deduplication), broader cross-module reference/side-effect protection, additional failure-injection coverage for uncovered mutation families, both-client reporting/export parity, and final exact-head green CI plus consistent handover metadata. Do not mark Phase 3 complete until these repository-verifiable gates are closed.
