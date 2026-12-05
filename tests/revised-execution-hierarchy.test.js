@@ -1031,6 +1031,7 @@ test('Presentation Gantt stays aligned with the main client calendar and earned-
     const renderer = client.slice(start, end);
     assert.match(renderer, /r\.assignedWeight/);
     assert.match(renderer, /r\.earnedWeight/);
-    assert.match(renderer, /Total Earned Weight/);
+    assert.match(client, /Total Earned Weight/);
+    assert.match(renderer, /gantt-earned-weight-val/);
   }
 });
