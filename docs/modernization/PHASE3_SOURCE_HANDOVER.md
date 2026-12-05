@@ -285,3 +285,19 @@ Exact source/test head: `761abd181eada2c56bf7410bee3eb3e161645bfd`.
 - Total: **904 passed / 0 failed**.
 
 **Boundary:** This is source-level permission enforcement. It is not deployed runtime verification. Continue the remaining item 4 foreign-key/reference inventory and module-specific archive/restore and transaction side-effect audit.
+
+
+## 12. Cross-module reference audit continuation — 2026-12-05
+
+The source-only audit has expanded to account ownership, document evidence, change-control history, quality dependencies and historical CPM links.
+
+Additional safeguards now present on the Phase 3 branch:
+- Matching foreign-key rows with explicit foreign Project_ID values fail closed in the shared project-reference delete preflight; missing ownership remains blocking.
+- Activity physical deletion is blocked while any CPM dependency row remains, including inactive historical dependencies. Archive remains the retention path.
+- Permanent user deletion is blocked while Tasks, Unified Actions, Quality Actions or pending Change Approval stages still refer to the account by user ID/email.
+- Document Register deletion is blocked while governed evidence or document supersedes references remain, including Change Requests, Unified Actions, Quality, and EVM evidence/actual-cost/period-control records. Malformed evidence metadata fails closed.
+- Generic registry deletion protects Change Request approval/baseline/journal links and Quality Inspection/NCR/Acceptance dependencies. Change Approval stages are treated as controlled governance history and cannot be permanently deleted through the generic registry endpoint.
+
+Regression tests were added for these safeguards. On source/test head f4f9d8a7a58908dfe06ec7366746fd3748e951e, all three free GitHub Actions workflows passed: Project Controls 544, Project Health 175 and PMO Snapshot Integrity 188 (907 passed, 0 failed). This is Node/mock/static evidence only.
+
+**Item 4 remains open.** The foreign-key/reference matrix and transaction side-effect audit still needs the remaining module families and restore/re-parent paths reviewed. These safeguards do not imply exhaustive coverage or live runtime acceptance. The four runtime activities explicitly excluded by the user remain unverified and outside this source-only closeout.
