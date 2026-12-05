@@ -726,6 +726,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   const shared = {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: {
       QUALITY_NCR: 'Quality_NCR', QUALITY_ACTIONS: 'Quality_Actions', DOCUMENT_REGISTER: 'Document_Register',
