@@ -4808,13 +4808,13 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
   const pid = String(projectId).trim();
 
   const rawId = String(payload.Assignment_ID || '').trim();
+  const isUpdate = Boolean(rawId);
+  const ctx = assertPermission_('Team_Workload', isUpdate ? 'edit' : 'create', pid);
+  assertProjectWritableForMutation_(pid);
+
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Workload assignment not found: ' + rawId + '. Refresh the project data before retrying.');
-  const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Workload assignment');
-
-  const ctx = assertPermission_('Team_Workload', isUpdate ? 'edit' : 'create', pid);
-    assertProjectWritableForMutation_(pid);
 
   const empName = String(payload.Employee_Name || '').trim();
   if (!empName) {
@@ -5053,13 +5053,13 @@ function apiSaveProcurementItem(projectId, payload) {
 
   const rawId = String(payload.Procurement_ID || '').trim();
   const procTab = resolvePhase10TabName_('procurement');
+  const isUpdate = Boolean(rawId);
+  const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
+  assertProjectWritableForMutation_(pid);
+
   const existing = rawId ? findRecordRowById_(procTab, 'Procurement_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId + '. Refresh the project data before retrying.');
-  const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
-
-  const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
-    assertProjectWritableForMutation_(pid);
 
   const itemName = String(payload.Item_Description || '').trim();
   if (!itemName) throw new Error('Item Description is required.');
@@ -5144,13 +5144,13 @@ function apiSaveFinancialItem(projectId, payload) {
 
   const rawId = String(payload.Financial_ID || '').trim();
   const finTab = resolvePhase10TabName_('financials');
+  const isUpdate = Boolean(rawId);
+  const ctx = assertPermission_('Financials', isUpdate ? 'edit' : 'create', pid);
+  assertProjectWritableForMutation_(pid);
+
   const existing = rawId ? findRecordRowById_(finTab, 'Financial_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Financial item not found: ' + rawId + '. Refresh the project data before retrying.');
-  const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Financial item');
-
-  const ctx = assertPermission_('Financials', isUpdate ? 'edit' : 'create', pid);
-    assertProjectWritableForMutation_(pid);
 
   const category = String(payload.Cost_Category || '').trim();
   if (!category) throw new Error('Cost Category is required.');
