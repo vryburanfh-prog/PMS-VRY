@@ -78,6 +78,7 @@ test('Change Set cost updates preserve Financial Monitoring to EVM source proven
  assert.ok(update.includes("Object.prototype.hasOwnProperty.call(clean, 'Cost_Category')"));
  assert.ok(update.includes('DB_CONFIG.TABS.EVM_ACTUAL_COSTS'));
  assert.ok(update.includes("String(row.Source_Financial_ID || '').trim() === String(recordId)"));
+ assert.ok(update.includes('matching EVM Actual Cost evidence has missing or inconsistent project ownership.'));
  assert.ok(update.includes("String(row.Approval_Status || '') !== 'Rejected'"));
  assert.ok(update.includes('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.'));
 });
