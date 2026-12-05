@@ -11,7 +11,7 @@ function evmRequireProject_(projectId, action) {
   if (!pid) throw new Error('Project_ID is required.');
   const ctx = assertPermission_('Financials', action, pid);
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
+  if (!project || isTruthySheetFlag_(project.Is_Archived) || String(project.Project_Status || '').trim().toLowerCase() === 'archived') throw new Error('Project not found or archived.');
   return { projectId: pid, context: ctx };
 }
 
