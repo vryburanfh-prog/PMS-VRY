@@ -790,3 +790,40 @@ test('permanent user deletion fails closed while Tasks, Unified Actions or Quali
   const deleteBody = source.slice(deleteStart, deleteEnd);
   assert.ok(deleteBody.indexOf('assertUserDeletionHasNoGovernedReferences_(id)') < deleteBody.indexOf('deleteRecordsByIds_(DB_CONFIG.TABS.USERS'));
 });
+
+
+test('document deletion fails closed while governance, quality or EVM evidence references remain', () => {
+  const source = codeSource();
+  const start = source.indexOf('function assertDocumentRecordDeleteSafe_(');
+  const end = source.indexOf('\nfunction apiDeleteProjectControlRecord(', start);
+  assert.ok(start >= 0 && end > start, 'document reference preflight helper must exist');
+  const tabs = [
+    'CHANGE_REQUESTS', 'UNIFIED_ACTIONS', 'QUALITY_INSPECTIONS', 'QUALITY_NCR',
+    'QUALITY_ACTIONS', 'QUALITY_ACCEPTANCE', 'EVM_EARNED_VALUE_EVIDENCE',
+    'EVM_ACTUAL_COSTS', 'EVM_PERIOD_CONTROLS', 'DOCUMENT_REGISTER'
+  ];
+  const names = Object.fromEntries(tabs.map(key => [key, key]));
+  const rows = {};
+  const context = {
+    DB_CONFIG: { TABS: names },
+    getOptionalTableRecords_: tab => rows[tab] || [],
+    getTableRecords_: tab => rows[tab] || []
+  };
+  vm.createContext(context);
+  vm.runInContext(source.slice(start, end), context);
+  assert.equal(context.assertDocumentRecordDeleteSafe_('DOC-1', 'P-1'), true);
+  rows.UNIFIED_ACTIONS = [{ Project_ID: 'P-1', Evidence_Document_IDs_JSON: '["DOC-1"]' }];
+  assert.throws(() => context.assertDocumentRecordDeleteSafe_('DOC-1', 'P-1'), /Unified Action record references its Document_Record_ID/);
+  rows.UNIFIED_ACTIONS = [{ Project_ID: '', Evidence_Document_IDs_JSON: '["DOC-1"]' }];
+  assert.throws(() => context.assertDocumentRecordDeleteSafe_('DOC-1', 'P-1'), /missing or inconsistent project ownership/);
+  rows.UNIFIED_ACTIONS = [];
+  rows.EVM_ACTUAL_COSTS = [{ Project_ID: 'P-1', Evidence_Document_IDs_JSON: '[{"Document_Record_ID":"DOC-1"}]' }];
+  assert.throws(() => context.assertDocumentRecordDeleteSafe_('DOC-1', 'P-1'), /Actual Cost evidence record references/);
+  rows.EVM_ACTUAL_COSTS = [];
+  rows.QUALITY_NCR = [{ Project_ID: 'P-1', Closure_Evidence_JSON: '{invalid-json' }];
+  assert.throws(() => context.assertDocumentRecordDeleteSafe_('DOC-1', 'P-1'), /metadata is malformed/);
+  const deleteStart = source.indexOf('function apiDeleteProjectControlRecord(');
+  const deleteEnd = source.indexOf('\nfunction ', deleteStart + 1);
+  const deleteBody = source.slice(deleteStart, deleteEnd);
+  assert.ok(deleteBody.indexOf('assertDocumentRecordDeleteSafe_(recordId, pid)') < deleteBody.indexOf('deleteRecordWithAuditRollbackUnderLock_'));
+});
