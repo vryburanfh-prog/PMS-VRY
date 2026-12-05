@@ -1359,6 +1359,7 @@ function apiCreateProject(payload) {
   };
 
   let assignmentId = '';
+  let assignmentRecord = null;
   let priorAuditIds = null;
   let auditAttempted = false;
   try {
@@ -1369,7 +1370,7 @@ function apiCreateProject(payload) {
     }
 
     // Assign creator automatically if not global admin/management.
-    const assignmentRecord = {
+    assignmentRecord = {
       Assignment_ID: '',
       Project_ID: newId,
       User_ID: ctx.user.userId || '',
@@ -1397,7 +1398,7 @@ function apiCreateProject(payload) {
   } catch (error) {
     const rollbackErrors = [];
     function attempt(label, fn) { try { fn(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError)); } }
-    const attemptedAssignmentId = assignmentId || '';
+    const attemptedAssignmentId = assignmentId || String(assignmentRecord && assignmentRecord.Assignment_ID || '').trim();
     const attemptedProjectId = newId || String(record.Project_ID || '').trim();
     if (attemptedAssignmentId) attempt('creator project assignment', function () {
       deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', [attemptedAssignmentId]);
