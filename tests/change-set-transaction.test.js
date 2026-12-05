@@ -145,6 +145,13 @@ test('rejects mismatched change-request baseline provenance and source baselines
  assert.throws(() => executeApprovedChangeSet(b.changeSet, 'user-1', b.adapter), /baseline identity/);
 });
 
+test('rejects a Prepared journal reused with a different request fingerprint before reconciliation handling', () => {
+  const { adapter, changeSet } = fixture();
+  adapter.getTransaction = () => ({ Status: 'Prepared', Request_Fingerprint: '0'.repeat(64) });
+  assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), /different or unverifiable request fingerprint/);
+  assert.equal(adapter.audit.length, 0);
+});
+
 test('blocks automatic replay of a transaction left in Prepared state', () => {
  const { adapter, changeSet } = fixture();
  adapter.getTransaction = () => ({ Status: 'Prepared' });
