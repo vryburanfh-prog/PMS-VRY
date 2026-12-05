@@ -901,3 +901,8 @@ The user has explicitly excluded four live acceptance activities from Phase 3: r
 The V2 response registry now has **100 endpoint-specific response contracts**. Four additions validate session context, weighted-progress recalculation summary, public client-deck container, and Start Fresh backup/reset result. Digest dispatch accepts an empty auditWarning string as a valid success result and validates it as a string when present. New regression tests cover valid and malformed response payloads.
 
 The remaining Phase 3 work is limited to source-level gates: safe durable idempotency for eligible mutation flows (without unsafe payload-hash deduplication), broader cross-module reference/side-effect protection, additional failure-injection coverage for uncovered mutation families, both-client reporting/export parity, and final exact-head green CI plus consistent handover metadata. Do not mark Phase 3 complete until these repository-verifiable gates are closed.
+
+
+### Phase 3 WBS archive reference safeguards — 2026-12-05
+
+Main WBS and Activity archive APIs now invoke a cross-module preflight before persisting archive state. It blocks archive while governed Progress Update, Financial Monitoring, Team Workload, Risk, Quality, EVM, active CPM dependency or Unified Action references remain, and fails closed when matching records have missing/inconsistent project ownership. Active-child archive checks remain in force. Regression coverage executes the preflight helper with mocked sheet data. Exact-head CI on 8327957efdcbe0491cdd5be067d3d921a943f34d passed Project Controls 521/521, Project Health 175/175 and PMO Snapshot Integrity 188/188 (884 total, zero failures).
