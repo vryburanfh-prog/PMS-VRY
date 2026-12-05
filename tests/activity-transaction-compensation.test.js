@@ -42,3 +42,16 @@ test('Activity row write is inside the dependency/progress compensation boundary
   assert.match(body.slice(catchStart), /activityWriteStarted && isUpdate/);
   assert.match(body.slice(catchStart), /record\\.Activity_ID/);
 });
+
+
+test('Activity audit failure attempts dependency compensation one row at a time', () => {
+  const start = source.indexOf('function apiSaveActivity(');
+  const end = source.indexOf('function resolveExecutionParent_', start + 10);
+  const body = source.slice(start, end);
+  const catchStart = body.indexOf('catch (auditError)');
+  const catchEnd = body.indexOf('return { success: true, activity:', catchStart);
+  const compensation = body.slice(catchStart, catchEnd);
+  assert.match(compensation, /if \(createdDependencyId\) attemptActivityRollback\('new dependency row'/);
+  assert.match(compensation, /dependencyRows\.forEach\(function \(previousDependency\) \{\s*attemptActivityRollback\('prior dependency '/);
+  assert.doesNotMatch(compensation, /attemptActivityRollback\('dependency rows', function/);
+});
