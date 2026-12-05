@@ -879,3 +879,16 @@ The subsequent roadmap/API-inventory edits are documentation-only. PR #105 remai
 - The first CI run after the helper change failed only because an existing structural test still expected the old local variable name; that assertion was updated to the recovered attempted ID. The subsequent exact-head run passed.
 - Exact-head CI on 708c5d2ab9129275c38b6bc0ba93131fea4466e9: Project Controls 516/516, Project Health 175/175, PMO Snapshot Integrity 187/187 (878 total, zero failures).
 - Rollback coverage is now broad across shared saves/deletes, EVM, change sets, execution hierarchy, dependency writes and progress recalculation. Exhaustive injected-failure coverage for every individual business endpoint remains open; no claim of universal transaction certification is made.
+
+
+### Phase 3 continuation — response-contract expansion (2026-12-05)
+
+The V2 response schema registry has been expanded from 64 to **89 endpoint-specific contracts**, including stable read-response containers across EVM, calendar, project register, Gantt/schedule, progress, weekly reports, workload, procurement/financial monitoring, executive dashboard, alerts, schedule risk, governance, snapshots, presentations, escalations, user directory, portfolio controls and project-control registry. Empty narrative text remains valid; restricted governance datasets may remain null. Tests cover valid response payloads and malformed container types.
+
+Exact current source/test head at this checkpoint: `177c094dcf93de10abdade08cd2b0262686beaf9`.
+- Project Controls: **518 passed / 0 failed** — run [#47452010522](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47452010522).
+- Project Health: **175 passed / 0 failed** — run [#47452010550](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47452010550).
+- PMO Snapshot Integrity: **187 passed / 0 failed** — run [#47452010592](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47452010592).
+- Total: **880 passed / 0 failed**.
+
+Phase 3 is still not release-complete. Remaining source gates include durable idempotency for ordinary legacy mutations, the complete cross-module reference/side-effect matrix, exhaustive endpoint-level failure injection, remaining endpoint response schemas and full client parity. Deployed Apps Script/Google identity/browser acceptance and disposable Sheets migration/restore rehearsal remain unverified and are skipped under the no-live-testing constraint. PR #105 remains Draft/open/unmerged; no production deployment or live data mutation.
