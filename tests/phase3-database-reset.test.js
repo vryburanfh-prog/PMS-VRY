@@ -61,7 +61,7 @@ test('Additive migration declares every Phase 3 calendar and governance sheet wi
 test('Start Fresh includes Phase 3 project-scoped records when their additive sheets exist', () => {
   const fn = extractFunction('apiStartFreshDatabase');
   for (const tab of [
-    'PROJECT_CALENDAR_ASSIGNMENTS', 'CHANGE_REQUESTS', 'CHANGE_APPROVALS',
+    'SUB_ACTIVITIES', 'TASKS', 'PROJECT_CALENDAR_ASSIGNMENTS', 'CHANGE_REQUESTS', 'CHANGE_APPROVALS',
     'UNIFIED_ACTIONS', 'MEETINGS', 'DOCUMENT_REGISTER', 'QUALITY_INSPECTIONS',
     'QUALITY_NCR', 'QUALITY_ACTIONS', 'QUALITY_ACCEPTANCE', 'EVM_COST_BASELINES',
     'EVM_EARNED_VALUE_EVIDENCE', 'EVM_ACTUAL_COSTS', 'EVM_PERIOD_SNAPSHOTS',
