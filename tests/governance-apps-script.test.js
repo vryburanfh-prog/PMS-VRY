@@ -774,6 +774,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
 
 test('quality acceptance requires positive accepted quantity, activity ownership and evidence', () => {
   let saved = null;
+  let rollbackCalls = 0;
   const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiRecordQualityAcceptance'], {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
@@ -786,7 +787,7 @@ test('quality acceptance requires positive accepted quantity, activity ownership
     resolveExecutionParent_: (type, id) => ({ Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' }),
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
     recalculateProjectProgressEngine_: () => ({ projectId: 'P-1' }),
-    rollbackExecutionMutationAndRecalculate_: () => {},
+    rollbackExecutionMutationAndRecalculate_: () => { rollbackCalls++; },
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACC-1'; }
   });
   assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
@@ -802,7 +803,14 @@ test('quality acceptance requires positive accepted quantity, activity ownership
     Unit: 'm', evidenceIds: ['DOC-1']
   });
   assert.equal(result.acceptedQuantity, 10);
+  assert.deepEqual(result.rollSummary, { projectId: 'P-1' });
   assert.equal(saved[2].Status, 'Accepted');
+  context.recalculateProjectProgressEngine_ = () => { throw new Error('progress roll-up failed'); };
+  assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
+    Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 11,
+    Unit: 'm', evidenceIds: ['DOC-1']
+  }), /progress roll-up failed/);
+  assert.equal(rollbackCalls, 1, 'failed progress roll-up must compensate the new acceptance and audit entry');
 });
 
 test('quality inspection results require a valid date, allowed result and evidence', () => {
