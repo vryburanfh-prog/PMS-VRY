@@ -1521,3 +1521,9 @@ These are source-level Node/mock/static checks only. They do not constitute depl
 - The executor now distinguishes failure of the final commit-journal write from failures during the operation sequence. Once all operations and the audit entry have succeeded, an uncertain final journal write does **not** trigger automatic rollback. The error explicitly requires Administrator reconciliation; a persisted `Committed` state replays as committed, while a remaining `Prepared` state blocks automatic retry.
 - Added runtime-mocked regression coverage for both outcomes: the journal write throws before persistence and after a simulated partial persistence.
 - Earlier operation failures continue through reverse-order compensation and retain the existing `Rolled_Back` / `Rollback_Failed` handling.
+
+
+### Phase 4 Item 2 — Activity write included in compensation boundary
+- A further transaction audit found that the Activity create/update write occurred before the dependency/progress compensation `try` block. A Sheets write that partially persisted and then threw could therefore leave the Activity row changed without invoking dependency restoration or project-progress reconciliation.
+- Moved the Activity write into the existing compensation boundary. On update failures, the before-image is restored; on create failures, the generated ID is recovered from the record object (the insert helper assigns it before the Sheets write) and any partially persisted row is removed. Existing best-effort compensation continues across dependency rows and project progress even when one rollback action fails.
+- Added a source-level regression test requiring the Activity write, dependency synchronization, and progress recalculation to share the same compensation boundary. This does not replace live Sheets failure-injection testing.
