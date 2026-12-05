@@ -301,3 +301,18 @@ Additional safeguards now present on the Phase 3 branch:
 Regression tests were added for these safeguards. On source/test head f4f9d8a7a58908dfe06ec7366746fd3748e951e, all three free GitHub Actions workflows passed: Project Controls 544, Project Health 175 and PMO Snapshot Integrity 188 (907 passed, 0 failed). This is Node/mock/static evidence only.
 
 **Item 4 remains open.** The foreign-key/reference matrix and transaction side-effect audit still needs the remaining module families and restore/re-parent paths reviewed. These safeguards do not imply exhaustive coverage or live runtime acceptance. The four runtime activities explicitly excluded by the user remain unverified and outside this source-only closeout.
+
+
+## 13. Delete, transaction and database-transfer audit expansion — 2026-12-05
+
+The cross-module audit added the following source protections:
+- Same-ID Unified Action, EVM Actual Cost and CPM dependency references with missing or foreign Project_ID values now fail closed.
+- Main WBS and Activity deletion recalculate project progress. Failed roll-ups restore the deleted record, remove only the new delete audit row and recalculate the prior roll-up.
+- Generic Change Set and Project Controls delete paths cannot bypass the dedicated WBS/execution hierarchy archive/delete workflows.
+- Approved document revisions, submitted/in-review/decided Change Requests, accepted Quality Inspections, all Change Approval stages and Quality Acceptance progress evidence are protected from generic permanent deletion.
+- Start Fresh includes Sub-Activities and Tasks.
+- Database import validates project-data tab coverage before creating a backup or writing. Populated source/target project-data tabs missing on the other spreadsheet now cause a fail-closed error rather than a partial import that could leave stale child rows or omit data.
+
+Exact PR #105 head fae1dc251f5c4efd1d380c97d5cf40bb3346d5e2 passed all three PR workflows: Project Controls 547, Project Health 175 and PMO Snapshot Integrity 188 (910 passed, 0 failed). Runs: [Project Controls #47482188305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188305), [Project Health #47482188391](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188391), [PMO Snapshot Integrity #47482188396](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188396).
+
+Item 4 remains open pending the remaining module/reference families and transaction side-effect review. These are source-level Node/mock/static tests only. Live Google identity/role authorization, deployed Apps Script runtime, browser acceptance and disposable Google Sheets migration/restore rehearsal remain unverified and excluded. No production deployment or live spreadsheet mutation was performed.
