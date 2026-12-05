@@ -1308,3 +1308,12 @@ At PR #108 head 6ccc53520b8aa405b3758d3b46566b0c4d258a3d, all three GitHub Actio
 - Total: 978 passed / 0 failed.
 
 Item 1 is closed for source-level implementation on the reviewed allowlist. Runtime deployment, disposable-spreadsheet rehearsal, and true parallel Apps Script contention tests remain release limitations because the required access is unavailable and were intentionally not attempted. Phase 4 as a whole remains open; the Phase 1–5 schema manifest is a draft with 19 legacy/partial header definitions still requiring approved source evidence.
+
+
+### Phase 4 Item 2 — cross-module transaction checkpoint (2026-12-05)
+
+Source audit found that apiCreateProject inserted the project and creator assignment, then wrote the audit entry without compensating all earlier writes if the audit step failed. It now treats project, creator assignment, and audit as one compensating workflow: any failure attempts to remove every newly written row, including a partially written assignment identified by its generated ID; rollback failures are surfaced explicitly. Behavioral tests cover successful creation, assignment failure after row append, and audit failure after row append.
+
+The audit also confirmed that the reviewed Governance and Quality mutations use the shared saveRecordAndAuditUnderLock_ path, while EVM writes use the EVM-specific persist-and-audit helpers; project calendar and execution-hierarchy helpers preserve their own lock ownership. Long-running AI client-deck generation was removed from the global idempotency lock allowlist because it performs external generation before its final sheet write and could hold the global ScriptLock too long. The non-mutating WBS-depth compatibility endpoint was also removed from the mutation allowlist. Database backup/template file creation, database reset/import, and email delivery remain separately excluded for external/destructive side-effect review.
+
+At PR #108 head c880d7dfb9344e79effa8d8ed3fac6ca041e2f06, all three workflows passed: Project Controls 588/588, Project Health 203/203, and PMO Snapshot Integrity 190/190 (981 total, zero failures). Continue the remaining cross-module side-effect audit before closing Item 2.
