@@ -1358,36 +1358,71 @@ function apiCreateProject(payload) {
     Updated_At: nowTs
   };
 
-  if (newId) {
-    insertRecordWithProvidedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId, record);
-  } else {
-    newId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', 'PRJ', 3, record);
-  }
-
-  // Assign creator automatically if not global admin/management
-  const assignmentRecord = {
-    Assignment_ID: '',
-    Project_ID: newId,
-    User_ID: ctx.user.userId || '',
-    User_Email: ctx.user.email,
-    Project_Role: ctx.role || 'Project Lead',
-    Assigned_Role: ctx.role || 'Project Lead',
-    Assignment_Status: 'Active',
-    Assigned_By: ctx.user.email,
-    Assigned_At: nowDate,
-    Assignment_Date: nowDate,
-    Last_Updated: nowTs,
-    Is_Active: 'TRUE'
-  };
+  let assignmentId = '';
+  let assignmentRecord = null;
+  let priorAuditIds = null;
+  let auditAttempted = false;
   try {
-    insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4, assignmentRecord);
-  } catch (assignmentError) {
-    deleteRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId);
-    record.Project_ID = '';
-    throw assignmentError;
+    if (newId) {
+      insertRecordWithProvidedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId, record);
+    } else {
+      newId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', 'PRJ', 3, record);
+    }
+
+    // Assign creator automatically if not global admin/management.
+    assignmentRecord = {
+      Assignment_ID: '',
+      Project_ID: newId,
+      User_ID: ctx.user.userId || '',
+      User_Email: ctx.user.email,
+      Project_Role: ctx.role || 'Project Lead',
+      Assigned_Role: ctx.role || 'Project Lead',
+      Assignment_Status: 'Active',
+      Assigned_By: ctx.user.email,
+      Assigned_At: nowDate,
+      Assignment_Date: nowDate,
+      Last_Updated: nowTs,
+      Is_Active: 'TRUE'
+    };
+    assignmentId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4, assignmentRecord);
+
+    priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === 'CREATE_PROJECT' &&
+        String(row.Module_Name || '') === 'Projects' &&
+        String(row.Record_ID || '') === String(newId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    auditAttempted = true;
+    writeAuditLog_(ctx, 'CREATE_PROJECT', 'Projects', newId, null, record, 'Created project record');
+  } catch (error) {
+    const rollbackErrors = [];
+    function attempt(label, fn) { try { fn(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError)); } }
+    const attemptedAssignmentId = assignmentId || String(assignmentRecord && assignmentRecord.Assignment_ID || '').trim();
+    const attemptedProjectId = newId || String(record.Project_ID || '').trim();
+    if (attemptedAssignmentId) attempt('creator project assignment', function () {
+      deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', [attemptedAssignmentId]);
+    });
+    if (attemptedProjectId) attempt('project record', function () {
+      deleteRecordsByIds_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', [attemptedProjectId]);
+    });
+    if (auditAttempted && priorAuditIds) attempt('failed project audit entry', function () {
+      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+      const prior = {};
+      priorAuditIds.forEach(function (id) { prior[id] = true; });
+      const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === 'CREATE_PROJECT' &&
+          String(row.Module_Name || '') === 'Projects' &&
+          String(row.Record_ID || '') === String(attemptedProjectId) &&
+          !prior[String(row.Audit_ID || '').trim()];
+      }).map(function (row) { return row.Audit_ID; });
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+    });
+    if (rollbackErrors.length) {
+      throw new Error('Project creation failed and automatic rollback was incomplete. Original error: ' +
+        String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
   }
 
-  writeAuditLog_(ctx, 'CREATE_PROJECT', 'Projects', newId, null, record, 'Created project record');
   return { success: true, project: record };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
@@ -3283,7 +3318,8 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
 
 function apiCreateProjectBaseline(projectId, baselineName, remarks) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
     if (!projectId) throw new Error('Project_ID is required.');
@@ -3344,9 +3380,11 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
         error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
       throw error;
     }
-    return { success: true, baseline: record };
+    const responseBaseline = Object.assign({}, record);
+    delete responseBaseline.Snapshot_JSON;
+    return { success: true, baseline: responseBaseline, snapshotCaptured: true };
   } finally {
-    lock.releaseLock();
+    if (ownsLock) lock.releaseLock();
   }
 }
 function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
@@ -3784,7 +3822,8 @@ function assertGovernedRegistryRecordDeleteSafe_(tabName, recordId, projectId, r
 
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
     if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
@@ -3813,7 +3852,7 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
     }
     return deleteRecordWithAuditRollbackUnderLock_(cfg.tab, cfg.idCol, recordId,
       'DELETE_' + cfg.module.toUpperCase(), cfg.module, ctx, existing, 'Deleted ' + registryKey + ' record');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiGetProgressAndWeeklyReports(projectId) {
@@ -4443,7 +4482,8 @@ function apiSaveWeeklyReport(projectId, payload) {
  */
 function apiDeleteWeeklyReport(projectId, reportId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
     const pid = String(projectId).trim();
@@ -4456,7 +4496,7 @@ function apiDeleteWeeklyReport(projectId, reportId) {
     }
     return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId,
       'DELETE_WEEKLY_REPORT', 'Weekly_Reports', ctx, existing, 'Deleted weekly project report');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiGetProjectReferenceNames(projectId) {
@@ -4736,7 +4776,8 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
  */
 function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
     const pid = String(projectId).trim();
@@ -4746,7 +4787,7 @@ function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
     if (String(existing.Assigned_Project_ID || '').trim() !== pid) throw new Error('Assignment does not belong to the active project.');
     return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId,
       'DELETE_TEAM_WORKLOAD', 'Team_Workload', ctx, existing, 'Deleted team workload assignment');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function resolvePhase10TabName_(kind) {
@@ -4975,7 +5016,8 @@ function apiSaveProcurementItem(projectId, payload) {
  */
 function apiDeleteProcurementItem(projectId, procurementId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     if (!projectId || !procurementId) throw new Error('Project_ID and Procurement_ID are required.');
     const pid = String(projectId).trim();
@@ -4986,7 +5028,7 @@ function apiDeleteProcurementItem(projectId, procurementId) {
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Procurement item does not belong to the active project.');
     return deleteRecordWithAuditRollbackUnderLock_(procTab, 'Procurement_ID', procurementId,
       'DELETE_PROCUREMENT', procTab, ctx, existing, 'Deleted procurement/logistics item');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiSaveFinancialItem(projectId, payload) {
@@ -5054,7 +5096,8 @@ function apiSaveFinancialItem(projectId, payload) {
  */
 function apiDeleteFinancialItem(projectId, financialId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     if (!projectId || !financialId) throw new Error('Project_ID and Financial_ID are required.');
     const pid = String(projectId).trim();
@@ -5067,7 +5110,7 @@ function apiDeleteFinancialItem(projectId, financialId) {
     changeSetValidateDeleteSafety_('cost', financialId, pid, existing, null);
     return deleteRecordWithAuditRollbackUnderLock_(finTab, 'Financial_ID', financialId,
       'DELETE_FINANCIAL', finTab, ctx, existing, 'Deleted financial monitoring item');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function resolvePhase11TabName_(kind) {
@@ -6533,6 +6576,23 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
     if (ownsLock) lock.releaseLock();
   }
 }
+// Canonical ordered headers for the Phase 19 PMO snapshot ledger.
+var PHASE19_HEADERS_ = [
+  'Snapshot_ID',
+  'Project_ID',
+  'Label',
+  'Captured_By',
+  'Captured_At',
+  'Total_Budget',
+  'Total_Committed',
+  'Total_Actual',
+  'Budget_Variance',
+  'Open_Escalations',
+  'Overdue_Items',
+  'High_Alerts',
+  'Notes'
+];
+
 function resolvePhase19TabName_() {
   var tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   return tabs.PMO_SNAPSHOTS || tabs.SNAPSHOTS || 'PMO_Snapshots';
@@ -7481,6 +7541,9 @@ function apiGenerateClientPresentation(config) {
   const shareToken = Utilities.getUuid().replace(/-/g, '');
   const nowIso = new Date().toISOString();
   let actor = '';
+  let priorAuditIds = null;
+  let deckWriteAttempted = false;
+  let auditAttempted = false;
 
   const fullDeckPayload = {
     deckId: deckId,
@@ -7519,6 +7582,12 @@ function apiGenerateClientPresentation(config) {
       deckId = baseId + '-' + String(suffix).padStart(3, '0');
     }
     fullDeckPayload.deckId = deckId;
+    priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === 'CREATE_CLIENT_PRESENTATION' &&
+        String(row.Module_Name || '') === 'Client_Presentations' &&
+        String(row.Record_ID || '') === String(deckId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    deckWriteAttempted = true;
     insertRecordWithProvidedId_(CLIENT_DECKS_SHEET_, 'Deck_ID', deckId, {
       Deck_ID: deckId,
       Project_ID: pid,
@@ -7534,6 +7603,33 @@ function apiGenerateClientPresentation(config) {
       Updated_At: nowIso,
       Status: 'PUBLISHED'
     });
+    auditAttempted = true;
+    writeAuditLog_(ctx, 'CREATE_CLIENT_PRESENTATION', 'Client_Presentations', deckId, null,
+      { Deck_ID: deckId, Project_ID: pid, Deck_Title: deckTitle, Focus_Scope: focusScope, Share_Token: shareToken },
+      'Generated client presentation deck');
+  } catch (error) {
+    const rollbackErrors = [];
+    function attempt(label, fn) { try { fn(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError)); } }
+    if (deckWriteAttempted && deckId) attempt('client presentation record', function() {
+      deleteRecordsByIds_(CLIENT_DECKS_SHEET_, 'Deck_ID', [deckId]);
+    });
+    if (auditAttempted && priorAuditIds) attempt('failed client presentation audit', function() {
+      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+      const prior = {};
+      priorAuditIds.forEach(function(id) { prior[id] = true; });
+      const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+        return String(row.Action || '') === 'CREATE_CLIENT_PRESENTATION' &&
+          String(row.Module_Name || '') === 'Client_Presentations' &&
+          String(row.Record_ID || '') === String(deckId) &&
+          !prior[String(row.Audit_ID || '').trim()];
+      }).map(function(row) { return row.Audit_ID; });
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+    });
+    if (rollbackErrors.length) {
+      throw new Error('Client presentation publication failed and automatic rollback was incomplete. Original error: ' +
+        String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
   } finally {
     if (ownsDeckLock) deckLock.releaseLock();
   }
@@ -7898,7 +7994,8 @@ function apiStartFreshDatabase(confirmationText) {
     DB_CONFIG.TABS.QUALITY_ACCEPTANCE, DB_CONFIG.TABS.EVM_COST_BASELINES,
     DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, DB_CONFIG.TABS.EVM_ACTUAL_COSTS,
     DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, DB_CONFIG.TABS.EVM_PERIOD_CONTROLS,
-    DB_CONFIG.TABS.CHANGE_SET_JOURNAL
+    DB_CONFIG.TABS.CHANGE_SET_JOURNAL,
+    resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_
   ];
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -7947,7 +8044,7 @@ function apiStartFreshDatabase(confirmationText) {
         { backupId: backup.getId(), clearedTabs: cleared, rowsCleared: totalRows },
         'Started fresh database: operational project records and project assignments cleared; user accounts, authentication, permissions, settings, and audit history preserved');
       return { success: true, backupName: backup.getName(), backupUrl: backup.getUrl(), clearedTabs: cleared, rowsCleared: totalRows,
-        preserved: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'System_Settings', 'Audit_Logs'] };
+        preserved: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'System_Settings', 'Audit_Logs', DB_CONFIG.TABS.API_REQUEST_LEDGER] };
     } catch (error) {
       var rollbackErrors = [];
       function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
@@ -8016,63 +8113,96 @@ function apiCreateDatabaseBackupCopy() {
 }
 function apiCreateDatabaseTemplateCopy() {
   var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  var ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(30000);
   try {
-    assertDatabaseTransferAdmin_();
+    var ctx = assertDatabaseTransferAdmin_();
     var source = getMasterSpreadsheet_();
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-    var template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
+    var template = null;
+    var auditAction = 'DATABASE_TEMPLATE_EXPORT';
+    var auditModule = 'Database';
+    var priorAuditIds = null;
+    var auditAttempted = false;
     try {
+      template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
+      var templateId = template.getId();
+      priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+        return String(row.Action || '') === auditAction &&
+          String(row.Module_Name || '') === auditModule &&
+          String(row.Record_ID || '') === String(templateId);
+      }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+
       var first = template.getSheets()[0];
       var usedFirst = false;
-      Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-        var name = DB_CONFIG.TABS[key];
+      function copyHeaderSheet_(name, fallbackHeaders) {
         var sourceSheet = source.getSheetByName(name);
-        if (!sourceSheet) return;
-        var lastCol = Math.max(1, sourceSheet.getLastColumn());
-        var headers = sourceSheet.getRange(1, 1, 1, lastCol).getValues();
+        var headers = sourceSheet
+          ? sourceSheet.getRange(1, 1, 1, Math.max(1, sourceSheet.getLastColumn())).getValues()[0]
+          : fallbackHeaders;
+        if ((!headers || !headers.length || !headers.some(function (value) { return String(value || '').trim(); })) && fallbackHeaders) {
+          headers = fallbackHeaders;
+        }
+        if (!headers || !headers.length || !headers.some(function (value) { return String(value || '').trim(); })) return;
         var target;
         if (!usedFirst) { target = first; target.setName(name); usedFirst = true; }
         else target = template.insertSheet(name);
-        target.getRange(1, 1, 1, lastCol).setValues(headers);
+        target.getRange(1, 1, 1, headers.length).setValues([headers]);
         target.setFrozenRows(1);
+      }
+      Object.keys(DB_CONFIG.TABS).forEach(function(key) {
+        copyHeaderSheet_(DB_CONFIG.TABS[key], null);
+      });
+      [
+        { name: 'Escalations', headers: PHASE18_HEADERS_ },
+        { name: 'PMO_Snapshots', headers: PHASE19_HEADERS_ },
+        { name: 'Client_Presentations', headers: CLIENT_DECKS_HEADERS_ }
+      ].forEach(function(item) {
+        copyHeaderSheet_(item.name, item.headers);
       });
       if (!usedFirst) first.setName('Template');
-      return { success: true, id: template.getId(), name: template.getName(), url: template.getUrl() };
+
+      auditAttempted = true;
+      writeAuditLog_(ctx, auditAction, auditModule, templateId, null,
+        { templateId: templateId, name: template.getName() }, 'Created header-only PMO database template');
+      return { success: true, id: templateId, name: template.getName(), url: template.getUrl() };
     } catch (error) {
-      try { DriveApp.getFileById(template.getId()).setTrashed(true); }
-      catch (rollbackError) {
-        throw new Error('Database template creation failed and automatic rollback was incomplete. Original error: ' +
-          error.message + '. Rollback error: ' + rollbackError.message);
-      }
+      var rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + rollbackError.message); } }
+      if (template) attempt('database template file', function() {
+        DriveApp.getFileById(template.getId()).setTrashed(true);
+      });
+      if (auditAttempted && priorAuditIds) attempt('failed template audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === auditModule &&
+            String(row.Record_ID || '') === String(template && template.getId() || '') &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Database template creation failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
       throw error;
     }
   } finally {
-    lock.releaseLock();
+    if (ownsLock) lock.releaseLock();
   }
 }
 function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
-  const projectDataTabs = [
-    DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.PROJECT_ASSIGNMENTS,
-    DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES,
-    DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.BASELINES, DB_CONFIG.TABS.PROGRESS_UPDATES,
-    DB_CONFIG.TABS.MILESTONES, DB_CONFIG.TABS.DELIVERABLES, DB_CONFIG.TABS.PERMITS,
-    DB_CONFIG.TABS.RISKS, DB_CONFIG.TABS.ISSUES, DB_CONFIG.TABS.REPOSITORY,
-    DB_CONFIG.TABS.WEEKLY_REPORTS, DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS,
-    DB_CONFIG.TABS.PROCUREMENT, DB_CONFIG.TABS.FINANCIAL,
-    DB_CONFIG.TABS.SUB_ACTIVITIES, DB_CONFIG.TABS.TASKS,
-    DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS, DB_CONFIG.TABS.CHANGE_REQUESTS,
-    DB_CONFIG.TABS.CHANGE_APPROVALS, DB_CONFIG.TABS.UNIFIED_ACTIONS,
-    DB_CONFIG.TABS.MEETINGS, DB_CONFIG.TABS.DOCUMENT_REGISTER,
-    DB_CONFIG.TABS.QUALITY_INSPECTIONS, DB_CONFIG.TABS.QUALITY_NCR,
-    DB_CONFIG.TABS.QUALITY_ACTIONS, DB_CONFIG.TABS.QUALITY_ACCEPTANCE,
-    DB_CONFIG.TABS.EVM_COST_BASELINES, DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE,
-    DB_CONFIG.TABS.EVM_ACTUAL_COSTS, DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS,
-    DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, DB_CONFIG.TABS.CHANGE_SET_JOURNAL
-  ].filter(Boolean);
+  const requiredTabs = Object.keys(DB_CONFIG.TABS).map(function(key) {
+    return DB_CONFIG.TABS[key];
+  }).concat([
+    resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_
+  ]).filter(Boolean).filter(function(tabName, index, all) {
+    return all.indexOf(tabName) === index;
+  });
   const missingSource = [];
   const missingTarget = [];
-  projectDataTabs.forEach(function (tabName) {
+  requiredTabs.forEach(function (tabName) {
     const sourceSheet = sourceSpreadsheet.getSheetByName(tabName);
     const targetSheet = targetSpreadsheet.getSheetByName(tabName);
     if (sourceSheet && !targetSheet && sourceSheet.getLastRow() > 1) {
@@ -8084,10 +8214,10 @@ function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
   });
   if (missingSource.length || missingTarget.length) {
     const details = [];
-    if (missingSource.length) details.push('source is missing populated project-data tabs: ' + missingSource.join(', '));
-    if (missingTarget.length) details.push('target is missing populated project-data tabs: ' + missingTarget.join(', '));
-    throw new Error('Database import would create an incomplete project dataset; ' + details.join('; ') +
-      '. Align the project-data sheet schema on both spreadsheets before importing. No data was changed.');
+    if (missingSource.length) details.push('source is missing populated database tabs: ' + missingSource.join(', '));
+    if (missingTarget.length) details.push('target is missing populated database tabs: ' + missingTarget.join(', '));
+    throw new Error('Database import would create an incomplete database dataset; ' + details.join('; ') +
+      '. Align the database sheet schema on both spreadsheets before importing. No data was changed.');
   }
   return true;
 }
@@ -8108,8 +8238,8 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     ctx = assertDatabaseTransferAdmin_();
     assertDatabaseImportCoverage_(source, target);
     var plan = [];
-    Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-      var tabName = DB_CONFIG.TABS[key], src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
+    function addImportPlanForTab_(tabName) {
+      var src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
       if (!src || !dst) return;
       var srcCols = src.getLastColumn(), dstCols = dst.getLastColumn();
       if (!srcCols || !dstCols) throw new Error('Missing header row in tab: ' + tabName);
@@ -8125,6 +8255,12 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       var snapshotFormulas = dstLast > 1 ? dst.getRange(2, 1, dstLast - 1, dstCols).getFormulas() : [];
       plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: rows,
         lastRow: dstLast, lastCol: dstCols, values: snapshotValues, formulas: snapshotFormulas });
+    }
+    Object.keys(DB_CONFIG.TABS).forEach(function(key) {
+      addImportPlanForTab_(DB_CONFIG.TABS[key]);
+    });
+    [resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_].forEach(function(tabName) {
+      addImportPlanForTab_(tabName);
     });
     if (!plan.length) throw new Error('No matching database tabs were found in the source spreadsheet.');
     var action = 'DATABASE_IMPORT', moduleName = 'Database', recordId = sourceId[0];

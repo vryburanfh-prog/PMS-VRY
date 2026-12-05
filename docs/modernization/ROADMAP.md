@@ -1186,3 +1186,134 @@ After Phase 5 source implementation is complete:
 - The final initializer and its runtime acceptance are not considered complete merely because source-level tests pass.
 
 **Scheduling rule:** Keep this as a Phase 5 completion / release-preparation gate. Continue recording schema changes during Phases 4 and 5, but defer final full-system database generation until the Phase 5 schema is stable and audited.
+
+## Phase 4 carry-forward register — PRs #106 and #107 (2026-12-05)
+
+The following work is formally carried into the Phase 4 workstream. The original draft PRs are retained as historical source branches and are **not** merged directly because PR #106 targets an obsolete Phase 3 branch and PR #107's initial regression test failed CI.
+
+### CF-04-01 — Project Overview V2 response contract (from PR #107)
+- Correct the apiGetProjectOverviewData response schema in Security.gs to require weeklyNarratives, matching the actual endpoint payload; remove the stale weeklyReports response requirement.
+- Align the V2 response-schema fixture and add a focused regression test proving the endpoint and validator agree.
+- Ensure the regression test locates the endpoint boundary reliably and does not depend on a literal escaped newline.
+- Run all three repository CI workflows on the Phase 4 branch before considering the correction validated.
+- Only after CI passes, prepare the correction for the controlled TEST Apps Script synchronization workflow. Do not deploy to production or change any spreadsheet data.
+- PR #107 remains open/draft until the Phase 4 implementation is validated and consolidated.
+
+### CF-04-02 — Full Phase 1–5 fresh database architecture (from PR #106)
+- Carry forward docs/modernization/FRESH_DATABASE_INITIALIZATION_SPEC.md as the governing design input, correcting its scope to the final combined Phase 1–5 architecture.
+- During Phase 4, build and maintain the canonical, versioned schema manifest: every tab, exact ordered headers, types, required/optional fields, identifiers, relationships, indexes, validation/status rules, static configuration, and module ownership.
+- Reconcile the manifest against Apps Script source, API contracts, web interface, RBAC, reports, migrations, and every Phase 4 schema change. Phase 5 must add its own schema changes before the manifest is frozen.
+- Add automated schema-drift and completeness checks. Do not infer completeness from the existing spreadsheet or the Phase 3 migration alone.
+- After Phase 5 is complete, implement and verify a separate Create Fresh Phase 1–5 Database action in the existing Administrator-only Database Tools interface. It must create a new spreadsheet, seed only approved static configuration, leave operational/history tables empty, and securely bootstrap the first Administrator.
+- Keep this distinct from Start Fresh Database, template copy, import, and backup. Never clear, overwrite, or automatically repoint the existing database. Do not run the final initializer during Phase 4.
+- Runtime rehearsal on a disposable spreadsheet remains a separate user-authorized release gate; source CI must not be described as runtime acceptance.
+
+### Phase 4 sequencing and acceptance
+1. Finish CF-04-01, including all CI checks and TEST Apps Script synchronization after validation.
+2. Start the canonical Phase 1–5 schema manifest and schema-drift tests for CF-04-02.
+3. Continue the existing Phase 4 durable mutation-idempotency work and cross-module workflow integration.
+4. Carry forward all Phase 4/5 schema additions into the final manifest; only then implement the fresh-database generator as a Phase 5 completion gate.
+
+Both carry-forwards remain subject to the repository's zero-cost constraint. No paid service, paid runner, billing activation, production deployment, or live database mutation is authorized by this roadmap update.
+
+
+## Phase 4 kickoff and Item 1 implementation evidence — 2026-12-05
+
+**Phase 4 is active** on the working branch pms-modernization/phase4-integration-workflow through draft PR #108. No merge, production deployment, Apps Script synchronization, or live spreadsheet modification is authorized.
+
+### Repository baseline and carry-forward verification
+- PR #108 is open, draft, unmerged, and reported mergeable; its base is main.
+- PR #108 carries forward the Project Overview V2 response-contract correction from #107 (weeklyNarratives) and the Phase 1–5 fresh-database specification from #106.
+- The fresh database remains a Phase 5 finalization gate. The existing live database, its pointer, and its operational data must remain untouched.
+- The PR description's 918 passing test count belongs to the earlier Phase 4 code/test commit, not the current Phase 4 head. Re-run all workflows against the exact implementation head before recording new evidence.
+
+### Item 1 — Durable mutation idempotency (implementation started)
+Source changes on the Phase 4 branch:
+- Database.gs: add API_Request_Ledger to the additive security migration with ordered columns for request identity, scope, actor, project, idempotency key, payload fingerprint, state, replay response, timestamps, expiry, and failure detail.
+- Security.gs: add an explicit eligible-mutation allowlist and opt-in durable request processing. The key is caller-supplied and distinct from the V2 correlation requestId; actor, endpoint, project scope, and key form the ledger scope. Same-key/same-payload completed requests replay the stored response. Same-key/different-payload requests conflict. Requests already in progress or indeterminate are never executed again automatically.
+- index.html: expose .withIdempotencyKey(key) on the V2 RPC proxy and pass the optional key as a separate fifth gateway argument. Existing callers remain compatible and legacy calls without a key retain legacy behavior.
+- tests/api-v2-idempotency.test.js: deterministic Node tests cover replay, conflicting payload, interrupted mutation/indeterminate state, lock scope, key validation, retention, positional project scope, explicit client opt-in, and endpoint eligibility.
+- Initial implementation commits: 7d21bf68de054dd025ec4a86d05c56b6de0b2705 (ledger schema), efe58c16fccd6e6d487d75498eabbe85d8b0f4ac (gateway), 426a25a561fd176f2fb921c66a064636086f90fa (project scope/client opt-in), d165653f43366e47cd9f6b7c1730407f9d9491b2 (RPC client), 7a7d4a038f72a6cec4fcf70b3e9a7bbd6ea0bdd2 (expiry behavior), and f87f2f5487d2514eec28df90b1c703145294fb8e (tests).
+
+### Item 1 — explicit remaining engineering gates
+This is an initial safe opt-in layer, not yet a claim of complete transactionally coupled idempotency:
+- The ledger reservation and each business mutation are separate Google Sheets writes. A shared ScriptLock serializes cooperating requests, but a process interruption can leave an IN_PROGRESS/INDETERMINATE row after zero, partial, or complete business effects. Such keys are blocked from automatic replay and require a read-only reconciliation procedure; no unsafe automatic retry is permitted.
+- Wire stable per-intent keys into actual create/update/delete UI actions. A new key must be created once per user intent and reused for retries; it must not be generated afresh on each retry. The generic RPC client only exposes the explicit opt-in hook at this checkpoint.
+- Add controlled recovery/reconciliation and retention cleanup for expired completed entries; never auto-expire or delete unresolved in-progress/indeterminate entries.
+- Extend the eligible endpoint matrix only after reviewing each endpoint's argument contract, authorization, project scope, side effects, and response size.
+- Add tests for concurrent duplicate requests under a lock-aware fake, lock contention/timeouts, malformed/corrupt ledger rows, ledger write failures before mutation, response persistence failures after mutation, and cross-project scope isolation.
+- Verify the additive migration's schema behavior with source-level tests. Do not run the migration against the user's live spreadsheet.
+
+**Validation status at this checkpoint:** implementation commits are present on the Phase 4 branch. Exact-head GitHub Actions results for the new idempotency test suite are pending; no live Apps Script/Sheets runtime validation has been performed. The 90-day policy currently permits a completed key to be reused after expiry by reinitializing its ledger row; unresolved states remain protected. Source-only evidence must not be described as Apps Script runtime acceptance.
+
+
+### Item 1 source checkpoint — exact-head CI verified (2026-12-05)
+
+At PR #108 head d9f307bad564c892bd3e0c05c981aeb41daf2225, all three source-level workflows passed:
+- Project Controls: 564 passed / 0 failed — run #47512045974.
+- Project Health: 188 passed / 0 failed — run #47512046006.
+- PMO Snapshot Integrity: 190 passed / 0 failed — run #47512045933.
+- Total: 942 passed / 0 failed.
+
+The idempotency test suite is now included in Project Controls and Project Health CI. The ledger-only migration runPMPhase4IdempotencyMigration_() is available and does not call DriveApp, create a Drive backup, clear sheets, or repoint the database. It was not executed. The broader runPMSecurityMigration_() also contains the ledger schema addition but retains its existing Drive backup behavior.
+
+**Item 1 remains in progress, not complete.** The server-side opt-in protocol and explicit key transport are implemented, but existing mutation form handlers have not yet been comprehensively wired to create one stable key per user intent and reuse it after transport failures. The separate ledger reservation and business mutation are serialized under ScriptLock but are not one atomic Sheets transaction; uncertain outcomes remain INDETERMINATE and must be reconciled, never automatically replayed. Continue endpoint-by-endpoint UI integration, transaction recovery design, concurrency/failure tests, and compatibility audit before closing Item 1.
+
+
+### Item 1 expanded integration checkpoint — 2026-12-05
+
+At Phase 4 PR #108 head 8ccebff03a81388c02ad03b5384102495302a607, all required source-level workflows passed:
+- Project Controls: 571 passed / 0 failed — run #47513746314.
+- Project Health: 195 passed / 0 failed — run #47513746300.
+- PMO Snapshot Integrity: 190 passed / 0 failed — run #47513746334.
+- Total: 956 passed / 0 failed.
+
+Further Item 1 implementation completed at this checkpoint:
+- The idempotency allowlist now covers reviewed Project/WBS/Activity/Task, Gantt, baseline, progress, weekly report, workload, procurement, financial, governance/change, document control, quality, PMO digest/escalation/snapshot, client-presentation, and EVM mutation endpoints. Destructive database reset/import, user credential/admin operations, and external digest email dispatch remain deliberately excluded pending separate side-effect and authorization review.
+- Both index.html and Presentation.html now pass stable, endpoint-specific intent keys for every UI call that targets an allowlisted mutation. The browser key is persisted in localStorage (sessionStorage fallback), scoped by active project, endpoint, and calling UI intent; it is cleared after a definitive server response and retained for indeterminate/in-progress outcomes or transport failures.
+- The shared gateway lock now wraps the mutation and the eligible APIs that acquire ScriptLock have been made lock-reentrant. This includes previously unconditional baseline/delete locks and the EVM mutation endpoints in EVM.gs. Tests enforce lock ownership and conditional release for every allowlisted endpoint.
+- Project baseline creation now returns a compact response without Snapshot_JSON, allowing safe response replay without returning the full stored baseline snapshot to the client.
+- Regression coverage now includes replay, conflicting payload, interrupted/indeterminate state, duplicate ledger scopes, project isolation, reservation failure, in-progress replay protection, retention expiry, exact schema/header behavior, UI key coverage, endpoint eligibility, and lock reentrancy.
+
+**Remaining Item 1 gates:** validate under Apps Script runtime on a disposable non-production spreadsheet; add lock-contention/concurrent-request tests using a more faithful lock fake; exercise ledger completion-write failure and response serialization edge cases; define an operator reconciliation workflow for INDETERMINATE rows; implement bounded cleanup of expired completed ledger rows; and review the intentionally excluded destructive/admin/email/file-creation endpoints before deciding whether they belong in the allowlist. The live database migration was not run. The dedicated ledger-only migration is available for a separately authorized disposable test spreadsheet and does not call DriveApp.
+
+
+### Phase 4 Item 1 — source-level completion checkpoint (2026-12-05)
+
+**Durable mutation idempotency source work is complete for the reviewed allowlist.** The latest implementation covers Project/WBS/Activity/Task, Gantt, baseline, progress, weekly reports, workload, procurement, financial, governance/change, document control, quality, PMO digest/escalation/snapshot, client-presentation, and EVM mutation APIs. Destructive database reset/import, credential/admin identity operations, backup/template file creation, and external digest email delivery remain excluded until their side effects and authorization boundaries receive separate review.
+
+Implementation evidence:
+- API_Request_Ledger schema and additive migration, plus a separate ledger-only migration that does not call DriveApp, create a Drive backup, clear sheets, or repoint the database. Neither migration was executed.
+- V2 gateway uses caller-supplied keys distinct from correlation request IDs, actor/endpoint/project/key scope, payload conflict detection, completed-response replay, 90-day replay expiry, 40,000-character response cap, and bounded cleanup of up to 20 expired COMPLETED rows per request. IN_PROGRESS and INDETERMINATE rows are never automatically retried or deleted.
+- Both index.html and Presentation.html supply endpoint-specific intent keys for every UI call targeting an allowlisted mutation. Keys persist in localStorage with sessionStorage fallback, scoped by active project, endpoint and UI handler intent; transport failures and unresolved outcomes retain the key.
+- Every allowlisted mutation that acquires ScriptLock recognizes an already-held gateway lock and releases only locks it owns. EVM and Governance mutation endpoints were included in this lock audit. Baseline creation now returns a compact response without Snapshot_JSON.
+- Added PHASE4_IDEMPOTENCY_RECONCILIATION_RUNBOOK.md. It explicitly forbids retrying unresolved requests before read-only business/audit reconciliation.
+- Added regression tests for replay, conflicting payloads, actor/project isolation, in-progress and indeterminate blocking, ledger reservation/completion failures, lock timeout, schema mismatch, duplicate ledger scopes, response size, retention cleanup, endpoint lock reentrancy, and UI key coverage.
+
+**Runtime release limitation:** no deployed Apps Script runtime or disposable spreadsheet rehearsal was performed, per the user's access restriction. The test suite's lock fake verifies lock ownership and in-progress blocking but is not a true parallel Apps Script execution test. The runbook's reconciliation steps are not runtime-rehearsed. These remain explicitly outstanding release limitations, not hidden assumptions.
+
+### Phase 4 Item 7 — Phase 1–5 schema manifest inventory
+
+Created docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json. It currently lists 48 tables: all 45 DB_CONFIG.TABS entries plus Escalations, PMO_Snapshots and Client_Presentations. It records 29 source-defined header arrays/record shapes and explicitly flags 19 legacy or partial tables whose exact ordered base headers are not declared in current source. It is marked DRAFT_INCOMPLETE and is not authorized for fresh database initialization. Tests compare DB_CONFIG coverage and declared migration header arrays to the manifest. Phase 5 must recover and verify the missing legacy headers, finalize the complete manifest, and make the fresh initializer consume it.
+
+Source audit also found that the Phase 19 snapshot sheet initializer referenced an undefined PHASE19_HEADERS_ constant. Code.gs now defines the 13 ordered PMO snapshot headers, and the manifest test verifies that definition.
+
+
+### Exact-head validation — 2026-12-05
+
+At PR #108 head 6ccc53520b8aa405b3758d3b46566b0c4d258a3d, all three GitHub Actions workflows passed on the same head:
+- Project Controls: 585 passed / 0 failed — run #47515268446.
+- Project Health: 203 passed / 0 failed — run #47515264831.
+- PMO Snapshot Integrity: 190 passed / 0 failed — run #47515268380.
+- Total: 978 passed / 0 failed.
+
+Item 1 is closed for source-level implementation on the reviewed allowlist. Runtime deployment, disposable-spreadsheet rehearsal, and true parallel Apps Script contention tests remain release limitations because the required access is unavailable and were intentionally not attempted. Phase 4 as a whole remains open; the Phase 1–5 schema manifest is a draft with 19 legacy/partial header definitions still requiring approved source evidence.
+
+
+### Phase 4 Item 2 — cross-module transaction checkpoint (2026-12-05)
+
+Source audit found that apiCreateProject inserted the project and creator assignment, then wrote the audit entry without compensating all earlier writes if the audit step failed. It now treats project, creator assignment, and audit as one compensating workflow: any failure attempts to remove every newly written row, including a partially written assignment identified by its generated ID; rollback failures are surfaced explicitly. Behavioral tests cover successful creation, assignment failure after row append, and audit failure after row append.
+
+The audit also confirmed that the reviewed Governance and Quality mutations use the shared saveRecordAndAuditUnderLock_ path, while EVM writes use the EVM-specific persist-and-audit helpers; project calendar and execution-hierarchy helpers preserve their own lock ownership. Long-running AI client-deck generation was removed from the global idempotency lock allowlist because it performs external generation before its final sheet write and could hold the global ScriptLock too long. The non-mutating WBS-depth compatibility endpoint was also removed from the mutation allowlist. Database backup/template file creation, database reset/import, and email delivery remain separately excluded for external/destructive side-effect review.
+
+At PR #108 head c880d7dfb9344e79effa8d8ed3fac6ca041e2f06, all three workflows passed: Project Controls 588/588, Project Health 203/203, and PMO Snapshot Integrity 190/190 (981 total, zero failures). Continue the remaining cross-module side-effect audit before closing Item 2.

@@ -32,6 +32,7 @@ const DB_CONFIG = {
     EVM_PERIOD_SNAPSHOTS: 'EVM_Period_Snapshots',
     EVM_PERIOD_CONTROLS: 'EVM_Period_Controls',
     CHANGE_SET_JOURNAL: 'Change_Set_Journal',
+    API_REQUEST_LEDGER: 'API_Request_Ledger',
     PROGRESS_UPDATES: 'Progress_Updates',
     MILESTONES: 'Milestones',
     DELIVERABLES: 'Deliverables',
@@ -1397,6 +1398,50 @@ function recalculateProjectProgressEngine_(projectId) {
  * hierarchy. Run manually from the Apps Script editor after reviewing the
  * backup copy created by this function. Existing headers and records are kept.
  */
+/**
+ * Additive Phase 4 ledger-only migration. This deliberately avoids DriveApp,
+ * backup creation, destructive reset routines, and changes to existing tables.
+ * Run only against an explicitly selected non-production test spreadsheet
+ * until a separately authorized database migration window is approved.
+ */
+function runPMPhase4IdempotencyMigration_() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const ss = getMasterSpreadsheet_();
+    const name = DB_CONFIG.TABS.API_REQUEST_LEDGER;
+    const headers = [
+      'Request_ID', 'Scope_Key', 'Endpoint', 'Actor_ID', 'Project_ID', 'Idempotency_Key',
+      'Payload_Fingerprint', 'Status', 'Response_JSON', 'Created_At', 'Updated_At',
+      'Expires_At', 'Failure_Message'
+    ];
+    let sheet = ss.getSheetByName(name);
+    if (!sheet) {
+      sheet = ss.insertSheet(name);
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      return { success: true, created: true, sheet: name, headers: headers.slice(), rowsPreserved: 0 };
+    }
+    if (sheet.getLastRow() === 0 && sheet.getLastColumn() === 0) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      return { success: true, created: false, initialized: true, sheet: name, headers: headers.slice(), rowsPreserved: 0 };
+    }
+    const width = sheet.getLastColumn();
+    if (width !== headers.length) {
+      throw new Error('API_Request_Ledger already exists with an unexpected column count. No changes were made.');
+    }
+    const actual = sheet.getRange(1, 1, 1, width).getValues()[0].map(function (v) { return String(v || '').trim(); });
+    if (headers.some(function (header, index) { return actual[index] !== header; })) {
+      throw new Error('API_Request_Ledger header mismatch. No changes were made.');
+    }
+    return {
+      success: true, created: false, initialized: false, sheet: name,
+      headers: headers.slice(), rowsPreserved: Math.max(0, sheet.getLastRow() - 1)
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function runPMSecurityMigration_() {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -1614,6 +1659,13 @@ function runPMSecurityMigration_() {
       'Change_Set_ID', 'Project_ID', 'Change_Request_ID', 'Actor_ID', 'Status',
       'Operations_JSON', 'Request_Fingerprint', 'Failure_Message', 'Rollback_Errors_JSON',
       'Created_At', 'Updated_At'
+    ], true);
+
+    // Phase 4 durable replay ledger. Existing operational data is not modified.
+    ensureSheetAndHeaders(DB_CONFIG.TABS.API_REQUEST_LEDGER, [
+      'Request_ID', 'Scope_Key', 'Endpoint', 'Actor_ID', 'Project_ID', 'Idempotency_Key',
+      'Payload_Fingerprint', 'Status', 'Response_JSON', 'Created_At', 'Updated_At',
+      'Expires_At', 'Failure_Message'
     ], true);
 
     // Optimistic revisions and change provenance are additive metadata on the

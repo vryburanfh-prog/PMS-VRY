@@ -1491,7 +1491,7 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiGetBootstrapData: { requiredTopLevelFields: ['context', 'scope', 'settings', 'users'], objectTopLevelFields: ['context', 'scope', 'settings'], arrayTopLevelFields: ['users'] },
   apiGetRoleAccessAdminData: { requiredTopLevelFields: ['isAdmin', 'currentUser', 'currentRole', 'rolePermissions', 'userAssignments'], booleanTopLevelFields: ['isAdmin'], stringTopLevelFields: ['currentUser', 'currentRole'], arrayTopLevelFields: ['rolePermissions', 'userAssignments'] },
   apiGetProjectControlsInputs: { requiredTopLevelFields: ['project', 'statusDate', 'access', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], objectTopLevelFields: ['project', 'access'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], stringTopLevelFields: ['statusDate'] },
-  apiGetProjectOverviewData: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'] }
+  apiGetProjectOverviewData: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyNarratives'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyNarratives'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
@@ -1557,14 +1557,237 @@ function validateApiV2Response_(endpoint, data) {
   return true;
 }
 
-function apiDispatchV2(functionName, args, token, requestIdValue) {
+
+// Phase 4 durable RPC idempotency. This is opt-in: legacy callers remain unchanged.
+const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ = Object.freeze([
+  'apiCreateProject', 'apiUpdateProject', 'apiArchiveProject',
+  'apiSetWbsRecordArchived', 'apiDeleteWbsRecord', 'apiSaveMainWbs',
+  'apiSaveActivity', 'apiSaveExecutionDependency', 'apiSaveSubActivity',
+  'apiSaveTask', 'apiArchiveExecutionRecord', 'apiCreateProjectCalendarVersion',
+  'apiAssignProjectCalendar', 'apiCreateProjectBaseline',
+  'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord',
+  'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport', 'apiRecalculateWeightedProgress',
+  'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
+  'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
+  'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem',
+  'apiQuickUpdateGanttActivity',
+  'apiSaveMeetingRecord', 'apiTransitionMeetingRecord', 'apiSaveChangeRequest',
+  'apiRecordChangeApproval', 'apiTransitionChangeRequest', 'apiUpsertUnifiedAction',
+  'apiTransitionUnifiedAction', 'apiCreateDocumentRevision',
+  'apiSubmitDocumentRevisionForReview', 'apiAcknowledgeDocumentTransmittal',
+  'apiRejectDocumentRevision', 'apiApproveDocumentRevision',
+  'apiSaveQualityInspection', 'apiRecordQualityInspectionResult',
+  'apiCreateQualityNcr', 'apiCreateQualityAction', 'apiTransitionQualityAction',
+  'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr',
+  'apiSaveDigestTriggerConfig', 'apiUpsertEscalationItem', 'apiCapturePmoSnapshot',
+  'apiCreateEvmCostBaseline', 'apiApproveEvmCostBaseline',
+  'apiCreateEvmEarnedValueEvidence', 'apiReviewEvmEarnedValueEvidence',
+  'apiCreateEvmActualCost', 'apiReviewEvmActualCost',
+  'apiSubmitEvmPeriodControl', 'apiApproveEvmPeriodControl', 'apiCalculateEvmPeriod'
+]);
+const PMS_IDEMPOTENCY_RETENTION_DAYS_ = 90;
+const PMS_IDEMPOTENCY_MAX_RESPONSE_CHARS_ = 40000;
+const PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_ = 20;
+
+function canonicalIdempotencyJson_(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(canonicalIdempotencyJson_).join(',') + ']';
+  return '{' + Object.keys(value).sort().map(function (key) {
+    return JSON.stringify(key) + ':' + canonicalIdempotencyJson_(value[key]);
+  }).join(',') + '}';
+}
+function idempotencyDigest_(value) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    String(value), Utilities.Charset.UTF_8);
+  return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/g, '');
+}
+function idempotencyProjectScope_(endpoint, args) {
+  const projectFirstArgument = [
+    'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord',
+    'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport',
+    'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
+    'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
+    'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem',
+    'apiRecalculateWeightedProgress',
+    'apiSaveMeetingRecord', 'apiTransitionMeetingRecord', 'apiSaveChangeRequest',
+    'apiRecordChangeApproval', 'apiTransitionChangeRequest', 'apiUpsertUnifiedAction',
+    'apiTransitionUnifiedAction', 'apiCreateDocumentRevision',
+    'apiSubmitDocumentRevisionForReview', 'apiAcknowledgeDocumentTransmittal',
+    'apiRejectDocumentRevision', 'apiApproveDocumentRevision',
+    'apiSaveQualityInspection', 'apiRecordQualityInspectionResult',
+    'apiCreateQualityNcr', 'apiCreateQualityAction', 'apiTransitionQualityAction',
+    'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr',
+    'apiCreateEvmCostBaseline', 'apiApproveEvmCostBaseline', 'apiCreateEvmEarnedValueEvidence',
+    'apiReviewEvmEarnedValueEvidence', 'apiCreateEvmActualCost', 'apiReviewEvmActualCost',
+    'apiSubmitEvmPeriodControl', 'apiApproveEvmPeriodControl', 'apiCalculateEvmPeriod'
+  ];
+  const positionalProjectIndex = { apiSetWbsRecordArchived: 2, apiDeleteWbsRecord: 2 }[endpoint];
+  if (positionalProjectIndex !== undefined && args && args.length > positionalProjectIndex &&
+      typeof args[positionalProjectIndex] === 'string') return String(args[positionalProjectIndex]).trim();
+  if (projectFirstArgument.indexOf(endpoint) !== -1 && args && args.length &&
+      typeof args[0] === 'string') return String(args[0]).trim();
+  let found = '';
+  function visit(value, depth) {
+    if (found || depth > 3 || !value || typeof value !== 'object') return;
+    if (Array.isArray(value)) { value.forEach(function (item) { visit(item, depth + 1); }); return; }
+    ['Project_ID', 'projectId', 'projectID'].some(function (key) {
+      if (value[key] != null && String(value[key]).trim()) { found = String(value[key]).trim(); return true; }
+      return false;
+    });
+    if (!found) Object.keys(value).forEach(function (key) {
+      if (key === 'project' || key === 'payload' || key === 'record') visit(value[key], depth + 1);
+    });
+  }
+  (args || []).forEach(function (arg) { if (!found) visit(arg, 0); });
+  return found;
+}
+function getIdempotencyLedgerSheet_() {
+  const ss = getMasterSpreadsheet_();
+  const name = DB_CONFIG.TABS.API_REQUEST_LEDGER;
+  const sheet = ss.getSheetByName(name);
+  if (!sheet) throw new Error('Durable idempotency is not initialized. Run the additive Phase 4 schema migration before enabling keyed mutations.');
+  const expected = ['Request_ID','Scope_Key','Endpoint','Actor_ID','Project_ID','Idempotency_Key',
+    'Payload_Fingerprint','Status','Response_JSON','Created_At','Updated_At','Expires_At','Failure_Message'];
+  const actual = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(function (v) { return String(v || '').trim(); });
+  if (actual.length !== expected.length || expected.some(function (field, index) { return actual[index] !== field; })) {
+    throw new Error('API_Request_Ledger schema mismatch. No mutation was executed.');
+  }
+  return sheet;
+}
+function pruneExpiredIdempotencyLedgerRows_(sheet, values, ix, now, protectedScopeKey) {
+  const expiredRows = [];
+  for (let r = 1; r < values.length; r++) {
+    if (String(values[r][ix.Scope_Key] || '') === String(protectedScopeKey || '')) continue;
+    if (String(values[r][ix.Status] || '') !== 'COMPLETED') continue;
+    const expiry = values[r][ix.Expires_At] ? new Date(values[r][ix.Expires_At]).getTime() : 0;
+    if (Number.isFinite(expiry) && expiry > 0 && expiry <= now.getTime()) expiredRows.push(r + 1);
+  }
+  expiredRows.sort(function (a, b) { return b - a; });
+  expiredRows.slice(0, PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_).forEach(function (rowNumber) {
+    sheet.deleteRow(rowNumber);
+  });
+  return Math.min(expiredRows.length, PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_);
+}
+
+function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
+  const normalizedKey = String(key || '').trim();
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(normalizedKey)) throw new Error('Idempotency-Key must contain 16–128 safe characters.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    AUTH_CALL_TOKEN_ = String(token || '');
+    AUTH_CONTEXT_CACHE_ = null;
+    let ctx;
+    try { ctx = getCurrentUserContext_(); }
+    finally { AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null; }
+    if (!ctx || !ctx.authenticated) throw new Error((ctx && ctx.error) || 'Authentication required.');
+    const actor = String((ctx.user && (ctx.user.userId || ctx.user.User_ID)) || ctx.email || '').trim().toLowerCase();
+    if (!actor) throw new Error('Unable to establish an authenticated idempotency actor scope.');
+    const projectId = idempotencyProjectScope_(endpoint, args);
+    const scopeKey = idempotencyDigest_([actor, endpoint, projectId, normalizedKey].join('|'));
+    const payloadFingerprint = idempotencyDigest_(canonicalIdempotencyJson_(args));
+    const sheet = getIdempotencyLedgerSheet_();
+    const values = sheet.getDataRange().getValues();
+    const headers = values[0].map(function (v) { return String(v || '').trim(); });
+    const ix = {}; headers.forEach(function (h, i) { ix[h] = i; });
+    let match = null;
+    for (let r = 1; r < values.length; r++) {
+      if (String(values[r][ix.Scope_Key] || '') !== scopeKey) continue;
+      if (match) throw new Error('IDEMPOTENCY_LEDGER_INTEGRITY: duplicate scope keys exist; no mutation was executed.');
+      match = { row: r + 1, values: values[r] };
+    }
+    const now = new Date();
+    pruneExpiredIdempotencyLedgerRows_(sheet, values, ix, now, scopeKey);
+    const stamp = now.toISOString();
+    const expires = new Date(now.getTime() + PMS_IDEMPOTENCY_RETENTION_DAYS_ * 86400000);
+    const expiresStamp = expires.toISOString();
+    let reuseExpiredRow = false;
+    if (match) {
+      const old = match.values;
+      const status = String(old[ix.Status] || '');
+      const expiry = old[ix.Expires_At] ? new Date(old[ix.Expires_At]).getTime() : 0;
+      const expiredCompleted = status === 'COMPLETED' && Number.isFinite(expiry) && expiry > 0 && expiry <= now.getTime();
+      if (expiredCompleted) {
+        reuseExpiredRow = true;
+      } else {
+        if (String(old[ix.Payload_Fingerprint] || '') !== payloadFingerprint) {
+          throw new Error('IDEMPOTENCY_CONFLICT: this key was already used for a different request payload.');
+        }
+        if (status === 'COMPLETED') {
+          try { return JSON.parse(String(old[ix.Response_JSON] || '')); }
+          catch (_) { throw new Error('IDEMPOTENCY_REPLAY_UNAVAILABLE: stored response is invalid; do not resubmit this mutation.'); }
+        }
+        throw new Error('IDEMPOTENCY_IN_PROGRESS: the original request is ' + status.toLowerCase() +
+          '. It will not be executed again automatically; inspect the record and reconcile before retrying.');
+      }
+    }
+    const requestId = Utilities.getUuid();
+    const record = {
+      Request_ID: requestId, Scope_Key: scopeKey, Endpoint: endpoint, Actor_ID: actor,
+      Project_ID: projectId, Idempotency_Key: normalizedKey,
+      Payload_Fingerprint: payloadFingerprint, Status: 'IN_PROGRESS', Response_JSON: '',
+      Created_At: stamp, Updated_At: stamp, Expires_At: expiresStamp, Failure_Message: ''
+    };
+    if (reuseExpiredRow) {
+      updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID',
+        match.values[ix.Request_ID], record);
+    } else {
+      insertRecord_(DB_CONFIG.TABS.API_REQUEST_LEDGER, record);
+    }
+    let response;
+    try {
+      AUTH_CALL_TOKEN_ = String(token || '');
+      AUTH_CONTEXT_CACHE_ = null;
+      try { response = apiDispatch(endpoint, args, token); }
+      finally { AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null; }
+      if (typeof validateApiV2Response_ === 'function') validateApiV2Response_(endpoint, response);
+      const serialized = JSON.stringify(response === undefined ? null : response);
+      if (serialized.length > PMS_IDEMPOTENCY_MAX_RESPONSE_CHARS_) {
+        updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
+          Status: 'INDETERMINATE', Updated_At: stamp,
+          Failure_Message: 'Response exceeded the durable replay size limit after mutation execution.'
+        });
+        throw new Error('IDEMPOTENCY_RESPONSE_TOO_LARGE: mutation ran but its response cannot be safely replayed; reconcile before retrying.');
+      }
+      updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
+        Status: 'COMPLETED', Response_JSON: serialized, Updated_At: stamp
+      });
+      return response;
+    } catch (error) {
+      const message = String(error && error.message || error).slice(0, 500);
+      try {
+        const current = findRecordRowById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId);
+        if (current && String(current.Status) === 'IN_PROGRESS') {
+          updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
+            Status: 'INDETERMINATE', Updated_At: stamp, Failure_Message: message
+          });
+        }
+      } catch (ledgerError) {
+        throw new Error('IDEMPOTENCY_INDETERMINATE: mutation outcome is uncertain and ledger recovery also failed. Original error: ' +
+          message + '. Ledger error: ' + String(ledgerError && ledgerError.message || ledgerError).slice(0, 300));
+      }
+      throw new Error('IDEMPOTENCY_INDETERMINATE: mutation outcome is uncertain; automatic replay is blocked. ' + message);
+    }
+  } finally {
+    AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null;
+    lock.releaseLock();
+  }
+}
+
+function apiDispatchV2(functionName, args, token, requestIdValue, idempotencyKeyValue) {
   const endpoint = String(functionName || '').trim();
   const suppliedRequestId = String(requestIdValue || '').trim();
   const requestId = /^[A-Za-z0-9._:-]{1,80}$/.test(suppliedRequestId) ? suppliedRequestId : Utilities.getUuid();
   try {
     if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
     validateApiV2Request_(endpoint, args);
-    const data = apiDispatch(endpoint, args, token);
+    const idempotencyKey = String(idempotencyKeyValue || '').trim();
+    const eligibleForIdempotency = typeof PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ !== 'undefined' &&
+      PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.indexOf(endpoint) !== -1;
+    if (idempotencyKey && !eligibleForIdempotency) throw new Error('This API endpoint does not support durable idempotency.');
+    const data = eligibleForIdempotency && idempotencyKey
+      ? dispatchIdempotentMutationV2_(endpoint, args, token, idempotencyKey)
+      : apiDispatch(endpoint, args, token);
     if (typeof validateApiV2Response_ === 'function') validateApiV2Response_(endpoint, data);
     if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' &&
         data.meta.schemaVersion === 1 && typeof data.success === 'boolean' &&

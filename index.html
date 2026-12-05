@@ -588,16 +588,53 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
     // Versioned authentication RPC adapter. Login calls intentionally send no prior token;
     // all other calls carry the current session token through the V2 gateway.
+    function pmsIdempotencyStorageGet_(key) {
+      try { return window.localStorage.getItem(key) || ''; } catch (error) {}
+      try { return window.sessionStorage.getItem(key) || ''; } catch (error) {}
+      return '';
+    }
+    function pmsIdempotencyStorageSet_(key, value) {
+      try { window.localStorage.setItem(key, value); return; } catch (error) {}
+      try { window.sessionStorage.setItem(key, value); } catch (error) {}
+    }
+    function pmsIdempotencyStorageRemove_(key) {
+      try { window.localStorage.removeItem(key); return; } catch (error) {}
+      try { window.sessionStorage.removeItem(key); } catch (error) {}
+    }
+    function pmsIdempotencyIntent_(endpoint, intentId) {
+      const projectScope = typeof APP_STATE !== 'undefined' && APP_STATE ? String(APP_STATE.selectedProjectId || '') : '';
+      const storageKey = 'pmo-idempotency:v1:' + projectScope + ':' + String(endpoint || '') + ':' + String(intentId || 'default');
+      let key = pmsIdempotencyStorageGet_(storageKey);
+      if (!key) {
+        const randomPart = window.crypto && typeof window.crypto.randomUUID === 'function'
+          ? window.crypto.randomUUID()
+          : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2));
+        key = 'pmo-' + randomPart;
+        pmsIdempotencyStorageSet_(storageKey, key);
+      }
+      return { key: key, storageKey: storageKey };
+    }
+
     const PMS_SERVER_RUN = (() => {
-      let successHandler = null, failureHandler = null;
+      let successHandler = null, failureHandler = null, pendingIdempotencyKey = '', pendingIdempotencyStorageKey = '';
       const proxy = new Proxy({}, { get(_target, prop) {
         if (prop === 'withSuccessHandler') return fn => { successHandler = fn; return proxy; };
         if (prop === 'withFailureHandler') return fn => { failureHandler = fn; return proxy; };
+        if (prop === 'withIdempotencyKey') return value => {
+          const request = value && typeof value === 'object' ? value : { key: String(value || ''), storageKey: '' };
+          pendingIdempotencyKey = String(request.key || '');
+          pendingIdempotencyStorageKey = String(request.storageKey || '');
+          return proxy;
+        };
         if (typeof prop === 'string' && prop.indexOf('api') === 0) return (...args) => {
-          const ok = successHandler, fail = failureHandler;
-          successHandler = null; failureHandler = null;
+          const ok = successHandler, fail = failureHandler, idempotencyKey = pendingIdempotencyKey;
+          const idempotencyStorageKey = pendingIdempotencyStorageKey;
+          successHandler = null; failureHandler = null; pendingIdempotencyKey = ''; pendingIdempotencyStorageKey = '';
           const token = (prop === 'apiLoginWithGoogleCredential' || prop === 'apiLoginWithPassword') ? '' : (sessionStorage.getItem('pmo_auth_token') || '');
           google.script.run.withSuccessHandler(result => {
+            const idempotencyMessage = String((result && result.error && result.error.message) || (result && result.message) || '');
+            const unresolvedIdempotency = /IDEMPOTENCY_(IN_PROGRESS|INDETERMINATE|REPLAY_UNAVAILABLE|RESPONSE_TOO_LARGE)/.test(idempotencyMessage);
+            if (idempotencyStorageKey && !unresolvedIdempotency) pmsIdempotencyStorageRemove_(idempotencyStorageKey);
             if (result && result.meta && result.meta.contract === 'pms-vry.apps-script-rpc' && result.meta.schemaVersion === 1) {
               if (result.success === true) {
                 if (ok) ok(result.data);
@@ -620,7 +657,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             if (ok) ok(result);
           })
             .withFailureHandler(error => { if (fail) fail(error); else console.error(error); })
-            .apiDispatchV2(prop, args, token);
+            .apiDispatchV2(prop, args, token, '', idempotencyKey);
         };
         return undefined;
       }});
@@ -1129,15 +1166,16 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             summary: value('gov-impact-summary-' + area)
           };
         });
-        runner.apiSaveChangeRequest(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveChangeRequest', 'submitGovernanceForm_'))
+        .apiSaveChangeRequest(projectId, {
           Title: value('gov-change-title'), Rationale: value('gov-change-rationale'),
           Impact_Assessment_JSON: impactAssessment
         });
       } else if (kind === 'change-transition') {
-        runner.apiTransitionChangeRequest(projectId, value('gov-transition-change-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionChangeRequest', 'submitGovernanceForm_')).apiTransitionChangeRequest(projectId, value('gov-transition-change-id'),
           value('gov-transition-status'), value('gov-transition-reason'), value('gov-transition-baseline'));
       } else if (kind === 'approval') {
-        runner.apiRecordChangeApproval(projectId, value('gov-approval-change-id'), {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRecordChangeApproval', 'submitGovernanceForm_')).apiRecordChangeApproval(projectId, value('gov-approval-change-id'), {
           Stage_Key: value('gov-approval-stage'), Stage_Order: Number(value('gov-approval-order')),
           Required_Role: value('gov-approval-role'), Assigned_To: value('gov-approval-assignee'),
           Status: value('gov-approval-status'), Decision: value('gov-approval-decision'),
@@ -1146,66 +1184,67 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       } else if (kind === 'document-transition') {
         const id = value('gov-doc-action-id');
         const action = value('gov-doc-action');
-        if (action === 'submit') runner.apiSubmitDocumentRevisionForReview(projectId, id);
-        else if (action === 'approve') runner.apiApproveDocumentRevision(projectId, id, value('gov-doc-action-comments'));
-        else runner.apiRejectDocumentRevision(projectId, id, value('gov-doc-action-comments'));
+        if (action === 'submit') runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSubmitDocumentRevisionForReview', 'submitGovernanceForm_')).apiSubmitDocumentRevisionForReview(projectId, id);
+        else if (action === 'approve') runner.withIdempotencyKey(pmsIdempotencyIntent_('apiApproveDocumentRevision', 'submitGovernanceForm_')).apiApproveDocumentRevision(projectId, id, value('gov-doc-action-comments'));
+        else runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRejectDocumentRevision', 'submitGovernanceForm_')).apiRejectDocumentRevision(projectId, id, value('gov-doc-action-comments'));
       } else if (kind === 'transmittal-receipt') {
-        runner.apiAcknowledgeDocumentTransmittal(projectId, value('gov-transmittal-doc-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiAcknowledgeDocumentTransmittal', 'submitGovernanceForm_')).apiAcknowledgeDocumentTransmittal(projectId, value('gov-transmittal-doc-id'),
           value('gov-transmittal-recipient'), value('gov-transmittal-comments'));
       } else if (kind === 'ncr-transition') {
-        runner.apiTransitionQualityNcr(projectId, value('gov-ncr-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionQualityNcr', 'submitGovernanceForm_')).apiTransitionQualityNcr(projectId, value('gov-ncr-transition-id'),
           value('gov-ncr-transition-status'),
           value('gov-ncr-transition-evidence').split(',').map(item => item.trim()).filter(Boolean),
           Boolean(document.getElementById('gov-ncr-verification-passed').checked));
       } else if (kind === 'quality-action-transition') {
-        runner.apiTransitionQualityAction(projectId, value('gov-quality-action-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionQualityAction', 'submitGovernanceForm_')).apiTransitionQualityAction(projectId, value('gov-quality-action-transition-id'),
           value('gov-quality-action-transition-status'));
       } else if (kind === 'quality-action-verify') {
-        runner.apiVerifyQualityAction(projectId, value('gov-quality-action-verify-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiVerifyQualityAction', 'submitGovernanceForm_')).apiVerifyQualityAction(projectId, value('gov-quality-action-verify-id'),
           value('gov-quality-action-verify-evidence').split(',').map(item => item.trim()).filter(Boolean), true);
       } else if (kind === 'action') {
-        runner.apiUpsertUnifiedAction(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertUnifiedAction', 'submitGovernanceForm_')).apiUpsertUnifiedAction(projectId, {
           Source_Module: value('gov-action-source'), Source_Record_ID: value('gov-action-source-id'),
           Title: value('gov-action-title'), Owner_Email: value('gov-action-owner'),
           Priority: value('gov-action-priority'), Due_Date: value('gov-action-due'), Status: 'Open'
         });
       } else if (kind === 'action-transition') {
-        runner.apiTransitionUnifiedAction(projectId, value('gov-action-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionUnifiedAction', 'submitGovernanceForm_')).apiTransitionUnifiedAction(projectId, value('gov-action-transition-id'),
           value('gov-action-transition-status'));
       } else if (kind === 'meeting') {
-        runner.apiSaveMeetingRecord(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveMeetingRecord', 'submitGovernanceForm_'))
+        .apiSaveMeetingRecord(projectId, {
           Meeting_Type: value('gov-meeting-type'), Title: value('gov-meeting-title'),
           Meeting_Date: value('gov-meeting-date'), Chair_Email: value('gov-meeting-chair'),
           Attendees: value('gov-meeting-attendees').split(',').map(item => item.trim()).filter(Boolean),
           Agenda_JSON: value('gov-meeting-agenda') || '{}'
         });
       } else if (kind === 'meeting-transition') {
-        runner.apiTransitionMeetingRecord(projectId, value('gov-meeting-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionMeetingRecord', 'submitGovernanceForm_')).apiTransitionMeetingRecord(projectId, value('gov-meeting-transition-id'),
           value('gov-meeting-transition-status'), {
             Minutes: value('gov-meeting-minutes'),
             Decisions_JSON: value('gov-meeting-decisions') || '{}',
             Cancellation_Reason: value('gov-meeting-cancel-reason')
           });
       } else if (kind === 'document') {
-        runner.apiCreateDocumentRevision(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiCreateDocumentRevision', 'submitGovernanceForm_')).apiCreateDocumentRevision(projectId, {
           Document_Number: value('gov-doc-number'), Title: value('gov-doc-title'),
           Document_Type: value('gov-doc-type'), Revision: Number(value('gov-doc-revision')),
           Drive_File_ID: value('gov-doc-drive-id')
         });
       } else if (kind === 'inspection') {
-        runner.apiSaveQualityInspection(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveQualityInspection', 'submitGovernanceForm_')).apiSaveQualityInspection(projectId, {
           Inspection_Type: value('gov-inspection-type'), Activity_ID: value('gov-inspection-activity')
         });
       } else if (kind === 'inspection-result') {
-        runner.apiRecordQualityInspectionResult(projectId, value('gov-inspection-result-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRecordQualityInspectionResult', 'submitGovernanceForm_')).apiRecordQualityInspectionResult(projectId, value('gov-inspection-result-id'),
           value('gov-inspection-result'), value('gov-inspection-date'), value('gov-inspector'),
           value('gov-inspection-evidence').split(',').map(item => item.trim()).filter(Boolean));
       } else if (kind === 'ncr') {
-        runner.apiCreateQualityNcr(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiCreateQualityNcr', 'submitGovernanceForm_')).apiCreateQualityNcr(projectId, {
           Description: value('gov-ncr-description'), Severity: value('gov-ncr-severity')
         });
       } else if (kind === 'quality-action') {
-        runner.apiCreateQualityAction(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiCreateQualityAction', 'submitGovernanceForm_')).apiCreateQualityAction(projectId, {
           NCR_ID: value('gov-quality-action-ncr'), Action_Type: value('gov-quality-action-type'),
           Description: value('gov-quality-action-description'), Owner_Email: value('gov-quality-action-owner'),
           Due_Date: value('gov-quality-action-due'), Verification_Method: value('gov-quality-action-method')
@@ -1215,7 +1254,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         const acceptanceNodeId = value('gov-acceptance-node-id');
         const acceptanceTarget = acceptanceNodeType === 'SUB_ACTIVITY' ? { Sub_Activity_ID: acceptanceNodeId } :
           acceptanceNodeType === 'TASK' ? { Task_ID: acceptanceNodeId } : { Activity_ID: acceptanceNodeId };
-        runner.apiRecordQualityAcceptance(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRecordQualityAcceptance', 'submitGovernanceForm_')).apiRecordQualityAcceptance(projectId, {
           ...acceptanceTarget, Accepted_Quantity: Number(value('gov-acceptance-quantity')),
           Unit: value('gov-acceptance-unit'),
           evidenceIds: value('gov-acceptance-evidence').split(',').map(item => item.trim()).filter(Boolean),
@@ -1852,6 +1891,7 @@ function taskHasParent_(task, parentType, parentId) {
       if (!confirm(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
         .withFailureHandler(err => alert('Unable to archive record: ' + (err && err.message ? err.message : err)))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSetWbsRecordArchived', 'archiveWbsRecord_'))
         .apiSetWbsRecordArchived(recordType, recordId, APP_STATE.selectedProjectId, Boolean(archiveFlag), reason);
     }
 
@@ -1862,6 +1902,7 @@ function taskHasParent_(task, parentType, parentId) {
       if (!confirm(`Permanently delete ${label} ${recordId}? This cannot be undone. Records with child items or active schedule dependencies cannot be deleted.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
         .withFailureHandler(err => alert('Unable to delete record: ' + (err && err.message ? err.message : err)))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteWbsRecord', 'deleteWbsRecord_'))
         .apiDeleteWbsRecord(recordType, recordId, APP_STATE.selectedProjectId, reason);
     }
 
@@ -1971,7 +2012,9 @@ function taskHasParent_(task, parentType, parentId) {
         Status: document.getElementById('mwbs-status').value,
         Remarks: document.getElementById('mwbs-remarks').value
       };
+      const idempotencyIntent = pmsIdempotencyIntent_('apiSaveMainWbs', [APP_STATE.selectedProjectId, payload.Main_WBS_ID || 'new'].join(':'));
       PMS_SERVER_RUN
+        .withIdempotencyKey(idempotencyIntent)
         .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Main WBS.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveMainWbs(payload);
@@ -2048,6 +2091,7 @@ function taskHasParent_(task, parentType, parentId) {
       PMS_SERVER_RUN
         .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Activity.'); resetActivityForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveActivity', 'handleSaveActivity'))
         .apiSaveActivity(payload);
     }
 
@@ -2115,6 +2159,7 @@ function taskHasParent_(task, parentType, parentId) {
         if (result && result.success === false) return alert(result.error || 'Unable to archive execution record.');
         loadProjectWbsSchedule();
       }).withFailureHandler(error => alert('Error: ' + error.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiArchiveExecutionRecord', 'archiveExecutionChild_'))
         .apiArchiveExecutionRecord(kind, id, APP_STATE.selectedProjectId, true, reason);
     }
 
@@ -2218,11 +2263,13 @@ function taskHasParent_(task, parentType, parentId) {
         }).withFailureHandler(error => {
           alert('Record saved, but dependency update failed: ' + error.message);
           loadProjectWbsSchedule();
-        }).apiSaveExecutionDependency(APP_STATE.selectedProjectId, dependencyPayload);
+        }).withIdempotencyKey(pmsIdempotencyIntent_('apiSaveExecutionDependency', 'handleSaveExecutionChild_'))
+        .apiSaveExecutionDependency(APP_STATE.selectedProjectId, dependencyPayload);
       };
       const call = PMS_SERVER_RUN.withSuccessHandler(finishSave).withFailureHandler(error => alert('Error: ' + error.message));
-      if (kind === 'SUB_ACTIVITY') call.apiSaveSubActivity(payload);
-      else if (kind === 'TASK') call.apiSaveTask(payload);
+      if (kind === 'SUB_ACTIVITY') call.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveSubActivity', 'handleSaveExecutionChild_'))
+        .apiSaveSubActivity(payload);
+      else if (kind === 'TASK') call.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveTask', 'handleSaveExecutionChild_')).apiSaveTask(payload);
       else alert('Select a valid execution record type.');
     }
 
@@ -2442,10 +2489,12 @@ function taskHasParent_(task, parentType, parentId) {
             loadGanttAndBaselines();
           }).withFailureHandler(error => {
             if (status) status.textContent = error && error.message ? error.message : 'Calendar assignment failed.';
-          }).apiAssignProjectCalendar(projectId, definition.calendarId, definition.version, expectedVersion);
+          }).withIdempotencyKey(pmsIdempotencyIntent_('apiAssignProjectCalendar', 'saveProjectCalendarFromGantt_'))
+        .apiAssignProjectCalendar(projectId, definition.calendarId, definition.version, expectedVersion);
         }).withFailureHandler(error => {
           if (status) status.textContent = error && error.message ? error.message : 'Calendar version creation failed.';
-        }).apiCreateProjectCalendarVersion(definition, reason);
+        }).withIdempotencyKey(pmsIdempotencyIntent_('apiCreateProjectCalendarVersion', 'saveProjectCalendarFromGantt_'))
+        .apiCreateProjectCalendarVersion(definition, reason);
       }).withFailureHandler(error => {
         if (status) status.textContent = error && error.message ? error.message : 'Calendar preflight failed; no calendar was changed.';
       }).apiGetProjectCalendar(projectId);
@@ -2517,6 +2566,7 @@ function taskHasParent_(task, parentType, parentId) {
           loadGanttAndBaselines();
         })
         .withFailureHandler(err => alert('Error capturing baseline: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiCreateProjectBaseline', 'promptCreateBaseline'))
         .apiCreateProjectBaseline(APP_STATE.selectedProjectId, name, remarks);
     }
 
@@ -2542,6 +2592,7 @@ function taskHasParent_(task, parentType, parentId) {
           btn.textContent = '⟳ Recalculate Weighted Progress';
           alert('Error recalculating progress: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiRecalculateWeightedProgress', 'runWeightedProgressRollup'))
         .apiRecalculateWeightedProgress(APP_STATE.selectedProjectId, method);
     }
 
@@ -2896,6 +2947,7 @@ function taskHasParent_(task, parentType, parentId) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error updating activity: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiQuickUpdateGanttActivity', 'submitGanttQuickEdit'))
         .apiQuickUpdateGanttActivity(actId, updates);
     }
 
@@ -3293,6 +3345,7 @@ function renderProjectControlsKPIs(data) {
       PMS_SERVER_RUN
         .withSuccessHandler(() => refreshAll())
         .withFailureHandler(err => alert('Error: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiArchiveProject', 'archiveProject'))
         .apiArchiveProject(projectId, archiveFlag, reason);
     }
 
@@ -3342,9 +3395,11 @@ function renderProjectControlsKPIs(data) {
       };
 
       if (editingId) {
-        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).apiUpdateProject(editingId, payload, 'Updated via Project Register');
+        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).withIdempotencyKey(pmsIdempotencyIntent_('apiUpdateProject', 'archiveProject'))
+        .apiUpdateProject(editingId, payload, 'Updated via Project Register');
       } else {
-        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).apiCreateProject(payload);
+        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).withIdempotencyKey(pmsIdempotencyIntent_('apiCreateProject', 'archiveProject'))
+        .apiCreateProject(payload);
       }
     });
 
@@ -4064,6 +4119,7 @@ function renderProjectControlsKPIs(data) {
           btn.textContent = `Save ${schema.singular}`;
           alert('Error saving record: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveProjectControlRecord', 'submitControlsRegistryForm'))
         .apiSaveProjectControlRecord(APP_STATE.selectedProjectId, st.key, payload);
     }
 
@@ -4077,6 +4133,7 @@ function renderProjectControlsKPIs(data) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting record: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteProjectControlRecord', 'deleteControlsRegistryRecord'))
         .apiDeleteProjectControlRecord(APP_STATE.selectedProjectId, st.key, recordId);
     }
     
@@ -4487,6 +4544,7 @@ function renderProjectControlsKPIs(data) {
           btn.textContent = 'Save Progress Log';
           alert('Error saving progress log: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveProgressLog', 'submitDailyLogForm'))
         .apiSaveProgressLog(APP_STATE.selectedProjectId, payload, applyToSchedule);
     }
 
@@ -4502,6 +4560,7 @@ function renderProjectControlsKPIs(data) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error reviewing progress log: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiReviewProgressLog', 'reviewDailyLog'))
         .apiReviewProgressLog(APP_STATE.selectedProjectId, logId, decision, decision === 'Approved' && applyToSchedule);
     }
 
@@ -4697,6 +4756,7 @@ function renderProjectControlsKPIs(data) {
           btn.textContent = 'Save Weekly Report';
           alert('Error saving weekly report: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveWeeklyReport', 'submitWeeklyReportForm'))
         .apiSaveWeeklyReport(APP_STATE.selectedProjectId, payload);
     }
 
@@ -4705,6 +4765,7 @@ function renderProjectControlsKPIs(data) {
       PMS_SERVER_RUN
         .withSuccessHandler(() => openProgressAndWeeklyReportsModule('weekly'))
         .withFailureHandler(err => alert('Error deleting weekly report: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteWeeklyReport', 'deleteWeeklyReport'))
         .apiDeleteWeeklyReport(APP_STATE.selectedProjectId, reportId);
     }
 
@@ -5201,6 +5262,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.textContent = 'Save Assignment';
           alert('Error saving workload assignment: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveTeamWorkloadAssignment', 'submitWorkloadForm'))
         .apiSaveTeamWorkloadAssignment(APP_STATE.selectedProjectId, payload);
     }
 
@@ -5212,6 +5274,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting workload assignment: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteTeamWorkloadAssignment', 'deleteWorkloadAssignment'))
         .apiDeleteTeamWorkloadAssignment(APP_STATE.selectedProjectId, assignmentId);
     }
 
@@ -5751,6 +5814,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.textContent = 'Save Procurement Item';
           alert('Error saving procurement item: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveProcurementItem', 'submitProcurementForm'))
         .apiSaveProcurementItem(APP_STATE.selectedProjectId, payload);
     }
 
@@ -5762,6 +5826,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting procurement item: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteProcurementItem', 'deleteProcurementItem'))
         .apiDeleteProcurementItem(APP_STATE.selectedProjectId, procId);
     }
 
@@ -5820,6 +5885,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.textContent = 'Save Financial Item';
           alert('Error saving financial item: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveFinancialItem', 'submitFinancialForm'))
         .apiSaveFinancialItem(APP_STATE.selectedProjectId, payload);
     }
 
@@ -5831,6 +5897,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting financial item: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteFinancialItem', 'deleteFinancialItem'))
         .apiDeleteFinancialItem(APP_STATE.selectedProjectId, finId);
     }
 
@@ -7217,6 +7284,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to save schedule: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveDigestTriggerConfig', 'saveDigestScheduleConfig_'))
         .apiSaveDigestTriggerConfig(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -7476,6 +7544,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       PMS_SERVER_RUN
         .withSuccessHandler(res => renderEscalationsContent_(res))
         .withFailureHandler(err => alert('Failed to resolve escalation: ' + (err && err.message ? err.message : err)))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertEscalationItem', 'resolveEscalationRow_'))
         .apiUpsertEscalationItem(updated, APP_STATE.selectedProjectId || '');
     }
 
@@ -7523,6 +7592,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to save escalation: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertEscalationItem', 'saveEscalationForm_'))
         .apiUpsertEscalationItem(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -7769,6 +7839,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to capture snapshot: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiCapturePmoSnapshot', 'capturePhase19Snapshot_'))
         .apiCapturePmoSnapshot(payload, APP_STATE.selectedProjectId || '');
     }
 

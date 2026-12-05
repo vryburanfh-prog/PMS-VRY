@@ -1,0 +1,104 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const start = source.indexOf('function apiCreateProject(');
+const end = source.indexOf('\nfunction ', start + 10);
+assert.ok(start >= 0 && end > start, 'apiCreateProject source must be extractable');
+const projectCreateSource = source.slice(start, end);
+
+function createHarness(options = {}) {
+  const tables = {
+    Projects: [],
+    Project_Assignments: [],
+    Audit_Logs: []
+  };
+  let locked = false;
+  const ctx = {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', PROJECT_ASSIGNMENTS: 'Project_Assignments', AUDIT_LOGS: 'Audit_Logs' } },
+    LockService: { getScriptLock: () => ({
+      hasLock: () => locked,
+      waitLock: () => { if (locked) throw new Error('unexpected nested lock acquisition'); locked = true; },
+      releaseLock: () => { locked = false; }
+    }) },
+    assertPermission_: () => ({ user: { email: 'pm@example.test', userId: 'USER-1' }, role: 'Project Lead' }),
+    nullableNonNegativeNumber_: value => Number.isFinite(Number(value)) ? Number(value) : null,
+    nullableProgressPercent_: value => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100 ? Number(value) : null,
+    Utilities: { formatDate: () => '2026-12-05' },
+    Session: { getScriptTimeZone: () => 'UTC' },
+    getNowTimestamp_: () => '2026-12-05T00:00:00.000Z',
+    insertRecordWithProvidedId_: (tab, idField, id, record) => {
+      record[idField] = id;
+      tables[tab].push({ ...record });
+      return id;
+    },
+    insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+      const id = prefix + '-' + (tab === 'Projects' ? '001' : '0001');
+      record[idField] = id;
+      tables[tab].push({ ...record });
+      if (tab === 'Project_Assignments' && options.failAssignmentAfterWrite) {
+        throw new Error('assignment post-write failure');
+      }
+      return id;
+    },
+    getTableRecords_: tab => tables[tab].map(row => ({ ...row })),
+    writeAuditLog_: (actor, action, moduleName, recordId, before, after, description) => {
+      tables.Audit_Logs.push({
+        Audit_ID: 'AUD-0001', Action: action, Module_Name: moduleName, Record_ID: recordId
+      });
+      if (options.failAuditAfterWrite) throw new Error('audit post-write failure');
+    },
+    deleteRecordsByIds_: (tab, idField, ids) => {
+      const set = new Set(ids.map(String));
+      tables[tab] = tables[tab].filter(row => !set.has(String(row[idField] || '')));
+      return true;
+    },
+    invalidateTableCache_: () => true
+  };
+  vm.createContext(ctx);
+  vm.runInContext(projectCreateSource, ctx);
+  return { context: ctx, tables, isLocked: () => locked };
+}
+
+const payload = {
+  Project_Name: 'Transaction Test Project',
+  Client: 'Test Client',
+  Contract_Value: 100,
+  Approved_Budget: 100,
+  Overall_Planned_Progress: 0,
+  Overall_Actual_Progress: 0
+};
+
+test('project creation commits project, creator assignment and audit together on success', () => {
+  const h = createHarness();
+  const result = h.context.apiCreateProject({ ...payload });
+  assert.equal(result.success, true);
+  assert.equal(h.tables.Projects.length, 1);
+  assert.equal(h.tables.Project_Assignments.length, 1);
+  assert.equal(h.tables.Audit_Logs.length, 1);
+  assert.equal(h.tables.Projects[0].Project_ID, result.project.Project_ID);
+  assert.equal(h.tables.Project_Assignments[0].Project_ID, result.project.Project_ID);
+  assert.equal(h.isLocked(), false);
+});
+
+test('audit failure after project and assignment writes compensates all three tables', () => {
+  const h = createHarness({ failAuditAfterWrite: true });
+  assert.throws(() => h.context.apiCreateProject({ ...payload }), /audit post-write failure/);
+  assert.equal(h.tables.Projects.length, 0);
+  assert.equal(h.tables.Project_Assignments.length, 0);
+  assert.equal(h.tables.Audit_Logs.length, 0);
+  assert.equal(h.isLocked(), false);
+});
+
+test('assignment failure after row append uses the generated ID to compensate the project and assignment', () => {
+  const h = createHarness({ failAssignmentAfterWrite: true });
+  assert.throws(() => h.context.apiCreateProject({ ...payload }), /assignment post-write failure/);
+  assert.equal(h.tables.Projects.length, 0);
+  assert.equal(h.tables.Project_Assignments.length, 0);
+  assert.equal(h.tables.Audit_Logs.length, 0);
+  assert.equal(h.isLocked(), false);
+});

@@ -71,6 +71,11 @@ test('Start Fresh includes Phase 3 project-scoped records when their additive sh
     assert.match(fn, new RegExp('DB_CONFIG\\.TABS\\.' + tab));
   }
   assert.match(fn, /phase3ResetTabs\.filter\(function\(name\) \{/);
+  assert.match(fn, /resolvePhase18TabName_\(\)/);
+  assert.match(fn, /resolvePhase19TabName_\(\)/);
+  assert.match(fn, /CLIENT_DECKS_SHEET_/);
+  assert.match(fn, /DB_CONFIG\.TABS\.API_REQUEST_LEDGER/,
+    'idempotency request history must be preserved across Start Fresh');
   // Calendar definitions are organization-level immutable reference data and survive project resets.
   assert.doesNotMatch(fn, /DB_CONFIG\.TABS\.PROJECT_CALENDARS/);
 });
@@ -84,10 +89,11 @@ test('Start Fresh validates all selected tabs and creates a backup before cleari
 });
 
 
-test('Phase 3 database import rejects populated source/target hierarchy or governance tabs missing on the other side', () => {
+test('database import rejects populated source/target tables missing on the other side', () => {
   const helper = extractFunction('assertDatabaseImportCoverage_');
   const tabs = [
-    'PROJECTS', 'PROJECT_ASSIGNMENTS', 'MAIN_WBS', 'SUB_WBS', 'ACTIVITIES',
+    'USERS', 'AUTH_CREDENTIALS', 'AUTH_SESSIONS', 'ROLE_PERMISSIONS', 'AUDIT_LOGS', 'SYSTEM_SETTINGS',
+    'PROJECT_CALENDARS', 'PROJECTS', 'PROJECT_ASSIGNMENTS', 'MAIN_WBS', 'SUB_WBS', 'ACTIVITIES',
     'DEPENDENCIES', 'BASELINES', 'PROGRESS_UPDATES', 'MILESTONES', 'DELIVERABLES',
     'PERMITS', 'RISKS', 'ISSUES', 'REPOSITORY', 'WEEKLY_REPORTS', 'TEAM_WORKLOAD',
     'APPROVALS', 'PROCUREMENT', 'FINANCIAL',
@@ -95,14 +101,14 @@ test('Phase 3 database import rejects populated source/target hierarchy or gover
     'CHANGE_APPROVALS', 'UNIFIED_ACTIONS', 'MEETINGS', 'DOCUMENT_REGISTER',
     'QUALITY_INSPECTIONS', 'QUALITY_NCR', 'QUALITY_ACTIONS', 'QUALITY_ACCEPTANCE',
     'EVM_COST_BASELINES', 'EVM_EARNED_VALUE_EVIDENCE', 'EVM_ACTUAL_COSTS',
-    'EVM_PERIOD_SNAPSHOTS', 'EVM_PERIOD_CONTROLS', 'CHANGE_SET_JOURNAL'
+    'EVM_PERIOD_SNAPSHOTS', 'EVM_PERIOD_CONTROLS', 'CHANGE_SET_JOURNAL', 'API_REQUEST_LEDGER'
   ];
   const names = Object.fromEntries(tabs.map(key => [key, key]));
   const makeSpreadsheet = entries => ({
     getSheetByName: name => Object.prototype.hasOwnProperty.call(entries, name)
       ? { getLastRow: () => entries[name] } : null
   });
-  const context = { DB_CONFIG: { TABS: names } };
+  const context = { DB_CONFIG: { TABS: names }, resolvePhase18TabName_: () => 'Escalations', resolvePhase19TabName_: () => 'PMO_Snapshots', CLIENT_DECKS_SHEET_: 'Client_Presentations' };
   vm.createContext(context);
   vm.runInContext(helper, context);
   const completeSource = makeSpreadsheet({ TASKS: 1, SUB_ACTIVITIES: 1 });
@@ -111,11 +117,11 @@ test('Phase 3 database import rejects populated source/target hierarchy or gover
   assert.throws(() => context.assertDatabaseImportCoverage_(
     makeSpreadsheet({ SUB_ACTIVITIES: 1 }),
     makeSpreadsheet({ SUB_ACTIVITIES: 1, TASKS: 3 })
-  ), /source is missing populated project-data tabs: TASKS/);
+  ), /source is missing populated database tabs: TASKS/);
   assert.throws(() => context.assertDatabaseImportCoverage_(
     makeSpreadsheet({ TASKS: 4 }),
     makeSpreadsheet({})
-  ), /target is missing populated project-data tabs: TASKS/);
+  ), /target is missing populated database tabs: TASKS/);
   assert.equal(context.assertDatabaseImportCoverage_(
     makeSpreadsheet({}),
     makeSpreadsheet({ TASKS: 1 })
@@ -125,4 +131,32 @@ test('Phase 3 database import rejects populated source/target hierarchy or gover
     importer.indexOf('var plan = []'));
   assert.ok(importer.indexOf('assertDatabaseImportCoverage_(source, target)') <
     importer.indexOf('makeCopy('), 'coverage must be checked before creating the backup or changing data');
+  assert.match(importer, /resolvePhase18TabName_\(\)/);
+  assert.match(importer, /resolvePhase19TabName_\(\)/);
+  assert.match(importer, /CLIENT_DECKS_SHEET_/);
+  assert.match(importer, /addImportPlanForTab_\(tabName\)/);
+});
+
+
+test('import coverage treats populated auxiliary PMO sheets as part of the project dataset', () => {
+  const helper = extractFunction('assertDatabaseImportCoverage_');
+  const names = {};
+  const context = {
+    DB_CONFIG: { TABS: names },
+    resolvePhase18TabName_: () => 'Escalations',
+    resolvePhase19TabName_: () => 'PMO_Snapshots',
+    CLIENT_DECKS_SHEET_: 'Client_Presentations'
+  };
+  vm.createContext(context);
+  vm.runInContext(helper, context);
+  const makeSpreadsheet = entries => ({
+    getSheetByName: name => Object.prototype.hasOwnProperty.call(entries, name)
+      ? { getLastRow: () => entries[name] } : null
+  });
+  assert.throws(() => context.assertDatabaseImportCoverage_(
+    makeSpreadsheet({ Escalations: 2 }), makeSpreadsheet({})
+  ), /target is missing populated database tabs: Escalations/);
+  assert.throws(() => context.assertDatabaseImportCoverage_(
+    makeSpreadsheet({}), makeSpreadsheet({ PMO_Snapshots: 3 })
+  ), /source is missing populated database tabs: PMO_Snapshots/);
 });

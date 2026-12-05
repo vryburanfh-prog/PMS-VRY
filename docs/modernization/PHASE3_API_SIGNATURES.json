@@ -990,7 +990,8 @@
         "functionName",
         "args",
         "token",
-        "requestIdValue"
+        "requestIdValue",
+        "idempotencyKeyValue"
       ],
       "guard": "authenticated dispatcher gateway with versioned response envelope"
     },
