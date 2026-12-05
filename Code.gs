@@ -2821,7 +2821,6 @@ function apiSaveSubActivity(payload) {
     const projectId = String(payload.Project_ID || '').trim();
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
     if (!project) throw new Error('Project not found.');
-    assertExecutionProjectActive_(projectId);
     const requestedId = String(payload.Sub_Activity_ID || '').trim();
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Sub-Activity record not found.');
@@ -2830,6 +2829,7 @@ function apiSaveSubActivity(payload) {
       throw new Error('Archived Sub-Activities cannot be edited through the ordinary save endpoint; restore the Sub-Activity first.');
     }
     const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
+    assertExecutionProjectActive_(projectId);
     const activityId = String(payload.Activity_ID || (existing && existing.Activity_ID) || '').trim();
     const ancestry = resolveExecutionParent_('ACTIVITY', activityId, projectId);
     if (existing && (String(existing.Activity_ID || '').trim() !== ancestry.Activity_ID ||
@@ -2910,7 +2910,6 @@ function apiSaveTask(payload) {
     const projectId = String(payload.Project_ID || '').trim();
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
     if (!project) throw new Error('Project not found.');
-    assertExecutionProjectActive_(projectId);
     const requestedId = String(payload.Task_ID || '').trim();
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Task record not found.');
@@ -2919,6 +2918,7 @@ function apiSaveTask(payload) {
       throw new Error('Archived Tasks cannot be edited through the ordinary save endpoint; restore the Task first.');
     }
     const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
+    assertExecutionProjectActive_(projectId);
     const inferredLegacyParentType = existing ?
       (String(existing.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
        String(existing.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS') : '';
@@ -4034,7 +4034,6 @@ function assertProgressLogDecisionTransition_(currentStatus, nextStatus) {
 }
 
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
-  assertExecutionProjectActive_(projectId);
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
@@ -4054,6 +4053,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   }
 
   const ctx = assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid);
+  assertExecutionProjectActive_(pid);
   const isTeamMember = normalizeRoleName_(ctx.role) === 'Project Team Member';
   if (isUpdate && ['Approved', 'Rejected'].includes(String(existing.Approval_Status || 'Submitted').trim())) {
     throw new Error('Reviewed Daily Progress Logs cannot be edited through the ordinary save endpoint. Use a controlled correction process.');
