@@ -425,3 +425,26 @@ test('both change-set executors register before-images before attempting each wr
   assert.ok(nodeApply.indexOf('applied.push(item)') < nodeApply.indexOf(call), call + ' must be covered by compensation before invocation');
  }
 });
+
+
+test('Issue deletion fails closed while a Unified Action references the Issue', () => {
+ const start = source.indexOf('function changeSetHasProjectReference_(');
+ const end = source.indexOf('\\nfunction changeSetDomainRecord_(', start);
+ assert.ok(start >= 0 && end > start);
+ const context = {
+  DB_CONFIG: { TABS: {} },
+  getTableRecords_: () => [],
+  changeSetHasUnifiedActionReference_: (moduleName, recordId, projectId) =>
+   moduleName === 'Issues' && recordId === 'ISS-1' && projectId === 'P-1'
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('issue', 'ISS-1', 'P-1', {}, null),
+  /Cannot delete this Issue while a Unified Action references it/);
+ assert.equal(context.changeSetValidateDeleteSafety_('issue', 'ISS-2', 'P-1', {}, null), true);
+
+ const startDelete = code.indexOf('function apiDeleteProjectControlRecord(');
+ const endDelete = code.indexOf('\\nfunction ', startDelete + 1);
+ const deleteBody = code.slice(startDelete, endDelete);
+ assert.ok(deleteBody.includes("changeSetValidateDeleteSafety_('issue', recordId, pid, existing, null)"));
+});
