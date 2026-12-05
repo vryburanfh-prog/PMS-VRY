@@ -316,3 +316,25 @@ The cross-module audit added the following source protections:
 Exact PR #105 head fae1dc251f5c4efd1d380c97d5cf40bb3346d5e2 passed all three PR workflows: Project Controls 547, Project Health 175 and PMO Snapshot Integrity 188 (910 passed, 0 failed). Runs: [Project Controls #47482188305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188305), [Project Health #47482188391](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188391), [PMO Snapshot Integrity #47482188396](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188396).
 
 Item 4 remains open pending the remaining module/reference families and transaction side-effect review. These are source-level Node/mock/static tests only. Live Google identity/role authorization, deployed Apps Script runtime, browser acceptance and disposable Google Sheets migration/restore rehearsal remain unverified and excluded. No production deployment or live spreadsheet mutation was performed.
+
+## 22. Final source-only continuation checkpoint — 2026-12-05
+
+Implementation and regression coverage added after the previous handover checkpoint:
+- `6531a4a93e760b4a5409f4b6d1fa561d5f3699b6`: restore-time Sub-Activity/Task ancestry validation and canonicalization from the resolved parent.
+- `83430d679b94a47d13ab66a61662516a4887437c`: regression coverage for restore ancestry mismatch and legacy ancestry repair.
+- `c7d9cdeeccd851fb763496b50f70c160d1ede87a`: prevent ordinary saves from implicitly restoring archived Sub-Activities and Tasks.
+- `4ea326726a4c3dd26a8d030f47f93c911e223130`: capture Activity audit identities before Activity/dependency mutation begins.
+- `6f51bfdd7ee614daea5ee800254452aa05b17ae1`: align Presentation Gantt calendar controls, earned-weight calculations and table columns with the main client.
+- `9b54d3fbf15817c740b40d83bc3f7668a38b2c97`: parity and regression test updates.
+
+Latest implementation/test head: `9b54d3fbf15817c740b40d83bc3f7668a38b2c97`.
+
+Exact PR-head free CI:
+- Project Controls: **551 passed / 0 failed** — run [#47485935770](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935770).
+- Project Health: **175 passed / 0 failed** — run [#47485935725](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935725).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47485935731](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935731).
+- Total: **914 passed / 0 failed**.
+
+The four user-approved runtime activities remain unverified and excluded: real Google identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance and disposable Sheets migration/restore rehearsal. No production deployment or live spreadsheet mutation occurred.
+
+**Unresolved source-level design gate — durable idempotency:** ordinary legacy mutations do not yet have a stable caller-supplied per-intent idempotency key plus durable replay ledger. V2 requestId is correlation-only. Payload-hash deduplication and newly generated per-retry keys are unsafe and were not introduced. This is not a passed item and must not be represented as complete without a stable client intent-key contract and corresponding transactional ledger implementation.
