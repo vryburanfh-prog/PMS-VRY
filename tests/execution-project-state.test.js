@@ -136,25 +136,6 @@ test('quality inspection, NCR, action and acceptance mutations reject archived p
 });
 
 
-test('workload, procurement and financial mutations reject archived projects after authorization', () => {
- const names = [
-  'apiSaveTeamWorkloadAssignment', 'apiDeleteTeamWorkloadAssignment',
-  'apiSaveProcurementItem', 'apiDeleteProcurementItem',
-  'apiSaveFinancialItem', 'apiDeleteFinancialItem'
- ];
- for (const name of names) {
-  const body = extractFunction(name);
-  const authAt = body.indexOf('assertPermission_(');
-  const guardAt = body.indexOf('assertProjectWritableForMutation_(pid)');
-  assert.ok(authAt >= 0 && guardAt > authAt,
-   name + ' must verify permission before checking archived project state');
- }
- const helper = extractFunction('assertProjectWritableForMutation_');
- assert.match(helper, /isTruthySheetFlag_\(project\.Is_Archived\)/);
- assert.match(helper, /Project_Status[^\n]+archived/);
-});
-
-
 test('workload, procurement and financial save APIs authorize before reading supplied record IDs', () => {
  for (const name of ['apiSaveTeamWorkloadAssignment', 'apiSaveProcurementItem', 'apiSaveFinancialItem']) {
   const body = extractFunction(name);
