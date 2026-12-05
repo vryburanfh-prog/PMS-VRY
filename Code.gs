@@ -2393,20 +2393,39 @@ function apiSaveActivity(payload) {
       activityProgressRollup = recalculateProjectProgressEngine_(record.Project_ID);
     
     } catch (dependencyError) {
-      if (createdDependencyId) deleteRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', createdDependencyId);
+      // Compensation must be best-effort across every affected table. A failure
+      // while removing a newly-created dependency must not prevent restoration
+      // of the Activity, prior dependency state, or derived progress.
+      const dependencyRollbackErrors = [];
+      function attemptDependencyRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          dependencyRollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError));
+        }
+      }
+      if (createdDependencyId) attemptDependencyRollback('new dependency row', function () {
+        deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId]);
+      });
       if (isUpdate) {
-        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing);
-        dependencyRows.forEach(function(previousDependency) {
-          updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', previousDependency.Dependency_ID, previousDependency);
+        attemptDependencyRollback('Activity record', function () {
+          updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing);
         });
       } else if (actId) {
-        deleteRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId);
+        attemptDependencyRollback('new Activity record', function () {
+          deleteRecordsByIds_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', [actId]);
+        });
       }
-      try {
+      dependencyRows.forEach(function(previousDependency) {
+        attemptDependencyRollback('prior dependency ' + String(previousDependency.Dependency_ID || ''), function () {
+          updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', previousDependency.Dependency_ID, previousDependency);
+        });
+      });
+      attemptDependencyRollback('project progress roll-up', function () {
         recalculateProjectProgressEngine_(record.Project_ID);
-      } catch (rollupRollbackError) {
-        throw new Error('Activity save failed and progress roll-up restoration was incomplete. Original error: ' +
-          dependencyError.message + '. Roll-up rollback error: ' + rollupRollbackError.message);
+      });
+      if (dependencyRollbackErrors.length) {
+        throw new Error('Activity save failed and automatic rollback was incomplete. Original error: ' +
+          String(dependencyError && dependencyError.message || dependencyError) +
+          '. Rollback errors: ' + dependencyRollbackErrors.join(' | '));
       }
       throw dependencyError;
     }
