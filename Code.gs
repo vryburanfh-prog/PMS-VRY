@@ -1943,7 +1943,14 @@ function apiSaveMainWbs(payload) {
   if (isUpdate) payload = Object.assign({}, existing, payload);
 
   const depthProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', payload.Project_ID);
-  if (Number(depthProject && depthProject.WBS_Hierarchy_Depth || 2) < 1) throw new Error('Invalid WBS hierarchy configuration.');
+  if (!depthProject) throw new Error('Project not found.');
+  if (isTruthySheetFlag_(depthProject.Is_Archived) || String(depthProject.Project_Status || '').trim().toLowerCase() === 'archived') {
+    throw new Error('Archived projects cannot receive new or updated Main WBS records; restore the project first.');
+  }
+  if (isUpdate && isTruthySheetFlag_(existing.Is_Archived)) {
+    throw new Error('Archived Main WBS records cannot be edited through the ordinary save endpoint; restore the record through the WBS archive workflow first.');
+  }
+  if (Number(depthProject.WBS_Hierarchy_Depth || 2) < 1) throw new Error('Invalid WBS hierarchy configuration.');
   if (!payload.Project_ID || !String(payload.Module_Name || '').trim()) {
     throw new Error('Project ID and Module Name are required for Main WBS.');
   }

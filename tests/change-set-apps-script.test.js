@@ -589,6 +589,16 @@ test('Main WBS archive is blocked while a Weekly Report retains its WBS referenc
  assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /missing or inconsistent project ownership/);
 });
 
+test('Main WBS ordinary save cannot bypass archived record or project restore controls', () => {
+ const start = code.indexOf('function apiSaveMainWbs(');
+ const end = code.indexOf('\\nfunction ', start + 1);
+ assert.ok(start >= 0 && end > start);
+ const body = code.slice(start, end);
+ assert.ok(body.includes('Archived projects cannot receive new or updated Main WBS records'));
+ assert.ok(body.includes('Archived Main WBS records cannot be edited through the ordinary save endpoint'));
+ assert.ok(body.indexOf('Archived Main WBS records cannot be edited') < body.indexOf('saveRecordAndAuditUnderLock_'));
+});
+
 test('progress, activity and weekly report mutations reject archived hierarchy targets', () => {
  const activityStart = code.indexOf('function apiSaveActivity(');
  const activityEnd = code.indexOf('\nfunction ', activityStart + 1);
