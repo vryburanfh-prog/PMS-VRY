@@ -1,0 +1,91 @@
+name: Push Phase 3 to Integration Test Apps Script
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_test_target:
+        description: "Confirm that GAS_TEST_SCRIPT_ID points only to PMS-VRY-INTEGRATION-TEST"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pms-vry-integration-test-apps-script-push
+  cancel-in-progress: false
+
+jobs:
+  push-test-script:
+    if: ${{ inputs.confirm_test_target == true && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out Phase 3 source
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/phase3-scheduling-progress-api-foundation
+
+      - name: Verify test-only configuration
+        shell: bash
+        env:
+          GAS_TEST_SCRIPT_ID: ${{ secrets.GAS_TEST_SCRIPT_ID }}
+          GAS_TEST_SPREADSHEET_ID: ${{ secrets.GAS_TEST_SPREADSHEET_ID }}
+          GAS_CLASPRC_JSON: ${{ secrets.GAS_CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          test -n "$GAS_TEST_SCRIPT_ID" || { echo "::error::GAS_TEST_SCRIPT_ID is missing"; exit 1; }
+          test -n "$GAS_TEST_SPREADSHEET_ID" || { echo "::error::GAS_TEST_SPREADSHEET_ID is missing"; exit 1; }
+          test -n "$GAS_CLASPRC_JSON" || { echo "::error::GAS_CLASPRC_JSON is missing"; exit 1; }
+          echo "Test project and authentication secrets are present (values are not displayed)."
+          echo "Phase 3 source commit: $(git rev-parse HEAD)"
+
+      - name: Install clasp
+        run: npm install --global @google/clasp@3.4.1
+
+      - name: Authenticate and clone the existing test Apps Script project
+        shell: bash
+        env:
+          GAS_TEST_SCRIPT_ID: ${{ secrets.GAS_TEST_SCRIPT_ID }}
+          GAS_CLASPRC_JSON: ${{ secrets.GAS_CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GAS_CLASPRC_JSON" > "$HOME/.clasprc.json"
+          chmod 600 "$HOME/.clasprc.json"
+          mkdir -p "$RUNNER_TEMP/pms-vry-test-script"
+          cd "$RUNNER_TEMP/pms-vry-test-script"
+          clasp clone "$GAS_TEST_SCRIPT_ID"
+          test -f .clasp.json || { echo "::error::clasp clone did not create .clasp.json"; exit 1; }
+          test -f appsscript.json || { echo "::error::The existing Apps Script manifest was not retrieved; refusing to push"; exit 1; }
+          CLONED_SCRIPT_ID="$(node -p "require('./.clasp.json').scriptId")"
+          test "$CLONED_SCRIPT_ID" = "$GAS_TEST_SCRIPT_ID" || { echo "::error::Cloned Script ID does not match GAS_TEST_SCRIPT_ID"; exit 1; }
+          echo "Cloned and verified the configured test Apps Script project."
+
+      - name: Overlay Phase 3 application source while preserving test project configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          TARGET="$RUNNER_TEMP/pms-vry-test-script"
+          find "$GITHUB_WORKSPACE" -maxdepth 1 -type f \( -name '*.gs' -o -name '*.html' \) -exec cp -f {} "$TARGET/" \;
+          test -f "$TARGET/Code.gs"
+          test -f "$TARGET/Database.gs"
+          test -f "$TARGET/Security.gs"
+          test -f "$TARGET/index.html"
+          test -f "$TARGET/Presentation.html"
+          echo "Phase 3 Apps Script source files staged. Existing .clasp.json and appsscript.json were preserved."
+          cd "$TARGET"
+          clasp status
+
+      - name: Push source to PMS-VRY-INTEGRATION-TEST only
+        shell: bash
+        env:
+          GAS_TEST_SCRIPT_ID: ${{ secrets.GAS_TEST_SCRIPT_ID }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/pms-vry-test-script"
+          CLONED_SCRIPT_ID="$(node -p "require('./.clasp.json').scriptId")"
+          test "$CLONED_SCRIPT_ID" = "$GAS_TEST_SCRIPT_ID" || { echo "::error::Target identity check failed"; exit 1; }
+          clasp push --force
+          echo "Source push completed for the verified GAS_TEST_SCRIPT_ID."
+          echo "No web-app deployment, migration, Start Fresh, or spreadsheet data operation was run."
