@@ -52,3 +52,23 @@ The implementation must derive and verify the complete canonical tab/header inve
 
 ## Acceptance criteria
 A fresh database is accepted only when all Phase 1–3 canonical modules and headers are present, only approved static configuration is seeded, all operational/history tables contain zero records, first Administrator setup is securely controlled, and the source-level tests pass. Live Apps Script execution and Google Sheets runtime acceptance must be reported separately from source-level CI.
+
+## Integration with existing PMO Database Tools
+The existing Administrator-only Database & Template Import / Export modal in `index.html` already exposes:
+- Create Database Copy (`apiCreateDatabaseBackupCopy`)
+- Create Blank Template (`apiCreateDatabaseTemplateCopy`)
+- Import from Google Sheets (`apiImportDatabaseFromGoogleSheet`)
+- Start Fresh Database (`apiStartFreshDatabase`)
+
+The fresh-install implementation should extend this existing interface, not introduce a competing database-tools screen.
+
+### Findings and required corrections
+- `apiCreateDatabaseTemplateCopy()` creates a new spreadsheet and copies headers only from tabs that already exist in the current source spreadsheet. It skips missing tabs and does not independently establish the complete canonical Phase 1–3 schema. Therefore it is not a reliable full fresh-install generator when the source database is incomplete or outdated.
+- `apiStartFreshDatabase()` clears a defined set of operational tabs, but intentionally preserves Users, Auth_Credentials, Auth_Sessions, Role_Permissions, System_Settings, and Audit_Logs. It therefore does not satisfy a clean-install requirement that excludes inherited accounts and operational history.
+- The reset list must be audited against every Phase 1–3 operational/history table, including later-phase additions present in the current code, before it can be described as clearing all historical transactions.
+- The existing UI's wording must distinguish (a) reset current database, (b) create a new clean Phase 1–3 database, and (c) create a header-only template. These are different actions and must not be conflated.
+
+### Intended UI behavior
+Add a distinct Administrator-only action, e.g. **Create Fresh Phase 1–3 Database**, alongside existing backup/template/import/reset options. It must create a separate spreadsheet and must never clear or replace the currently connected database. The new database should be initialized from a complete source-controlled schema manifest, seed only approved static configuration, and leave all operational/history tables empty. Return the new spreadsheet URL and a machine-readable initialization report. Do not automatically switch the live app's database pointer; any later cutover is a separate controlled action.
+
+Keep the existing Start Fresh action available but accurately label its preserved data and its scope. Do not silently change its semantics as part of the new initializer.
