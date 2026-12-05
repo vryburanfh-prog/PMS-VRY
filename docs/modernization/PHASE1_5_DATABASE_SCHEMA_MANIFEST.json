@@ -20,8 +20,8 @@
     "databaseTabs": 48,
     "dbConfigTabs": 45,
     "auxiliaryTabs": 3,
-    "fullHeaderDefinitions": 29,
-    "legacyOrPartialHeaderDefinitions": 19
+    "legacyOrPartialHeaderDefinitions": 19,
+    "sourceDefinedHeaderArrays": 29
   },
   "tables": [
     {
