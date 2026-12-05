@@ -1305,7 +1305,20 @@ function apiRecordQualityAcceptance(projectId, payload) {
       DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', record, false, null, 'QACC', 6, ctx,
       'RECORD_QUALITY_ACCEPTANCE', '', 'Quality_Management', 'Recorded accepted quality quantity', ''
     );
-    return { success: true, acceptanceId: id, status: 'Accepted', acceptedQuantity: quantity };
+    // Accepted quantities are source inputs to the project progress engine.
+    // Recalculate immediately so dashboards and downstream EVM reads do not
+    // remain stale until an unrelated Activity/Task save occurs.
+    try {
+      const rollSummary = recalculateProjectProgressEngine_(String(projectId));
+      return { success: true, acceptanceId: id, status: 'Accepted',
+        acceptedQuantity: quantity, rollSummary: rollSummary };
+    } catch (progressError) {
+      rollbackExecutionMutationAndRecalculate_(
+        DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, String(projectId),
+        null, 'RECORD_QUALITY_ACCEPTANCE', [], progressError, 'Quality_Management'
+      );
+      throw progressError;
+    }
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
