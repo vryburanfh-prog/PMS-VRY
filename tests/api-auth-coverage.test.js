@@ -279,6 +279,13 @@ test('client deck initialization and publication use lock-protected collision ch
   assert.ok(lockAt >= 0 && ensureAt > lockAt && scanAt > ensureAt && insertAt > scanAt,
     'sheet initialization, deck ID collision scan, and insertion must share the publication lock');
   assert.match(publish, /finally\s*\{\s*if \(ownsDeckLock\) deckLock\.releaseLock\(\);\s*\}/);
+  assert.ok(publish.indexOf('generateAiSlideDeckWithGemini_') < lockAt,
+    'long-running AI generation must happen before acquiring the global ScriptLock');
+  assert.match(publish, /deckWriteAttempted = true/);
+  assert.match(publish, /auditAttempted = true/);
+  assert.match(publish, /writeAuditLog_\(ctx, 'CREATE_CLIENT_PRESENTATION'/);
+  assert.match(publish, /deleteRecordsByIds_\(CLIENT_DECKS_SHEET_, 'Deck_ID'/);
+  assert.match(publish, /failed client presentation audit/);
 });
 
 test('digest trigger changes refresh administrator authorization inside the configuration lock', () => {
