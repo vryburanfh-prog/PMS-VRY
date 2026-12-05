@@ -1447,3 +1447,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - Weekly Report create/update and delete endpoints did not consistently reject a project whose archive state was represented by `Project_Status = Archived` or `Is_Archived`, leaving a mutation path open after project archival.
 - Both endpoints now validate the owning project after module authorization and reject archived projects. The save endpoint also normalizes a null/undefined payload before reading `Report_ID`, avoiding an uncontrolled property-access exception on malformed requests.
 - Added regression coverage for the archived-project guards on both endpoints.
+
+
+### Phase 4 — PMO threshold digest financial coverage wording
+- The alert-threshold digest previously described an empty Financial_Monitoring dataset as `0 row(s) unavailable` and could state that no threshold exceptions were detected, even though the financial source had no records (`financialData.status = no_records`).
+- The digest now explicitly labels this state as no financial records available and treats it as incomplete source coverage when deciding whether a no-alert result can be presented as complete.
+- Added regression coverage for the no-records financial coverage path.
