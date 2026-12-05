@@ -1546,3 +1546,9 @@ These are source-level Node/mock/static checks only. They do not constitute depl
 ### Phase 4 Item 3 — Portfolio global-viewer flag strictness
 - The executive dashboard and threshold digest already required `ctx.isGlobalViewer === true`, but the portfolio API still used a truthy check when deciding whether a caller could see every project. Aligned the portfolio API with the strict boolean scope contract so malformed truthy values cannot widen project visibility.
 - Added a regression assertion that rejects the prior truthy project-scope check. This is a source-level authorization consistency check; real identity and role behavior remain outside the current validation boundary.
+
+
+### Phase 4 Item 2 — Change Set unknown journal-state fail-closed handling
+- The Change Set executor explicitly blocked `Prepared` and `Rollback_Failed` journals and replayed `Committed` journals, but any other prior status could fall through and be overwritten by a new `Prepared` attempt. That was unsafe for blank, unknown, or partially written journal states.
+- The executor now blocks all unrecognized prior states and permits a retry from `Rolled_Back` only when the journal contains a non-empty original failure message and a parseable empty `Rollback_Errors_JSON` array. Malformed or incomplete rollback evidence requires Administrator reconciliation.
+- Added regression cases for unknown/in-progress statuses and incomplete or non-empty rollback evidence. No journal records were changed; this is source-level recovery hardening.
