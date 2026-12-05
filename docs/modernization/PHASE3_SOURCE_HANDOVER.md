@@ -338,3 +338,18 @@ Exact PR-head free CI:
 The four user-approved runtime activities remain unverified and excluded: real Google identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance and disposable Sheets migration/restore rehearsal. No production deployment or live spreadsheet mutation occurred.
 
 **Unresolved source-level design gate — durable idempotency:** ordinary legacy mutations do not yet have a stable caller-supplied per-intent idempotency key plus durable replay ledger. V2 requestId is correlation-only. Payload-hash deduplication and newly generated per-retry keys are unsafe and were not introduced. This is not a passed item and must not be represented as complete without a stable client intent-key contract and corresponding transactional ledger implementation.
+
+## 23. Consolidated closeout checkpoint — 2026-12-05
+
+Ordered source work completed on the supported source-reference families, hierarchy restore/re-parent paths, transaction side effects, rollback/failure-injection coverage and main/Presentation Gantt parity. A final regression also verifies that Start Fresh clears project calendar assignments while retaining organization-level calendar definitions, and that database import validates tab coverage before backup or writes.
+
+Final implementation/test head: `199918cf4c02f0140c757ceb2ab6e34de22c43d3`.
+Exact PR-head CI:
+- Project Controls: **551 passed / 0 failed** — run [#47486145907](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145907).
+- Project Health: **175 passed / 0 failed** — run [#47486145919](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145919).
+- PMO Snapshot Integrity: **189 passed / 0 failed** — run [#47486145911](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145911).
+- Total: **915 passed / 0 failed**.
+
+**Release status:** Phase 3 is not yet declared source-level complete. Durable idempotency for eligible legacy mutations remains an explicit source-level design gate. V2 requestId is correlation-only; a stable caller-supplied per-intent key and durable replay ledger are required before this can be closed safely. Do not substitute payload-hash deduplication or a new key per retry.
+
+Runtime exclusions remain unverified: real Google identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance and disposable Sheets migration/restore rehearsal. No production deployment or live spreadsheet mutation was performed.
