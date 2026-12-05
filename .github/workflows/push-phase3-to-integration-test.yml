@@ -25,7 +25,7 @@ jobs:
       - name: Check out Phase 3 source
         uses: actions/checkout@v4
         with:
-          ref: pms-modernization/phase3-scheduling-progress-api-foundation
+          ref: main
 
       - name: Verify test-only configuration
         shell: bash
