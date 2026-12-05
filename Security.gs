@@ -1580,7 +1580,11 @@ const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ = Object.freeze([
   'apiCreateQualityNcr', 'apiCreateQualityAction', 'apiTransitionQualityAction',
   'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr',
   'apiSaveDigestTriggerConfig', 'apiUpsertEscalationItem', 'apiCapturePmoSnapshot',
-  'apiGenerateClientPresentation'
+  'apiGenerateClientPresentation',
+  'apiCreateEvmCostBaseline', 'apiApproveEvmCostBaseline',
+  'apiCreateEvmEarnedValueEvidence', 'apiReviewEvmEarnedValueEvidence',
+  'apiCreateEvmActualCost', 'apiReviewEvmActualCost',
+  'apiSubmitEvmPeriodControl', 'apiApproveEvmPeriodControl', 'apiCalculateEvmPeriod'
 ]);
 const PMS_IDEMPOTENCY_RETENTION_DAYS_ = 90;
 const PMS_IDEMPOTENCY_MAX_RESPONSE_CHARS_ = 40000;
@@ -1612,7 +1616,10 @@ function idempotencyProjectScope_(endpoint, args) {
     'apiRejectDocumentRevision', 'apiApproveDocumentRevision',
     'apiSaveQualityInspection', 'apiRecordQualityInspectionResult',
     'apiCreateQualityNcr', 'apiCreateQualityAction', 'apiTransitionQualityAction',
-    'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr'
+    'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr',
+    'apiCreateEvmCostBaseline', 'apiApproveEvmCostBaseline', 'apiCreateEvmEarnedValueEvidence',
+    'apiReviewEvmEarnedValueEvidence', 'apiCreateEvmActualCost', 'apiReviewEvmActualCost',
+    'apiSubmitEvmPeriodControl', 'apiApproveEvmPeriodControl', 'apiCalculateEvmPeriod'
   ];
   const positionalProjectIndex = { apiSetWbsRecordArchived: 2, apiDeleteWbsRecord: 2 }[endpoint];
   if (positionalProjectIndex !== undefined && args && args.length > positionalProjectIndex &&
