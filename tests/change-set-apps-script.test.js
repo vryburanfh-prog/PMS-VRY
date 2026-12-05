@@ -618,3 +618,29 @@ test('Project Controls Risk save validates active project-owned WBS references',
  assert.ok(body.includes("changeSetValidateProjectReferences_('risk', pid, cleanRecord)"));
  assert.ok(body.indexOf("changeSetValidateProjectReferences_('risk', pid, cleanRecord)") < body.indexOf('saveRecordAndAuditUnderLock_'));
 });
+
+
+test('generic Project Controls deletion maps supported Unified Action source records', () => {
+ const start = code.indexOf('function unifiedActionSourceModuleForRecord_(');
+ const end = code.indexOf('\\nfunction apiDeleteProjectControlRecord(', start);
+ assert.ok(start >= 0 && end > start);
+ const context = { DB_CONFIG: { TABS: {
+  RISKS: 'Risks', ISSUES: 'Issues', CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
+  DOCUMENT_REGISTER: 'Document_Register', QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
+  QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance', ACTIVITIES: 'Activities',
+  WEEKLY_REPORTS: 'Weekly_Reports', MEETINGS: 'Meetings'
+ } } };
+ vm.createContext(context);
+ vm.runInContext(code.slice(start, end), context);
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Change_Requests', 'Change_Request_ID'), 'Change_Management');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Change_Approvals', 'Change_Approval_ID'), 'Approvals');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Document_Register', 'Document_Record_ID'), 'Document_Control');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Quality_NCR', 'NCR_ID'), 'Quality_Management');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Meetings', 'Meeting_ID'), 'Meetings');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Unrelated', 'Record_ID'), '');
+ const deleteStart = code.indexOf('function apiDeleteProjectControlRecord(');
+ const deleteEnd = code.indexOf('\\nfunction ', deleteStart + 1);
+ const deleteBody = code.slice(deleteStart, deleteEnd);
+ assert.ok(deleteBody.includes('unifiedActionSourceModuleForRecord_(cfg.tab, cfg.idCol)'));
+ assert.ok(deleteBody.includes('changeSetHasUnifiedActionReference_(actionSourceModule, recordId, pid)'));
+});

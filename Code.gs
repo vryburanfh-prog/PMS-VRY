@@ -3559,6 +3559,28 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
  * Deletes a record from a Phase 7 Project Controls registry (requires Can_Delete permission)
  * and records the deleted snapshot in Audit_Logs.
  */
+function unifiedActionSourceModuleForRecord_(tabName, idColumn) {
+  const sources = [
+    { module: 'Risks', tab: DB_CONFIG.TABS.RISKS, id: 'Risk_ID' },
+    { module: 'Issues', tab: DB_CONFIG.TABS.ISSUES, id: 'Issue_ID' },
+    { module: 'Change_Management', tab: DB_CONFIG.TABS.CHANGE_REQUESTS, id: 'Change_Request_ID' },
+    { module: 'Approvals', tab: DB_CONFIG.TABS.CHANGE_APPROVALS, id: 'Change_Approval_ID' },
+    { module: 'Document_Control', tab: DB_CONFIG.TABS.DOCUMENT_REGISTER, id: 'Document_Record_ID' },
+    { module: 'Quality_Management', tab: DB_CONFIG.TABS.QUALITY_INSPECTIONS, id: 'Inspection_ID' },
+    { module: 'Quality_Management', tab: DB_CONFIG.TABS.QUALITY_NCR, id: 'NCR_ID' },
+    { module: 'Quality_Management', tab: DB_CONFIG.TABS.QUALITY_ACTIONS, id: 'Quality_Action_ID' },
+    { module: 'Quality_Management', tab: DB_CONFIG.TABS.QUALITY_ACCEPTANCE, id: 'Acceptance_ID' },
+    { module: 'WBS_Schedule', tab: DB_CONFIG.TABS.ACTIVITIES, id: 'Activity_ID' },
+    { module: 'Weekly_Reports', tab: DB_CONFIG.TABS.WEEKLY_REPORTS, id: 'Report_ID' },
+    { module: 'Meetings', tab: DB_CONFIG.TABS.MEETINGS, id: 'Meeting_ID' }
+  ];
+  const match = sources.find(function (entry) {
+    return String(entry.tab || '') === String(tabName || '') &&
+      String(entry.id || '') === String(idColumn || '');
+  });
+  return match ? match.module : '';
+}
+
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -3578,6 +3600,11 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
     if (registryKey === 'Issues') {
       // Preserve Issue-to-Unified-Action links before deleting a source record.
       changeSetValidateDeleteSafety_('issue', recordId, pid, existing, null);
+    }
+    const actionSourceModule = unifiedActionSourceModuleForRecord_(cfg.tab, cfg.idCol);
+    if (actionSourceModule && ['Risks', 'Issues'].indexOf(actionSourceModule) === -1 &&
+        changeSetHasUnifiedActionReference_(actionSourceModule, recordId, pid)) {
+      throw new Error('Cannot delete this ' + registryKey + ' record while a Unified Action references it; close or reassign the action through governance first.');
     }
     return deleteRecordWithAuditRollbackUnderLock_(cfg.tab, cfg.idCol, recordId,
       'DELETE_' + cfg.module.toUpperCase(), cfg.module, ctx, existing, 'Deleted ' + registryKey + ' record');
