@@ -655,7 +655,9 @@ test('overview no longer offers a Sub WBS filter or uses legacy Sub WBS as a pro
 
 
 test('project overview V2 response contract matches the API weekly narrative payload', () => {
-  const schemaMatch = securityGs.match(/apiGetProjectOverviewData:\s*\{([^}]+)\}/);
+  const responseSchemasStart = securityGs.indexOf('const API_V2_RESPONSE_SCHEMAS_');
+  assert.ok(responseSchemasStart >= 0, 'expected V2 response schema registry');
+  const schemaMatch = securityGs.slice(responseSchemasStart).match(/apiGetProjectOverviewData:\s*\{([^}]+)\}/);
   assert.ok(schemaMatch, 'expected a V2 response schema for project overview');
   assert.match(schemaMatch[1], /weeklyNarratives/);
   assert.doesNotMatch(schemaMatch[1], /weeklyReports/);
