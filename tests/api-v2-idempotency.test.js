@@ -255,8 +255,8 @@ test('baseline creation returns a compact replay-safe response without its full 
   const start = code.indexOf('function apiCreateProjectBaseline(');
   assert.ok(start >= 0);
   const body = code.slice(start, start + 10000);
-  assert.match(body, /const responseBaseline = Object\\.assign\\(\\{\\}, record\\)/);
-  assert.match(body, /delete responseBaseline\\.Snapshot_JSON/);
+  assert.match(body, /const responseBaseline = Object\.assign\(\{\}, record\)/);
+  assert.match(body, /delete responseBaseline\.Snapshot_JSON/);
   assert.match(body, /snapshotCaptured: true/);
 });
 
