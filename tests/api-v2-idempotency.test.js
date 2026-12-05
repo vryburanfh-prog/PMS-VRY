@@ -367,7 +367,9 @@ test('expired completed cleanup is bounded to twenty rows per request', () => {
   for (let i = 0; i < 22; i++) {
     h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-' + i }], 'token',
       'intent-2026-12-05-cleanup-' + String(i).padStart(3, '0'));
-    h.rows[h.rows.length - 1][h.headers.indexOf('Expires_At')] = '2020-01-01T00:00:00.000Z';
+  }
+  for (let r = 1; r < h.rows.length; r++) {
+    h.rows[r][h.headers.indexOf('Expires_At')] = '2020-01-01T00:00:00.000Z';
   }
   const before = h.rows.length;
   h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-NEW' }], 'token',
