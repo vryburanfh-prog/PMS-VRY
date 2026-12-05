@@ -540,6 +540,24 @@ test('portfolio summaries preserve unavailable module values as null', () => {
   assert.equal(summary.openIssues, 2);
 });
 
+test('portfolio financial exception counts remain unavailable when no project has financial data', () => {
+  const summary = buildPmsPortfolioControlsSummary([
+    { projectId: 'P-1', availability: { financialMonitoring: false }, finance: null },
+    { projectId: 'P-2', availability: { financialMonitoring: false }, finance: null }
+  ]);
+  assert.equal(summary.projectsOverBudget, null);
+  assert.equal(summary.projectsOverCommitted, null);
+});
+
+test('portfolio financial exception counts distinguish zero from unavailable projects', () => {
+  const summary = buildPmsPortfolioControlsSummary([
+    { projectId: 'P-1', finance: { overBudget: false, overCommitment: false } },
+    { projectId: 'P-2', finance: null }
+  ]);
+  assert.equal(summary.projectsOverBudget, 0);
+  assert.equal(summary.projectsOverCommitted, 0);
+});
+
 test('continues risk and issue reporting when an authorized schedule has no activities', () => {
   const report = buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01', activities: [],
