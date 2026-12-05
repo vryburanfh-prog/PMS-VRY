@@ -1697,6 +1697,20 @@ function assertPermission_(moduleName, action, projectId) {
   const moduleKey = aliases[requestedModule] || requestedModule;
   const actionKey = String(action || '').trim().toLowerCase();
   if (!moduleKey || PERMISSION_ACTIONS_.indexOf(actionKey) === -1) throw new Error('Invalid permission request.');
+  const projectOptional = moduleKey === 'Portfolio' || moduleKey === 'Users_Admin' || moduleKey === 'Audit_Logs' ||
+    (moduleKey === 'Projects' && (actionKey === 'view' || actionKey === 'create'));
+  const pid = String(projectId || '').trim();
+  // Archived projects are read-only across every project module. Keep the
+  // Projects module writable so authorized users can restore the project.
+  // Apply this before the Administrator shortcut as well.
+  if (pid && moduleKey !== 'Projects' && actionKey !== 'view') {
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+    if (!project) throw new Error('Project not found.');
+    if ((typeof isTruthySheetFlag_ === 'function' && isTruthySheetFlag_(project.Is_Archived)) ||
+        String(project.Project_Status || '').trim().toLowerCase() === 'archived') {
+      throw new Error('Archived projects are read-only. Restore the project before creating, editing, approving or deleting project records.');
+    }
+  }
   if (ctx.isAdmin) return ctx;
 
   const modPerms = ctx.permissions && (ctx.permissions[moduleKey] || ctx.permissions[requestedModule]);
@@ -1704,9 +1718,6 @@ function assertPermission_(moduleName, action, projectId) {
     throw new Error('Permission denied: your role is not authorized to ' + actionKey + ' in ' + moduleKey + '.');
   }
 
-  const projectOptional = moduleKey === 'Portfolio' || moduleKey === 'Users_Admin' || moduleKey === 'Audit_Logs' ||
-    (moduleKey === 'Projects' && (actionKey === 'view' || actionKey === 'create'));
-  const pid = String(projectId || '').trim();
   if (!pid && !projectOptional) throw new Error('Project_ID is required for this operation.');
   if (pid) assertProjectAssignment_(ctx, pid);
   return ctx;
