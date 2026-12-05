@@ -4464,6 +4464,7 @@ function apiSaveWeeklyReport(projectId, payload) {
   try {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
+  payload = payload || {};
 
   const rawId = String(payload.Report_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', rawId) : null;
@@ -4472,6 +4473,10 @@ function apiSaveWeeklyReport(projectId, payload) {
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Weekly report');
 
   const ctx = assertPermission_('Weekly_Reports', isUpdate ? 'edit' : 'create', pid);
+  const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!proj || isTruthySheetFlag_(proj.Is_Archived) || String(proj.Project_Status || '').trim().toLowerCase() === 'archived') {
+    throw new Error('Project not found or archived; archived projects cannot receive new or updated Weekly Reports.');
+  }
 
   if (payload.Main_WBS_ID) {
     const weeklyMainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
@@ -4484,8 +4489,6 @@ function apiSaveWeeklyReport(projectId, payload) {
     throw new Error('Reporting Week or Reporting Period is required.');
   }
 
-  payload = payload || {};
-  const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   const resolveWeeklyProgress = function (field, projectField) {
     if (payload[field] !== undefined) {
       const raw = String(payload[field] == null ? '' : payload[field]).trim();
@@ -4563,6 +4566,10 @@ function apiDeleteWeeklyReport(projectId, reportId) {
     if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Weekly_Reports', 'delete', pid);
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+    if (!project || isTruthySheetFlag_(project.Is_Archived) || String(project.Project_Status || '').trim().toLowerCase() === 'archived') {
+      throw new Error('Project not found or archived; archived projects are read-only.');
+    }
     const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
     if (!existing) throw new Error('Weekly report not found: ' + reportId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Weekly report does not belong to the active project.');
