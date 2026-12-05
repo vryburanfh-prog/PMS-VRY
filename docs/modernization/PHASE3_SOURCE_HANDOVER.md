@@ -17,10 +17,13 @@ The current Phase 3 source includes:
 - Project-scoped ownership and archived-ancestor validation
 - Re-parent preflight for Activity, Sub-Activity and Task nodes where governed references retain prior ancestry
 - Compensating rollback for shared save/delete transactions, EVM transactions, change sets, execution-child saves, dependencies and progress recalculation
-- Versioned API request validation and 64 endpoint-specific response schemas
+- Versioned API request validation and 89 endpoint-specific response schemas
 - Scoped CSV export and source-level parity checks across the main and presentation clients
 
 ## 2. Latest source verification
+
+The current PR head after response-contract expansion is `177c094dcf93de10abdade08cd2b0262686beaf9`. It adds 25 read-response contracts to the prior registry, bringing the total from 64 to 89. Exact-head CI: Project Controls 518 passed / 0 failed (run #47452010522); Project Health 175 passed / 0 failed (run #47452010550); PMO Snapshot Integrity 187 passed / 0 failed (run #47452010592). Total: 880 passed / 0 failed.
+
 
 The latest code checkpoint before the documentation-only handover update is:
 - Code/test commit: 708c5d2ab9129275c38b6bc0ba93131fea4466e9
