@@ -2103,6 +2103,9 @@ function apiSaveActivity(payload) {
     if (requestedActivityId && !existing) throw new Error('Activity record not found.');
     const isUpdate = Boolean(existing);
     if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Activity record');
+    if (isUpdate && isTruthySheetFlag_(existing.Is_Archived)) {
+      throw new Error('Archived Activities cannot be edited through the ordinary Activity save endpoint; restore the Activity first.');
+    }
     const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
     // Preserve fields not exposed by the current edit form.
     if (isUpdate) payload = Object.assign({}, existing, payload);
@@ -2143,7 +2146,11 @@ function apiSaveActivity(payload) {
     }
     if (payload.Predecessor_ID) {
       const predecessorId = String(payload.Predecessor_ID).trim();
-      assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', predecessorId), payload.Project_ID, 'Predecessor activity');
+      const predecessorActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', predecessorId);
+      assertRecordProjectOwnership_(predecessorActivity, payload.Project_ID, 'Predecessor activity');
+      if (isTruthySheetFlag_(predecessorActivity.Is_Archived)) {
+        throw new Error('Archived predecessor Activities cannot be selected for a new or updated schedule dependency.');
+      }
       const successorIdForCycle = isUpdate ? String(existing.Activity_ID) : 'PENDING_NEW_ACTIVITY';
       if (isUpdate && wouldCreateDependencyCycle_(payload.Project_ID, predecessorId, successorIdForCycle)) throw new Error('This dependency would create a circular schedule relationship.');
       if (isUpdate && predecessorId === String(existing.Activity_ID)) throw new Error('An activity cannot be its own predecessor.');

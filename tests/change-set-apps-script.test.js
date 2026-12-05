@@ -594,6 +594,8 @@ test('progress, activity and weekly report mutations reject archived hierarchy t
  const activityEnd = code.indexOf('\nfunction ', activityStart + 1);
  const activityBody = code.slice(activityStart, activityEnd);
  assert.ok(activityBody.includes('Archived Main WBS records cannot receive new or updated Activities.'));
+ assert.ok(activityBody.includes('Archived Activities cannot be edited through the ordinary Activity save endpoint'));
+ assert.ok(activityBody.includes('Archived predecessor Activities cannot be selected'));
  const progressStart = code.indexOf('function apiSaveProgressLog(');
  const progressEnd = code.indexOf('\nfunction ', progressStart + 1);
  const progressBody = code.slice(progressStart, progressEnd);
