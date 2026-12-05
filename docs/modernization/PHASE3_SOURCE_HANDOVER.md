@@ -137,3 +137,24 @@ The current PR documentation head `22effd58e26d4a038c80a1025f5fa6cef2bf70a9` has
 The latest source/test implementation checkpoint remains `41166d4d01fc6c6a025e32fd8a6a895eb264ce36`, with 523 Project Controls, 175 Project Health and 188 PMO Snapshot Integrity tests passing (886 total). The documentation-only PR head is now also green across all three workflows. The response registry has 100 endpoint-specific contracts across 107 application API declarations.
 
 This verification refresh closes the stale exact-head CI item only. It does not close the remaining source-level gates: durable client-intent idempotency for eligible legacy mutations, a complete cross-module reference/side-effect matrix, additional mutation-family failure injection, and any outstanding client parity gaps. These must not be reported as complete without implementation and regression evidence. The four user-excluded runtime acceptance activities remain unverified and out of scope. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation occurred.
+
+
+## 13. Mutation rollback and failure-injection expansion — 2026-12-05
+
+Added explicit compensation-failure tests to `tests/save-record-audit-transaction.test.js` and `tests/evm-apps-script-api.test.js`.
+
+Covered failure paths:
+- Shared save/update helper: primary update mutates then throws; restoring the before-image also throws; helper must surface “automatic rollback was incomplete”.
+- Shared delete helper: deletion partially removes a row then throws; reinsertion also throws; helper must surface incomplete rollback.
+- EVM create helper: a partially persisted record cannot be removed; helper must surface incomplete rollback.
+- EVM update helper: a partial update throws and the before-image restoration also fails; helper must surface incomplete rollback.
+- Existing change-set transaction tests cover reverse-order compensation across multiple operations, partial writes for update/create/delete, rollback-failed journaling, and blocking replay of Prepared or Rollback_Failed transactions.
+- Existing governance tests verify write endpoints acquire the ScriptLock before refreshing permissions and project assignments.
+
+Exact PR head `a20bb6daea4462c16eb2c1b171f2114c13b8ba74` passed all three free GitHub Actions workflows:
+- Project Controls: 528 passed / 0 failed
+- Project Health: 175 passed / 0 failed
+- PMO Snapshot Integrity: 188 passed / 0 failed
+- Total: 891 passed / 0 failed
+
+This closes source-level item 2 for the mutation families and compensation paths listed above. These are Node/mock/static tests; they do not prove deployed Google Sheets contention behavior. Real Google-account concurrency/runtime checks remain explicitly excluded and unverified. PR #105 remains Draft/open/unmerged, with no production deployment or live spreadsheet data mutation.
