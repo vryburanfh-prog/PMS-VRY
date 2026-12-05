@@ -7833,6 +7833,7 @@ function apiStartFreshDatabase(confirmationText) {
   // Phase 3 sheets are additive and may not exist in older databases. Clear
   // migrated project-scoped tables when present, without blocking legacy resets.
   var phase3ResetTabs = [
+    DB_CONFIG.TABS.SUB_ACTIVITIES, DB_CONFIG.TABS.TASKS,
     DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS, DB_CONFIG.TABS.CHANGE_REQUESTS,
     DB_CONFIG.TABS.CHANGE_APPROVALS, DB_CONFIG.TABS.UNIFIED_ACTIONS,
     DB_CONFIG.TABS.MEETINGS, DB_CONFIG.TABS.DOCUMENT_REGISTER, DB_CONFIG.TABS.QUALITY_INSPECTIONS,
