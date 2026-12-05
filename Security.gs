@@ -1586,7 +1586,17 @@ function idempotencyDigest_(value) {
     String(value), Utilities.Charset.UTF_8);
   return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/g, '');
 }
-function idempotencyProjectScope_(args) {
+function idempotencyProjectScope_(endpoint, args) {
+  const projectFirstArgument = [
+    'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord',
+    'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport',
+    'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
+    'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
+    'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem',
+    'apiSaveExecutionDependency'
+  ];
+  if (projectFirstArgument.indexOf(endpoint) !== -1 && args && args.length &&
+      typeof args[0] === 'string') return String(args[0]).trim();
   let found = '';
   function visit(value, depth) {
     if (found || depth > 3 || !value || typeof value !== 'object') return;
@@ -1599,13 +1609,7 @@ function idempotencyProjectScope_(args) {
       if (key === 'project' || key === 'payload' || key === 'record') visit(value[key], depth + 1);
     });
   }
-  (args || []).forEach(function (arg) {
-    if (!found && typeof arg === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(arg)) {
-      // The first positional string is a project scope only for APIs whose
-      // contract uses Project_ID as argument zero; otherwise the scope stays global.
-    }
-    visit(arg, 0);
-  });
+  (args || []).forEach(function (arg) { if (!found) visit(arg, 0); });
   return found;
 }
 function getIdempotencyLedgerSheet_() {
@@ -1635,7 +1639,7 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
     if (!ctx || !ctx.authenticated) throw new Error((ctx && ctx.error) || 'Authentication required.');
     const actor = String((ctx.user && (ctx.user.userId || ctx.user.User_ID)) || ctx.email || '').trim().toLowerCase();
     if (!actor) throw new Error('Unable to establish an authenticated idempotency actor scope.');
-    const projectId = idempotencyProjectScope_(args);
+    const projectId = idempotencyProjectScope_(endpoint, args);
     const scopeKey = idempotencyDigest_([actor, endpoint, projectId, normalizedKey].join('|'));
     const payloadFingerprint = idempotencyDigest_(canonicalIdempotencyJson_(args));
     const sheet = getIdempotencyLedgerSheet_();
