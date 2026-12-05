@@ -297,7 +297,7 @@ test('Presentation dashboard routes every API call through its V2 adapter', () =
  const end = presentationHtml.indexOf(endMarker, start) + endMarker.length;
  assert.ok(start >= 0 && end > start, 'Presentation V2 adapter must be present');
  const adapter = presentationHtml.slice(start, end);
- assert.ok(adapter.includes('.apiDispatchV2(prop, args, token)'));
+ assert.ok(adapter.includes(".apiDispatchV2(prop, args, token, '', idempotencyKey)"));
  assert.ok(adapter.includes("result.meta.contract === 'pms-vry.apps-script-rpc'"));
  assert.ok(!presentationHtml.slice(end).includes('google.script.run'),
   'all Presentation dashboard RPC calls outside the adapter must use PMS_SERVER_RUN');
