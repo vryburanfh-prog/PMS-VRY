@@ -827,3 +827,51 @@ test('document deletion fails closed while governance, quality or EVM evidence r
   const deleteBody = source.slice(deleteStart, deleteEnd);
   assert.ok(deleteBody.indexOf('assertDocumentRecordDeleteSafe_(recordId, pid)') < deleteBody.indexOf('deleteRecordWithAuditRollbackUnderLock_'));
 });
+
+
+test('registry deletion preserves Change Approval, EVM baseline and Quality dependency records', () => {
+  const source = codeSource();
+  const start = source.indexOf('function assertGovernedRegistryRecordDeleteSafe_(');
+  const end = source.indexOf('\nfunction apiDeleteProjectControlRecord(', start);
+  assert.ok(start >= 0 && end > start, 'governed registry delete preflight helper must exist');
+  const tabs = {
+    CHANGE_APPROVALS: 'Change_Approvals',
+    CHANGE_REQUESTS: 'Change_Requests',
+    EVM_COST_BASELINES: 'EVM_Cost_Baselines',
+    CHANGE_SET_JOURNAL: 'Change_Set_Journal',
+    QUALITY_NCR: 'Quality_NCR',
+    QUALITY_ACTIONS: 'Quality_Actions',
+    QUALITY_INSPECTIONS: 'Quality_Inspections',
+    QUALITY_ACCEPTANCE: 'Quality_Acceptance',
+    EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence'
+  };
+  const rows = {};
+  const context = {
+    DB_CONFIG: { TABS: tabs },
+    changeSetHasProjectReference_: (tab, field, id, pid) => (rows[tab] || []).some(row =>
+      String(row[field] || '') === id && String(row.Project_ID || '') === pid)
+  };
+  vm.createContext(context);
+  vm.runInContext(source.slice(start, end), context);
+  assert.equal(context.assertGovernedRegistryRecordDeleteSafe_('Change_Requests', 'CR-1', 'P-1', {}), true);
+  for (const [tab, field, ownerTab, label] of [
+    ['Change_Requests', 'Change_Request_ID', 'Change_Approvals', 'Change Approval'],
+    ['Change_Requests', 'Source_Change_Request_ID', 'EVM_Cost_Baselines', 'EVM cost baseline'],
+    ['Change_Requests', 'Change_Request_ID', 'Change_Set_Journal', 'Change-set journal'],
+    ['Quality_Inspections', 'Inspection_ID', 'Quality_NCR', 'Quality NCR'],
+    ['Quality_NCR', 'NCR_ID', 'Quality_Actions', 'Quality Action'],
+    ['Quality_Acceptance', 'Source_Acceptance_ID', 'EVM_Earned_Value_Evidence', 'Earned Value evidence']
+  ]) {
+    const targetTab = tab === 'Change_Requests' ? 'Change_Requests' : tab;
+    const referenceTab = ownerTab;
+    const refField = field;
+    rows[referenceTab] = [{ Project_ID: 'P-1', [refField]: 'REC-1' }];
+    assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_(targetTab, 'REC-1', 'P-1', {}), new RegExp(label));
+    rows[referenceTab] = [];
+  }
+  assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Change_Approvals', 'APP-1', 'P-1', {}), /cannot be permanently deleted/);
+  const deleteStart = source.indexOf('function apiDeleteProjectControlRecord(');
+  const deleteEnd = source.indexOf('\nfunction ', deleteStart + 1);
+  const deleteBody = source.slice(deleteStart, deleteEnd);
+  assert.ok(deleteBody.indexOf('assertGovernedRegistryRecordDeleteSafe_(cfg.tab, recordId, pid, existing)') < deleteBody.indexOf('deleteRecordWithAuditRollbackUnderLock_'));
+});
