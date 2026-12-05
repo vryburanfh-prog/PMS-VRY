@@ -654,3 +654,12 @@ Final implementation/test head: `199918cf4c02f0140c757ceb2ab6e34de22c43d3`.
 All three required PR workflows passed on that exact head: Project Controls **551/551**, Project Health **175/175**, and PMO Snapshot Integrity **189/189**; total **915 passed, zero failures**. Runs: [Project Controls #47486145907](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145907), [Project Health #47486145919](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145919), [PMO Snapshot Integrity #47486145911](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145911).
 
 The response registry remains at 100 endpoint-specific contracts across 107 API declarations. The ordered source audit, restore/re-parent safeguards, rollback tests and main/Presentation Gantt parity work are complete for the supported source families. Durable idempotency for eligible legacy mutations remains a source-level design gate; V2 requestId remains correlation-only and must not be treated as an idempotency key. The four runtime acceptance exclusions remain unverified and out of scope.
+
+
+## 22. Phase 3 closeout boundary and Phase 4 idempotency requirement — 2026-12-05
+
+Phase 3 source-level work is **complete within the user's approved source-only scope**. The remaining durable-idempotency design gate is formally deferred to Phase 4 by explicit user approval; it is not implemented or considered passed in Phase 3.
+
+For Phase 4, eligible legacy mutation endpoints must support a stable caller-supplied per-intent key backed by a durable replay ledger coupled to the mutation transaction. The design must define key scope, authorization/project isolation, same-key replay, conflicting payload behavior, in-progress/completed/failed states, response replay, retention/expiry, concurrent requests, partial-write/crash recovery, and compatibility for callers without keys. V2 `requestId` remains correlation-only. Payload-hash deduplication and fresh-per-retry keys are explicitly rejected. Add source-level regression coverage for duplicate replay, concurrent duplicates, payload conflict, partial persistence and ledger retention.
+
+The four runtime acceptance exclusions remain unverified and outside the Phase 3 source-only completion scope: real Google identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance and disposable Google Sheets migration/restore rehearsal. They must not be represented as passed.
