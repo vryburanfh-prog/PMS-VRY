@@ -3639,6 +3639,62 @@ function unifiedActionSourceModuleForRecord_(tabName, idColumn) {
   return match ? match.module : '';
 }
 
+function assertDocumentRecordDeleteSafe_(documentRecordId, projectId) {
+  const id = String(documentRecordId || '').trim();
+  const pid = String(projectId || '').trim();
+  if (!id || !pid) throw new Error('Document_Record_ID and Project_ID are required for document reference validation.');
+  const references = [
+    [DB_CONFIG.TABS.CHANGE_REQUESTS, ['Supporting_Document_IDs_JSON'], 'Change Request'],
+    [DB_CONFIG.TABS.UNIFIED_ACTIONS, ['Evidence_Document_IDs_JSON'], 'Unified Action'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['Evidence_Document_IDs_JSON'], 'Quality Inspection'],
+    [DB_CONFIG.TABS.QUALITY_NCR, ['Closure_Evidence_JSON'], 'Quality NCR'],
+    [DB_CONFIG.TABS.QUALITY_ACTIONS, ['Evidence_Document_IDs_JSON'], 'Quality Action'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['Evidence_Document_IDs_JSON'], 'Quality Acceptance'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['Evidence_Document_IDs_JSON'], 'Earned Value evidence'],
+    [DB_CONFIG.TABS.EVM_ACTUAL_COSTS, ['Evidence_Document_IDs_JSON'], 'Actual Cost evidence'],
+    [DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, ['Evidence_Document_IDs_JSON'], 'EVM period control'],
+    [DB_CONFIG.TABS.DOCUMENT_REGISTER, ['Supersedes_Document_Record_ID'], 'Document revision']
+  ];
+  const containsId = function (value) {
+    if (Array.isArray(value)) return value.some(containsId);
+    if (value && typeof value === 'object') {
+      return Object.keys(value).some(function (key) { return containsId(value[key]); });
+    }
+    return String(value == null ? '' : value).trim() === id;
+  };
+  references.forEach(function (entry) {
+    const tabName = entry[0];
+    if (!tabName) return;
+    const rows = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+    rows.forEach(function (row) {
+      entry[1].forEach(function (field) {
+        const raw = String(row[field] == null ? '' : row[field]).trim();
+        if (!raw) return;
+        let parsed;
+        if (field.slice(-5) === '_JSON') {
+          try { parsed = JSON.parse(raw); }
+          catch (error) {
+            throw new Error('Cannot safely delete this document: ' + entry[2] +
+              ' evidence metadata is malformed and must be reconciled first.');
+          }
+        } else {
+          parsed = raw;
+        }
+        if (!containsId(parsed)) return;
+        const owner = String(row.Project_ID || '').trim();
+        if (!owner || owner !== pid) {
+          throw new Error('Cannot delete this document: ' + entry[2] +
+            ' reference has missing or inconsistent project ownership.');
+        }
+        throw new Error('Cannot delete this document while a ' + entry[2] +
+          ' record references its Document_Record_ID; replace or remove the evidence reference through its governed workflow first.');
+      });
+    });
+  });
+  return true;
+}
+
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -3651,6 +3707,9 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
     const existing = findRecordRowById_(cfg.tab, cfg.idCol, recordId);
     if (!existing) throw new Error('Record not found: ' + recordId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Record does not belong to the active project.');
+    if (String(cfg.tab || '') === String(DB_CONFIG.TABS.DOCUMENT_REGISTER || '')) {
+      assertDocumentRecordDeleteSafe_(recordId, pid);
+    }
     if (registryKey === 'Risks') {
       // Preserve Risk-to-Unified-Action links across both generic and legacy deletes.
       changeSetValidateDeleteSafety_('risk', recordId, pid, existing, null);
