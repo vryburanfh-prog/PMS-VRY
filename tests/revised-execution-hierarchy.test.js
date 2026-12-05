@@ -836,6 +836,7 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
   assert.ok(start >= 0 && end > start, 'governed registry delete preflight helper must exist');
   const tabs = {
     CHANGE_APPROVALS: 'Change_Approvals',
+    DOCUMENT_REGISTER: 'Document_Register',
     MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities',
     SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks',
     CHANGE_REQUESTS: 'Change_Requests',
