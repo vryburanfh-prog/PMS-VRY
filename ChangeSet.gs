@@ -484,6 +484,17 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions are immutable; create a new revision instead.');
       if (domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')) throw new Error('Accepted quality inspection records are immutable; use the controlled quality workflow.');
       const clean = changeSetCleanPayload_(domain, recordId, pid, actor, payload, nextRevision, false);
+      if (domain === 'cost' && Object.prototype.hasOwnProperty.call(clean, 'Cost_Category') &&
+          String(current.Cost_Category || '').trim() !== String(clean.Cost_Category || '').trim()) {
+        const linkedEvmCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (row) {
+          return String(row.Project_ID || '').trim() === pid &&
+            String(row.Source_Financial_ID || '').trim() === String(recordId) &&
+            String(row.Approval_Status || '') !== 'Rejected';
+        });
+        if (linkedEvmCosts.length) {
+          throw new Error('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.');
+        }
+      }
       changeSetValidateProjectReferences_(domain, pid, Object.assign({}, current, clean));
       try {
         updateRecordById_(cfg.tab, cfg.id, recordId, clean);
