@@ -264,9 +264,10 @@ test('baseline creation returns a compact replay-safe response without its full 
 test('every allowlisted endpoint is present and safe to invoke under the gateway ScriptLock', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const governance = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
+  const evm = fs.readFileSync(path.join(__dirname, '..', 'EVM.gs'), 'utf8');
   const allowlist = vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', createHarness().context);
   for (const endpoint of allowlist) {
-    const source = [code, governance].find(text => text.includes('function ' + endpoint + '('));
+    const source = [code, governance, evm].find(text => text.includes('function ' + endpoint + '('));
     assert.ok(source, 'missing source for allowlisted endpoint ' + endpoint);
     const start = source.indexOf('function ' + endpoint + '(');
     const end = source.indexOf('\nfunction ', start + 10);
