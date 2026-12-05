@@ -32,6 +32,7 @@ const DB_CONFIG = {
     EVM_PERIOD_SNAPSHOTS: 'EVM_Period_Snapshots',
     EVM_PERIOD_CONTROLS: 'EVM_Period_Controls',
     CHANGE_SET_JOURNAL: 'Change_Set_Journal',
+    API_REQUEST_LEDGER: 'API_Request_Ledger',
     PROGRESS_UPDATES: 'Progress_Updates',
     MILESTONES: 'Milestones',
     DELIVERABLES: 'Deliverables',
@@ -1614,6 +1615,13 @@ function runPMSecurityMigration_() {
       'Change_Set_ID', 'Project_ID', 'Change_Request_ID', 'Actor_ID', 'Status',
       'Operations_JSON', 'Request_Fingerprint', 'Failure_Message', 'Rollback_Errors_JSON',
       'Created_At', 'Updated_At'
+    ], true);
+
+    // Phase 4 durable replay ledger. Existing operational data is not modified.
+    ensureSheetAndHeaders(DB_CONFIG.TABS.API_REQUEST_LEDGER, [
+      'Request_ID', 'Scope_Key', 'Endpoint', 'Actor_ID', 'Project_ID', 'Idempotency_Key',
+      'Payload_Fingerprint', 'Status', 'Response_JSON', 'Created_At', 'Updated_At',
+      'Expires_At', 'Failure_Message'
     ], true);
 
     // Optimistic revisions and change provenance are additive metadata on the
