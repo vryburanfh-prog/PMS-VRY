@@ -3704,12 +3704,12 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
 
   const pid = String(projectId).trim();
   const rawId = String(payload[cfg.idCol] || '').trim();
+  const isUpdate = Boolean(rawId);
+  const ctx = assertPermission_(cfg.module, isUpdate ? 'edit' : 'create', pid);
+
   const existing = rawId ? findRecordRowById_(cfg.tab, cfg.idCol, rawId) : null;
   if (rawId && !existing) throw new Error(registryKey + ' record not found: ' + rawId + '. Refresh the project data before retrying.');
-  const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, registryKey + ' record');
-
-  const ctx = assertPermission_(cfg.module, isUpdate ? 'edit' : 'create', pid);
 
   let recordId = isUpdate ? rawId : '';
 
@@ -4094,18 +4094,18 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const pid = String(projectId).trim();
 
   const rawId = String(payload.Log_ID || '').trim();
+  const isUpdate = Boolean(rawId);
+  const ctx = assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid);
+  assertExecutionProjectActive_(pid);
+
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', rawId) : null;
   if (rawId && !existing) {
     throw new Error('Progress log not found: ' + rawId + '. Refresh the project data before retrying.');
   }
-  const isUpdate = Boolean(existing);
   if (isUpdate) {
     assertRecordProjectOwnership_(existing, pid, 'Progress log');
     payload = assertProgressLogScopeImmutable_(existing, payload);
   }
-
-  const ctx = assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid);
-  assertExecutionProjectActive_(pid);
   const isTeamMember = normalizeRoleName_(ctx.role) === 'Project Team Member';
   if (isUpdate && ['Approved', 'Rejected'].includes(String(existing.Approval_Status || 'Submitted').trim())) {
     throw new Error('Reviewed Daily Progress Logs cannot be edited through the ordinary save endpoint. Use a controlled correction process.');
@@ -4484,12 +4484,13 @@ function apiSaveWeeklyReport(projectId, payload) {
   payload = payload || {};
 
   const rawId = String(payload.Report_ID || '').trim();
+  const isUpdate = Boolean(rawId);
+  const ctx = assertPermission_('Weekly_Reports', isUpdate ? 'edit' : 'create', pid);
+
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Weekly report not found: ' + rawId + '. Refresh the project data before retrying.');
-  const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Weekly report');
 
-  const ctx = assertPermission_('Weekly_Reports', isUpdate ? 'edit' : 'create', pid);
   const proj = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!proj || isTruthySheetFlag_(proj.Is_Archived) || String(proj.Project_Status || '').trim().toLowerCase() === 'archived') {
     throw new Error('Project not found or archived; archived projects cannot receive new or updated Weekly Reports.');
