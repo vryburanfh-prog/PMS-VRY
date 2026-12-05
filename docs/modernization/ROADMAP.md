@@ -1401,6 +1401,6 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 ### Phase 4 — Financial Monitoring / EVM source-provenance guard
 - The EVM Actual Cost workflow can link a transaction to a Financial Monitoring item and validates the linked cost category during submission/review.
 - A cross-module integrity gap was identified: after an EVM Actual Cost transaction had been submitted or approved, the referenced Financial Monitoring item's Cost_Category could still be changed, leaving the source relationship inconsistent.
-- The apiSaveFinancialItem endpoint now rejects Cost_Category changes while any non-rejected EVM Actual Cost transaction references that Financial_ID within the same project. Other financial fields remain editable through the existing permission-checked path.
-- Added a regression test in tests/evm-apps-script-api.test.js to verify the guard is present in the Financial Monitoring save endpoint.
+- The apiSaveFinancialItem endpoint and approved Change Set cost-update adapter both reject Cost_Category changes while any non-rejected EVM Actual Cost transaction references that Financial_ID within the same project. Other financial fields remain editable through their existing permission-checked paths.
+- Added regression tests in tests/evm-apps-script-api.test.js and tests/change-set-apps-script.test.js to cover both mutation routes.
 - Source-level only; runtime Sheets behavior remains unverified under the user's no-live-testing constraint.
