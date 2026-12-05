@@ -163,6 +163,9 @@ function changeSetAssertProjectReference_(tab, idField, referenceId, projectId, 
   if (!record) throw new Error(label + ' reference was not found: ' + id);
   const owner = String(record.Project_ID || record.Assigned_Project_ID || '').trim();
   if (owner !== String(projectId || '').trim()) throw new Error(label + ' reference belongs to another project.');
+  if (record.Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(record.Is_Archived || '').trim().toUpperCase()) !== -1) {
+    throw new Error(label + ' reference is archived and cannot receive new or updated links.');
+  }
   return record;
 }
 
@@ -216,6 +219,7 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
       [DB_CONFIG.TABS.SUB_WBS, 'Parent_WBS_ID'],
       [DB_CONFIG.TABS.ACTIVITIES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.WEEKLY_REPORTS, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.TASKS, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.FINANCIAL, 'Main_WBS_ID'],
