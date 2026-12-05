@@ -105,20 +105,20 @@ test('Phase 3 database import rejects populated source/target hierarchy or gover
   const context = { DB_CONFIG: { TABS: names } };
   vm.createContext(context);
   vm.runInContext(helper, context);
-  const completeSource = makeSpreadsheet({ Tasks: 1, Sub_Activities: 1 });
-  const completeTarget = makeSpreadsheet({ Tasks: 1, Sub_Activities: 1 });
+  const completeSource = makeSpreadsheet({ TASKS: 1, SUB_ACTIVITIES: 1 });
+  const completeTarget = makeSpreadsheet({ TASKS: 1, SUB_ACTIVITIES: 1 });
   assert.equal(context.assertDatabaseImportCoverage_(completeSource, completeTarget), true);
   assert.throws(() => context.assertDatabaseImportCoverage_(
-    makeSpreadsheet({ Sub_Activities: 1 }),
-    makeSpreadsheet({ Sub_Activities: 1, Tasks: 3 })
-  ), /source is missing populated project-data tabs: Tasks/);
+    makeSpreadsheet({ SUB_ACTIVITIES: 1 }),
+    makeSpreadsheet({ SUB_ACTIVITIES: 1, TASKS: 3 })
+  ), /source is missing populated project-data tabs: TASKS/);
   assert.throws(() => context.assertDatabaseImportCoverage_(
-    makeSpreadsheet({ Tasks: 4 }),
-    makeSpreadsheet({ Tasks: 1 })
-  ), /target is missing populated project-data tabs: Tasks/);
+    makeSpreadsheet({ TASKS: 4 }),
+    makeSpreadsheet({ TASKS: 1 })
+  ), /target is missing populated project-data tabs: TASKS/);
   assert.equal(context.assertDatabaseImportCoverage_(
     makeSpreadsheet({}),
-    makeSpreadsheet({ Tasks: 1 })
+    makeSpreadsheet({ TASKS: 1 })
   ), true, 'an empty destination-only additive sheet does not make the import incomplete');
   const importer = extractFunction('apiImportDatabaseFromGoogleSheet');
   assert.ok(importer.indexOf('assertDatabaseImportCoverage_(source, target)') <
