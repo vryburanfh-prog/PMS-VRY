@@ -24,6 +24,7 @@ test('Financial Monitoring category changes are blocked while active EVM Actual 
  const endpoint = appSource.slice(start, end);
  assert.ok(endpoint.includes('DB_CONFIG.TABS.EVM_ACTUAL_COSTS'));
  assert.ok(endpoint.includes("String(row.Source_Financial_ID || '').trim() === rawId"));
+ assert.ok(endpoint.includes('matching EVM Actual Cost evidence has missing or inconsistent project ownership.'));
  assert.ok(endpoint.includes("String(row.Approval_Status || '') !== 'Rejected'"));
  assert.ok(endpoint.includes('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.'));
 });
