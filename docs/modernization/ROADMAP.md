@@ -1337,3 +1337,13 @@ A second cross-module integration gap was found in the quality-to-progress workf
 The endpoint now recalculates project progress immediately after the acceptance is persisted. If recalculation fails, it removes the newly-created acceptance and its corresponding audit entry through the existing best-effort execution rollback helper, then attempts to restore the prior progress roll-up. The response includes the resulting `rollSummary`. Added a regression assertion to `tests/accepted-quality-progress-apps-script.test.js`; this test is already part of Project Controls CI.
 
 This closes the identified source-level quality-acceptance-to-progress integration gap. Runtime behavior remains unverified because no deployed Apps Script runtime or disposable spreadsheet rehearsal is available.
+
+### Phase 4 Item 2 — exact-head source validation (2026-12-05)
+
+At PR #108 head `bb8b5958261d1129314953f0bcda2bf63c40cd2f`, all three required GitHub Actions workflows passed:
+- Project Controls: **592 passed / 0 failed** — run #47520912289.
+- Project Health: **203 passed / 0 failed** — run #47520912302.
+- PMO Snapshot Integrity: **190 passed / 0 failed** — run #47520912285.
+- Total: **985 passed / 0 failed**.
+
+The Project Controls suite includes the Activity compensation and accepted-quality progress integration regressions. This is source-level Node/mock/static validation only. Item 2 remains in progress while the remaining multi-module workflows and side effects are audited; no Apps Script runtime or spreadsheet rehearsal was performed.
