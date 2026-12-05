@@ -80,6 +80,14 @@ test('replays a committed change set with the same stable ID and fingerprint wit
   assert.match(adapter.journals[0].Request_Fingerprint, /^[a-f0-9]{64}$/);
 });
 
+test('rejects a committed transaction whose durable journal lacks a request fingerprint', () => {
+  const { adapter, changeSet } = fixture();
+  adapter.getTransaction = () => ({ Status: 'Committed' });
+  assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), /different or unverifiable request fingerprint/);
+  assert.equal(adapter.audit.length, 0);
+  assert.equal(adapter.journals.length, 0);
+});
+
 test('rejects a committed change-set ID reused with a different payload', () => {
   const { adapter, changeSet } = fixture();
   executeApprovedChangeSet(changeSet, 'user-1', adapter);
