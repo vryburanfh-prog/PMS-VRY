@@ -144,6 +144,9 @@ test('client RPC exposes an explicit per-intent key without changing legacy call
     assert.match(client, /\.apiDispatchV2\(prop, args, token, '', idempotencyKey\)/);
     assert.match(client, /pendingIdempotencyKey = ''/);
     assert.match(client, /function pmsIdempotencyIntent_\(endpoint, intentId\)/);
+    assert.match(client, /function pmsIdempotencyStorageGet_\(key\)/);
+    assert.match(client, /window\.localStorage\.getItem\(key\)/);
+    assert.match(client, /window\.localStorage\.removeItem\(key\)/);
     assert.match(client, /withIdempotencyKey\(idempotencyIntent\)/);
     assert.match(client, /apiSaveMainWbs\(payload\)/);
   }
