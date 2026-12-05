@@ -39,6 +39,7 @@ test('accepted quantity is calculated in memory without mutating quality accepta
   assert.doesNotMatch(fn, /updateRecordById_\([^\n]*QUALITY_ACCEPTANCE/);
 });
 
+
 test('recording accepted quality quantity immediately recalculates progress and compensates on failure', () => {
   const governance = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
   const start = governance.indexOf('function apiRecordQualityAcceptance(');
@@ -48,8 +49,8 @@ test('recording accepted quality quantity immediately recalculates progress and 
   const saveAt = body.indexOf('saveRecordAndAuditUnderLock_(');
   const recalcAt = body.indexOf('recalculateProjectProgressEngine_(');
   assert.ok(saveAt >= 0 && recalcAt > saveAt, 'accepted quantity must trigger a progress roll-up after persistence');
-  assert.match(body, /rollSummary:\\s*rollSummary/);
-  assert.match(body, /rollbackExecutionMutationAndRecalculate_\\(/);
-  assert.match(body, /DB_CONFIG\\.TABS\\.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, String\\(projectId\\)/);
-  assert.match(body, /'RECORD_QUALITY_ACCEPTANCE', \\[\\], progressError, 'Quality_Management'/);
+  assert.match(body, /rollSummary:\s*rollSummary/);
+  assert.match(body, /rollbackExecutionMutationAndRecalculate_\(/);
+  assert.match(body, /DB_CONFIG\.TABS\.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, String\(projectId\)/);
+  assert.match(body, /'RECORD_QUALITY_ACCEPTANCE', \[\], progressError, 'Quality_Management'/);
 });
