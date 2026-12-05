@@ -285,14 +285,14 @@ test('Main WBS deletion matrix includes progress-update references and legacy Su
  assert.ok(start >= 0 && end > start);
  const tables = {
   Sub_WBS: [{ Project_ID: 'P-1', Parent_WBS_ID: 'MW-1' }],
-  Activities: [], Sub_Activities: [], Tasks: [], Progress_Updates: [], Financial_Monitoring: [],
+  Activities: [], Sub_Activities: [], Tasks: [], Progress_Updates: [], Financial_Monitoring: [], Procurement_Logistics: [],
   Team_Workload: [], Risks: [], Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [],
   EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
  };
  const context = {
   DB_CONFIG: { TABS: {
    SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks',
-   PROGRESS_UPDATES: 'Progress_Updates', FINANCIAL: 'Financial_Monitoring', TEAM_WORKLOAD: 'Team_Workload',
+   PROGRESS_UPDATES: 'Progress_Updates', FINANCIAL: 'Financial_Monitoring', PROCUREMENT: 'Procurement_Logistics', TEAM_WORKLOAD: 'Team_Workload',
    RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_ACCEPTANCE: 'Quality_Acceptance',
    QUALITY_NCR: 'Quality_NCR', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
    EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
@@ -363,6 +363,7 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  for (const [tab, field, row] of [
   ['Progress_Updates', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Financial_Monitoring', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+  ['Procurement_Logistics', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Team_Workload', 'Main_WBS_ID', { Assigned_Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Risks', 'Related_Main_WBS_ID', { Project_ID: 'P-1', Related_Main_WBS_ID: 'MW-1' }],
   ['Quality_Inspections', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }],
