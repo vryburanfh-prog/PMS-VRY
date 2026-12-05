@@ -121,3 +121,31 @@ test('project-first mutation contracts are scoped to their first Project_ID argu
   const scope = h.context.idempotencyProjectScope_('apiSaveProgressLog', ['P-9', { note: 'weekly update' }]);
   assert.equal(scope, 'P-9');
 });
+
+
+test('completed keys may be reused only after their 90-day expiry and reuse the ledger row', () => {
+  const h = createHarness();
+  const args = [{ Project_ID: 'P-1', Module_Name: 'Civil' }];
+  h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key);
+  const beforeCount = h.rows.length;
+  h.rows[1][h.headers.indexOf('Expires_At')] = '2020-01-01T00:00:00Z';
+  h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key);
+  assert.equal(h.calls, 2);
+  assert.equal(h.rows.length, beforeCount);
+  assert.equal(h.rows[1][h.headers.indexOf('Status')], 'COMPLETED');
+});
+
+test('client RPC exposes an explicit per-intent key without changing legacy calls', () => {
+  const client = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(client, /withIdempotencyKey/);
+  assert.match(client, /\.apiDispatchV2\(prop, args, token, '', idempotencyKey\)/);
+  assert.match(client, /pendingIdempotencyKey = ''/);
+});
+
+test('only the explicit mutation allowlist is eligible; authentication and read APIs are excluded', () => {
+  const h = createHarness();
+  assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiSaveMainWbs'), true);
+  assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiLoginWithPassword'), false);
+  assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiGetProjectOverviewData'), false);
+  assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiAdminResetPassword'), false);
+});
