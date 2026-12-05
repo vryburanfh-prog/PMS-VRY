@@ -3344,7 +3344,9 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
         error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
       throw error;
     }
-    return { success: true, baseline: record };
+    const responseBaseline = Object.assign({}, record);
+    delete responseBaseline.Snapshot_JSON;
+    return { success: true, baseline: responseBaseline, snapshotCaptured: true };
   } finally {
     lock.releaseLock();
   }
