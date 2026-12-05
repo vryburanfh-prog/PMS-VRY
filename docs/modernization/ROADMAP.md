@@ -1453,3 +1453,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The alert-threshold digest previously described an empty Financial_Monitoring dataset as `0 row(s) unavailable` and could state that no threshold exceptions were detected, even though the financial source had no records (`financialData.status = no_records`).
 - The digest now explicitly labels this state as no financial records available and treats it as incomplete source coverage when deciding whether a no-alert result can be presented as complete.
 - Added regression coverage for the no-records financial coverage path.
+
+
+### Phase 4 — Portfolio API strict module permission checks
+- The `apiGetPortfolioData` endpoint previously used truthiness for module view permissions. A non-boolean value such as the string `"false"` could be treated as granted access and cause restricted module rows to be read and included in the portfolio response.
+- Portfolio module access now requires `ctx.isAdmin === true` or an explicit `view === true` for the relevant module. The Administrator assignment-data path also requires an explicit boolean administrator flag.
+- Added a source-level regression guard to ensure the portfolio API does not revert to truthy permission checks.
