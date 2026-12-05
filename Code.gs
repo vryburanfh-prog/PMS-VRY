@@ -3715,8 +3715,6 @@ function assertGovernedRegistryRecordDeleteSafe_(tabName, recordId, projectId, r
     [DB_CONFIG.TABS.QUALITY_NCR, 'Inspection_ID', 'Quality NCR']
   ] : tab === DB_CONFIG.TABS.QUALITY_NCR ? [
     [DB_CONFIG.TABS.QUALITY_ACTIONS, 'NCR_ID', 'Quality Action']
-  ] : tab === DB_CONFIG.TABS.QUALITY_ACCEPTANCE ? [
-    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Source_Acceptance_ID', 'Earned Value evidence']
   ] : [];
   references.forEach(function (entry) {
     if (changeSetHasProjectReference_(entry[0], entry[1], id, pid)) {
