@@ -253,7 +253,7 @@ test('main PMO RPC adapter uses V2 and preserves legacy success/failure callback
  const end = indexHtml.indexOf('window.addEventListener', start);
  const adapter = indexHtml.slice(start, end);
  assert.ok(start >= 0 && end > start);
- assert.ok(adapter.includes('.apiDispatchV2(prop, args, token, '', idempotencyKey)'));
+ assert.ok(adapter.includes(".apiDispatchV2(prop, args, token, '', idempotencyKey)"));
  assert.ok(adapter.includes("result.meta.contract === 'pms-vry.apps-script-rpc'"));
  assert.ok(adapter.includes('ok(result.data)'));
  assert.ok(adapter.includes('success: false'));
