@@ -28,6 +28,16 @@ test('Apps Script portfolio KPI aggregation rejects coerced nonnumeric progress 
  assert.ok(!endpoint.includes('Number(actualRaw)'));
 });
 
+test('PMO threshold digest distinguishes no financial records from complete financial coverage', () => {
+ const start = appsScriptSource.indexOf('function apiGetAlertThresholdsData(');
+ const end = appsScriptSource.indexOf('\nfunction ', start + 10);
+ const endpoint = appsScriptSource.slice(start, end);
+ assert.ok(endpoint.includes('financialRows.length === 0'));
+ assert.ok(endpoint.includes('Financial coverage: no Financial_Monitoring records available.'));
+ assert.ok(endpoint.includes('!canViewFinancial || financialRows.length === 0 || unavailableFinancialRows > 0'));
+ assert.ok(endpoint.includes("status: !canViewFinancial ? 'restricted' : (unavailableFinancialRows > 0 ? 'incomplete' : (financialRows.length ? 'available' : 'no_records'))"));
+});
+
 test('combines existing portfolio KPIs with project controls and warnings', () => {
   const model = buildPmsPortfolioDashboardModel(portfolio, [
     { projectId: 'P-1', projectName: 'Alpha',
