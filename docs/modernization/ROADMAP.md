@@ -1473,3 +1473,10 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The adapter now checks the target record's `Is_Archived` state before applying an allowlisted generic update. Archived records must use their controlled restore/workflow path rather than being edited indirectly through a Change Set.
 - Added regression coverage proving the archived-record guard precedes the update write.
 - This is source-level validation only; no live Sheets transaction or restore rehearsal was performed.
+
+
+### Phase 4 — Archived-project read-only coverage for operational and financial records
+- The cross-module mutation review found that Team Workload, Procurement, and Financial Monitoring save/delete endpoints checked module authorization and project ownership but did not reject a project archived through either `Is_Archived` or `Project_Status`.
+- Added a shared project-state guard and applied it after module authorization to all six save/delete endpoints. The existing ScriptLock remains held for the complete mutation path, so the state check and write stay within the same critical section.
+- Added regression coverage confirming all six endpoints authorize first and then enforce the archived-project guard.
+- No live spreadsheet changes or deployments were performed.
