@@ -10,6 +10,17 @@ function requiredAdapter(adapter, method) {
 function clone(value) {
   return value == null ? value : JSON.parse(JSON.stringify(value));
 }
+
+function canonicalJson(value) {
+  if (value === undefined) return 'null';
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  return '{' + Object.keys(value).filter(key => value[key] !== undefined).sort()
+    .map(key => JSON.stringify(key) + ':' + canonicalJson(value[key])).join(',') + '}';
+}
+function changeSetFingerprint(changeSet) {
+  return require('node:crypto').createHash('sha256').update(canonicalJson(changeSet), 'utf8').digest('hex');
+}
 function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
   const changeSet = validateStructuredChangeSet(rawChangeSet);
   const actorId = String(actor || '').trim();
@@ -20,9 +31,13 @@ function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
     'writeAudit'
   ].forEach(method => requiredAdapter(adapter, method));
 
+  const requestFingerprint = changeSetFingerprint(changeSet);
   return adapter.withLock(() => {
     const prior = adapter.getTransaction(changeSet.changeSetId);
     if (prior && prior.Status === 'Committed') {
+      if (!prior.Request_Fingerprint || prior.Request_Fingerprint !== requestFingerprint) {
+        throw new Error('Committed change-set replay rejected: the transaction ID was reused with a different or unverifiable request fingerprint');
+      }
       return { committed: true, replayed: true, changeSetId: changeSet.changeSetId };
     }
     if (prior && prior.Status === 'Prepared') {
@@ -76,6 +91,7 @@ function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
     const journal = {
       Change_Set_ID: changeSet.changeSetId, Project_ID: changeSet.projectId,
       Change_Request_ID: changeSet.changeRequestId, Actor_ID: actorId,
+      Request_Fingerprint: requestFingerprint,
       Status: 'Prepared', Operations_JSON: JSON.stringify(prepared),
       Created_At: new Date().toISOString(), Updated_At: new Date().toISOString()
     };
