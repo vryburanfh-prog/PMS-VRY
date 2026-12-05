@@ -1423,3 +1423,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - Portfolio controls aggregation previously returned zero projects over budget/over-committed whenever the corresponding per-project values were all null, including when financial monitoring was unavailable for every project.
 - `projectsOverBudget` and `projectsOverCommitted` now remain null when no project has a known financial exception state; they return a numeric count (including a legitimate zero) when at least one project has an available state.
 - Added regression tests for all-unavailable and mixed available/unavailable portfolios.
+
+
+### Phase 4 — Change Set archived-project state alignment
+- The Change Set preflight and lock-held project recheck previously rejected `Is_Archived` but did not reject `Project_Status = Archived`, unlike the other Phase 4 project mutation guards.
+- Both the initial Change Set project guard and the in-lock revalidation now reject either archived representation; the in-lock check remains authoritative against state changes between preflight and execution.
+- Added regression coverage for both guard locations.
