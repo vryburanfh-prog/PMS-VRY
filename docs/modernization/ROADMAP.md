@@ -25,7 +25,7 @@ Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases
 
 ## Phase 3 — Scheduling, progress standards, API architecture, workflow, governance, and quality
 
-**Current source status (2026-12-05):** Phase 3 remains in progress on Draft PR #105. Latest source/test head: `570be021e38aad24f4bb6bee9c4f0fef1f5dc0d3`; Project Controls **535 passed / 0 failed**, Project Health **175 passed / 0 failed**, and PMO Snapshot Integrity **188 passed / 0 failed** (898 total). These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
+**Current source status (2026-12-05):** Phase 3 remains in progress on Draft PR #105. Latest source/test head: `49d011ac67324a897feebc3745541223ec9ade62`; Project Controls **536 passed / 0 failed**, Project Health **175 passed / 0 failed**, and PMO Snapshot Integrity **188 passed / 0 failed** (899 total). These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
 
 - **Scheduling and Gantt:** one relationship-aware CPM contract across Apps Script and Node, FS/SS/FF/SF dependencies, signed whole-working-day lag/lead, cycle detection, forward/backward passes, total float, critical path, and explicit separation of calculated criticality from manually marked critical activities.
 - **Project calendars:** immutable versioned calendar definitions, explicit working weekdays/holidays/exceptions/timezone metadata, compare-and-set project assignment history, calendar-aware Gantt forecast dates, and exact calendar version/hash retained in approved schedule baselines. No default workweek or holiday set is assumed.
@@ -959,3 +959,16 @@ Exact source/test head: `570be021e38aad24f4bb6bee9c4f0fef1f5dc0d3`.
 - Total: **898 passed / 0 failed**.
 
 This is an incremental closure of identified reference/side-effect gaps, not proof that every module/reference family is exhausted. Continue the remaining cross-module inventory and side-effect audit before closing the broader Phase 3 gate. Deployed Apps Script, real identity, browser and spreadsheet migration checks remain explicitly unverified and excluded.
+
+
+### Risk registry reference validation follow-up — 2026-12-05
+
+The generic Project Controls Risk save endpoint now invokes the shared WBS reference validator before persistence. Risk create/update therefore rejects missing, cross-project, archived or parent-inconsistent Main/Sub WBS references instead of relying only on client-side selection or delete-time protection. A regression test verifies that validation runs before the audited write.
+
+Exact source/test head: `49d011ac67324a897feebc3745541223ec9ade62`.
+- Project Controls: **536 passed / 0 failed** — run [#47476300215](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476300215).
+- Project Health: **175 passed / 0 failed** — run [#47476299969](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476299969).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47476299967](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476299967).
+- Total: **899 passed / 0 failed**.
+
+This closes the Risk registry write-path gap only. Continue the wider reference matrix audit for any additional source-linked module types and delete/archive/restore side effects before declaring the cross-module gate complete.

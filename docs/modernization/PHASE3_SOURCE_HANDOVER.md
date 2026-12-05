@@ -206,3 +206,18 @@ Exact source/test commit: `570be021e38aad24f4bb6bee9c4f0fef1f5dc0d3`.
 - Total: **898 passed / 0 failed**.
 
 **Boundary:** This closes the newly identified Weekly Report/archived-target gaps only. The broader cross-module foreign-key/side-effect matrix remains open for the other reference families and transaction paths. It is not appropriate to mark the entire Phase 3 reference gate complete yet. The four user-excluded runtime activities remain unverified, not passed.
+
+
+## 17. Risk registry WBS reference validation — 2026-12-05
+
+The Project Controls Risk registry save endpoint now validates Related Main WBS and Related Sub WBS references through the shared project-reference validator before writing. The validator checks existence, same-project ownership, active (not archived) state, and Sub-to-Main ancestry consistency. This closes the generic Risk create/update path that previously relied on delete-time Unified Action protection but did not independently validate WBS references.
+
+Regression coverage confirms the validator is invoked before the audited persistence helper.
+
+Exact source/test head: `49d011ac67324a897feebc3745541223ec9ade62`.
+- Project Controls: **536 passed / 0 failed** — run [#47476300215](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476300215).
+- Project Health: **175 passed / 0 failed** — run [#47476299969](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476299969).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47476299967](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476299967).
+- Total: **899 passed / 0 failed**.
+
+The broader cross-module reference/side-effect matrix remains in progress. This is not a claim that every source-linked module has been exhaustively covered.
