@@ -1073,7 +1073,7 @@ test('CPM output retains inferred immediate parent metadata for legacy Tasks', (
     },
     buildAppsScriptCpmSummary_: nodes => {
       capturedNodes = nodes;
-      return { available: true, activities: nodes.map(node => ({ activityId: node.Activity_ID })) };
+      return { available: true, criticalActivityIds: [], activities: nodes.map(node => ({ activityId: node.Activity_ID })) };
     },
     calculateDurationDays_: () => 1
   });
