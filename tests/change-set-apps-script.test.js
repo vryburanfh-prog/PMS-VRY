@@ -661,3 +661,15 @@ test('generic Project Controls deletion maps supported Unified Action source rec
  assert.ok(deleteBody.includes('unifiedActionSourceModuleForRecord_(cfg.tab, cfg.idCol)'));
  assert.ok(deleteBody.includes('changeSetHasUnifiedActionReference_(actionSourceModule, recordId, pid)'));
 });
+
+
+test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up and compensation', () => {
+ const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)');
+ const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot)', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ assert.match(body, /domain === 'scope' \|\| domain === 'schedule'/);
+ assert.match(body, /dedicated WBS workflow so project progress is recalculated and compensated/);
+ assert.match(code, /type === 'activity' \|\| type === 'main'/);
+ assert.match(code, /rollbackDeletedWbsRecordAndRecalculate_/);
+});
