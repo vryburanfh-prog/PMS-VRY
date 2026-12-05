@@ -1507,11 +1507,11 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 
 
 ### Exact-head CI checkpoint — executive reporting and transaction-boundary audit
-At head `2648ee00ef10946bc398424c7c2197a41198c8d5`, all three required workflows passed:
-- Project Controls: **617 passed / 0 failed** — [run #47577519709](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47577519709)
-- Project Health: **210 passed / 0 failed** — [run #47577519720](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47577519720)
-- PMO Snapshot Integrity: **190 passed / 0 failed** — [run #47577519692](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47577519692)
-- Total: **1,017 passed / 0 failed**.
+At head `011bed457062c2ad3a64848ee9f9279b0b491546`, all three required workflows passed:
+- Project Controls: **618 passed / 0 failed** — [run #47577786826](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47577786826)
+- Project Health: **210 passed / 0 failed** — [run #47577786678](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47577786678)
+- PMO Snapshot Integrity: **190 passed / 0 failed** — [run #47577786621](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47577786621)
+- Total: **1,018 passed / 0 failed**.
 
 These are source-level Node/mock/static checks only. They do not constitute deployed Apps Script runtime, browser acceptance, or disposable-spreadsheet migration/restore rehearsal.
 
