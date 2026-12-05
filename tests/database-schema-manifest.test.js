@@ -21,6 +21,7 @@ test('Phase 1–5 schema inventory covers every current DB_CONFIG tab exactly on
   const dbConfigTables = manifest.tables.filter(item => !item.auxiliary)
     .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName }));
   assert.deepEqual(dbConfigTables, source);
+  assert.equal(manifest.summary.dbConfigTabs, source.length);
   assert.equal(manifest.summary.auxiliaryTabs, 3);
   assert.deepEqual(manifest.tables.filter(item => item.auxiliary).map(item => item.sheetName).sort(),
     ['Client_Presentations', 'Escalations', 'PMO_Snapshots'].sort());
