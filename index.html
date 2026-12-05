@@ -588,15 +588,28 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
     // Versioned authentication RPC adapter. Login calls intentionally send no prior token;
     // all other calls carry the current session token through the V2 gateway.
+    function pmsIdempotencyStorageGet_(key) {
+      try { return window.localStorage.getItem(key) || ''; } catch (error) {}
+      try { return window.sessionStorage.getItem(key) || ''; } catch (error) {}
+      return '';
+    }
+    function pmsIdempotencyStorageSet_(key, value) {
+      try { window.localStorage.setItem(key, value); return; } catch (error) {}
+      try { window.sessionStorage.setItem(key, value); } catch (error) {}
+    }
+    function pmsIdempotencyStorageRemove_(key) {
+      try { window.localStorage.removeItem(key); return; } catch (error) {}
+      try { window.sessionStorage.removeItem(key); } catch (error) {}
+    }
     function pmsIdempotencyIntent_(endpoint, intentId) {
       const storageKey = 'pmo-idempotency:v1:' + String(endpoint || '') + ':' + String(intentId || 'default');
-      let key = sessionStorage.getItem(storageKey) || '';
+      let key = pmsIdempotencyStorageGet_(storageKey);
       if (!key) {
         const randomPart = window.crypto && typeof window.crypto.randomUUID === 'function'
           ? window.crypto.randomUUID()
           : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2));
         key = 'pmo-' + randomPart;
-        sessionStorage.setItem(storageKey, key);
+        pmsIdempotencyStorageSet_(storageKey, key);
       }
       return { key: key, storageKey: storageKey };
     }
@@ -620,7 +633,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           google.script.run.withSuccessHandler(result => {
             const idempotencyMessage = String((result && result.error && result.error.message) || (result && result.message) || '');
             const unresolvedIdempotency = /IDEMPOTENCY_(IN_PROGRESS|INDETERMINATE|REPLAY_UNAVAILABLE|RESPONSE_TOO_LARGE)/.test(idempotencyMessage);
-            if (idempotencyStorageKey && !unresolvedIdempotency) sessionStorage.removeItem(idempotencyStorageKey);
+            if (idempotencyStorageKey && !unresolvedIdempotency) pmsIdempotencyStorageRemove_(idempotencyStorageKey);
             if (result && result.meta && result.meta.contract === 'pms-vry.apps-script-rpc' && result.meta.schemaVersion === 1) {
               if (result.success === true) {
                 if (ok) ok(result.data);
