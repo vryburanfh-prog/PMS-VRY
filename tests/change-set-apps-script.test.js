@@ -432,10 +432,8 @@ test('Issue deletion fails closed while a Unified Action references the Issue', 
  const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
  assert.ok(start >= 0 && end > start);
  const context = {
-  DB_CONFIG: { TABS: {} },
-  getTableRecords_: () => [],
-  changeSetHasUnifiedActionReference_: (moduleName, recordId, projectId) =>
-   moduleName === 'Issues' && recordId === 'ISS-1' && projectId === 'P-1'
+  DB_CONFIG: { TABS: { UNIFIED_ACTIONS: 'Unified_Actions' } },
+  getTableRecords_: tab => tab === 'Unified_Actions' ? [{ Project_ID: 'P-1', Source_Module: 'Issues', Source_Record_ID: 'ISS-1' }] : []
  };
  vm.createContext(context);
  vm.runInContext(source.slice(start, end), context);
