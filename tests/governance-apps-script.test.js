@@ -779,6 +779,7 @@ test('quality acceptance requires positive accepted quantity, activity ownership
   const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiRecordQualityAcceptance'], {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', QUALITY_ACCEPTANCE: 'Quality_Acceptance', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Activity_ID: 'A-1' }),
