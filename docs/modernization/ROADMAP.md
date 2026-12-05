@@ -1104,3 +1104,18 @@ Exact PR-head free GitHub Actions:
 **Remaining explicit limitation:** durable idempotency for ordinary legacy mutations is not implemented. V2 requestId remains correlation-only. No payload-hash deduplication or per-retry generated key was introduced because neither reliably identifies the same user intent. A durable idempotency key requires a stable caller-supplied intent key and a replay/ledger contract across the mutation boundary. This remains a source-level design gate unless explicitly moved to a later phase; do not describe it as completed.
 
 The four user-approved runtime exclusions remain unverified and outside this source-only work: real Google account identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance, and disposable Google Sheets migration/restore rehearsal. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change was performed.
+
+### Consolidated Phase 3 closeout checkpoint — 2026-12-05
+
+The ordered source work is complete for the currently supported cross-module reference families, restore/re-parent paths, transaction side effects, rollback tests and main/Presentation interface parity. This includes the final database-transfer guard regression for Start Fresh and import coverage. The audit does not claim deployed or live-data acceptance.
+
+Final implementation/test head: `199918cf4c02f0140c757ceb2ab6e34de22c43d3`.
+All three required workflows passed on that exact PR head:
+- Project Controls: **551 passed / 0 failed** — run [#47486145907](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145907).
+- Project Health: **175 passed / 0 failed** — run [#47486145919](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145919).
+- PMO Snapshot Integrity: **189 passed / 0 failed** — run [#47486145911](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145911).
+- Total: **915 passed / 0 failed**.
+
+**Phase 3 is not yet declared source-level complete.** One source-level design gate remains: safe durable idempotency for eligible legacy mutations. It cannot be closed safely without a stable caller-supplied per-intent key and durable replay/ledger contract. V2 requestId remains correlation-only; payload-hash deduplication and fresh-per-retry keys remain prohibited. Do not silently waive this gate or mark it passed.
+
+The four user-approved runtime exclusions remain unverified and out of scope: real Google identity/role acceptance, deployed Apps Script runtime, browser acceptance, and disposable Google Sheets migration/restore rehearsal. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change was performed.
