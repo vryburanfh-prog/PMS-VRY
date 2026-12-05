@@ -1,0 +1,123 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const crypto = require('node:crypto');
+
+const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+const helperStart = securitySource.indexOf('const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_');
+const helperEnd = securitySource.indexOf('function apiDispatchV2(', helperStart);
+assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Phase 4 idempotency helpers must exist');
+const helperSource = securitySource.slice(helperStart, helperEnd);
+
+function createHarness(options) {
+  options = options || {};
+  const headers = ['Request_ID','Scope_Key','Endpoint','Actor_ID','Project_ID','Idempotency_Key',
+    'Payload_Fingerprint','Status','Response_JSON','Created_At','Updated_At','Expires_At','Failure_Message'];
+  const rows = [headers];
+  let calls = 0, lockedDuringMutation = false, shouldThrow = Boolean(options.throwMutation);
+  const sheet = {
+    getLastColumn: () => headers.length,
+    getRange: (row, col, count) => ({ getValues: () => [headers] }),
+    getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) })
+  };
+  const context = {
+    DB_CONFIG: { TABS: { API_REQUEST_LEDGER: 'API_Request_Ledger' } },
+    Utilities: {
+      DigestAlgorithm: { SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF-8' },
+      computeDigest: (_algorithm, value) => Array.from(crypto.createHash('sha256').update(String(value)).digest()),
+      base64EncodeWebSafe: bytes => Buffer.from(bytes).toString('base64').replace(/\+/g,'-').replace(/\//g,'_'),
+      getUuid: () => 'REQ-' + (rows.length + 1)
+    },
+    Session: { getScriptTimeZone: () => 'UTC' },
+    LockService: { getScriptLock: () => ({
+      waitLock: () => { context.locked = true; },
+      releaseLock: () => { context.locked = false; }
+    }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    getCurrentUserContext_: () => ({ authenticated: true, email: 'pm@example.test', user: { userId: 'USER-1' } }),
+    apiDispatch: () => {
+      calls++;
+      lockedDuringMutation = context.locked === true;
+      if (shouldThrow) throw new Error('simulated write interruption');
+      return { success: true, recordId: 'REC-1' };
+    },
+    validateApiV2Response_: () => true,
+    insertRecord_: (_tab, record) => rows.push(headers.map(h => record[h] === undefined ? '' : record[h])),
+    updateRecordById_: (_tab, idField, id, patch) => {
+      const ix = headers.indexOf(idField), row = rows.find(r => String(r[ix]) === String(id));
+      if (!row) throw new Error('missing ledger row');
+      Object.keys(patch).forEach(k => { row[headers.indexOf(k)] = patch[k]; });
+    },
+    findRecordRowById_: (_tab, idField, id) => {
+      const ix = headers.indexOf(idField), row = rows.find(r => String(r[ix]) === String(id));
+      if (!row) return null;
+      return Object.fromEntries(headers.map((h, i) => [h, row[i]]));
+    },
+    locked: false
+  };
+  vm.createContext(context);
+  vm.runInContext(helperSource, context);
+  return { context, rows, headers, get calls(){return calls;}, get lockedDuringMutation(){return lockedDuringMutation;}, set throwMutation(v){shouldThrow=v;} };
+}
+
+const endpoint = 'apiSaveMainWbs';
+const key = 'intent-2026-12-05-save-0001';
+
+test('same actor, endpoint, project and key replays the stored response without a second mutation', () => {
+  const h = createHarness();
+  const args = [{ Project_ID: 'P-1', Module_Name: 'Civil' }];
+  const first = h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key);
+  const second = h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key);
+  assert.deepEqual(JSON.parse(JSON.stringify(first)), JSON.parse(JSON.stringify(second)));
+  assert.equal(h.calls, 1);
+  assert.equal(h.rows[1][h.headers.indexOf('Status')], 'COMPLETED');
+});
+
+test('same key with a different payload is rejected before executing another mutation', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1', Module_Name: 'Civil' }], 'token', key);
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1', Module_Name: 'Electrical' }], 'token', key), /IDEMPOTENCY_CONFLICT/);
+  assert.equal(h.calls, 1);
+});
+
+test('an interrupted mutation is marked indeterminate and is never replayed automatically', () => {
+  const h = createHarness({ throwMutation: true });
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /simulated write interruption/);
+  assert.equal(h.rows[1][h.headers.indexOf('Status')], 'INDETERMINATE');
+  h.throwMutation = false;
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_IN_PROGRESS/);
+  assert.equal(h.calls, 1);
+});
+
+test('the mutation executes while the shared script lock is held', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  assert.equal(h.lockedDuringMutation, true);
+});
+
+test('idempotency key validation fails closed and requires caller-supplied intent keys', () => {
+  const h = createHarness();
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', 'short'), /Idempotency-Key/);
+  assert.equal(h.calls, 0);
+});
+
+test('ledger entries receive the documented 90-day retention expiry', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  const created = new Date(h.rows[1][h.headers.indexOf('Created_At')]).getTime();
+  const expires = new Date(h.rows[1][h.headers.indexOf('Expires_At')]).getTime();
+  assert.equal(expires - created, 90 * 86400000);
+});
+
+test('project-first mutation contracts are scoped to their first Project_ID argument', () => {
+  const h = createHarness();
+  const scope = h.context.idempotencyProjectScope_('apiSaveProgressLog', ['P-9', { note: 'weekly update' }]);
+  assert.equal(scope, 'P-9');
+});
