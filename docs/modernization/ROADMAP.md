@@ -1493,3 +1493,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - Extended the authorization-order audit beyond operational and financial records. Project Controls registry, Daily Progress Log, and Weekly Report save APIs also looked up caller-supplied IDs before checking create/edit permission.
 - These endpoints now derive the intended create/edit action from the supplied ID, authorize that action first, and only then read and validate the target record.
 - Added regression checks for all three endpoints. The separate Gantt quick-update endpoint remains a distinct review item because its current API signature does not include Project_ID and must resolve the project from the Activity.
+
+
+### Phase 4 — Interactive Gantt quick-edit authorization boundary
+- The Gantt quick-edit API accepted only an Activity_ID and read the Activity before deriving its project and checking permission. That prevented authorization from being completed before the target read.
+- The API now requires the active Project_ID, authorizes WBS Schedule edit access and project assignment before reading the Activity, verifies the Activity belongs to that project, and rejects archived Activity targets.
+- Both PMO clients now pass their selected project ID. Regression tests cover authorization-before-read, cross-project target validation, archived target rejection, and both client call sites.
