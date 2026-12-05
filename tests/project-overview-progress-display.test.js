@@ -213,7 +213,7 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   const end = codeGs.indexOf('\nfunction buildExecutiveReportText_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
+  assert.match(api, /const canViewFinancial = canViewModule\('Financial_Monitoring'\)/);
   assert.match(api, /const finAll = canViewFinancial \? safePhase11Records_/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Budget_Amount'\)/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Actual_Spend'\)/);
@@ -526,13 +526,13 @@ test('portfolio reporting withholds restricted or incomplete workload and procur
   const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
+  assert.match(api, /const canViewWorkload = canViewModule\('Team_Workload'\)/);
   assert.match(api, /const workload = canViewWorkload \? getTableRecords_/);
   assert.match(api, /nullableNonNegativeNumber_\(w\.Workload_Allocation_Pct\)/);
   assert.match(api, /avgResourceUtilization = workloadCoverageComplete[\s\S]*?\: null/);
   assert.match(api, /const totalProcurementItems = canViewProcurement[\s\S]*?\: null/);
   assert.match(api, /const pendingPermitsAndApprovals = permitApprovalVisible[\s\S]*?\: null/);
-  assert.match(api, /const canViewDeliverables = Boolean\(ctx\.isAdmin/);
+  assert.match(api, /const canViewDeliverables = canViewModule\('Deliverables'\)/);
   assert.match(api, /const pendingDeliverables = canViewDeliverables[\s\S]*?\: null/);
   assert.doesNotMatch(api, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
   assert.ok(html.includes("k.pendingDeliverables == null ? '—' : k.pendingDeliverables"));
