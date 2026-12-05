@@ -40,7 +40,7 @@ test('Activity row write is inside the dependency/progress compensation boundary
   assert.ok(marker >= 0 && tryStart > marker && activityWrite > tryStart && dependencyRead > activityWrite && catchStart > dependencyRead,
     'Activity write, dependency synchronization and progress recalculation must share one try/catch boundary');
   assert.match(body.slice(catchStart), /activityWriteStarted && isUpdate/);
-  assert.match(body.slice(catchStart), /record\\.Activity_ID/);
+  assert.match(body.slice(catchStart), /record\.Activity_ID/);
 });
 
 
