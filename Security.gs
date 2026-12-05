@@ -1480,7 +1480,14 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiGetUsersList: { requiredTopLevelFields: ['users', 'actor'], arrayTopLevelFields: ['users'], stringTopLevelFields: ['actor'] },
   apiGetPortfolioData: { requiredTopLevelFields: ['projects', 'filterOptions', 'kpis', 'moduleVisibility'], arrayTopLevelFields: ['projects'], objectTopLevelFields: ['filterOptions', 'kpis', 'moduleVisibility'] },
   apiGetProjectControlRegistry: { requiredTopLevelFields: ['registryKey', 'idCol', 'records', 'mainWbs', 'subWbs', 'permissions'], stringTopLevelFields: ['registryKey', 'idCol'], arrayTopLevelFields: ['records', 'mainWbs', 'subWbs'], objectTopLevelFields: ['permissions'] },
-  apiGetPortfolioControlsSummary: { requiredTopLevelFields: ['projects'], arrayTopLevelFields: ['projects'] }
+  apiGetPortfolioControlsSummary: { requiredTopLevelFields: ['projects'], arrayTopLevelFields: ['projects'] },
+  apiBuildUnifiedPmoDigest: { requiredTopLevelFields: ['digestText', 'counts'], stringTopLevelFields: ['digestText'], objectTopLevelFields: ['counts'] },
+  apiDispatchPmoDigestEmail: { requiredTopLevelFields: ['recipients', 'subject', 'auditWarning'], arrayTopLevelFields: ['recipients'], stringTopLevelFields: ['subject', 'auditWarning'] },
+  apiGenerateClientPresentation: { requiredTopLevelFields: ['deckId', 'shareToken', 'shareUrl', 'deck'], stringTopLevelFields: ['deckId', 'shareToken', 'shareUrl'], objectTopLevelFields: ['deck'] },
+  apiGetBootstrapData: { requiredTopLevelFields: ['context', 'scope', 'settings', 'users'], objectTopLevelFields: ['context', 'scope', 'settings'], arrayTopLevelFields: ['users'] },
+  apiGetRoleAccessAdminData: { requiredTopLevelFields: ['isAdmin', 'currentUser', 'currentRole', 'rolePermissions', 'userAssignments'], booleanTopLevelFields: ['isAdmin'], stringTopLevelFields: ['currentUser', 'currentRole'], arrayTopLevelFields: ['rolePermissions', 'userAssignments'] },
+  apiGetProjectControlsInputs: { requiredTopLevelFields: ['project', 'statusDate', 'access', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], objectTopLevelFields: ['project', 'access'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], stringTopLevelFields: ['statusDate'] },
+  apiGetProjectOverviewData: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
