@@ -89,3 +89,35 @@ test('source-defined authentication, escalation, PMO snapshot and client-deck he
     assert.deepEqual(manifest.tables.find(item => item.tableKey === key).headers, headers, key);
   }
 });
+
+
+test('manifest full and additive headers match every declared Database.gs migration definition', () => {
+  const calls = [];
+  let offset = 0;
+  while ((offset = databaseSource.indexOf('ensureSheetAndHeaders(DB_CONFIG.TABS.', offset)) >= 0) {
+    const match = databaseSource.slice(offset).match(/^ensureSheetAndHeaders\\(DB_CONFIG\\.TABS\\.([A-Z0-9_]+),\\s*\\[/);
+    if (!match) { offset += 10; continue; }
+    const tableKey = match[1];
+    const start = offset + match[0].length - 1;
+    let depth = 0, quote = null, escaped = false, end = -1;
+    for (let i = start; i < databaseSource.length; i++) {
+      const ch = databaseSource[i];
+      if (quote) { if (escaped) escaped = false; else if (ch === '\\\\') escaped = true; else if (ch === quote) quote = null; continue; }
+      if (ch === "'" || ch === '"' || ch === '\`') quote = ch;
+      else if (ch === '[') depth++;
+      else if (ch === ']') { depth--; if (!depth) { end = i; break; } }
+    }
+    assert.ok(end > start, 'unterminated header array for ' + tableKey);
+    const headers = [...databaseSource.slice(start, end + 1).matchAll(/['"]([^'"]+)['"]/g)].map(item => item[1]);
+    const tail = databaseSource.slice(end + 1, end + 80);
+    const createIfMissing = (tail.match(/,\\s*(true|false)\\s*\\)/) || [])[1] === 'true';
+    calls.push({ tableKey, headers, createIfMissing });
+    offset = end + 1;
+  }
+  for (const call of calls) {
+    const table = manifest.tables.find(item => item.tableKey === call.tableKey);
+    assert.ok(table, 'missing manifest entry for migration table ' + call.tableKey);
+    assert.deepEqual(call.createIfMissing ? table.headers : table.additiveHeaders, call.headers,
+      call.tableKey + ' migration headers differ from manifest');
+  }
+});
