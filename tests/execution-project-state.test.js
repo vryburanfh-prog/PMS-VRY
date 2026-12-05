@@ -59,3 +59,27 @@ test('Activity, Sub-Activity, Task and execution-dependency writes share the act
   const acceptance = governanceSource.slice(acceptanceStart, acceptanceEnd < 0 ? undefined : acceptanceEnd);
   assert.match(acceptance, /assertExecutionProjectActive_\(projectId\)/);
 });
+
+test('progress-log schedule synchronization is restricted to leaf Activities', () => {
+  const helper = vm.runInNewContext('(' + extractFunction('assertProgressLogActivityLeaf_') + ')', {
+    DB_CONFIG: { TABS: { SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks' } },
+    getOptionalTableRecords_: tab => tab === 'SubActivities' ? [
+      { Project_ID: 'P1', Activity_ID: 'A1', Is_Archived: 'FALSE' },
+      { Project_ID: 'P1', Activity_ID: 'A2', Is_Archived: 'TRUE' }
+    ] : [
+      { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'ACTIVITY', Parent_ID: 'A2', Activity_ID: 'A2', Is_Archived: 'FALSE' },
+      { Project_ID: 'P1', Task_ID: 'T2', Parent_Type: 'MAIN_WBS', Parent_ID: 'M1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' },
+      { Project_ID: 'P1', Task_ID: 'T3', Parent_Type: 'ACTIVITY', Parent_ID: 'A3', Activity_ID: 'A3', Is_Archived: 'TRUE' }
+    ],
+    isTruthySheetFlag_: value => value === true || String(value || '').toUpperCase() === 'TRUE'
+  });
+  assert.throws(() => helper('P1', 'A1'), /active Sub-Activities/);
+  assert.throws(() => helper('P1', 'A2'), /direct Tasks/);
+  assert.equal(helper('P1', 'A3'), true);
+});
+
+test('Daily Progress Log save and review guard against syncing to non-leaf Activities', () => {
+  assert.match(extractFunction('apiSaveProgressLog'), /assertProgressLogActivityLeaf_\(pid, progressActivity\.Activity_ID\)/);
+  assert.match(extractFunction('apiReviewProgressLog'), /assertProgressLogActivityLeaf_\(pid, existing\.Activity_ID\)/);
+  assert.match(extractFunction('apiReviewProgressLog'), /assertExecutionProjectActive_\(pid\)/);
+});
