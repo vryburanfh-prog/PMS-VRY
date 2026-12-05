@@ -238,7 +238,7 @@ test('dedicated WBS delete endpoint reuses cross-module preflight for Main WBS a
 
 test('legacy Sub WBS archive fails closed while progress, finance, workload, risk, quality or EVM references remain', () => {
  const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
- const end = code.indexOf('\\nfunction apiSetWbsRecordArchived(', start);
+ const end = code.indexOf('\nfunction apiSetWbsRecordArchived(', start);
  assert.ok(start >= 0 && end > start);
  const tabs = {
   Activities: [], Progress_Updates: [], Financial_Monitoring: [], Team_Workload: [], Risks: [],
