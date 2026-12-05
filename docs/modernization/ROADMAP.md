@@ -1480,3 +1480,10 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - Added a shared project-state guard and applied it after module authorization to all six save/delete endpoints. The existing ScriptLock remains held for the complete mutation path, so the state check and write stay within the same critical section.
 - Added regression coverage confirming all six endpoints authorize first and then enforce the archived-project guard.
 - No live spreadsheet changes or deployments were performed.
+
+
+### Phase 4 — Operational record authorization-before-read ordering
+- The same save-endpoint review found that Team Workload, Procurement, and Financial Monitoring save APIs looked up caller-supplied record IDs before checking the caller's create/edit permission. This could reveal whether a record ID existed or belonged to another project before authorization.
+- The endpoints now determine the requested action from the presence of the supplied ID, authorize that action first, enforce the archived-project guard, and only then read and validate the target record.
+- Added regression coverage for authorization-before-target-read ordering across all three endpoints.
+- No live data was accessed or modified.
