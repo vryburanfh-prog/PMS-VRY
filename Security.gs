@@ -1713,13 +1713,18 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
       return response;
     } catch (error) {
       const message = String(error && error.message || error).slice(0, 500);
-      const current = findRecordRowById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId);
-      if (current && String(current.Status) === 'IN_PROGRESS') {
-        updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
-          Status: 'INDETERMINATE', Updated_At: stamp, Failure_Message: message
-        });
+      try {
+        const current = findRecordRowById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId);
+        if (current && String(current.Status) === 'IN_PROGRESS') {
+          updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
+            Status: 'INDETERMINATE', Updated_At: stamp, Failure_Message: message
+          });
+        }
+      } catch (ledgerError) {
+        throw new Error('IDEMPOTENCY_INDETERMINATE: mutation outcome is uncertain and ledger recovery also failed. Original error: ' +
+          message + '. Ledger error: ' + String(ledgerError && ledgerError.message || ledgerError).slice(0, 300));
       }
-      throw error;
+      throw new Error('IDEMPOTENCY_INDETERMINATE: mutation outcome is uncertain; automatic replay is blocked. ' + message);
     }
   } finally {
     AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null;
