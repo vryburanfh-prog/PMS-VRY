@@ -1435,3 +1435,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The portfolio dashboard progress normalizer previously used JavaScript numeric coercion directly. Boolean `false`/`true` and empty arrays could therefore be interpreted as legitimate 0%/1%/0% values instead of unavailable data.
 - Progress values are now accepted only from numeric values or decimal numeric strings, and must remain finite and within 0–100. Boolean, array, object, malformed string, and out-of-range values remain unavailable (`null`).
 - Added regression tests for boolean, array, and object inputs; existing tests continue to cover real numeric zero and numeric strings.
+
+
+### Phase 4 — Portfolio API KPI progress normalization
+- A follow-up audit found that `apiGetPortfolioData` still used direct `Number(...)` coercion when calculating average progress and ahead/behind project counts, even after the dashboard display normalizer was hardened. Boolean and array values could therefore contaminate the upstream portfolio KPIs.
+- The Apps Script API now uses the same strict numeric/decimal-string, finite, 0–100 validation policy before counting progress coverage or calculating KPI values. Invalid values are excluded from progress coverage rather than coerced.
+- Added a regression guard to the portfolio dashboard test suite for the Apps Script endpoint's progress normalization path.
