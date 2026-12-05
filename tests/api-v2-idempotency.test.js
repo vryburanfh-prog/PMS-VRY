@@ -329,3 +329,16 @@ test('script-lock acquisition timeout prevents reservation and business mutation
   assert.equal(h.rows.length, 1);
   assert.equal(h.calls, 0);
 });
+
+
+test('oversize replay response becomes INDETERMINATE rather than silently rerunning the mutation', () => {
+  const h = createHarness();
+  let calls = 0;
+  h.context.apiDispatch = () => { calls++; return { success: true, detail: 'x'.repeat(41000) }; };
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_RESPONSE_TOO_LARGE/);
+  assert.equal(h.rows[1][h.headers.indexOf('Status')], 'INDETERMINATE');
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_IN_PROGRESS/);
+  assert.equal(calls, 1);
+});
