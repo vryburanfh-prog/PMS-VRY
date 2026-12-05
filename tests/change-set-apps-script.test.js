@@ -342,13 +342,13 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
  assert.ok(start >= 0 && end > start);
  const tables = {
-  Sub_WBS: [], Activities: [], Dependencies: [], Financial_Monitoring: [], Team_Workload: [], Risks: [],
+  Sub_WBS: [], Activities: [], Dependencies: [], Financial_Monitoring: [], Procurement_Logistics: [], Team_Workload: [], Risks: [],
   Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], Progress_Updates: [], EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
  };
  const context = {
   DB_CONFIG: { TABS: {
    SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', FINANCIAL: 'Financial_Monitoring',
-   TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
+   PROCUREMENT: 'Procurement_Logistics', TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
    QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR', PROGRESS_UPDATES: 'Progress_Updates', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
    EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
   } },
