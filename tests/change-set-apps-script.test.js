@@ -238,7 +238,7 @@ test('dedicated WBS delete endpoint reuses cross-module preflight for Main WBS a
 
 test('Main WBS deletion matrix includes progress-update references and legacy Sub WBS parent aliases', () => {
  const start = source.indexOf('function changeSetHasProjectReference_(');
- const end = source.indexOf('\\nfunction changeSetDomainRecord_(', start);
+ const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
  assert.ok(start >= 0 && end > start);
  const tables = {
   Sub_WBS: [{ Project_ID: 'P-1', Parent_WBS_ID: 'MW-1' }],
