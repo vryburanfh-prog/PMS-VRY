@@ -677,7 +677,8 @@ test('Daily Progress Log save fails closed on a stale supplied Log_ID instead of
   const body = source.slice(start, end);
   assert.match(body, /const existing = rawId \? findRecordRowById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', rawId\) : null;/);
   assert.match(body, /if \(rawId && !existing\)\s*\{\s*throw new Error\('Progress log not found:/);
-  assert.ok(body.indexOf('if (rawId && !existing)') < body.indexOf('const isUpdate = Boolean(existing);'));
+  assert.ok(body.indexOf("assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid)") < body.indexOf("findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', rawId)"));
+  assert.ok(body.indexOf('if (rawId && !existing)') > body.indexOf("assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid)"));
 });
 
 test('project-control registry, weekly report, workload, procurement and financial saves reject stale supplied IDs', () => {
