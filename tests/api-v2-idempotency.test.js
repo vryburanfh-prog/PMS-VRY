@@ -27,6 +27,7 @@ function createHarness(options) {
     DB_CONFIG: { TABS: { API_REQUEST_LEDGER: 'API_Request_Ledger' } },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF-8' },
+      formatDate: (date) => date.toISOString().replace(/\.000Z$/, 'Z'),
       computeDigest: (_algorithm, value) => Array.from(crypto.createHash('sha256').update(String(value)).digest()),
       base64EncodeWebSafe: bytes => Buffer.from(bytes).toString('base64').replace(/\+/g,'-').replace(/\//g,'_'),
       getUuid: () => 'REQ-' + (rows.length + 1)
@@ -144,7 +145,7 @@ test('client RPC exposes an explicit per-intent key without changing legacy call
 
 test('only the explicit mutation allowlist is eligible; authentication and read APIs are excluded', () => {
   const h = createHarness();
-  assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiSaveMainWbs'), true);
+  assert.equal(vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', h.context).includes('apiSaveMainWbs'), true);
   assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiLoginWithPassword'), false);
   assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiGetProjectOverviewData'), false);
   assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiAdminResetPassword'), false);
