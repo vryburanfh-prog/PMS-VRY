@@ -175,3 +175,15 @@ test('Project Controls, Progress Logs and Weekly Reports authorize before readin
    name + ' must authorize the requested create/edit action before reading a target record');
  }
 });
+
+
+test('Gantt quick edit authorizes the supplied project before reading the Activity', () => {
+ const body = extractFunction('apiQuickUpdateGanttActivity');
+ const authAt = body.indexOf("assertPermission_('WBS_Schedule', 'edit', pid)");
+ const readAt = body.indexOf("findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId)");
+ assert.ok(authAt >= 0 && readAt > authAt);
+ assert.match(body, /String\(existing\.Project_ID \|\| ''\)\.trim\(\) !== pid/);
+ assert.match(body, /isTruthySheetFlag_\(existing\.Is_Archived\)/);
+ assert.ok(indexHtml.includes('.apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);'));
+ assert.ok(presentationHtml.includes('.apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);'));
+});
