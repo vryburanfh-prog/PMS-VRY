@@ -184,3 +184,53 @@ test('shared delete/audit helper restores the record and removes only a partiall
   assert.deepEqual(rows, [before]);
   assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
 });
+
+
+test('shared save/audit helper reports incomplete rollback when the before-image cannot be restored', () => {
+  const before = { Record_ID: 'R-2', Project_ID: 'P-1', Name: 'Before', Status: 'Draft' };
+  const row = Object.assign({}, before);
+  let writes = 0;
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => [],
+    updateRecordById_: (_tab, _field, _id, updates) => {
+      writes++;
+      if (writes === 1) {
+        Object.assign(row, updates);
+        throw new Error('injected primary write failure');
+      }
+      throw new Error('injected compensation failure');
+    },
+    invalidateTableCache_: () => {},
+    deleteRecordsByIds_: () => {},
+    writeAuditLog_: () => { throw new Error('audit must not run'); }
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Name: 'After' }, true, before,
+    'REC', 3, {}, 'CREATE', 'UPDATE', 'Records', 'created', 'updated'),
+    /automatic rollback was incomplete.*injected compensation failure/);
+  assert.equal(row.Name, 'After');
+  assert.equal(writes, 2);
+});
+
+test('shared delete/audit helper reports incomplete rollback when a partially deleted row cannot be reinserted', () => {
+  const before = { Record_ID: 'R-3', Project_ID: 'P-1', Name: 'Preserve me' };
+  const rows = [Object.assign({}, before)];
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => [],
+    deleteRecordsByIds_: (tab) => {
+      if (tab === 'Records') {
+        rows.splice(0, rows.length);
+        throw new Error('injected partial delete failure');
+      }
+    },
+    findRecordRowById_: () => rows.find(row => row.Record_ID === 'R-3') || null,
+    insertRecords_: () => { throw new Error('injected restore insert failure'); },
+    updateRecordById_: () => {},
+    invalidateTableCache_: () => {},
+    writeAuditLog_: () => { throw new Error('audit must not run'); }
+  });
+  const remove = vm.runInNewContext('(' + extract('deleteRecordWithAuditRollbackUnderLock_') + ')', context);
+  assert.throws(() => remove('Records', 'Record_ID', 'R-3', 'DELETE', 'Records', {}, before, 'deleted'),
+    /automatic rollback was incomplete.*injected restore insert failure/);
+  assert.equal(rows.length, 0);
+});
