@@ -2461,9 +2461,11 @@ function apiSaveActivity(payload) {
       attemptActivityRollback('project progress roll-up', function () {
         recalculateProjectProgressEngine_(record.Project_ID);
       });
-      attemptActivityRollback('dependency rows', function () {
-        if (createdDependencyId) deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId]);
-        dependencyRows.forEach(function (previousDependency) {
+      if (createdDependencyId) attemptActivityRollback('new dependency row', function () {
+        deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId]);
+      });
+      dependencyRows.forEach(function (previousDependency) {
+        attemptActivityRollback('prior dependency ' + String(previousDependency.Dependency_ID || ''), function () {
           updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', previousDependency.Dependency_ID, previousDependency);
         });
       });
