@@ -1464,7 +1464,23 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiGetSnapshotsAndTemplatesData: { requiredTopLevelFields: ['current', 'snapshots'], objectTopLevelFields: ['current'], arrayTopLevelFields: ['snapshots'] },
   apiGetPresentationScopeOptions: { requiredTopLevelFields: ['mainWbs', 'subWbs', 'counts', 'decks'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'decks'], objectTopLevelFields: ['counts'] },
   apiGetSystemReadinessStatus: { requiredTopLevelFields: ['tabChecks'], arrayTopLevelFields: ['tabChecks'] },
-  apiGetGovernanceData: { requiredTopLevelFields: ['coverage'], objectTopLevelFields: ['coverage'] }
+  apiGetGovernanceData: { requiredTopLevelFields: ['coverage'], objectTopLevelFields: ['coverage'] },
+  apiGetGanttAndBaselines: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'canEdit', 'canManageControls', 'canApprove'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines'], booleanTopLevelFields: ['canEdit', 'canManageControls', 'canApprove'] },
+  apiGetProjectWbsAndSchedule: { requiredTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies'] },
+  apiGetProgressAndWeeklyReports: { requiredTopLevelFields: ['logs', 'weeklyReports', 'mainWbs', 'subWbs', 'activities', 'activeHierarchy', 'wbsHierarchyDepth', 'legacySubWbsActive', 'permissions'], arrayTopLevelFields: ['logs', 'weeklyReports', 'mainWbs', 'subWbs', 'activities', 'activeHierarchy'], numberTopLevelFields: ['wbsHierarchyDepth'], booleanTopLevelFields: ['legacySubWbsActive'], objectTopLevelFields: ['permissions'] },
+  apiGetTeamWorkloadData: { requiredTopLevelFields: ['assignments', 'resourceRollup', 'allocationCoverage', 'mainWbs', 'subWbs', 'permissions'], arrayTopLevelFields: ['assignments', 'resourceRollup', 'mainWbs', 'subWbs'], objectTopLevelFields: ['allocationCoverage', 'permissions'] },
+  apiGetProcurementFinancialData: { requiredTopLevelFields: ['procurementItems', 'financialItems', 'mainWbs', 'summary', 'permissions'], arrayTopLevelFields: ['procurementItems', 'financialItems', 'mainWbs'], objectTopLevelFields: ['summary', 'permissions'] },
+  apiGetExecutiveDashboardData: { requiredTopLevelFields: ['projectRows', 'workloadData', 'auditLogs', 'reportText', 'summary'], arrayTopLevelFields: ['projectRows', 'auditLogs'], objectTopLevelFields: ['workloadData', 'summary'], stringTopLevelFields: ['reportText'] },
+  apiGetAlertThresholdsData: { requiredTopLevelFields: ['thresholds', 'workloadData', 'financialData', 'procurementData', 'alerts', 'counts', 'digestText'], objectTopLevelFields: ['thresholds', 'workloadData', 'financialData', 'procurementData', 'counts'], arrayTopLevelFields: ['alerts'], stringTopLevelFields: ['digestText'] },
+  apiGetScheduleRiskData: { requiredTopLevelFields: ['items', 'restrictedModules', 'counts', 'digestText'], arrayTopLevelFields: ['items', 'restrictedModules'], objectTopLevelFields: ['counts'], stringTopLevelFields: ['digestText'] },
+  apiGetDigestTriggerStatus: { requiredTopLevelFields: ['isAdmin', 'config', 'activeTriggerCount', 'history'], booleanTopLevelFields: ['isAdmin'], objectTopLevelFields: ['config'], numberTopLevelFields: ['activeTriggerCount'], arrayTopLevelFields: ['history'] },
+  apiGetEscalationsData: { requiredTopLevelFields: ['escalations', 'candidates', 'counts'], arrayTopLevelFields: ['escalations', 'candidates'], objectTopLevelFields: ['counts'] },
+  apiGetProjectEmployeeDirectory: { requiredTopLevelFields: ['employees'], arrayTopLevelFields: ['employees'] },
+  apiGetProjectReferenceNames: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'employees'], objectTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'employees'] },
+  apiGetUsersList: { requiredTopLevelFields: ['users', 'actor'], arrayTopLevelFields: ['users'], stringTopLevelFields: ['actor'] },
+  apiGetPortfolioData: { requiredTopLevelFields: ['projects', 'filterOptions', 'kpis', 'moduleVisibility'], arrayTopLevelFields: ['projects'], objectTopLevelFields: ['filterOptions', 'kpis', 'moduleVisibility'] },
+  apiGetProjectControlRegistry: { requiredTopLevelFields: ['registryKey', 'idCol', 'records', 'mainWbs', 'subWbs', 'permissions'], stringTopLevelFields: ['registryKey', 'idCol'], arrayTopLevelFields: ['records', 'mainWbs', 'subWbs'], objectTopLevelFields: ['permissions'] },
+  apiGetPortfolioControlsSummary: { requiredTopLevelFields: ['projects'], arrayTopLevelFields: ['projects'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
