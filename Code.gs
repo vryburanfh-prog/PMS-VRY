@@ -1563,7 +1563,7 @@ function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
   const type = String(recordType || '').trim().toLowerCase();
   const id = String(recordId || '').trim();
   const pid = String(projectId || '').trim();
-  if (!id || !pid || (type !== 'main' && type !== 'activity')) {
+  if (!id || !pid || ['main', 'sub', 'activity'].indexOf(type) === -1) {
     throw new Error('A valid WBS type, record ID and project ID are required for archive reference validation.');
   }
   const readRows = function (tabName) {
@@ -1579,6 +1579,16 @@ function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
     [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['WBS_ID', 'Main_WBS_ID'], 'Quality Acceptance'],
     [DB_CONFIG.TABS.QUALITY_NCR, ['WBS_ID', 'Main_WBS_ID'], 'Quality NCR'],
     [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['WBS_ID', 'Main_WBS_ID'], 'Earned Value']
+  ] : type === 'sub' ? [
+    [DB_CONFIG.TABS.ACTIVITIES, ['Sub_WBS_ID'], 'Activity'],
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Sub_WBS_ID'], 'Progress update'],
+    [DB_CONFIG.TABS.FINANCIAL, ['Sub_WBS_ID'], 'Financial Monitoring'],
+    [DB_CONFIG.TABS.TEAM_WORKLOAD, ['Sub_WBS_ID'], 'Team Workload'],
+    [DB_CONFIG.TABS.RISKS, ['Related_Sub_WBS_ID'], 'Risk'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['WBS_ID', 'Sub_WBS_ID'], 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['WBS_ID', 'Sub_WBS_ID'], 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, ['WBS_ID', 'Sub_WBS_ID'], 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['WBS_ID', 'Sub_WBS_ID'], 'Earned Value']
   ] : [
     [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Activity_ID'], 'Progress update'],
     [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['Activity_ID'], 'Earned Value'],
@@ -1654,8 +1664,12 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
           String(row.Project_ID || '').trim() === pid && String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived));
       if (hasActiveChildren) throw new Error('Archive or reassign active Sub-Activities and Tasks before archiving this Activity.');
     }
-    if (archiveFlag && (type === 'main' || type === 'activity')) {
+    if (archiveFlag) {
       assertWbsArchiveReferenceSafe_(type, recordId, pid);
+      if ((type === 'main' || type === 'sub') &&
+          changeSetHasUnifiedActionReference_('WBS_Structure', recordId, pid)) {
+        throw new Error('Cannot archive this WBS record while a Unified Action references it; close or reassign the action through the governance workflow first.');
+      }
     }
     if (!archiveFlag) {
       // Re-resolve ancestry under the mutation lock so restored nodes cannot
