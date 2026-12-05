@@ -7541,6 +7541,9 @@ function apiGenerateClientPresentation(config) {
   const shareToken = Utilities.getUuid().replace(/-/g, '');
   const nowIso = new Date().toISOString();
   let actor = '';
+  let priorAuditIds = null;
+  let deckWriteAttempted = false;
+  let auditAttempted = false;
 
   const fullDeckPayload = {
     deckId: deckId,
@@ -7579,6 +7582,12 @@ function apiGenerateClientPresentation(config) {
       deckId = baseId + '-' + String(suffix).padStart(3, '0');
     }
     fullDeckPayload.deckId = deckId;
+    priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+      return String(row.Action || '') === 'CREATE_CLIENT_PRESENTATION' &&
+        String(row.Module_Name || '') === 'Client_Presentations' &&
+        String(row.Record_ID || '') === String(deckId);
+    }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    deckWriteAttempted = true;
     insertRecordWithProvidedId_(CLIENT_DECKS_SHEET_, 'Deck_ID', deckId, {
       Deck_ID: deckId,
       Project_ID: pid,
@@ -7594,6 +7603,33 @@ function apiGenerateClientPresentation(config) {
       Updated_At: nowIso,
       Status: 'PUBLISHED'
     });
+    auditAttempted = true;
+    writeAuditLog_(ctx, 'CREATE_CLIENT_PRESENTATION', 'Client_Presentations', deckId, null,
+      { Deck_ID: deckId, Project_ID: pid, Deck_Title: deckTitle, Focus_Scope: focusScope, Share_Token: shareToken },
+      'Generated client presentation deck');
+  } catch (error) {
+    const rollbackErrors = [];
+    function attempt(label, fn) { try { fn(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError)); } }
+    if (deckWriteAttempted && deckId) attempt('client presentation record', function() {
+      deleteRecordsByIds_(CLIENT_DECKS_SHEET_, 'Deck_ID', [deckId]);
+    });
+    if (auditAttempted && priorAuditIds) attempt('failed client presentation audit', function() {
+      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+      const prior = {};
+      priorAuditIds.forEach(function(id) { prior[id] = true; });
+      const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+        return String(row.Action || '') === 'CREATE_CLIENT_PRESENTATION' &&
+          String(row.Module_Name || '') === 'Client_Presentations' &&
+          String(row.Record_ID || '') === String(deckId) &&
+          !prior[String(row.Audit_ID || '').trim()];
+      }).map(function(row) { return row.Audit_ID; });
+      deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+    });
+    if (rollbackErrors.length) {
+      throw new Error('Client presentation publication failed and automatic rollback was incomplete. Original error: ' +
+        String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+    }
+    throw error;
   } finally {
     if (ownsDeckLock) deckLock.releaseLock();
   }
