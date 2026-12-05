@@ -34,10 +34,10 @@ function executeApprovedChangeSet(rawChangeSet, actor, adapter) {
   const requestFingerprint = changeSetFingerprint(changeSet);
   return adapter.withLock(() => {
     const prior = adapter.getTransaction(changeSet.changeSetId);
+    if (prior && (!prior.Request_Fingerprint || prior.Request_Fingerprint !== requestFingerprint)) {
+      throw new Error('Change-set ID has already been used with a different or unverifiable request fingerprint');
+    }
     if (prior && prior.Status === 'Committed') {
-      if (!prior.Request_Fingerprint || prior.Request_Fingerprint !== requestFingerprint) {
-        throw new Error('Committed change-set replay rejected: the transaction ID was reused with a different or unverifiable request fingerprint');
-      }
       return { committed: true, replayed: true, changeSetId: changeSet.changeSetId };
     }
     if (prior && prior.Status === 'Prepared') {
