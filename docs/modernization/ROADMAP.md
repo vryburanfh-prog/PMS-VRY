@@ -1410,3 +1410,10 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The EVM project guard previously checked only the Is_Archived flag, while other Phase 4 mutation guards also treat Project_Status = Archived as archived state.
 - EVM project authorization now rejects either archived representation, consistently blocking EVM mutations and reads against archived projects.
 - Added source-level regression coverage in tests/evm-apps-script-api.test.js. Runtime validation remains excluded.
+
+
+### Phase 4 — EVM cumulative source completeness fail-closed check
+- The approved EV/AC period source collector previously skipped any record whose Control_Period was not present in the cumulative period map before validating its transaction date. This could silently omit a backdated or in-period approved record carrying an invalid/mismatched period key from cumulative EV or AC totals.
+- The collector now validates the record date first, excludes only records dated after the selected as-of date, and rejects any on-or-before-status-date record that cannot be matched to its approved baseline control period/date range.
+- Added regression tests for mismatched EV and AC control-period keys; updated the future-period fixture to use a genuinely future transaction date.
+- Source-level tests only; no live EVM calculations or Sheets data were modified.
