@@ -184,6 +184,6 @@ test('Gantt quick edit authorizes the supplied project before reading the Activi
  assert.ok(authAt >= 0 && readAt > authAt);
  assert.match(body, /String\(existing\.Project_ID \|\| ''\)\.trim\(\) !== pid/);
  assert.match(body, /isTruthySheetFlag_\(existing\.Is_Archived\)/);
- assert.ok(indexHtml.includes('.apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);'));
- assert.ok(presentationHtml.includes('.apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);'));
+ assert.ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('.apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);'));
+ assert.ok(fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8').includes('.apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);'));
 });
