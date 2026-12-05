@@ -754,9 +754,9 @@ test('permanent user deletion fails closed while Tasks, Unified Actions or Quali
   const start = source.indexOf('function assertUserDeletionHasNoGovernedReferences_(');
   const end = source.indexOf('\nfunction apiAdminDeleteUser(', start);
   assert.ok(start >= 0 && end > start, 'user reference preflight helper must exist');
-  const tables = { Tasks: [], Unified_Actions: [], Quality_Actions: [] };
+  const tables = { Tasks: [], Unified_Actions: [], Quality_Actions: [], Change_Approvals: [] };
   const context = {
-    DB_CONFIG: { TABS: { TASKS: 'Tasks', UNIFIED_ACTIONS: 'Unified_Actions', QUALITY_ACTIONS: 'Quality_Actions' } },
+    DB_CONFIG: { TABS: { TASKS: 'Tasks', UNIFIED_ACTIONS: 'Unified_Actions', QUALITY_ACTIONS: 'Quality_Actions', CHANGE_APPROVALS: 'Change_Approvals' } },
     getOptionalTableRecords_: tab => tables[tab] || [],
     getTableRecords_: tab => tables[tab] || []
   };
@@ -772,6 +772,19 @@ test('permanent user deletion fails closed while Tasks, Unified Actions or Quali
     assert.throws(() => context.assertUserDeletionHasNoGovernedReferences_('U-1'), /reassign the governed record first or deactivate the user/);
     tables[tab] = [];
   }
+  for (const [tab, field] of [
+    ['Tasks', 'Assigned_To_Email'],
+    ['Unified_Actions', 'Owner_Email'],
+    ['Quality_Actions', 'Owner_Email']
+  ]) {
+    tables[tab] = [{ [field]: 'user@example.test' }];
+    assert.throws(() => context.assertUserDeletionHasNoGovernedReferences_('U-1', 'USER@example.test'), /reassign the governed record first or deactivate the user/);
+    tables[tab] = [];
+  }
+  tables.Change_Approvals = [{ Assigned_To: 'USER@example.test', Status: 'Pending' }];
+  assert.throws(() => context.assertUserDeletionHasNoGovernedReferences_('U-1', 'user@example.test'), /pending Change Approval/);
+  tables.Change_Approvals = [{ Assigned_To: 'user@example.test', Status: 'Approved' }];
+  assert.equal(context.assertUserDeletionHasNoGovernedReferences_('U-1', 'user@example.test'), true);
   const deleteStart = source.indexOf('function apiAdminDeleteUser(');
   const deleteEnd = source.indexOf('\nfunction ', deleteStart + 1);
   const deleteBody = source.slice(deleteStart, deleteEnd);
