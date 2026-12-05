@@ -924,3 +924,67 @@ test('Main WBS deletion recalculates progress and restores its record/audit if r
   assert.match(deleteBody, /type === 'activity' \|\| type === 'main'/);
   assert.match(deleteBody, /rollbackDeletedWbsRecordAndRecalculate_/);
 });
+
+test('execution restore rejects stale stored ancestry and repairs missing legacy ancestry from the resolved parent', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiArchiveExecutionRecord(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  const archiveSource = source.slice(start, end);
+  function exercise(type, existing, resolvedParent, shouldWrite) {
+    let savedUpdates = null;
+    const context = {
+      DB_CONFIG: { TABS: { SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', AUDIT_LOGS: 'AuditLogs' } },
+      LockService: { getScriptLock: () => ({
+        hasLock: () => false, waitLock: () => {}, releaseLock: () => {}
+      }) },
+      assertPrivilegedWbsRole_: () => ({ email: 'pm@example.com' }),
+      findRecordRowById_: () => existing,
+      assertRecordProjectOwnership_: () => true,
+      resolveExecutionParent_: () => resolvedParent,
+      getTableRecords_: () => [],
+      getNowTimestamp_: () => 'now',
+      saveRecordAndAuditUnderLock_: (tab, idField, updates) => { savedUpdates = updates; },
+      recalculateProjectProgressEngine_: () => ({ success: true })
+    };
+    const archive = vm.runInNewContext('(' + archiveSource + ')', context);
+    return { result: archive(type, type === 'TASK' ? 'T-1' : 'SA-1', 'P-1', false), savedUpdates, shouldWrite };
+  }
+
+  assert.throws(() => exercise('TASK', {
+    Task_ID: 'T-1', Project_ID: 'P-1', Parent_Type: 'ACTIVITY', Parent_ID: 'A-1',
+    Main_WBS_ID: 'MW-OLD', Activity_ID: 'A-1', Sub_Activity_ID: ''
+  }, {
+    Parent_Type: 'ACTIVITY', Parent_ID: 'A-1', Main_WBS_ID: 'MW-1',
+    Activity_ID: 'A-1', Sub_Activity_ID: ''
+  }), /stored Main_WBS_ID ancestry does not match its resolved parent/);
+
+  const task = exercise('TASK', {
+    Task_ID: 'T-1', Project_ID: 'P-1', Parent_Type: 'ACTIVITY', Parent_ID: 'A-1',
+    Main_WBS_ID: '', Activity_ID: '', Sub_Activity_ID: ''
+  }, {
+    Parent_Type: 'ACTIVITY', Parent_ID: 'A-1', Main_WBS_ID: 'MW-1',
+    Activity_ID: 'A-1', Sub_Activity_ID: ''
+  });
+  assert.equal(task.savedUpdates.Main_WBS_ID, 'MW-1');
+  assert.equal(task.savedUpdates.Activity_ID, 'A-1');
+  assert.equal(task.savedUpdates.Parent_Type, 'ACTIVITY');
+  assert.equal(task.savedUpdates.Parent_ID, 'A-1');
+
+  const subActivity = exercise('SUB_ACTIVITY', {
+    Sub_Activity_ID: 'SA-1', Project_ID: 'P-1', Activity_ID: 'A-1', Main_WBS_ID: ''
+  }, {
+    Parent_Type: 'ACTIVITY', Parent_ID: 'A-1', Main_WBS_ID: 'MW-1',
+    Activity_ID: 'A-1', Sub_Activity_ID: ''
+  });
+  assert.equal(subActivity.savedUpdates.Main_WBS_ID, 'MW-1');
+  assert.equal(subActivity.savedUpdates.Activity_ID, 'A-1');
+});
