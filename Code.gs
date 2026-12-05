@@ -3009,19 +3009,46 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
         }
       });
     }
+    let restoreAncestry = null;
     if (!archiveFlag) {
       if (type === 'SUB_ACTIVITY') {
-        resolveExecutionParent_('ACTIVITY', existing.Activity_ID, projectIdValue);
+        restoreAncestry = resolveExecutionParent_('ACTIVITY', existing.Activity_ID, projectIdValue);
+        const storedMainId = String(existing.Main_WBS_ID || '').trim();
+        if (storedMainId && storedMainId !== restoreAncestry.Main_WBS_ID) {
+          throw new Error('Cannot restore this Sub-Activity: stored Main WBS ancestry does not match its Activity parent.');
+        }
+        restoreAncestry = {
+          Main_WBS_ID: restoreAncestry.Main_WBS_ID,
+          Activity_ID: restoreAncestry.Activity_ID
+        };
       } else {
         const legacyType = String(existing.Parent_Type || '').trim().toUpperCase() ||
           (String(existing.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
            String(existing.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
         const legacyId = existing.Parent_ID || (legacyType === 'SUB_ACTIVITY' ? existing.Sub_Activity_ID :
           legacyType === 'ACTIVITY' ? existing.Activity_ID : existing.Main_WBS_ID);
-        resolveExecutionParent_(legacyType, legacyId, projectIdValue);
+        const resolvedParent = resolveExecutionParent_(legacyType, legacyId, projectIdValue);
+        ['Main_WBS_ID', 'Activity_ID', 'Sub_Activity_ID'].forEach(function (field) {
+          const stored = String(existing[field] || '').trim();
+          const expected = String(resolvedParent[field] || '').trim();
+          if (stored && stored !== expected) {
+            throw new Error('Cannot restore this Task: stored ' + field + ' ancestry does not match its resolved parent.');
+          }
+        });
+        restoreAncestry = {
+          Parent_Type: resolvedParent.Parent_Type,
+          Parent_ID: resolvedParent.Parent_ID,
+          Main_WBS_ID: resolvedParent.Main_WBS_ID,
+          Activity_ID: resolvedParent.Activity_ID,
+          Sub_Activity_ID: resolvedParent.Sub_Activity_ID
+        };
       }
     }
-    const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() };
+    const updates = Object.assign({
+      Is_Archived: archiveFlag ? 'TRUE' : 'FALSE',
+      Updated_By: ctx.email,
+      Updated_At: getNowTimestamp_()
+    }, restoreAncestry || {});
     const auditAction = (archiveFlag ? 'ARCHIVE_' : 'RESTORE_') + type;
     const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
       String(row.Action || '') === auditAction && String(row.Module_Name || '') === 'WBS_Schedule' &&
