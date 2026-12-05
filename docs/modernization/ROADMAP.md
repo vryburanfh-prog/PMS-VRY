@@ -916,3 +916,10 @@ At PR head 601c23c6aefbf6dd3f217fb33cb700723a667815, all three GitHub Actions wo
 ### Phase 3 Unified Action source-reference safeguards — 2026-12-05
 
 Issue deletion now fails closed while an Issues Unified Action references the record, and Weekly Report deletion fails closed while a Weekly_Reports Unified Action references the report. These additions close two identified dangling-source paths in the governed delete matrix. Exact-head CI at 41166d4d01fc6c6a025e32fd8a6a895eb264ce36 passed Project Controls 523/523, Project Health 175/175 and PMO Snapshot Integrity 188/188 (886 total, zero failures).
+
+
+### Exact PR-head CI refresh — 2026-12-05
+
+The documentation head `22effd58e26d4a038c80a1025f5fa6cef2bf70a9` has now passed all three free GitHub Actions workflows: Project Controls run #47454385399, Project Health run #47454385357, and PMO Snapshot Integrity run #47454385486. The latest source/test implementation checkpoint `41166d4d01fc6c6a025e32fd8a6a895eb264ce36` passed 523 + 175 + 188 tests (886 total). The V2 response registry contains 100 endpoint-specific contracts across 107 application API declarations.
+
+This closes the stale exact-head CI/documentation synchronization item only. Phase 3 remains in progress because safe durable idempotency for eligible legacy mutations, broader cross-module reference/side-effect coverage, additional failure-injection coverage, and any remaining two-client parity gaps still require implementation and regression evidence. User-excluded deployed Apps Script/Google identity/browser/Sheets migration acceptance remains unverified and out of scope. PR #105 remains Draft/open/unmerged; no production deployment or live data changes.
