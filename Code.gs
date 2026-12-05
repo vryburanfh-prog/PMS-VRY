@@ -3695,6 +3695,34 @@ function assertDocumentRecordDeleteSafe_(documentRecordId, projectId) {
   return true;
 }
 
+function assertGovernedRegistryRecordDeleteSafe_(tabName, recordId, projectId, record) {
+  const tab = String(tabName || '');
+  const id = String(recordId || '').trim();
+  const pid = String(projectId || '').trim();
+  if (!tab || !id || !pid) throw new Error('Registry table, record ID and project ID are required for delete validation.');
+  if (tab === DB_CONFIG.TABS.CHANGE_APPROVALS) {
+    throw new Error('Change Approval stages are controlled governance history and cannot be permanently deleted; use the approval workflow.');
+  }
+  const references = tab === DB_CONFIG.TABS.CHANGE_REQUESTS ? [
+    [DB_CONFIG.TABS.CHANGE_APPROVALS, 'Change_Request_ID', 'Change Approval'],
+    [DB_CONFIG.TABS.EVM_COST_BASELINES, 'Source_Change_Request_ID', 'EVM cost baseline'],
+    [DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Request_ID', 'Change-set journal']
+  ] : tab === DB_CONFIG.TABS.QUALITY_INSPECTIONS ? [
+    [DB_CONFIG.TABS.QUALITY_NCR, 'Inspection_ID', 'Quality NCR']
+  ] : tab === DB_CONFIG.TABS.QUALITY_NCR ? [
+    [DB_CONFIG.TABS.QUALITY_ACTIONS, 'NCR_ID', 'Quality Action']
+  ] : tab === DB_CONFIG.TABS.QUALITY_ACCEPTANCE ? [
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Source_Acceptance_ID', 'Earned Value evidence']
+  ] : [];
+  references.forEach(function (entry) {
+    if (changeSetHasProjectReference_(entry[0], entry[1], id, pid)) {
+      throw new Error('Cannot delete this record while a ' + entry[2] +
+        ' record references it; complete or reassign the governed record first.');
+    }
+  });
+  return true;
+}
+
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -3710,6 +3738,7 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
     if (String(cfg.tab || '') === String(DB_CONFIG.TABS.DOCUMENT_REGISTER || '')) {
       assertDocumentRecordDeleteSafe_(recordId, pid);
     }
+    assertGovernedRegistryRecordDeleteSafe_(cfg.tab, recordId, pid, existing);
     if (registryKey === 'Risks') {
       // Preserve Risk-to-Unified-Action links across both generic and legacy deletes.
       changeSetValidateDeleteSafety_('risk', recordId, pid, existing, null);
