@@ -2543,18 +2543,6 @@ function assertExecutionReparentSafe_(recordTypeValue, recordIdValue, projectIdV
 }
 
 
-function assertProjectWritableForMutation_(projectIdValue) {
-  const projectId = String(projectIdValue || '').trim();
-  if (!projectId) throw new Error('Project_ID is required.');
-  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
-  if (!project) throw new Error('Project not found: ' + projectId);
-  if (isTruthySheetFlag_(project.Is_Archived) ||
-      String(project.Project_Status || '').trim().toLowerCase() === 'archived') {
-    throw new Error('Archived projects are read-only; restore the project first.');
-  }
-  return project;
-}
-
 function assertExecutionProjectActive_(projectIdValue) {
   const projectId = String(projectIdValue || '').trim();
   if (!projectId) throw new Error('Project_ID is required.');
@@ -4814,7 +4802,6 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
   const rawId = String(payload.Assignment_ID || '').trim();
   const isUpdate = Boolean(rawId);
   const ctx = assertPermission_('Team_Workload', isUpdate ? 'edit' : 'create', pid);
-  assertProjectWritableForMutation_(pid);
 
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Workload assignment not found: ' + rawId + '. Refresh the project data before retrying.');
@@ -4886,7 +4873,6 @@ function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
     if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Team_Workload', 'delete', pid);
-    assertProjectWritableForMutation_(pid);
     const existing = findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId);
     if (!existing) throw new Error('Workload assignment not found: ' + assignmentId);
     if (String(existing.Assigned_Project_ID || '').trim() !== pid) throw new Error('Assignment does not belong to the active project.');
@@ -5059,7 +5045,6 @@ function apiSaveProcurementItem(projectId, payload) {
   const procTab = resolvePhase10TabName_('procurement');
   const isUpdate = Boolean(rawId);
   const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
-  assertProjectWritableForMutation_(pid);
 
   const existing = rawId ? findRecordRowById_(procTab, 'Procurement_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId + '. Refresh the project data before retrying.');
@@ -5128,7 +5113,6 @@ function apiDeleteProcurementItem(projectId, procurementId) {
     if (!projectId || !procurementId) throw new Error('Project_ID and Procurement_ID are required.');
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Procurement', 'delete', pid);
-    assertProjectWritableForMutation_(pid);
     const procTab = resolvePhase10TabName_('procurement');
     const existing = findRecordRowById_(procTab, 'Procurement_ID', procurementId);
     if (!existing) throw new Error('Procurement item not found: ' + procurementId);
@@ -5150,7 +5134,6 @@ function apiSaveFinancialItem(projectId, payload) {
   const finTab = resolvePhase10TabName_('financials');
   const isUpdate = Boolean(rawId);
   const ctx = assertPermission_('Financials', isUpdate ? 'edit' : 'create', pid);
-  assertProjectWritableForMutation_(pid);
 
   const existing = rawId ? findRecordRowById_(finTab, 'Financial_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Financial item not found: ' + rawId + '. Refresh the project data before retrying.');
@@ -5229,7 +5212,6 @@ function apiDeleteFinancialItem(projectId, financialId) {
     if (!projectId || !financialId) throw new Error('Project_ID and Financial_ID are required.');
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Financials', 'delete', pid);
-    assertProjectWritableForMutation_(pid);
     const finTab = resolvePhase10TabName_('financials');
     const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
     if (!existing) throw new Error('Financial item not found: ' + financialId);
