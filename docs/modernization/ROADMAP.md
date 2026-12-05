@@ -1535,3 +1535,9 @@ These are source-level Node/mock/static checks only. They do not constitute depl
 - The execution-hierarchy dependency editor recorded a dependency before-image only after the Sheets update helper returned. If a multi-column update partially persisted and then threw, the failing dependency itself was absent from the rollback list.
 - The editor now registers each managed dependency's original row before attempting its update. Newly created dependency IDs are also recovered from the mutable record object if the insert helper assigns the ID and then throws during persistence. Compensation therefore includes the operation that failed mid-write, not only earlier completed operations.
 - Added a mocked partial-write regression that mutates a dependency row and throws before the update helper returns, then verifies the original row is restored. Live Sheets failure-injection remains unperformed.
+
+
+### Phase 4 Item 7 — Fresh schema header-gap classification
+- Reconciled the manifest's 19 legacy/partial header definitions against the fresh-database architecture policy. Eighteen tables remain genuine required fresh-initialization header blockers; the nineteenth (`Sub_WBS`) is a retired, optional compatibility/archive tab and is explicitly not required or populated in a fresh database.
+- The manifest now records `freshInitializationRequired: false` for `SUB_WBS`, enumerates the 18 unresolved required header tables, and distinguishes required gaps from optional compatibility metadata. The fresh-database specification now lists the exact 18 table names requiring approved Phase 1/2 ordered-header evidence.
+- This is a classification correction, not recovery of the missing ordered headers. The manifest remains `DRAFT_INCOMPLETE` and is not authorized for fresh initialization. No header order was inferred or fabricated.
