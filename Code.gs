@@ -2205,6 +2205,7 @@ function apiSaveActivity(payload) {
     if (!payload.Project_ID || !String(payload.Activity_Name || '').trim()) {
       throw new Error('Project ID and Activity Name are required.');
     }
+    assertExecutionProjectActive_(payload.Project_ID);
     let activityMain = null;
     let activitySub = null;
     if (payload.Main_WBS_ID) {
@@ -2532,11 +2533,24 @@ function assertExecutionReparentSafe_(recordTypeValue, recordIdValue, projectIdV
   return true;
 }
 
+function assertExecutionProjectActive_(projectIdValue) {
+  const projectId = String(projectIdValue || '').trim();
+  if (!projectId) throw new Error('Project_ID is required.');
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+  if (!project) throw new Error('Project not found: ' + projectId);
+  if (isTruthySheetFlag_(project.Is_Archived) ||
+      String(project.Project_Status || '').trim().toLowerCase() === 'archived') {
+    throw new Error('Archived projects cannot receive new or updated execution records; restore the project first.');
+  }
+  return project;
+}
+
 function resolveExecutionParent_(parentTypeValue, parentIdValue, projectIdValue) {
   const parentType = String(parentTypeValue || '').trim().toUpperCase();
   const parentId = String(parentIdValue || '').trim();
   const projectId = String(projectIdValue || '').trim();
   if (!projectId || !parentId) throw new Error('Project_ID and Parent_ID are required.');
+  assertExecutionProjectActive_(projectId);
   const config = {
     MAIN_WBS: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'],
     ACTIVITY: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'],
@@ -2647,6 +2661,7 @@ function findExecutionScheduleNode_(projectId, nodeId) {
   const pid = String(projectId || '').trim();
   const id = String(nodeId || '').trim();
   if (!pid || !id) throw new Error('Project_ID and schedule node ID are required.');
+  assertExecutionProjectActive_(pid);
   const configs = [
     [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', 'ACTIVITY'],
     [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', 'SUB_ACTIVITY'],
