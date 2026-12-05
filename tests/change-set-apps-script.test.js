@@ -407,17 +407,19 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  tables.Unified_Actions = [];
  tables.EVM_Actual_Costs = [{ Project_ID: 'P-1', Source_Financial_ID: 'FIN-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), /EVM Actual Cost evidence/);
- // Orphaned EVM evidence must also block deletion; only explicit other-project ownership is excluded.
+ // Orphaned or explicitly foreign-owned EVM evidence is ambiguous and must fail closed.
  tables.EVM_Actual_Costs = [{ Source_Financial_ID: 'FIN-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), /EVM Actual Cost evidence/);
  tables.EVM_Actual_Costs = [{ Project_ID: 'P-2', Source_Financial_ID: 'FIN-1' }];
- assert.equal(context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), true);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), /missing or inconsistent project ownership/);
  tables.EVM_Actual_Costs = [];
  assert.equal(context.changeSetValidateDeleteSafety_('cost', 'FIN-2', 'P-1', {}), true);
  tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'Risks', Source_Record_ID: 'RISK-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('risk', 'RISK-1', 'P-1', {}), /Unified Action references it/);
  tables.Unified_Actions = [{ Source_Module: 'Risks', Source_Record_ID: 'RISK-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('risk', 'RISK-1', 'P-1', {}), /Unified Action references it/);
+ tables.Unified_Actions = [{ Project_ID: 'P-2', Source_Module: 'Risks', Source_Record_ID: 'RISK-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('risk', 'RISK-1', 'P-1', {}), /inconsistent project ownership/);
  tables.Unified_Actions = [];
  tables.Financial_Monitoring = [{ Main_WBS_ID: 'MW-1' }];
  assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
