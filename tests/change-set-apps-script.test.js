@@ -702,3 +702,16 @@ test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up an
  assert.match(code, /type === 'activity' \|\| type === 'main'/);
  assert.match(code, /rollbackDeletedWbsRecordAndRecalculate_/);
 });
+
+
+test('generic Change Set updates reject archived target records', () => {
+ const start = source.indexOf('updateRecord: function (domain, recordId, payload)');
+ const end = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ const archivedGuard = body.indexOf('isTruthySheetFlag_(current.Is_Archived)');
+ const write = body.indexOf('updateRecordById_(cfg.tab, cfg.id, recordId, clean)');
+ assert.ok(archivedGuard >= 0 && write > archivedGuard,
+  'archived target state must be checked before the Change Set update write');
+ assert.match(body, /Archived records cannot be edited through a generic change set/);
+});
