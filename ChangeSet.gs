@@ -602,9 +602,19 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
     if (prior && (!String(prior.Request_Fingerprint || '') || String(prior.Request_Fingerprint) !== requestFingerprint)) {
       throw new Error('Change-set ID has already been used with a different or unverifiable request fingerprint.');
     }
-    if (prior && String(prior.Status) === 'Committed') return { success: true, replayed: true, changeSetId: changeSet.changeSetId };
-    if (prior && String(prior.Status) === 'Rollback_Failed') throw new Error('Change set is blocked because a prior rollback failed; Administrator reconciliation is required.');
-    if (prior && String(prior.Status) === 'Prepared') throw new Error('A prior change-set execution remains Prepared; Administrator reconciliation is required before retry.');
+    const priorStatus = prior ? String(prior.Status || '').trim() : '';
+    if (prior && priorStatus === 'Committed') return { success: true, replayed: true, changeSetId: changeSet.changeSetId };
+    if (prior && priorStatus === 'Rollback_Failed') throw new Error('Change set is blocked because a prior rollback failed; Administrator reconciliation is required.');
+    if (prior && priorStatus === 'Prepared') throw new Error('A prior change-set execution remains Prepared; Administrator reconciliation is required before retry.');
+    if (prior && priorStatus === 'Rolled_Back') {
+      let rollbackErrors = null;
+      try { rollbackErrors = JSON.parse(String(prior.Rollback_Errors_JSON || '')); } catch (_) {}
+      if (!Array.isArray(rollbackErrors) || rollbackErrors.length || !String(prior.Failure_Message || '').trim()) {
+        throw new Error('A prior Rolled_Back journal entry has incomplete or inconsistent rollback evidence; Administrator reconciliation is required before retry.');
+      }
+    } else if (prior) {
+      throw new Error('A prior change-set journal has an unknown or incomplete status; Administrator reconciliation is required before retry.');
+    }
     const request = adapter.getChangeRequest(changeSet.changeRequestId);
     if (!request || String(request.Project_ID || '') !== changeSet.projectId || String(request.Status || '') !== 'Approved') {
       throw new Error('Change set requires an approved change request belonging to the same project.');
