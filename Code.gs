@@ -4160,6 +4160,9 @@ function apiDeleteWeeklyReport(projectId, reportId) {
     const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
     if (!existing) throw new Error('Weekly report not found: ' + reportId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Weekly report does not belong to the active project.');
+    if (changeSetHasUnifiedActionReference_('Weekly_Reports', reportId, pid)) {
+      throw new Error('Cannot delete this Weekly Report while a Unified Action references it; close or reassign the action first.');
+    }
     return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId,
       'DELETE_WEEKLY_REPORT', 'Weekly_Reports', ctx, existing, 'Deleted weekly project report');
   } finally { lock.releaseLock(); }
