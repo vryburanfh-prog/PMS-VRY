@@ -8076,13 +8076,26 @@ function apiCreateDatabaseBackupCopy() {
 }
 function apiCreateDatabaseTemplateCopy() {
   var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  var ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(30000);
   try {
-    assertDatabaseTransferAdmin_();
+    var ctx = assertDatabaseTransferAdmin_();
     var source = getMasterSpreadsheet_();
     var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-    var template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
+    var template = null;
+    var auditAction = 'DATABASE_TEMPLATE_EXPORT';
+    var auditModule = 'Database';
+    var priorAuditIds = null;
+    var auditAttempted = false;
     try {
+      template = SpreadsheetApp.create('PMO_DATABASE_TEMPLATE_' + stamp);
+      var templateId = template.getId();
+      priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+        return String(row.Action || '') === auditAction &&
+          String(row.Module_Name || '') === auditModule &&
+          String(row.Record_ID || '') === String(templateId);
+      }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+
       var first = template.getSheets()[0];
       var usedFirst = false;
       function copyHeaderSheet_(name, fallbackHeaders) {
@@ -8111,17 +8124,35 @@ function apiCreateDatabaseTemplateCopy() {
         copyHeaderSheet_(item.name, item.headers);
       });
       if (!usedFirst) first.setName('Template');
-      return { success: true, id: template.getId(), name: template.getName(), url: template.getUrl() };
+
+      auditAttempted = true;
+      writeAuditLog_(ctx, auditAction, auditModule, templateId, null,
+        { templateId: templateId, name: template.getName() }, 'Created header-only PMO database template');
+      return { success: true, id: templateId, name: template.getName(), url: template.getUrl() };
     } catch (error) {
-      try { DriveApp.getFileById(template.getId()).setTrashed(true); }
-      catch (rollbackError) {
-        throw new Error('Database template creation failed and automatic rollback was incomplete. Original error: ' +
-          error.message + '. Rollback error: ' + rollbackError.message);
-      }
+      var rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + rollbackError.message); } }
+      if (template) attempt('database template file', function() {
+        DriveApp.getFileById(template.getId()).setTrashed(true);
+      });
+      if (auditAttempted && priorAuditIds) attempt('failed template audit', function() {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        var prior = {};
+        priorAuditIds.forEach(function(id) { prior[id] = true; });
+        var newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === auditModule &&
+            String(row.Record_ID || '') === String(template && template.getId() || '') &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function(row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) throw new Error('Database template creation failed and automatic rollback was incomplete. Original error: ' +
+        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
       throw error;
     }
   } finally {
-    lock.releaseLock();
+    if (ownsLock) lock.releaseLock();
   }
 }
 function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
