@@ -2282,6 +2282,15 @@ function apiSaveActivity(payload) {
       Remarks: String(payload.Remarks || '').trim()
     };
   
+    const auditAction = isUpdate ? 'UPDATE_ACTIVITY' : 'CREATE_ACTIVITY';
+    // Read the pre-existing audit identity set before the first record or
+    // dependency write. A read failure must not strand a partially saved
+    // Activity with changed dependencies and a recalculated project roll-up.
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === 'WBS_Schedule' &&
+        String(row.Record_ID || '') === String(actId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     let activityAuditPrevious = null;
     let activityAuditUpdated = record;
     if (isUpdate) {
@@ -2366,12 +2375,6 @@ function apiSaveActivity(payload) {
       }
       throw dependencyError;
     }
-    const auditAction = isUpdate ? 'UPDATE_ACTIVITY' : 'CREATE_ACTIVITY';
-    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-      return String(row.Action || '') === auditAction &&
-        String(row.Module_Name || '') === 'WBS_Schedule' &&
-        String(row.Record_ID || '') === String(actId);
-    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     try {
       writeAuditLog_(ctx, auditAction, 'WBS_Schedule', actId, activityAuditPrevious, activityAuditUpdated,
         (isUpdate ? 'Updated' : 'Created') + ' schedule activity');
