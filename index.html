@@ -2932,6 +2932,7 @@ function taskHasParent_(task, parentType, parentId) {
       e.preventDefault();
       const actId = document.getElementById('ge-id').value;
       const updates = {
+        Project_ID: APP_STATE.selectedProjectId,
         Baseline_Start_Date: document.getElementById('ge-b-start').value,
         Baseline_Finish_Date: document.getElementById('ge-b-end').value,
         Forecast_Finish_Date: document.getElementById('ge-f-end').value,
@@ -2948,7 +2949,7 @@ function taskHasParent_(task, parentType, parentId) {
         })
         .withFailureHandler(err => alert('Error updating activity: ' + err.message))
         .withIdempotencyKey(pmsIdempotencyIntent_('apiQuickUpdateGanttActivity', 'submitGanttQuickEdit'))
-        .apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);
+        .apiQuickUpdateGanttActivity(actId, updates);
     }
 
     function renderKPIs(k) {
