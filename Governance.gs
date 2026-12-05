@@ -1195,6 +1195,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
     assertProjectAssignment_(ctx, projectId);
     const projectRecord = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
     if (!projectRecord) throw new Error('Project not found.');
+    assertExecutionProjectActive_(projectId);
     const acceptedQuantityMode = String(projectRecord.Progress_Method || '') === 'Accepted Quantity-Based Accomplishment';
     const input = payload || {};
     let activityId = String(input.Activity_ID || input.activityId || '').trim();
