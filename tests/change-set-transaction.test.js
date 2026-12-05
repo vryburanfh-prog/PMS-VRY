@@ -21,8 +21,12 @@ function fixture() {
         id === 'BL-2' ? { Revision_Number: 5, Status: 'Approved' } : null;
     },
     readRecord(domain, id) { return records.get(domain + ':' + id) || null; },
-    getTransaction() { return null; },
-    writeJournal(journal) { journals.push(structuredClone(journal)); },
+    getTransaction(id) { return journals.find(row => row.Change_Set_ID === id) || null; },
+    writeJournal(journal) {
+      const index = journals.findIndex(row => row.Change_Set_ID === journal.Change_Set_ID);
+      if (index < 0) journals.push(structuredClone(journal));
+      else journals[index] = structuredClone(journal);
+    },
     createRecord(domain, id, value) {
       const key = domain + ':' + id;
       if (records.has(key)) throw new Error('duplicate');
@@ -59,6 +63,31 @@ test('applies approved operations under adapter lock with revision increment and
   assert.equal(adapter.records.get('schedule:ACT-1').Record_Revision, 3);
   assert.equal(adapter.records.get('risk:RISK-2').Record_Revision, 1);
   assert.equal(adapter.journals.at(-1).Status, 'Committed');
+  assert.equal(adapter.audit.length, 1);
+});
+
+test('replays a committed change set with the same stable ID and fingerprint without repeating writes', () => {
+  const { adapter, changeSet } = fixture();
+  const first = executeApprovedChangeSet(changeSet, 'user-1', adapter);
+  const recordsAfterCommit = structuredClone(Array.from(adapter.records.entries()));
+  const journalCount = adapter.journals.length;
+  const replay = executeApprovedChangeSet(changeSet, 'user-1', adapter);
+  assert.equal(first.committed, true);
+  assert.equal(replay.replayed, true);
+  assert.deepEqual(Array.from(adapter.records.entries()), recordsAfterCommit);
+  assert.equal(adapter.audit.length, 1);
+  assert.equal(adapter.journals.length, journalCount);
+  assert.match(adapter.journals[0].Request_Fingerprint, /^[a-f0-9]{64}$/);
+});
+
+test('rejects a committed change-set ID reused with a different payload', () => {
+  const { adapter, changeSet } = fixture();
+  executeApprovedChangeSet(changeSet, 'user-1', adapter);
+  const recordsAfterCommit = structuredClone(Array.from(adapter.records.entries()));
+  const altered = structuredClone(changeSet);
+  altered.operations[0].payload.finishDate = '2027-02-01';
+  assert.throws(() => executeApprovedChangeSet(altered, 'user-1', adapter), /different or unverifiable request fingerprint/);
+  assert.deepEqual(Array.from(adapter.records.entries()), recordsAfterCommit);
   assert.equal(adapter.audit.length, 1);
 });
 
