@@ -1347,3 +1347,23 @@ At PR #108 head `bb8b5958261d1129314953f0bcda2bf63c40cd2f`, all three required G
 - Total: **985 passed / 0 failed**.
 
 The Project Controls suite includes the Activity compensation and accepted-quality progress integration regressions. This is source-level Node/mock/static validation only. Item 2 remains in progress while the remaining multi-module workflows and side effects are audited; no Apps Script runtime or spreadsheet rehearsal was performed.
+
+
+### Phase 4 Item 2 — WBS, execution hierarchy, scheduling and progress integration checkpoint (2026-12-05)
+
+Completed the current source-level audit slice for Main WBS, Activity, Sub-Activity, Task, schedule dependencies, CPM metadata, and project progress:
+
+- Confirmed the progress calculator supports Activity-only execution: Activities roll directly to Main WBS and Project without requiring Sub-Activities or Tasks. When child execution records exist, the hierarchy calculator derives parent progress from immediate children and keeps leaf-reported progress separate from calculated parent progress.
+- Confirmed direct Tasks under Main WBS, Activity, and Sub-Activity are supported alongside mixed-depth execution branches. Regression coverage checks weighted roll-ups, manual sibling allocations, quantity/duration weighting, accepted-quantity leaf rules, valid zero progress, and unavailable progress for missing inputs.
+- Confirmed Sub-Activity/Task parent resolution, ancestry validation, cross-project ownership checks, re-parenting safeguards, archive/restore guards, and dependency-reference checks are present in the source-level contract and test suite.
+- Fixed a CPM response defect for legacy Task rows that have ancestry columns but no explicit Parent_Type/Parent_ID: the CPM builder now preserves the inferred immediate parent type and ID in its node metadata rather than emitting blank parent metadata after validating the inferred relationship.
+- Found and closed an archived-project mutation gap. Activity, Sub-Activity, Task, WBS restore, execution-dependency, Daily Progress Log, and Quality Acceptance write paths now reject archived projects. The guard runs after the relevant project-scoped authorization check on the mutation paths, and is not embedded in the shared parent resolver used by read-only CPM/Gantt operations.
+- Added tests/execution-project-state.test.js and a legacy-Task CPM metadata regression to tests/revised-execution-hierarchy.test.js; updated test fixtures and CI to execute the archived-project guard tests.
+
+**Exact-head validation:** at PR #108 head 42afc0a288c8f294650fa0c9f6bc51d798687681, all three required GitHub Actions workflows passed:
+- Project Controls: **595 passed / 0 failed** — run #47524497175.
+- Project Health: **203 passed / 0 failed** — run #47524497180.
+- PMO Snapshot Integrity: **190 passed / 0 failed** — run #47524497158.
+- Total: **988 passed / 0 failed**.
+
+This checkpoint is source-level Node/mock/static validation only. It does not prove deployed Apps Script runtime behavior, real account authorization, live spreadsheet writes, or browser acceptance. No migration, deployment, merge, or production database change was performed. The broader Phase 4 Item 2 cross-module audit remains open; continue reviewing remaining reporting, EVM, quality, financial, and transaction side effects before closing it.
