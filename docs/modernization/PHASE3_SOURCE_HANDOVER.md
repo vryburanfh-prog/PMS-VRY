@@ -172,3 +172,18 @@ The approved change-set transaction now enforces the same durable replay invaria
 **Boundary:** This closes the idempotency parity gap for the approved change-set workflow, where `changeSetId` is a caller-stable transaction key and the journal already exists. It does **not** make ordinary legacy CRUD endpoints idempotent. The V2 gateway's `requestId` remains a per-call correlation identifier (the gateway generates one when none is supplied), and the existing clients do not yet send a stable per-user-intent key that can be safely replayed. No payload-hash deduplication or per-attempt UUID is introduced. Extending this to ordinary legacy mutations requires a separately designed client key contract plus a durable receipt/result ledger and endpoint-specific recovery semantics; until then, those legacy calls must not be advertised as safe to retry after an ambiguous timeout.
 
 The implementation is source-level only. It does not claim Apps Script runtime/Sheets atomicity beyond the existing ScriptLock/journal/compensation model. Real deployed runtime acceptance remains excluded by the user's instruction.
+
+
+## 15. Idempotency implementation verification — 2026-12-05
+
+Source/test checkpoint: `5a79354b8ff97243aa3803cc6d9f3585f7bce28e`.
+
+The Node change-set transaction engine now computes the SHA-256 fingerprint from the canonical validated change-set, persists it in the journal, and compares it against any existing journal before status-specific replay/recovery handling. This matches the Apps Script adapter's fail-closed fingerprint check for Committed, Prepared, Rollback_Failed and other existing journal states. Exact same-request Committed replay returns without additional domain writes or audit; changed or unverifiable reuse is rejected. A matching Prepared transaction remains blocked for Administrator reconciliation.
+
+Exact source/test checkpoint CI:
+- Project Controls: **532 passed / 0 failed** — run #47475311267.
+- Project Health: **175 passed / 0 failed** — run #47475311255.
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run #47475311384.
+- Total: **895 passed / 0 failed**.
+
+This is the completion evidence for the approved change-set idempotency parity work only. Ordinary legacy CRUD endpoints remain non-idempotent on ambiguous retries because no stable per-intent client key and durable result-receipt contract are currently provided. This limitation is explicit and must not be described as completed universal mutation idempotency.
