@@ -257,15 +257,15 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
   } else if (domain === 'schedule') {
     const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES);
     if (dependencies.some(function (row) {
-      if (!isActiveDependencyRecord_(row)) return false;
       const referencesActivity = String(row.Predecessor_ID || '').trim() === id ||
         String(row.Successor_ID || '').trim() === id;
       if (!referencesActivity) return false;
-      // A matching dependency with no project owner is ambiguous and must fail
-      // closed. Only a dependency explicitly owned by another project is ignored.
+      // Inactive dependencies are still historical foreign-key references.
+      // Keep the Activity row (archive it) unless every dependency is removed
+      // through the CPM workflow. Missing ownership is ambiguous and blocks.
       const owner = String(row.Project_ID || '').trim();
       return !owner || owner === pid;
-    })) throw new Error('Cannot delete this Activity while an active schedule dependency references it; update the dependency through the CPM workflow first.');
+    })) throw new Error('Cannot delete this Activity while a schedule dependency references it; remove the dependency through the CPM workflow first or archive the Activity instead.');
     const linkedActivityRecords = [
       [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Activity_ID'],
       [DB_CONFIG.TABS.TASKS, 'Activity_ID'],
