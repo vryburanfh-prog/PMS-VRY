@@ -107,3 +107,14 @@ They remain **unverified**, not passed. The Phase 3 source closeout will rely on
 Main WBS and Activity archive APIs now fail closed when governed cross-module records still reference the node. The new preflight checks Progress Updates, Financial Monitoring, Team Workload, Risks, Quality, EVM, CPM dependencies and Unified Actions as applicable, and rejects matching records with missing/inconsistent project ownership. Active child execution records remain a separate parent-archive blocker. The helper is covered by VM tests for financial references, ownership mismatch, active dependencies and an unreferenced node.
 
 Exact-head source verification at 8327957efdcbe0491cdd5be067d3d921a943f34d: Project Controls 521 passed, Project Health 175 passed, PMO Snapshot Integrity 188 passed; 884 total, zero failures. This is Node/mock/static evidence only.
+
+
+## 10. Final repository checkpoint for this continuation — 2026-12-05
+
+Current PR head: 601c23c6aefbf6dd3f217fb33cb700723a667815. Latest source/test implementation head: 8327957efdcbe0491cdd5be067d3d921a943f34d. All three PR workflows passed on the current exact PR head:
+- Project Controls: 521 passed / 0 failed (run #47453745991)
+- Project Health: 175 passed / 0 failed (run #47453746064)
+- PMO Snapshot Integrity: 188 passed / 0 failed (run #47453746048)
+- Total: 884 passed / 0 failed
+
+The V2 response registry contains 100 endpoint-specific contracts. The seven remaining API declarations without richer response schemas are retired/disabled or success-only administrative/delete endpoints; their success/error outcome is still subject to the common V2 envelope. The user's four runtime exclusions remain out of scope and unverified. The remaining work is source-level idempotency design, broader cross-module reference coverage, additional mutation failure-injection and any remaining static client-parity gaps. Phase 3 is not marked complete while those source-level gates remain open.
