@@ -2760,7 +2760,7 @@ function apiSaveExecutionDependency(projectId, payload) {
         if (predecessorId && String(row.Predecessor_ID || '').trim() === predecessorId) return;
         // Register the before-image before attempting the write: Sheets may
         // partially persist and then throw before updateRecordById_ returns.
-        changed.push({ id: row.Dependency_ID, previous: row });
+        changed.push({ id: row.Dependency_ID, previous: JSON.parse(JSON.stringify(row)) });
         updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', row.Dependency_ID, {
           Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: now
         });
@@ -2769,7 +2769,7 @@ function apiSaveExecutionDependency(projectId, payload) {
       });
       if (!predecessorId) return { success: true, dependency: null, cleared: changed.length };
       if (samePair) {
-        changed.push({ id: samePair.Dependency_ID, previous: samePair });
+        changed.push({ id: samePair.Dependency_ID, previous: JSON.parse(JSON.stringify(samePair)) });
         updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', samePair.Dependency_ID, {
           Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag,
           Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: now
