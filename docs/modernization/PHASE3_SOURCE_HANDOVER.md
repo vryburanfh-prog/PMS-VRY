@@ -100,3 +100,10 @@ They remain **unverified**, not passed. The Phase 3 source closeout will rely on
 3. Additional endpoint-specific failure-injection tests for uncovered mutation families, beyond shared audit, EVM, change-set, execution, dependency and progress compensation.
 4. Both-client parity and static regression coverage for dashboard, Gantt, progress, EVM, reports and exports.
 5. Fresh all-green CI on the final PR head and consistent roadmap/inventory/handover/PR metadata.
+
+
+## 9. WBS archive safeguards — 2026-12-05
+
+Main WBS and Activity archive APIs now fail closed when governed cross-module records still reference the node. The new preflight checks Progress Updates, Financial Monitoring, Team Workload, Risks, Quality, EVM, CPM dependencies and Unified Actions as applicable, and rejects matching records with missing/inconsistent project ownership. Active child execution records remain a separate parent-archive blocker. The helper is covered by VM tests for financial references, ownership mismatch, active dependencies and an unreferenced node.
+
+Exact-head source verification at 8327957efdcbe0491cdd5be067d3d921a943f34d: Project Controls 521 passed, Project Health 175 passed, PMO Snapshot Integrity 188 passed; 884 total, zero failures. This is Node/mock/static evidence only.
