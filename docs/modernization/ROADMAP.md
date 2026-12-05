@@ -1058,3 +1058,27 @@ Exact-head free GitHub Actions:
 - Total: **907 passed / 0 failed**.
 
 This closes the newly identified source gaps only. The wider cross-module reference matrix and transaction-side-effect audit remains open; do not mark Item 4 complete until remaining module families and restore/re-parent paths have been checked. All evidence is source-level Node/mock/static testing. The user's four runtime exclusions remain unverified and out of scope.
+
+
+### Cross-module delete, transaction and database-transfer audit expansion — 2026-12-05
+
+The audit continued across the remaining destructive paths, project-data transfer and hierarchy progress side effects.
+
+Additional source safeguards:
+- Shared project-reference checks now fail closed for matching foreign-owned references in Unified Actions and EVM Actual Cost links, as well as ordinary project-scoped foreign keys and CPM dependencies. A same-ID reference with a different Project_ID is treated as an integrity fault, not silently ignored.
+- Main WBS deletion now recalculates project progress after the audited delete. If recalculation fails, the deleted WBS record is restored, only the newly-created delete audit row is removed, and the prior progress roll-up is recalculated. Activity deletion now uses the same compensation helper.
+- Generic Change Set deletion of Main WBS and Activities is disabled so it cannot bypass the dedicated roll-up-safe deletion workflow. Generic Project Controls deletion is also blocked for Main WBS, legacy Sub WBS, Activities, Sub-Activities and Tasks.
+- Generic registry deletion now protects approved Document Revisions, submitted/in-review/decided Change Requests and accepted Quality Inspections. Quality Acceptance records are protected from permanent deletion because they drive accepted-quantity progress.
+- Start Fresh now clears the Phase 3 Sub-Activities and Tasks tables as well as the other project-scoped Phase 3 tables, while retaining organization-level Project Calendar definitions.
+- Database import now checks full project-data tab coverage before backup or writes. It rejects imports when a populated source/target project-data tab is missing on the other side, preventing stale child rows or silent omission of populated Phase 3 hierarchy/governance tables.
+
+Regression tests cover Main WBS delete rollback, generic-delete bypasses, Start Fresh child-table coverage, partial import coverage, status normalization and foreign-owned CPM/Unified Action/EVM references.
+
+Exact PR #105 head: fae1dc251f5c4efd1d380c97d5cf40bb3346d5e2.
+All three exact-head PR workflows passed:
+- Project Controls: **547 passed / 0 failed** — run [#47482188305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188305).
+- Project Health: **175 passed / 0 failed** — run [#47482188391](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188391).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47482188396](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188396).
+- Total: **910 passed / 0 failed**.
+
+The broader Item 4 audit remains open until the remaining reference families and transaction side effects have been checked. The four runtime activities excluded by the user remain unverified: live Google identity/role authorization, deployed Apps Script behavior, browser acceptance, and disposable Google Sheets migration/restore rehearsal. No production deployment or live spreadsheet mutation was performed.
