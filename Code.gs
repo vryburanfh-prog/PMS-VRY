@@ -3283,7 +3283,8 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
 
 function apiCreateProjectBaseline(projectId, baselineName, remarks) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
     if (!projectId) throw new Error('Project_ID is required.');
@@ -3348,7 +3349,7 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
     delete responseBaseline.Snapshot_JSON;
     return { success: true, baseline: responseBaseline, snapshotCaptured: true };
   } finally {
-    lock.releaseLock();
+    if (ownsLock) lock.releaseLock();
   }
 }
 function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
@@ -3786,7 +3787,8 @@ function assertGovernedRegistryRecordDeleteSafe_(tabName, recordId, projectId, r
 
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const cfg = CONTROLS_REGISTRY_CONFIG[registryKey];
     if (!cfg) throw new Error('Unknown registry module: ' + registryKey);
@@ -3815,7 +3817,7 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
     }
     return deleteRecordWithAuditRollbackUnderLock_(cfg.tab, cfg.idCol, recordId,
       'DELETE_' + cfg.module.toUpperCase(), cfg.module, ctx, existing, 'Deleted ' + registryKey + ' record');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiGetProgressAndWeeklyReports(projectId) {
@@ -4445,7 +4447,8 @@ function apiSaveWeeklyReport(projectId, payload) {
  */
 function apiDeleteWeeklyReport(projectId, reportId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     if (!projectId || !reportId) throw new Error('Project_ID and Report_ID are required.');
     const pid = String(projectId).trim();
@@ -4458,7 +4461,7 @@ function apiDeleteWeeklyReport(projectId, reportId) {
     }
     return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId,
       'DELETE_WEEKLY_REPORT', 'Weekly_Reports', ctx, existing, 'Deleted weekly project report');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiGetProjectReferenceNames(projectId) {
@@ -4738,7 +4741,8 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
  */
 function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     if (!projectId || !assignmentId) throw new Error('Project_ID and Assignment_ID are required.');
     const pid = String(projectId).trim();
@@ -4748,7 +4752,7 @@ function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
     if (String(existing.Assigned_Project_ID || '').trim() !== pid) throw new Error('Assignment does not belong to the active project.');
     return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId,
       'DELETE_TEAM_WORKLOAD', 'Team_Workload', ctx, existing, 'Deleted team workload assignment');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function resolvePhase10TabName_(kind) {
@@ -4977,7 +4981,8 @@ function apiSaveProcurementItem(projectId, payload) {
  */
 function apiDeleteProcurementItem(projectId, procurementId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     if (!projectId || !procurementId) throw new Error('Project_ID and Procurement_ID are required.');
     const pid = String(projectId).trim();
@@ -4988,7 +4993,7 @@ function apiDeleteProcurementItem(projectId, procurementId) {
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Procurement item does not belong to the active project.');
     return deleteRecordWithAuditRollbackUnderLock_(procTab, 'Procurement_ID', procurementId,
       'DELETE_PROCUREMENT', procTab, ctx, existing, 'Deleted procurement/logistics item');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiSaveFinancialItem(projectId, payload) {
@@ -5056,7 +5061,8 @@ function apiSaveFinancialItem(projectId, payload) {
  */
 function apiDeleteFinancialItem(projectId, financialId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     if (!projectId || !financialId) throw new Error('Project_ID and Financial_ID are required.');
     const pid = String(projectId).trim();
@@ -5069,7 +5075,7 @@ function apiDeleteFinancialItem(projectId, financialId) {
     changeSetValidateDeleteSafety_('cost', financialId, pid, existing, null);
     return deleteRecordWithAuditRollbackUnderLock_(finTab, 'Financial_ID', financialId,
       'DELETE_FINANCIAL', finTab, ctx, existing, 'Deleted financial monitoring item');
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function resolvePhase11TabName_(kind) {
