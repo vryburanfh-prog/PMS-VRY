@@ -240,3 +240,30 @@ test('provides executive priority totals and per-module coverage counts', () => 
   assert.equal(model.managementSummary.moduleCoverage.financialMonitoring.available, 1);
 });
 
+
+
+test('executive dashboard and PMO threshold digest require explicit boolean module permissions', () => {
+  function endpoint(name) {
+    const start = appsScriptSource.indexOf('function ' + name + '(');
+    const end = appsScriptSource.indexOf('\\nfunction ', start + 10);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return appsScriptSource.slice(start, end);
+  }
+  const executive = endpoint('apiGetExecutiveDashboardData');
+  for (const moduleName of ['Team_Workload', 'Financial_Monitoring', 'Procurement_Logistics', 'Progress', 'Weekly_Reports']) {
+    assert.ok(executive.includes("ctx.permissions['" + moduleName + "'].view === true"),
+      'executive dashboard must require an explicit boolean view permission for ' + moduleName);
+  }
+  assert.ok(executive.includes('ctx.isAdmin === true'));
+  assert.ok(!/Boolean\\(ctx\\.isAdmin \\|\\| \\(ctx\\.permissions\\[[^\\]]+\\] && ctx\\.permissions\\[[^\\]]+\\]\\.view\\)\\)/.test(executive),
+    'executive dashboard must not grant access from truthy non-boolean permissions');
+
+  const alerts = endpoint('apiGetAlertThresholdsData');
+  for (const moduleName of ['Team_Workload', 'Financial_Monitoring', 'Procurement_Logistics']) {
+    assert.ok(alerts.includes("ctx.permissions['" + moduleName + "'].view === true"),
+      'PMO threshold digest must require an explicit boolean view permission for ' + moduleName);
+  }
+  assert.ok(alerts.includes('ctx.isAdmin === true'));
+  assert.ok(!/Boolean\\(ctx\\.isAdmin \\|\\| \\(ctx\\.permissions\\[[^\\]]+\\] && ctx\\.permissions\\[[^\\]]+\\]\\.view\\)\\)/.test(alerts),
+    'PMO threshold digest must not grant access from truthy non-boolean permissions');
+});
