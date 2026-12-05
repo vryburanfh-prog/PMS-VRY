@@ -1131,3 +1131,14 @@ Phase 3 completion evidence is the final exact-PR-head verification recorded bel
 **Phase 4 carry-forward — durable mutation idempotency (required):** implement a stable caller-supplied key representing one user intent, persisted in a durable ledger atomically with the eligible mutation; define replay behavior for completed/in-progress/failed requests, key scope and expiry/retention, payload conflict handling, authorization and project scoping, concurrency/locking, rollback and partial-write recovery, response replay, and migration/compatibility for legacy clients. V2 `requestId` remains correlation-only until this contract is implemented. Do not use payload-hash deduplication or generate a new key for each retry. Add source tests for same-key replay, concurrent duplicate submissions, same key with conflicting payload, crash/partial-write recovery, ledger retention and legacy-client behavior. This is a Phase 4 requirement, not a Phase 3 defect silently waived.
 
 **Final PR #105 head before this documentation update:** `369fbd8e2f9a75e7e5981a1f0cfbccfd1b32e4c1`. The final post-documentation head and its three exact-head CI run IDs are recorded in the subsequent verification update. PR #105 remains Draft/open/unmerged. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change was performed.
+
+
+### Exact-head closeout verification — documentation checkpoint 0120cc97d3bb2c870dc6fef30de5c30a11c1abff — 2026-12-05
+
+All three free GitHub Actions workflows passed on this exact documentation checkpoint:
+- Project Controls: **551 passed / 0 failed** — run [#47486571239](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571239).
+- Project Health: **175 passed / 0 failed** — run [#47486571240](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571240).
+- PMO Snapshot Integrity: **189 passed / 0 failed** — run [#47486571245](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571245).
+- Total: **915 passed / 0 failed**.
+
+This checkpoint verifies the Phase 3 source-only closeout documentation and the Phase 4 durable-idempotency carry-forward. The user-excluded runtime activities remain unverified and out of scope. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation.
