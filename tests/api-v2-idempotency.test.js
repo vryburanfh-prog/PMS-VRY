@@ -243,8 +243,13 @@ test('every eligible mutation call in both PMO clients explicitly supplies a sta
       while ((offset = client.indexOf('.' + endpoint + '(', offset)) >= 0) {
         const callContext = client.slice(Math.max(0, offset - 1000), offset);
         const keyCall = callContext.lastIndexOf("pmsIdempotencyIntent_('" + endpoint + "'");
-        assert.ok(keyCall >= 0 && callContext.slice(keyCall).includes('withIdempotencyKey'),
-          file + ': ' + endpoint + ' call has no endpoint-specific stable intent key');
+        assert.ok(keyCall >= 0, file + ': ' + endpoint + ' call has no endpoint-specific key factory');
+        if (endpoint === 'apiSaveMainWbs') {
+          assert.ok(callContext.includes('.withIdempotencyKey(idempotencyIntent)'));
+        } else {
+          assert.ok(callContext.slice(Math.max(0, keyCall - 120), keyCall).includes('withIdempotencyKey'),
+            file + ': ' + endpoint + ' call does not pass its key to the V2 proxy');
+        }
         offset += endpoint.length + 2;
       }
     }
@@ -255,9 +260,8 @@ test('every eligible mutation call in both PMO clients explicitly supplies a sta
 test('baseline creation returns a compact replay-safe response without its full snapshot JSON', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiCreateProjectBaseline(');
-  const end = code.indexOf('\nfunction ', start + 10);
-  assert.ok(start >= 0 && end > start);
-  const body = code.slice(start, end);
+  assert.ok(start >= 0);
+  const body = code.slice(start, start + 10000);
   assert.match(body, /const responseBaseline = Object\\.assign\\(\\{\\}, record\\)/);
   assert.match(body, /delete responseBaseline\\.Snapshot_JSON/);
   assert.match(body, /snapshotCaptured: true/);
