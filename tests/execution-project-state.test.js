@@ -83,3 +83,20 @@ test('Daily Progress Log save and review guard against syncing to non-leaf Activ
   assert.match(extractFunction('apiReviewProgressLog'), /assertProgressLogActivityLeaf_\(pid, existing\.Activity_ID\)/);
   assert.match(extractFunction('apiReviewProgressLog'), /assertExecutionProjectActive_\(pid\)/);
 });
+
+test('EVM approval revalidates the linked Sub-Activity or Task acceptance target', () => {
+  const evmSource = fs.readFileSync(path.join(__dirname, '..', 'EVM.gs'), 'utf8');
+  const start = evmSource.indexOf('function apiReviewEvmEarnedValueEvidence(');
+  const open = evmSource.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < evmSource.length; i += 1) {
+    if (evmSource[i] === '{') depth += 1;
+    if (evmSource[i] === '}') {
+      depth -= 1;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  const review = evmSource.slice(start, end);
+  assert.match(review, /evmValidateQualityAcceptance_\(auth\.projectId, record\.Source_Acceptance_ID,\s*record\.Activity_ID, record\.WBS_ID, record\.Sub_Activity_ID, record\.Task_ID\)/);
+});
