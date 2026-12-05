@@ -14,6 +14,10 @@ on:
       - 'index.html'
       - 'Presentation.html'
       - '.github/workflows/project-controls-tests.yml'
+      - '.github/workflows/project-health-tests.yml'
+      - '.github/workflows/pmo-snapshot-insert-integrity-tests.yml'
+      - '.github/workflows/project-health-tests.yml'
+      - '.github/workflows/pmo-snapshot-insert-integrity-tests.yml'
   push:
     branches:
       - main
