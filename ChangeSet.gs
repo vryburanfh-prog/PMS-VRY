@@ -279,6 +279,10 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     if (changeSetHasUnifiedActionReference_('Risks', id, pid)) {
       throw new Error('Cannot delete this Risk while a Unified Action references it.');
     }
+  } else if (domain === 'issue') {
+    if (changeSetHasUnifiedActionReference_('Issues', id, pid)) {
+      throw new Error('Cannot delete this Issue while a Unified Action references it.');
+    }
   } else if (domain === 'documents') {
     throw new Error('Document revisions cannot be deleted through a generic change set; use the controlled document workflow.');
   } else if (domain === 'quality') {
