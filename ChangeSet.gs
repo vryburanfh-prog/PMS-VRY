@@ -213,7 +213,9 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
   if (domain === 'scope') {
     const references = [
       [DB_CONFIG.TABS.SUB_WBS, 'Parent_Main_WBS_ID'],
+      [DB_CONFIG.TABS.SUB_WBS, 'Parent_WBS_ID'],
       [DB_CONFIG.TABS.ACTIVITIES, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.TASKS, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.FINANCIAL, 'Main_WBS_ID'],
