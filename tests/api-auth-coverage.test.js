@@ -316,8 +316,8 @@ test('activity and dependency writes restore prior state when dependency synchro
     'dependency failure handler must surround dependency synchronization');
   assert.ok(body.indexOf("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing)", recoveryAt) > recoveryAt,
     'activity updates must restore the previous activity record');
-  assert.ok(body.indexOf("deleteRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId)", recoveryAt) > recoveryAt,
-    'new activity rows must be deleted if dependency synchronization fails');
+  assert.ok(body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', [actId])", recoveryAt) > recoveryAt,
+    'new activity rows must be deleted by their generated ID if dependency synchronization fails');
   assert.ok(body.indexOf('writeAuditLog_(') > recoveryAt,
     'audit logging must occur only after dependency synchronization succeeds');
 });
