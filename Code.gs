@@ -1046,17 +1046,21 @@ function apiGetPortfolioData(filters) {
   if (filters.includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
 
   const allProjects = getTableRecords_(DB_CONFIG.TABS.PROJECTS);
-  const assignments = ctx.isAdmin ? getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) : [];
-  const canViewMilestones = Boolean(ctx.isAdmin || (ctx.permissions['Milestones'] && ctx.permissions['Milestones'].view));
-  const canViewSchedule = Boolean(ctx.isAdmin || (ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
-  const canViewRisks = Boolean(ctx.isAdmin || (ctx.permissions['Risks'] && ctx.permissions['Risks'].view));
-  const canViewIssues = Boolean(ctx.isAdmin || (ctx.permissions['Issues'] && ctx.permissions['Issues'].view));
-  const canViewDeliverables = Boolean(ctx.isAdmin || (ctx.permissions['Deliverables'] && ctx.permissions['Deliverables'].view));
-  const canViewPermits = Boolean(ctx.isAdmin || (ctx.permissions['Permits'] && ctx.permissions['Permits'].view));
-  const canViewApprovals = Boolean(ctx.isAdmin || (ctx.permissions['Approvals'] && ctx.permissions['Approvals'].view));
-  const canViewWorkload = Boolean(ctx.isAdmin || (ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view));
-  const canViewProcurement = Boolean(ctx.isAdmin || (ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view));
-  const canViewFinancial = Boolean(ctx.isAdmin || (ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view));
+  const assignments = ctx.isAdmin === true ? getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) : [];
+  const canViewModule = function (moduleName) {
+    return ctx.isAdmin === true ||
+      Boolean(ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true);
+  };
+  const canViewMilestones = canViewModule('Milestones');
+  const canViewSchedule = canViewModule('WBS_Schedule');
+  const canViewRisks = canViewModule('Risks');
+  const canViewIssues = canViewModule('Issues');
+  const canViewDeliverables = canViewModule('Deliverables');
+  const canViewPermits = canViewModule('Permits');
+  const canViewApprovals = canViewModule('Approvals');
+  const canViewWorkload = canViewModule('Team_Workload');
+  const canViewProcurement = canViewModule('Procurement_Logistics');
+  const canViewFinancial = canViewModule('Financial_Monitoring');
   const milestones = canViewMilestones ? getTableRecords_(DB_CONFIG.TABS.MILESTONES) : [];
   const risks = canViewRisks ? getTableRecords_(DB_CONFIG.TABS.RISKS) : [];
   const issues = canViewIssues ? getTableRecords_(DB_CONFIG.TABS.ISSUES) : [];
