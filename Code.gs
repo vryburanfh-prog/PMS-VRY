@@ -5151,6 +5151,20 @@ function apiSaveFinancialItem(projectId, payload) {
   // Reject dangling or cross-project WBS links before persisting financial data.
   changeSetValidateProjectReferences_('cost', pid, record);
 
+  // Cost category is part of the EVM Actual Cost source contract. Once an
+  // active EVM transaction references this Financial Monitoring item, changing
+  // its category would silently invalidate the cross-module provenance.
+  if (isUpdate && String(existing.Cost_Category || '').trim() !== category) {
+    const linkedEvmCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (row) {
+      return String(row.Project_ID || '').trim() === pid &&
+        String(row.Source_Financial_ID || '').trim() === rawId &&
+        String(row.Approval_Status || '') !== 'Rejected';
+    });
+    if (linkedEvmCosts.length) {
+      throw new Error('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.');
+    }
+  }
+
   let prevClean = null;
   finId = saveRecordAndAuditUnderLock_(finTab, 'Financial_ID', record, isUpdate, existing,
     'FIN', 4, ctx, 'CREATE_FINANCIAL', 'UPDATE_FINANCIAL', finTab,
