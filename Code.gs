@@ -1753,6 +1753,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
       }
     }
     if (!archiveFlag) {
+      assertExecutionProjectActive_(pid);
       // Re-resolve ancestry under the mutation lock so restored nodes cannot
       // become active beneath an archived or missing parent.
       if (type === 'main') {
