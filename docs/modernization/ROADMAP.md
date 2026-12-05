@@ -1529,3 +1529,9 @@ These are source-level Node/mock/static checks only. They do not constitute depl
 - Added a source-level regression test requiring the Activity write, dependency synchronization, and progress recalculation to share the same compensation boundary. This does not replace live Sheets failure-injection testing.
 
 - Follow-up within the same Activity transaction: audit-write failure compensation previously restored the entire dependency collection inside one rollback callback, so one failing row restore could skip later rows. The audit-failure path now attempts deletion of the newly created dependency and restoration of each prior dependency independently, recording all failures. Added a regression assertion for per-row best-effort compensation.
+
+
+### Phase 4 Item 2 — Execution dependency partial-write compensation
+- The execution-hierarchy dependency editor recorded a dependency before-image only after the Sheets update helper returned. If a multi-column update partially persisted and then threw, the failing dependency itself was absent from the rollback list.
+- The editor now registers each managed dependency's original row before attempting its update. Newly created dependency IDs are also recovered from the mutable record object if the insert helper assigns the ID and then throws during persistence. Compensation therefore includes the operation that failed mid-write, not only earlier completed operations.
+- Added a mocked partial-write regression that mutates a dependency row and throws before the update helper returns, then verifies the original row is restored. Live Sheets failure-injection remains unperformed.
