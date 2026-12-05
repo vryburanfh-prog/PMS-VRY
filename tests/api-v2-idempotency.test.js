@@ -274,8 +274,8 @@ test('every allowlisted endpoint is present and safe to invoke under the gateway
     const end = source.indexOf('\nfunction ', start + 10);
     const body = source.slice(start, end > start ? end : start + 6000);
     if (body.includes('waitLock')) {
-      assert.match(body, /hasLock\\(\\)/, endpoint + ' must recognize a gateway-owned ScriptLock');
-      assert.match(body, /if\\s*\\(\\s*owns[A-Za-z]*Lock\\s*\\)\\s*[A-Za-z]*lock\\.releaseLock\\(\\)/i,
+      assert.match(body, /hasLock\(\)/, endpoint + ' must recognize a gateway-owned ScriptLock');
+      assert.match(body, /if\s*\(\s*owns[A-Za-z]*Lock\s*\)\s*[A-Za-z]*lock\.releaseLock\(\)/i,
         endpoint + ' must release only a lock it acquired');
     }
   }
