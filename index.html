@@ -1166,7 +1166,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             summary: value('gov-impact-summary-' + area)
           };
         });
-        runner.apiSaveChangeRequest(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveChangeRequest', 'submitGovernanceForm_'))
+        .apiSaveChangeRequest(projectId, {
           Title: value('gov-change-title'), Rationale: value('gov-change-rationale'),
           Impact_Assessment_JSON: impactAssessment
         });
@@ -1210,7 +1211,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         runner.apiTransitionUnifiedAction(projectId, value('gov-action-transition-id'),
           value('gov-action-transition-status'));
       } else if (kind === 'meeting') {
-        runner.apiSaveMeetingRecord(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveMeetingRecord', 'submitGovernanceForm_'))
+        .apiSaveMeetingRecord(projectId, {
           Meeting_Type: value('gov-meeting-type'), Title: value('gov-meeting-title'),
           Meeting_Date: value('gov-meeting-date'), Chair_Email: value('gov-meeting-chair'),
           Attendees: value('gov-meeting-attendees').split(',').map(item => item.trim()).filter(Boolean),
@@ -2590,6 +2592,7 @@ function taskHasParent_(task, parentType, parentId) {
           btn.textContent = '⟳ Recalculate Weighted Progress';
           alert('Error recalculating progress: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiRecalculateWeightedProgress', 'runWeightedProgressRollup'))
         .apiRecalculateWeightedProgress(APP_STATE.selectedProjectId, method);
     }
 
@@ -2944,6 +2947,7 @@ function taskHasParent_(task, parentType, parentId) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error updating activity: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiQuickUpdateGanttActivity', 'submitGanttQuickEdit'))
         .apiQuickUpdateGanttActivity(actId, updates);
     }
 
@@ -7280,6 +7284,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to save schedule: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveDigestTriggerConfig', 'saveDigestScheduleConfig_'))
         .apiSaveDigestTriggerConfig(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -7539,6 +7544,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       PMS_SERVER_RUN
         .withSuccessHandler(res => renderEscalationsContent_(res))
         .withFailureHandler(err => alert('Failed to resolve escalation: ' + (err && err.message ? err.message : err)))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertEscalationItem', 'resolveEscalationRow_'))
         .apiUpsertEscalationItem(updated, APP_STATE.selectedProjectId || '');
     }
 
@@ -7586,6 +7592,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to save escalation: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertEscalationItem', 'saveEscalationForm_'))
         .apiUpsertEscalationItem(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -7832,6 +7839,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to capture snapshot: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiCapturePmoSnapshot', 'capturePhase19Snapshot_'))
         .apiCapturePmoSnapshot(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -8513,7 +8521,8 @@ function submitGenerateClientDeck() {
       btn.textContent = '✨ Generate & Publish Presentation';
       alert('Error generating deck: ' + (err && err.message ? err.message : err));
     })
-    .apiGenerateClientPresentation(config);
+    .withIdempotencyKey(pmsIdempotencyIntent_('apiGenerateClientPresentation', 'submitGenerateClientDeck'))
+        .apiGenerateClientPresentation(config);
 }
 
 function copyGeneratedDeckUrl() {
