@@ -657,14 +657,15 @@ test('unified action transition API enforces terminal states and audit attributi
   assert.throws(() => context.apiTransitionUnifiedAction('P-1', 'ACT-1', 'Open'), /Invalid action transition/);
 });
 
-test('quality WBS references must resolve uniquely to the same project', () => {
+test('quality WBS references must resolve uniquely to the same active project and valid ancestry', () => {
   const records = {
-    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
-    Sub_WBS: [{ Project_ID: 'P-1', Sub_WBS_ID: 'SW-1' }]
+    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }],
+    Sub_WBS: [{ Project_ID: 'P-1', Sub_WBS_ID: 'SW-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }]
   };
   const context = runFunctions(['assertGovernanceWbsReference_'], {
     DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
     getTableRecords_: tab => records[tab] || [],
+    getOptionalTableRecords_: tab => records[tab] || [],
     assertRecordProjectOwnership_: (row, projectId, label) => {
       if (!row || String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
       return row;
@@ -673,11 +674,42 @@ test('quality WBS references must resolve uniquely to the same project', () => {
   assert.equal(context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS').Main_WBS_ID, 'MW-1');
   assert.equal(context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS').Sub_WBS_ID, 'SW-1');
   assert.equal(context.assertGovernanceWbsReference_('P-1', '', 'WBS'), null);
+  records.Main_WBS[0].Is_Archived = 'TRUE';
+  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /archived/);
+  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /archived/);
+  records.Main_WBS[0].Is_Archived = 'FALSE';
+  records.Sub_WBS[0].Is_Archived = 'TRUE';
+  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /archived/);
+  records.Sub_WBS[0].Is_Archived = 'FALSE';
+  records.Sub_WBS[0].Parent_Main_WBS_ID = 'MW-MISSING';
+  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /parent Main WBS is missing or ambiguous/);
+  records.Sub_WBS[0].Parent_Main_WBS_ID = 'MW-1';
   records.Sub_WBS.push({ Project_ID: 'P-1', Sub_WBS_ID: 'MW-1' });
   assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /ambiguous/);
   records.Sub_WBS.pop();
   records.Main_WBS[0].Project_ID = 'P-2';
   assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /project ownership mismatch/);
+});
+
+test('quality inspection and NCR activity links reject archived Activity or Main WBS parents', () => {
+  const records = {
+    Activities: [{ Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }],
+    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }]
+  };
+  const context = runFunctions(['assertGovernanceActiveExecutionReference_'], {
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS' } },
+    findRecordRowById_: (tab, idField, id) => (records[tab] || []).find(row => String(row[idField]) === String(id)) || null,
+    assertRecordProjectOwnership_: (row, projectId, label) => {
+      if (!row || String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
+      return row;
+    }
+  });
+  assert.equal(context.assertGovernanceActiveExecutionReference_('P-1', 'ACT-1', 'Inspection Activity').Activity_ID, 'ACT-1');
+  records.Activities[0].Is_Archived = 'TRUE';
+  assert.throws(() => context.assertGovernanceActiveExecutionReference_('P-1', 'ACT-1', 'Inspection Activity'), /archived/);
+  records.Activities[0].Is_Archived = 'FALSE';
+  records.Main_WBS[0].Is_Archived = 'TRUE';
+  assert.throws(() => context.assertGovernanceActiveExecutionReference_('P-1', 'ACT-1', 'NCR Activity'), /Main WBS is archived/);
 });
 
 test('quality corrective action lifecycle requires NCR linkage and evidence-backed verification', () => {

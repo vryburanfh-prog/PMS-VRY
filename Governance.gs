@@ -142,7 +142,39 @@ function assertGovernanceWbsReference_(projectId, wbsIdValue, label) {
   if (matches.length > 1) throw new Error(label + ' is ambiguous across Main WBS and Sub WBS records.');
   const record = matches[0] || null;
   assertRecordProjectOwnership_(record, projectId, label);
+  if (record.Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(record.Is_Archived || '').trim().toUpperCase()) !== -1) {
+    throw new Error(label + ' is archived and cannot receive new or updated links.');
+  }
+  if (record.Sub_WBS_ID) {
+    const parentMainId = String(record.Parent_Main_WBS_ID || record.Main_WBS_ID || record.Parent_WBS_ID || '').trim();
+    if (!parentMainId) throw new Error(label + ' legacy Sub WBS has no parent Main WBS.');
+    const parents = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(row =>
+      String(row.Main_WBS_ID || '').trim() === parentMainId);
+    if (parents.length !== 1) throw new Error(label + ' legacy Sub WBS parent Main WBS is missing or ambiguous.');
+    assertRecordProjectOwnership_(parents[0], projectId, label + ' parent Main WBS');
+    if (parents[0].Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(parents[0].Is_Archived || '').trim().toUpperCase()) !== -1) {
+      throw new Error(label + ' parent Main WBS is archived.');
+    }
+  }
   return record;
+}
+
+function assertGovernanceActiveExecutionReference_(projectId, activityIdValue, label) {
+  const activityId = String(activityIdValue || '').trim();
+  if (!activityId) return null;
+  const activity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
+  assertRecordProjectOwnership_(activity, projectId, label);
+  if (activity.Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(activity.Is_Archived || '').trim().toUpperCase()) !== -1) {
+    throw new Error(label + ' is archived and cannot receive new or updated quality records.');
+  }
+  const mainId = String(activity.Main_WBS_ID || '').trim();
+  if (!mainId) throw new Error(label + ' has no Main WBS parent.');
+  const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
+  assertRecordProjectOwnership_(main, projectId, label + ' Main WBS');
+  if (main.Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(main.Is_Archived || '').trim().toUpperCase()) !== -1) {
+    throw new Error(label + ' Main WBS is archived.');
+  }
+  return activity;
 }
 
 function assertGovernanceDocumentEvidence_(projectId, evidenceIdsValue, label, required) {
@@ -947,9 +979,7 @@ function apiSaveQualityInspection(projectId, payload) {
     assertProjectAssignment_(ctx, projectId);
     const input = payload || {};
     let activityId = String(input.Activity_ID || input.activityId || '').trim();
-    if (activityId) assertRecordProjectOwnership_(
-      findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'Inspection Activity'
-    );
+    if (activityId) assertGovernanceActiveExecutionReference_(projectId, activityId, 'Inspection Activity');
     const wbsId = String(input.WBS_ID || input.wbsId || '').trim();
     if (wbsId) assertGovernanceWbsReference_(projectId, wbsId, 'Inspection WBS');
     const record = {
@@ -1022,9 +1052,7 @@ function apiCreateQualityNcr(projectId, payload) {
       findRecordRowById_(DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID', inspectionId), projectId, 'Quality Inspection'
     );
     let activityId = String(input.Activity_ID || input.activityId || '').trim();
-    if (activityId) assertRecordProjectOwnership_(
-      findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId), projectId, 'NCR Activity'
-    );
+    if (activityId) assertGovernanceActiveExecutionReference_(projectId, activityId, 'NCR Activity');
     const wbsId = String(input.WBS_ID || input.wbsId || '').trim();
     if (wbsId) assertGovernanceWbsReference_(projectId, wbsId, 'NCR WBS');
     const record = {
