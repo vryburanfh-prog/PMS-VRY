@@ -1792,3 +1792,14 @@ function runPMSecurityMigration_() {
     lock.releaseLock();
   }
 }
+
+
+/**
+ * Public Apps Script editor entry point for the controlled Phase 3 schema migration.
+ * Keep the implementation private so callers use this explicit reviewed entry point.
+ * This function performs writes and must only be run against a disposable test copy
+ * until the test-copy acceptance checks and release approval are complete.
+ */
+function runPMSecurityMigration() {
+  return runPMSecurityMigration_();
+}
