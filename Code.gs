@@ -2338,19 +2338,24 @@ function apiSaveActivity(payload) {
     }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     let activityAuditPrevious = null;
     let activityAuditUpdated = record;
-    if (isUpdate) {
-      const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, record);
-      activityAuditPrevious = res.previous;
-      activityAuditUpdated = res.updated;
-    } else {
-      insertRecordWithGeneratedId_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', 'ACT', 4, record);
-      actId = record.Activity_ID;
-    }
-  
     let dependencyRows = [];
     let createdDependencyId = '';
     let activityProgressRollup = null;
+    let activityWriteStarted = false;
     try {
+      // Keep the Activity write inside the same compensation boundary as its
+      // dependency synchronization and derived project-progress recalculation.
+      // A Sheets write may partially persist and then throw.
+      activityWriteStarted = true;
+      if (isUpdate) {
+        const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, record);
+        activityAuditPrevious = res.previous;
+        activityAuditUpdated = res.updated;
+      } else {
+        insertRecordWithGeneratedId_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', 'ACT', 4, record);
+        actId = record.Activity_ID;
+      }
+
       // Synchronize the activity's single predecessor relationship; keep removed links as inactive history.
       dependencyRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
         return String(d.Project_ID || '').trim() === record.Project_ID && String(d.Successor_ID || '').trim() === actId && isActiveDependencyRecord_(d);
@@ -2415,12 +2420,16 @@ function apiSaveActivity(payload) {
       if (createdDependencyId) attemptDependencyRollback('new dependency row', function () {
         deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId]);
       });
-      if (isUpdate) {
+      if (activityWriteStarted && isUpdate) {
         attemptDependencyRollback('Activity record', function () {
           updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing);
         });
-      } else if (actId) {
-        attemptDependencyRollback('new Activity record', function () {
+      } else if (activityWriteStarted) {
+        // insertRecordWithGeneratedId_ assigns the ID to record before the
+        // Sheets write, so recover it even when setValues throws after a
+        // partial persist and the helper never returns.
+        actId = actId || String(record.Activity_ID || '').trim();
+        if (actId) attemptDependencyRollback('new Activity record', function () {
           deleteRecordsByIds_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', [actId]);
         });
       }
