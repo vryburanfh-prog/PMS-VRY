@@ -490,7 +490,7 @@ test('interactive Gantt preserves unavailable progress and blank quick edits', (
   assert.ok(html.includes("r.equivalentProgress === null ? '—'"));
   assert.ok(html.includes("act.Actual_Progress == null ? '' : act.Actual_Progress"));
 
-  const start = codeGs.indexOf('function apiQuickUpdateGanttActivity(activityId, updates)');
+  const start = codeGs.indexOf('function apiQuickUpdateGanttActivity(activityId, updates, projectId)');
   const end = codeGs.indexOf('\nfunction ', start + 10);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
