@@ -1142,3 +1142,12 @@ All three free GitHub Actions workflows passed on this exact documentation check
 - Total: **915 passed / 0 failed**.
 
 This checkpoint verifies the Phase 3 source-only closeout documentation and the Phase 4 durable-idempotency carry-forward. The user-excluded runtime activities remain unverified and out of scope. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation.
+
+
+### Integration browser probe — authentication boundary — 2026-12-05
+
+A read-only Playwright smoke probe was added under `.github/scripts/integration-browser-smoke.cjs` and `.github/workflows/phase3-integration-browser-smoke.yml`. It targets only the published PMS-VRY integration Google Site and the integration Apps Script web-app URL supplied for testing. The endpoint is supplied through the `GAS_TEST_WEB_APP_URL` Actions secret; the workflow never prints its value. The workflow uses a GitHub-hosted Ubuntu 24.04 runner and pinned Playwright/Chromium, with a seven-day report artifact.
+
+Run [#47493153948](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47493153948) successfully installed the browser and executed both navigation probes. Both targets returned a Google sign-in/access gate in the unauthenticated runner, so neither application UI was accepted or validated. The run is a **blocked/negative access-boundary result**, not a browser acceptance pass and not evidence that either application is broken. No login automation, access-control bypass, form submission, application mutation or deployment was attempted. The short-lived report is attached to that run's artifact.
+
+This result confirms that authenticated browser acceptance still requires a legitimate Google session and remains among the four explicitly excluded runtime activities. The source-level Phase 3 closeout and its three required CI workflows are separate from this probe. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change occurred.
