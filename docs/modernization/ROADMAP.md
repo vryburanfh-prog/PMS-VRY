@@ -1317,3 +1317,17 @@ Source audit found that apiCreateProject inserted the project and creator assign
 The audit also confirmed that the reviewed Governance and Quality mutations use the shared saveRecordAndAuditUnderLock_ path, while EVM writes use the EVM-specific persist-and-audit helpers; project calendar and execution-hierarchy helpers preserve their own lock ownership. Long-running AI client-deck generation was removed from the global idempotency lock allowlist because it performs external generation before its final sheet write and could hold the global ScriptLock too long. The non-mutating WBS-depth compatibility endpoint was also removed from the mutation allowlist. Database backup/template file creation, database reset/import, and email delivery remain separately excluded for external/destructive side-effect review.
 
 At PR #108 head c880d7dfb9344e79effa8d8ed3fac6ca041e2f06, all three workflows passed: Project Controls 588/588, Project Health 203/203, and PMO Snapshot Integrity 190/190 (981 total, zero failures). Continue the remaining cross-module side-effect audit before closing Item 2.
+
+### Phase 4 Item 2 — Activity/dependency compensation hardening (2026-12-05)
+
+A targeted failure-path audit found a rollback-order defect in `apiSaveActivity`: when dependency synchronization or progress roll-up failed, cleanup of a newly-created dependency ran outside a guarded compensation step. If that cleanup itself threw, restoration of the Activity row, previously-active dependency rows, and derived project progress would be skipped.
+
+The failure handler now:
+- Executes each compensation independently and records rollback failures rather than aborting the remaining cleanup.
+- Restores or removes the Activity row as appropriate.
+- Removes the newly-created dependency by ID, restores every previously captured dependency row, and attempts to recalculate project progress even if an earlier compensation failed.
+- Preserves the original failure in the surfaced error and appends all compensation failures when rollback is incomplete.
+
+Added `tests/activity-transaction-compensation.test.js` and included it in Project Controls CI. The regression test verifies that all compensation actions are isolated behind the best-effort wrapper and that incomplete rollback is explicitly surfaced.
+
+**Validation:** code and test changes are committed on the Phase 4 branch. Exact-head GitHub Actions validation for the resulting PR head is pending; do not treat this source change as runtime acceptance. The broader Item 2 cross-module audit remains in progress, including multi-record workflows outside Activity/dependency synchronization.
