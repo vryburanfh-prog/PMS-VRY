@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const governanceSource = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
 
 function extractFunction(name) {
   const start = source.indexOf('function ' + name + '(');
@@ -51,4 +52,9 @@ test('Activity, Sub-Activity, Task and execution-dependency writes share the act
   assert.match(extractFunction('apiSaveTask'), /resolveExecutionParent_\(parentType, parentId, projectId\)/);
   assert.match(extractFunction('apiArchiveExecutionRecord'), /assertExecutionProjectActive_\(projectIdValue\)/);
   assert.match(extractFunction('apiSaveExecutionDependency'), /findExecutionScheduleNode_\(pid, successorId\)/);
+  assert.match(extractFunction('apiSaveProgressLog'), /assertExecutionProjectActive_\(projectId\)/);
+  const acceptanceStart = governanceSource.indexOf('function apiRecordQualityAcceptance(');
+  const acceptanceEnd = governanceSource.indexOf('\nfunction ', acceptanceStart + 10);
+  const acceptance = governanceSource.slice(acceptanceStart, acceptanceEnd < 0 ? undefined : acceptanceEnd);
+  assert.match(acceptance, /assertExecutionProjectActive_\(projectId\)/);
 });
