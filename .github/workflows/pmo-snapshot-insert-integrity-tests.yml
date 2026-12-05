@@ -8,9 +8,13 @@ on:
       - 'Security.gs'
       - 'InitialSetup.gs'
       - 'WbsDiagnostic.gs'
+      - 'docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json'
+      - 'docs/modernization/FRESH_DATABASE_INITIALIZATION_SPEC.md'
       - 'index.html'
       - 'Presentation.html'
       - 'ClientDeck.html'
+      - 'docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json'
+      - 'docs/modernization/FRESH_DATABASE_INITIALIZATION_SPEC.md'
       - 'tests/**'
       - '.github/workflows/pmo-snapshot-insert-integrity-tests.yml'
   push:
