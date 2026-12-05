@@ -1075,7 +1075,7 @@ function apiGetPortfolioData(filters) {
   let visibleProjects = allProjects.filter(p => {
     const pid = String(p.Project_ID || '').trim();
     if (!pid) return false;
-    if (ctx.isGlobalViewer) return true;
+    if (ctx.isGlobalViewer === true) return true;
     return ctx.assignedProjectIds.includes(pid);
   });
 
