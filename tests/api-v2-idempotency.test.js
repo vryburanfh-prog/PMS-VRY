@@ -342,3 +342,36 @@ test('oversize replay response becomes INDETERMINATE rather than silently rerunn
     [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_IN_PROGRESS/);
   assert.equal(calls, 1);
 });
+
+
+test('ledger schema mismatch fails closed before any business mutation', () => {
+  const h = createHarness();
+  h.headers[0] = 'Wrong_Request_ID';
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /schema mismatch/);
+  assert.equal(h.calls, 0);
+});
+
+test('the same endpoint key is isolated by authenticated actor', () => {
+  const h = createHarness();
+  const args = [{ Project_ID: 'P-1' }];
+  h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key);
+  h.context.getCurrentUserContext_ = () => ({ authenticated: true, email: 'other@example.test', user: { userId: 'USER-2' } });
+  h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key);
+  assert.equal(h.calls, 2);
+  assert.equal(h.rows.length, 3);
+});
+
+test('expired completed cleanup is bounded to twenty rows per request', () => {
+  const h = createHarness();
+  for (let i = 0; i < 22; i++) {
+    h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-' + i }], 'token',
+      'intent-2026-12-05-cleanup-' + String(i).padStart(3, '0'));
+    h.rows[h.rows.length - 1][h.headers.indexOf('Expires_At')] = '2020-01-01T00:00:00.000Z';
+  }
+  const before = h.rows.length;
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-NEW' }], 'token',
+    'intent-2026-12-05-cleanup-new');
+  assert.equal(before, 23);
+  assert.equal(h.rows.length, 4);
+});
