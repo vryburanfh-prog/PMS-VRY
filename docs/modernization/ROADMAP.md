@@ -1276,3 +1276,24 @@ Further Item 1 implementation completed at this checkpoint:
 - Regression coverage now includes replay, conflicting payload, interrupted/indeterminate state, duplicate ledger scopes, project isolation, reservation failure, in-progress replay protection, retention expiry, exact schema/header behavior, UI key coverage, endpoint eligibility, and lock reentrancy.
 
 **Remaining Item 1 gates:** validate under Apps Script runtime on a disposable non-production spreadsheet; add lock-contention/concurrent-request tests using a more faithful lock fake; exercise ledger completion-write failure and response serialization edge cases; define an operator reconciliation workflow for INDETERMINATE rows; implement bounded cleanup of expired completed ledger rows; and review the intentionally excluded destructive/admin/email/file-creation endpoints before deciding whether they belong in the allowlist. The live database migration was not run. The dedicated ledger-only migration is available for a separately authorized disposable test spreadsheet and does not call DriveApp.
+
+
+### Phase 4 Item 1 — source-level completion checkpoint (2026-12-05)
+
+**Durable mutation idempotency source work is complete for the reviewed allowlist.** The latest implementation covers Project/WBS/Activity/Task, Gantt, baseline, progress, weekly reports, workload, procurement, financial, governance/change, document control, quality, PMO digest/escalation/snapshot, client-presentation, and EVM mutation APIs. Destructive database reset/import, credential/admin identity operations, backup/template file creation, and external digest email delivery remain excluded until their side effects and authorization boundaries receive separate review.
+
+Implementation evidence:
+- API_Request_Ledger schema and additive migration, plus a separate ledger-only migration that does not call DriveApp, create a Drive backup, clear sheets, or repoint the database. Neither migration was executed.
+- V2 gateway uses caller-supplied keys distinct from correlation request IDs, actor/endpoint/project/key scope, payload conflict detection, completed-response replay, 90-day replay expiry, 40,000-character response cap, and bounded cleanup of up to 20 expired COMPLETED rows per request. IN_PROGRESS and INDETERMINATE rows are never automatically retried or deleted.
+- Both index.html and Presentation.html supply endpoint-specific intent keys for every UI call targeting an allowlisted mutation. Keys persist in localStorage with sessionStorage fallback, scoped by active project, endpoint and UI handler intent; transport failures and unresolved outcomes retain the key.
+- Every allowlisted mutation that acquires ScriptLock recognizes an already-held gateway lock and releases only locks it owns. EVM and Governance mutation endpoints were included in this lock audit. Baseline creation now returns a compact response without Snapshot_JSON.
+- Added PHASE4_IDEMPOTENCY_RECONCILIATION_RUNBOOK.md. It explicitly forbids retrying unresolved requests before read-only business/audit reconciliation.
+- Added regression tests for replay, conflicting payloads, actor/project isolation, in-progress and indeterminate blocking, ledger reservation/completion failures, lock timeout, schema mismatch, duplicate ledger scopes, response size, retention cleanup, endpoint lock reentrancy, and UI key coverage.
+
+**Runtime release limitation:** no deployed Apps Script runtime or disposable spreadsheet rehearsal was performed, per the user's access restriction. The test suite's lock fake verifies lock ownership and in-progress blocking but is not a true parallel Apps Script execution test. The runbook's reconciliation steps are not runtime-rehearsed. These remain explicitly outstanding release limitations, not hidden assumptions.
+
+### Phase 4 Item 7 — Phase 1–5 schema manifest inventory
+
+Created docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json. It currently lists 48 tables: all 45 DB_CONFIG.TABS entries plus Escalations, PMO_Snapshots and Client_Presentations. It records 29 source-defined header arrays/record shapes and explicitly flags 19 legacy or partial tables whose exact ordered base headers are not declared in current source. It is marked DRAFT_INCOMPLETE and is not authorized for fresh database initialization. Tests compare DB_CONFIG coverage and declared migration header arrays to the manifest. Phase 5 must recover and verify the missing legacy headers, finalize the complete manifest, and make the fresh initializer consume it.
+
+Source audit also found that the Phase 19 snapshot sheet initializer referenced an undefined PHASE19_HEADERS_ constant. Code.gs now defines the 13 ordered PMO snapshot headers, and the manifest test verifies that definition.
