@@ -1297,3 +1297,14 @@ Implementation evidence:
 Created docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json. It currently lists 48 tables: all 45 DB_CONFIG.TABS entries plus Escalations, PMO_Snapshots and Client_Presentations. It records 29 source-defined header arrays/record shapes and explicitly flags 19 legacy or partial tables whose exact ordered base headers are not declared in current source. It is marked DRAFT_INCOMPLETE and is not authorized for fresh database initialization. Tests compare DB_CONFIG coverage and declared migration header arrays to the manifest. Phase 5 must recover and verify the missing legacy headers, finalize the complete manifest, and make the fresh initializer consume it.
 
 Source audit also found that the Phase 19 snapshot sheet initializer referenced an undefined PHASE19_HEADERS_ constant. Code.gs now defines the 13 ordered PMO snapshot headers, and the manifest test verifies that definition.
+
+
+### Exact-head validation — 2026-12-05
+
+At PR #108 head 6ccc53520b8aa405b3758d3b46566b0c4d258a3d, all three GitHub Actions workflows passed on the same head:
+- Project Controls: 585 passed / 0 failed — run #47515268446.
+- Project Health: 203 passed / 0 failed — run #47515264831.
+- PMO Snapshot Integrity: 190 passed / 0 failed — run #47515268380.
+- Total: 978 passed / 0 failed.
+
+Item 1 is closed for source-level implementation on the reviewed allowlist. Runtime deployment, disposable-spreadsheet rehearsal, and true parallel Apps Script contention tests remain release limitations because the required access is unavailable and were intentionally not attempted. Phase 4 as a whole remains open; the Phase 1–5 schema manifest is a draft with 19 legacy/partial header definitions still requiring approved source evidence.
