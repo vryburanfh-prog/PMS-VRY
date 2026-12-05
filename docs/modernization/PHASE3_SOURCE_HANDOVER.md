@@ -364,3 +364,14 @@ Phase 3 source closeout covers the supported cross-module reference/side-effect 
 **Phase 4 required design/implementation:** ordinary eligible legacy mutations need a stable caller-supplied per-intent idempotency key and a durable replay ledger coupled atomically to the mutation boundary. Define key namespace/scope (including user, project, endpoint and intent), payload conflict semantics, in-progress/completed/failed states, replayed response behavior, retention/expiry, authorization on replay, lock/concurrency behavior, rollback after partial persistence, and compatibility for legacy clients that do not yet send keys. V2 `requestId` is correlation-only and is not an idempotency key. Do not deduplicate by payload hash and do not create a new key for each retry. Phase 4 acceptance should include deterministic tests for same-key replay, concurrent duplicate submissions, conflicting payloads under one key, partial-write/crash recovery, ledger cleanup/retention and legacy compatibility.
 
 The four runtime activities remain explicitly unverified and excluded from this source-only closeout: real Google identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance, and disposable Google Sheets migration/restore rehearsal. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation occurred.
+
+
+### Exact-head closeout verification — documentation checkpoint 0120cc97d3bb2c870dc6fef30de5c30a11c1abff — 2026-12-05
+
+All three free GitHub Actions workflows passed on this exact documentation checkpoint:
+- Project Controls: **551 passed / 0 failed** — run [#47486571239](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571239).
+- Project Health: **175 passed / 0 failed** — run [#47486571240](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571240).
+- PMO Snapshot Integrity: **189 passed / 0 failed** — run [#47486571245](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571245).
+- Total: **915 passed / 0 failed**.
+
+This checkpoint verifies the Phase 3 source-only closeout documentation and the Phase 4 durable-idempotency carry-forward. The user-excluded runtime activities remain unverified and out of scope. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation.
