@@ -1580,7 +1580,6 @@ const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ = Object.freeze([
   'apiCreateQualityNcr', 'apiCreateQualityAction', 'apiTransitionQualityAction',
   'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr',
   'apiSaveDigestTriggerConfig', 'apiUpsertEscalationItem', 'apiCapturePmoSnapshot',
-  'apiGenerateClientPresentation',
   'apiCreateEvmCostBaseline', 'apiApproveEvmCostBaseline',
   'apiCreateEvmEarnedValueEvidence', 'apiReviewEvmEarnedValueEvidence',
   'apiCreateEvmActualCost', 'apiReviewEvmActualCost',
