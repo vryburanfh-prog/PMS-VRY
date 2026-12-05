@@ -5156,9 +5156,14 @@ function apiSaveFinancialItem(projectId, payload) {
   // its category would silently invalidate the cross-module provenance.
   if (isUpdate && String(existing.Cost_Category || '').trim() !== category) {
     const linkedEvmCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (row) {
-      return String(row.Project_ID || '').trim() === pid &&
-        String(row.Source_Financial_ID || '').trim() === rawId &&
+      return String(row.Source_Financial_ID || '').trim() === rawId &&
         String(row.Approval_Status || '') !== 'Rejected';
+    });
+    linkedEvmCosts.forEach(function (row) {
+      const owner = String(row.Project_ID || '').trim();
+      if (!owner || owner !== pid) {
+        throw new Error('Cannot change this Financial Monitoring category: matching EVM Actual Cost evidence has missing or inconsistent project ownership.');
+      }
     });
     if (linkedEvmCosts.length) {
       throw new Error('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.');
