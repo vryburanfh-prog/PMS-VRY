@@ -614,3 +614,10 @@ The digest-dispatch response contract also treats auditWarning as an optional st
 The remaining APIs without dedicated response schemas are either retired/disabled (apiSaveSubWbs), success-only delete/reset helpers whose meaningful result is already constrained by the common success envelope, or an administrative password-reset success response. They are not represented as richer payload contracts.
 
 **Runtime acceptance exclusions:** At the user's direction, the following are explicitly out of Phase 3 completion scope and will not be treated as pending tasks: real Google account identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance of dashboards/Gantt/reports/exports, and disposable Google Sheets migration/restore rehearsal. These remain unverified and must not be described as passed. Phase 3 source completion will be judged on repository code, static/mock regression coverage, and zero-cost GitHub Actions verification only.
+
+
+## 18. WBS archive reference preflight — 2026-12-05
+
+Main WBS and Activity archive operations now call assertWbsArchiveReferenceSafe_ before persisting the archive flag. Main WBS archive checks project-owned Progress Update, Financial Monitoring, Team Workload, Risk, Quality inspection/acceptance/NCR and EVM evidence references. Activity archive checks Progress Update, Quality inspection/acceptance/NCR and EVM evidence references, active CPM dependencies and Unified Actions. A matching row with missing or inconsistent Project_ID fails closed. Existing active-child checks remain in place, so parent archive still requires active child execution records to be archived or reassigned first.
+
+The regression suite executes the helper with mocked sheet adapters and verifies cross-module financial references, inconsistent Quality ownership, active CPM dependencies and the no-reference path, plus the API wiring. Exact-head CI on 8327957efdcbe0491cdd5be067d3d921a943f34d passed Project Controls 521/521, Project Health 175/175 and PMO Snapshot Integrity 188/188 (884 total, zero failures).
