@@ -609,6 +609,13 @@ test('unified actions can link directly to a project meeting record', () => {
   });
   assert.equal(context.assertUnifiedActionSource_('P-1', 'Meetings', 'MTG-1').Title, 'Weekly Review');
   assert.throws(() => context.assertUnifiedActionSource_('P-2', 'Meetings', 'MTG-1'), /Project ownership mismatch/);
+  const meeting = { Project_ID: 'P-1', Meeting_ID: 'MTG-1', Title: 'Weekly Review', Is_Archived: 'TRUE' };
+  const archivedContext = runFunctions(['governanceText_', 'assertUnifiedActionSource_'], {
+    DB_CONFIG: { TABS: { MEETINGS: 'Meetings' } },
+    getTableRecords_: () => [meeting],
+    assertRecordProjectOwnership_: row => row
+  });
+  assert.throws(() => archivedContext.assertUnifiedActionSource_('P-1', 'Meetings', 'MTG-1'), /Archived records/);
 });
 
 test('unified action source validation resolves every quality record type and rejects ambiguous IDs', () => {

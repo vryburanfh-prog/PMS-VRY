@@ -679,8 +679,15 @@ function assertUnifiedActionSource_(projectId, sourceModuleValue, sourceRecordId
       ? 'Unified Action source record ID is ambiguous across the selected module.'
       : 'Unified Action source record was not found in the selected module.');
   }
-  assertRecordProjectOwnership_(matches[0].row, projectId, 'Unified Action source');
-  return matches[0].row;
+  const sourceRecord = matches[0].row;
+  assertRecordProjectOwnership_(sourceRecord, projectId, 'Unified Action source');
+  if (sourceRecord.Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(sourceRecord.Is_Archived || '').trim().toUpperCase()) !== -1) {
+    throw new Error('Archived records cannot receive new Unified Actions.');
+  }
+  if (sourceModule === 'WBS_Schedule') {
+    assertGovernanceActiveExecutionReference_(projectId, sourceRecord.Activity_ID, 'Unified Action Activity');
+  }
+  return sourceRecord;
 }
 
 function apiUpsertUnifiedAction(projectId, payload) {
