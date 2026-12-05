@@ -568,7 +568,7 @@ test('cross-module WBS references reject archived nodes and preserve Weekly Repo
 
 test('Main WBS archive is blocked while a Weekly Report retains its WBS reference', () => {
  const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
- const end = code.indexOf('\\nfunction apiSetWbsRecordArchived(', start);
+ const end = code.indexOf('\nfunction apiSetWbsRecordArchived(', start);
  assert.ok(start >= 0 && end > start);
  const tabs = { Weekly_Reports: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }] };
  const context = {
@@ -591,20 +591,20 @@ test('Main WBS archive is blocked while a Weekly Report retains its WBS referenc
 
 test('progress, activity and weekly report mutations reject archived hierarchy targets', () => {
  const activityStart = code.indexOf('function apiSaveActivity(');
- const activityEnd = code.indexOf('\\nfunction ', activityStart + 1);
+ const activityEnd = code.indexOf('\nfunction ', activityStart + 1);
  const activityBody = code.slice(activityStart, activityEnd);
  assert.ok(activityBody.includes('Archived Main WBS records cannot receive new or updated Activities.'));
  const progressStart = code.indexOf('function apiSaveProgressLog(');
- const progressEnd = code.indexOf('\\nfunction ', progressStart + 1);
+ const progressEnd = code.indexOf('\nfunction ', progressStart + 1);
  const progressBody = code.slice(progressStart, progressEnd);
  assert.ok(progressBody.includes('Archived Main WBS records cannot receive new or updated Progress Logs.'));
  assert.ok(progressBody.includes('Archived Activities cannot receive new or updated Progress Logs.'));
  const reviewStart = code.indexOf('function apiReviewProgressLog(');
- const reviewEnd = code.indexOf('\\nfunction ', reviewStart + 1);
+ const reviewEnd = code.indexOf('\nfunction ', reviewStart + 1);
  const reviewBody = code.slice(reviewStart, reviewEnd);
  assert.ok(reviewBody.includes('Archived Activities cannot receive new or updated Progress Logs.'));
  const weeklyStart = code.indexOf('function apiSaveWeeklyReport(');
- const weeklyEnd = code.indexOf('\\nfunction ', weeklyStart + 1);
+ const weeklyEnd = code.indexOf('\nfunction ', weeklyStart + 1);
  const weeklyBody = code.slice(weeklyStart, weeklyEnd);
  assert.ok(weeklyBody.includes('Archived Main WBS records cannot receive new or updated Weekly Reports.'));
 });
