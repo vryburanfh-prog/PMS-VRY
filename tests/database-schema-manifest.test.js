@@ -140,3 +140,15 @@ test('database template copies include auxiliary PMO sheets with source-defined 
   assert.match(body, /DriveApp\.getFileById\(template\.getId\(\)\)\.setTrashed\(true\)/);
   assert.match(body, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS/);
 });
+
+
+test('retired Sub WBS compatibility tab is not a fresh-initialization header blocker', () => {
+  const subWbs = manifest.tables.find(item => item.tableKey === 'SUB_WBS');
+  assert.ok(subWbs);
+  assert.equal(subWbs.freshInitializationRequired, false);
+  assert.equal(subWbs.status, 'retired-optional-compatibility-no-fresh-header');
+  assert.equal(manifest.summary.optionalCompatibilityTablesWithoutFreshHeader, 1);
+  assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 18);
+  assert.equal(manifest.unresolvedRequiredHeaderTables.length, 18);
+  assert.ok(!manifest.unresolvedRequiredHeaderTables.includes('SUB_WBS'));
+});
