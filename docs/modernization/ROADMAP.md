@@ -1389,3 +1389,10 @@ The EVM review path now passes the full Activity/WBS/Sub-Activity/Task reference
 **Exact-head validation:** at code head 4accbb3aef47c2b621c7b01f5e7236c66bf970f8, all three required workflows passed: Project Controls **598/598**, Project Health **203/203**, and PMO Snapshot Integrity **190/190** (**991 passed / 0 failed**).
 
 **Remaining cross-module traceability boundaries:** Daily Progress Log schedule synchronization is still Activity-only and is now guarded against syncing to non-leaf Activities; child-target log entry remains unimplemented. Quality Inspection and NCR records remain Activity/WBS-scoped in the current declared schema, while Quality Acceptance and EVM earned-value evidence support Sub-Activity/Task references. These are documented scope/traceability limitations for the remaining Item 2 review.
+
+
+### Phase 4 Item 2 — Archived-project quality workflow protection (2026-12-05)
+
+Extended the archived-project mutation guard across the complete Quality workflow, not only Quality Acceptance. Quality Inspection creation/results, NCR creation/transitions, Quality Action creation/transitions/verification, and Quality Acceptance now reject archived projects after the relevant project-scoped authorization checks. Test fixtures were updated and the new execution-project-state regression suite verifies each quality endpoint has the guard.
+
+At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub Actions workflows passed: Project Controls **599/599**, Project Health **203/203**, and PMO Snapshot Integrity **190/190** (**992 passed / 0 failed**).
