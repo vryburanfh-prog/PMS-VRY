@@ -17,9 +17,10 @@
     "legacySubWbsPolicy": "Sub_WBS is not an active hierarchy level; compatibility-only."
   },
   "summary": {
-    "databaseTabs": 45,
-    "fullHeaderDefinitions": 22,
-    "legacyOrPartialHeaderDefinitions": 23
+    "databaseTabs": 48,
+    "dbConfigTabs": 31,
+    "fullHeaderDefinitions": 28,
+    "legacyOrPartialHeaderDefinitions": 20
   },
   "tables": [
     {
@@ -52,31 +53,52 @@
       "tableKey": "AUTH_CREDENTIALS",
       "sheetName": "Auth_Credentials",
       "module": "Identity and RBAC",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-full-header-order",
+      "headers": [
+        "Credential_ID",
+        "User_ID",
+        "Username",
+        "Password_Salt",
+        "Password_Hash",
+        "Is_Active",
+        "Failed_Attempts",
+        "Locked_Until",
+        "Created_At",
+        "Updated_At"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "Security.gs",
+        "function": "AUTH_CREDENTIAL_HEADERS_/AUTH_SESSION_HEADERS_"
       },
       "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "notes": "Created by ensureHybridAuthTables_; existing extra columns are appended by the compatibility routine."
     },
     {
       "tableKey": "AUTH_SESSIONS",
       "sheetName": "Auth_Sessions",
       "module": "Identity and RBAC",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-full-header-order",
+      "headers": [
+        "Session_ID",
+        "Token_Hash",
+        "User_ID",
+        "Username",
+        "Identity_Email",
+        "Auth_Method",
+        "Created_At",
+        "Expires_At",
+        "Revoked_At"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "Security.gs",
+        "function": "AUTH_CREDENTIAL_HEADERS_/AUTH_SESSION_HEADERS_"
       },
       "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "notes": "Created by ensureHybridAuthTables_; existing extra columns are appended by the compatibility routine."
     },
     {
       "tableKey": "ROLE_PERMISSIONS",
@@ -134,16 +156,27 @@
       "tableKey": "AUDIT_LOGS",
       "sheetName": "Audit_Logs",
       "module": "Audit and system",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-record-shape-order",
+      "headers": [
+        "Audit_ID",
+        "Timestamp",
+        "User_Email",
+        "User_Name",
+        "Action",
+        "Module_Name",
+        "Record_ID",
+        "Previous_Value",
+        "Updated_Value",
+        "Reason_For_Change"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "Security.gs",
+        "function": "writeAuditLog_"
       },
       "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "notes": "Ordered from the source audit record object; confirm against the approved legacy Audit_Logs header before migration."
     },
     {
       "tableKey": "SYSTEM_SETTINGS",
@@ -1180,6 +1213,74 @@
       },
       "operationalDataPolicy": "headers-only-on-fresh-database",
       "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "ESCALATIONS",
+      "sheetName": "Escalations",
+      "module": "Risk and escalation management",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Escalation_ID",
+        "Project_ID",
+        "Source_Type",
+        "Severity",
+        "Title",
+        "Owner_Email",
+        "Status",
+        "Notes",
+        "Created_By",
+        "Created_At",
+        "Updated_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Code.gs",
+        "function": "PHASE18_HEADERS_"
+      },
+      "operationalDataPolicy": "headers-only-on-demand"
+    },
+    {
+      "tableKey": "PMO_SNAPSHOTS",
+      "sheetName": "PMO_Snapshots",
+      "module": "PMO reporting and snapshots",
+      "status": "defined-full-header-order",
+      "headers": [],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Code.gs",
+        "function": "PHASE19_HEADERS_"
+      },
+      "operationalDataPolicy": "headers-only-on-demand"
+    },
+    {
+      "tableKey": "CLIENT_PRESENTATIONS",
+      "sheetName": "Client_Presentations",
+      "module": "Client presentation sharing",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Deck_ID",
+        "Project_ID",
+        "Deck_Title",
+        "Focus_Scope",
+        "Selected_WBS_JSON",
+        "Audience_Tone",
+        "Custom_Prompt",
+        "Deck_JSON",
+        "Share_Token",
+        "Created_By",
+        "Created_At",
+        "Updated_At",
+        "Status"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Code.gs",
+        "function": "CLIENT_DECKS_HEADERS_"
+      },
+      "operationalDataPolicy": "headers-only-on-demand"
     }
   ]
 }
