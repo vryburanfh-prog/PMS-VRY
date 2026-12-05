@@ -380,3 +380,25 @@ test('V2 response schemas cover bootstrap, controls, presentation and digest end
     success: true, deckId: 'D-1', shareToken: 't', shareUrl: 'u', deck: []
   }), /Invalid response field deck/);
 });
+
+
+test('V2 response schemas validate session, progress recalculation, public deck and database reset payloads', () => {
+  const valid = {
+    apiGetSessionContext: { context: { authenticated: true, user: 'member@example.test' } },
+    apiRecalculateWeightedProgress: { summary: { projectId: 'P-1', updated: 3 } },
+    apiGetPublishedClientDeckByToken: { deck: { deckTitle: 'Client Update', slides: [] } },
+    apiStartFreshDatabase: { backupName: 'PMS backup', backupUrl: 'https://example.test/backup', clearedTabs: [], rowsCleared: 0, preserved: ['Users', 'Audit_Logs'] }
+  };
+  Object.entries(valid).forEach(([endpoint, payload]) => {
+    assert.equal(context.validateApiV2Response_(endpoint, { success: true, ...payload }), true, endpoint);
+  });
+  assert.throws(() => context.validateApiV2Response_('apiGetSessionContext', {
+    success: true, context: []
+  }), /Invalid response field context/);
+  assert.throws(() => context.validateApiV2Response_('apiGetPublishedClientDeckByToken', {
+    success: true, deck: []
+  }), /Invalid response field deck/);
+  assert.throws(() => context.validateApiV2Response_('apiStartFreshDatabase', {
+    success: true, backupName: 'backup', backupUrl: 'url', clearedTabs: [], rowsCleared: '0', preserved: []
+  }), /Invalid response field rowsCleared/);
+});
