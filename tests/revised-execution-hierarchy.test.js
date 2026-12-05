@@ -747,3 +747,33 @@ test('Main WBS and Activity archive preflight blocks governed cross-module refer
   const archiveBody = source.slice(archiveStart, archiveEnd);
   assert.ok(archiveBody.includes('assertWbsArchiveReferenceSafe_(type, recordId, pid)'));
 });
+
+
+test('permanent user deletion fails closed while Tasks, Unified Actions or Quality Actions retain user foreign keys', () => {
+  const source = codeSource();
+  const start = source.indexOf('function assertUserDeletionHasNoGovernedReferences_(');
+  const end = source.indexOf('\nfunction apiAdminDeleteUser(', start);
+  assert.ok(start >= 0 && end > start, 'user reference preflight helper must exist');
+  const tables = { Tasks: [], Unified_Actions: [], Quality_Actions: [] };
+  const context = {
+    DB_CONFIG: { TABS: { TASKS: 'Tasks', UNIFIED_ACTIONS: 'Unified_Actions', QUALITY_ACTIONS: 'Quality_Actions' } },
+    getOptionalTableRecords_: tab => tables[tab] || [],
+    getTableRecords_: tab => tables[tab] || []
+  };
+  vm.createContext(context);
+  vm.runInContext(source.slice(start, end), context);
+  assert.equal(context.assertUserDeletionHasNoGovernedReferences_('U-1'), true);
+  for (const [tab, field] of [
+    ['Tasks', 'Assigned_To_User_ID'],
+    ['Unified_Actions', 'Owner_User_ID'],
+    ['Quality_Actions', 'Owner_User_ID']
+  ]) {
+    tables[tab] = [{ [field]: 'U-1' }];
+    assert.throws(() => context.assertUserDeletionHasNoGovernedReferences_('U-1'), /reassign the governed record first or deactivate the user/);
+    tables[tab] = [];
+  }
+  const deleteStart = source.indexOf('function apiAdminDeleteUser(');
+  const deleteEnd = source.indexOf('\nfunction ', deleteStart + 1);
+  const deleteBody = source.slice(deleteStart, deleteEnd);
+  assert.ok(deleteBody.indexOf('assertUserDeletionHasNoGovernedReferences_(id)') < deleteBody.indexOf('deleteRecordsByIds_(DB_CONFIG.TABS.USERS'));
+});
