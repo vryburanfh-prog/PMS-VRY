@@ -125,7 +125,7 @@ test('published deck lookup returns only the projected public slide fields at ru
     rawMetrics: { confidential: 123 },
     speakerNotes: 'Presenter-only notes',
     slides: [{
-      slideNumber: 1, title: 'Progress', headlineTakeaway: 'On track',
+      slideNumber: 1, layout: 'title', title: 'Progress', headlineTakeaway: 'On track',
       metrics: [{ label: 'Actual', value: '50%' }],
       bullets: ['Completed'],
       rawMetrics: { confidential: 456 },
@@ -146,7 +146,7 @@ test('published deck lookup returns only the projected public slide fields at ru
   assert.equal(result.deck.deckTitle, 'Client Update');
   assert.equal(result.deck.slides.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(result.deck.slides[0])), {
-    slideNumber: 1, layout: undefined, title: 'Progress', headlineTakeaway: 'On track',
+    slideNumber: 1, layout: 'title', title: 'Progress', headlineTakeaway: 'On track',
     metrics: [{ label: 'Actual', value: '50%' }], bullets: ['Completed']
   });
   assert.equal(Object.prototype.hasOwnProperty.call(result.deck, 'rawMetrics'), false);
