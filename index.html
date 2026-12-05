@@ -2563,6 +2563,7 @@ function taskHasParent_(task, parentType, parentId) {
           loadGanttAndBaselines();
         })
         .withFailureHandler(err => alert('Error capturing baseline: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiCreateProjectBaseline', 'promptCreateBaseline'))
         .apiCreateProjectBaseline(APP_STATE.selectedProjectId, name, remarks);
     }
 
