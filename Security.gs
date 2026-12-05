@@ -1565,7 +1565,7 @@ const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ = Object.freeze([
   'apiSaveActivity', 'apiSaveExecutionDependency', 'apiSaveSubActivity',
   'apiSaveTask', 'apiArchiveExecutionRecord', 'apiCreateProjectCalendarVersion',
   'apiAssignProjectCalendar', 'apiCreateProjectBaseline',
-  'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord', 'apiUpdateProject', 'apiArchiveProject', 'apiAssignProjectCalendar', 'apiCreateProjectBaseline', 'apiSaveProjectWbsDepth',
+  'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord', 'apiSaveProjectWbsDepth',
   'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport',
   'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
   'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
