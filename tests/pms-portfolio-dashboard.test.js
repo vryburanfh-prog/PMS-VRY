@@ -28,6 +28,16 @@ test('Apps Script portfolio KPI aggregation rejects coerced nonnumeric progress 
  assert.ok(!endpoint.includes('Number(actualRaw)'));
 });
 
+test('Apps Script portfolio API requires explicit boolean module view permissions', () => {
+ const start = appsScriptSource.indexOf('function apiGetPortfolioData(');
+ const end = appsScriptSource.indexOf('\nfunction ', start + 10);
+ const endpoint = appsScriptSource.slice(start, end);
+ assert.ok(endpoint.includes('const canViewModule = function (moduleName)'));
+ assert.ok(endpoint.includes('ctx.isAdmin === true'));
+ assert.ok(endpoint.includes('ctx.permissions[moduleName].view === true'));
+ assert.ok(!endpoint.includes('Boolean(ctx.isAdmin || (ctx.permissions'));
+});
+
 test('PMO threshold digest distinguishes no financial records from complete financial coverage', () => {
  const start = appsScriptSource.indexOf('function apiGetAlertThresholdsData(');
  const end = appsScriptSource.indexOf('\nfunction ', start + 10);
