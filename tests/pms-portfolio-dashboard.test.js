@@ -18,7 +18,7 @@ const portfolio = {
 
 test('Apps Script portfolio KPI aggregation rejects coerced nonnumeric progress values', () => {
  const start = appsScriptSource.indexOf('function apiGetPortfolioData(');
- const end = appsScriptSource.indexOf('function ', start + 10);
+ const end = appsScriptSource.indexOf('\nfunction ', start + 10);
  const endpoint = appsScriptSource.slice(start, end);
  assert.ok(endpoint.includes('const normalizePortfolioProgress = function (value)'));
  assert.ok(endpoint.includes("typeof value !== 'number' && typeof value !== 'string'"));
