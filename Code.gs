@@ -8012,8 +8012,15 @@ function apiCreateDatabaseTemplateCopy() {
     lock.releaseLock();
   }
 }
-function assertPhase3DatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
-  const phase3Tabs = [
+function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
+  const projectDataTabs = [
+    DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.PROJECT_ASSIGNMENTS,
+    DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES,
+    DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.BASELINES, DB_CONFIG.TABS.PROGRESS_UPDATES,
+    DB_CONFIG.TABS.MILESTONES, DB_CONFIG.TABS.DELIVERABLES, DB_CONFIG.TABS.PERMITS,
+    DB_CONFIG.TABS.RISKS, DB_CONFIG.TABS.ISSUES, DB_CONFIG.TABS.REPOSITORY,
+    DB_CONFIG.TABS.WEEKLY_REPORTS, DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS,
+    DB_CONFIG.TABS.PROCUREMENT, DB_CONFIG.TABS.FINANCIAL,
     DB_CONFIG.TABS.SUB_ACTIVITIES, DB_CONFIG.TABS.TASKS,
     DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS, DB_CONFIG.TABS.CHANGE_REQUESTS,
     DB_CONFIG.TABS.CHANGE_APPROVALS, DB_CONFIG.TABS.UNIFIED_ACTIONS,
@@ -8026,7 +8033,7 @@ function assertPhase3DatabaseImportCoverage_(sourceSpreadsheet, targetSpreadshee
   ].filter(Boolean);
   const missingSource = [];
   const missingTarget = [];
-  phase3Tabs.forEach(function (tabName) {
+  projectDataTabs.forEach(function (tabName) {
     const sourceSheet = sourceSpreadsheet.getSheetByName(tabName);
     const targetSheet = targetSpreadsheet.getSheetByName(tabName);
     if (sourceSheet && !targetSheet && sourceSheet.getLastRow() > 1) {
@@ -8038,10 +8045,10 @@ function assertPhase3DatabaseImportCoverage_(sourceSpreadsheet, targetSpreadshee
   });
   if (missingSource.length || missingTarget.length) {
     const details = [];
-    if (missingSource.length) details.push('source is missing populated Phase 3 tabs: ' + missingSource.join(', '));
-    if (missingTarget.length) details.push('target is missing populated Phase 3 tabs: ' + missingTarget.join(', '));
-    throw new Error('Database import would create an incomplete Phase 3 dataset; ' + details.join('; ') +
-      '. Align the additive Phase 3 sheet schema on both spreadsheets before importing. No data was changed.');
+    if (missingSource.length) details.push('source is missing populated project-data tabs: ' + missingSource.join(', '));
+    if (missingTarget.length) details.push('target is missing populated project-data tabs: ' + missingTarget.join(', '));
+    throw new Error('Database import would create an incomplete project dataset; ' + details.join('; ') +
+      '. Align the project-data sheet schema on both spreadsheets before importing. No data was changed.');
   }
   return true;
 }
@@ -8060,7 +8067,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   lock.waitLock(30000);
   try {
     ctx = assertDatabaseTransferAdmin_();
-    assertPhase3DatabaseImportCoverage_(source, target);
+    assertDatabaseImportCoverage_(source, target);
     var plan = [];
     Object.keys(DB_CONFIG.TABS).forEach(function(key) {
       var tabName = DB_CONFIG.TABS[key], src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
