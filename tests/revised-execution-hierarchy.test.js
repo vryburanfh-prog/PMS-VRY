@@ -707,3 +707,43 @@ test('Main WBS and Activity updates fail closed on stale IDs after project-scope
   assert.ok(activity.indexOf("assertPermission_('Schedule_Activities', 'edit'") < activity.indexOf("findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES"));
   assert.match(activity, /requestedActivityId && !existing\) throw new Error\('Activity record not found\.'/);
 });
+
+
+test('Main WBS and Activity archive preflight blocks governed cross-module references', () => {
+  const source = codeSource();
+  const start = source.indexOf('function assertWbsArchiveReferenceSafe_(');
+  const end = source.indexOf('\\nfunction apiSetWbsRecordArchived(', start);
+  assert.ok(start >= 0 && end > start, 'archive reference preflight helper must exist');
+  const tabs = [
+    'PROGRESS_UPDATES', 'FINANCIAL', 'TEAM_WORKLOAD', 'RISKS',
+    'QUALITY_INSPECTIONS', 'QUALITY_ACCEPTANCE', 'QUALITY_NCR',
+    'EVM_EARNED_VALUE_EVIDENCE', 'DEPENDENCIES'
+  ];
+  const tabNames = Object.fromEntries(tabs.map(key => [key, key]));
+  const context = {
+    DB_CONFIG: { TABS: tabNames },
+    rows: {},
+    getOptionalTableRecords_: name => context.rows[name] || [],
+    getTableRecords_: name => context.rows[name] || [],
+    isActiveDependencyRecord_: row => row.Is_Active !== false && row.Is_Active !== 'FALSE',
+    changeSetHasUnifiedActionReference_: () => false
+  };
+  vm.createContext(context);
+  vm.runInContext(source.slice(start, end), context);
+
+  context.rows.FINANCIAL = [{ Project_ID: 'P-1', Main_WBS_ID: 'W-1' }];
+  assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'W-1', 'P-1'), /Financial Monitoring record references it/);
+
+  context.rows = { QUALITY_ACCEPTANCE: [{ Activity_ID: 'A-1', Project_ID: '' }] };
+  assert.throws(() => context.assertWbsArchiveReferenceSafe_('activity', 'A-1', 'P-1'), /missing or inconsistent project ownership/);
+
+  context.rows = { DEPENDENCIES: [{ Project_ID: 'P-1', Predecessor_ID: 'A-1', Successor_ID: 'A-2', Is_Active: true }] };
+  assert.throws(() => context.assertWbsArchiveReferenceSafe_('activity', 'A-1', 'P-1'), /active schedule dependencies/);
+
+  context.rows = {};
+  assert.equal(context.assertWbsArchiveReferenceSafe_('activity', 'A-1', 'P-1'), true);
+  const archiveStart = source.indexOf('function apiSetWbsRecordArchived(');
+  const archiveEnd = source.indexOf('\\nfunction ', archiveStart + 1);
+  const archiveBody = source.slice(archiveStart, archiveEnd);
+  assert.ok(archiveBody.includes('assertWbsArchiveReferenceSafe_(type, recordId, pid)'));
+});
