@@ -236,6 +236,49 @@ test('dedicated WBS delete endpoint reuses cross-module preflight for Main WBS a
  assert.ok(body.includes('changeSetHasProjectReference_'));
 });
 
+test('legacy Sub WBS archive fails closed while progress, finance, workload, risk, quality or EVM references remain', () => {
+ const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
+ const end = code.indexOf('\\nfunction apiSetWbsRecordArchived(', start);
+ assert.ok(start >= 0 && end > start);
+ const tabs = {
+  Activities: [], Progress_Updates: [], Financial_Monitoring: [], Team_Workload: [], Risks: [],
+  Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], EVM_Earned_Value_Evidence: [], Dependencies: []
+ };
+ const context = {
+  DB_CONFIG: { TABS: {
+   ACTIVITIES: 'Activities', PROGRESS_UPDATES: 'Progress_Updates', FINANCIAL: 'Financial_Monitoring',
+   TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
+   QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR',
+   EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence', DEPENDENCIES: 'Dependencies'
+  } },
+  getOptionalTableRecords_: tab => tabs[tab] || [],
+  getTableRecords_: tab => tabs[tab] || [],
+  isActiveDependencyRecord_: row => row.Active !== false
+ };
+ vm.createContext(context);
+ vm.runInContext(code.slice(start, end), context);
+ for (const [tab, field] of [
+  ['Activities', 'Sub_WBS_ID'], ['Progress_Updates', 'Sub_WBS_ID'],
+  ['Financial_Monitoring', 'Sub_WBS_ID'], ['Team_Workload', 'Sub_WBS_ID'],
+  ['Risks', 'Related_Sub_WBS_ID'], ['Quality_Inspections', 'WBS_ID'],
+  ['Quality_Acceptance', 'WBS_ID'], ['Quality_NCR', 'WBS_ID'],
+  ['EVM_Earned_Value_Evidence', 'WBS_ID']
+ ]) {
+  tabs[tab] = [{ Project_ID: 'P-1', [field]: 'SW-1' }];
+  assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /record references it/);
+  tabs[tab] = [];
+ }
+ tabs.Progress_Updates = [{ Sub_WBS_ID: 'SW-1' }];
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /missing or inconsistent project ownership/);
+});
+
+test('WBS restore validates active project and parent ancestry before restoring descendants', () => {
+ assert.ok(code.includes("if (!archiveFlag) {"));
+ assert.ok(code.includes("Restore the project before restoring its Main WBS records."));
+ assert.ok(code.includes("resolveExecutionParent_('MAIN_WBS', existing.Main_WBS_ID, pid)"));
+ assert.ok(code.includes("Cannot restore this legacy Sub WBS without its Main WBS parent."));
+});
+
 test('Main WBS deletion matrix includes progress-update references and legacy Sub WBS parent aliases', () => {
  const start = source.indexOf('function changeSetHasProjectReference_(');
  const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
