@@ -327,3 +327,34 @@ test('V2 read-response schemas validate stable containers for EVM, calendar, rep
     success: true, projects: [], includeArchived: 'false'
   }), /Invalid response field includeArchived/);
 });
+
+
+test('V2 response schemas enforce stable container types across dashboard and reporting reads', () => {
+  const valid = {
+    apiGetGanttAndBaselines: { project: {}, mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], canEdit: false, canManageControls: true, canApprove: false },
+    apiGetProjectWbsAndSchedule: { mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [] },
+    apiGetProgressAndWeeklyReports: { logs: [], weeklyReports: [], mainWbs: [], subWbs: [], activities: [], activeHierarchy: [], wbsHierarchyDepth: 4, legacySubWbsActive: false, permissions: {} },
+    apiGetTeamWorkloadData: { assignments: [], resourceRollup: [], allocationCoverage: {}, mainWbs: [], subWbs: [], permissions: {} },
+    apiGetProcurementFinancialData: { procurementItems: [], financialItems: [], mainWbs: [], summary: {}, permissions: {} },
+    apiGetExecutiveDashboardData: { projectRows: [], workloadData: {}, auditLogs: [], reportText: '', summary: {} },
+    apiGetAlertThresholdsData: { thresholds: {}, workloadData: {}, financialData: {}, procurementData: {}, alerts: [], counts: {}, digestText: '' },
+    apiGetScheduleRiskData: { items: [], restrictedModules: [], counts: {}, digestText: '' },
+    apiGetDigestTriggerStatus: { isAdmin: false, config: {}, activeTriggerCount: 0, history: [] },
+    apiGetEscalationsData: { escalations: [], candidates: [], counts: {} },
+    apiGetProjectEmployeeDirectory: { employees: [] },
+    apiGetProjectReferenceNames: { project: {}, mainWbs: {}, subWbs: {}, activities: {}, employees: {} },
+    apiGetUsersList: { users: [], actor: 'admin@example.test' },
+    apiGetPortfolioData: { projects: [], filterOptions: {}, kpis: {}, moduleVisibility: {} },
+    apiGetProjectControlRegistry: { registryKey: 'risks', idCol: 'Risk_ID', records: [], mainWbs: [], subWbs: [], permissions: {} },
+    apiGetPortfolioControlsSummary: { projects: [] }
+  };
+  Object.entries(valid).forEach(([endpoint, payload]) => {
+    assert.equal(context.validateApiV2Response_(endpoint, { success: true, ...payload }), true, endpoint);
+  });
+  assert.throws(() => context.validateApiV2Response_('apiGetGanttAndBaselines', {
+    success: true, project: {}, mainWbs: {}, subWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], canEdit: false, canManageControls: true, canApprove: false
+  }), /Invalid response field mainWbs/);
+  assert.throws(() => context.validateApiV2Response_('apiGetProgressAndWeeklyReports', {
+    success: true, logs: [], weeklyReports: [], mainWbs: [], subWbs: [], activities: [], activeHierarchy: [], wbsHierarchyDepth: '4', legacySubWbsActive: false, permissions: {}
+  }), /Invalid response field wbsHierarchyDepth/);
+});
