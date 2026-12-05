@@ -8209,7 +8209,8 @@ function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
     DB_CONFIG.TABS.QUALITY_ACTIONS, DB_CONFIG.TABS.QUALITY_ACCEPTANCE,
     DB_CONFIG.TABS.EVM_COST_BASELINES, DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE,
     DB_CONFIG.TABS.EVM_ACTUAL_COSTS, DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS,
-    DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, DB_CONFIG.TABS.CHANGE_SET_JOURNAL
+    DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, DB_CONFIG.TABS.CHANGE_SET_JOURNAL,
+    resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_
   ].filter(Boolean);
   const missingSource = [];
   const missingTarget = [];
@@ -8249,8 +8250,8 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     ctx = assertDatabaseTransferAdmin_();
     assertDatabaseImportCoverage_(source, target);
     var plan = [];
-    Object.keys(DB_CONFIG.TABS).forEach(function(key) {
-      var tabName = DB_CONFIG.TABS[key], src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
+    function addImportPlanForTab_(tabName) {
+      var src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
       if (!src || !dst) return;
       var srcCols = src.getLastColumn(), dstCols = dst.getLastColumn();
       if (!srcCols || !dstCols) throw new Error('Missing header row in tab: ' + tabName);
@@ -8266,6 +8267,12 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       var snapshotFormulas = dstLast > 1 ? dst.getRange(2, 1, dstLast - 1, dstCols).getFormulas() : [];
       plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: rows,
         lastRow: dstLast, lastCol: dstCols, values: snapshotValues, formulas: snapshotFormulas });
+    }
+    Object.keys(DB_CONFIG.TABS).forEach(function(key) {
+      addImportPlanForTab_(DB_CONFIG.TABS[key]);
+    });
+    [resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_].forEach(function(tabName) {
+      addImportPlanForTab_(tabName);
     });
     if (!plan.length) throw new Error('No matching database tabs were found in the source spreadsheet.');
     var action = 'DATABASE_IMPORT', moduleName = 'Database', recordId = sourceId[0];
