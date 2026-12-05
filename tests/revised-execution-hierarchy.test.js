@@ -875,3 +875,40 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
   const deleteBody = source.slice(deleteStart, deleteEnd);
   assert.ok(deleteBody.indexOf('assertGovernedRegistryRecordDeleteSafe_(cfg.tab, recordId, pid, existing)') < deleteBody.indexOf('deleteRecordWithAuditRollbackUnderLock_'));
 });
+
+
+test('Main WBS deletion recalculates progress and restores its record/audit if recalculation fails', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackDeletedWbsRecordAndRecalculate_(');
+  const end = source.indexOf('\nfunction apiDeleteWbsRecord(', start);
+  assert.ok(start >= 0 && end > start, 'WBS delete rollback helper must exist');
+  let stored = null;
+  let audit = [
+    { Audit_ID: 'AUD-OLD', Action: 'DELETE_WBS_RECORD', Module_Name: 'WBS_Structure', Record_ID: 'MW-1' },
+    { Audit_ID: 'AUD-NEW', Action: 'DELETE_WBS_RECORD', Module_Name: 'WBS_Structure', Record_ID: 'MW-1' }
+  ];
+  let recalculations = 0;
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+    findRecordRowById_: () => stored,
+    insertRecords_: (tab, rows) => { stored = { ...rows[0] }; },
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => audit,
+    deleteRecordsByIds_: (tab, field, ids) => { audit = audit.filter(row => !ids.includes(row[field])); },
+    recalculateProjectProgressEngine_: () => { recalculations++; return { overallActual: 42 }; }
+  };
+  vm.createContext(context);
+  vm.runInContext(source.slice(start, end), context);
+  const original = { Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: 'FALSE', Module_Name: 'Network Build' };
+  context.rollbackDeletedWbsRecordAndRecalculate_('Main_WBS', 'Main_WBS_ID', 'MW-1', 'P-1',
+    original, ['AUD-OLD'], new Error('roll-up failed'));
+  assert.equal(stored.Main_WBS_ID, 'MW-1');
+  assert.equal(stored.Project_ID, 'P-1');
+  assert.deepEqual(audit.map(row => row.Audit_ID), ['AUD-OLD']);
+  assert.equal(recalculations, 1);
+  const deleteStart = source.indexOf('function apiDeleteWbsRecord(');
+  const deleteEnd = source.indexOf('\nfunction ', deleteStart + 1);
+  const deleteBody = source.slice(deleteStart, deleteEnd);
+  assert.match(deleteBody, /type === 'activity' \|\| type === 'main'/);
+  assert.match(deleteBody, /rollbackDeletedWbsRecordAndRecalculate_/);
+});
