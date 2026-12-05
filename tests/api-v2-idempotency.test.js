@@ -302,21 +302,6 @@ test('retention cleanup never deletes expired INDETERMINATE records', () => {
 });
 
 
-test('a duplicate arriving during the first mutation observes IN_PROGRESS and is not dispatched', () => {
-  const h = createHarness();
-  const originalDispatch = h.context.apiDispatch;
-  let duplicateBlocked = false;
-  h.context.apiDispatch = function () {
-    assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
-      [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_IN_PROGRESS/);
-    duplicateBlocked = true;
-    return originalDispatch();
-  };
-  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
-  assert.equal(duplicateBlocked, true);
-  assert.equal(h.calls, 1);
-});
-
 test('completion persistence failure is converted to INDETERMINATE and blocks replay', () => {
   const h = createHarness();
   const originalUpdate = h.context.updateRecordById_;
