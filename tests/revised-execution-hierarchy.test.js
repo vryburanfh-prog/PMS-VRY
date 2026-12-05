@@ -859,8 +859,7 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
     ['Change_Requests', 'Source_Change_Request_ID', 'EVM_Cost_Baselines', 'EVM cost baseline'],
     ['Change_Requests', 'Change_Request_ID', 'Change_Set_Journal', 'Change-set journal'],
     ['Quality_Inspections', 'Inspection_ID', 'Quality_NCR', 'Quality NCR'],
-    ['Quality_NCR', 'NCR_ID', 'Quality_Actions', 'Quality Action'],
-    ['Quality_Acceptance', 'Source_Acceptance_ID', 'EVM_Earned_Value_Evidence', 'Earned Value evidence']
+    ['Quality_NCR', 'NCR_ID', 'Quality_Actions', 'Quality Action']
   ]) {
     const targetTab = tab === 'Change_Requests' ? 'Change_Requests' : tab;
     const referenceTab = ownerTab;
@@ -870,6 +869,7 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
     rows[referenceTab] = [];
   }
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Change_Approvals', 'APP-1', 'P-1', {}), /cannot be permanently deleted/);
+  assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Quality_Acceptance', 'ACC-1', 'P-1', {}), /Quality Acceptance records are progress evidence/);
   const deleteStart = source.indexOf('function apiDeleteProjectControlRecord(');
   const deleteEnd = source.indexOf('\nfunction ', deleteStart + 1);
   const deleteBody = source.slice(deleteStart, deleteEnd);
