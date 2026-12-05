@@ -30,6 +30,10 @@ on:
       - 'tests/api-v2-execution-schema.test.js'
       - 'tests/api-auth-coverage.test.js'
       - '.github/workflows/project-health-tests.yml'
+      - '.github/workflows/project-controls-tests.yml'
+      - '.github/workflows/pmo-snapshot-insert-integrity-tests.yml'
+      - '.github/workflows/project-controls-tests.yml'
+      - '.github/workflows/pmo-snapshot-insert-integrity-tests.yml'
   push:
     branches:
       - main
