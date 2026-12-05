@@ -1092,3 +1092,45 @@ test('CPM output retains inferred immediate parent metadata for legacy Tasks', (
   assert.equal(taskNode.parentId, 'A-1');
   assert.equal(capturedNodes.find(row => row.Activity_ID === 'T-1').Node_Parent_Type, 'ACTIVITY');
 });
+
+
+test('execution dependency update restores a before-image when the Sheets write partially persists then throws', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiSaveExecutionDependency(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  assert.ok(end > start);
+  const original = { Dependency_ID: 'DEP-1', Project_ID: 'P-1', Predecessor_ID: 'T-1', Successor_ID: 'T-2',
+    Dependency_Type: 'FS', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE', Updated_By: '', Updated_At: '',
+    Remarks: 'Linked via Execution Hierarchy' };
+  const tables = { Dependencies: [{ ...original }], AuditLogs: [] };
+  let failPartialUpdate = true;
+  const context = {
+    DB_CONFIG: { TABS: { DEPENDENCIES: 'Dependencies', UNIFIED_ACTIONS: 'UnifiedActions', AUDIT_LOGS: 'AuditLogs' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    assertPermission_: () => ({ email: 'scheduler@example.com' }),
+    findExecutionScheduleNode_: (pid, id) => ({ type: 'TASK', id }),
+    getTableRecords_: tab => tables[tab] || [],
+    isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE',
+    normalizeScheduleDependencyInput_: (type, lag) => ({ type: String(type || 'FS'), lag: Number(lag || 0) }),
+    wouldCreateDependencyCycle_: () => false,
+    getNowTimestamp_: () => 'now',
+    updateRecordById_: (tab, field, id, updates) => {
+      const row = tables[tab].find(item => String(item[field]) === String(id));
+      const previous = { ...row };
+      Object.assign(row, updates);
+      if (failPartialUpdate) { failPartialUpdate = false; throw new Error('partial dependency write'); }
+      return { previous, updated: { ...row } };
+    },
+    deleteRecordsByIds_: (tab, field, ids) => { tables[tab] = tables[tab].filter(row => !ids.includes(row[field])); },
+    invalidateTableCache_: () => {},
+    writeAuditLog_: () => {}
+  };
+  const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => fn('P-1', { Predecessor_ID: 'T-1', Successor_ID: 'T-2', Dependency_Type: 'SS', Lag_Or_Lead_Days: 2 }), /partial dependency write/);
+  assert.deepEqual(tables.Dependencies, [original]);
+});
