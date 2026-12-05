@@ -1566,10 +1566,21 @@ const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ = Object.freeze([
   'apiSaveTask', 'apiArchiveExecutionRecord', 'apiCreateProjectCalendarVersion',
   'apiAssignProjectCalendar', 'apiCreateProjectBaseline',
   'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord', 'apiSaveProjectWbsDepth',
-  'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport',
+  'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport', 'apiRecalculateWeightedProgress',
   'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
   'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
-  'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem'
+  'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem',
+  'apiRecalculateWeightedProgress', 'apiQuickUpdateGanttActivity',
+  'apiSaveMeetingRecord', 'apiTransitionMeetingRecord', 'apiSaveChangeRequest',
+  'apiRecordChangeApproval', 'apiTransitionChangeRequest', 'apiUpsertUnifiedAction',
+  'apiTransitionUnifiedAction', 'apiCreateDocumentRevision',
+  'apiSubmitDocumentRevisionForReview', 'apiAcknowledgeDocumentTransmittal',
+  'apiRejectDocumentRevision', 'apiApproveDocumentRevision',
+  'apiSaveQualityInspection', 'apiRecordQualityInspectionResult',
+  'apiCreateQualityNcr', 'apiCreateQualityAction', 'apiTransitionQualityAction',
+  'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr',
+  'apiSaveDigestTriggerConfig', 'apiUpsertEscalationItem', 'apiCapturePmoSnapshot',
+  'apiGenerateClientPresentation'
 ]);
 const PMS_IDEMPOTENCY_RETENTION_DAYS_ = 90;
 const PMS_IDEMPOTENCY_MAX_RESPONSE_CHARS_ = 40000;
@@ -1593,7 +1604,15 @@ function idempotencyProjectScope_(endpoint, args) {
     'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
     'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
     'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem',
-    'apiSaveExecutionDependency'
+    'apiSaveExecutionDependency', 'apiRecalculateWeightedProgress',
+    'apiSaveMeetingRecord', 'apiTransitionMeetingRecord', 'apiSaveChangeRequest',
+    'apiRecordChangeApproval', 'apiTransitionChangeRequest', 'apiUpsertUnifiedAction',
+    'apiTransitionUnifiedAction', 'apiCreateDocumentRevision',
+    'apiSubmitDocumentRevisionForReview', 'apiAcknowledgeDocumentTransmittal',
+    'apiRejectDocumentRevision', 'apiApproveDocumentRevision',
+    'apiSaveQualityInspection', 'apiRecordQualityInspectionResult',
+    'apiCreateQualityNcr', 'apiCreateQualityAction', 'apiTransitionQualityAction',
+    'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr'
   ];
   const positionalProjectIndex = { apiSetWbsRecordArchived: 2, apiDeleteWbsRecord: 2 }[endpoint];
   if (positionalProjectIndex !== undefined && args && args.length > positionalProjectIndex &&
