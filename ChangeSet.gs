@@ -487,9 +487,14 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       if (domain === 'cost' && Object.prototype.hasOwnProperty.call(clean, 'Cost_Category') &&
           String(current.Cost_Category || '').trim() !== String(clean.Cost_Category || '').trim()) {
         const linkedEvmCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (row) {
-          return String(row.Project_ID || '').trim() === pid &&
-            String(row.Source_Financial_ID || '').trim() === String(recordId) &&
+          return String(row.Source_Financial_ID || '').trim() === String(recordId) &&
             String(row.Approval_Status || '') !== 'Rejected';
+        });
+        linkedEvmCosts.forEach(function (row) {
+          const owner = String(row.Project_ID || '').trim();
+          if (!owner || owner !== pid) {
+            throw new Error('Cannot change this Financial Monitoring category: matching EVM Actual Cost evidence has missing or inconsistent project ownership.');
+          }
         });
         if (linkedEvmCosts.length) {
           throw new Error('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.');
