@@ -193,10 +193,21 @@ function changeSetValidateProjectReferences_(domain, projectId, record) {
 function changeSetHasProjectReference_(tab, field, recordId, projectId) {
   const pid = String(projectId || '').trim();
   const id = String(recordId || '').trim();
-  return (getTableRecords_(tab) || []).some(function (row) {
-    const owner = String(row.Project_ID || row.Assigned_Project_ID || '').trim();
-    return (!owner || owner === pid) && String(row[field] || '').trim() === id;
+  if (!pid || !id) throw new Error('Project_ID and referenced record ID are required for reference validation.');
+  const matches = (getTableRecords_(tab) || []).filter(function (row) {
+    return String(row[field] || '').trim() === id;
   });
+  matches.forEach(function (row) {
+    const owner = String(row.Project_ID || row.Assigned_Project_ID || '').trim();
+    // A foreign-key match with an explicit different owner is not safely
+    // ignorable: it may indicate a duplicate ID or corrupt cross-project link.
+    // Missing ownership remains a blocking reference as well.
+    if (owner && owner !== pid) {
+      throw new Error('Matching ' + tab + '.' + field +
+        ' reference has inconsistent project ownership for record ' + id + '.');
+    }
+  });
+  return matches.length > 0;
 }
 
 function changeSetHasUnifiedActionReference_(sourceModule, recordId, projectId) {
