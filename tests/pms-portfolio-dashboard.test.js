@@ -84,6 +84,23 @@ test('preserves real zero progress and reports missing progress as unavailable w
   assert.equal(model.projects[2].actualProgress, null);
 });
 
+test('rejects boolean, array, and object progress values instead of coercing them to percentages', () => {
+  const allowed = {
+    success: true,
+    context: { isAdmin: true, permissions: {} },
+    projects: [
+      { Project_ID: 'P-1', Overall_Planned_Progress: false, Overall_Actual_Progress: true },
+      { Project_ID: 'P-2', Overall_Planned_Progress: [], Overall_Actual_Progress: {} }
+    ],
+    kpis: {}
+  };
+  const model = buildPmsPortfolioDashboardModel(allowed, []);
+  assert.equal(model.projects[0].plannedProgress, null);
+  assert.equal(model.projects[0].actualProgress, null);
+  assert.equal(model.projects[1].plannedProgress, null);
+  assert.equal(model.projects[1].actualProgress, null);
+});
+
 test('rejects reports for projects outside the authorized portfolio', () => {
   assert.throws(() => buildPmsPortfolioDashboardModel(portfolio, [
     { projectId: 'P-999' }
