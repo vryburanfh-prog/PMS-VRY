@@ -124,9 +124,10 @@ test('manifest full and additive headers match every declared Database.gs migrat
 
 
 test('database template copies include auxiliary PMO sheets with source-defined header fallbacks', () => {
-  const start = databaseSource.indexOf('function apiCreateDatabaseTemplateCopy(');
+  const codeSource = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+  const start = codeSource.indexOf('function apiCreateDatabaseTemplateCopy(');
   assert.ok(start >= 0);
-  const body = databaseSource.slice(start, start + 10000);
+  const body = codeSource.slice(start, start + 10000);
   for (const name of ['Escalations', 'PMO_Snapshots', 'Client_Presentations']) {
     assert.ok(body.includes("name: '" + name + "'"), 'template must include ' + name);
   }
