@@ -4034,6 +4034,7 @@ function assertProgressLogDecisionTransition_(currentStatus, nextStatus) {
 }
 
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
+  assertExecutionProjectActive_(projectId);
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
