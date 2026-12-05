@@ -404,7 +404,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         lockedContext = assertPermission_('Approvals', 'approve', pid);
         assertProjectAssignment_(lockedContext, pid);
         const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-        if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
+        if (!project || isTruthySheetFlag_(project.Is_Archived) || String(project.Project_Status || '').trim().toLowerCase() === 'archived') throw new Error('Project not found or archived.');
         if (String(lockedContext.email || '').trim().toLowerCase() !== actor) throw new Error('Authenticated actor changed before change-set execution.');
         return callback();
       } finally {
@@ -574,7 +574,7 @@ function changeSetRequireProject_(projectId) {
   if (!pid) throw new Error('Project_ID is required.');
   const context = assertPermission_('Approvals', 'approve', pid);
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
+  if (!project || isTruthySheetFlag_(project.Is_Archived) || String(project.Project_Status || '').trim().toLowerCase() === 'archived') throw new Error('Project not found or archived.');
   const actor = String(context.email || '').trim().toLowerCase();
   if (!actor) throw new Error('A verified authenticated actor email is required.');
   return { projectId: pid, context: context, actor: actor };
