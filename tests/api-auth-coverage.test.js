@@ -240,17 +240,22 @@ test('authentication schema and trusted Administrator allowlist mutations are lo
 });
 
 
-test('project creation rolls back its primary row if creator-assignment insertion fails', () => {
+test('project creation compensates project, creator assignment and audit writes as one workflow', () => {
   const start = code.indexOf('function apiCreateProject(');
   const end = code.indexOf('\nfunction ', start + 1);
   assert.ok(start >= 0 && end > start, 'apiCreateProject must be present');
   const body = code.slice(start, end);
-  const assignmentWrite = body.indexOf("insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS");
-  const rollback = body.indexOf("deleteRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId)", assignmentWrite);
+  const assignmentWrite = body.indexOf("assignmentId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS");
+  const projectRollback = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECTS, 'Project_ID'", assignmentWrite);
+  const assignmentRollback = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID'", assignmentWrite);
   assert.ok(assignmentWrite >= 0, 'creator assignment must use atomic generated-ID insertion');
-  assert.ok(rollback > assignmentWrite, 'failed assignment insertion must roll back the project row');
-  assert.match(body.slice(assignmentWrite, rollback), /catch\s*\(assignmentError\)/,
-    'project rollback must be limited to assignment insertion failure');
+  assert.ok(projectRollback > assignmentWrite, 'failed workflow must compensate the primary project row');
+  assert.ok(assignmentRollback > assignmentWrite, 'failed workflow must compensate the creator assignment');
+  assert.match(body, /auditAttempted = true/);
+  assert.match(body, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS, 'Audit_ID'/,
+    'audit rows written by a failed project creation must also be compensated');
+  assert.match(body, /automatic rollback was incomplete/,
+    'rollback failures must be surfaced instead of silently swallowed');
 });
 
 
