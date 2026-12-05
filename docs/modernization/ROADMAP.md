@@ -1417,3 +1417,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The collector now validates the record date first, excludes only records dated after the selected as-of date, and rejects any on-or-before-status-date record that cannot be matched to its approved baseline control period/date range.
 - Added regression tests for mismatched EV and AC control-period keys; updated the future-period fixture to use a genuinely future transaction date.
 - Source-level tests only; no live EVM calculations or Sheets data were modified.
+
+
+### Phase 4 — Portfolio financial exception count availability
+- Portfolio controls aggregation previously returned zero projects over budget/over-committed whenever the corresponding per-project values were all null, including when financial monitoring was unavailable for every project.
+- `projectsOverBudget` and `projectsOverCommitted` now remain null when no project has a known financial exception state; they return a numeric count (including a legitimate zero) when at least one project has an available state.
+- Added regression tests for all-unavailable and mixed available/unavailable portfolios.
