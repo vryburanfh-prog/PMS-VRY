@@ -20,8 +20,8 @@
     "databaseTabs": 48,
     "dbConfigTabs": 46,
     "auxiliaryTabs": 2,
-    "fullHeaderDefinitions": 28,
-    "legacyOrPartialHeaderDefinitions": 20
+    "fullHeaderDefinitions": 29,
+    "legacyOrPartialHeaderDefinitions": 19
   },
   "tables": [
     {
@@ -407,15 +407,25 @@
       "tableKey": "BASELINES",
       "sheetName": "Project_Baselines",
       "module": "Scheduling and baselines",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-record-shape-order",
+      "headers": [
+        "Baseline_ID",
+        "Project_ID",
+        "Revision_Number",
+        "Baseline_Name",
+        "Approved_By",
+        "Approved_Date",
+        "Snapshot_JSON",
+        "Remarks"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "Database.gs",
-        "function": "runPMSecurityMigration_"
+        "file": "Code.gs",
+        "function": "apiCreateProjectBaseline record object"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database"
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Source record shape is explicit; confirm against approved legacy Project_Baselines header order before using for a fresh initializer."
     },
     {
       "tableKey": "PROJECT_CALENDARS",
