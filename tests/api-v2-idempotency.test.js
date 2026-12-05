@@ -300,3 +300,47 @@ test('retention cleanup never deletes expired INDETERMINATE records', () => {
   assert.equal(h.rows.length, 3);
   assert.equal(h.rows[1][h.headers.indexOf('Status')], 'INDETERMINATE');
 });
+
+
+test('a duplicate arriving during the first mutation observes IN_PROGRESS and is not dispatched', () => {
+  const h = createHarness();
+  const originalDispatch = h.context.apiDispatch;
+  let duplicateBlocked = false;
+  h.context.apiDispatch = function () {
+    assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+      [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_IN_PROGRESS/);
+    duplicateBlocked = true;
+    return originalDispatch();
+  };
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  assert.equal(duplicateBlocked, true);
+  assert.equal(h.calls, 1);
+});
+
+test('completion persistence failure is converted to INDETERMINATE and blocks replay', () => {
+  const h = createHarness();
+  const originalUpdate = h.context.updateRecordById_;
+  h.context.updateRecordById_ = function (tab, idField, id, patch) {
+    if (patch.Status === 'COMPLETED') throw new Error('completion write failed');
+    return originalUpdate(tab, idField, id, patch);
+  };
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_INDETERMINATE/);
+  assert.equal(h.rows[1][h.headers.indexOf('Status')], 'INDETERMINATE');
+  h.context.updateRecordById_ = originalUpdate;
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_IN_PROGRESS/);
+  assert.equal(h.calls, 1);
+});
+
+test('script-lock acquisition timeout prevents reservation and business mutation', () => {
+  const h = createHarness();
+  h.context.LockService.getScriptLock = () => ({
+    waitLock: () => { throw new Error('lock timeout'); },
+    releaseLock: () => { throw new Error('must not release unacquired lock'); }
+  });
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /lock timeout/);
+  assert.equal(h.rows.length, 1);
+  assert.equal(h.calls, 0);
+});
