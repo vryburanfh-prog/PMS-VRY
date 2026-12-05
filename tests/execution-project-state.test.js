@@ -164,3 +164,14 @@ test('workload, procurement and financial save APIs authorize before reading sup
    name + ' must authorize the requested create/edit action before reading a target record');
  }
 });
+
+
+test('Project Controls, Progress Logs and Weekly Reports authorize before reading supplied record IDs', () => {
+ for (const name of ['apiSaveProjectControlRecord', 'apiSaveProgressLog', 'apiSaveWeeklyReport']) {
+  const body = extractFunction(name);
+  const authAt = body.indexOf('assertPermission_(');
+  const recordReadAt = body.indexOf('findRecordRowById_(');
+  assert.ok(authAt >= 0 && recordReadAt > authAt,
+   name + ' must authorize the requested create/edit action before reading a target record');
+ }
+});
