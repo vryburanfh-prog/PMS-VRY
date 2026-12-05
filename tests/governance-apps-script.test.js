@@ -121,6 +121,7 @@ test('change request create endpoint stores a Draft linked to the latest project
   const context = runFunctions(['governanceText_', 'governanceObject_', 'assertGovernanceDocumentEvidence_', 'apiSaveChangeRequest'], {
     assertPermission_: () => ({ email: 'pm@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', BASELINES: 'Baselines', CHANGE_REQUESTS: 'Change_Requests' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1' }),
