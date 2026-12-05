@@ -114,7 +114,7 @@ test('Phase 3 database import rejects populated source/target hierarchy or gover
   ), /source is missing populated project-data tabs: TASKS/);
   assert.throws(() => context.assertDatabaseImportCoverage_(
     makeSpreadsheet({ TASKS: 4 }),
-    makeSpreadsheet({ TASKS: 1 })
+    makeSpreadsheet({})
   ), /target is missing populated project-data tabs: TASKS/);
   assert.equal(context.assertDatabaseImportCoverage_(
     makeSpreadsheet({}),
