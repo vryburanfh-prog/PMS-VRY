@@ -3714,15 +3714,18 @@ function assertGovernedRegistryRecordDeleteSafe_(tabName, recordId, projectId, r
   if (tab === DB_CONFIG.TABS.QUALITY_ACCEPTANCE) {
     throw new Error('Quality Acceptance records are progress evidence and cannot be permanently deleted; use the controlled quality acceptance workflow to resolve the record.');
   }
-  if (tab === DB_CONFIG.TABS.DOCUMENT_REGISTER && String(record && record.Status || '') === 'Approved') {
+  if (tab === DB_CONFIG.TABS.DOCUMENT_REGISTER &&
+      String(record && record.Status || '').trim().toUpperCase() === 'APPROVED') {
     throw new Error('Approved document revisions are immutable and cannot be permanently deleted; create a superseding revision instead.');
   }
+  const changeRequestStatus = String(record && record.Status || 'Draft').trim().toUpperCase();
   if (tab === DB_CONFIG.TABS.CHANGE_REQUESTS &&
-      ['Submitted', 'InReview', 'Approved', 'Rejected'].indexOf(String(record && record.Status || 'Draft')) !== -1) {
+      ['SUBMITTED', 'IN REVIEW', 'INREVIEW', 'APPROVED', 'REJECTED'].indexOf(changeRequestStatus) !== -1) {
     throw new Error('Submitted or decided Change Requests are controlled governance history and cannot be permanently deleted; use the change workflow.');
   }
   if (tab === DB_CONFIG.TABS.QUALITY_INSPECTIONS &&
-      (String(record && record.Status || '') === 'Accepted' || String(record && record.Result || '') === 'Accepted')) {
+      (String(record && record.Status || '').trim().toUpperCase() === 'ACCEPTED' ||
+       String(record && record.Result || '').trim().toUpperCase() === 'ACCEPTED')) {
     throw new Error('Accepted Quality Inspection records are immutable and cannot be permanently deleted; use the controlled quality workflow.');
   }
   const references = tab === DB_CONFIG.TABS.CHANGE_REQUESTS ? [
