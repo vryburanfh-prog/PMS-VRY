@@ -656,13 +656,14 @@ test('overview no longer offers a Sub WBS filter or uses legacy Sub WBS as a pro
 test('project overview V2 response contract matches the API weekly narrative payload', () => {
   const responseSchemasStart = securityGs.indexOf('const API_V2_RESPONSE_SCHEMAS_');
   assert.ok(responseSchemasStart >= 0, 'expected V2 response schema registry');
-  const schemaMatch = securityGs.slice(responseSchemasStart).match(/apiGetProjectOverviewData:\\s*\\{([^}]+)\\}/);
-  assert.ok(schemaMatch, 'expected a V2 response schema for project overview');
-  assert.match(schemaMatch[1], /weeklyNarratives/);
-  assert.doesNotMatch(schemaMatch[1], /weeklyReports/);
+  const schemaLine = securityGs.slice(responseSchemasStart).split(String.fromCharCode(10))
+    .find(line => line.includes('apiGetProjectOverviewData:'));
+  assert.ok(schemaLine, 'expected a V2 response schema for project overview');
+  assert.match(schemaLine, /weeklyNarratives/);
+  assert.doesNotMatch(schemaLine, /weeklyReports/);
 
   const overviewStart = codeGs.indexOf('function apiGetProjectOverviewData(projectId)');
-  const overviewEnd = codeGs.indexOf('\\nfunction ', overviewStart + 10);
+  const overviewEnd = codeGs.indexOf(String.fromCharCode(10) + 'function apiGetPortfolioData(', overviewStart + 10);
   assert.ok(overviewStart >= 0, 'expected Project Overview endpoint');
   assert.ok(overviewEnd > overviewStart, 'expected endpoint boundary');
   const overviewApi = codeGs.slice(overviewStart, overviewEnd);
