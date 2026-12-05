@@ -8193,29 +8193,16 @@ function apiCreateDatabaseTemplateCopy() {
   }
 }
 function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
-  const projectDataTabs = [
-    DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.PROJECT_ASSIGNMENTS,
-    DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES,
-    DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.BASELINES, DB_CONFIG.TABS.PROGRESS_UPDATES,
-    DB_CONFIG.TABS.MILESTONES, DB_CONFIG.TABS.DELIVERABLES, DB_CONFIG.TABS.PERMITS,
-    DB_CONFIG.TABS.RISKS, DB_CONFIG.TABS.ISSUES, DB_CONFIG.TABS.REPOSITORY,
-    DB_CONFIG.TABS.WEEKLY_REPORTS, DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS,
-    DB_CONFIG.TABS.PROCUREMENT, DB_CONFIG.TABS.FINANCIAL,
-    DB_CONFIG.TABS.SUB_ACTIVITIES, DB_CONFIG.TABS.TASKS,
-    DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS, DB_CONFIG.TABS.CHANGE_REQUESTS,
-    DB_CONFIG.TABS.CHANGE_APPROVALS, DB_CONFIG.TABS.UNIFIED_ACTIONS,
-    DB_CONFIG.TABS.MEETINGS, DB_CONFIG.TABS.DOCUMENT_REGISTER,
-    DB_CONFIG.TABS.QUALITY_INSPECTIONS, DB_CONFIG.TABS.QUALITY_NCR,
-    DB_CONFIG.TABS.QUALITY_ACTIONS, DB_CONFIG.TABS.QUALITY_ACCEPTANCE,
-    DB_CONFIG.TABS.EVM_COST_BASELINES, DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE,
-    DB_CONFIG.TABS.EVM_ACTUAL_COSTS, DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS,
-    DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, DB_CONFIG.TABS.CHANGE_SET_JOURNAL,
-    resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_,
-    DB_CONFIG.TABS.API_REQUEST_LEDGER
-  ].filter(Boolean);
+  const requiredTabs = Object.keys(DB_CONFIG.TABS).map(function(key) {
+    return DB_CONFIG.TABS[key];
+  }).concat([
+    resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_
+  ]).filter(Boolean).filter(function(tabName, index, all) {
+    return all.indexOf(tabName) === index;
+  });
   const missingSource = [];
   const missingTarget = [];
-  projectDataTabs.forEach(function (tabName) {
+  requiredTabs.forEach(function (tabName) {
     const sourceSheet = sourceSpreadsheet.getSheetByName(tabName);
     const targetSheet = targetSpreadsheet.getSheetByName(tabName);
     if (sourceSheet && !targetSheet && sourceSheet.getLastRow() > 1) {
@@ -8229,7 +8216,7 @@ function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
     const details = [];
     if (missingSource.length) details.push('source is missing populated project-data tabs: ' + missingSource.join(', '));
     if (missingTarget.length) details.push('target is missing populated project-data tabs: ' + missingTarget.join(', '));
-    throw new Error('Database import would create an incomplete project dataset; ' + details.join('; ') +
+    throw new Error('Database import would create an incomplete database dataset; ' + details.join('; ') +
       '. Align the project-data sheet schema on both spreadsheets before importing. No data was changed.');
   }
   return true;
