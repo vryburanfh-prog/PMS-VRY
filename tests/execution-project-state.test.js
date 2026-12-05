@@ -24,6 +24,18 @@ function extractFunction(name) {
   throw new Error('Unable to extract ' + name);
 }
 
+test('weekly report create, update and delete reject archived projects', () => {
+ const save = extractFunction('apiSaveWeeklyReport');
+ const remove = extractFunction('apiDeleteWeeklyReport');
+ for (const body of [save, remove]) {
+  assert.ok(body.includes('isTruthySheetFlag_('));
+  assert.ok(body.includes("String(project") || body.includes("String(proj"));
+  assert.ok(body.includes("trim().toLowerCase() === 'archived'"));
+ }
+ assert.ok(save.indexOf("assertPermission_('Weekly_Reports'") < save.indexOf('archived projects cannot receive new or updated Weekly Reports'));
+ assert.ok(remove.indexOf("assertPermission_('Weekly_Reports'") < remove.indexOf('archived projects are read-only'));
+});
+
 test('execution project guard rejects missing and archived projects', () => {
   const projects = {
     ACTIVE: { Project_ID: 'ACTIVE', Project_Status: 'Active', Is_Archived: 'FALSE' },
