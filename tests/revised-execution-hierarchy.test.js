@@ -277,6 +277,12 @@ test('execution child parent resolution rejects archived ancestors at every hier
   const context = {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities' } },
     findRecordRowById_: (tab, field, id) => records[tab] && records[tab][id] || null,
+    assertExecutionProjectActive_: id => {
+      const project = records.Projects[id];
+      if (!project) throw new Error('Project not found.');
+      if (String(project.Project_Status || '').toLowerCase() === 'archived' || String(project.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived projects cannot receive new or updated execution records.');
+      return project;
+    },
     assertRecordProjectOwnership_: (row, projectId, label) => {
       if (!row) throw new Error(label + ' not found.');
       if (String(row.Project_ID) !== String(projectId)) throw new Error(label + ' belongs to another project.');
