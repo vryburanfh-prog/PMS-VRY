@@ -663,3 +663,14 @@ Phase 3 source-level work is **complete within the user's approved source-only s
 For Phase 4, eligible legacy mutation endpoints must support a stable caller-supplied per-intent key backed by a durable replay ledger coupled to the mutation transaction. The design must define key scope, authorization/project isolation, same-key replay, conflicting payload behavior, in-progress/completed/failed states, response replay, retention/expiry, concurrent requests, partial-write/crash recovery, and compatibility for callers without keys. V2 `requestId` remains correlation-only. Payload-hash deduplication and fresh-per-retry keys are explicitly rejected. Add source-level regression coverage for duplicate replay, concurrent duplicates, payload conflict, partial persistence and ledger retention.
 
 The four runtime acceptance exclusions remain unverified and outside the Phase 3 source-only completion scope: real Google identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance and disposable Google Sheets migration/restore rehearsal. They must not be represented as passed.
+
+
+### Exact-head closeout verification — documentation checkpoint 0120cc97d3bb2c870dc6fef30de5c30a11c1abff — 2026-12-05
+
+All three free GitHub Actions workflows passed on this exact documentation checkpoint:
+- Project Controls: **551 passed / 0 failed** — run [#47486571239](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571239).
+- Project Health: **175 passed / 0 failed** — run [#47486571240](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571240).
+- PMO Snapshot Integrity: **189 passed / 0 failed** — run [#47486571245](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571245).
+- Total: **915 passed / 0 failed**.
+
+This checkpoint verifies the Phase 3 source-only closeout documentation and the Phase 4 durable-idempotency carry-forward. The user-excluded runtime activities remain unverified and out of scope. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation.
