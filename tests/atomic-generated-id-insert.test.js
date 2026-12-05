@@ -1055,19 +1055,24 @@ test('activity save recalculates project progress and restores it during rollbac
 });
 
 
-test('Activity deletion refreshes progress and restores record plus audit if roll-up fails', () => {
+test('Main WBS and Activity deletion refresh progress and restore record plus audit if roll-up fails', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiDeleteWbsRecord(');
   const end = code.indexOf('\\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
   const deleteCall = fn.indexOf('deleteRecordWithAuditRollbackUnderLock_');
-  const activityBranch = fn.indexOf("if (type === 'activity')", deleteCall);
-  const recalc = fn.indexOf('deletion.rollSummary = recalculateProjectProgressEngine_(pid)', activityBranch);
-  const restore = fn.indexOf("insertRecords_(DB_CONFIG.TABS.ACTIVITIES, [activitySnapshot])", recalc);
-  const auditCleanup = fn.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)", restore);
-  const restoreRollup = fn.indexOf('recalculateProjectProgressEngine_(pid)', auditCleanup);
-  assert.ok(deleteCall >= 0 && activityBranch > deleteCall && recalc > activityBranch,
-    'activity progress must be recalculated only after the audited delete succeeds');
-  assert.ok(restore > recalc && auditCleanup > restore && restoreRollup > auditCleanup,
-    'failed recalculation must restore the activity, remove the new delete audit, then restore the prior roll-up');
+  const hierarchyBranch = fn.indexOf("if (type === 'activity' || type === 'main')", deleteCall);
+  const recalc = fn.indexOf('deletion.rollSummary = recalculateProjectProgressEngine_(pid)', hierarchyBranch);
+  const rollback = fn.indexOf('rollbackDeletedWbsRecordAndRecalculate_', recalc);
+  assert.ok(deleteCall >= 0 && hierarchyBranch > deleteCall && recalc > hierarchyBranch,
+    'Main WBS and Activity progress must be recalculated only after the audited delete succeeds');
+  assert.ok(rollback > recalc, 'failed recalculation must invoke the shared WBS delete compensation helper');
+  const helperStart = code.indexOf('function rollbackDeletedWbsRecordAndRecalculate_(');
+  const helperEnd = code.indexOf('\\nfunction apiDeleteWbsRecord(', helperStart);
+  const helper = code.slice(helperStart, helperEnd);
+  const restore = helper.indexOf('insertRecords_(tabName, [snapshot])');
+  const auditCleanup = helper.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)");
+  const restoreRollup = helper.indexOf('recalculateProjectProgressEngine_');
+  assert.ok(restore > 0 && auditCleanup > restore && restoreRollup > auditCleanup,
+    'failed recalculation must restore the hierarchy record, remove the new delete audit, then restore the prior roll-up');
 });
