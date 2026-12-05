@@ -8210,7 +8210,8 @@ function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
     DB_CONFIG.TABS.EVM_COST_BASELINES, DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE,
     DB_CONFIG.TABS.EVM_ACTUAL_COSTS, DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS,
     DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, DB_CONFIG.TABS.CHANGE_SET_JOURNAL,
-    resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_
+    resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_,
+    DB_CONFIG.TABS.API_REQUEST_LEDGER
   ].filter(Boolean);
   const missingSource = [];
   const missingTarget = [];
