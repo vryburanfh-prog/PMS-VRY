@@ -1454,7 +1454,17 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiApplyApprovedChangeSet: { requiredTopLevelFields: ['replayed', 'changeSetId'], booleanTopLevelFields: ['replayed'], stringTopLevelFields: ['changeSetId'] },
   apiCreateDatabaseBackupCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
   apiCreateDatabaseTemplateCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
-  apiImportDatabaseFromGoogleSheet: { requiredTopLevelFields: ['updated', 'backupUrl', 'backupId'], arrayTopLevelFields: ['updated'], stringTopLevelFields: ['backupUrl', 'backupId'] }
+  apiImportDatabaseFromGoogleSheet: { requiredTopLevelFields: ['updated', 'backupUrl', 'backupId'], arrayTopLevelFields: ['updated'], stringTopLevelFields: ['backupUrl', 'backupId'] },
+  // Read endpoints with stable, permission-independent response containers.
+  apiGetEvmProjectData: { requiredTopLevelFields: ['baselines', 'earnedValueEvidence', 'actualCosts', 'periodControls', 'periodSnapshots'], arrayTopLevelFields: ['baselines', 'earnedValueEvidence', 'actualCosts', 'periodControls', 'periodSnapshots'] },
+  apiGetProjectCalendar: { requiredTopLevelFields: ['scheduleCalendar'], objectTopLevelFields: ['scheduleCalendar'] },
+  apiGetProjectModuleReportData: { requiredTopLevelFields: ['project', 'module', 'generatedAt', 'records'], objectTopLevelFields: ['project'], stringTopLevelFields: ['module', 'generatedAt'], arrayTopLevelFields: ['records'] },
+  apiGetProjectRegisterData: { requiredTopLevelFields: ['projects', 'includeArchived'], arrayTopLevelFields: ['projects'], booleanTopLevelFields: ['includeArchived'] },
+  apiGetCrossModuleWorkData: { requiredTopLevelFields: ['items', 'restrictedModules', 'counts'], arrayTopLevelFields: ['items', 'restrictedModules'], objectTopLevelFields: ['counts'] },
+  apiGetSnapshotsAndTemplatesData: { requiredTopLevelFields: ['current', 'snapshots'], objectTopLevelFields: ['current'], arrayTopLevelFields: ['snapshots'] },
+  apiGetPresentationScopeOptions: { requiredTopLevelFields: ['mainWbs', 'subWbs', 'counts', 'decks'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'decks'], objectTopLevelFields: ['counts'] },
+  apiGetSystemReadinessStatus: { requiredTopLevelFields: ['tabChecks'], arrayTopLevelFields: ['tabChecks'] },
+  apiGetGovernanceData: { requiredTopLevelFields: ['coverage'], objectTopLevelFields: ['coverage'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
