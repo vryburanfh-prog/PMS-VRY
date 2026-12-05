@@ -911,3 +911,8 @@ Main WBS and Activity archive APIs now invoke a cross-module preflight before pe
 ### Phase 3 source verification checkpoint — 2026-12-05
 
 At PR head 601c23c6aefbf6dd3f217fb33cb700723a667815, all three GitHub Actions workflows passed: Project Controls 521/521, Project Health 175/175, PMO Snapshot Integrity 188/188 (884 total, zero failures). The latest source/test implementation head is 8327957efdcbe0491cdd5be067d3d921a943f34d. The API response registry contains 100 endpoint-specific contracts across 107 application API declarations; the remaining seven declarations are retired/disabled or success-only endpoints without richer response payloads. The four live runtime acceptance activities listed above are explicitly excluded at the user's direction and remain unverified. Source-level Phase 3 work is still open for durable idempotency, broader reference/side-effect coverage, additional failure injection and any remaining static client parity gaps.
+
+
+### Phase 3 Unified Action source-reference safeguards — 2026-12-05
+
+Issue deletion now fails closed while an Issues Unified Action references the record, and Weekly Report deletion fails closed while a Weekly_Reports Unified Action references the report. These additions close two identified dangling-source paths in the governed delete matrix. Exact-head CI at 41166d4d01fc6c6a025e32fd8a6a895eb264ce36 passed Project Controls 523/523, Project Health 175/175 and PMO Snapshot Integrity 188/188 (886 total, zero failures).
