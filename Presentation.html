@@ -7491,8 +7491,7 @@ function submitGenerateClientDeck() {
       btn.textContent = '✨ Generate & Publish Presentation';
       alert('Error generating deck: ' + (err && err.message ? err.message : err));
     })
-    .withIdempotencyKey(pmsIdempotencyIntent_('apiGenerateClientPresentation', 'submitGenerateClientDeck'))
-        .apiGenerateClientPresentation(config);
+    .apiGenerateClientPresentation(config);
 }
 
 function copyGeneratedDeckUrl() {
