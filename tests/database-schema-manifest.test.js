@@ -95,7 +95,7 @@ test('manifest full and additive headers match every declared Database.gs migrat
   const calls = [];
   let offset = 0;
   while ((offset = databaseSource.indexOf('ensureSheetAndHeaders(DB_CONFIG.TABS.', offset)) >= 0) {
-    const match = databaseSource.slice(offset).match(/^ensureSheetAndHeaders\\(DB_CONFIG\\.TABS\\.([A-Z0-9_]+),\\s*\\[/);
+    const match = databaseSource.slice(offset).match(/^ensureSheetAndHeaders\(DB_CONFIG\.TABS\.([A-Z0-9_]+),\s*\[/);
     if (!match) { offset += 10; continue; }
     const tableKey = match[1];
     const start = offset + match[0].length - 1;
@@ -110,7 +110,7 @@ test('manifest full and additive headers match every declared Database.gs migrat
     assert.ok(end > start, 'unterminated header array for ' + tableKey);
     const headers = [...databaseSource.slice(start, end + 1).matchAll(/['"]([^'"]+)['"]/g)].map(item => item[1]);
     const tail = databaseSource.slice(end + 1, end + 80);
-    const createIfMissing = (tail.match(/,\\s*(true|false)\\s*\\)/) || [])[1] === 'true';
+    const createIfMissing = (tail.match(/,\s*(true|false)\s*\)/) || [])[1] === 'true';
     calls.push({ tableKey, headers, createIfMissing });
     offset = end + 1;
   }
