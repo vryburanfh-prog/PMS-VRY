@@ -70,6 +70,18 @@ test('accepted quality inspections are immutable through change-set updates', ()
  assert.ok(source.includes("domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')"));
 });
 
+test('Change Set cost updates preserve Financial Monitoring to EVM source provenance', () => {
+ const start = source.indexOf('updateRecord: function (domain, recordId, payload)');
+ const end = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)', start);
+ const update = source.slice(start, end);
+ assert.ok(update.includes("domain === 'cost'"));
+ assert.ok(update.includes("Object.prototype.hasOwnProperty.call(clean, 'Cost_Category')"));
+ assert.ok(update.includes('DB_CONFIG.TABS.EVM_ACTUAL_COSTS'));
+ assert.ok(update.includes("String(row.Source_Financial_ID || '').trim() === String(recordId)"));
+ assert.ok(update.includes("String(row.Approval_Status || '') !== 'Rejected'"));
+ assert.ok(update.includes('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.'));
+});
+
 test('uncertain Prepared transactions are blocked from automatic replay', () => {
  assert.ok(source.includes("String(prior.Status) === 'Prepared'"));
  assert.ok(source.includes('Administrator reconciliation is required before retry'));
