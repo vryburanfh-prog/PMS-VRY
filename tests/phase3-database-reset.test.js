@@ -100,7 +100,7 @@ test('Phase 3 database import rejects populated source/target hierarchy or gover
     'CHANGE_APPROVALS', 'UNIFIED_ACTIONS', 'MEETINGS', 'DOCUMENT_REGISTER',
     'QUALITY_INSPECTIONS', 'QUALITY_NCR', 'QUALITY_ACTIONS', 'QUALITY_ACCEPTANCE',
     'EVM_COST_BASELINES', 'EVM_EARNED_VALUE_EVIDENCE', 'EVM_ACTUAL_COSTS',
-    'EVM_PERIOD_SNAPSHOTS', 'EVM_PERIOD_CONTROLS', 'CHANGE_SET_JOURNAL'
+    'EVM_PERIOD_SNAPSHOTS', 'EVM_PERIOD_CONTROLS', 'CHANGE_SET_JOURNAL', 'API_REQUEST_LEDGER'
   ];
   const names = Object.fromEntries(tabs.map(key => [key, key]));
   const makeSpreadsheet = entries => ({
