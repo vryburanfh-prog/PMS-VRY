@@ -17,6 +17,10 @@ on:
       - 'docs/modernization/FRESH_DATABASE_INITIALIZATION_SPEC.md'
       - 'tests/**'
       - '.github/workflows/pmo-snapshot-insert-integrity-tests.yml'
+      - '.github/workflows/project-controls-tests.yml'
+      - '.github/workflows/project-health-tests.yml'
+      - '.github/workflows/project-controls-tests.yml'
+      - '.github/workflows/project-health-tests.yml'
   push:
     branches:
       - 'pms-modernization/**'
