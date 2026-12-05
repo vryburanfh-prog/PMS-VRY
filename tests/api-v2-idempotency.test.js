@@ -226,16 +226,9 @@ test('an unresolved in-progress ledger record is not dispatched a second time', 
 
 
 test('every eligible mutation call in both PMO clients explicitly supplies a stable intent key', () => {
-  const eligible = [
-    'apiCreateProject','apiUpdateProject','apiArchiveProject','apiSetWbsRecordArchived',
-    'apiDeleteWbsRecord','apiSaveMainWbs','apiSaveActivity','apiSaveExecutionDependency',
-    'apiSaveSubActivity','apiSaveTask','apiArchiveExecutionRecord','apiCreateProjectCalendarVersion',
-    'apiAssignProjectCalendar','apiCreateProjectBaseline','apiSaveProjectControlRecord',
-    'apiDeleteProjectControlRecord','apiSaveProgressLog','apiReviewProgressLog',
-    'apiSaveWeeklyReport','apiDeleteWeeklyReport','apiSaveTeamWorkloadAssignment',
-    'apiDeleteTeamWorkloadAssignment','apiSaveProcurementItem','apiDeleteProcurementItem',
-    'apiSaveFinancialItem','apiDeleteFinancialItem','apiSaveProjectWbsDepth'
-  ];
+  const allowStart = securitySource.indexOf('const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_');
+  const allowEnd = securitySource.indexOf('const PMS_IDEMPOTENCY_RETENTION_DAYS_', allowStart);
+  const eligible = [...securitySource.slice(allowStart, allowEnd).matchAll(/'([^']+)'/g)].map(match => match[1]);
   for (const file of ['index.html', 'Presentation.html']) {
     const client = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     for (const endpoint of eligible) {
