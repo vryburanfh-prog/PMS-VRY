@@ -152,11 +152,15 @@ test('rejects a Prepared journal reused with a different request fingerprint bef
   assert.equal(adapter.audit.length, 0);
 });
 
-test('blocks automatic replay of a transaction left in Prepared state', () => {
+test('blocks automatic replay of a transaction left in Prepared state when its fingerprint matches', () => {
  const { adapter, changeSet } = fixture();
- adapter.getTransaction = () => ({ Status: 'Prepared' });
+ executeApprovedChangeSet(changeSet, 'user-1', adapter);
+ const fingerprint = adapter.journals[0].Request_Fingerprint;
+ const journalCount = adapter.journals.length;
+ adapter.getTransaction = () => ({ Status: 'Prepared', Request_Fingerprint: fingerprint });
  assert.throws(() => executeApprovedChangeSet(changeSet, 'user-1', adapter), /prior execution remains Prepared/);
- assert.equal(adapter.journals.length, 0);
+ assert.equal(adapter.journals.length, journalCount);
+ assert.equal(adapter.audit.length, 1);
 });
 
 
