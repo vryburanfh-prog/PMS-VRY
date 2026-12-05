@@ -353,3 +353,14 @@ Exact PR-head CI:
 **Release status:** Phase 3 is not yet declared source-level complete. Durable idempotency for eligible legacy mutations remains an explicit source-level design gate. V2 requestId is correlation-only; a stable caller-supplied per-intent key and durable replay ledger are required before this can be closed safely. Do not substitute payload-hash deduplication or a new key per retry.
 
 Runtime exclusions remain unverified: real Google identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance and disposable Sheets migration/restore rehearsal. No production deployment or live spreadsheet mutation was performed.
+
+
+## 24. Phase 3 source-level closeout and Phase 4 idempotency handoff — 2026-12-05
+
+**Phase 3 source-level status: COMPLETE within the approved source-only scope.** The user explicitly approved moving the durable idempotency gate to Phase 4. This is a deferral with an explicit requirement, not an implementation claim or a passed Phase 3 control.
+
+Phase 3 source closeout covers the supported cross-module reference/side-effect families, execution restore and re-parent safety, rollback/failure-injection coverage for the reviewed transaction primitives and workflows, the endpoint response-contract inventory, database-transfer safeguards, and main/Presentation Gantt parity. The final PR-head CI verification is recorded in the final verification section added after this commit.
+
+**Phase 4 required design/implementation:** ordinary eligible legacy mutations need a stable caller-supplied per-intent idempotency key and a durable replay ledger coupled atomically to the mutation boundary. Define key namespace/scope (including user, project, endpoint and intent), payload conflict semantics, in-progress/completed/failed states, replayed response behavior, retention/expiry, authorization on replay, lock/concurrency behavior, rollback after partial persistence, and compatibility for legacy clients that do not yet send keys. V2 `requestId` is correlation-only and is not an idempotency key. Do not deduplicate by payload hash and do not create a new key for each retry. Phase 4 acceptance should include deterministic tests for same-key replay, concurrent duplicate submissions, conflicting payloads under one key, partial-write/crash recovery, ledger cleanup/retention and legacy compatibility.
+
+The four runtime activities remain explicitly unverified and excluded from this source-only closeout: real Google identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance, and disposable Google Sheets migration/restore rehearsal. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation occurred.
