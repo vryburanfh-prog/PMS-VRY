@@ -1588,6 +1588,7 @@ const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ = Object.freeze([
 ]);
 const PMS_IDEMPOTENCY_RETENTION_DAYS_ = 90;
 const PMS_IDEMPOTENCY_MAX_RESPONSE_CHARS_ = 40000;
+const PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_ = 20;
 
 function canonicalIdempotencyJson_(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
@@ -1654,6 +1655,21 @@ function getIdempotencyLedgerSheet_() {
   }
   return sheet;
 }
+function pruneExpiredIdempotencyLedgerRows_(sheet, values, ix, now, protectedScopeKey) {
+  const expiredRows = [];
+  for (let r = 1; r < values.length; r++) {
+    if (String(values[r][ix.Scope_Key] || '') === String(protectedScopeKey || '')) continue;
+    if (String(values[r][ix.Status] || '') !== 'COMPLETED') continue;
+    const expiry = values[r][ix.Expires_At] ? new Date(values[r][ix.Expires_At]).getTime() : 0;
+    if (Number.isFinite(expiry) && expiry > 0 && expiry <= now.getTime()) expiredRows.push(r + 1);
+  }
+  expiredRows.sort(function (a, b) { return b - a; });
+  expiredRows.slice(0, PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_).forEach(function (rowNumber) {
+    sheet.deleteRow(rowNumber);
+  });
+  return Math.min(expiredRows.length, PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_);
+}
+
 function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
   const normalizedKey = String(key || '').trim();
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(normalizedKey)) throw new Error('Idempotency-Key must contain 16–128 safe characters.');
@@ -1682,6 +1698,7 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
       match = { row: r + 1, values: values[r] };
     }
     const now = new Date();
+    pruneExpiredIdempotencyLedgerRows_(sheet, values, ix, now, scopeKey);
     const stamp = now.toISOString();
     const expires = new Date(now.getTime() + PMS_IDEMPOTENCY_RETENTION_DAYS_ * 86400000);
     const expiresStamp = expires.toISOString();
