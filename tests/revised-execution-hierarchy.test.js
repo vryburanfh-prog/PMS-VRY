@@ -1019,3 +1019,18 @@ test('Activity save captures prior audit IDs before the first Activity or depend
   assert.ok(auditSnapshot < firstMutation,
     'Audit snapshot read failures must occur before Activity or dependency writes begin');
 });
+
+test('Presentation Gantt stays aligned with the main client calendar and earned-weight controls', () => {
+  for (const client of [ui, presentation]) {
+    assert.match(client, /Project Work Calendar — Administrator Setup/);
+    assert.match(client, /function loadProjectCalendarStatus_\(\)/);
+    assert.match(client, /function saveProjectCalendarFromGantt_\(event\)/);
+    assert.match(client, /gantt-earned-weight-val/);
+    const start = client.indexOf('function renderInteractiveGantt()');
+    const end = client.indexOf('function getGanttCpmActivity_(', start);
+    const renderer = client.slice(start, end);
+    assert.match(renderer, /r\.assignedWeight/);
+    assert.match(renderer, /r\.earnedWeight/);
+    assert.match(renderer, /Total Earned Weight/);
+  }
+});
