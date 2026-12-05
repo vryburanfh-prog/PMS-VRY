@@ -343,7 +343,9 @@ test('legacy portfolio milestone KPI validates forecast dates and completed stat
 
 test('legacy portfolio endpoint gates schedule progress fields and KPIs by WBS permission', () => {
   const fn = extractFunction('apiGetPortfolioData');
-  assert.match(fn, /canViewSchedule = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['WBS_Schedule'\]/);
+  assert.match(fn, /canViewSchedule = canViewModule\('WBS_Schedule'\)/);
+  assert.match(fn, /ctx\.isAdmin === true/);
+  assert.match(fn, /ctx\.permissions\[moduleName\]\.view === true/);
   assert.match(fn, /if \(canViewSchedule\) \{[\s\S]*progressSum \+= actual/);
   assert.match(fn, /projects: canViewSchedule \? visibleProjects : visibleProjects\.map/);
   assert.match(fn, /delete safeProject\.Overall_Planned_Progress/);
@@ -420,9 +422,10 @@ test('portfolio watchlist opens a permission-aware project controls drill-down',
 });
 
 test('legacy portfolio KPI response hides module metrics without view permission', () => {
-  assert.match(source, /const canViewMilestones = Boolean\(ctx\.isAdmin \|\|/);
-  assert.match(source, /const canViewRisks = Boolean\(ctx\.isAdmin \|\|/);
-  assert.match(source, /const canViewIssues = Boolean\(ctx\.isAdmin \|\|/);
+  assert.match(source, /const canViewModule = function \(moduleName\)/);
+  assert.match(source, /const canViewMilestones = canViewModule\('Milestones'\)/);
+  assert.match(source, /const canViewRisks = canViewModule\('Risks'\)/);
+  assert.match(source, /const canViewIssues = canViewModule\('Issues'\)/);
   assert.match(source, /delayedMilestones: canViewMilestones \? delayedMilestones : null/);
   assert.match(source, /criticalRisks: canViewRisks \? criticalRisks : null/);
   assert.match(source, /openIssues: canViewIssues \? openIssues : null/);
