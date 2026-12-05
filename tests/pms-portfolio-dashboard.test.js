@@ -271,3 +271,12 @@ test('executive dashboard and PMO threshold digest require explicit boolean modu
   assert.ok(!alerts.includes('Boolean(ctx.isAdmin || (ctx.permissions'),
     'PMO threshold digest must not grant access from truthy non-boolean permissions');
 });
+
+
+test('Apps Script portfolio project visibility requires an explicit boolean global-viewer flag', () => {
+  const start = appsScriptSource.indexOf('function apiGetPortfolioData(');
+  const end = appsScriptSource.indexOf('\nfunction ', start + 10);
+  const endpoint = appsScriptSource.slice(start, end);
+  assert.ok(endpoint.includes('if (ctx.isGlobalViewer === true) return true;'));
+  assert.ok(!endpoint.includes('if (ctx.isGlobalViewer) return true;'));
+});
