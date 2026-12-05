@@ -1404,3 +1404,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The apiSaveFinancialItem endpoint and approved Change Set cost-update adapter both reject Cost_Category changes while any non-rejected EVM Actual Cost transaction references that Financial_ID within the same project. Other financial fields remain editable through their existing permission-checked paths.
 - Added regression tests in tests/evm-apps-script-api.test.js and tests/change-set-apps-script.test.js to cover both mutation routes.
 - Source-level only; runtime Sheets behavior remains unverified under the user's no-live-testing constraint.
+
+
+### Phase 4 — EVM archived-project state alignment
+- The EVM project guard previously checked only the Is_Archived flag, while other Phase 4 mutation guards also treat Project_Status = Archived as archived state.
+- EVM project authorization now rejects either archived representation, consistently blocking EVM mutations and reads against archived projects.
+- Added source-level regression coverage in tests/evm-apps-script-api.test.js. Runtime validation remains excluded.
