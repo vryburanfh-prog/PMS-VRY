@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const codeGs = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const securityGs = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 const valueMatch = html.match(/    function overviewProgressValue_\([\s\S]*?\n    }\n/);
 const formatMatch = html.match(/    function formatOverviewProgress_\([\s\S]*?\n    }\n/);
 const rowsMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
