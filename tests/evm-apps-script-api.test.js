@@ -29,6 +29,14 @@ test('Financial Monitoring category changes are blocked while active EVM Actual 
  assert.ok(endpoint.includes('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.'));
 });
 
+test('EVM project access rejects both archived flag and Archived project status', () => {
+ const start = source.indexOf('function evmRequireProject_(');
+ const end = source.indexOf('function evmRequireActor_(', start);
+ const guard = source.slice(start, end);
+ assert.ok(guard.includes('isTruthySheetFlag_(project.Is_Archived)'));
+ assert.ok(guard.includes("String(project.Project_Status || '').trim().toLowerCase() === 'archived'"));
+});
+
 test('EVM approvals enforce submitter and approver separation', () => {
   assert.ok(source.includes('The baseline creator cannot approve their own baseline.'));
   assert.ok(source.includes('The evidence submitter cannot approve their own evidence.'));
