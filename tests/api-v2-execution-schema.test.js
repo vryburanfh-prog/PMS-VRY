@@ -278,3 +278,38 @@ test('V2 change request schema validates required rationale and structured impac
     supportingDocumentIds: 'DOC-1'
   }]), /Invalid array field Supporting_Document_IDs_JSON/);
 });
+
+
+test('V2 read-response schemas validate stable containers for EVM, calendar, reporting and PMO reads', () => {
+  const valid = {
+    apiGetEvmProjectData: {
+      baselines: [], earnedValueEvidence: [], actualCosts: [], periodControls: [], periodSnapshots: []
+    },
+    apiGetProjectCalendar: { scheduleCalendar: { version: 2, weekdays: [1, 2, 3, 4, 5] } },
+    apiGetProjectModuleReportData: {
+      project: { id: 'P-1', name: 'Project' }, module: 'Project Progress',
+      generatedAt: '2026-12-05 10:00', records: []
+    },
+    apiGetProjectRegisterData: { projects: [], includeArchived: false },
+    apiGetCrossModuleWorkData: { items: [], restrictedModules: [], counts: { total: 0, overdue: 0 } },
+    apiGetSnapshotsAndTemplatesData: { current: {}, snapshots: [] },
+    apiGetPresentationScopeOptions: { mainWbs: [], subWbs: [], counts: {}, decks: [] },
+    apiGetSystemReadinessStatus: { tabChecks: [] },
+    apiGetGovernanceData: { coverage: {}, changeRequests: null, actions: null }
+  };
+  Object.entries(valid).forEach(([endpoint, payload]) => {
+    assert.equal(context.validateApiV2Response_(endpoint, { success: true, ...payload }), true, endpoint);
+  });
+  assert.throws(() => context.validateApiV2Response_('apiGetEvmProjectData', {
+    success: true, baselines: {}, earnedValueEvidence: [], actualCosts: [], periodControls: [], periodSnapshots: []
+  }), /Invalid response field baselines/);
+  assert.throws(() => context.validateApiV2Response_('apiGetProjectCalendar', {
+    success: true, scheduleCalendar: []
+  }), /Invalid response field scheduleCalendar/);
+  assert.throws(() => context.validateApiV2Response_('apiGetProjectModuleReportData', {
+    success: true, project: {}, module: 'Project Progress', generatedAt: '2026-12-05', records: {}
+  }), /Invalid response field records/);
+  assert.throws(() => context.validateApiV2Response_('apiGetProjectRegisterData', {
+    success: true, projects: [], includeArchived: 'false'
+  }), /Invalid response field includeArchived/);
+});
