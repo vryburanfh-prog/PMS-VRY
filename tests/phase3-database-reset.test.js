@@ -81,3 +81,43 @@ test('Start Fresh validates all selected tabs and creates a backup before cleari
   assert.match(fn, /assertDatabaseTransferAdmin_\(\)/);
   assert.match(fn, /Confirmation text must be exactly START FRESH/);
 });
+
+
+test('Phase 3 database import rejects populated source/target hierarchy or governance tabs missing on the other side', () => {
+  const helper = extractFunction('assertPhase3DatabaseImportCoverage_');
+  const tabs = [
+    'SUB_ACTIVITIES', 'TASKS', 'PROJECT_CALENDAR_ASSIGNMENTS', 'CHANGE_REQUESTS',
+    'CHANGE_APPROVALS', 'UNIFIED_ACTIONS', 'MEETINGS', 'DOCUMENT_REGISTER',
+    'QUALITY_INSPECTIONS', 'QUALITY_NCR', 'QUALITY_ACTIONS', 'QUALITY_ACCEPTANCE',
+    'EVM_COST_BASELINES', 'EVM_EARNED_VALUE_EVIDENCE', 'EVM_ACTUAL_COSTS',
+    'EVM_PERIOD_SNAPSHOTS', 'EVM_PERIOD_CONTROLS', 'CHANGE_SET_JOURNAL'
+  ];
+  const names = Object.fromEntries(tabs.map(key => [key, key]));
+  const makeSpreadsheet = entries => ({
+    getSheetByName: name => Object.prototype.hasOwnProperty.call(entries, name)
+      ? { getLastRow: () => entries[name] } : null
+  });
+  const context = { DB_CONFIG: { TABS: names } };
+  vm.createContext(context);
+  vm.runInContext(helper, context);
+  const completeSource = makeSpreadsheet({ Tasks: 1, Sub_Activities: 1 });
+  const completeTarget = makeSpreadsheet({ Tasks: 1, Sub_Activities: 1 });
+  assert.equal(context.assertPhase3DatabaseImportCoverage_(completeSource, completeTarget), true);
+  assert.throws(() => context.assertPhase3DatabaseImportCoverage_(
+    makeSpreadsheet({ Sub_Activities: 1 }),
+    makeSpreadsheet({ Sub_Activities: 1, Tasks: 3 })
+  ), /source is missing populated Phase 3 tabs: Tasks/);
+  assert.throws(() => context.assertPhase3DatabaseImportCoverage_(
+    makeSpreadsheet({ Tasks: 4 }),
+    makeSpreadsheet({ Tasks: 1 })
+  ), /target is missing populated Phase 3 tabs: Tasks/);
+  assert.equal(context.assertPhase3DatabaseImportCoverage_(
+    makeSpreadsheet({}),
+    makeSpreadsheet({ Tasks: 1 })
+  ), true, 'an empty destination-only additive sheet does not make the import incomplete');
+  const importer = extractFunction('apiImportDatabaseFromGoogleSheet');
+  assert.ok(importer.indexOf('assertPhase3DatabaseImportCoverage_(source, target)') <
+    importer.indexOf('var plan = []'));
+  assert.ok(importer.indexOf('assertPhase3DatabaseImportCoverage_(source, target)') <
+    importer.indexOf('makeCopy('), 'coverage must be checked before creating the backup or changing data');
+});
