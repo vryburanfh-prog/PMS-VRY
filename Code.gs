@@ -3531,6 +3531,10 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
       // Preserve Risk-to-Unified-Action links across both generic and legacy deletes.
       changeSetValidateDeleteSafety_('risk', recordId, pid, existing, null);
     }
+    if (registryKey === 'Issues') {
+      // Preserve Issue-to-Unified-Action links before deleting a source record.
+      changeSetValidateDeleteSafety_('issue', recordId, pid, existing, null);
+    }
     return deleteRecordWithAuditRollbackUnderLock_(cfg.tab, cfg.idCol, recordId,
       'DELETE_' + cfg.module.toUpperCase(), cfg.module, ctx, existing, 'Deleted ' + registryKey + ' record');
   } finally { lock.releaseLock(); }
