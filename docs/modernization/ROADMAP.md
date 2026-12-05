@@ -1151,3 +1151,38 @@ A read-only Playwright smoke probe was added under `.github/scripts/integration-
 Run [#47493153948](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47493153948) successfully installed the browser and executed both navigation probes. Both targets returned a Google sign-in/access gate in the unauthenticated runner, so neither application UI was accepted or validated. The run is a **blocked/negative access-boundary result**, not a browser acceptance pass and not evidence that either application is broken. No login automation, access-control bypass, form submission, application mutation or deployment was attempted. The short-lived report is attached to that run's artifact.
 
 This result confirms that authenticated browser acceptance still requires a legitimate Google session and remains among the four explicitly excluded runtime activities. The source-level Phase 3 closeout and its three required CI workflows are separate from this probe. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change occurred.
+
+## Future database release gate — final clean installation after Phase 5
+
+**Decision:** Do not treat the current Phase 1–3 fresh-database initializer as the final production database. The intended clean installation is to be generated only after **Phases 4 and 5 are complete**, using the final approved Phase 1–5 architecture. This is a planned release gate so the first clean database does not become obsolete when later-phase modules are introduced.
+
+### During Phase 4 and Phase 5
+- Maintain one canonical, source-controlled, versioned database schema manifest as part of each phase's implementation.
+- Update the manifest whenever a phase adds or changes a database tab, ordered headers/columns, data types, required fields, identifiers, relationships, indexes, validation rules, status values, or static configuration.
+- Keep schema changes aligned with the corresponding Apps Script APIs, web interface, permissions/RBAC, reporting, and migration logic.
+- Record compatibility and migration requirements for existing databases separately from fresh-install provisioning.
+- Add automated checks that detect schema drift between the manifest and the source implementation. Do not assume the Phase 3 migration list is a complete schema inventory.
+
+### Phase 5 completion / final database initialization gate
+After Phase 5 source implementation is complete:
+1. Audit the complete Phase 1–5 source tree and reconcile every module/API/UI reference to its required database tables, columns, relationships, and static configuration.
+2. Finalize and version the canonical Phase 1–5 schema manifest.
+3. Implement or finalize the Administrator-only **Create Fresh Phase 1–5 Database** action inside the existing PMO Database Tools interface.
+4. Create a separate new Google Spreadsheet from that manifest. Do not clear, overwrite, or automatically repoint the currently connected database.
+5. Create every required Phase 1–5 tab with exact ordered headers and required schema metadata. Seed only approved non-transactional defaults, such as role-permission definitions and system settings.
+6. Leave all project and operational records empty: projects, WBS, activities, sub-activities, tasks, assignments, schedules, progress, financial/EVM entries, procurement, risks/issues, quality, change control, approvals, meetings/actions, document records, reports, audit history, and other transaction/history tables.
+7. Establish the first Administrator only through the trusted owner-controlled bootstrap. Do not copy existing users, credentials, sessions, or historical audit entries into the new database.
+8. Run schema completeness, header/order, relationship, RBAC/static-seed, empty-operational-table, repeat-run safety, and failure-recovery tests.
+9. Perform the authorized disposable-spreadsheet runtime rehearsal and read-only post-initialization audit before any controlled database cutover.
+10. Document the new spreadsheet ID/location, schema version, initialization report, validation evidence, backup/recovery approach, and separately approved cutover procedure. Never switch the live application database pointer automatically.
+
+### Acceptance criteria
+- The clean database contains the complete approved Phase 1–5 architecture and every required module.
+- No project, activity, task, financial, operational, or historical transaction records are inherited.
+- Only explicitly approved static configuration is seeded; first-Administrator setup is controlled and auditable.
+- Existing live database and backups remain untouched during creation and validation.
+- The initializer is idempotent and fails closed on a populated/unexpected target; reruns cannot erase or reseed an initialized database.
+- The existing **Start Fresh Database** action remains a distinct in-place reset with its documented preservation behavior. It must not be presented as equivalent to creating a new clean Phase 1–5 database.
+- The final initializer and its runtime acceptance are not considered complete merely because source-level tests pass.
+
+**Scheduling rule:** Keep this as a Phase 5 completion / release-preparation gate. Continue recording schema changes during Phases 4 and 5, but defer final full-system database generation until the Phase 5 schema is stable and audited.
