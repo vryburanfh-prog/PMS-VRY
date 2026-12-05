@@ -599,3 +599,18 @@ The V2 response schema registry now contains **89 endpoint-specific response con
 Read contracts validate stable container types and required keys while preserving intentional null/empty semantics. Restricted governance datasets may remain null; narrative strings may be empty when there is no content. The response validator remains additive and only validates endpoints with a registered schema. The remaining application endpoints without response schemas are not implicitly certified by this registry.
 
 The expanded schema tests execute the validator against valid and malformed payloads. Latest exact-head CI checkpoint is recorded in the Phase 3 Source Handover and roadmap.
+
+
+## 17. Additional endpoint response contracts and user-approved runtime exclusions — 2026-12-05
+
+The response registry now contains **100 endpoint-specific contracts** (up from 96 at the previous source checkpoint). Four additional contracts validate:
+- apiGetSessionContext: authenticated session context object
+- apiRecalculateWeightedProgress: recalculation summary object
+- apiGetPublishedClientDeckByToken: public deck container (the public API continues to emit presentation-ready slide fields only; internal raw metrics and presenter notes are not part of the response)
+- apiStartFreshDatabase: backup name/URL, cleared-tab list, row count and preserved-system-data list
+
+The digest-dispatch response contract also treats auditWarning as an optional string because an empty string is a valid successful outcome and must not be rejected as a missing required field. Regression coverage validates the four new response shapes and malformed container/number types.
+
+The remaining APIs without dedicated response schemas are either retired/disabled (apiSaveSubWbs), success-only delete/reset helpers whose meaningful result is already constrained by the common success envelope, or an administrative password-reset success response. They are not represented as richer payload contracts.
+
+**Runtime acceptance exclusions:** At the user's direction, the following are explicitly out of Phase 3 completion scope and will not be treated as pending tasks: real Google account identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance of dashboards/Gantt/reports/exports, and disposable Google Sheets migration/restore rehearsal. These remain unverified and must not be described as passed. Phase 3 source completion will be judged on repository code, static/mock regression coverage, and zero-cost GitHub Actions verification only.
