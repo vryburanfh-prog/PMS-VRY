@@ -67,10 +67,17 @@ jobs:
         run: |
           set -euo pipefail
           TARGET="$RUNNER_TEMP/pms-vry-test-script"
-          find "$GITHUB_WORKSPACE" -maxdepth 1 -type f \( -name '*.gs' -o -name '*.html' \) -exec cp -f {} "$TARGET/" \;
-          test -f "$TARGET/Code.gs"
-          test -f "$TARGET/Database.gs"
-          test -f "$TARGET/Security.gs"
+          # clasp stores Apps Script server-side files with the .js extension.
+          # Convert repository .gs files to the matching local .js names so they
+          # overlay the cloned project files instead of creating duplicate/conflicting entries.
+          while IFS= read -r -d '' source; do
+            base="$(basename "${source%.gs}")"
+            cp -f "$source" "$TARGET/$base.js"
+          done < <(find "$GITHUB_WORKSPACE" -maxdepth 1 -type f -name '*.gs' -print0)
+          find "$GITHUB_WORKSPACE" -maxdepth 1 -type f -name '*.html' -exec cp -f {} "$TARGET/" \;
+          test -f "$TARGET/Code.js"
+          test -f "$TARGET/Database.js"
+          test -f "$TARGET/Security.js"
           test -f "$TARGET/index.html"
           test -f "$TARGET/Presentation.html"
           echo "Phase 3 Apps Script source files staged. Existing .clasp.json and appsscript.json were preserved."
