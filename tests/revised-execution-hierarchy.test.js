@@ -269,12 +269,13 @@ test('execution child parent resolution rejects archived ancestors at every hier
   }
   assert.ok(start >= 0 && end > start);
   const records = {
+    Projects: { P1: { Project_ID: 'P1', Project_Status: 'Active', Is_Archived: 'FALSE' } },
     Main_WBS: { M1: { Project_ID: 'P1', Is_Archived: 'TRUE' } },
     Activities: { A1: { Project_ID: 'P1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' } },
     Sub_Activities: { S1: { Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' } }
   };
   const context = {
-    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities' } },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities' } },
     findRecordRowById_: (tab, field, id) => records[tab] && records[tab][id] || null,
     assertRecordProjectOwnership_: (row, projectId, label) => {
       if (!row) throw new Error(label + ' not found.');
