@@ -647,3 +647,10 @@ Additional source hardening since the prior inventory checkpoint:
 Latest implementation/test head: `9b54d3fbf15817c740b40d83bc3f7668a38b2c97`. Exact PR-head CI: Project Controls **551/551**, Project Health **175/175**, PMO Snapshot Integrity **188/188**; total **914 passed, zero failures**. Runs: [Project Controls #47485935770](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935770), [Project Health #47485935725](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935725), [PMO Snapshot Integrity #47485935731](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935731).
 
 Durable idempotency for eligible legacy mutations remains unresolved: V2 requestId is correlation-only, and no unsafe payload-hash or per-retry generated-key deduplication has been introduced. The four runtime acceptance exclusions remain unverified and outside the source-only completion scope.
+
+## 22. Consolidated final implementation/test checkpoint — 2026-12-05
+
+Final implementation/test head: `199918cf4c02f0140c757ceb2ab6e34de22c43d3`.
+All three required PR workflows passed on that exact head: Project Controls **551/551**, Project Health **175/175**, and PMO Snapshot Integrity **189/189**; total **915 passed, zero failures**. Runs: [Project Controls #47486145907](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145907), [Project Health #47486145919](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145919), [PMO Snapshot Integrity #47486145911](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145911).
+
+The response registry remains at 100 endpoint-specific contracts across 107 API declarations. The ordered source audit, restore/re-parent safeguards, rollback tests and main/Presentation Gantt parity work are complete for the supported source families. Durable idempotency for eligible legacy mutations remains a source-level design gate; V2 requestId remains correlation-only and must not be treated as an idempotency key. The four runtime acceptance exclusions remain unverified and out of scope.
