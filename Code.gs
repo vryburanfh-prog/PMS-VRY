@@ -6541,6 +6541,23 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
     if (ownsLock) lock.releaseLock();
   }
 }
+// Canonical ordered headers for the Phase 19 PMO snapshot ledger.
+var PHASE19_HEADERS_ = [
+  'Snapshot_ID',
+  'Project_ID',
+  'Label',
+  'Captured_By',
+  'Captured_At',
+  'Total_Budget',
+  'Total_Committed',
+  'Total_Actual',
+  'Budget_Variance',
+  'Open_Escalations',
+  'Overdue_Items',
+  'High_Alerts',
+  'Notes'
+];
+
 function resolvePhase19TabName_() {
   var tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   return tabs.PMO_SNAPSHOTS || tabs.SNAPSHOTS || 'PMO_Snapshots';
