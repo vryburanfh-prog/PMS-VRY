@@ -1487,3 +1487,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - The endpoints now determine the requested action from the presence of the supplied ID, authorize that action first, enforce the archived-project guard, and only then read and validate the target record.
 - Added regression coverage for authorization-before-target-read ordering across all three endpoints.
 - No live data was accessed or modified.
+
+
+### Phase 4 — Additional project-record authorization-before-read checks
+- Extended the authorization-order audit beyond operational and financial records. Project Controls registry, Daily Progress Log, and Weekly Report save APIs also looked up caller-supplied IDs before checking create/edit permission.
+- These endpoints now derive the intended create/edit action from the supplied ID, authorize that action first, and only then read and validate the target record.
+- Added regression checks for all three endpoints. The separate Gantt quick-update endpoint remains a distinct review item because its current API signature does not include Project_ID and must resolve the project from the Activity.
