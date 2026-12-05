@@ -1608,7 +1608,7 @@ function idempotencyProjectScope_(endpoint, args) {
     'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
     'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
     'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem',
-    'apiSaveExecutionDependency', 'apiRecalculateWeightedProgress',
+    'apiRecalculateWeightedProgress',
     'apiSaveMeetingRecord', 'apiTransitionMeetingRecord', 'apiSaveChangeRequest',
     'apiRecordChangeApproval', 'apiTransitionChangeRequest', 'apiUpsertUnifiedAction',
     'apiTransitionUnifiedAction', 'apiCreateDocumentRevision',
