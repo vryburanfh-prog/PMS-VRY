@@ -113,3 +113,44 @@ test('client presentation mutation rechecks project permission and assignment un
  assert.ok(lock >= 0 && postLockAuth > lock && postLockRole > postLockAuth && postLockAssignment > postLockRole,
    'permission, role and assignment must be refreshed again under the deck-write lock');
 });
+
+
+test('published deck lookup returns only the projected public slide fields at runtime', () => {
+  const start = code.indexOf('function apiGetPublishedClientDeckByToken(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end);
+  const stored = {
+    deckTitle: 'Client Update',
+    executiveSummary: 'Summary',
+    rawMetrics: { confidential: 123 },
+    speakerNotes: 'Presenter-only notes',
+    slides: [{
+      slideNumber: 1, title: 'Progress', headlineTakeaway: 'On track',
+      metrics: [{ label: 'Actual', value: '50%' }],
+      bullets: ['Completed'],
+      rawMetrics: { confidential: 456 },
+      speakerNotes: 'Do not expose'
+    }]
+  };
+  const context = {
+    CLIENT_DECKS_SHEET_: 'Client_Decks',
+    readSheetObjectsSafe_: () => [{
+      Share_Token: 'a'.repeat(32), Status: 'PUBLISHED',
+      Deck_JSON: JSON.stringify(stored), Deck_Title: 'Fallback title'
+    }]
+  };
+  vm.createContext(context);
+  vm.runInContext(fn, context);
+  const result = context.apiGetPublishedClientDeckByToken('a'.repeat(32));
+  assert.equal(result.success, true);
+  assert.equal(result.deck.deckTitle, 'Client Update');
+  assert.equal(result.deck.slides.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.deck.slides[0])), {
+    slideNumber: 1, layout: undefined, title: 'Progress', headlineTakeaway: 'On track',
+    metrics: [{ label: 'Actual', value: '50%' }], bullets: ['Completed']
+  });
+  assert.equal(Object.prototype.hasOwnProperty.call(result.deck, 'rawMetrics'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.deck, 'speakerNotes'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.deck.slides[0], 'rawMetrics'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(result.deck.slides[0], 'speakerNotes'), false);
+});
