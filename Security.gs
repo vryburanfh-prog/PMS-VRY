@@ -1565,7 +1565,7 @@ const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ = Object.freeze([
   'apiSaveActivity', 'apiSaveExecutionDependency', 'apiSaveSubActivity',
   'apiSaveTask', 'apiArchiveExecutionRecord', 'apiCreateProjectCalendarVersion',
   'apiAssignProjectCalendar', 'apiCreateProjectBaseline',
-  'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord',
+  'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord', 'apiUpdateProject', 'apiArchiveProject',
   'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport',
   'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
   'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
@@ -1595,6 +1595,9 @@ function idempotencyProjectScope_(endpoint, args) {
     'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem',
     'apiSaveExecutionDependency'
   ];
+  const positionalProjectIndex = { apiSetWbsRecordArchived: 2, apiDeleteWbsRecord: 2 }[endpoint];
+  if (positionalProjectIndex !== undefined && args && args.length > positionalProjectIndex &&
+      typeof args[positionalProjectIndex] === 'string') return String(args[positionalProjectIndex]).trim();
   if (projectFirstArgument.indexOf(endpoint) !== -1 && args && args.length &&
       typeof args[0] === 'string') return String(args[0]).trim();
   let found = '';
@@ -1654,18 +1657,25 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
     const stamp = Utilities.formatDate(now, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss'Z'");
     const expires = new Date(now.getTime() + PMS_IDEMPOTENCY_RETENTION_DAYS_ * 86400000);
     const expiresStamp = Utilities.formatDate(expires, Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss'Z'");
+    let reuseExpiredRow = false;
     if (match) {
       const old = match.values;
-      if (String(old[ix.Payload_Fingerprint] || '') !== payloadFingerprint) {
-        throw new Error('IDEMPOTENCY_CONFLICT: this key was already used for a different request payload.');
-      }
       const status = String(old[ix.Status] || '');
-      if (status === 'COMPLETED') {
-        try { return JSON.parse(String(old[ix.Response_JSON] || '')); }
-        catch (_) { throw new Error('IDEMPOTENCY_REPLAY_UNAVAILABLE: stored response is invalid; do not resubmit this mutation.'); }
+      const expiry = old[ix.Expires_At] ? new Date(old[ix.Expires_At]).getTime() : 0;
+      const expiredCompleted = status === 'COMPLETED' && Number.isFinite(expiry) && expiry > 0 && expiry <= now.getTime();
+      if (expiredCompleted) {
+        reuseExpiredRow = true;
+      } else {
+        if (String(old[ix.Payload_Fingerprint] || '') !== payloadFingerprint) {
+          throw new Error('IDEMPOTENCY_CONFLICT: this key was already used for a different request payload.');
+        }
+        if (status === 'COMPLETED') {
+          try { return JSON.parse(String(old[ix.Response_JSON] || '')); }
+          catch (_) { throw new Error('IDEMPOTENCY_REPLAY_UNAVAILABLE: stored response is invalid; do not resubmit this mutation.'); }
+        }
+        throw new Error('IDEMPOTENCY_IN_PROGRESS: the original request is ' + status.toLowerCase() +
+          '. It will not be executed again automatically; inspect the record and reconcile before retrying.');
       }
-      throw new Error('IDEMPOTENCY_IN_PROGRESS: the original request is ' + status.toLowerCase() +
-        '. It will not be executed again automatically; inspect the record and reconcile before retrying.');
     }
     const requestId = Utilities.getUuid();
     const record = {
@@ -1674,7 +1684,12 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
       Payload_Fingerprint: payloadFingerprint, Status: 'IN_PROGRESS', Response_JSON: '',
       Created_At: stamp, Updated_At: stamp, Expires_At: expiresStamp, Failure_Message: ''
     };
-    insertRecord_(DB_CONFIG.TABS.API_REQUEST_LEDGER, record);
+    if (reuseExpiredRow) {
+      updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID',
+        match.values[ix.Request_ID], record);
+    } else {
+      insertRecord_(DB_CONFIG.TABS.API_REQUEST_LEDGER, record);
+    }
     let response;
     try {
       AUTH_CALL_TOKEN_ = String(token || '');
