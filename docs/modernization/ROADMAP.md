@@ -1331,3 +1331,9 @@ The failure handler now:
 Added `tests/activity-transaction-compensation.test.js` and included it in Project Controls CI. The regression test verifies that all compensation actions are isolated behind the best-effort wrapper and that incomplete rollback is explicitly surfaced.
 
 **Validation:** code and test changes are committed on the Phase 4 branch. Exact-head GitHub Actions validation for the resulting PR head is pending; do not treat this source change as runtime acceptance. The broader Item 2 cross-module audit remains in progress, including multi-record workflows outside Activity/dependency synchronization.
+
+A second cross-module integration gap was found in the quality-to-progress workflow. `apiRecordQualityAcceptance` persisted an Accepted quantity and its audit entry, but did not invoke the progress engine even though Accepted Quantity-Based Accomplishment consumes `QUALITY_ACCEPTANCE` rows. Consequently, project/WBS progress could remain stale until an unrelated execution-record save or manual recalculation.
+
+The endpoint now recalculates project progress immediately after the acceptance is persisted. If recalculation fails, it removes the newly-created acceptance and its corresponding audit entry through the existing best-effort execution rollback helper, then attempts to restore the prior progress roll-up. The response includes the resulting `rollSummary`. Added a regression assertion to `tests/accepted-quality-progress-apps-script.test.js`; this test is already part of Project Controls CI.
+
+This closes the identified source-level quality-acceptance-to-progress integration gap. Runtime behavior remains unverified because no deployed Apps Script runtime or disposable spreadsheet rehearsal is available.
