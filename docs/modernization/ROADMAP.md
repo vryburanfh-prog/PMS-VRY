@@ -1541,3 +1541,8 @@ These are source-level Node/mock/static checks only. They do not constitute depl
 - Reconciled the manifest's 19 legacy/partial header definitions against the fresh-database architecture policy. Eighteen tables remain genuine required fresh-initialization header blockers; the nineteenth (`Sub_WBS`) is a retired, optional compatibility/archive tab and is explicitly not required or populated in a fresh database.
 - The manifest now records `freshInitializationRequired: false` for `SUB_WBS`, enumerates the 18 unresolved required header tables, and distinguishes required gaps from optional compatibility metadata. The fresh-database specification now lists the exact 18 table names requiring approved Phase 1/2 ordered-header evidence.
 - This is a classification correction, not recovery of the missing ordered headers. The manifest remains `DRAFT_INCOMPLETE` and is not authorized for fresh initialization. No header order was inferred or fabricated.
+
+
+### Phase 4 Item 3 — Portfolio global-viewer flag strictness
+- The executive dashboard and threshold digest already required `ctx.isGlobalViewer === true`, but the portfolio API still used a truthy check when deciding whether a caller could see every project. Aligned the portfolio API with the strict boolean scope contract so malformed truthy values cannot widen project visibility.
+- Added a regression assertion that rejects the prior truthy project-scope check. This is a source-level authorization consistency check; real identity and role behavior remain outside the current validation boundary.
