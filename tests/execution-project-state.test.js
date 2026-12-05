@@ -168,7 +168,7 @@ test('Gantt quick edit authorizes the supplied project before reading the Activi
  for (const clientPath of ['index.html', 'Presentation.html']) {
   const client = fs.readFileSync(path.join(__dirname, '..', clientPath), 'utf8');
   const start = client.indexOf('function submitGanttQuickEdit(');
-  const end = client.indexOf('\\nfunction ', start + 10);
+  const end = client.indexOf('\nfunction ', start + 10);
   const body = client.slice(start, end);
   assert.ok(body.includes('Project_ID: APP_STATE.selectedProjectId'));
   assert.ok(body.includes('.apiQuickUpdateGanttActivity(actId, updates);'));
