@@ -18,7 +18,8 @@
   },
   "summary": {
     "databaseTabs": 48,
-    "dbConfigTabs": 31,
+    "dbConfigTabs": 46,
+    "auxiliaryTabs": 2,
     "fullHeaderDefinitions": 28,
     "legacyOrPartialHeaderDefinitions": 20
   },
@@ -1215,44 +1216,33 @@
       "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
     },
     {
-      "tableKey": "ESCALATIONS",
-      "sheetName": "Escalations",
-      "module": "Risk and escalation management",
-      "status": "defined-full-header-order",
-      "headers": [
-        "Escalation_ID",
-        "Project_ID",
-        "Source_Type",
-        "Severity",
-        "Title",
-        "Owner_Email",
-        "Status",
-        "Notes",
-        "Created_By",
-        "Created_At",
-        "Updated_At"
-      ],
-      "additiveHeaders": [],
-      "changeSetMetadataHeaders": [],
-      "source": {
-        "file": "Code.gs",
-        "function": "PHASE18_HEADERS_"
-      },
-      "operationalDataPolicy": "headers-only-on-demand"
-    },
-    {
       "tableKey": "PMO_SNAPSHOTS",
       "sheetName": "PMO_Snapshots",
       "module": "PMO reporting and snapshots",
       "status": "defined-full-header-order",
-      "headers": [],
+      "headers": [
+        "Snapshot_ID",
+        "Project_ID",
+        "Label",
+        "Captured_By",
+        "Captured_At",
+        "Total_Budget",
+        "Total_Committed",
+        "Total_Actual",
+        "Budget_Variance",
+        "Open_Escalations",
+        "Overdue_Items",
+        "High_Alerts",
+        "Notes"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
         "file": "Code.gs",
         "function": "PHASE19_HEADERS_"
       },
-      "operationalDataPolicy": "headers-only-on-demand"
+      "operationalDataPolicy": "headers-only-on-demand",
+      "notes": "Header constant was added in Phase 4 after source audit found the snapshot sheet initializer referenced an undefined constant."
     },
     {
       "tableKey": "CLIENT_PRESENTATIONS",
@@ -1280,7 +1270,35 @@
         "file": "Code.gs",
         "function": "CLIENT_DECKS_HEADERS_"
       },
-      "operationalDataPolicy": "headers-only-on-demand"
+      "operationalDataPolicy": "headers-only-on-demand",
+      "auxiliary": true
+    },
+    {
+      "tableKey": "ESCALATIONS",
+      "sheetName": "Escalations",
+      "module": "Risk and escalation management",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Escalation_ID",
+        "Project_ID",
+        "Source_Type",
+        "Severity",
+        "Title",
+        "Owner_Email",
+        "Status",
+        "Notes",
+        "Created_By",
+        "Created_At",
+        "Updated_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Code.gs",
+        "function": "PHASE18_HEADERS_"
+      },
+      "operationalDataPolicy": "headers-only-on-demand",
+      "auxiliary": true
     }
   ]
 }
