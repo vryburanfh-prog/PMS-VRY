@@ -18,8 +18,8 @@
   },
   "summary": {
     "databaseTabs": 48,
-    "dbConfigTabs": 46,
-    "auxiliaryTabs": 2,
+    "dbConfigTabs": 45,
+    "auxiliaryTabs": 3,
     "fullHeaderDefinitions": 29,
     "legacyOrPartialHeaderDefinitions": 19
   },
@@ -1252,7 +1252,8 @@
         "function": "PHASE19_HEADERS_"
       },
       "operationalDataPolicy": "headers-only-on-demand",
-      "notes": "Header constant was added in Phase 4 after source audit found the snapshot sheet initializer referenced an undefined constant."
+      "notes": "Header constant was added in Phase 4 after source audit found the snapshot sheet initializer referenced an undefined constant.",
+      "auxiliary": true
     },
     {
       "tableKey": "CLIENT_PRESENTATIONS",
