@@ -39,7 +39,7 @@ test('schema draft fails closed for fresh initialization until legacy headers ar
 test('newer architecture tables are represented, including EVM, governance, change sets and idempotency', () => {
   const keys = new Set(manifest.tables.map(item => item.tableKey));
   [
-    'MAIN_WBS','ACTIVITIES','SUB_ACTIVITIES','TASKS','PROJECT_CALENDARS',
+    'PROJECTS','BASELINES','MAIN_WBS','ACTIVITIES','SUB_ACTIVITIES','TASKS','PROJECT_CALENDARS',
     'CHANGE_REQUESTS','CHANGE_APPROVALS','UNIFIED_ACTIONS','MEETINGS',
     'DOCUMENT_REGISTER','QUALITY_INSPECTIONS','QUALITY_NCR','QUALITY_ACTIONS',
     'QUALITY_ACCEPTANCE','EVM_COST_BASELINES','EVM_EARNED_VALUE_EVIDENCE',
