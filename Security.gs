@@ -1733,7 +1733,8 @@ function apiDispatchV2(functionName, args, token, requestIdValue, idempotencyKey
     if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
     validateApiV2Request_(endpoint, args);
     const idempotencyKey = String(idempotencyKeyValue || '').trim();
-    const eligibleForIdempotency = PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.indexOf(endpoint) !== -1;
+    const eligibleForIdempotency = typeof PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ !== 'undefined' &&
+      PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.indexOf(endpoint) !== -1;
     if (idempotencyKey && !eligibleForIdempotency) throw new Error('This API endpoint does not support durable idempotency.');
     const data = eligibleForIdempotency && idempotencyKey
       ? dispatchIdempotentMutationV2_(endpoint, args, token, idempotencyKey)
