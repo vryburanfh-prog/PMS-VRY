@@ -1,0 +1,606 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'EVM.gs'), 'utf8');
+const periodCalculator = fs.readFileSync(path.join(__dirname, '..', 'src', 'evm-period.js'), 'utf8');
+
+test('EVM Apps Script APIs use project permission checks and script locks', () => {
+  ['apiCreateEvmCostBaseline','apiApproveEvmCostBaseline','apiCreateEvmEarnedValueEvidence','apiReviewEvmEarnedValueEvidence','apiCreateEvmActualCost','apiReviewEvmActualCost','apiSubmitEvmPeriodControl','apiApproveEvmPeriodControl','apiCalculateEvmPeriod','apiGetEvmProjectData'].forEach(name => {
+    assert.ok(source.includes('function ' + name + '('), 'missing ' + name);
+  });
+  assert.ok((source.match(/LockService\.getScriptLock\(\)/g) || []).length >= 9);
+  assert.ok(source.includes("assertPermission_('Financials', action, pid)"));
+});
+
+test('EVM approvals enforce submitter and approver separation', () => {
+  assert.ok(source.includes('The baseline creator cannot approve their own baseline.'));
+  assert.ok(source.includes('The evidence submitter cannot approve their own evidence.'));
+  assert.ok(source.includes('The cost submitter cannot approve their own transaction.'));
+  assert.ok(source.includes('The period-control submitter cannot approve their own reconciliation.'));
+});
+
+test('period completeness is independently approved and reconciled to actual-cost rows', () => {
+  assert.ok(source.includes('apiSubmitEvmPeriodControl'));
+  assert.ok(source.includes('apiApproveEvmPeriodControl'));
+  assert.ok(source.includes('Actual Cost ledger count or total does not match'));
+  assert.ok(source.includes('EVM_PERIOD_CONTROLS'));
+  assert.ok(source.includes('Every cumulative control period requires an independently approved EV/AC completeness control'));
+});
+
+test('EVM calculation persists provenance, variances, indices and forecasts', () => {
+  ['Earned_Value_Evidence_IDs_JSON','Actual_Cost_Record_IDs_JSON','Schedule_Variance','Cost_Variance','Schedule_Performance_Index','Cost_Performance_Index','Estimate_At_Completion','Estimate_To_Complete','Variance_At_Completion'].forEach(field => assert.ok(source.includes(field)));
+  assert.ok(source.includes('evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS'));
+});
+
+test('EVM actual cost and earned value records require explicit evidence and baseline currency', () => {
+  assert.ok(source.includes('At least one supporting evidence document is required.'));
+  assert.ok(source.includes('Evidence currency must match the approved baseline.'));
+  assert.ok(source.includes('Actual Cost currency must match the approved baseline.'));
+});
+
+test('persisting an EVM period snapshot requires Financial Monitoring create permission', () => {
+ const start = source.indexOf('function apiCalculateEvmPeriod(');
+ const end = source.indexOf('function apiGetEvmProjectData(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.includes("evmRequireProject_(projectId, 'create')"));
+ assert.ok(!endpoint.includes("evmRequireProject_(projectId, 'view')"));
+});
+
+test('Apps Script EVM source parses as valid JavaScript', () => {
+ const vm = require('node:vm');
+ assert.doesNotThrow(() => new vm.Script(source));
+});
+
+test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub WBS ownership before insert', () => {
+ const start = source.indexOf('function evmFindOwnedRecord_(');
+ const end = source.indexOf('\nfunction ', start + 10);
+ const owned = source.slice(start, end);
+ const helperStart = source.indexOf('function evmValidateEvidenceReferences_(');
+ const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
+ const helper = source.slice(helperStart, helperEnd);
+ const context = {
+  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
+  findOptionalRecordRowById_: () => null,
+  resolveExecutionParent_: (type, id) => {
+   if (type === 'ACTIVITY') return { Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' };
+   if (type === 'SUB_ACTIVITY') return { Main_WBS_ID: 'MW-1', Activity_ID: 'ACT-1', Sub_Activity_ID: id };
+   if (type === 'MAIN_WBS') return { Main_WBS_ID: id, Activity_ID: '', Sub_Activity_ID: '' };
+   throw new Error('invalid parent type');
+  },
+  findRecordRowById_: (tab, field, id) => {
+   const rows = {
+    'Activities:ACT-1': { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
+    'Activities:ACT-ARCH': { Project_ID: 'P-1', Is_Archived: true },
+    'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1' },
+    'SubActivities:SA-2': { Project_ID: 'P-2', Activity_ID: 'ACT-2' },
+    'SubActivities:SA-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1', Is_Archived: true },
+    'SubActivities:SA-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Main_WBS_ID: 'MW-1' },
+    'SubActivities:SA-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-OTHER' },
+    'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: false },
+    'Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
+    'Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-ARCH' },
+    'Tasks:T-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-OTHER', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1' },
+    'Main:MW-1': { Project_ID: 'P-1', Is_Archived: false }, 'Main:MW-OTHER': { Project_ID: 'P-1', Is_Archived: false }, 'Sub:SW-1': { Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false },
+    'Main:MW-2': { Project_ID: 'P-2' }
+   };
+   return Object.prototype.hasOwnProperty.call(rows, tab + ':' + id) ? rows[tab + ':' + id] : null;
+  }
+ };
+ vm.createContext(context);
+ vm.runInContext(owned + '\n' + helper, context);
+ assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'SW-1'), true);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'MW-OTHER'), /must match the execution node Main WBS ancestry/);
+ assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-1', ''), true);
+ assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-1'), true);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-2', ''), /belongs to another project/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-ARCH', ''), /archived Sub-Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-2'), /must match the Task ancestry/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-ARCH', '', '', ''), /archived Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-UNDER-ARCH', ''), /under an archived Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-WRONG', ''), /inconsistent Main WBS ancestry/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', '', 'T-UNDER-ARCH'), /under an archived Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', '', 'T-WRONG'), /inconsistent execution hierarchy ancestry/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-1', 'T-1'), /one execution node/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-X', ''), /Earned Value Activity not found/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-2'), /belongs to another project/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'WBS-X'), /not found/);
+});
+
+test('EVM evidence rejects archived Main WBS and legacy Sub WBS ancestry', () => {
+ const functions = source.slice(source.indexOf('function evmFindOwnedRecord_('), source.indexOf('\\nfunction ', source.indexOf('function evmValidateEvidenceReferences_(') + 10));
+ const ownedStart = source.indexOf('function evmFindOwnedRecord_(');
+ const validateStart = source.indexOf('function evmValidateEvidenceReferences_(');
+ const validateEnd = source.indexOf('\\nfunction ', validateStart + 10);
+ const context = {
+  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
+  findOptionalRecordRowById_: (tab, field, id) => records[tab + ':' + id] || null,
+  findRecordRowById_: (tab, field, id) => records[tab + ':' + id] || null
+ };
+ const records = {
+  'Activities:ACT-1': { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
+  'Main:MW-1': { Project_ID: 'P-1', Is_Archived: 'TRUE' },
+  'Sub:SW-1': { Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false }
+ };
+ const vm = require('node:vm');
+ vm.createContext(context);
+ vm.runInContext(source.slice(ownedStart, validateEnd), context);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', ''), /archived execution Main WBS/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-1'), /archived WBS record/);
+ records['Main:MW-1'].Is_Archived = false;
+ records['Sub:SW-1'].Is_Archived = true;
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'), /archived WBS record/);
+ records['Sub:SW-1'].Is_Archived = false;
+ records['Main:MW-1'].Is_Archived = 'TRUE';
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'), /under an archived Main WBS/);
+});
+
+test('EVM evidence must reference approved document revisions and accepted quality evidence', () => {
+ assert.ok(source.includes('assertGovernanceDocumentEvidence_(projectId, ids'));
+ assert.ok(source.includes("String(acceptance.Status || '') !== 'Accepted'"));
+ assert.ok(source.includes('Earned Value Activity_ID must match the source quality acceptance.'));
+ assert.ok(source.includes('Earned Value WBS_ID must match the source quality acceptance.'));
+});
+
+test('EVM review revalidates mutable Activity/WBS and Financial Monitoring references', () => {
+ const evStart = source.indexOf('function apiReviewEvmEarnedValueEvidence(');
+ const acStart = source.indexOf('function apiReviewEvmActualCost(');
+ const calcStart = source.indexOf('function apiSubmitEvmPeriodControl(', acStart);
+ const evReview = source.slice(evStart, acStart);
+ const acReview = source.slice(acStart, calcStart);
+ assert.ok(evReview.includes('evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID)'));
+ assert.ok(evReview.includes('evmValidateQualityAcceptance_'));
+ assert.ok(acReview.includes("evmFindOwnedRecord_(resolvePhase11TabName_('financials')"));
+ assert.ok(acReview.includes('Actual Cost category no longer matches its linked Financial Monitoring item.'));
+ assert.ok(acReview.includes("evmApprovedDocuments_(auth.projectId"));
+});
+
+test('actual-cost date validation is contained in the actual-cost submission API', () => {
+ const start = source.indexOf('function apiCreateEvmActualCost(');
+ const end = source.indexOf('function apiReviewEvmActualCost(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.includes("const costDate = evmDate_(payload.Cost_Date, 'Cost_Date')"));
+ assert.ok(endpoint.includes('Cost_Date: costDate'));
+ assert.ok(!endpoint.includes('const baselinePeriod = undefined'));
+});
+
+test('Apps Script period controls and snapshots require the approved period-end status date', () => {
+ assert.ok(source.includes('asOfDate !== end'));
+ assert.ok(source.includes('asOf !== end'));
+ assert.ok(source.includes('partial-period PV is not inferred'));
+});
+
+test('EVM snapshots use cumulative-to-date sources and require every prior period reconciliation', () => {
+ assert.ok(source.includes('const cumulativePeriods = periods.slice(0, currentIndex + 1)'));
+ assert.ok(source.includes('Every cumulative control period requires an independently approved EV/AC completeness control'));
+ assert.ok(source.includes("Metric_Basis: 'Cumulative-to-date at approved period-end status date'"));
+ assert.ok(source.includes("Forecast_Method: cpi !== null && cpi > 0 ? 'BAC / cumulative CPI'"));
+ assert.ok(source.includes('Cumulative Earned Value cannot exceed the approved Budget at Completion.'));
+});
+
+test('period close reconciles EV and AC ledgers and locks closed periods against late entries', () => {
+ assert.ok(source.includes('Declared_EV_Evidence_Count'));
+ assert.ok(source.includes('Declared_Earned_Value_Total'));
+ assert.ok(source.includes('Earned Value evidence count or total does not match'));
+ assert.ok(source.includes('late Earned Value evidence must be handled through a controlled adjustment process'));
+ assert.ok(source.includes('late Actual Cost transactions must be handled through a controlled adjustment process'));
+});
+
+test('EVM calculation uses cumulative PV and BAC over cumulative CPI for EAC', () => {
+ assert.ok(source.includes('pv += planned'));
+ assert.ok(source.includes('const eac = cpi !== null && cpi > 0 ? bac / cpi : null'));
+ assert.ok(source.includes("Metric_Basis: 'Cumulative-to-date at approved period-end status date'"));
+ assert.ok(source.includes("Forecast_Method: cpi !== null && cpi > 0 ? 'BAC / cumulative CPI'"));
+});
+
+test('pure EVM period calculator uses cumulative planned value through the selected period', () => {
+ assert.ok(periodCalculator.includes('const cumulativePeriods = normalizedPeriods.slice'));
+ assert.ok(periodCalculator.includes('cumulativePlannedValue: pv'));
+ assert.ok(periodCalculator.includes('metricBasis: \'Cumulative-to-date at approved period-end status date\''));
+});
+
+test('earned-value evidence is baseline-revision scoped at review and calculation', () => {
+ assert.ok(source.includes("String(record.Cost_Baseline_ID) !== String(currentBaseline.Cost_Baseline_ID)"));
+ assert.ok(source.includes("Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)"));
+});
+
+test('all EVM source submissions and period approvals use the latest approved baseline revision', () => {
+ assert.ok(source.includes('function evmGetLatestApprovedBaseline_(projectId)'));
+ assert.ok(source.includes('const baseline = evmGetLatestApprovedBaseline_(auth.projectId)'));
+ assert.ok(source.includes('Period control must be approved against the current approved cost-baseline revision.'));
+ assert.ok(source.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
+});
+
+test('actual-cost closure is scoped to the same approved baseline revision', () => {
+ const start = source.indexOf('function apiCreateEvmActualCost(');
+ const end = source.indexOf('function apiReviewEvmActualCost(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.includes("String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)"));
+ assert.ok(endpoint.includes("Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)"));
+});
+
+test('actual-cost ledger transactions are bound to the exact approved baseline revision', () => {
+ const createStart = source.indexOf('function apiCreateEvmActualCost(');
+ const reviewStart = source.indexOf('function apiReviewEvmActualCost(', createStart);
+ const calcStart = source.indexOf('function apiCalculateEvmPeriod(', reviewStart);
+ const submit = source.slice(createStart, reviewStart);
+ const review = source.slice(reviewStart, calcStart);
+ const calc = source.slice(calcStart, source.indexOf('function apiGetEvmProjectData(', calcStart));
+ assert.ok(submit.includes('Cost_Baseline_ID: baseline.Cost_Baseline_ID'));
+ assert.ok(submit.includes('Baseline_Revision: baseline.Baseline_Revision'));
+ assert.ok(review.includes('evmGetLatestApprovedBaseline_'));
+ assert.ok(calc.includes('String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)'));
+ assert.ok(calc.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
+});
+test('actual-cost period closure is scoped to the same approved baseline revision', () => {
+ const submit = source.slice(source.indexOf('function apiCreateEvmActualCost('), source.indexOf('function apiReviewEvmActualCost('));
+ assert.ok(submit.includes("String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)"));
+ assert.ok(submit.includes("Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)"));
+});
+test('cumulative EV evidence is scoped to the approved baseline revision', () => {
+ const calc = source.slice(source.indexOf('function apiCalculateEvmPeriod('), source.indexOf('function apiGetEvmProjectData('));
+ assert.ok(calc.includes('String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID)'));
+ assert.ok(calc.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
+});
+
+test('period close accepts reviewed rejected rows but excludes them from reconciled totals', () => {
+ const start = source.indexOf('function apiApproveEvmPeriodControl(');
+ const end = source.indexOf('function apiCalculateEvmPeriod(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.includes("String(r.Approval_Status) !== 'Approved' && String(r.Approval_Status) !== 'Rejected'"));
+ assert.ok(endpoint.includes("filter(function (r) { return String(r.Approval_Status) === 'Approved'; })"));
+ assert.ok(endpoint.includes('approvedActuals.length !== Number(record.Declared_Actual_Cost_Count)'));
+ assert.ok(endpoint.includes('approvedEarnedValues.length !== Number(record.Declared_EV_Evidence_Count)'));
+});
+test('cumulative EVM excludes rejected records and blocks unreviewed records', () => {
+ const start = source.indexOf('function apiCalculateEvmPeriod(');
+ const end = source.indexOf('function apiGetEvmProjectData(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.split("String(r.Approval_Status) !== 'Rejected'").length - 1 >= 2);
+ assert.ok(endpoint.includes('All cumulative Actual Cost records must be reviewed'));
+ assert.ok(endpoint.includes('All cumulative Earned Value evidence must be reviewed'));
+});
+
+test('EVM rejects duplicate accepted-deliverable and Financial Monitoring source links', () => {
+ const evStart = source.indexOf('function apiCreateEvmEarnedValueEvidence(');
+ const evEnd = source.indexOf('function apiReviewEvmEarnedValueEvidence(', evStart);
+ const acStart = source.indexOf('function apiCreateEvmActualCost(');
+ const acEnd = source.indexOf('function apiReviewEvmActualCost(', acStart);
+ const ev = source.slice(evStart, evEnd);
+ const ac = source.slice(acStart, acEnd);
+ assert.ok(ev.includes('already linked to Earned Value evidence for the current baseline revision'));
+ assert.ok(ev.includes("String(r.Approval_Status) !== 'Rejected'"));
+ assert.ok(ac.includes('already linked to an EVM Actual Cost transaction for the current baseline revision'));
+ assert.ok(ac.includes("String(r.Approval_Status) !== 'Rejected'"));
+});
+
+test('period approval revalidates the baseline period and rejects out-of-period ledger rows', () => {
+ const start = source.indexOf('function apiApproveEvmPeriodControl(');
+ const end = source.indexOf('function apiCalculateEvmPeriod(', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ assert.ok(body.includes('baselinePeriod.startDate'));
+ assert.ok(body.includes('baselinePeriod.endDate'));
+ assert.ok(body.includes('controlAsOf !== controlEnd'));
+ assert.ok(body.includes('Period control currency must match the approved cost baseline'));
+ assert.ok(body.includes('Earned Value evidence date is outside the selected approved control period'));
+ assert.ok(body.includes('Actual Cost date is outside the selected approved control period'));
+ assert.doesNotMatch(body, /String\(r\.Evidence_Date\) >= String\(record\.Period_Start\)/);
+ assert.doesNotMatch(body, /String\(r\.Cost_Date\) >= String\(record\.Period_Start\)/);
+});
+
+test('approved EVM cost baselines are bound to a canonical SHA-256 immutable definition', () => {
+ const crypto = require('node:crypto');
+ const start = source.indexOf('function evmCanonicalJson_(');
+ const end = source.indexOf('function evmGetLatestApprovedBaseline_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helpers = source.slice(start, end);
+ const context = {
+   Utilities: {
+     DigestAlgorithm: { SHA_256: 'sha256' },
+     Charset: { UTF_8: 'utf8' },
+     computeDigest: (_algorithm, value) => Array.from(crypto.createHash('sha256').update(value, 'utf8').digest()).map(byte => byte > 127 ? byte - 256 : byte)
+   }
+ };
+ vm.runInNewContext(helpers, context);
+ const record = {
+   Project_ID: 'P-1', Baseline_Revision: 1, Currency_Code: 'USD',
+   Budget_At_Completion: 1000, Time_Phased_Periods_JSON: '[{"controlPeriod":"M1","plannedValue":1000}]',
+   Source_Change_Request_ID: '', Supersedes_Cost_Baseline_ID: '',
+   Created_By: 'owner@example.com', Created_At: '2026-12-04T00:00:00Z'
+ };
+ record.Definition_Hash = context.evmBaselineFingerprint_(record);
+ assert.equal(context.evmAssertBaselineIntegrity_(record), record);
+ assert.throws(() => context.evmAssertBaselineIntegrity_({
+   ...record, Time_Phased_Periods_JSON: '[{"controlPeriod":"M1","plannedValue":900}]'
+ }), /integrity check failed/);
+ assert.throws(() => context.evmAssertBaselineIntegrity_({
+   ...record, Definition_Hash: ''
+ }), /integrity check failed/);
+});
+
+test('EVM baseline creation stores its immutable definition hash and approval rechecks it', () => {
+ assert.ok(source.includes('record.Definition_Hash = evmBaselineFingerprint_(record)'));
+ const start = source.indexOf('function apiApproveEvmCostBaseline(');
+ const end = source.indexOf('function apiCreateEvmEarnedValueEvidence(', start);
+ assert.ok(start >= 0 && end > start);
+ assert.ok(source.slice(start, end).includes('evmAssertBaselineIntegrity_(record)'));
+});
+
+test('latest approved EVM baseline rejects gaps and duplicate revisions', () => {
+ const start = source.indexOf('function evmGetLatestApprovedBaseline_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+   if (source[i] === '{') depth++;
+   if (source[i] === '}') {
+     depth--;
+     if (depth === 0) { end = i + 1; break; }
+   }
+ }
+ assert.ok(end > start);
+ const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   DB_CONFIG: { TABS: { EVM_COST_BASELINES: 'EVM_COST_BASELINES' } },
+   getTableRecords_: () => [
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 2 },
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 1 }
+   ],
+   evmAssertBaselineIntegrity_: record => record
+ });
+ assert.equal(fn('P-1').Baseline_Revision, 2);
+ const duplicate = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   DB_CONFIG: { TABS: { EVM_COST_BASELINES: 'EVM_COST_BASELINES' } },
+   getTableRecords_: () => [
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 1 },
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 1 }
+   ],
+   evmAssertBaselineIntegrity_: record => record
+ });
+ assert.throws(() => duplicate('P-1'), /missing, duplicated, or out of sequence/);
+ const gap = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   DB_CONFIG: { TABS: { EVM_COST_BASELINES: 'EVM_COST_BASELINES' } },
+   getTableRecords_: () => [
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 1 },
+     { Project_ID: 'P-1', Status: 'Approved', Baseline_Revision: 3 }
+   ],
+   evmAssertBaselineIntegrity_: record => record
+ });
+ assert.throws(() => gap('P-1'), /missing, duplicated, or out of sequence/);
+});
+
+
+test('EVM source acceptance must match the exact Activity, Sub-Activity or Task evidence reference', () => {
+ const ownedStart = source.indexOf('function evmFindOwnedRecord_(');
+ const ownedEnd = source.indexOf('\nfunction ', ownedStart + 10);
+ const qualityStart = source.indexOf('function evmValidateQualityAcceptance_(');
+ const qualityEnd = source.indexOf('\nfunction ', qualityStart + 10);
+ let validatedAcceptanceRefs = null;
+ const context = {
+  DB_CONFIG: { TABS: { QUALITY_ACCEPTANCE: 'Acceptance' } },
+  evmValidateEvidenceReferences_: (...args) => { validatedAcceptanceRefs = args; return true; },
+  findRecordRowById_: () => ({
+   Project_ID: 'P-1', Status: 'Accepted', Activity_ID: 'ACT-1',
+   Sub_Activity_ID: 'SA-1', Task_ID: '', WBS_ID: 'MW-1'
+  })
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(ownedStart, ownedEnd) + '\n' + source.slice(qualityStart, qualityEnd), context);
+ assert.ok(context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', 'SA-1', ''));
+ assert.deepEqual(Array.from(validatedAcceptanceRefs), ['P-1', 'ACT-1', 'MW-1', 'SA-1', '']);
+ assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', 'SA-2', ''), /Sub_Activity_ID must match/);
+ assert.throws(() => context.evmValidateQualityAcceptance_('P-1', 'Q-1', 'ACT-1', 'MW-1', '', 'T-1'), /Task_ID must match/);
+});
+
+
+test('EVM create transaction removes a partially written record when the sheet adapter throws', () => {
+  const start = source.indexOf('function evmPersistNewRecordAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const rows = [];
+  const context = {
+    insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+      record[idField] = 'EVM-1';
+      rows.push(Object.assign({}, record));
+      throw new Error('injected post-write sheet failure');
+    },
+    deleteRecordsByIds_: (tab, field, ids) => {
+      for (let i = rows.length - 1; i >= 0; i--) if (ids.includes(rows[i][field])) rows.splice(i, 1);
+    },
+    evmPriorAuditIds_: () => [],
+    evmWriteAudit_: () => { throw new Error('audit must not run after failed insert'); },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  const record = { EVM_Evidence_ID: '' };
+  assert.throws(() => persist('Evidence', 'EVM_Evidence_ID', 'EVM-EV', 5, record, {}, 'CREATE_EVM', 'test'),
+    /injected post-write sheet failure/);
+  assert.equal(rows.length, 0);
+});
+
+test('EVM create transaction removes a partially persisted audit entry after write failure', () => {
+  const start = source.indexOf('function evmPersistNewRecordAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const rows = [{ EV_Evidence_ID: 'EVM-1' }];
+  const audits = [{ Audit_ID: 'AUD-OLD' }];
+  const context = {
+    insertRecordWithGeneratedId_: (_tab, _field, _prefix, _pad, record) => { record.EV_Evidence_ID = 'EVM-1'; return 'EVM-1'; },
+    deleteRecordsByIds_: (tab, field, ids) => {
+      const target = tab === 'Evidence' ? rows : audits;
+      for (let i = target.length - 1; i >= 0; i--) if (ids.map(String).includes(String(target[i][field]))) target.splice(i, 1);
+    },
+    evmPriorAuditIds_: () => ['AUD-OLD'],
+    evmWriteAudit_: () => { audits.push({ Audit_ID: 'AUD-NEW' }); throw new Error('injected audit flush failure'); },
+    evmRemoveFailedAudit_: (_action, _id, prior) => {
+      for (let i = audits.length - 1; i >= 0; i--) if (!prior.includes(audits[i].Audit_ID)) audits.splice(i, 1);
+    }
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  const record = { EV_Evidence_ID: '' };
+  assert.throws(() => persist('Evidence', 'EV_Evidence_ID', 'EVM-EV', 5, record, {}, 'CREATE_EVM', 'test'),
+    /injected audit flush failure/);
+  assert.equal(rows.length, 0);
+  assert.deepEqual(audits.map(row => row.Audit_ID), ['AUD-OLD']);
+});
+
+test('EVM update transaction restores the before-image and removes only the failed audit entry', () => {
+  const start = source.indexOf('function evmPersistUpdateAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const before = { EV_Evidence_ID: 'EVM-1', Project_ID: 'P-1', Approval_Status: 'Submitted', Record_Revision: 1 };
+  const row = Object.assign({}, before);
+  const audits = [{ Audit_ID: 'AUD-OLD' }];
+  const context = {
+    evmPriorAuditIds_: () => ['AUD-OLD'],
+    updateRecordById_: (_tab, _field, _id, patch) => Object.assign(row, patch),
+    evmWriteAudit_: () => { audits.push({ Audit_ID: 'AUD-NEW' }); throw new Error('injected review audit failure'); },
+    evmRemoveFailedAudit_: (_action, _id, prior) => {
+      for (let i = audits.length - 1; i >= 0; i--) if (!prior.includes(audits[i].Audit_ID)) audits.splice(i, 1);
+    }
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('Evidence', 'EV_Evidence_ID', 'EVM-1', before,
+    { Approval_Status: 'Approved', Record_Revision: 2 }, {}, 'REVIEW_EVM', 'test'),
+    /injected review audit failure/);
+  assert.deepEqual(row, before);
+  assert.deepEqual(audits.map(item => item.Audit_ID), ['AUD-OLD']);
+});
+
+
+test('EVM update transaction restores a row when the sheet adapter mutates and then throws', () => {
+  const start = source.indexOf('function evmPersistUpdateAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const before = { Actual_Cost_ID: 'AC-1', Project_ID: 'P-1', Approval_Status: 'Submitted', Record_Revision: 1 };
+  const row = Object.assign({}, before);
+  let writes = 0, auditCalls = 0;
+  const context = {
+    evmPriorAuditIds_: () => [],
+    updateRecordById_: (_tab, _field, _id, patch) => {
+      Object.assign(row, patch);
+      writes++;
+      if (writes === 1) throw new Error('injected partial update write failure');
+    },
+    evmWriteAudit_: () => { auditCalls++; },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('ActualCosts', 'Actual_Cost_ID', 'AC-1', before,
+    { Approval_Status: 'Approved', Record_Revision: 2 }, {}, 'REVIEW_EVM', 'test'),
+    /injected partial update write failure/);
+  assert.deepEqual(row, before);
+  assert.equal(writes, 2);
+  assert.equal(auditCalls, 0);
+});
+
+
+test('all EVM create and review endpoints use compensating write-and-audit helpers', () => {
+  function extract(name) {
+    const start = source.indexOf('function ' + name + '(');
+    assert.ok(start >= 0, name + ' must exist');
+    const open = source.indexOf('{', start);
+    let depth = 0;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '{') depth++;
+      if (source[i] === '}') {
+        depth--;
+        if (depth === 0) return source.slice(start, i + 1);
+      }
+    }
+    throw new Error('Unterminated function ' + name);
+  }
+  for (const name of [
+    'apiCreateEvmCostBaseline', 'apiCreateEvmEarnedValueEvidence',
+    'apiCreateEvmActualCost', 'apiSubmitEvmPeriodControl', 'apiCalculateEvmPeriod'
+  ]) {
+    assert.ok(extract(name).includes('evmPersistNewRecordAndAuditUnderLock_'),
+      name + ' must compensate a partial create or audit failure');
+  }
+  for (const name of [
+    'apiApproveEvmCostBaseline', 'apiReviewEvmEarnedValueEvidence',
+    'apiReviewEvmActualCost', 'apiApproveEvmPeriodControl'
+  ]) {
+    assert.ok(extract(name).includes('evmPersistUpdateAndAuditUnderLock_'),
+      name + ' must restore its before-image if the update or audit fails');
+  }
+});
+
+
+test('EVM update transaction reports incomplete rollback when the before-image write fails', () => {
+  const start = source.indexOf('function evmPersistUpdateAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const before = { Actual_Cost_ID: 'AC-2', Project_ID: 'P-1', Approval_Status: 'Submitted', Record_Revision: 1 };
+  const row = Object.assign({}, before);
+  let writes = 0;
+  const context = {
+    evmPriorAuditIds_: () => [],
+    updateRecordById_: (_tab, _field, _id, patch) => {
+      writes++;
+      if (writes === 1) {
+        Object.assign(row, patch);
+        throw new Error('injected EVM primary write failure');
+      }
+      throw new Error('injected EVM compensation failure');
+    },
+    evmWriteAudit_: () => { throw new Error('audit must not run'); },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('ActualCosts', 'Actual_Cost_ID', 'AC-2', before,
+    { Approval_Status: 'Approved', Record_Revision: 2 }, {}, 'REVIEW_EVM', 'test'),
+    /EVM record update failed and automatic rollback was incomplete.*injected EVM compensation failure/);
+  assert.equal(row.Approval_Status, 'Approved');
+  assert.equal(writes, 2);
+});
+
+test('EVM create transaction reports incomplete rollback when a partially persisted row cannot be removed', () => {
+  const start = source.indexOf('function evmPersistNewRecordAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const rows = [];
+  const context = {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'EVM-2';
+      rows.push(Object.assign({}, record));
+      throw new Error('injected EVM create write failure');
+    },
+    deleteRecordsByIds_: () => { throw new Error('injected EVM create compensation failure'); },
+    evmPriorAuditIds_: () => [],
+    evmWriteAudit_: () => { throw new Error('audit must not run'); },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('Evidence', 'EVM_Evidence_ID', 'EVM-EV', 5,
+    { EVM_Evidence_ID: '' }, {}, 'CREATE_EVM', 'test'),
+    /EVM record write failed and automatic rollback was incomplete.*injected EVM create compensation failure/);
+  assert.equal(rows.length, 1);
+});

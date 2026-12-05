@@ -23,14 +23,24 @@ Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases
 - Early warning rules: overdue tasks, progress lag, high/critical risk, overdue issue/action, approval aging, milestone predecessor gaps, budget burn vs progress, resource overload.
 - Alerts include severity, project, record link, owner, trigger evidence, recommended action, due date, status/acknowledgment; notifications are configurable and non-spam.
 
-## Phase 3 — Workflow, governance, and quality
-- Change requests/change orders: request, rationale, scope/schedule/cost/resources/risk impacts, supporting docs, review/approval, decision, revised baseline linkage; baseline history immutable.
-- Unified action register across issues, risks, meetings, reports, approvals; owner, priority, due date, origin, status, escalation, evidence.
-- Approval workflow: configurable stages, roles, decision history, comments, delegation/aging, auditable transitions.
-- Document register and revision control: doc number, title/type, revision, status, transmittal, reviewer comments, approval, expiry, Drive link, superseded warning; never silently replace approved revisions.
-- Quality: ITPs/checklists, inspection requests, NCR, corrective/preventive action, punch list, acceptance, evidence/photos/signoffs.
+## Phase 3 — Scheduling, progress standards, API architecture, workflow, governance, and quality
 
-## Phase 4 — User experience, reporting, and mobile
+**Current source status (2026-12-05):** Phase 3 remains in progress on Draft PR #105. Latest source/test head: `761abd181eada2c56bf7410bee3eb3e161645bfd`; Project Controls **541 passed / 0 failed**, Project Health **175 passed / 0 failed**, and PMO Snapshot Integrity **188 passed / 0 failed** (904 total). These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
+
+- **Scheduling and Gantt:** one relationship-aware CPM contract across Apps Script and Node, FS/SS/FF/SF dependencies, signed whole-working-day lag/lead, cycle detection, forward/backward passes, total float, critical path, and explicit separation of calculated criticality from manually marked critical activities.
+- **Project calendars:** immutable versioned calendar definitions, explicit working weekdays/holidays/exceptions/timezone metadata, compare-and-set project assignment history, calendar-aware Gantt forecast dates, and exact calendar version/hash retained in approved schedule baselines. No default workweek or holiday set is assumed.
+- **Progress standards:** explicit approved activity weights, manually approved WBS weights, quantity-based accomplishment, duration-based weighting, and accepted quantity-based accomplishment; strict coverage/denominator validation, non-duplicative hierarchy roll-ups, true 0% versus unavailable semantics, and source-level rollback on partial writes.
+- **Earned Value Management:** approved time-phased PV baseline contract, objective EV evidence, period AC source, explicit currency and as-of date. Operational EVM remains unavailable until Apps Script has a governed time-phased cost baseline and period evidence source; aggregate budget, commitments, and progress are not substitutes.
+- **API architecture/interconnection:** versioned metadata for modern RPCs, 92 application endpoint signatures cross-checked against source, authentication allowlist coverage, permission/project-ownership checks, and a documented owning-module dependency map. Remaining endpoint-specific nested schemas, common error codes, idempotency, and delegated call-graph review must be completed without breaking legacy clients.
+- **Change management:** change requests, complete scope/schedule/cost/resources/risk/documents/quality impact assessment, assigned ordered approvals, delegation, separation of duties, rejection evidence, and immutable next-baseline linkage. Approved status currently links a prepared baseline; a structured machine-executable change set and atomic cross-module apply/compensation transaction are still required before claiming source-module propagation.
+- **Unified action register:** source-linked actions across risks, issues, meetings, reports, approvals, documents, and quality records; owner, priority, due date, status, evidence, and audited lifecycle.
+- **Approval workflow:** configurable stages, roles, decision history, comments, delegation/aging, immutable decision attribution, and audit-linked transitions.
+- **Document control:** immutable document revisions, sequential supersession, review/approval/rejection, transmittal issue/receipt acknowledgement, and approved-document evidence references.
+- **Quality management:** inspection requests/results, NCR lifecycle, corrective/preventive action and verification, and evidence-backed quantity acceptance. Quality acceptance contributes to progress only when the project explicitly selects that method.
+- **Migration and release:** additive schema migration and rollback runbook are prepared but not executed. A disposable spreadsheet-copy rehearsal, real-identity Apps Script/browser acceptance, and production release decision remain separate gates. The user's no-live-testing/zero-cost constraint means Phase 3 can be source-complete but must not be represented as deployment-accepted.
+
+## Phase 4 — User experience, reporting, mobile, and durable mutation idempotency
+- **Carry-forward from Phase 3:** implement safe durable idempotency for eligible legacy mutations using a stable caller-supplied per-intent key and a durable replay ledger transactionally coupled to the mutation. Specify replay, in-progress and failure semantics; key scope/retention; payload conflict behavior; authorization/project scoping; concurrency; partial-write recovery; response replay; and legacy-client compatibility. V2 `requestId` remains correlation-only until this is implemented. Do not use payload-hash deduplication or a fresh key per retry. Add deterministic source tests for same-key replay, concurrent duplicates, conflicting payloads, crash/partial-write recovery and retention.
 - Dashboard filters, saved views, actionable lists, bulk actions with confirmation.
 - Mobile-first forms for field progress, photos/evidence, issue/risk capture, approvals.
 - Report templates: weekly/monthly, executive, schedule, cost, risk, action, procurement, resource.
@@ -178,7 +188,6 @@ Phase 2 has resumed on a clean branch based directly on the current Phase 1 `mai
 - [ ] Design persistent early-warning ownership, acknowledgment, aging, closure and audit lifecycle; notifications remain disabled by default.
 - [ ] Complete forecast/reporting extensions (remaining implementation scope; do not treat the current CPM/EVM calculators as live integrated forecasting).
 - [ ] Execute controlled staging validation. Production deployment, live data changes, and notifications remain out of scope.
-
 See [PHASE2_IMPLEMENTATION_STATUS.md](PHASE2_IMPLEMENTATION_STATUS.md) for implementation details and limitations. See [PHASE2_ACCEPTANCE_CHECKLIST.md](PHASE2_ACCEPTANCE_CHECKLIST.md), [PHASE2_ALERT_LIFECYCLE_DESIGN.md](PHASE2_ALERT_LIFECYCLE_DESIGN.md), and [PHASE2_EVM_DATA_REQUIREMENTS.md](PHASE2_EVM_DATA_REQUIREMENTS.md) for the release gates and governance requirements. These CI runs are Node/mock/static tests, not live Apps Script or Google Sheets acceptance.
 
 
@@ -197,3 +206,983 @@ This section supersedes the earlier Phase 2 implementation checkpoint above.
 - **No paid services:** only the existing standard GitHub Actions hosted runners and local Node test commands were used. If included Actions quota is unavailable, future workflow runs should stop rather than be upgraded to paid usage.
 
 Phase 2 repository implementation is complete. Production/deployment acceptance and organization-governed extensions remain separate and are not certified as complete. See `PHASE2_IMPLEMENTATION_STATUS.md` and `PHASE2_ACCEPTANCE_CHECKLIST.md`.
+
+## Phase 3 revised direction — 2026-12-03 (user-confirmed)
+
+The following workstream is mandatory and takes priority at the start of Phase 3, ahead of expanding workflow modules:
+
+1. **Scheduling and Gantt standards:** reconcile the Node CPM module, native Apps Script CPM, Gantt renderers, and report calculations. Establish versioned project calendars, dependency semantics, lag/lead units, baseline/forecast/actual distinctions, and consistent schedule results. The current Phase 2 FS/zero-lag, whole-working-day CPM capability remains the safe supported baseline until additional rules are approved and tested.
+2. **Progress measurement standards:** establish one configurable framework for weighted milestones, units completed, physical percent complete, and other approved methods. Keep planned progress, actual physical progress, earned progress, and SPI distinct. Define complete, non-duplicative roll-ups and preserve unavailable values separately from genuine 0%.
+3. **EVM/financial integration:** connect progress to EV only through approved objective measurement and an approved time-phased cost baseline. Aggregate budget, commitments, and actual spend must not be treated as PV/EV/AC.
+4. **API architecture and interconnection:** document common request/response contracts, stable project-scoped IDs, foreign keys, permission enforcement, date/time/currency/percentage/null semantics, error codes, audit provenance, transaction/rollback boundaries, versioning, and cross-module synchronization.
+5. **Governance and quality integration:** approved changes must carry impact assessment and controlled propagation to scope, schedule, cost, risk, documents, and quality evidence. Prior approved baselines remain immutable and traceable.
+
+The detailed charter, initial source inventory, cross-module map, safeguards, and acceptance criteria are maintained in [PHASE3_SCHEDULING_PROGRESS_API_ARCHITECTURE.md](PHASE3_SCHEDULING_PROGRESS_API_ARCHITECTURE.md).
+
+### Phase 3 acceptance gate (mandatory)
+
+- One authoritative scheduling contract and consistent Gantt/CPM results across all views.
+- Validated dependencies, critical path, float, baseline comparisons, and explicitly configured calendar rules.
+- One configurable, traceable progress framework across WBS, Gantt, dashboards, EVM inputs, and reports.
+- Clear separation of planned, actual physical, and earned progress.
+- EVM unavailable unless approved time-phased PV/EV/AC sources and control-period rules exist.
+- Consistent permission-aware API contracts and reliable cross-module relationships.
+- Approved changes update only authorized affected baselines through auditable transactions; prior revisions remain immutable.
+- Automated regression tests cover cross-module calculations, permissions, synchronization, incomplete data, and rollback.
+
+**Delivery status:** this is an approved direction and workstream charter, not a claim that Phase 3 engineering or production acceptance is complete. The work is source-level and zero-paid-service; no live deployment or data migration is authorized.
+
+
+### Phase 3 implementation checkpoint — 2026-12-03
+
+Phase 3 work is active on Draft PR #105. The branch contains relationship-aware CPM across Node and Apps Script (FS/SS/FF/SF and signed working-day lead/lag), explicit immutable project-calendar versions and calendar-aware Gantt forecast-date mapping, calendar identity in schema-version-3 baseline snapshots, a configurable progress-method registry with WBS hierarchy validation, and an approved time-phased EVM input contract. Governance/quality work includes project-scoped change requests and ordered assigned approvals, unified actions with validated project-member owners and cross-module source linkage, approved document-record evidence validation, a project meeting register with minutes/decisions and cancellation audit, controlled document revisions with issued/received transmittal audit, inspection/NCR/CAPA/acceptance APIs, permission ceilings, project workspaces/forms, and additive schema migration code. Latest complete CI on code state `df68f1f` passed Project Controls **259/259**, Project Health **170/170**, and PMO Snapshot Integrity **174/174**. The API inventory covers **92** top-level declarations across `Code.gs` and `Governance.gs` (91 private RPC methods plus the public tokenized client-deck reader) and identifies delegated/specialized authorization paths.
+
+The Phase 3 schema migration and release runbook is prepared but the migration has not been executed. The approved-change decision currently links a new immutable baseline but does not yet atomically propagate approved changes into every affected source module. Operational EVM remains unavailable until approved time-phased PV, objective EV evidence, and mapped AC sources are connected. Controlled Apps Script/Sheets runtime acceptance remains unverified. No production deployment, live spreadsheet writes, or paid services have been used. Phase 3 is therefore **not complete**.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04
+
+This checkpoint supersedes the 2026-12-03 Phase 3 implementation checkpoint above.
+
+- **Scheduling/Gantt:** Apps Script and Node CPM support FS/SS/FF/SF relationships, signed working-day lag/lead, forward/backward passes, total float and critical path. Versioned project calendars and append-only assignments are implemented. The Gantt API maps CPM offsets to dates using the assigned calendar version, including holidays and exceptions; calendar application is explicitly reported rather than assumed.
+- **Progress:** method-aware progress calculation, WBS hierarchy roll-ups, accepted-quality quantity support, partial-write compensation, and strict distinction between genuine 0% and missing/invalid/out-of-range progress are implemented across relevant displays and adapters.
+- **Governance/change propagation:** `ChangeSet.gs` now implements a lock-protected Apps Script change-set transaction with approval and baseline provenance checks, optimistic revisions, durable journal, audit and reverse-order compensation. This supersedes the earlier statement that approved changes only linked a new baseline without atomic source propagation.
+- **EVM:** ten project-scoped Apps Script endpoints, additive baseline/EV/AC/control/snapshot schemas, independent EV/AC period reconciliation, baseline-revision provenance, duplicate source-link protection and cumulative period-end PV/EV/AC, SPI/CPI and EAC calculation are implemented. The Project Controls API/UI exposes approved EVM snapshots only with both schedule and Financial Monitoring permissions. This supersedes the earlier statement that operational EVM source APIs were not yet connected.
+- **API architecture:** an opt-in versioned `apiDispatchV2` gateway and common response envelope are implemented. Legacy dispatch remains for compatibility; not every legacy client/caller has migrated to endpoint-specific nested schemas, idempotency and transaction metadata.
+- **Latest fully verified combined CI checkpoint:** commit `1540486cec258c16b934dd2c4fec376bc3dedb25` passed Project Controls **352/352**, Project Health **170/170**, and PMO Snapshot Integrity **174/174**. Later EVM baseline-isolation/rejected-source, source-link deduplication, Gantt/EVM integration-test inclusion and currency-safe drill-down changes are newer than that verified checkpoint. An intermediate Project Health run failed on an outdated assertion for the removed currency warning; the UI and assertion have since been corrected. A clean run on the current head remains required.
+- **Remaining for Phase 3 source completion:** obtain clean CI on the current head; finish the remaining endpoint-specific API contract/idempotency adoption across legacy callers; complete the final cross-module audit and handover/release documentation.
+- **Acceptance boundary:** the migration runbook is prepared but has not been run against any live or disposable spreadsheet. Apps Script deployed-runtime/real-identity/browser acceptance remains unverified. No production deployment, live spreadsheet write, paid service, paid runner or spending-limit change has been initiated.
+
+Phase 3 remains **in progress**, not complete. Repository source completion and live deployment acceptance are separate gates.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04 (CI and API audit refresh)
+
+This checkpoint supersedes the earlier 2026-12-04 checkpoint's statement that a fresh current-head CI run was still required.
+
+- **Verified source-code CI:** PR #105 code commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` passed Project Controls **367/367**, Project Health **171/171**, and PMO Snapshot Integrity **174/174**. GitHub run IDs: `47240194244`, `47240194253`, and `47240194302`. The three suites overlap; the totals are not unique test cases.
+- **Documentation-only follow-up:** subsequent commits refreshed the API inventory, signature manifest, architecture checkpoint, and change-set contract. No application source was changed after the verified code commit in this documentation refresh; CI counts above are therefore explicitly attributed to `8fd2833`, not to the later documentation commits.
+- **API inventory:** 103 application RPC declarations across `Code.gs`, `Governance.gs`, `EVM.gs`, and `ChangeSet.gs`, plus five security/dispatch declarations, 108 total. The JSON manifest is checked by `tests/api-signature-inventory.test.js`.
+- **API V2:** `apiDispatchV2` supplies an opt-in version-1 common response envelope, stable error codes, request IDs, and retryability metadata. Legacy dispatch remains available. Endpoint-specific nested schemas and migration of all legacy callers are not complete.
+- **Approved change-set:** the Apps Script adapter is present in `ChangeSet.gs`; it uses ScriptLock, project-scoped approval and baseline checks, optimistic record revisions, a durable journal, audit, reverse-order compensation, and blocks uncertain rollback states. Tests are source/mock checks, not live Sheets acceptance.
+- **Remaining source work:** complete endpoint-level nested schemas and V2 caller adoption; broaden idempotency/transaction metadata across legacy mutations; finish cross-module permission, ownership, foreign-key, and side-effect audit; finalize handover/release documentation.
+- **Acceptance boundary:** no production deployment, spreadsheet migration, live data mutation, paid service, or paid runner has been used. Deployed Apps Script/identity/browser acceptance and disposable-spreadsheet migration rehearsal remain unperformed. Phase 3 remains **in progress**.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04 (post-CI integrity hardening)
+
+This checkpoint supersedes the previous note that all follow-up commits were documentation-only. New source and regression-test changes were committed after the verified CI checkpoint, and fresh CI has not yet run on the latest head.
+
+- **Change-set idempotency:** committed transaction IDs are now bound to a canonical SHA-256 fingerprint of the normalized request. Replays with the same request remain idempotent; a changed payload or legacy journal row without a verifiable fingerprint is rejected. The additive migration adds `Request_Fingerprint` to `Change_Set_Journal`.
+- **Change-set compensation:** partial create/update/delete writes now attempt immediate local compensation. Failed local compensation is explicitly marked as rollback failure so the journal cannot incorrectly claim a clean rollback. Rollback deletion of a just-created quality inspection is allowed only for the same change-set ID and never for an accepted inspection.
+- **Baseline integrity:** change-set execution revalidates the schema-version-3 baseline snapshot and explicit calendar provenance at execution time, not only when the change request is approved.
+- **EVM period close:** approval now revalidates the period against the approved baseline, status date, and currency; it scans all EV/AC rows for that baseline period and rejects out-of-period dates rather than silently excluding malformed rows.
+- **API V2:** pre-wrapped envelopes now receive endpoint/request-ID metadata when missing; reused change-set fingerprints map to CONFLICT and uncertain rollback/recovery states map to TRANSACTION_FAILED.
+- **Database reset/runbook:** the migration runbook now documents 17 additive Phase 3 tabs, including EVM ledgers/controls/snapshots and the change-set journal. Start Fresh reset regression coverage includes the EVM and journal tabs while preserving the organization-level calendar catalog.
+- **Verification boundary:** latest verified source-code CI remains commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` (Project Controls 367/367, Project Health 171/171, PMO Snapshot Integrity 174/174). Current branch head `66930f44a516e260075d5cc7356ba82a0ce75a41` includes the newer source/test changes and has no fresh workflow runs attached. Do not treat the older green CI as validation of these newer changes.
+- **Remaining:** obtain fresh CI on the current source head; continue endpoint-specific schema/idempotency adoption and cross-module authorization/foreign-key/side-effect audit; complete final handover documentation. Live Apps Script/Sheets runtime acceptance and migration rehearsal remain unperformed. No production deployment or paid service has been used.
+
+Phase 3 remains **in progress**.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04 (EVM baseline integrity)
+
+- EVM cost-baseline definitions now receive a canonical SHA-256 hash over project identity, revision, currency, BAC, exact time-phased period JSON, source change request, superseded baseline, creator and creation timestamp. The hash is rechecked before approval and whenever the latest approved baseline is consumed.
+- Approved EVM baseline revisions must form a unique, contiguous sequence beginning at revision 1; gaps, duplicates, or hash mismatches fail closed rather than selecting an arbitrary baseline.
+- The additive EVM cost-baseline schema now includes `Definition_Hash`; migration tests and source tests cover the field, canonical hash behavior, tamper detection, and revision-sequence validation.
+- Latest verified source-code CI remains commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` (Project Controls 367/367, Project Health 171/171, PMO Snapshot Integrity 174/174). Current head is newer and has no fresh workflow runs attached. The new EVM hash/revision work and other post-checkpoint source changes remain unverified by CI.
+- Phase 3 remains in progress; no live migration, production deployment, or paid service has been used.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04 (governance and baseline sequencing)
+
+- All 20 governance write endpoints now refresh module permission and project assignment after acquiring the shared Apps Script ScriptLock. Document transmittal receipt also rechecks that the authenticated actor is the named recipient inside the lock.
+- Project baseline history is validated as a complete, consecutive sequence of approved schema-v3 snapshots. Change requests must submit against the latest source baseline and can be approved only against the immediately following latest target baseline; execution rechecks the same pair.
+- A new schedule baseline or another change request is blocked while an earlier approved change request lacks a Committed journal entry. One request is bound to one change-set transaction ID; duplicate journal rows, multiple transaction IDs, missing/invalid SHA-256 fingerprints, and uncommitted states fail closed.
+- The governance data model and change-set contract were corrected: the target baseline is already approved before change-set execution and is not created or rolled back inside the source-record transaction. The transaction applies the allowlisted source-record changes and journals compensation status.
+- Regression coverage was added for locked permission refresh, baseline history, request gating, one-transaction-per-request, and change-set journal integrity.
+- **Verification:** latest verified CI remains commit `8fd2833ab2ddaceca49620b7a970b75388cd17e1` (Project Controls 367/367, Project Health 171/171, PMO Snapshot Integrity 174/174). The current source/test head is newer and has no fresh workflow runs attached. These latest changes are not yet CI-verified. No live migration, production deployment, or paid service has been used.
+
+
+### Zero-cost presentation and authorization hardening — 2026-12-04
+
+- Client presentation generation now defaults to a deterministic local slide-deck builder. Gemini API calls are disabled unless both PMS_ENABLE_GEMINI_PRESENTATION_GENERATION=true and PMS_ALLOW_BILLABLE_GEMINI_USAGE=true are explicitly set in Script Properties. Existing GEMINI_API_KEY presence alone does not trigger an external request.
+- Client presentation generation rechecks project permission, privileged role, and project assignment immediately before any opted-in external call and again after acquiring the deck-write lock.
+- Deterministic fallback preserves genuine 0% and displays missing/invalid progress as Unavailable; it does not invent dates, statuses, or project metrics.
+- This protects the zero-budget constraint by preventing default external API usage. No Gemini API request has been made during this repository work.
+
+
+### Phase 3 implementation checkpoint — 2026-12-04 (V2 schemas, transaction and CI refresh)
+
+- V2 request schema registry validates top-level argument count and primitive/container types for 102 API endpoints before dispatch. Both `index.html` and `Presentation.html` dashboard clients route through V2 and preserve their legacy callback contract; together they reference 90 distinct API endpoints, with 53 used by Presentation and overlapping the main client set. Only the tokenless login bootstrap `apiDispatch` call remains legacy; authenticated session refresh/bootstrap and digest email use V2. Request IDs are constrained to safe characters/length, legacy `success:false` results are normalized with details, and the V2 boundary invokes nested change-set contract validation before dispatch. Other endpoint-specific nested schemas and migration of remaining direct legacy RPCs remain open.
+- Change-set caller payload validation now rejects caller-controlled project/record identity, revisions, transaction/audit fields and approval/workflow actors/timestamps. Document revision and quality inspection creation/result/evidence/transmittal decisions remain on dedicated APIs. The Apps Script adapter now exposes the request-journal reader required to enforce one transaction ID per request.
+- Change-set audit events are labelled as apply attempts until the durable journal determines Committed/Rolled_Back outcome. Project assignment and active-project status are rechecked inside the transaction lock.
+- Client presentation generation uses deterministic local output by default; Gemini external calls require two explicit Script Properties opt-ins and are otherwise not made.
+- Calendar mutation helpers reauthorize after ScriptLock, verify stored definition hashes, and reject incomplete/duplicated assignment history.
+- **Verification:** Project Controls 405/405 and PMO Snapshot Integrity 177/177 passed on source/test head 963627b642e4d355938201ba50117fce598087db. Project Health 171/171 passed on preceding source head 4a542430a44d02852602ba1510975f0caeb4f4f1; intervening source changes are confined to the V2 gateway/request contract and its tests. The current PR head includes documentation updates after the source/test head.
+- **Remaining:** complete field-level allowlists and foreign-key/CPM side-effect validation for scope/schedule/cost/resources/risk; nested schemas and V2 caller adoption; idempotency across remaining legacy mutations; final handover documentation. Migration/runtime acceptance remains unperformed. No production deployment, live data change, paid service or spending-limit change has been initiated.
+
+Phase 3 remains **in progress**.
+
+
+## Latest Phase 3 checkpoint — revised execution hierarchy (2026-12-04)
+
+**Verified source head:** `09fba22546e7751846568a1c8b7380fce15ec518` on Draft PR #105. All three zero-cost GitHub Actions suites passed on this exact head: Project Controls **422/422**, Project Health **173/173**, and PMO Snapshot Integrity **186/186**. These are Node/mock/static source tests, not deployed Apps Script or live Sheets acceptance.
+
+The active hierarchy is now defined as **Project → Main WBS → Activity → Sub-Activity → Task**. Existing `Activities_Schedule` records remain the Activity-level records and retain their IDs. The additive migration provisions `Sub_Activities` and `Tasks`, and stores execution hierarchy depth/version metadata. Legacy `Sub_WBS` is no longer active: the migration does not require, provision, read, backfill, rename, convert, or delete it. Compatibility readers use it only when an existing Activity still references a legacy `Sub_WBS_ID`; unreferenced sample rows are ignored. The legacy save API rejects new writes, and new Activity assignments to Sub WBS are blocked.
+
+Both `index.html` and `Presentation.html` now show the active hierarchy in their WBS tree and Gantt, remove Sub WBS from overview filters and progress-log selection, and hide historical Sub WBS selectors in registry and Team Workload forms. Child Sub-Activity/Task records can be displayed when present. **Remaining hierarchy work:** implement authenticated child-level create/update/archive/delete APIs; extend cross-module references and permissions; implement Task → Sub-Activity → Activity → Main WBS → Project roll-up with method-specific weights/quantity/duration and rollback; and integrate child-level dependencies, CPM, baselines, Gantt, EVM and quality evidence. Child rows are currently schema/read/display foundations only and do not yet drive progress or CPM.
+
+No production deployment, live spreadsheet migration, live data mutation, paid API/service, or paid runner has been used. Runtime identity/browser acceptance and disposable Sheets migration rehearsal remain unperformed. Phase 3 remains in progress.
+
+---
+
+## Phase 3 — Revised integrated completion roadmap (2026-12-04)
+
+**This section supersedes earlier Phase 3 status summaries and remaining-work lists above wherever they conflict.** It consolidates the additional recommendations and fixes into the existing Phase 3 scope; it does not create a new phase or authorize production deployment.
+
+**Repository checkpoint:** Draft PR #105 remains open, unmerged and source-only. The latest PR head inspected for this roadmap update is `18804ab26308cdf6de84c1deabb8100c2b72206b`. The PR description records successful automated checks at the preceding verified source checkpoint (Project Controls 443, Project Health 173, PMO Snapshot Integrity 186); do not attribute those results to a later head unless fresh workflow runs confirm it. No production deployment, live spreadsheet migration, live-data mutation, paid API/service, paid runner, or spending-limit change is authorized or claimed.
+
+### A. Execution hierarchy and progress — mandatory acceptance
+
+- Support **Project → Main WBS → Activity → Sub-Activity → Task**, with Sub-Activities and Tasks optional. Activities must remain independently executable and must be usable as the lowest execution level when no children are added.
+- Support Tasks directly under Main WBS, Activity, or Sub-Activity, with exactly one immediate parent and complete ancestry available for reporting, permissions, scheduling and roll-up.
+- Preserve existing Activity IDs and historical references. Keep legacy Sub WBS out of active hierarchy and do not silently delete, convert or remap historical records.
+- Implement authenticated, project-scoped child create/edit/archive operations with server-side parent validation, audit history, optimistic concurrency where applicable, and rollback. Any hard delete must be explicitly constrained by complete reference preflight; archive is the safer default.
+- Apply depth-adaptive roll-up: Activity's own approved progress is used when it has no execution children; otherwise calculate from applicable lowest-level descendants. Directly parented Tasks must roll up to their immediate parent. Never count a parent and its descendants twice.
+- Respect the selected progress method and its approved inputs: approved Activity weights, manually approved WBS weights, quantity-based accomplishment, accepted quantity-based accomplishment, or duration-based weighting. Do not invent equal weights or fallback weights. Validate complete coverage, positive/valid denominators, quantities, durations and hierarchy consistency.
+- Preserve true 0%. Missing, invalid, out-of-range or incomplete required inputs remain unavailable and must not be coerced to zero or silently substituted.
+- Roll progress consistently from execution records through Activity, Main WBS and Project, with compensation/rollback if any multi-record write fails. Recalculation must not mutate unrelated fields.
+- Keep `index.html` and `Presentation.html` consistent for editing, display, filters, Gantt, progress logs, reports and unavailable states.
+
+### B. Scheduling, CPM, Gantt and baseline interconnection
+
+- Integrate Activity, Sub-Activity and Task nodes with the same scheduling contract; validate ownership, parent ancestry, supported dependency types, duplicate links and cycles.
+- Preserve FS/SS/FF/SF relationships, signed working-day lead/lag, forward/backward passes, total/free float where supported, and critical-path membership. Clearly distinguish calculated criticality from manually flagged critical records.
+- Apply explicit versioned project calendars, holidays, exceptions, timezone and calendar assignment provenance. Do not assume a default workweek or holiday set.
+- Ensure child-level date/duration changes trigger only the necessary downstream schedule recalculation and are reflected in both web clients, reports and API responses.
+- Preserve immutable approved baselines and calendar identity/version. Compare current forecast to approved baseline without silently rewriting historical baseline values.
+- Validate schedule/progress interactions, dependency deletion/re-parenting, baseline side effects and rollback. Generic Change Set metadata updates must not bypass dedicated scheduling/dependency APIs.
+
+### C. Financial monitoring and Earned Value Management
+
+- Preserve source links between Financial Monitoring, commitments, actual costs, procurement and EVM AC evidence. Prevent orphaned, duplicate or cross-project links.
+- Ensure Activity/child-level costs and earned value evidence cannot be double-counted through parent roll-ups.
+- Keep PV based on an approved, hashed, time-phased cost baseline; EV based on reviewed objective evidence and the selected progress/accepted-quantity method; AC based on reviewed period cost evidence.
+- Preserve currency, status date, baseline revision, period boundaries, approval provenance and cumulative PV/EV/AC reconciliation. Reject out-of-period or ambiguous evidence rather than silently omitting it.
+- Calculate SPI/CPI and forecasts only when denominators and source evidence are valid; explicitly represent unavailable metrics. Do not infer operational EVM from aggregate budget, commitments or unapproved progress.
+- Ensure schedule and financial permission checks both apply before exposing approved EVM snapshots. Revalidate baseline/source links when closing periods and executing approved changes.
+
+### D. Quality management and execution evidence
+
+- Integrate inspection requests/results, acceptance evidence, NCR, corrective/preventive action (CAPA), verification and punch-list items with the applicable Project/WBS/Activity/Sub-Activity/Task ancestry.
+- Ensure only explicitly accepted, project-scoped quality quantities contribute to progress when the project selects accepted-quantity progress.
+- Preserve evidence, responsible parties, status transitions, due dates, approval decisions and audit history.
+- Prevent deletion or re-parenting of execution records referenced by inspections, NCRs, acceptance records, actions, EVM evidence or documents. Fail closed on ambiguous/orphaned references.
+
+### E. Governance, change control and document control
+
+- Complete Change Request/Change Order impact assessment across scope, schedule, cost, resources, risk, documents and quality.
+- Require the latest approved source baseline and the next consecutive approved target baseline; retain immutable baseline history and one fingerprinted transaction per approved request.
+- Apply approved changes through the dedicated change-set transaction with permission/assignment rechecks under lock, optimistic revision checks, durable before-images, apply-attempt journal, reverse-order compensation and explicit `Committed`, `Rolled_Back` or `Rollback_Failed` recovery states.
+- Keep generic change-set updates limited to positive per-domain allowlists of safe descriptive/administrative metadata. **Generic creates remain disabled** until required-field, ownership, side-effect and rollback validation is complete. Do not use generic changes for dependencies/CPM, progress, baseline dates, time-phased costs, workflow decisions or other derived/controlled fields.
+- Complete approval stages, role/delegation ceilings, separation of duties, immutable decision attribution, rejection evidence, aging/escalation and audit-linked transitions.
+- Preserve Unified Action Register links to risks, issues, meetings, reports, approvals, documents and quality records; maintain owner, priority, due date, status and evidence.
+- Preserve meeting decisions/minutes and cancellation history; document revision immutability, sequential supersession, review/approval/rejection and transmittal issue/receipt acknowledgment.
+
+### F. API contracts, security and safe retries
+
+- Maintain the versioned V2 gateway and legacy compatibility while completing endpoint-specific nested request/response schemas for every browser-used and integration endpoint. Top-level arity/type validation alone is not sufficient for release.
+- Complete delegated authorization/call-graph mapping and verify module permission, project assignment, active-project status and record ownership for every read/write path. Recheck sensitive authorization after acquiring ScriptLock and before protected reads/writes.
+- Ensure caller payloads cannot set project/record identity, revision, transaction provenance, audit fields, or workflow actor/timestamp fields.
+- Extend idempotency and transaction metadata to legacy mutation endpoints only where stable request fingerprints and replay semantics can be guaranteed. Request/correlation IDs alone are not idempotency keys. Avoid retrying non-idempotent operations blindly, including notifications or external side effects.
+- Standardize safe error envelopes, stable error codes, retryability metadata and correlation IDs without leaking sensitive data. Preserve legacy callback behavior until callers are migrated.
+- Maintain least privilege and project-scoped access for both browser clients and all APIs.
+
+### G. Database integrity, cross-module references and recovery
+
+- Finish a documented foreign-key/reference inventory across WBS, execution hierarchy, dependencies, calendars/baselines, financials, procurement, workload, risks, issues/actions, documents, quality and EVM.
+- For each reference family, cover create/update/re-parent/archive/delete behavior, same-project ownership, active/inactive status, missing project ownership and orphan handling. Ambiguous or unscoped references must fail closed.
+- Protect parent records from deletion/archive while active children or dependent records remain; allow safe archive/reassignment only through validated workflows.
+- Audit cross-sheet operations for lock scope, fresh reads under lock, optimistic revision checks, before-images, compensation, audit consistency and lock release. ScriptLock alone is not a transaction.
+- Add injected-failure regression coverage at each write boundary for Phase 3 multi-sheet operations, including change sets, hierarchy saves, progress roll-up, dependencies, financial/EVM links, quality evidence and governance transitions.
+- Preserve failed-rollback evidence and actionable reconciliation state; never report a clean rollback if restoration was incomplete.
+- Ensure migration is additive, repeat-safe, versioned and non-destructive; preserve formulas, existing IDs, historical references and unrelated sheets. Document preflight, backup, postflight and rollback steps.
+
+### H. Both web clients, reports and user-facing consistency
+
+- Keep `index.html` and `Presentation.html` aligned for hierarchy editing, schedule/Gantt, progress methods, dependencies, approvals, quality, financial/EVM views and permission-aware actions.
+- Ensure reports/exports and PMO snapshots show correct hierarchy ancestry, progress method, unavailable values, baseline/calendar identity, source evidence and approval state.
+- Ensure filters, registries, Team Workload, Financial Monitoring and Procurement use valid active hierarchy references and do not expose retired Sub WBS as a new assignment level.
+- Apply safe output encoding and authorization to all user-controlled display values, public/client-facing deck payloads and exports.
+
+### I. Automated verification, runtime boundary and release evidence
+
+- Add regression tests for Activities-only execution, mixed hierarchy depth, direct Tasks at each supported parent level, true 0% versus unavailable, incomplete/invalid weights, quantity/duration methods, no double-counting, and rollback.
+- Add integration tests across progress ↔ schedule/CPM/Gantt ↔ baseline ↔ EVM/financial ↔ quality ↔ governance/API, including permissions and cross-project isolation.
+- Test actual behavior where feasible; source-regex assertions alone are insufficient for critical calculations and transaction semantics. Retain static checks for Apps Script syntax, HTML inline scripts, API inventory and schema coverage.
+- Obtain fresh successful Project Controls, Project Health and PMO Snapshot Integrity workflows on the actual latest PR head after the final source changes. Report exact commit, run IDs, pass/fail counts and any skipped tests; suite totals may overlap.
+- Keep source-level automated verification separate from Apps Script deployed-runtime, real-identity, browser and Google Sheets acceptance. Since the user has no budget and cannot perform live testing, do not initiate paid services, paid runners, billing changes or production writes. Any runtime/migration rehearsal must use an isolated disposable copy, remain zero-cost, and be separately authorized; if unavailable, document it as an unverified release limitation.
+- Complete handover documentation: architecture/API inventory, schema/migration and rollback runbook, progress-method definitions, scheduling/calendar rules, change-set recovery procedure, permissions matrix, known limitations, test evidence and deployment boundary.
+
+### Phase 3 completion definition
+
+Phase 3 is source-complete only when all source-level requirements above are implemented, cross-module reference/authorization/rollback audits are closed, both clients are aligned, regression and integration tests pass, and fresh CI is green on the exact latest PR head. Any deferred item must be explicitly listed with its risk and must not be described as completed.
+
+Source completion does **not** mean production acceptance. Deployed Apps Script runtime, real identity/browser behavior, and spreadsheet migration remain separate acceptance gates. No production deployment, live data migration, paid service, paid runner or spending-limit change is authorized by this roadmap update.
+
+**Current state:** Phase 3 remains in progress. Continue implementation on Draft PR #105; do not merge or deploy as part of this roadmap update.
+
+### Implementation checkpoint — 2026-12-04 (PR #105)
+
+**Verified source head:** `85324e45299659cfcbe3e4850f798176482f9fbb`
+
+Completed in this checkpoint:
+- Quality Acceptance supports exactly one Activity, Sub-Activity or Task target, resolves/stores parent Activity ancestry, records explicit execution-node type/ID, and rejects archived or cross-project execution targets. Behavioral tests execute the API with mocked persistence/authorization boundaries.
+- Accepted Quantity-Based Accomplishment maps accepted quantities to one execution node and rolls up through the hierarchy without counting the same acceptance at both parent and child levels. Invalid, duplicate, ambiguous, archived or cross-project references fail closed.
+- EVM evidence supports Sub-Activity and Task references, validates project ownership and Activity ancestry, rejects archived execution nodes/parents, and revalidates linked Quality Acceptance identity during submission and review.
+- Project-controls inputs return active Sub-Activity and Task rows and use the execution-hierarchy CPM summary where available.
+- Immutable baseline comparison checks Activities, Sub-Activities and Tasks separately. Legacy snapshots without child arrays report active child nodes as unbaselined rather than matched. Project/portfolio summaries and the main dashboard expose hierarchy-wide drift, missing-node and snapshot-only metrics; child-only drift is included in portfolio early warnings.
+- Regression coverage includes child baseline date changes, legacy baseline coverage, duplicate child IDs, child-only portfolio drift, quality acceptance runtime behavior, and EVM child-reference ownership/ancestry.
+
+Fresh CI on the exact source head:
+- Project Controls: **452 passed / 0 failed** — run [#47344056330](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47344056330).
+- Project Health: **174 passed / 0 failed** — run [#47344056336](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47344056336).
+- PMO Snapshot Integrity: **186 passed / 0 failed** — run [#47344056434](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47344056434).
+
+**Still open:** full foreign-key/reference inventory and re-parent/archive/delete coverage across all modules; injected-failure rollback coverage for child/progress/quality/EVM/governance multi-sheet operations; endpoint-specific nested API schemas and delegated authorization mapping; legacy mutation idempotency/retry guarantees; complete report/export parity and handover evidence. Source-level CI does not verify deployed Apps Script runtime, real-identity/browser behavior or live Sheets migration. Those remain separate, unperformed release gates.
+
+
+### Archive preflight ownership hardening — 2026-12-04
+
+- Execution-node archive preflight now treats any Quality Acceptance or Earned Value row that references the target Sub-Activity/Task but has missing or inconsistent Project_ID ownership as an ambiguous reference and fails closed. Previously, those scans filtered by the target project first, which could silently ignore a malformed cross-project or unowned reference.
+- Accepted Quality Acceptance rows continue to block archive; submitted/approved Earned Value evidence continues to block archive; rejected EVM evidence remains historical and does not block archive.
+- Added runtime-mocked regression coverage for missing ownership, foreign ownership, accepted quality evidence, and submitted EVM evidence.
+- Source commit: 85c14c2aa2f4d7a6e3941277b7cce2c60c28f0d3; regression test commit: 7c7ac61f7d7cf0d6accd45deaa2ad4bda6d751a0.
+- Verification pending: no workflow run or combined status is currently reported for the latest test commit. Do not treat this change as CI-verified until fresh checks run on the exact branch head.
+
+
+### Execution archive dependency integrity follow-up — 2026-12-04
+
+- Sub-Activity and Task archive now blocks while any Quality Acceptance row remains active (all statuses except Rejected, Cancelled/Canceled, Withdrawn, or Superseded). This closes the gap where a pending acceptance could otherwise be left pointing at an archived execution node.
+- Sub-Activity and Task archive now also blocks while a Unified Action in the WBS_Schedule source module references the execution node; the action must be closed or reassigned through governance first.
+- Added regression coverage for pending Quality Acceptance and Unified Action references, retaining ownership, accepted-evidence and EVM checks.
+- Source commit: 292366a2a9b02e36e2be11216e0c6327d01ae828; test commit: a9898d910534688b8ddbbcc4fe951fae9edaee1f.
+- CI verification is pending for the updated source and test commits; do not treat this as verified until all three required workflows pass on the exact final PR head.
+
+
+### CI regression correction — archive guard follow-up
+
+- The first CI pass for the archive guard surfaced two stale test-harness assumptions: the structural assertion still expected the previous accepted-only variable name, and the VM mock omitted the newly used Unified Action reference helper/tab.
+- Updated the structural assertion and supplied the explicit mocked Unified Action reference lookup. No production code behavior was weakened to satisfy the tests.
+- Test harness correction commit: fcc2d35d2967670ae80d1823bf12864d44ed938.
+- Re-run all three workflows on the resulting exact PR head before considering this follow-up verified.
+
+
+- Follow-up to CI harness correction: the mock helper was initially inserted into an earlier, unrelated archive test context rather than the new focused test. Added it to the exact focused VM context. Commit: f98902109fe7fde9143bab7c47c0fed62773ecf6. Re-run required.
+
+
+### Execution mutation compensation coverage — 2026-12-04
+
+- Added runtime-executed coverage for the shared Sub-Activity/Task/archive compensation helper. The test injects a progress-write failure after a mutation, verifies the newly created execution row is removed, preserves pre-existing audit history, removes only the new audit row, and confirms progress recalculation is attempted.
+- Added a second injected-failure case proving incomplete record rollback is surfaced explicitly as an automatic rollback failure rather than silently reported as a successful compensation.
+- Test commit: 764b0f3675e376d5cb874bca4a3378930b6dd97b. Fresh three-workflow verification is required on the new PR head.
+
+
+- Rollback test harness refinement: exposed the recalculation counter through a live getter so the test observes the post-invocation value in both successful and failed compensation paths. This fixes a stale primitive snapshot in the test fixture; no application code change. Commit: 82b43ac7fab16c862f9417d27331ff0309e6c524. Re-run required.
+
+
+### V2 nested API schema expansion — 2026-12-04
+
+- Extended endpoint-specific nested request validation to `apiSaveTeamWorkloadAssignment`, `apiSaveProcurementItem`, `apiSaveFinancialItem`, `apiUpsertUnifiedAction`, `apiSaveQualityInspection`, and `apiCreateQualityNcr`.
+- Required fields and documented aliases are checked before dispatch; optional numeric fields reject non-numeric values, while existing endpoint-level domain validation remains authoritative for non-negative ranges, project ownership, user assignment, workflow state, and date validity.
+- Added regression coverage for valid canonical/alias payloads, missing required fields, and invalid numeric types.
+- Source commit: `97d312913fc6e7a470eb4a3a3049c7233cda1587`; test commits: `ee92f01591d84fe5cf19c5c2b1ca43938e2bdc0f` and `0236bc5d8a746d778714d4331fb65ef503521864`.
+- Fresh three-workflow exact-head verification is required. This expands request validation but does not complete endpoint-family response schemas or the full delegated authorization audit.
+
+
+### Activity deletion foreign-key follow-up — 2026-12-04
+
+- Expanded the shared schedule-domain delete preflight to include `Progress_Updates.Activity_ID`. This closes a referential-integrity gap where an Activity could be deleted while Daily Progress Logs still referenced it, leaving orphaned progress history and breaking traceability.
+- Added a regression case proving Activity deletion is blocked while a project-scoped progress log references the Activity. The shared reference helper also treats missing project ownership as ambiguous and blocks rather than ignoring the row.
+- Source commit: `72fad12b9d108ab99e70bfc82d183d116f7834e9`; test commit: `6975ddeeb5d7bcbc1427068131739b79264a010b`.
+- Fresh three-workflow exact-head verification required.
+
+- Follow-up regression: added an explicit orphaned Progress_Updates row (missing Project_ID) case to prove Activity deletion preflight fails closed for ambiguous progress-log references. Test commit: `faa492bb4f5ee3bc25443cd48cca7defdd444725`.
+
+
+### Quality corrective-action API schema — 2026-12-04
+
+- Added endpoint-specific V2 nested request validation for `apiCreateQualityAction`, requiring its NCR link, action type, description, owner email, due date, and verification method while supporting the API's documented aliases.
+- Added regression coverage for a valid aliased payload and a missing verification method.
+- Source commit: `62ffe45abd27701aac8e6ea92b875f7c927b656f`; test commit: `2f031aedf16573cf9a36b362fd0207177cbbc220`.
+- Fresh exact-head CI is required.
+
+
+### EVM baseline and period-control nested schemas — 2026-12-04
+
+- Added endpoint-specific V2 request schemas for `apiCreateEvmCostBaseline`, `apiSubmitEvmPeriodControl`, and `apiCalculateEvmPeriod`.
+- Validation now checks the required baseline currency/BAC/time-phased period array, period-end and EV/AC reconciliation declarations, reconciliation note, and calculation period/status-date/measurement basis fields before dispatch. Existing EVM domain functions continue to validate period calendars, amounts, positive BAC, currency, baseline linkage, and approval state.
+- Added regression tests for valid baseline/control/calculation payloads, missing required fields, and invalid numeric values.
+- Source commit: `2c7f34a64272e288869d3ced176e49983956bd94`; test commit: `f5623729c2b10260390af5be5361109c66e66016`.
+- Fresh exact-head three-workflow verification required.
+
+
+### Meeting, progress-log and weekly-report request schemas — 2026-12-04
+
+- Added endpoint-specific V2 nested schemas for meeting creation, Daily Progress Log submission, and Weekly Report submission.
+- Meeting schema validates meeting type/title/date and supported optional structured fields. Progress-log schema validates linked Activity/WBS references and optional numeric quantity/progress inputs while preserving genuine 0%. Weekly Report schema validates optional numeric progress and requires either Reporting_Week or Reporting_Period.
+- Added regression tests for valid aliases, missing required meeting fields, invalid progress numbers, zero progress, and the Weekly Report one-of reporting-period rule.
+- Source commit: `a539a915bb0ca66a1905dac8e45e84868cd7b7bf`; test commit: `2c4b6a4ea7ae5cc4e8ebf022d93d5e90e48c8660`.
+- Fresh exact-head CI verification required.
+
+
+### Document revision nested request schema — 2026-12-04
+
+- Added V2 nested validation for document revision creation: document number, title, document type, numeric revision, and Drive file ID are required; transmittal number and expiry date are optional.
+- Regression coverage includes supported aliases, missing file identity, and invalid revision types. Existing document workflow still enforces sequential revision history, approval state, project scope, and document-control permission.
+- Source commit: `0e86a6b5466dbd95af7990d75e1fe5d1d7ebe5e0`; test commit: `9b4d8cbe793c7edbb558a5475e6cbd6d22ed9890`.
+- Fresh exact-head three-workflow verification required.
+
+
+### Delegated PMO authorization regression coverage — 2026-12-04
+
+- Added a call-order regression test for the delegated PMO digest and escalation readers. It verifies that privileged-management and project-view authorization are established before the endpoints aggregate executive dashboard, alert-threshold, and schedule-risk API results.
+- This complements the existing runtime test that verifies portfolio-controls summary delegates project scope to the permission-aware portfolio data path.
+- Test commit: `caca1aade15192708adf629a85316a94ff4f68e4`.
+- This is targeted call-graph coverage, not a complete delegated authorization inventory for every API/helper; remaining endpoint families still require audit and deployed-runtime verification.
+
+
+### Phase 3 scoped CSV export parity — 2026-12-04
+
+- Expanded `apiExportScopedDatasetCsv` with project-scoped exports for WBS/Schedule (Main WBS, Activities, Sub-Activities, Tasks, dependencies, schedule baselines), Progress Logs, Weekly Reports, Quality (inspections, NCRs, quality actions, acceptances), and EVM (cost baselines, EV evidence, Actual Cost, period controls, period snapshots).
+- Each new export requires its own module `export` permission before reading source tables, filters every row to the selected Project_ID, adds `Export_Record_Type` for combined multi-tab datasets, and writes an export audit entry.
+- Both `index.html` and `Presentation.html` expose the same five new export choices. Added a dedicated CI test covering row scoping, module permission boundaries, audit logging, and client parity.
+- Source commit: `27268dd84f726708a3b5af24bde4197be61c1156`; client commits: `9b15a2433add5091d1ff2eb68d00855a4e45fb55`, `887d33bcb069021f890c246f24d6d933b46933c9`; test commit: `95c9156050dce650d94fc68ae018b8795a4bda35`; CI workflow commit: `c7545cb1ecc8308f337033c93745349d91105e16`.
+- Fresh exact-head three-workflow verification required.
+
+- Schedule export completeness follow-up: added project calendar assignment history, milestones, and deliverables alongside WBS hierarchy, CPM dependencies, and schedule baselines. Test fixture now declares the additional tabs. Source commit `d0897bf8e98b4cdfc13ade74b3b903627310455d`; test commit `ae6531e96affb6bb08733c0319d6e7a552847e6b`.
+
+- Schedule export regression now populates and asserts project calendar assignment, milestone and deliverable rows (not only the WBS/CPM/baseline rows), proving all nine schedule record categories are included in the combined dataset. Test commit: `6292d4ee7e9a8776f7971e83020d90d31115fe83`.
+
+
+### Scoped export schema-coverage warnings — 2026-12-04
+
+- New Phase 3 scoped exports now check whether each expected source tab exists before reading it and return `missingTabs` when schema migration has not provisioned a required tab. Missing tabs are no longer silently presented as an ordinary empty dataset.
+- Both dashboard clients warn that the downloaded CSV contains available records only when one or more tabs are missing. The export still proceeds for available tables, preserving the missing-tab list in the response.
+- Source commit: `1719824546cb09baf330e4b2a75da6453fea8b8e`; client commits: `26f02738a46089cbca59975db5347277e6c1c79d`, `db0167e6c1d30f83ce9a7598645789ed7ed8d867`; test commit: `84d75089f1981aac0b067c6fab6ac8f6e2b66d9a`.
+- Fresh exact-head three-workflow verification required.
+
+
+### V2 response-envelope validation hardening — 2026-12-04
+
+- `apiDispatchV2` no longer passes through an already-versioned response based only on a few marker fields. It now enforces success/error invariants: success must have `error: null`; failure must have `data: null` and a stable uppercase error code, non-empty message and boolean retryability. Malformed pre-versioned payloads are normalized through the standard safe error envelope.
+- Runtime-executed regression cases cover valid success, valid failure, and malformed combinations including success with an error object, failure with partial data, blank messages and non-boolean retryability.
+- Source commit `64482f682d8fff194f02598f19fb92bba37800b0`; test commit `dcd600f3ff2cb4040301a9bf64f7dedbc93c124d`.
+- This hardens the common envelope but does not complete endpoint-specific response data schemas or prove all payload properties for each API family. Exact-head CI is required.
+
+- CI follow-up for scoped exports: the first Project Controls rerun exposed a Node VM cross-realm array comparison in the missing-tab regression (the actual API result was correct). Updated the assertion to normalize the VM array with `Array.from` before strict comparison. Test fix commit: `4aadf5050e1649faaea5f2297ce07f81b69887d2`. This is a test-harness correction, not a relaxation of schema-coverage behavior. Fresh exact-head CI required.
+
+
+### Interactive Gantt nested request schema — 2026-12-04
+
+- Added V2 nested payload validation for `apiQuickUpdateGanttActivity`: baseline/forecast/actual dates, planned/actual progress, status and critical-path flag are type-checked before dispatch. Existing endpoint validation continues to enforce progress ranges and schedule business rules.
+- Runtime tests cover valid zero-percent actual progress and reject malformed date, progress and boolean fields.
+- Source commit `2122669da547ac9a9e39d5420f2f56fb0046fda4`; test commit `63e000ef14699a5166400910e41de495846fb45e`.
+- Exact-head CI required.
+
+- Shared V2 nested-field validation now supports boolean fields as well as strings, numbers, arrays and objects. This was required for strict `Is_Critical` validation on interactive Gantt updates; a regression exposed the missing validator branch, which is now corrected. Source fix `d3ae423957334b181a15176355233f8d2ce1ae5b`; test coverage `63e000ef14699a5166400910e41de495846fb45e` with test-harness extraction correction `61e66f42f20cfc33f47900b0cdfb7ab81ceabdf6`. Project Controls and Project Health passed on the source-fix head; fresh PMO Snapshot verification is required on the final documentation head.
+
+
+### Project create/update nested API schemas — 2026-12-04
+
+- Added V2 nested request validation for `apiCreateProject` and `apiUpdateProject`. Project creation requires a non-empty `Project_Name`; optional project identity, client, descriptions, classifications, manager/team/location, currency, date, status and progress fields are type-checked. Contract value, approved budget and planned/actual progress accept numeric values, including genuine zero, while rejecting non-numeric input.
+- Regression coverage includes valid create/update payloads, missing project name, invalid financial amount and invalid progress input. Existing project APIs retain responsibility for project authorization, business ranges and field allowlists.
+- Source commit `2354f2cbc82965fbe2f26f72195b58475dc48ff4`; test commits `6c7000385b72c9561564df0ebc5308d7bf12c872` and `552d388d8391717fcd27afb773476020c6b6157f`.
+- Exact-head CI required.
+
+
+### Phase 3 execution-hierarchy request validation — 2026-12-04
+
+The V2 RPC gateway now performs endpoint-specific nested field type checks for the four active execution hierarchy mutation endpoints: Main WBS, Activity, Sub-Activity, and Task. The schemas validate required project/parent/name identity fields and optional sequence, weight, quantity, date, duration, progress, dependency, assignment, and status values. Numeric validation preserves explicit zero and rejects malformed values before legacy dispatch. Task parent fields remain optional at the gateway because updates may resolve ancestry from persisted legacy records; the domain API remains responsible for requiring valid ancestry on new records and for checking parent/project ownership. Automated tests cover valid zero values, required fields, malformed numeric values, and the optional Task update ancestry behavior.
+
+This closes only the nested request-type validation gap for these four hierarchy writes. It does not yet establish endpoint response payload schemas, runtime spreadsheet acceptance, complete progress/CPM integration for child records, or complete cross-module reference protection.
+
+
+### Exact-head verification — execution hierarchy request schemas — 2026-12-04
+
+- Exact branch head at verification: `648975f8a4a965e1f58686c683fb519bb607ee2e`.
+- Project Controls: 470 passed, 0 failed (run 47362333576).
+- Project Health: 175 passed, 0 failed (run 47362333580).
+- PMO Snapshot Integrity: 186 passed, 0 failed (run 47362333526).
+- The first Project Controls attempt exposed two test issues: the new test used an incorrect source extraction delimiter, and an older source-shape assertion incorrectly required Task parent fields for updates. Both tests were corrected without weakening runtime validation; the exact-head rerun passed all 470 Project Controls tests.
+- This is a verified source checkpoint only. Phase 3 remains in progress and does not authorize production deployment or live spreadsheet migration.
+
+
+### Phase 3 hierarchy response contracts — 2026-12-04
+
+The V2 gateway now validates successful response payloads for Main WBS, Activity, Sub-Activity, Task save operations and execution-record archive operations. Save responses must include their expected record object and required project/execution identity fields; Activity/Sub-Activity/Task responses also validate the optional progress roll-up summary shape. Archive responses must include record type, record ID and a boolean archive state. Malformed success payloads are converted to the gateway's stable error envelope. This is a targeted response-schema foundation, not a complete response schema for all 105 registered endpoints.
+
+### Exact-head verification — hierarchy request and response contracts
+
+- Exact source head: `eebdc0cc09dd81e1604cba26ed07c7892cbd3f9a`.
+- Project Controls: 471 passed, 0 failed (run 47363242485).
+- Project Health: 175 passed, 0 failed (run 47363242495).
+- PMO Snapshot Integrity: 186 passed, 0 failed (run 47363242490).
+- This verification includes request schemas for Main WBS/Activity/Sub-Activity/Task and targeted response schemas for the same mutation family plus archive. Subsequent commits require fresh exact-head CI.
+
+
+### Phase 3 API response coverage and stale-update protection — 2026-12-04
+
+- Extended V2 successful-response validation to Progress Log, Weekly Report, Team Workload Assignment, Financial Monitoring Item and CPM Dependency writes, in addition to Main WBS, Activity, Sub-Activity, Task and execution archive operations. The dependency contract permits an explicit `dependency: null` when a managed link is cleared. Weekly Report responses must contain either a Reporting Week or Reporting Period. Required IDs/project ownership fields are checked before a success envelope is returned.
+- Main WBS and Activity save APIs now reject caller-supplied update IDs that do not resolve to an existing record, instead of silently treating stale update requests as creates. Main WBS authorization is checked before record lookup. Activity edit permission/project assignment is checked before resolving the caller-supplied Activity ID; owner-specific Team Member authorization remains enforced after the existing row is resolved.
+- New Task requests must include both `Parent_Type` and `Parent_ID` in V2. Task updates may omit these fields because the API resolves the existing persisted ancestry; the domain API still validates the parent and project ownership.
+- Exact source head: `9e99b6ea0e4771b03d6166120ff4901faa029989`.
+- Project Controls: 473 passed / 0 failed (run 47363994565).
+- Project Health: 175 passed / 0 failed (run 47363994724).
+- PMO Snapshot Integrity: 186 passed / 0 failed (run 47363994550).
+
+These checks cover only the listed endpoints. Full endpoint response-schema coverage, complete delegated authorization mapping and legacy mutation idempotency remain open.
+
+
+### Governance, quality and EVM response contracts — 2026-12-04
+
+The V2 response validator now also checks successful result identities for meeting records/transitions, change requests/approvals/transitions, Unified Actions, document revision/transmittal decisions, Quality inspections/results/NCR/CAPA/acceptance decisions, EVM baseline creation/approval, EV evidence submit/review, Actual Cost submit/review, and EVM period-control submit/approval. Required top-level string identifiers cannot be blank; numeric zero remains valid. EVM period-control approval responses require all four reconciliation count/total fields. This expands response validation across the principal governance, quality and EVM mutation families; it still does not represent a response schema for every registered API.
+
+The first validation run caught a validator bug: the `isArchived` boolean check was applied to every response schema that had required top-level fields. It is now scoped to schemas that explicitly declare a boolean field. The corrected exact-head CI passed.
+
+- Exact source head: `83044107734a2bd41ee0869aaf4dc897babeb321`.
+- Project Controls: 475 passed / 0 failed (run 47365056210).
+- Project Health: 175 passed / 0 failed (run 47365070591).
+- PMO Snapshot Integrity: 186 passed / 0 failed (run 47365056070).
+
+
+### Phase 3 scoped export reliability — 2026-12-04
+
+Scoped CSV exports no longer use the permissive safe-read helper that silently converts source-table read exceptions into empty arrays. The export endpoint now checks table existence explicitly, reports missing tabs for Schedule, Progress, Weekly Reports, Quality, EVM, Workload, Procurement, Financials and Portfolio exports, and throws a source-specific error if an existing table cannot be read. This prevents a transient read failure from being presented as a successful zero-row export. The V2 response schema validates the export dataset/module/filename/content strings, numeric row count and missing-tab array.
+
+Exact source head: `b2d1870cccb7f777f052399795765bd23228e111`.
+- Project Controls: 478 passed / 0 failed (run 47365890486).
+- Project Health: 175 passed / 0 failed (run 47365890510).
+- PMO Snapshot Integrity: 186 passed / 0 failed (run 47365890508).
+
+
+### Core project and schedule response contracts — 2026-12-04
+
+V2 successful-response validation now also covers Project create/update/archive, WBS archive/restore, project baseline creation, interactive Gantt Activity updates and Procurement item saves. Project and Activity records must include their generated/persisted identity and required display/parent fields; baseline responses must include baseline identity, project, revision and name; archive responses must include a boolean archive state. Procurement responses must include the generated ID, project ID and item description.
+
+Exact source head: `8e40abd256fb8d7dc21869934f09f3d60c565361`.
+- Project Controls: 479 passed / 0 failed (run 47366356142).
+- Project Health: 175 passed / 0 failed (run 47366356276).
+- PMO Snapshot Integrity: 186 passed / 0 failed (run 47366356145).
+
+
+### Phase 3 continuation checkpoint — 2026-12-04 (current branch verification)
+
+**Verified PR #105 head:** `a470351cd262da2cca6852901a3c45d4acd58ca7`. The branch is `pms-modernization/phase3-scheduling-progress-api-foundation`; PR #105 remains open, Draft, mergeable and unmerged.
+
+All three required pull-request workflows completed successfully against this exact head:
+- Project Controls Tests — run [#47366523913](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47366523913), **479 passed / 0 failed**.
+- Project Health Tests — run [#47366523958](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47366523958), **175 passed / 0 failed**.
+- PMO Snapshot Insert Integrity Tests — run [#47366524019](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47366524019), **186 passed / 0 failed**.
+
+The run/job metadata confirms all three jobs and their test execution steps completed successfully. The workflow test suites overlap; the counts are not unique tests.
+
+The continuation audit rechecked the change-set deletion preflight and execution-node archive guard against the current database schemas. Confirmed protections include Main WBS references from Activities, Sub-Activities, Tasks, financial/workload records, Risks, quality records and EVM evidence; Activity references from child execution nodes, progress updates, EVM evidence, quality records and Unified Actions; and child-node archive checks for active Tasks, Quality Acceptance, EVM evidence, Unified Actions and CPM dependencies. Missing or inconsistent ownership on matching execution references fails closed. This is a scoped audit result, not completion of the full cross-module reference inventory.
+
+**Remaining Phase 3 gates:** finish the complete FK/reference matrix (including legacy and optional-tab behavior), add broader injected-failure/rollback tests at cross-module write boundaries, complete endpoint-specific nested request/response schemas and delegated authorization/call-graph review, implement safe durable idempotency for eligible legacy mutations, complete reporting/export and both-client parity, and refresh the technical handover/release documentation.
+
+No production deployment, live spreadsheet migration, live-data mutation, paid service, paid runner or spending-limit change has been initiated. Runtime identity/browser acceptance and disposable-spreadsheet migration rehearsal remain unperformed. **Phase 3 remains in progress and is not declared complete.**
+
+
+### Phase 3 continuation checkpoint — 2026-12-05
+
+**Current PR #105 head:** `21720e51ea1231cd14cabbe019f3e439f208ea73`. PR #105 remains open and Draft. No production deployment or live spreadsheet migration has been performed.
+
+Governance API nested request validation was extended:
+- `apiTransitionMeetingRecord` now validates optional cancellation reason, minutes and structured decisions payloads (including supported camelCase aliases). Status-specific requiredness remains enforced by the domain transition logic.
+- `apiRecordChangeApproval` now validates required stage key/order, required role and assigned approver, plus optional decision, delegation, due-date, comments and skip-reason fields with supported aliases.
+- Regression tests cover valid alias forms and malformed nested object, numeric and string values.
+- `docs/modernization/PHASE3_API_INVENTORY.md` records the gateway/domain-validation boundary.
+
+The Project Controls workflow was corrected to execute `tests/api-v2-execution-schema.test.js`; this suite was previously not included in the workflow's explicit Node test command. The workflow passed on the exact current head: run [#47443353125](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443353125), **492 passed / 0 failed**. This exact-head result is Project Controls only. The previously recorded three-workflow result (479 + 175 + 186) belongs to the earlier head `a470351cd262da2cca6852901a3c45d4acd58ca7`; it must not be represented as a three-workflow pass on the current head.
+
+**Still open:** full cross-module reference and archive/delete policy matrix; injected-failure coverage for multi-module write/rollback paths; nested request schema gaps across the remaining object-taking endpoints; complete response-schema coverage; delegated authorization/call-graph review; legacy mutation idempotency/retry strategy; dashboard/report/export parity; technical handover and migration rehearsal. Phase 3 remains in progress.
+
+
+### Phase 3 continuation checkpoint — governance request validation — 2026-12-05
+
+The V2 nested request schemas now cover three additional governance operations:
+- `apiTransitionMeetingRecord`: optional cancellation reason, minutes and structured decisions, with state-dependent requiredness retained in the Governance API.
+- `apiRecordChangeApproval`: stage key/order, required role, assigned approver, status, decision/comments, delegation, due date and skip reason.
+- `apiSaveChangeRequest`: required title/rationale, optional description, structured impact assessment and supporting-document ID array.
+
+The corresponding regression tests exercise accepted camelCase aliases and reject missing rationale/approver fields, malformed object/array values, invalid stage order and invalid scalar types. The API inventory documents which checks are gateway shape/type validation versus domain authorization/workflow validation.
+
+The Project Controls workflow now explicitly runs `tests/api-v2-execution-schema.test.js`. On the prior code/test head `21720e51ea1231cd14cabbe019f3e439f208ea73`, the corrected workflow passed **492/492** and its logs confirm the meeting-transition and approval-stage schema tests ran. The subsequent change-request schema and tests are being verified in a new run; do not treat the prior 492 count as verification of those later additions.
+
+The workflow trigger now includes this roadmap so future documentation-only checkpoints can still receive the configured Project Controls run. Phase 3 remains in progress; all three workflow gates and exact-final-head verification remain outstanding for final release readiness.
+
+
+### Exact-head governance API verification — 2026-12-05
+
+**Verified implementation/test head:** `8b16d75578a9a35eb2a4bb84ec056c09c7db7def`.
+
+All three Phase 3 CI workflows completed successfully on this exact head:
+- Project Controls Tests — run [#47443619530](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443619530): **493 passed / 0 failed**.
+- Project Health Tests — run [#47443619400](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443619400): **175 passed / 0 failed**.
+- PMO Snapshot Integrity — run [#47443619405](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443619405): **186 passed / 0 failed**.
+
+The Project Controls log confirms that the new meeting-transition, change-approval and change-request nested-schema tests all executed. PR #105 remains open, Draft, unmerged and mergeable. The roadmap and API inventory have since been updated with this exact-head evidence; the workflow trigger includes both documents so the documentation checkpoint also receives fresh CI. No production deployment, live spreadsheet migration or live-data mutation has occurred.
+
+
+### Three-workflow verification — governance API contract expansion — 2026-12-05
+
+**Verified PR head:** `a21bc769583eb723d208fe5087c4bc67dd62f445`.
+
+All three workflows passed on this exact head:
+- Project Controls Tests — run [#47443812526](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443812526): **494 passed / 0 failed**.
+- Project Health Tests — run [#47443812469](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443812469): **175 passed / 0 failed**.
+- PMO Snapshot Integrity — run [#47443812515](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47443812515): **187 passed / 0 failed**.
+
+The additional PMO test asserts that the meeting-transition, change-request and delegated-approval object payloads are registered in the nested V2 request schema. The Project Health workflow now also runs the V2 schema and API-auth coverage suites when the relevant Security, test or Phase 3 documentation paths change. All three jobs completed successfully; PR #105 remains open, Draft, unmerged and mergeable.
+
+
+### Corrected governance schema coverage test and exact-head verification — 2026-12-05
+
+**Verified PR head:** `aa3a7a603b23c10745ed512695a50bc809ee8c2f`.
+
+The governance nested-schema coverage regression now checks that change-request, approval-stage, meeting-save, meeting-transition and Unified Action object payloads are registered. It verifies key aliases and required stage/approver fields. A test-only assertion mismatch was corrected against the actual `Attendees` field name; no production schema was weakened.
+
+All three workflows passed on this exact head:
+- Project Controls Tests — run [#47444166118](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444166118): **494 passed / 0 failed**.
+- Project Health Tests — run [#47444165931](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444165931): **175 passed / 0 failed**.
+- PMO Snapshot Integrity — run [#47444166030](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444166030): **187 passed / 0 failed**.
+
+PR #105 remains open, Draft, unmerged and mergeable. The latest roadmap and API inventory now record these exact-head results; the final docs/test checkpoint will be reverified after the remaining Phase 3 work.
+
+
+### Governance nested-schema regression completion — 2026-12-05
+
+**Verified code/test head:** `161d78a81b9573c77b2bcb79a3ee8554c49b4286`.
+
+The static API-auth coverage regression now verifies the nested request contracts for change requests, meeting creation/transitions, delegated approval stages and Unified Actions, including the key camelCase aliases for stage order, approver identity, cancellation, minutes, delegation and skip reasons.
+
+All three workflows passed on this exact code/test head:
+- Project Controls — run [#47444283843](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444283843): **494 passed / 0 failed**.
+- Project Health — run [#47444283841](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444283841): **175 passed / 0 failed**.
+- PMO Snapshot Integrity — run [#47444283810](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444283810): **187 passed / 0 failed**.
+
+The subsequent roadmap/API-inventory edits are documentation-only. PR #105 remains open, Draft, unmerged and mergeable. Remaining Phase 3 release gates are unchanged; this checkpoint does not declare Phase 3 complete.
+
+
+### Continuation — execution archive cross-module reference preflight (2026-12-04)
+
+- Extended `apiArchiveExecutionRecord` so Sub-Activity and Task archive operations fail closed when matching Progress Updates, Quality Inspections, or Quality NCR records still reference the execution node.
+- Each matching reference must explicitly belong to the same project; missing or inconsistent project ownership blocks the archive rather than silently ignoring the row.
+- Added regression cases for same-project progress and inspection references and missing/foreign ownership on progress/NCR references.
+- Source commit: `120718ea8c4916ec511a5bf0253c16b88994387c`; initial test-fixture correction: `8d50c0d6480437d5aa4b7a789c51527d9c437ea0`.
+- Exact-head CI on `8d50c0d6480437d5aa4b7a789c51527d9c437ea0`: Project Controls **494 passed / 0 failed** (run [#47444945352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444945352)); Project Health **175 passed / 0 failed** (run [#47444945409](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444945409)); PMO Snapshot Integrity **187 passed / 0 failed** (run [#47444945337](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47444945337)).
+- Phase 3 remains in progress. Remaining gates include the wider cross-module FK inventory, additional rollback/failure injection across all governed writes, remaining nested response schemas and delegated call-graph coverage, legacy mutation idempotency, report/export parity, and final handover plus exact-head CI. No live Apps Script runtime or production migration is claimed.
+
+
+### Continuation — stale progress-log retry protection (2026-12-05)
+
+- `apiSaveProgressLog` now rejects a caller-supplied `Log_ID` when no matching record exists, instead of silently treating the request as a create and generating a second log. This closes a duplicate-creation path when clients retry an update with stale local state.
+- The check executes under the existing ScriptLock and before authorization/write flow continues; a missing ID is not converted into a new record.
+- Regression coverage added to `tests/revised-execution-hierarchy.test.js`.
+- Source commit: `d843851a8f00bc175b9f61089d00be2da3ad89e8`; test commit: `29b9dcdc7c13376e4d817db787ac1a0550b68158`.
+- Exact test-head workflows for `29b9dcdc7c13376e4d817db787ac1a0550b68158`: Project Health run [#47446789650](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446789650) passed; PMO Snapshot Integrity run [#47446789662](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446789662) passed; Project Controls run [#47446789711](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446789711) is still in progress at documentation time.
+
+
+### Continuation — stale-ID retry hardening across write APIs (2026-12-05)
+
+- Extended fail-closed handling to the generic Project Controls registry save, Weekly Report, Team Workload Assignment, Procurement, and Financial Monitoring save endpoints. When a caller supplies an ID that no longer exists, the API now returns a not-found error instead of interpreting the stale update as a create.
+- Combined with the preceding Daily Progress Log guard, stale supplied IDs no longer silently fall through to create semantics across these six audited save paths. This is a targeted stale-ID safeguard, not a complete universal idempotency-key implementation.
+- Regression coverage asserts each endpoint has its stale-ID guard. An initial test run exposed a test-only endpoint-name mismatch; corrected to the actual `apiSaveTeamWorkloadAssignment` function name.
+- Final exact code/test head: `bd689429d632e53252330f8d94e2f9790b24463d`. Project Controls **496 passed / 0 failed** (run [#47446958629](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446958629)); Project Health **175 passed / 0 failed** (run [#47446958635](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446958635)); PMO Snapshot Integrity **187 passed / 0 failed** (run [#47446958651](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47446958651)).
+- Phase 3 remains open: endpoint-level idempotency keys, wider cross-module reference mapping, additional transaction rollback injection, delegated call-graph coverage, remaining API response schemas, reporting/export parity and handover/release gates remain to be completed.
+
+### Continuation — change-set partial-write compensation hardening (2026-12-05)
+
+- A transaction review identified a failure window in the pure Node change-set executor: the current operation was added to the compensation list only after its adapter call returned. An adapter could persist a write and then throw (for example, during a flush/response boundary), leaving that operation outside rollback.
+- Corrected both src/change-set-transaction.js and ChangeSet.gs to register the operation's before-image before attempting the write. Compensation now includes the currently attempted operation as well as earlier successful operations.
+- Added injected-failure regression cases for update, create and delete operations that mutate storage before throwing. Tests assert restoration of the before-image and a Rolled_Back journal state.
+- Source commits: c90eda556a0d82fe55dab4063ea8a0e2db28dea7, 23f3048b88aadca82baedb8d7930c04a6356c892; regression commits: 649253d71980d6aab717c9bc035dd54b23ceb84e, 18fc999d30d9943bbf4f93b76bd07a60c5ecd73e.
+- Exact-head verification on 18fc999d30d9943bbf4f93b76bd07a60c5ecd73e: Project Controls 499 passed / 0 failed (run #47447580600); Project Health 175 passed / 0 failed (run #47447584696); PMO Snapshot Integrity 187 passed / 0 failed (run #47447580563).
+- This closes one specific transaction write-boundary gap; it does not establish complete rollback coverage for every child, dependency, quality, EVM or governance transaction. Durable idempotency keys for ordinary legacy mutations, complete foreign-key/preflight mapping, remaining response schemas, full delegated call-graph review, both-client reporting parity and final handover remain open.
+- No live Apps Script execution, disposable spreadsheet rehearsal, production deployment, live-data mutation, paid service or paid runner was used. Phase 3 remains in progress.
+
+
+### Continuation — activity-only progress and archived-ancestor protection (2026-12-05)
+
+- Added an explicit regression proving a project may use Activities as its execution reference without creating Sub-Activities or Tasks: Activity progress rolls up to Main WBS and then Project using approved Activity weights. This directly verifies the supported activity-only workflow; the Main WBS parent remains part of the project hierarchy.
+- A parent-chain audit found that child creation/update checked the selected parent for archive status but did not consistently reject an archived ancestor. resolveExecutionParent_ now rejects an Activity whose Main WBS is archived, and rejects a Sub-Activity whose Activity or Main WBS ancestor is archived. Restore also uses this resolver, so a child cannot be restored beneath an archived ancestor.
+- Added VM regression coverage for archived Main WBS ancestors and archived Activity ancestors.
+- Exact-head CI on a8a2b3741431a252dfbb7a43f9a41f40238c23ae: Project Controls 502/502, Project Health 175/175, PMO Snapshot Integrity 187/187; all three workflows completed successfully (0 failures).
+- The new activity-only test is intentionally scoped to Activities rolling through their required Main WBS parent to Project. A project with Activities but no Main WBS is not a supported hierarchy and was not enabled by this change.
+- The earlier test attempt exposed two test-fixture mistakes (cross-realm array comparison and an unsupported no-Main-WBS scenario); both were corrected before the successful exact-head CI run.
+- Remaining source-level gates are still open: durable idempotency for ordinary legacy mutations, full cross-module reference/side-effect matrix, broader rollback injection across all mutation families, complete delegated authorization call graph, remaining endpoint response schemas, and complete dashboard/Gantt/report/export parity. Live Apps Script/Sheets runtime acceptance and migration rehearsal are not available in this workflow and remain explicitly unverified. No production deployment, live-data mutation, paid service, or paid runner was used.
+
+
+### Continuation — re-parent rollback coverage and final source checkpoint (2026-12-05)
+
+- Added a rollback regression for an existing Task that is re-parented and then encounters a progress-roll-up failure. The test verifies the original parent identity, ancestry columns, task fields and prior audit state are restored, and that the previous project roll-up is recalculated.
+- Exact-head CI on ccf6e97cb3c38487677320b2be9ec88ca46e9f2e: Project Controls 503/503, Project Health 175/175, PMO Snapshot Integrity 187/187; all three workflows completed successfully with zero failures.
+- The docs were also reconciled with the implemented hierarchy and accepted-quantity behavior. The migration runbook now states that accepted-quantity progress supports Activity, Sub-Activity and Task leaf nodes, and that a Quality Acceptance record must target exactly one leaf node to avoid parent/child double counting.
+- PR #105 remains Draft/open/unmerged. The current source-only work closes the identified archived-ancestor defect and adds activity-only and re-parent rollback evidence. It does not close durable idempotency for ordinary legacy mutations, the complete cross-module reference/side-effect matrix, all-family rollback injection, the complete delegated authorization call graph, all endpoint response schemas, or full dashboard/Gantt/report/export parity.
+- Deployed Apps Script execution, real Google identity/browser acceptance, and disposable spreadsheet migration rehearsal remain skipped/unverified because no live runtime is available in this workflow. No production deployment, live spreadsheet mutation, paid service, paid runner or spending-limit change has been used.
+
+
+### Continuation — EVM write/audit compensation and API contract expansion (2026-12-05)
+
+- A source audit found that EVM create/review/approval endpoints performed sheet writes and audit writes as separate operations without restoring the source record when the audit write failed. This affected cost-baseline create/approval, EV evidence submit/review, Actual Cost submit/review, period-control submit/approval, and EVM snapshot creation.
+- Added shared lock-aware EVM compensation helpers for create and update operations. A partial create is removed if the sheet adapter writes and then throws; a partial update restores its before-image; an audit row written before an audit/flush error is removed without deleting earlier audit history. If compensation fails, the helper reports an explicit incomplete-rollback error.
+- Added injected-failure tests for post-write create failure, post-audit create failure, partial update failure, review audit failure, and structural coverage across all nine EVM mutation endpoints.
+- Expanded V2 response validation for user administration, WBS deletion/depth, project calendar creation/assignment, Project Controls records, database backup/template/import responses, reviewed Progress Logs, and calculated EVM snapshots. The response registry now contains 60 endpoint-specific schemas; remaining endpoints still need contracts where their return payloads warrant them.
+- Delegated authorization tests now enumerate all six direct API-to-API call edges in Code.gs and assert the complete map. Every delegated call either has its own project/role checks before delegation or delegates to the portfolio authorization path.
+- Exact-head CI on 2f8de848788052dcebb0caa51bf10dd50bb2cc63: Project Controls 513/513, Project Health 175/175, PMO Snapshot Integrity 187/187; all three workflows completed successfully with zero failures.
+- The first EVM failure-injection run exposed a missing prior-audit row in the test fixture; the fixture was corrected and the exact-head rerun passed. No application safeguard was weakened.
+- PR #105 remains Draft/open/unmerged. Remaining source gates include durable idempotency for ordinary legacy mutations, the complete cross-module reference/side-effect matrix, broader rollback verification beyond the tested transaction families, remaining endpoint response contracts, and full dashboard/Gantt/report/export parity. Deployed Apps Script execution, real Google identity/browser acceptance, and disposable spreadsheet migration rehearsal remain unverified and are skipped here. No production deployment, live spreadsheet mutation, paid service, paid runner or spending-limit change was used.
+
+
+### Continuation — delegated-call and response-contract completion pass (2026-12-05)
+
+- Added response schemas for PMO digest-trigger updates, escalation upserts, PMO snapshot capture, and approved change-set execution/replay. The registry now contains 64 endpoint-specific response schemas.
+- The direct API-to-API delegation map is now locked by regression tests across all six discovered direct call edges. Authorization order is checked before each delegated read, except the portfolio summary path which is explicitly tested to delegate scope enforcement to apiGetPortfolioData.
+- Exact-head CI on 6030704b675ed1c91419088fb1c1d698671aff90: Project Controls 515/515, Project Health 175/175, PMO Snapshot Integrity 187/187; all workflows completed successfully, 0 failures.
+- The source-only work now includes activity-only roll-up coverage, archived ancestor protection, Task re-parent rollback, EVM create/update/audit compensation, 64 response schemas, and direct API delegation coverage. The remaining open source gates are universal durable idempotency for ordinary legacy mutations, full cross-module reference/side-effect closure, additional rollback families not yet covered, remaining meaningful endpoint response contracts, and complete dashboard/Gantt/report/export parity.
+- Runtime-only acceptance (deployed Apps Script/Sheets, real Google identity and browser checks, disposable spreadsheet migration rehearsal) remains skipped/unverified. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation occurred. Work continued using the repository's existing free CI workflows only.
+
+
+### Continuation — governed execution re-parenting protection (2026-12-05)
+
+- A cross-module ancestry audit found that changing the Main WBS parent of an Activity, the Activity parent of a Sub-Activity, or the parent of a Task could leave existing governed records with stale parent ancestry.
+- Added a shared re-parent preflight for Activity, Sub-Activity and Task updates. It blocks a parent change when child execution rows, progress records, Quality inspections/acceptance/NCR records, Earned Value evidence, or Unified Actions still reference the node. Matching references with missing or inconsistent Project_ID fail closed. Stable CPM dependency IDs are not treated as stale parent references.
+- Activity re-parenting is now protected against existing Sub-Activities/Tasks and cross-module evidence; Sub-Activity re-parenting is blocked while child Tasks or governed references exist; Task re-parenting is blocked while governed references exist. Ordinary edits that do not change parent ancestry remain available.
+- Added regression coverage for Activity, Sub-Activity and Task reference blocks, foreign/missing ownership, and verified that all three save APIs call the shared guard.
+- Exact-head CI on 6c736ccd8832cf5671074271ee37bdb33a4a22a4: Project Controls 516/516, Project Health 175/175, PMO Snapshot Integrity 187/187; all three workflows passed with zero failures.
+- This closes the identified execution-node re-parent stale-reference gap. It does not establish the entire cross-module reference matrix for every module and deletion/archive path; the full matrix remains a release gate. Universal legacy mutation idempotency, broader transaction failure injection, remaining response contracts, and complete two-client reporting/export parity remain open. Live Apps Script/Sheets runtime and migration acceptance remain skipped/unverified.
+
+
+### Final source checkpoint in this continuation — 2026-12-05
+
+- Activity, Sub-Activity and Task parent changes now all pass through the governed re-parent preflight. Activity parent changes are blocked when Sub-Activities, Tasks, progress, Quality or EVM records, or Unified Actions retain the old ancestry. Sub-Activity and Task parent changes are blocked while their child/governed references remain. Cross-project or missing ownership in a matching reference fails closed.
+- The current PR head after the implementation and documentation updates is f557d325f4e39cafb3a009920a5263635a2eb8a4. Exact-head CI: Project Controls 516/516, Project Health 175/175, PMO Snapshot Integrity 187/187; all three workflows passed, zero failures.
+- PR #105 is still Draft/open/unmerged. The source work completed in this continuation is substantial but does not close all Phase 3 release gates. The remaining non-live source work is universal durable idempotency for ordinary legacy mutations, the complete cross-module reference matrix for every module/archive/delete path, broader rollback injection for remaining transaction families, remaining meaningful endpoint response schemas, and full dashboard/Gantt/report/export parity. Runtime-only Apps Script/Sheets acceptance and migration rehearsal remain skipped/unverified. No production deployment or live-data mutation occurred.
+
+
+### Continuation — shared save/delete transaction rollback hardening (2026-12-05)
+
+- Audited the shared save-and-audit helper used by governance, quality, project controls and other modules. It previously assigned the generated ID only after insertRecordWithGeneratedId_ returned; a Sheets adapter that partially wrote then threw could leave the row because the local ID was still empty. It also captured prior audit IDs after updates and attempted audit cleanup even when no audit write had begun.
+- Corrected the helper to recover the attempted ID from the mutated record, capture update audit history before mutation, distinguish whether audit persistence was actually attempted, and only remove audit entries created by that failed attempt. Partial create/update failures now restore or remove the source row without risking prior audit history.
+- Added four failure-injection tests for shared create/update and audit failures. Added two more tests for shared delete transactions covering partial row deletion and partial audit persistence. These exercise the common primitives used across many PMO modules.
+- The first CI run after the helper change failed only because an existing structural test still expected the old local variable name; that assertion was updated to the recovered attempted ID. The subsequent exact-head run passed.
+- Exact-head CI on 708c5d2ab9129275c38b6bc0ba93131fea4466e9: Project Controls 516/516, Project Health 175/175, PMO Snapshot Integrity 187/187 (878 total, zero failures).
+- Rollback coverage is now broad across shared saves/deletes, EVM, change sets, execution hierarchy, dependency writes and progress recalculation. Exhaustive injected-failure coverage for every individual business endpoint remains open; no claim of universal transaction certification is made.
+
+
+### Phase 3 continuation — response-contract expansion (2026-12-05)
+
+The V2 response schema registry has been expanded from 64 to **89 endpoint-specific contracts**, including stable read-response containers across EVM, calendar, project register, Gantt/schedule, progress, weekly reports, workload, procurement/financial monitoring, executive dashboard, alerts, schedule risk, governance, snapshots, presentations, escalations, user directory, portfolio controls and project-control registry. Empty narrative text remains valid; restricted governance datasets may remain null. Tests cover valid response payloads and malformed container types.
+
+Exact current source/test head at this checkpoint: `177c094dcf93de10abdade08cd2b0262686beaf9`.
+- Project Controls: **518 passed / 0 failed** — run [#47452010522](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47452010522).
+- Project Health: **175 passed / 0 failed** — run [#47452010550](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47452010550).
+- PMO Snapshot Integrity: **187 passed / 0 failed** — run [#47452010592](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47452010592).
+- Total: **880 passed / 0 failed**.
+
+Phase 3 is still not release-complete. Remaining source gates include durable idempotency for ordinary legacy mutations, the complete cross-module reference/side-effect matrix, exhaustive endpoint-level failure injection, remaining endpoint response schemas and full client parity. Deployed Apps Script/Google identity/browser acceptance and disposable Sheets migration/restore rehearsal remain unverified and are skipped under the no-live-testing constraint. PR #105 remains Draft/open/unmerged; no production deployment or live data mutation.
+
+
+## Phase 3 source-only closeout scope — 2026-12-05
+
+The user has explicitly excluded four live acceptance activities from Phase 3: real Google account identity/role authorization, deployed Apps Script runtime behavior, browser acceptance of dashboards/Gantt/reports/exports, and disposable Google Sheets migration/restore rehearsal. These activities are **out of scope**, not pending user actions; they remain unverified and must not be marked passed. Phase 3 source-level completion will be assessed using repository implementation, static/mock regression coverage, source consistency checks, and zero-cost GitHub Actions only. No production deployment or live spreadsheet data mutation is authorized.
+
+The V2 response registry now has **100 endpoint-specific response contracts**. Four additions validate session context, weighted-progress recalculation summary, public client-deck container, and Start Fresh backup/reset result. Digest dispatch accepts an empty auditWarning string as a valid success result and validates it as a string when present. New regression tests cover valid and malformed response payloads.
+
+The remaining Phase 3 work is limited to source-level gates: safe durable idempotency for eligible mutation flows (without unsafe payload-hash deduplication), broader cross-module reference/side-effect protection, additional failure-injection coverage for uncovered mutation families, both-client reporting/export parity, and final exact-head green CI plus consistent handover metadata. Do not mark Phase 3 complete until these repository-verifiable gates are closed.
+
+
+### Phase 3 WBS archive reference safeguards — 2026-12-05
+
+Main WBS and Activity archive APIs now invoke a cross-module preflight before persisting archive state. It blocks archive while governed Progress Update, Financial Monitoring, Team Workload, Risk, Quality, EVM, active CPM dependency or Unified Action references remain, and fails closed when matching records have missing/inconsistent project ownership. Active-child archive checks remain in force. Regression coverage executes the preflight helper with mocked sheet data. Exact-head CI on 8327957efdcbe0491cdd5be067d3d921a943f34d passed Project Controls 521/521, Project Health 175/175 and PMO Snapshot Integrity 188/188 (884 total, zero failures).
+
+
+### Phase 3 source verification checkpoint — 2026-12-05
+
+At PR head 601c23c6aefbf6dd3f217fb33cb700723a667815, all three GitHub Actions workflows passed: Project Controls 521/521, Project Health 175/175, PMO Snapshot Integrity 188/188 (884 total, zero failures). The latest source/test implementation head is 8327957efdcbe0491cdd5be067d3d921a943f34d. The API response registry contains 100 endpoint-specific contracts across 107 application API declarations; the remaining seven declarations are retired/disabled or success-only endpoints without richer response payloads. The four live runtime acceptance activities listed above are explicitly excluded at the user's direction and remain unverified. Source-level Phase 3 work is still open for durable idempotency, broader reference/side-effect coverage, additional failure injection and any remaining static client parity gaps.
+
+
+### Phase 3 Unified Action source-reference safeguards — 2026-12-05
+
+Issue deletion now fails closed while an Issues Unified Action references the record, and Weekly Report deletion fails closed while a Weekly_Reports Unified Action references the report. These additions close two identified dangling-source paths in the governed delete matrix. Exact-head CI at 41166d4d01fc6c6a025e32fd8a6a895eb264ce36 passed Project Controls 523/523, Project Health 175/175 and PMO Snapshot Integrity 188/188 (886 total, zero failures).
+
+
+### Exact PR-head CI refresh — 2026-12-05
+
+The documentation head `22effd58e26d4a038c80a1025f5fa6cef2bf70a9` has now passed all three free GitHub Actions workflows: Project Controls run #47454385399, Project Health run #47454385357, and PMO Snapshot Integrity run #47454385486. The latest source/test implementation checkpoint `41166d4d01fc6c6a025e32fd8a6a895eb264ce36` passed 523 + 175 + 188 tests (886 total). The V2 response registry contains 100 endpoint-specific contracts across 107 application API declarations.
+
+This closes the stale exact-head CI/documentation synchronization item only. Phase 3 remains in progress because safe durable idempotency for eligible legacy mutations, broader cross-module reference/side-effect coverage, additional failure-injection coverage, and any remaining two-client parity gaps still require implementation and regression evidence. User-excluded deployed Apps Script/Google identity/browser/Sheets migration acceptance remains unverified and out of scope. PR #105 remains Draft/open/unmerged; no production deployment or live data changes.
+
+
+### Phase 3 mutation rollback and failure-injection gate — 2026-12-05
+
+Expanded source-only rollback tests across the shared record save/delete audit helpers and EVM persistence helpers. New injected-failure cases cover a partially applied update whose before-image restoration also fails, a partially deleted row whose reinsertion fails, a partially persisted EVM create whose compensation fails, and an EVM update whose before-image write fails. Each test asserts that incomplete compensation is surfaced as an explicit hard failure rather than reported as a successful rollback. Existing change-set tests continue to cover reverse-order multi-operation compensation, partial create/update/delete writes, rollback failure journaling, and the Prepared/Rollback_Failed replay blocks. Governance tests verify that write endpoints acquire the ScriptLock before refreshing permissions and project assignments.
+
+At exact PR head `a20bb6daea4462c16eb2c1b171f2114c13b8ba74`, all three free GitHub Actions workflows passed: Project Controls 528/528, Project Health 175/175 and PMO Snapshot Integrity 188/188 (891 total, zero failures). This is deterministic Node/mock/static evidence, not a live Apps Script contention test. Real concurrent Google-account execution and deployed runtime checks remain in the user's excluded live-acceptance scope. Item 2 (mutation rollback and failure-injection coverage) is closed for the source-level families exercised here; broader endpoint parity and idempotency remain separate gates.
+
+
+### Idempotency gate clarification — 2026-12-05
+
+- Approved change-set replay is now fingerprint-bound in both Apps Script and the Node transaction engine. The canonical validated request fingerprint is persisted in the durable change-set journal; exact retries replay without repeating writes/audit, while changed-payload reuse and committed journals without fingerprints fail closed. Node regression coverage exercises those cases.
+- Ordinary legacy CRUD mutations are **not** declared idempotent. V2 `requestId` is correlation-only and the current client does not provide a stable per-intent retry key. Safe generalization remains open until a stable caller key, durable receipt/result ledger, request-fingerprint conflict check and endpoint-specific ambiguous-failure recovery are implemented together. Do not substitute payload-hash deduplication or a fresh UUID per attempt.
+
+
+### Change-set idempotency verification — 2026-12-05
+
+The Node transaction engine now matches the Apps Script change-set adapter: canonical SHA-256 request fingerprints are persisted in the journal and checked before replay or recovery decisions. Exact committed retries do not repeat writes/audit; changed or unverifiable transaction-ID reuse is rejected; matching Prepared journals remain blocked for reconciliation. Tests cover exact replay, changed payload, missing fingerprint and Prepared-state mismatch. Exact source/test head `5a79354b8ff97243aa3803cc6d9f3585f7bce28e`: Project Controls 532/0, Project Health 175/0, PMO Snapshot Integrity 188/0 (895 passed, 0 failed). This closes change-set idempotency parity; ordinary legacy CRUD retry idempotency remains open and explicitly unsupported until a stable client-intent key and durable receipt/result design are added.
+
+
+### Cross-module active-reference and archive/delete parity follow-up — 2026-12-05
+
+The source audit found that historical Weekly Reports retained a Main WBS link but were not included in the Main WBS archive/delete preflight. It also found that several write paths checked project ownership without rejecting an archived WBS/execution target. The following source safeguards and regression tests are now in place:
+
+- Main WBS archive and delete preflight now treats Weekly Report references as governed historical links; missing/inconsistent project ownership fails closed.
+- Shared WBS reference validation rejects archived Main WBS and legacy Sub WBS targets for generic change sets, Team Workload, Procurement and Financial Monitoring create/update paths.
+- Activity creation/update, Progress Log create/update/review and Weekly Report create/update reject archived hierarchy targets, preventing new writes or progress side effects against archived nodes.
+- VM regression coverage verifies archived WBS rejection, Main WBS archive blocking while Weekly Reports retain references, and fail-closed behavior for missing ownership.
+
+Exact source/test head: `570be021e38aad24f4bb6bee9c4f0fef1f5dc0d3`.
+- Project Controls: **535 passed / 0 failed** — run [#47476066737](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476066737).
+- Project Health: **175 passed / 0 failed** — run [#47476066734](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476066734).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47476066814](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476066814).
+- Total: **898 passed / 0 failed**.
+
+This is an incremental closure of identified reference/side-effect gaps, not proof that every module/reference family is exhausted. Continue the remaining cross-module inventory and side-effect audit before closing the broader Phase 3 gate. Deployed Apps Script, real identity, browser and spreadsheet migration checks remain explicitly unverified and excluded.
+
+
+### Risk registry reference validation follow-up — 2026-12-05
+
+The generic Project Controls Risk save endpoint now invokes the shared WBS reference validator before persistence. Risk create/update therefore rejects missing, cross-project, archived or parent-inconsistent Main/Sub WBS references instead of relying only on client-side selection or delete-time protection. A regression test verifies that validation runs before the audited write.
+
+Exact source/test head: `49d011ac67324a897feebc3745541223ec9ade62`.
+- Project Controls: **536 passed / 0 failed** — run [#47476300215](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476300215).
+- Project Health: **175 passed / 0 failed** — run [#47476299969](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476299969).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47476299967](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476299967).
+- Total: **899 passed / 0 failed**.
+
+This closes the Risk registry write-path gap only. Continue the wider reference matrix audit for any additional source-linked module types and delete/archive/restore side effects before declaring the cross-module gate complete.
+
+
+### Unified Action source-delete coverage expansion — 2026-12-05
+
+The Unified Action source registry was used as the authoritative list of supported source modules. The generic Project Controls delete path now resolves a record's source module from its database tab and ID column, then blocks deletion while a matching Unified Action remains linked. Coverage includes Change Management, Approvals, Document Control, Quality Management records, WBS Schedule Activities, Weekly Reports and Meetings, in addition to the existing Risk and Issue guards. A regression test exercises the table/ID-to-source-module mapping and verifies the generic delete path invokes the reference check.
+
+Exact source/test head: `9a9b9bb47a9ddf1bc1a64e483bd2595aef52325c`.
+- Project Controls: **537 passed / 0 failed** — run [#47476566687](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476566687).
+- Project Health: **175 passed / 0 failed** — run [#47476566669](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476566669).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47476566665](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476566665).
+- Total: **900 passed / 0 failed**.
+
+This closes the generic-delete protection for the source-module types listed above. It does not imply that every cross-module reference outside the Unified Action source registry has been exhausted; continue the foreign-key, archive/restore and transaction side-effect audit.
+
+
+### Quality and Earned Value archived-reference parity — 2026-12-05
+
+The next source audit identified that quality governance WBS lookup and EVM evidence validation checked project ownership but did not consistently reject archived WBS ancestors. Quality Inspection/NCR creation also accepted Activity references without verifying that the Activity and its Main WBS parent were active. Unified Action creation could target an archived source record.
+
+Implemented:
+- Quality WBS reference validation rejects archived Main WBS and legacy Sub WBS records, and verifies the legacy Sub WBS has exactly one same-project, active Main WBS parent.
+- Quality Inspection and NCR Activity references now require an active Activity with an active, same-project Main WBS parent.
+- Earned Value evidence validates the active state of its execution Main WBS, explicit Main WBS and legacy Sub WBS references, including legacy Sub WBS parent ownership/existence/active state.
+- New Unified Actions cannot target archived source records.
+- Regression tests cover archived WBS/Activity ancestry, invalid legacy parent links and archived Unified Action sources.
+
+Exact source/test head: `105330f0b0807dceed047c9dc763afdaf2776713`.
+- Project Controls: **539 passed / 0 failed** — run [#47477551837](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477551837).
+- Project Health: **175 passed / 0 failed** — run [#47477551924](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477551924).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47477551882](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477551882).
+- Total: **902 passed / 0 failed**.
+
+The source audit remains open for remaining module reference families and archive/restore/re-parent/transaction side effects. This increment does not claim that all cross-module relationships are exhaustively covered.
+
+
+### Activity and Main WBS archive-state write-path parity — 2026-12-05
+
+The audit identified two additional bypasses around the governed archive workflow:
+- Ordinary Activity updates could still edit an archived Activity, and Activity schedule edits could select an archived predecessor.
+- Ordinary Main WBS save always wrote `Is_Archived: FALSE`, so an update could unintentionally restore an archived Main WBS outside the explicit restore workflow. It also did not reject saves under an archived project.
+
+The write paths now reject those cases. Main WBS saves require an existing, active project and reject edits to archived Main WBS records; Activity saves reject updates to archived Activities and reject archived predecessor Activities. Explicit archive/restore remains handled by the dedicated governed endpoints. Regression coverage was added.
+
+Exact source/test head: `4ad90e08d8cd1fd046e37d228d3c05c746ccea54`.
+- Project Controls: **540 passed / 0 failed** — run [#47477918750](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477918750).
+- Project Health: **175 passed / 0 failed** — run [#47477918757](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477918757).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47477918740](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47477918740).
+- Total: **903 passed / 0 failed**.
+
+Item 4 remains open for continued foreign-key and side-effect inventory. This increment closes the listed Activity/Main WBS bypasses only; it does not establish universal archived-project read-only enforcement across every module.
+
+
+### Archived-project mutation boundary — 2026-12-05
+
+A cross-module write-path review found that project archive status was not enforced centrally by the permission gate, allowing an Administrator or another authorized role to potentially mutate child records after project archival. `assertPermission_` now rejects create/edit/approve/delete/import/export operations for an archived project across project modules, including for Administrators. Project view remains available, and the Projects module remains writable so authorized users can restore the project. A regression test covers the Administrator path, read-only access, and the restore exception.
+
+Exact source/test head: `761abd181eada2c56bf7410bee3eb3e161645bfd`.
+- Project Controls: **541 passed / 0 failed** — run [#47478124886](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47478124886).
+- Project Health: **175 passed / 0 failed** — run [#47478124901](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47478124901).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47478124884](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47478124884).
+- Total: **904 passed / 0 failed**.
+
+This closes the central permission-gate bypass for archived project mutations. It does not replace the remaining module-by-module review of references, restore behavior and transaction side effects.
+
+
+### Cross-module reference and side-effect audit continuation — 2026-12-05
+
+The next audit pass extended beyond WBS/execution and Financial-to-EVM links into account ownership, document evidence, change-control history and quality dependencies.
+
+Source safeguards added:
+- The shared project-reference preflight now treats a matching foreign-key row with an explicit different Project_ID as an ownership-integrity error instead of silently ignoring it. Missing ownership remains blocking. This avoids hiding duplicate-ID or corrupt cross-project references during delete preflight.
+- Activity deletion now blocks on all remaining CPM dependency references, including inactive/historical dependencies. Archive remains available when the dependency is inactive; physical deletion requires removing the dependency through the CPM workflow.
+- Permanent user deletion now blocks while Tasks, Unified Actions or Quality Actions still refer to the account by user ID or email, and while a pending Change Approval is assigned to the user's email. Reassign governed ownership first or deactivate the account instead.
+- Document Register deletion now checks evidence references in Change Requests, Unified Actions, Quality Inspections/NCRs/Actions/Acceptance and EVM evidence/actual-cost/period-control records, plus document revision supersedes links. Missing/inconsistent ownership and malformed evidence JSON fail closed.
+- Generic registry deletion now protects Change Requests referenced by approval stages, EVM cost baselines or change-set journals; Quality Inspections referenced by NCRs; NCRs referenced by Quality Actions; and Quality Acceptance records referenced by EVM evidence. Change Approval stages are protected as controlled governance history.
+
+Regression coverage was added for each new safeguard, including foreign-project FK mismatch, inactive CPM dependency retention, user ID/email references, pending approval assignment, nested document evidence references, malformed evidence metadata, and change-control/quality dependencies.
+
+Source/test head: f4f9d8a7a58908dfe06ec7366746fd3748e951e4.
+Exact-head free GitHub Actions:
+- Project Controls: **544 passed / 0 failed** — run [#47481025276](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47481025276).
+- Project Health: **175 passed / 0 failed** — run [#47481025269](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47481025269).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47481025320](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47481025320).
+- Total: **907 passed / 0 failed**.
+
+This closes the newly identified source gaps only. The wider cross-module reference matrix and transaction-side-effect audit remains open; do not mark Item 4 complete until remaining module families and restore/re-parent paths have been checked. All evidence is source-level Node/mock/static testing. The user's four runtime exclusions remain unverified and out of scope.
+
+
+### Cross-module delete, transaction and database-transfer audit expansion — 2026-12-05
+
+The audit continued across the remaining destructive paths, project-data transfer and hierarchy progress side effects.
+
+Additional source safeguards:
+- Shared project-reference checks now fail closed for matching foreign-owned references in Unified Actions and EVM Actual Cost links, as well as ordinary project-scoped foreign keys and CPM dependencies. A same-ID reference with a different Project_ID is treated as an integrity fault, not silently ignored.
+- Main WBS deletion now recalculates project progress after the audited delete. If recalculation fails, the deleted WBS record is restored, only the newly-created delete audit row is removed, and the prior progress roll-up is recalculated. Activity deletion now uses the same compensation helper.
+- Generic Change Set deletion of Main WBS and Activities is disabled so it cannot bypass the dedicated roll-up-safe deletion workflow. Generic Project Controls deletion is also blocked for Main WBS, legacy Sub WBS, Activities, Sub-Activities and Tasks.
+- Generic registry deletion now protects approved Document Revisions, submitted/in-review/decided Change Requests and accepted Quality Inspections. Quality Acceptance records are protected from permanent deletion because they drive accepted-quantity progress.
+- Start Fresh now clears the Phase 3 Sub-Activities and Tasks tables as well as the other project-scoped Phase 3 tables, while retaining organization-level Project Calendar definitions.
+- Database import now checks full project-data tab coverage before backup or writes. It rejects imports when a populated source/target project-data tab is missing on the other side, preventing stale child rows or silent omission of populated Phase 3 hierarchy/governance tables.
+
+Regression tests cover Main WBS delete rollback, generic-delete bypasses, Start Fresh child-table coverage, partial import coverage, status normalization and foreign-owned CPM/Unified Action/EVM references.
+
+Exact PR #105 head: fae1dc251f5c4efd1d380c97d5cf40bb3346d5e2.
+All three exact-head PR workflows passed:
+- Project Controls: **547 passed / 0 failed** — run [#47482188305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188305).
+- Project Health: **175 passed / 0 failed** — run [#47482188391](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188391).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47482188396](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47482188396).
+- Total: **910 passed / 0 failed**.
+
+The broader Item 4 audit remains open until the remaining reference families and transaction side effects have been checked. The four runtime activities excluded by the user remain unverified: live Google identity/role authorization, deployed Apps Script behavior, browser acceptance, and disposable Google Sheets migration/restore rehearsal. No production deployment or live spreadsheet mutation was performed.
+
+### Phase 3 continuation — cross-module audit, restore safety, rollback and client parity — 2026-12-05
+
+The source-only cross-module audit was extended through the supported project-reference families and destructive paths. Reviewed links include execution hierarchy and CPM dependencies; Progress Updates and Weekly Reports; Financial Monitoring and EVM Actual Cost provenance; Team Workload and WBS references; Risks and Issues to Unified Actions; Document Register evidence and revision supersedes links; Change Requests, approval stages, cost baselines and change-set journals; Quality Inspections, NCRs, Quality Actions and Quality Acceptance; user ownership/assignee references; and project calendar assignment history. Matching references with missing or foreign project ownership fail closed where the guarded workflow requires project ownership. Generic deletion cannot bypass governed hierarchy, quality or change-control retention rules.
+
+Additional corrections in this continuation:
+- Restoring Sub-Activities and Tasks now resolves the current parent under ScriptLock, rejects conflicting stored ancestry, and fills missing legacy ancestry from the verified parent.
+- Ordinary Sub-Activity and Task save endpoints reject archived records; only the explicit archive/restore workflow can restore them.
+- Activity save now snapshots prior audit IDs before the first Activity/dependency write. An audit-history read failure therefore cannot strand a changed Activity, dependency set or progress roll-up.
+- The Presentation client Gantt now includes the same administrator project-calendar setup/status, assigned-weight and earned-weight columns, and earned-weight summary as the main client.
+- Added regression tests for restore ancestry mismatch/repair, archived-save bypass prevention, Activity audit snapshot ordering, and main/Presentation Gantt parity.
+
+Latest implementation/test head: `9b54d3fbf15817c740b40d83bc3f7668a38b2c97`.
+Exact PR-head free GitHub Actions:
+- Project Controls: **551 passed / 0 failed** — run [#47485935770](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935770).
+- Project Health: **175 passed / 0 failed** — run [#47485935725](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935725).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47485935731](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47485935731).
+- Total: **914 passed / 0 failed**.
+
+**Remaining explicit limitation:** durable idempotency for ordinary legacy mutations is not implemented. V2 requestId remains correlation-only. No payload-hash deduplication or per-retry generated key was introduced because neither reliably identifies the same user intent. A durable idempotency key requires a stable caller-supplied intent key and a replay/ledger contract across the mutation boundary. This remains a source-level design gate unless explicitly moved to a later phase; do not describe it as completed.
+
+The four user-approved runtime exclusions remain unverified and outside this source-only work: real Google account identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance, and disposable Google Sheets migration/restore rehearsal. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change was performed.
+
+### Consolidated Phase 3 closeout checkpoint — 2026-12-05
+
+The ordered source work is complete for the currently supported cross-module reference families, restore/re-parent paths, transaction side effects, rollback tests and main/Presentation interface parity. This includes the final database-transfer guard regression for Start Fresh and import coverage. The audit does not claim deployed or live-data acceptance.
+
+Final implementation/test head: `199918cf4c02f0140c757ceb2ab6e34de22c43d3`.
+All three required workflows passed on that exact PR head:
+- Project Controls: **551 passed / 0 failed** — run [#47486145907](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145907).
+- Project Health: **175 passed / 0 failed** — run [#47486145919](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145919).
+- PMO Snapshot Integrity: **189 passed / 0 failed** — run [#47486145911](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486145911).
+- Total: **915 passed / 0 failed**.
+
+**Phase 3 is not yet declared source-level complete.** One source-level design gate remains: safe durable idempotency for eligible legacy mutations. It cannot be closed safely without a stable caller-supplied per-intent key and durable replay/ledger contract. V2 requestId remains correlation-only; payload-hash deduplication and fresh-per-retry keys remain prohibited. Do not silently waive this gate or mark it passed.
+
+The four user-approved runtime exclusions remain unverified and out of scope: real Google identity/role acceptance, deployed Apps Script runtime, browser acceptance, and disposable Google Sheets migration/restore rehearsal. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change was performed.
+
+
+## 23. Phase 3 source-level closeout and Phase 4 carry-forward — 2026-12-05
+
+**Status: Phase 3 source-level work is complete within the user's approved source-only scope.** The remaining durable-idempotency design gate is formally deferred to Phase 4 by the user's explicit approval in this conversation; it is not claimed as implemented or passed in Phase 3.
+
+Phase 3 completion evidence is the final exact-PR-head verification recorded below. The completed source scope includes the cross-module reference and side-effect audit for the supported families, restore/re-parent safeguards, transaction compensation and failure-injection coverage, API response-contract inventory, and main/Presentation Gantt parity. The four runtime activities explicitly excluded by the user remain unverified and are not represented as passed: (1) real Google account identity/role authorization, (2) deployed Apps Script runtime behavior, (3) browser acceptance of dashboards/Gantt/reports/exports, and (4) disposable Google Sheets migration/restore rehearsal.
+
+**Phase 4 carry-forward — durable mutation idempotency (required):** implement a stable caller-supplied key representing one user intent, persisted in a durable ledger atomically with the eligible mutation; define replay behavior for completed/in-progress/failed requests, key scope and expiry/retention, payload conflict handling, authorization and project scoping, concurrency/locking, rollback and partial-write recovery, response replay, and migration/compatibility for legacy clients. V2 `requestId` remains correlation-only until this contract is implemented. Do not use payload-hash deduplication or generate a new key for each retry. Add source tests for same-key replay, concurrent duplicate submissions, same key with conflicting payload, crash/partial-write recovery, ledger retention and legacy-client behavior. This is a Phase 4 requirement, not a Phase 3 defect silently waived.
+
+**Final PR #105 head before this documentation update:** `369fbd8e2f9a75e7e5981a1f0cfbccfd1b32e4c1`. The final post-documentation head and its three exact-head CI run IDs are recorded in the subsequent verification update. PR #105 remains Draft/open/unmerged. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change was performed.
+
+
+### Exact-head closeout verification — documentation checkpoint 0120cc97d3bb2c870dc6fef30de5c30a11c1abff — 2026-12-05
+
+All three free GitHub Actions workflows passed on this exact documentation checkpoint:
+- Project Controls: **551 passed / 0 failed** — run [#47486571239](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571239).
+- Project Health: **175 passed / 0 failed** — run [#47486571240](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571240).
+- PMO Snapshot Integrity: **189 passed / 0 failed** — run [#47486571245](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47486571245).
+- Total: **915 passed / 0 failed**.
+
+This checkpoint verifies the Phase 3 source-only closeout documentation and the Phase 4 durable-idempotency carry-forward. The user-excluded runtime activities remain unverified and out of scope. PR #105 remains Draft/open/unmerged; no production deployment or live spreadsheet mutation.
+
+
+### Integration browser probe — authentication boundary — 2026-12-05
+
+A read-only Playwright smoke probe was added under `.github/scripts/integration-browser-smoke.cjs` and `.github/workflows/phase3-integration-browser-smoke.yml`. It targets only the published PMS-VRY integration Google Site and the integration Apps Script web-app URL supplied for testing. The endpoint is supplied through the `GAS_TEST_WEB_APP_URL` Actions secret; the workflow never prints its value. The workflow uses a GitHub-hosted Ubuntu 24.04 runner and pinned Playwright/Chromium, with a seven-day report artifact.
+
+Run [#47493153948](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47493153948) successfully installed the browser and executed both navigation probes. Both targets returned a Google sign-in/access gate in the unauthenticated runner, so neither application UI was accepted or validated. The run is a **blocked/negative access-boundary result**, not a browser acceptance pass and not evidence that either application is broken. No login automation, access-control bypass, form submission, application mutation or deployment was attempted. The short-lived report is attached to that run's artifact.
+
+This result confirms that authenticated browser acceptance still requires a legitimate Google session and remains among the four explicitly excluded runtime activities. The source-level Phase 3 closeout and its three required CI workflows are separate from this probe. No production deployment, live spreadsheet mutation, paid service, paid runner or billing change occurred.
+
+## Future database release gate — final clean installation after Phase 5
+
+**Decision:** Do not treat the current Phase 1–3 fresh-database initializer as the final production database. The intended clean installation is to be generated only after **Phases 4 and 5 are complete**, using the final approved Phase 1–5 architecture. This is a planned release gate so the first clean database does not become obsolete when later-phase modules are introduced.
+
+### During Phase 4 and Phase 5
+- Maintain one canonical, source-controlled, versioned database schema manifest as part of each phase's implementation.
+- Update the manifest whenever a phase adds or changes a database tab, ordered headers/columns, data types, required fields, identifiers, relationships, indexes, validation rules, status values, or static configuration.
+- Keep schema changes aligned with the corresponding Apps Script APIs, web interface, permissions/RBAC, reporting, and migration logic.
+- Record compatibility and migration requirements for existing databases separately from fresh-install provisioning.
+- Add automated checks that detect schema drift between the manifest and the source implementation. Do not assume the Phase 3 migration list is a complete schema inventory.
+
+### Phase 5 completion / final database initialization gate
+After Phase 5 source implementation is complete:
+1. Audit the complete Phase 1–5 source tree and reconcile every module/API/UI reference to its required database tables, columns, relationships, and static configuration.
+2. Finalize and version the canonical Phase 1–5 schema manifest.
+3. Implement or finalize the Administrator-only **Create Fresh Phase 1–5 Database** action inside the existing PMO Database Tools interface.
+4. Create a separate new Google Spreadsheet from that manifest. Do not clear, overwrite, or automatically repoint the currently connected database.
+5. Create every required Phase 1–5 tab with exact ordered headers and required schema metadata. Seed only approved non-transactional defaults, such as role-permission definitions and system settings.
+6. Leave all project and operational records empty: projects, WBS, activities, sub-activities, tasks, assignments, schedules, progress, financial/EVM entries, procurement, risks/issues, quality, change control, approvals, meetings/actions, document records, reports, audit history, and other transaction/history tables.
+7. Establish the first Administrator only through the trusted owner-controlled bootstrap. Do not copy existing users, credentials, sessions, or historical audit entries into the new database.
+8. Run schema completeness, header/order, relationship, RBAC/static-seed, empty-operational-table, repeat-run safety, and failure-recovery tests.
+9. Perform the authorized disposable-spreadsheet runtime rehearsal and read-only post-initialization audit before any controlled database cutover.
+10. Document the new spreadsheet ID/location, schema version, initialization report, validation evidence, backup/recovery approach, and separately approved cutover procedure. Never switch the live application database pointer automatically.
+
+### Acceptance criteria
+- The clean database contains the complete approved Phase 1–5 architecture and every required module.
+- No project, activity, task, financial, operational, or historical transaction records are inherited.
+- Only explicitly approved static configuration is seeded; first-Administrator setup is controlled and auditable.
+- Existing live database and backups remain untouched during creation and validation.
+- The initializer is idempotent and fails closed on a populated/unexpected target; reruns cannot erase or reseed an initialized database.
+- The existing **Start Fresh Database** action remains a distinct in-place reset with its documented preservation behavior. It must not be presented as equivalent to creating a new clean Phase 1–5 database.
+- The final initializer and its runtime acceptance are not considered complete merely because source-level tests pass.
+
+**Scheduling rule:** Keep this as a Phase 5 completion / release-preparation gate. Continue recording schema changes during Phases 4 and 5, but defer final full-system database generation until the Phase 5 schema is stable and audited.

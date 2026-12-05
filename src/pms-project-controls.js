@@ -1,6 +1,9 @@
 'use strict';
 
-const { calculateCpm } = require('./project-controls');
+const { calculateRelationshipCpm } = require('./relationship-cpm');
+const { normalizeProjectCalendar, mapCpmActivityDates } = require('./project-calendar');
+const { DEFAULT_PROGRESS_METHOD, normalizeProgressMethod } = require('./progress-methods');
+const { calculateApprovedEvmPeriod } = require('./evm-period');
 
 function text(value, label) {
   const result = String(value == null ? '' : value).trim();
@@ -14,6 +17,17 @@ function number(value, label, fallback) {
   }
   const result = Number(value);
   if (!Number.isFinite(result) || result < 0) throw new TypeError(label + ' must be finite and non-negative');
+  return result;
+}
+function signedWholeNumber(value, label, fallback) {
+  if (value == null || String(value).trim() === '') {
+    if (fallback !== undefined) return fallback;
+    throw new TypeError(label + ' is required');
+  }
+  const result = Number(value);
+  if (!Number.isFinite(result) || !Number.isInteger(result)) {
+    throw new TypeError(label + ' must be a finite whole working-day value');
+  }
   return result;
 }
 function date(value) {
@@ -33,26 +47,178 @@ function dayDifference(later, earlier) {
 function isComplete(value) {
   return ['completed', 'complete', 'closed', 'achieved'].includes(String(value || '').trim().toLowerCase());
 }
-function weightedProgress(rows, field) {
-  if (!rows.length) return { available: false, value: null, reason: 'No active schedule activities are available' };
-  let weighted = 0;
+function unavailableProgress(reason) {
+  return { available: false, value: null, reason };
+}
+function validProgress(value) {
+  if (value == null || String(value).trim() === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric >= 0 && numeric <= 100 ? numeric : null;
+}
+function nonNegativeProgressBasis(value) {
+  if (value == null || String(value).trim() === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+}
+function positiveProgressBasis(value) {
+  const numeric = nonNegativeProgressBasis(value);
+  return numeric !== null && numeric > 0 ? numeric : null;
+}
+
+function weightedProgress(rows, field, method, weightField, strictAllocation) {
+  if (!rows.length) return unavailableProgress('No active work-package rows are available');
+  let totalWeight = 0;
   let weightedScore = 0;
   for (const row of rows) {
-    const rawWeight = row.Activity_Weight;
-    const rawProgress = row[field];
-    if (rawWeight == null || String(rawWeight).trim() === '' || !Number.isFinite(Number(rawWeight)) || Number(rawWeight) < 0) {
-      return { available: false, value: null, reason: 'One or more Activity_Weight values are missing or invalid' };
+    let weight = null;
+    if (method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment') weight = positiveProgressBasis(row.Target_Quantity);
+    else if (method === 'Duration-Based Weighting') weight = positiveProgressBasis(row.Baseline_Duration);
+    else weight = nonNegativeProgressBasis(row[weightField]);
+    if (weight === null) return unavailableProgress('One or more required ' +
+      ((method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment') ? 'Target_Quantity' :
+        method === 'Duration-Based Weighting' ? 'Baseline_Duration' : weightField) + ' values are missing or invalid');
+    if (strictAllocation && weight > 100) return unavailableProgress('Manually approved sibling weights must be between 0 and 100%');
+
+    let progress = validProgress(row[field]);
+    if (field === 'Actual_Progress' && (method === 'Quantity-Based Accomplishment' || method === 'Accepted Quantity-Based Accomplishment') && row.__isActivity === true) {
+      const target = positiveProgressBasis(row.Target_Quantity);
+      const actualQuantity = nonNegativeProgressBasis(row.Actual_Quantity);
+      if (target === null || actualQuantity === null) {
+        return unavailableProgress((method === 'Accepted Quantity-Based Accomplishment' ? 'Accepted quality quantity and Target_Quantity' : 'Actual_Quantity and Target_Quantity') + ' are required for activity progress');
+      }
+      progress = Math.min(100, Number(((actualQuantity / target) * 100).toFixed(2)));
     }
-    if (rawProgress == null || String(rawProgress).trim() === '' || !Number.isFinite(Number(rawProgress)) ||
-        Number(rawProgress) < 0 || Number(rawProgress) > 100) {
-      return { available: false, value: null, reason: 'One or more ' + field + ' values are missing or outside 0..100' };
-    }
-    const weight = Number(rawWeight);
-    weighted += weight;
-    weightedScore += weight * Number(rawProgress);
+    if (progress === null) return unavailableProgress('One or more ' + field + ' values are missing or outside 0..100');
+
+    totalWeight += weight;
+    weightedScore += weight * progress;
   }
-  if (weighted <= 0) return { available: false, value: null, reason: 'No positive Activity_Weight values are available' };
-  return { available: true, value: weightedScore / weighted, reason: null, totalWeight: weighted };
+  if (!Number.isFinite(totalWeight) || totalWeight <= 0 || !Number.isFinite(weightedScore)) {
+    return unavailableProgress('No positive, valid progress weight denominator is available');
+  }
+  if (strictAllocation && Math.abs(totalWeight - 100) > 0.01) {
+    return unavailableProgress('Manually approved sibling weights total ' + totalWeight.toFixed(2) + '%; they must total exactly 100%');
+  }
+  return { available: true, value: Number((weightedScore / totalWeight).toFixed(2)), reason: null, totalWeight };
+}
+
+function calculateProjectProgress(input, field) {
+  const project = input.project || {};
+  let method = DEFAULT_PROGRESS_METHOD;
+  try { method = normalizeProgressMethod(project.Progress_Method).name; }
+  catch (error) { return unavailableProgress(String(error && error.message || error)); }
+
+  let activities = input.activities || [];
+  if (method === 'Accepted Quantity-Based Accomplishment') {
+    if (!Array.isArray(input.qualityAcceptances)) {
+      return unavailableProgress('Quality Management permission and accepted quantity records are required for this progress method');
+    }
+    const projectId = String(project.Project_ID || '').trim();
+    const activityIds = new Set(activities.map(row => String(row.Activity_ID || '').trim()).filter(Boolean));
+    const acceptanceIds = new Set();
+    const acceptedByActivity = new Map();
+    for (const acceptance of input.qualityAcceptances) {
+      if (String(acceptance.Project_ID || '').trim() !== projectId) {
+        return unavailableProgress('Quality acceptance input contains a missing or cross-project Project_ID');
+      }
+      if (String(acceptance.Status || '').trim() !== 'Accepted') continue;
+      const acceptanceId = String(acceptance.Acceptance_ID || '').trim();
+      const activityId = String(acceptance.Activity_ID || '').trim();
+      const quantity = Number(acceptance.Accepted_Quantity);
+      if (!acceptanceId || acceptanceIds.has(acceptanceId)) {
+        return unavailableProgress('Accepted quality quantity IDs are missing or duplicated');
+      }
+      if (!activityId || !activityIds.has(activityId)) {
+        return unavailableProgress('Accepted quality quantity references a missing or cross-project activity');
+      }
+      if (acceptance.Accepted_Quantity == null || String(acceptance.Accepted_Quantity).trim() === '' || !Number.isFinite(quantity) || quantity <= 0) {
+        return unavailableProgress('Accepted quality quantity must be finite and positive');
+      }
+      acceptanceIds.add(acceptanceId);
+      acceptedByActivity.set(activityId, (acceptedByActivity.get(activityId) || 0) + quantity);
+    }
+    activities = activities.map(row => ({
+      ...row, Actual_Quantity: acceptedByActivity.get(String(row.Activity_ID || '').trim()) || 0
+    }));
+  }
+  const mainWbs = (input.mainWbs || []).filter(row =>
+    String(row.Project_ID || '').trim() === String(project.Project_ID || '').trim() &&
+    !['true', '1', 'yes'].includes(String(row.Is_Archived || '').trim().toLowerCase()));
+  const subWbs = (input.subWbs || []).filter(row =>
+    String(row.Project_ID || '').trim() === String(project.Project_ID || '').trim() &&
+    !['true', '1', 'yes'].includes(String(row.Is_Archived || '').trim().toLowerCase()));
+  const manual = method === 'Manually Approved WBS Weights';
+
+  if (!mainWbs.length) {
+    if (manual) return unavailableProgress('Manually Approved WBS Weights requires a complete Main WBS hierarchy');
+    if (subWbs.length) return unavailableProgress('Sub WBS rows cannot be rolled up without their Main WBS parents');
+    return weightedProgress(activities.map(row => ({ ...row, __isActivity: true })),
+      field, method, 'Activity_Weight', false);
+  }
+
+  const uniqueIds = (rows, key) => {
+    const seen = new Set();
+    for (const row of rows) {
+      const id = String(row[key] || '').trim();
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+    }
+    return true;
+  };
+  if (!uniqueIds(mainWbs, 'Main_WBS_ID')) return unavailableProgress('Main WBS IDs are missing or duplicated');
+  if (!uniqueIds(subWbs, 'Sub_WBS_ID')) return unavailableProgress('Sub WBS IDs are missing or duplicated');
+
+  const mainIds = new Set(mainWbs.map(row => String(row.Main_WBS_ID).trim()));
+  const subById = new Map(subWbs.map(row => [String(row.Sub_WBS_ID).trim(), row]));
+  for (const sub of subWbs) {
+    if (!mainIds.has(String(sub.Parent_Main_WBS_ID || '').trim())) {
+      return unavailableProgress('Sub WBS ' + String(sub.Sub_WBS_ID || '') + ' has a missing or cross-project Main WBS parent');
+    }
+  }
+  for (const activity of activities) {
+    const subId = String(activity.Sub_WBS_ID || '').trim();
+    const mainId = String(activity.Main_WBS_ID || '').trim();
+    if (subId) {
+      const sub = subById.get(subId);
+      if (!sub) return unavailableProgress('Activity ' + String(activity.Activity_ID || '') + ' references a missing or cross-project Sub WBS');
+      if (mainId && mainId !== String(sub.Parent_Main_WBS_ID || '').trim()) {
+        return unavailableProgress('Activity ' + String(activity.Activity_ID || '') + ' has inconsistent Main/Sub WBS parents');
+      }
+    } else if (!mainId || !mainIds.has(mainId)) {
+      return unavailableProgress('Activity ' + String(activity.Activity_ID || '') + ' has a missing or cross-project Main WBS parent');
+    }
+  }
+
+  const subProgress = new Map();
+  for (const sub of subWbs) {
+    const sid = String(sub.Sub_WBS_ID).trim();
+    const children = activities.filter(row => String(row.Sub_WBS_ID || '').trim() === sid)
+      .map(row => ({ ...row, __isActivity: true }));
+    subProgress.set(sid, weightedProgress(children, field, method, 'Activity_Weight', manual));
+  }
+
+  const mainProgressResults = mainWbs.map(main => {
+    const mid = String(main.Main_WBS_ID).trim();
+    const childSubs = subWbs.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
+    const incompleteSub = childSubs.map(sub => subProgress.get(String(sub.Sub_WBS_ID).trim()))
+      .find(result => !result || !result.available);
+    if (incompleteSub) return { main, result: incompleteSub };
+    const children = [
+      ...childSubs.map(sub => {
+        const result = subProgress.get(String(sub.Sub_WBS_ID).trim());
+        return { ...sub, [field]: result.value };
+      }),
+      ...activities.filter(activity => !String(activity.Sub_WBS_ID || '').trim() &&
+        String(activity.Main_WBS_ID || '').trim() === mid).map(activity => ({
+        ...activity, WBS_Weight: activity.Activity_Weight, __isActivity: true
+      }))
+    ];
+    return { main, result: weightedProgress(children, field, method, 'WBS_Weight', manual) };
+  });
+  const incompleteMain = mainProgressResults.find(item => !item.result.available);
+  if (incompleteMain) return incompleteMain.result;
+  const mainProgressRows = mainProgressResults.map(item => ({ ...item.main, [field]: item.result.value }));
+  return weightedProgress(mainProgressRows, field, method, 'WBS_Weight', manual);
 }
 
 /**
@@ -82,23 +248,27 @@ function buildPmsProjectControlsReport(input) {
       throw new Error('Dependency references an activity outside the active project schedule');
     }
     const type = String(dep.Dependency_Type || 'FS').trim().toUpperCase();
-    const lag = number(dep.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
-    if (type !== 'FS' || lag !== 0) {
-      throw new Error('CPM adapter currently supports Finish-to-Start dependencies with zero lag only');
+    const lag = signedWholeNumber(dep.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
+    if (!['FS', 'SS', 'FF', 'SF'].includes(type)) {
+      throw new Error('Dependency_Type must be FS, SS, FF, or SF');
     }
-    predecessors.get(successor).push(predecessor);
+    if (!Number.isInteger(lag)) throw new Error('Lag_Or_Lead_Days must be a whole working-day value');
+    predecessors.get(successor).push({ id: predecessor, type, lag });
   });
 
-  // Legacy single-predecessor activity fields are honored only when no active
-  // dependency-table row already represents that successor relationship.
+  // Legacy single-predecessor fields remain supported as FS/zero-lag by default.
+  // Explicit legacy relationship fields are normalized through the same contract.
   activities.forEach(row => {
     const id = String(row.Activity_ID);
     const legacy = String(row.Predecessor_ID || '').trim();
     if (legacy && predecessors.get(id).length === 0) {
       const type = String(row.Dependency_Type || 'FS').trim().toUpperCase();
-      const lag = number(row.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
-      if (type !== 'FS' || lag !== 0) throw new Error('CPM adapter currently supports Finish-to-Start dependencies with zero lag only');
-      predecessors.get(id).push(legacy);
+      const lag = signedWholeNumber(row.Lag_Or_Lead_Days, 'Lag_Or_Lead_Days', 0);
+      if (!['FS', 'SS', 'FF', 'SF'].includes(type)) {
+        throw new Error('Dependency_Type must be FS, SS, FF, or SF');
+      }
+      if (!Number.isInteger(lag)) throw new Error('Lag_Or_Lead_Days must be a whole working-day value');
+      predecessors.get(id).push({ id: legacy, type, lag });
     }
   });
 
@@ -107,9 +277,10 @@ function buildPmsProjectControlsReport(input) {
     duration: number(row.Baseline_Duration, 'Baseline_Duration'),
     predecessors: predecessors.get(String(row.Activity_ID))
   }));
-  const cpm = activities.length ? calculateCpm(cpmInput) : null;
-  const planned = weightedProgress(activities, 'Planned_Progress');
-  const actual = weightedProgress(activities, 'Actual_Progress');
+  const cpm = activities.length ? calculateRelationshipCpm(cpmInput) : null;
+  const progressInput = { project, activities, mainWbs: input.mainWbs || [], subWbs: input.subWbs || [], qualityAcceptances: input.qualityAcceptances };
+  const planned = calculateProjectProgress(progressInput, 'Planned_Progress');
+  const actual = calculateProjectProgress(progressInput, 'Actual_Progress');
 
   const baseline = (input.baselines || [])
     .filter(row => String(row.Project_ID || '').trim() === projectId)
@@ -240,11 +411,39 @@ function buildPmsProjectControlsReport(input) {
   if (delayedMilestones.length) warnings.push(delayedMilestones.length + ' milestones are overdue at the report status date');
   if (finance && finance.overBudget) warnings.push('Actual spending exceeds the recorded project budget');
   if (finance && finance.overCommitment) warnings.push('Committed amounts exceed the recorded project budget');
-  warnings.push('EVM PV and EV are not inferred from progress percentages or budget categories; provide approved time-phased valuation data before calculating SPI/CPI.');
+  let evm = { available: false, reason: 'No approved time-phased cost baseline and control-period valuation inputs were supplied.' };
+  if (input.evmPeriod) {
+    try { evm = calculateApprovedEvmPeriod(input.evmPeriod); }
+    catch (error) { evm = { available: false, reason: String(error && error.message || error) }; }
+  }
+  if (!evm.available) warnings.push('EVM is unavailable: ' + evm.reason);
+
+  let schedule = null;
+  if (cpm) {
+    schedule = {
+      durationInWorkingDays: cpm.projectDuration,
+      criticalActivities: cpm.criticalActivities,
+      activities: cpm.activities,
+      calendar: { available: false, reason: 'No explicit versioned project calendar and projectStartDate were supplied; CPM remains in working-day offsets' }
+    };
+    if (input.calendar && input.projectStartDate) {
+      try {
+        const calendar = normalizeProjectCalendar(input.calendar);
+        schedule.calendarDates = mapCpmActivityDates(cpm.activities, input.projectStartDate, calendar);
+        schedule.calendar = {
+          available: true, calendarId: calendar.calendarId,
+          version: calendar.version, timeZone: calendar.timeZone
+        };
+      } catch (error) {
+        schedule.calendar = { available: false, reason: String(error && error.message || error) };
+      }
+    }
+  }
+
   return {
     projectId, projectName: String(project.Project_Name || ''),
     statusDate,
-    schedule: cpm ? { durationInWorkingDays: cpm.projectDuration, criticalActivities: cpm.criticalActivities, activities: cpm.activities } : null,
+    schedule,
     progress: { planned, actual, variancePercentagePoints: planned.available && actual.available ? actual.value - planned.value : null },
     baseline: baseline ? { id: baseline.Baseline_ID, revision: Number(baseline.Revision_Number) || null, name: baseline.Baseline_Name || '', approvedDate: date(baseline.Approved_Date) } : null,
     baselineComparison,
@@ -252,7 +451,7 @@ function buildPmsProjectControlsReport(input) {
     milestones,
     riskSummary: { total: risks.length, open: openRisks.length, highOrCriticalOpen: criticalOpenRisks.length, records: risks },
     issueSummary: { total: issues.length, open: openIssues.length, records: issues },
-    finance, warnings
+    finance, evm, warnings
   };
 }
 
@@ -274,13 +473,19 @@ function buildPmsProjectControlsReportFromApi(apiData) {
   const report = buildPmsProjectControlsReport({
     project: apiData.project,
     statusDate: apiData.statusDate,
+    calendar: canView('schedule') ? (apiData.calendar || null) : null,
+    projectStartDate: canView('schedule') ? (apiData.projectStartDate || null) : null,
+    mainWbs: canView('schedule') ? (apiData.mainWbs || []) : [],
+    subWbs: canView('schedule') ? (apiData.subWbs || []) : [],
     activities: canView('schedule') ? (apiData.activities || []) : [],
     dependencies: canView('schedule') ? (apiData.dependencies || []) : [],
     baselines: canView('schedule') ? (apiData.baselines || []) : [],
     milestones: canView('milestones') ? (apiData.milestones || []) : [],
     risks: canView('risks') ? (apiData.risks || []) : [],
     issues: canView('issues') ? (apiData.issues || []) : [],
-    financialItems: canView('financialMonitoring') ? (apiData.financialItems || []) : []
+    financialItems: canView('financialMonitoring') ? (apiData.financialItems || []) : [],
+    evmPeriod: canView('schedule') && canView('financialMonitoring') ? (apiData.evmPeriod || null) : null,
+    qualityAcceptances: canView('qualityManagement') ? (apiData.qualityAcceptances || null) : null
   });
   report.availability = {
     schedule: canView('schedule'),

@@ -5,18 +5,25 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const governance = fs.readFileSync(path.join(root, 'Governance.gs'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
+const evm = fs.readFileSync(path.join(root, 'EVM.gs'), 'utf8');
+const changeSet = fs.readFileSync(path.join(root, 'ChangeSet.gs'), 'utf8');
 
 const intentionalExceptions = new Set([
   'apiGetPublishedClientDeckByToken',
   'apiLoginWithPassword',
   'apiLogout',
   'apiDispatch',
+  'apiDispatchV2',
 ]);
-const authEntryPoints = new Set(['apiLoginWithGoogleCredential', 'apiLoginWithPassword', 'apiLogout', 'apiDispatch', 'apiGetSessionContext']);
+const authEntryPoints = new Set(['apiLoginWithGoogleCredential', 'apiLoginWithPassword', 'apiLogout', 'apiDispatch', 'apiDispatchV2', 'apiGetSessionContext']);
 const apiNames = new Set([
   ...[...code.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
+  ...[...governance.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
   ...[...security.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
+  ...[...evm.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
+  ...[...changeSet.matchAll(/function\s+(api\w+)\s*\(/g)].map(m => m[1]),
 ]);
 const allowlistMatch = security.match(/var\s+PMS_API_ALLOWLIST_\s*=\s*(\[[\s\S]*?\]);/);
 assert.ok(allowlistMatch, 'PMS_API_ALLOWLIST_ must be declared');
@@ -43,7 +50,7 @@ test('intentional authentication and public endpoint exceptions are present and 
   }
   assert.match(security, /Public tokenized deck/);
   assert.match(security, /endpoints remain outside this private dashboard API namespace/);
-  assert.match(code + security, /apiDispatch/);
+  assert.match(code + governance + security, /apiDispatch/);
 });
 
 test('login and session context entry points are explicitly present', () => {
@@ -186,7 +193,6 @@ test('project, WBS, activity, and progress multi-record mutations share one scri
   const cases = [
     ['apiCreateProject', 'insertRecordWithGeneratedId_'],
     ['apiSaveMainWbs', 'saveRecordAndAuditUnderLock_'],
-    ['apiSaveSubWbs', 'saveRecordAndAuditUnderLock_'],
     ['apiSaveActivity', 'updateRecordById_'],
     ['apiSaveProgressLog', 'updateRecordById_'],
     ['apiReviewProgressLog', 'updateRecordById_']
@@ -436,4 +442,25 @@ test('permission seeding, policy updates, session revocation, and project rollup
   const rollup = database.slice(start, end);
   assert.match(rollup, /mutationLock\.waitLock\(15000\)/);
   assert.match(rollup, /finally\s*\{\s*if \(ownsMutationLock\) mutationLock\.releaseLock\(\);\s*\}/);
+});
+
+
+test('governance mutation object payloads are covered by nested V2 request schemas', () => {
+  const requestStart = security.indexOf('API_V2_REQUEST_SCHEMAS_ =');
+  const objectStart = security.indexOf('API_V2_OBJECT_SCHEMAS_ =', requestStart);
+  const validatorStart = security.indexOf('function validateApiV2Request_(', objectStart);
+  assert.ok(requestStart >= 0 && objectStart > requestStart && validatorStart > objectStart);
+  const objectSchemas = security.slice(objectStart, validatorStart);
+  for (const endpoint of ['apiSaveChangeRequest', 'apiRecordChangeApproval', 'apiTransitionMeetingRecord', 'apiSaveMeetingRecord', 'apiUpsertUnifiedAction']) {
+    assert.match(objectSchemas, new RegExp('\\b' + endpoint + '\\s*:'));
+  }
+  assert.match(objectSchemas, /Stage_Order: \{ type: 'number', aliases: \['order'\], required: true \}/);
+  assert.match(objectSchemas, /Assigned_To: \{ type: 'string', aliases: \['assignedTo'\], required: true \}/);
+  assert.match(objectSchemas, /Impact_Assessment_JSON: \{ type: 'object', aliases: \['impactAssessment'\] \}/);
+  assert.match(objectSchemas, /Attendees: \{ type: 'array', aliases: \['attendees'\] \}/);
+  assert.match(objectSchemas, /Source_Module: \{ type: 'string', aliases: \['sourceModule'\], required: true \}/);
+  assert.match(objectSchemas, /Cancellation_Reason: \{ type: 'string', aliases: \['cancellationReason'\], allowEmpty: true \}/);
+  assert.match(objectSchemas, /Minutes: \{ type: 'string', aliases: \['minutes'\], allowEmpty: true \}/);
+  assert.match(objectSchemas, /Delegated_From: \{ type: 'string', allowEmpty: true \}/);
+  assert.match(objectSchemas, /Skip_Reason: \{ type: 'string', aliases: \['skipReason'\], allowEmpty: true \}/);
 });

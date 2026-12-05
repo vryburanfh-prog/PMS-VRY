@@ -2,10 +2,27 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+function extractDatabaseFunction(name) {
+  const start = databaseSource.indexOf('function ' + name + '(');
+  assert.notEqual(start, -1, name + ' must exist');
+  const open = databaseSource.indexOf('{', start);
+  let depth = 0;
+  for (let index = open; index < databaseSource.length; index++) {
+    if (databaseSource[index] === '{') depth++;
+    if (databaseSource[index] === '}') {
+      depth--;
+      if (depth === 0) return databaseSource.slice(start, index + 1);
+    }
+  }
+  throw new Error('Unterminated function ' + name);
+}
+
 function extractFunction(name) {
   const start = source.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, name + ' must exist');
@@ -21,23 +38,91 @@ function extractFunction(name) {
   throw new Error('Unterminated function ' + name);
 }
 
-test('Start Fresh includes all Phase 3 project-scoped governance, quality and calendar assignment records', () => {
+test('Additive migration declares every Phase 3 calendar and governance sheet with stable IDs', () => {
+  const fn = extractDatabaseFunction('runPMSecurityMigration_');
+  const schemas = {
+    PROJECT_CALENDARS: ['Calendar_Version_ID', 'Calendar_ID', 'Version', 'Definition_JSON', 'Definition_Hash'],
+    PROJECT_CALENDAR_ASSIGNMENTS: ['Calendar_Assignment_ID', 'Project_ID', 'Calendar_ID', 'Calendar_Version', 'Assignment_Version'],
+    CHANGE_REQUESTS: ['Change_Request_ID', 'Project_ID', 'Source_Baseline_ID'],
+    CHANGE_APPROVALS: ['Change_Approval_ID', 'Project_ID', 'Change_Request_ID', 'Stage_Key', 'Assigned_To'],
+    UNIFIED_ACTIONS: ['Action_ID', 'Project_ID', 'Source_Module', 'Source_Record_ID'],
+    MEETINGS: ['Meeting_ID', 'Project_ID', 'Meeting_Type', 'Meeting_Date', 'Minutes', 'Cancellation_Reason'],
+    DOCUMENT_REGISTER: ['Document_Record_ID', 'Project_ID', 'Document_Number', 'Revision', 'Transmittal_Number', 'Transmittal_Issued_By', 'Transmittal_Issued_At', 'Transmittal_Received_By', 'Transmittal_Received_At', 'Transmittal_Receipt_Comments'],
+    QUALITY_INSPECTIONS: ['Inspection_ID', 'Project_ID'],
+    QUALITY_NCR: ['NCR_ID', 'Project_ID'],
+    QUALITY_ACTIONS: ['Quality_Action_ID', 'Project_ID', 'NCR_ID', 'Owner_Email'],
+    QUALITY_ACCEPTANCE: ['Acceptance_ID', 'Project_ID', 'Activity_ID']
+  };
+  for (const [tab, headers] of Object.entries(schemas)) {
+    assert.match(fn, new RegExp('DB_CONFIG\\.TABS\\.' + tab));
+    for (const header of headers) assert.ok(fn.includes("'" + header + "'"), tab + ' missing header ' + header);
+  }
+});
+
+test('Start Fresh includes Phase 3 project-scoped records when their additive sheets exist', () => {
   const fn = extractFunction('apiStartFreshDatabase');
   for (const tab of [
-    'PROJECT_CALENDAR_ASSIGNMENTS', 'CHANGE_REQUESTS', 'CHANGE_APPROVALS',
-    'UNIFIED_ACTIONS', 'DOCUMENT_REGISTER', 'QUALITY_INSPECTIONS',
-    'QUALITY_NCR', 'QUALITY_ACTIONS', 'QUALITY_ACCEPTANCE'
+    'SUB_ACTIVITIES', 'TASKS', 'PROJECT_CALENDAR_ASSIGNMENTS', 'CHANGE_REQUESTS', 'CHANGE_APPROVALS',
+    'UNIFIED_ACTIONS', 'MEETINGS', 'DOCUMENT_REGISTER', 'QUALITY_INSPECTIONS',
+    'QUALITY_NCR', 'QUALITY_ACTIONS', 'QUALITY_ACCEPTANCE', 'EVM_COST_BASELINES',
+    'EVM_EARNED_VALUE_EVIDENCE', 'EVM_ACTUAL_COSTS', 'EVM_PERIOD_SNAPSHOTS',
+    'EVM_PERIOD_CONTROLS', 'CHANGE_SET_JOURNAL'
   ]) {
     assert.match(fn, new RegExp('DB_CONFIG\\.TABS\\.' + tab));
   }
+  assert.match(fn, /phase3ResetTabs\.filter\(function\(name\) \{/);
   // Calendar definitions are organization-level immutable reference data and survive project resets.
-  assert.doesNotMatch(fn, /DB_CONFIG\\.TABS\\.PROJECT_CALENDARS/);
+  assert.doesNotMatch(fn, /DB_CONFIG\.TABS\.PROJECT_CALENDARS/);
 });
 
-test('Start Fresh validates every tab and creates a backup before clearing project records', () => {
+test('Start Fresh validates all selected tabs and creates a backup before clearing records', () => {
   const fn = extractFunction('apiStartFreshDatabase');
-  assert.ok(fn.indexOf('var plan = resetTabs.map') < fn.indexOf('makeCopy('));
+  assert.ok(fn.indexOf('var plan = allResetTabs.map') < fn.indexOf('makeCopy('));
   assert.ok(fn.indexOf('makeCopy(') < fn.indexOf('dataRange.clearContent()'));
   assert.match(fn, /assertDatabaseTransferAdmin_\(\)/);
   assert.match(fn, /Confirmation text must be exactly START FRESH/);
+});
+
+
+test('Phase 3 database import rejects populated source/target hierarchy or governance tabs missing on the other side', () => {
+  const helper = extractFunction('assertDatabaseImportCoverage_');
+  const tabs = [
+    'PROJECTS', 'PROJECT_ASSIGNMENTS', 'MAIN_WBS', 'SUB_WBS', 'ACTIVITIES',
+    'DEPENDENCIES', 'BASELINES', 'PROGRESS_UPDATES', 'MILESTONES', 'DELIVERABLES',
+    'PERMITS', 'RISKS', 'ISSUES', 'REPOSITORY', 'WEEKLY_REPORTS', 'TEAM_WORKLOAD',
+    'APPROVALS', 'PROCUREMENT', 'FINANCIAL',
+    'SUB_ACTIVITIES', 'TASKS', 'PROJECT_CALENDAR_ASSIGNMENTS', 'CHANGE_REQUESTS',
+    'CHANGE_APPROVALS', 'UNIFIED_ACTIONS', 'MEETINGS', 'DOCUMENT_REGISTER',
+    'QUALITY_INSPECTIONS', 'QUALITY_NCR', 'QUALITY_ACTIONS', 'QUALITY_ACCEPTANCE',
+    'EVM_COST_BASELINES', 'EVM_EARNED_VALUE_EVIDENCE', 'EVM_ACTUAL_COSTS',
+    'EVM_PERIOD_SNAPSHOTS', 'EVM_PERIOD_CONTROLS', 'CHANGE_SET_JOURNAL'
+  ];
+  const names = Object.fromEntries(tabs.map(key => [key, key]));
+  const makeSpreadsheet = entries => ({
+    getSheetByName: name => Object.prototype.hasOwnProperty.call(entries, name)
+      ? { getLastRow: () => entries[name] } : null
+  });
+  const context = { DB_CONFIG: { TABS: names } };
+  vm.createContext(context);
+  vm.runInContext(helper, context);
+  const completeSource = makeSpreadsheet({ TASKS: 1, SUB_ACTIVITIES: 1 });
+  const completeTarget = makeSpreadsheet({ TASKS: 1, SUB_ACTIVITIES: 1 });
+  assert.equal(context.assertDatabaseImportCoverage_(completeSource, completeTarget), true);
+  assert.throws(() => context.assertDatabaseImportCoverage_(
+    makeSpreadsheet({ SUB_ACTIVITIES: 1 }),
+    makeSpreadsheet({ SUB_ACTIVITIES: 1, TASKS: 3 })
+  ), /source is missing populated project-data tabs: TASKS/);
+  assert.throws(() => context.assertDatabaseImportCoverage_(
+    makeSpreadsheet({ TASKS: 4 }),
+    makeSpreadsheet({})
+  ), /target is missing populated project-data tabs: TASKS/);
+  assert.equal(context.assertDatabaseImportCoverage_(
+    makeSpreadsheet({}),
+    makeSpreadsheet({ TASKS: 1 })
+  ), true, 'an empty destination-only additive sheet does not make the import incomplete');
+  const importer = extractFunction('apiImportDatabaseFromGoogleSheet');
+  assert.ok(importer.indexOf('assertDatabaseImportCoverage_(source, target)') <
+    importer.indexOf('var plan = []'));
+  assert.ok(importer.indexOf('assertDatabaseImportCoverage_(source, target)') <
+    importer.indexOf('makeCopy('), 'coverage must be checked before creating the backup or changing data');
 });

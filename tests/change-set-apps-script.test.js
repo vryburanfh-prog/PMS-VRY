@@ -1,0 +1,678 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'ChangeSet.gs'), 'utf8');
+const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
+
+test('Apps Script change-set adapter parses and exposes the approved-application RPC', () => {
+ assert.doesNotThrow(() => new vm.Script(source));
+ assert.ok(source.includes('function apiApplyApprovedChangeSet('));
+ assert.ok(source.includes('function executeApprovedChangeSetAppsScript_('));
+});
+
+test('change-set operations are project-scoped, revision-checked, locked and journaled', () => {
+ assert.ok(source.includes("assertPermission_('Approvals', 'approve', pid)"));
+ assert.ok(source.includes('function changeSetRequireProject_('));
+ assert.ok(!source.includes('evmRequireProject_(projectId'));
+ assert.ok(source.includes("lock.waitLock(15000)"));
+ assert.ok(source.includes('adapter.writeJournal(journal)'));
+ assert.ok(source.includes('Request_Fingerprint: requestFingerprint'));
+ assert.ok(source.includes('different or unverifiable request fingerprint'));
+ assert.ok(source.includes('Number(current.Record_Revision) !== operation.expectedRevision'));
+ assert.ok(source.includes('Rollback_Failed'));
+ assert.ok(source.includes('Status: \'Committed\''));
+});
+
+test('all seven change-set domains map to explicit module tables and record IDs', () => {
+ ['scope','schedule','cost','resources','risk','documents','quality'].forEach(domain => assert.ok(source.includes(domain + ': { tab:')));
+ ['Main_WBS_ID','Activity_ID','Financial_ID','Assignment_ID','Risk_ID','Document_Record_ID','Inspection_ID'].forEach(id => assert.ok(source.includes("id: '" + id + "'")));
+});
+
+test('change-set migration creates the durable journal and backfills optimistic revisions', () => {
+ assert.ok(database.includes("CHANGE_SET_JOURNAL: 'Change_Set_Journal'"));
+ assert.ok(database.includes('ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_SET_JOURNAL'));
+ assert.ok(database.includes('Record_Revision'));
+ assert.ok(database.includes("'Request_Fingerprint'"));
+ assert.ok(database.includes('updateRecordById_(entry[0], entry[1], recordId, { Record_Revision: 1 })'));
+ assert.ok(code.includes('DB_CONFIG.TABS.CHANGE_SET_JOURNAL'));
+});
+
+test('change-set validator enforces schema, sequential baselines, unique operations and allowlisted domains', () => {
+ assert.ok(source.includes("input.schema !== 'pms-vry.change-set'"));
+ assert.ok(source.includes('targetBaselineRevision !== result.sourceBaselineRevision + 1'));
+ assert.ok(source.includes('seen[operationId]'));
+ assert.ok(source.includes('changeSetDomainConfig_(domain)'));
+ assert.ok(!source.includes('CHANGE_SET_DOMAIN_CONFIG_'));
+ assert.ok(source.includes('operations.length > 100'));
+});
+
+test('approved documents and accepted quality records cannot be destructively changed', () => {
+ assert.ok(source.includes("domain === 'documents' && String(current.Status || '') === 'Approved'"));
+ assert.ok(source.includes("domain === 'quality' && !rollbackChangeSetId"));
+ assert.ok(source.includes('Change-set payload cannot set a derived, financial, dependency or workflow-controlled field: '));
+});
+
+test('approved change request and both approved baselines must match exact provenance', () => {
+ assert.ok(source.includes("String(source.Status) !== 'Approved'"));
+ assert.ok(source.includes('request.Source_Baseline_ID'));
+ assert.ok(source.includes('request.Approved_Baseline_ID'));
+ assert.ok(source.includes('Change request source/approved baseline provenance does not match'));
+});
+
+test('accepted quality inspections are immutable through change-set updates', () => {
+ assert.ok(source.includes("domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')"));
+});
+
+test('uncertain Prepared transactions are blocked from automatic replay', () => {
+ assert.ok(source.includes("String(prior.Status) === 'Prepared'"));
+ assert.ok(source.includes('Administrator reconciliation is required before retry'));
+});
+
+test('partial update/delete writes attempt immediate local compensation', () => {
+ assert.ok(source.includes('Change-set create failed and its immediate compensation also failed'));
+ assert.ok(source.includes('Change-set update failed and its immediate compensation also failed'));
+ assert.ok(source.includes('Change-set delete failed and its immediate compensation also failed'));
+ assert.ok(source.includes('failure.rollbackFailed = true'));
+ assert.ok(source.includes('if (error && error.rollbackFailed) rollbackErrors.push'));
+ assert.ok(source.includes('adapter.deleteRecord(operation.domain, operation.recordId, changeSet.changeSetId)'));
+ assert.ok(source.includes('Rollback target is not owned by this change set'));
+});
+
+test('change-set request fingerprint canonicalizes object key order but preserves operation order', () => {
+ const start = source.indexOf('function changeSetCanonicalJson_(');
+ const end = source.indexOf('function changeSetFingerprint_(', start);
+ assert.ok(start >= 0 && end > start);
+ const canonical = source.slice(start, end);
+ const fn = vm.runInNewContext('(' + canonical.slice(canonical.indexOf('function'), canonical.lastIndexOf('}') + 1) + ')');
+ const left = fn({ b: 2, a: { y: 1, x: 0 }, list: [1, 2] });
+ const right = fn({ list: [1, 2], a: { x: 0, y: 1 }, b: 2 });
+ assert.equal(left, right);
+ assert.notEqual(fn({ list: [2, 1], a: { x: 0, y: 1 }, b: 2 }), right);
+});
+
+test('change-set SHA-256 fingerprint is stable for equivalent normalized payloads', () => {
+ const crypto = require('node:crypto');
+ const start = source.indexOf('function changeSetCanonicalJson_(');
+ const end = source.indexOf('function validateAppsScriptChangeSet_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helpers = source.slice(start, end);
+ const context = {
+   Utilities: {
+     DigestAlgorithm: { SHA_256: 'sha256' },
+     Charset: { UTF_8: 'utf8' },
+     computeDigest: (_algorithm, value) => Array.from(crypto.createHash('sha256').update(value, 'utf8').digest()).map(byte => byte > 127 ? byte - 256 : byte)
+   }
+ };
+ vm.runInNewContext(helpers, context);
+ const first = { schema: 'pms-vry.change-set', operations: [{ payload: { z: 1, a: 2 } }] };
+ const reordered = { operations: [{ payload: { a: 2, z: 1 } }], schema: 'pms-vry.change-set' };
+ assert.equal(context.changeSetFingerprint_(first), context.changeSetFingerprint_(reordered));
+ assert.notEqual(context.changeSetFingerprint_(first), context.changeSetFingerprint_({ ...first, operations: [{ payload: { z: 2, a: 2 } }] }));
+});
+
+test('committed change-set replay rejects a reused ID with a different or missing fingerprint', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ assert.ok(start >= 0);
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+   if (source[i] === '{') depth++;
+   if (source[i] === '}') {
+     depth--;
+     if (depth === 0) { end = i + 1; break; }
+   }
+ }
+ assert.ok(end > start);
+ const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   changeSetFingerprint_: () => 'new-fingerprint',
+   assertNoUnappliedApprovedChangeRequest_: () => true
+ });
+ const adapter = {
+   withLock: callback => callback(),
+   getTransactionsForRequest: () => [],
+   getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'old-fingerprint' })
+ };
+ assert.throws(() => fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
+ adapter.getTransaction = () => ({ Status: 'Committed' });
+ assert.throws(() => fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
+});
+
+test('committed change-set replay is idempotent only when the fingerprint matches', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+   if (source[i] === '{') depth++;
+   if (source[i] === '}') {
+     depth--;
+     if (depth === 0) { end = i + 1; break; }
+   }
+ }
+ const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+   changeSetFingerprint_: () => 'same-fingerprint',
+   assertNoUnappliedApprovedChangeRequest_: () => true
+ });
+ const adapter = {
+   withLock: callback => callback(),
+   getTransactionsForRequest: () => [],
+   getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'same-fingerprint' })
+ };
+ assert.deepEqual(JSON.parse(JSON.stringify(fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter))), {
+   success: true, replayed: true, changeSetId: 'CS-1'
+ });
+});
+
+test('quality record rollback is narrowly permitted only for the creating change set', () => {
+ assert.ok(source.includes('deleteRecord: function (domain, recordId, rollbackChangeSetId)'));
+ assert.ok(source.includes("domain === 'quality' && !rollbackChangeSetId"));
+ assert.ok(source.includes("String(current.Change_Set_ID || '') !== String(rollbackChangeSetId)"));
+ assert.ok(source.includes("domain === 'quality' && (String(current.Status || '') === 'Accepted'"));
+});
+
+test('change-set baseline reads fail closed when immutable schema-v3 snapshot provenance is invalid', () => {
+ const start = source.indexOf('getBaseline: function (baselineId, projectIdValue) {');
+ const end = source.indexOf('readRecord: function', start);
+ assert.ok(start >= 0 && end > start);
+ const getter = source.slice(start, end);
+ assert.ok(getter.includes('assertChangeApprovalBaselineSnapshot_(row)'));
+ assert.ok(getter.includes('validSnapshot && String(row.Approved_By'));
+});
+
+test('change-set execution requires latest consecutive approved baseline history', () => {
+ assert.ok(source.includes('getApprovedProjectBaselines_(changeSet.projectId)'));
+ assert.ok(source.includes('sourceBaselineIndex !== approvedBaselineHistory.length - 2'));
+ assert.ok(source.includes('targetBaselineIndex !== approvedBaselineHistory.length - 1'));
+ assert.ok(source.includes('latest consecutive approved source and target baselines'));
+});
+
+test('one approved change request cannot receive multiple distinct change-set transaction IDs', () => {
+ assert.ok(source.includes('getTransactionsForRequest: function (changeRequestId)'));
+ assert.ok(source.includes('relatedTransactions.length > 1 || relatedTransactions.some(function (row)'));
+ assert.ok(source.includes('already has a different change-set transaction'));
+});
+
+test('change-set adapter rechecks project permission, assignment and active project under lock', () => {
+ const start = source.indexOf('withLock: function (callback) {');
+ const end = source.indexOf('getTransaction: function', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ const lock = body.indexOf('lock.waitLock(15000)');
+ const permission = body.indexOf("assertPermission_('Approvals', 'approve', pid)");
+ const assignment = body.indexOf('assertProjectAssignment_(lockedContext, pid)');
+ const project = body.indexOf("findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)");
+ assert.ok(lock >= 0 && permission > lock && assignment > permission && project > assignment);
+});
+
+test('change-set adapter rejects reserved and workflow fields instead of silently dropping them', () => {
+ assert.ok(source.includes("throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key)"));
+ assert.ok(source.includes('changeSetValidatePayloadFields_(domain, action, item.payload)'));
+ assert.ok(source.includes('changeSetValidateProjectReferences_(domain, pid, clean)'));
+ assert.ok(source.includes('changeSetValidateProjectReferences_(domain, pid, Object.assign({}, current, clean))'));
+ assert.ok(source.includes('changeSetValidateDeleteSafety_(domain, recordId, pid, current, rollbackChangeSetId)'));
+ assert.ok(source.includes("if (create && (domain === 'documents' || domain === 'quality'))"));
+ assert.ok(source.includes("'Transmittal_Received_By', 'Transmittal_Received_At'"));
+ assert.ok(source.includes("'Evidence_Document_IDs_JSON', 'Inspection_Result'"));
+ assert.ok(source.includes("'Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days'"));
+ assert.ok(source.includes("'Budget_Amount', 'Committed_Amount', 'Actual_Spend'"));
+ assert.ok(source.includes("'Workload_Allocation_Pct', 'Assignment_Status'"));
+ assert.ok(source.includes("'Probability', 'Impact_Level', 'Risk_Rating'"));
+});
+
+test('dedicated WBS delete endpoint reuses cross-module preflight for Main WBS and Activities and checks Sub WBS references', () => {
+ const start = code.indexOf('function apiDeleteWbsRecord(');
+ const end = code.indexOf('\nfunction assertScheduleActivityPermission_', start);
+ assert.ok(start >= 0 && end > start);
+ const body = code.slice(start, end);
+ assert.ok(body.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
+ assert.ok(body.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
+ for (const field of ['Sub_WBS_ID', 'Related_Sub_WBS_ID', 'WBS_ID']) assert.ok(body.includes("'" + field + "'"));
+ assert.ok(body.includes('changeSetHasProjectReference_'));
+});
+
+test('legacy Sub WBS archive fails closed while progress, finance, workload, risk, quality or EVM references remain', () => {
+ const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
+ const end = code.indexOf('\nfunction apiSetWbsRecordArchived(', start);
+ assert.ok(start >= 0 && end > start);
+ const tabs = {
+  Activities: [], Progress_Updates: [], Financial_Monitoring: [], Team_Workload: [], Risks: [],
+  Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], EVM_Earned_Value_Evidence: [], Dependencies: []
+ };
+ const context = {
+  DB_CONFIG: { TABS: {
+   ACTIVITIES: 'Activities', PROGRESS_UPDATES: 'Progress_Updates', FINANCIAL: 'Financial_Monitoring',
+   TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
+   QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR',
+   EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence', DEPENDENCIES: 'Dependencies'
+  } },
+  getOptionalTableRecords_: tab => tabs[tab] || [],
+  getTableRecords_: tab => tabs[tab] || [],
+  isActiveDependencyRecord_: row => row.Active !== false
+ };
+ vm.createContext(context);
+ vm.runInContext(code.slice(start, end), context);
+ for (const [tab, field] of [
+  ['Activities', 'Sub_WBS_ID'], ['Progress_Updates', 'Sub_WBS_ID'],
+  ['Financial_Monitoring', 'Sub_WBS_ID'], ['Team_Workload', 'Sub_WBS_ID'],
+  ['Risks', 'Related_Sub_WBS_ID'], ['Quality_Inspections', 'WBS_ID'],
+  ['Quality_Acceptance', 'WBS_ID'], ['Quality_NCR', 'WBS_ID'],
+  ['EVM_Earned_Value_Evidence', 'WBS_ID']
+ ]) {
+  tabs[tab] = [{ Project_ID: 'P-1', [field]: 'SW-1' }];
+  assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /record references it/);
+  tabs[tab] = [];
+ }
+ tabs.Progress_Updates = [{ Sub_WBS_ID: 'SW-1' }];
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /missing or inconsistent project ownership/);
+ assert.ok(code.includes("changeSetHasUnifiedActionReference_('WBS_Structure', recordId, pid)"));
+});
+
+test('WBS restore validates active project and parent ancestry before restoring descendants', () => {
+ assert.ok(code.includes("if (!archiveFlag) {"));
+ assert.ok(code.includes("Restore the project before restoring its Main WBS records."));
+ assert.ok(code.includes("resolveExecutionParent_('MAIN_WBS', existing.Main_WBS_ID, pid)"));
+ assert.ok(code.includes("Cannot restore this legacy Sub WBS without its Main WBS parent."));
+});
+
+test('Main WBS deletion matrix includes progress-update references and legacy Sub WBS parent aliases', () => {
+ const start = source.indexOf('function changeSetHasProjectReference_(');
+ const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
+ assert.ok(start >= 0 && end > start);
+ const tables = {
+  Sub_WBS: [{ Project_ID: 'P-1', Parent_WBS_ID: 'MW-1' }],
+  Activities: [], Sub_Activities: [], Tasks: [], Progress_Updates: [], Financial_Monitoring: [], Procurement_Logistics: [],
+  Team_Workload: [], Risks: [], Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [],
+  EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
+ };
+ const context = {
+  DB_CONFIG: { TABS: {
+   SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks',
+   PROGRESS_UPDATES: 'Progress_Updates', FINANCIAL: 'Financial_Monitoring', PROCUREMENT: 'Procurement_Logistics', TEAM_WORKLOAD: 'Team_Workload',
+   RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_ACCEPTANCE: 'Quality_Acceptance',
+   QUALITY_NCR: 'Quality_NCR', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
+   EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
+  } },
+  getTableRecords_: tab => tables[tab] || [],
+  isActiveDependencyRecord_: row => row.Active !== false
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+ tables.Sub_WBS = [];
+ tables.Progress_Updates = [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+});
+
+test('change-set validates Main/Sub WBS foreign keys against project ownership and parent linkage', () => {
+ const startA = source.indexOf('function changeSetAssertProjectReference_(');
+ const endA = source.indexOf('\nfunction changeSetDomainRecord_(', startA);
+ assert.ok(startA >= 0 && endA > startA);
+ const rows = {
+  Main_WBS: [
+   { Main_WBS_ID: 'MW-1', Project_ID: 'P-1' },
+   { Main_WBS_ID: 'MW-2', Project_ID: 'P-2' }
+  ],
+  Sub_WBS: [
+   { Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' },
+   { Sub_WBS_ID: 'SW-2', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-2' }
+  ]
+ };
+ const context = {
+  DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+  findRecordRowById_: (tab, field, id) => (rows[tab] || []).find(row => String(row[field]) === String(id)) || null
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(startA, endA), context);
+ assert.equal(context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }), true);
+ assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-2' }), /another project/);
+ assert.throws(() => context.changeSetValidateProjectReferences_('resources', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-2' }), /does not belong/);
+ assert.throws(() => context.changeSetValidateProjectReferences_('resources', 'P-1', { Sub_WBS_ID: 'SW-1' }), /requires a Main WBS/);
+ assert.throws(() => context.changeSetValidateProjectReferences_('cost', 'P-1', { Main_WBS_ID: 'MISSING' }), /not found/);
+ assert.equal(context.changeSetValidateProjectReferences_('risk', 'P-1', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }), true);
+ assert.throws(() => context.changeSetValidateProjectReferences_('risk', 'P-1', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-2' }), /does not belong/);
+});
+
+test('change-set delete preflight protects WBS, CPM, quality, EVM and action references', () => {
+ const start = source.indexOf('function changeSetHasProjectReference_(');
+ const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
+ assert.ok(start >= 0 && end > start);
+ const tables = {
+  Sub_WBS: [], Activities: [], Dependencies: [], Financial_Monitoring: [], Procurement_Logistics: [], Team_Workload: [], Risks: [],
+  Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], Progress_Updates: [], EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
+ };
+ const context = {
+  DB_CONFIG: { TABS: {
+   SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', FINANCIAL: 'Financial_Monitoring',
+   PROCUREMENT: 'Procurement_Logistics', TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
+   QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR', PROGRESS_UPDATES: 'Progress_Updates', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
+   EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
+  } },
+  getTableRecords_: tab => tables[tab] || [],
+  isActiveDependencyRecord_: row => row.Active !== false
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ tables.Sub_WBS = [{ Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+ tables.Sub_WBS = [];
+ for (const [tab, field, row] of [
+  ['Progress_Updates', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+  ['Financial_Monitoring', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+  ['Procurement_Logistics', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+  ['Team_Workload', 'Main_WBS_ID', { Assigned_Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+  ['Risks', 'Related_Main_WBS_ID', { Project_ID: 'P-1', Related_Main_WBS_ID: 'MW-1' }],
+  ['Quality_Inspections', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }],
+  ['Quality_Acceptance', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }],
+  ['Quality_NCR', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }],
+  ['EVM_Earned_Value_Evidence', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }]
+ ]) {
+  tables[tab] = [row];
+  assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+  tables[tab] = [];
+ }
+ tables.Dependencies = [{ Project_ID: 'P-1', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /schedule dependency/);
+ // Missing ownership is ambiguous: a matching active dependency must block deletion.
+ tables.Dependencies = [{ Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /schedule dependency/);
+ // Inactive dependencies remain historical references and still block physical deletion.
+ tables.Dependencies = [{ Project_ID: 'P-1', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: false }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /schedule dependency/);
+ // A matching dependency with a different project owner is corrupt and fails closed.
+ tables.Dependencies = [{ Project_ID: 'P-2', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /inconsistent project ownership/);
+ tables.Dependencies = [];
+ for (const tab of ['Progress_Updates', 'EVM_Earned_Value_Evidence', 'Quality_Inspections', 'Quality_Acceptance', 'Quality_NCR']) {
+  tables[tab] = [{ Project_ID: 'P-1', Activity_ID: 'ACT-1' }];
+  assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /progress logs, Earned Value evidence, quality records or Unified Actions/);
+  tables[tab] = [];
+ }
+ // An orphaned progress log is ambiguous and must fail closed too.
+ tables.Progress_Updates = [{ Activity_ID: 'ACT-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /progress logs, Earned Value evidence, quality records or Unified Actions/);
+ tables.Progress_Updates = [];
+ tables.Progress_Updates = [{ Project_ID: 'P-2', Activity_ID: 'ACT-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /inconsistent project ownership/);
+ tables.Progress_Updates = [];
+ tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'WBS_Schedule', Source_Record_ID: 'ACT-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /Unified Actions reference it/);
+ tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'WBS_Structure', Source_Record_ID: 'MW-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /Unified Action references it/);
+ tables.Unified_Actions = [];
+ tables.EVM_Actual_Costs = [{ Project_ID: 'P-1', Source_Financial_ID: 'FIN-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), /EVM Actual Cost evidence/);
+ // Orphaned or explicitly foreign-owned EVM evidence is ambiguous and must fail closed.
+ tables.EVM_Actual_Costs = [{ Source_Financial_ID: 'FIN-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), /EVM Actual Cost evidence/);
+ tables.EVM_Actual_Costs = [{ Project_ID: 'P-2', Source_Financial_ID: 'FIN-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('cost', 'FIN-1', 'P-1', {}), /missing or inconsistent project ownership/);
+ tables.EVM_Actual_Costs = [];
+ assert.equal(context.changeSetValidateDeleteSafety_('cost', 'FIN-2', 'P-1', {}), true);
+ tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'Risks', Source_Record_ID: 'RISK-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('risk', 'RISK-1', 'P-1', {}), /Unified Action references it/);
+ tables.Unified_Actions = [{ Source_Module: 'Risks', Source_Record_ID: 'RISK-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('risk', 'RISK-1', 'P-1', {}), /Unified Action references it/);
+ tables.Unified_Actions = [{ Project_ID: 'P-2', Source_Module: 'Risks', Source_Record_ID: 'RISK-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('risk', 'RISK-1', 'P-1', {}), /inconsistent project ownership/);
+ tables.Unified_Actions = [];
+ tables.Financial_Monitoring = [{ Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+ tables.Financial_Monitoring = [];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('documents', 'DOC-1', 'P-1', {}), /controlled document workflow/);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, null), /controlled quality workflow/);
+ assert.equal(context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), true);
+ tables.Quality_NCR = [{ Project_ID: 'P-1', Inspection_ID: 'INSP-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), /related NCR references it/);
+ tables.Quality_NCR = [];
+ tables.Unified_Actions = [{ Project_ID: 'P-1', Source_Module: 'Quality_Management', Source_Record_ID: 'INSP-1' }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('quality', 'INSP-1', 'P-1', {}, 'CS-1'), /Unified Action references it/);
+});
+test('Apps Script change sets enforce positive domain field allowlists and disable generic creates', () => {
+ const start = source.indexOf('function changeSetDomainEditableFields_(');
+ const end = source.indexOf('\nfunction validateAppsScriptChangeSet_(', start);
+ assert.ok(start >= 0 && end > start);
+ const context = {
+  changeSetDomainConfig_: domain => ({ project: 'Project_ID', id: domain === 'schedule' ? 'Activity_ID' : 'Record_ID' })
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ assert.doesNotThrow(() => context.changeSetValidatePayloadFields_('schedule', 'update', { Activity_Name: 'Updated activity' }));
+ assert.doesNotThrow(() => context.changeSetValidatePayloadFields_('risk', 'update', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }));
+ assert.throws(() => context.changeSetValidatePayloadFields_('schedule', 'update', { Forecast_Start_Date: '2027-01-01' }), /derived, financial, dependency or workflow-controlled field/);
+ assert.throws(() => context.changeSetValidatePayloadFields_('schedule', 'update', { Unreviewed_Column: 'value' }), /not allowlisted for domain schedule/);
+ assert.throws(() => context.changeSetValidatePayloadFields_('schedule', 'create', { Activity_Name: 'New activity' }), /create operations are disabled/);
+ assert.ok(source.includes('const allowedFields = changeSetDomainEditableFields_(domain)'));
+ assert.ok(source.includes('allowedFields.indexOf(key) === -1'));
+ assert.ok(source.includes('Generic change-set create operations are disabled'));
+ for (const domain of ['scope', 'schedule', 'cost', 'resources', 'risk', 'documents', 'quality']) {
+  for (const field of context.changeSetDomainEditableFields_(domain)) {
+   assert.doesNotThrow(() => context.changeSetValidatePayloadFields_(domain, 'update', { [field]: 'safe metadata' }),
+    domain + '.' + field + ' must be accepted by its own allowlist');
+  }
+ }
+});
+
+test('change-set allowlist fields exist in the canonical module write models', () => {
+ const functionBody = (sourceText, name) => {
+  const start = sourceText.indexOf('function ' + name + '(');
+  const end = sourceText.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, name + ' must exist');
+  return sourceText.slice(start, end);
+ };
+ const mainWbs = functionBody(code, 'apiSaveMainWbs');
+ const activity = functionBody(code, 'apiSaveActivity');
+ const financial = functionBody(code, 'apiSaveFinancialItem');
+ const workload = functionBody(code, 'apiSaveTeamWorkloadAssignment');
+ for (const field of ['Module_Name', 'Module_Description', 'Responsible_Team_Lead', 'Description', 'Remarks']) assert.ok(mainWbs.includes(field + ':'), 'scope field ' + field);
+ for (const field of ['Activity_Name', 'Responsible_Person', 'Remarks']) assert.ok(activity.includes(field + ':'), 'schedule field ' + field);
+ for (const field of ['Cost_Category', 'Line_Item_Description', 'Remarks']) assert.ok(financial.includes(field + ':'), 'cost field ' + field);
+ for (const field of ['Employee_Name', 'Position', 'Department_Or_Team', 'Main_Scope_Of_Responsibility', 'Supporting_Scope', 'Project_Manager_Remarks']) assert.ok(workload.includes(field + ':'), 'resource field ' + field);
+ const riskStart = presentation.indexOf("'Risks': {");
+ const riskEnd = presentation.indexOf("\n      'Issues':", riskStart);
+ assert.ok(riskStart >= 0 && riskEnd > riskStart);
+ const riskForm = presentation.slice(riskStart, riskEnd);
+ for (const field of ['Risk_Description', 'Risk_Cause', 'Potential_Impact', 'Risk_Owner', 'Mitigation_Plan', 'Contingency_Plan', 'Remarks', 'Related_Main_WBS_ID', 'Related_Sub_WBS_ID']) {
+  assert.ok(riskForm.includes("name: '" + field + "'"), 'risk field ' + field);
+ }
+ const documentStart = database.indexOf('ensureSheetAndHeaders(DB_CONFIG.TABS.DOCUMENT_REGISTER');
+ const qualityStart = database.indexOf('ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_INSPECTIONS', documentStart);
+ const qualityEnd = database.indexOf('ensureSheetAndHeaders(DB_CONFIG.TABS.QUALITY_NCR', qualityStart);
+ assert.ok(documentStart >= 0 && qualityStart > documentStart && qualityEnd > qualityStart);
+ const documentSchema = database.slice(documentStart, qualityStart);
+ const qualitySchema = database.slice(qualityStart, qualityEnd);
+ for (const field of ['Title', 'Document_Type', 'Expiry_Date']) assert.ok(documentSchema.includes("'" + field + "'"), 'document field ' + field);
+ for (const field of ['ITP_Reference', 'Checklist_Revision', 'Inspection_Type']) assert.ok(qualitySchema.includes("'" + field + "'"), 'quality field ' + field);
+});
+
+
+test('both change-set executors register before-images before attempting each write', () => {
+ const appsStart = source.indexOf('prepared.forEach(function (item)');
+ const appsEnd = source.indexOf('adapter.writeAudit({', appsStart);
+ assert.ok(appsStart >= 0 && appsEnd > appsStart);
+ const appsApply = source.slice(appsStart, appsEnd);
+ assert.ok(appsApply.indexOf('applied.push(item)') >= 0);
+ for (const call of ['adapter.createRecord(', 'adapter.updateRecord(', 'adapter.deleteRecord(']) {
+  assert.ok(appsApply.indexOf('applied.push(item)') < appsApply.indexOf(call), call + ' must be covered by compensation before invocation');
+ }
+ const nodeSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'change-set-transaction.js'), 'utf8');
+ const nodeStart = nodeSource.indexOf('prepared.forEach(item => {');
+ const nodeEnd = nodeSource.indexOf('adapter.writeAudit({', nodeStart);
+ assert.ok(nodeStart >= 0 && nodeEnd > nodeStart);
+ const nodeApply = nodeSource.slice(nodeStart, nodeEnd);
+ assert.ok(nodeApply.indexOf('applied.push(item)') >= 0);
+ for (const call of ['adapter.createRecord(', 'adapter.updateRecord(', 'adapter.deleteRecord(']) {
+  assert.ok(nodeApply.indexOf('applied.push(item)') < nodeApply.indexOf(call), call + ' must be covered by compensation before invocation');
+ }
+});
+
+
+test('Issue deletion fails closed while a Unified Action references the Issue', () => {
+ const start = source.indexOf('function changeSetHasProjectReference_(');
+ const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
+ assert.ok(start >= 0 && end > start);
+ const context = {
+  DB_CONFIG: { TABS: { UNIFIED_ACTIONS: 'Unified_Actions' } },
+  getTableRecords_: tab => tab === 'Unified_Actions' ? [{ Project_ID: 'P-1', Source_Module: 'Issues', Source_Record_ID: 'ISS-1' }] : []
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('issue', 'ISS-1', 'P-1', {}, null),
+  /Cannot delete this Issue while a Unified Action references it/);
+ assert.equal(context.changeSetValidateDeleteSafety_('issue', 'ISS-2', 'P-1', {}, null), true);
+
+ const startDelete = code.indexOf('function apiDeleteProjectControlRecord(');
+ const endDelete = code.indexOf('\nfunction ', startDelete + 1);
+ const deleteBody = code.slice(startDelete, endDelete);
+ assert.ok(deleteBody.includes("changeSetValidateDeleteSafety_('issue', recordId, pid, existing, null)"));
+});
+
+
+test('Weekly Report deletion preserves Unified Action source references', () => {
+ const start = code.indexOf('function apiDeleteWeeklyReport(');
+ const end = code.indexOf('\nfunction ', start + 1);
+ assert.ok(start >= 0 && end > start);
+ const body = code.slice(start, end);
+ assert.ok(body.includes("changeSetHasUnifiedActionReference_('Weekly_Reports', reportId, pid)"));
+ assert.ok(body.includes('Cannot delete this Weekly Report while a Unified Action references it'));
+});
+
+
+test('cross-module WBS references reject archived nodes and preserve Weekly Report links', () => {
+ const start = source.indexOf('function changeSetAssertProjectReference_(');
+ const end = source.indexOf('\nfunction changeSetValidateProjectReferences_(', start);
+ assert.ok(start >= 0 && end > start);
+ const rows = {
+  Main_WBS: [{ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: 'TRUE' }],
+  Sub_WBS: [{ Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' }]
+ };
+ const context = {
+  DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+  findRecordRowById_: (tab, field, id) => (rows[tab] || []).find(row => String(row[field]) === String(id)) || null
+ };
+ vm.createContext(context);
+ vm.runInContext(source.slice(start, end), context);
+ assert.throws(() => context.changeSetAssertProjectReference_('Main_WBS', 'Main_WBS_ID', 'MW-1', 'P-1', 'Record Main WBS'), /reference is archived/);
+ rows.Main_WBS[0].Is_Archived = false;
+ rows.Sub_WBS[0].Is_Archived = true;
+ assert.throws(() => context.changeSetAssertProjectReference_('Sub_WBS', 'Sub_WBS_ID', 'SW-1', 'P-1', 'Record Sub WBS'), /reference is archived/);
+
+ const mainDeleteStart = source.indexOf('function changeSetValidateDeleteSafety_(');
+ const mainDeleteEnd = source.indexOf('\nfunction changeSetDomainRecord_(', mainDeleteStart);
+ const deleteBody = source.slice(mainDeleteStart, mainDeleteEnd);
+ assert.ok(deleteBody.includes('[DB_CONFIG.TABS.WEEKLY_REPORTS, \'Main_WBS_ID\']'));
+ assert.ok(code.includes("[DB_CONFIG.TABS.WEEKLY_REPORTS, ['Main_WBS_ID'], 'Weekly Report']"));
+ assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Activities."));
+ assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Progress Logs."));
+ assert.ok(code.includes("Archived Activities cannot receive new or updated Progress Logs."));
+ assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Weekly Reports."));
+});
+
+
+test('Main WBS archive is blocked while a Weekly Report retains its WBS reference', () => {
+ const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
+ const end = code.indexOf('\nfunction apiSetWbsRecordArchived(', start);
+ assert.ok(start >= 0 && end > start);
+ const tabs = { Weekly_Reports: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }] };
+ const context = {
+  DB_CONFIG: { TABS: {
+   PROGRESS_UPDATES: 'Progress_Updates', WEEKLY_REPORTS: 'Weekly_Reports',
+   FINANCIAL: 'Financial', PROCUREMENT: 'Procurement', TEAM_WORKLOAD: 'Workload',
+   RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
+   QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR',
+   EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence'
+  } },
+  getOptionalTableRecords_: tab => tabs[tab] || [],
+  getTableRecords_: tab => tabs[tab] || []
+ };
+ vm.createContext(context);
+ vm.runInContext(code.slice(start, end), context);
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /Weekly Report record references it/);
+ tabs.Weekly_Reports = [{ Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /missing or inconsistent project ownership/);
+});
+
+test('Main WBS ordinary save cannot bypass archived record or project restore controls', () => {
+ const start = code.indexOf('function apiSaveMainWbs(');
+ const end = code.indexOf('\nfunction ', start + 1);
+ assert.ok(start >= 0 && end > start);
+ const body = code.slice(start, end);
+ assert.ok(body.includes('Archived projects cannot receive new or updated Main WBS records'));
+ assert.ok(body.includes('Archived Main WBS records cannot be edited through the ordinary save endpoint'));
+ assert.ok(body.indexOf('Archived Main WBS records cannot be edited') < body.indexOf('saveRecordAndAuditUnderLock_'));
+});
+
+test('progress, activity and weekly report mutations reject archived hierarchy targets', () => {
+ const activityStart = code.indexOf('function apiSaveActivity(');
+ const activityEnd = code.indexOf('\nfunction ', activityStart + 1);
+ const activityBody = code.slice(activityStart, activityEnd);
+ assert.ok(activityBody.includes('Archived Main WBS records cannot receive new or updated Activities.'));
+ assert.ok(activityBody.includes('Archived Activities cannot be edited through the ordinary Activity save endpoint'));
+ assert.ok(activityBody.includes('Archived predecessor Activities cannot be selected'));
+ const progressStart = code.indexOf('function apiSaveProgressLog(');
+ const progressEnd = code.indexOf('\nfunction ', progressStart + 1);
+ const progressBody = code.slice(progressStart, progressEnd);
+ assert.ok(progressBody.includes('Archived Main WBS records cannot receive new or updated Progress Logs.'));
+ assert.ok(progressBody.includes('Archived Activities cannot receive new or updated Progress Logs.'));
+ const reviewStart = code.indexOf('function apiReviewProgressLog(');
+ const reviewEnd = code.indexOf('\nfunction ', reviewStart + 1);
+ const reviewBody = code.slice(reviewStart, reviewEnd);
+ assert.ok(reviewBody.includes('Archived Activities cannot receive new or updated Progress Logs.'));
+ const weeklyStart = code.indexOf('function apiSaveWeeklyReport(');
+ const weeklyEnd = code.indexOf('\nfunction ', weeklyStart + 1);
+ const weeklyBody = code.slice(weeklyStart, weeklyEnd);
+ assert.ok(weeklyBody.includes('Archived Main WBS records cannot receive new or updated Weekly Reports.'));
+});
+
+
+test('Project Controls Risk save validates active project-owned WBS references', () => {
+ const start = code.indexOf('function apiSaveProjectControlRecord(');
+ const end = code.indexOf('\nfunction ', start + 1);
+ assert.ok(start >= 0 && end > start);
+ const body = code.slice(start, end);
+ assert.ok(body.includes("changeSetValidateProjectReferences_('risk', pid, cleanRecord)"));
+ assert.ok(body.indexOf("changeSetValidateProjectReferences_('risk', pid, cleanRecord)") < body.indexOf('saveRecordAndAuditUnderLock_'));
+});
+
+
+test('generic Project Controls deletion maps supported Unified Action source records', () => {
+ const start = code.indexOf('function unifiedActionSourceModuleForRecord_(');
+ const end = code.indexOf('\nfunction apiDeleteProjectControlRecord(', start);
+ assert.ok(start >= 0 && end > start);
+ const context = { DB_CONFIG: { TABS: {
+  RISKS: 'Risks', ISSUES: 'Issues', CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
+  DOCUMENT_REGISTER: 'Document_Register', QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
+  QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance', ACTIVITIES: 'Activities',
+  WEEKLY_REPORTS: 'Weekly_Reports', MEETINGS: 'Meetings'
+ } } };
+ vm.createContext(context);
+ vm.runInContext(code.slice(start, end), context);
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Change_Requests', 'Change_Request_ID'), 'Change_Management');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Change_Approvals', 'Change_Approval_ID'), 'Approvals');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Document_Register', 'Document_Record_ID'), 'Document_Control');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Quality_NCR', 'NCR_ID'), 'Quality_Management');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Meetings', 'Meeting_ID'), 'Meetings');
+ assert.equal(context.unifiedActionSourceModuleForRecord_('Unrelated', 'Record_ID'), '');
+ const deleteStart = code.indexOf('function apiDeleteProjectControlRecord(');
+ const deleteEnd = code.indexOf('\nfunction ', deleteStart + 1);
+ const deleteBody = code.slice(deleteStart, deleteEnd);
+ assert.ok(deleteBody.includes('unifiedActionSourceModuleForRecord_(cfg.tab, cfg.idCol)'));
+ assert.ok(deleteBody.includes('changeSetHasUnifiedActionReference_(actionSourceModule, recordId, pid)'));
+});
+
+
+test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up and compensation', () => {
+ const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)');
+ const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot)', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ assert.match(body, /domain === 'scope' \|\| domain === 'schedule'/);
+ assert.match(body, /dedicated WBS workflow so project progress is recalculated and compensated/);
+ assert.match(code, /type === 'activity' \|\| type === 'main'/);
+ assert.match(code, /rollbackDeletedWbsRecordAndRecalculate_/);
+});

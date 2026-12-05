@@ -25,18 +25,168 @@ test('adapts real PMS activity, dependency, baseline and financial row fields', 
   assert.equal(report.baseline.id, 'BL-001');
   assert.equal(report.baselineComparison.every(x => x.hasSnapshotMatch), true);
   assert.equal(report.finance.remainingBudgetAfterActual, 700);
-  assert.ok(report.warnings.some(x => x.includes('EVM PV and EV are not inferred')));
+  assert.ok(report.warnings.some(x => x.includes('EVM is unavailable:')));
 });
 
-test('rejects cross-project dependency and unsupported relationship types', () => {
+test('EVM remains unavailable without approved time-phased valuation provenance', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies
+  });
+  assert.equal(report.evm.available, false);
+  assert.match(report.evm.reason, /No approved time-phased cost baseline/);
+});
+
+test('EVM becomes available only with approved baseline, period values and evidence', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies,
+    evmPeriod: {
+      baseline: { baselineId: 'BL-COST-1', revision: 1, status: 'Approved',
+        timePhased: true, currencyCode: 'PHP', bac: 1000000,
+        periods: [
+          { controlPeriod: '2026-02', startDate: '2026-02-01', endDate: '2026-02-28', plannedValue: 100000 },
+          { controlPeriod: '2026-03', startDate: '2026-03-01', endDate: '2026-03-31', plannedValue: 900000 }
+        ] },
+      controlPeriod: '2026-02', periodStart: '2026-02-01', periodEnd: '2026-02-28',
+      asOfDate: '2026-02-28', measurementMethod: 'Accepted Quantity',
+      earnedValueEvidenceIds: ['QA-1'], actualCostSource: 'Approved cost ledger',
+      pv: 100000, ev: 90000, ac: 95000
+    }
+  });
+  assert.equal(report.evm.available, true);
+  assert.equal(report.evm.metrics.spi.value, 0.9);
+  assert.equal(report.evm.metrics.cpi.value, 90000 / 95000);
+});
+
+test('accepted-quantity progress rolls up only approved quality acceptance records', () => {
+  const acceptedProject = { ...project, Progress_Method: 'Accepted Quantity-Based Accomplishment' };
+  const acceptedActivities = [
+    { ...activities[0], Target_Quantity: 100 },
+    { ...activities[1], Target_Quantity: 50 }
+  ];
+  const qualityAcceptances = [
+    { Project_ID: 'P-1', Acceptance_ID: 'QA-1', Activity_ID: 'A', Accepted_Quantity: 40, Status: 'Accepted' },
+    { Project_ID: 'P-1', Acceptance_ID: 'QA-2', Activity_ID: 'B', Accepted_Quantity: 25, Status: 'Accepted' },
+    { Project_ID: 'P-1', Acceptance_ID: 'QA-3', Activity_ID: 'A', Accepted_Quantity: 50, Status: 'Pending' }
+  ];
+  const report = buildPmsProjectControlsReport({
+    project: acceptedProject, statusDate: '2026-02-01', activities: acceptedActivities,
+    dependencies, qualityAcceptances
+  });
+  assert.equal(report.progress.actual.available, true);
+  assert.equal(report.progress.actual.value, 43.33);
+  assert.equal(report.progress.planned.value, 41.67);
+});
+
+test('accepted-quantity progress fails closed when quality permission or accepted records are invalid', () => {
+  const acceptedProject = { ...project, Progress_Method: 'Accepted Quantity-Based Accomplishment' };
+  const acceptedActivities = activities.map(row => ({ ...row, Target_Quantity: 100 }));
+  const denied = buildPmsProjectControlsReport({
+    project: acceptedProject, statusDate: '2026-02-01', activities: acceptedActivities,
+    dependencies, qualityAcceptances: null
+  });
+  assert.equal(denied.progress.actual.available, false);
+  assert.match(denied.progress.actual.reason, /Quality Management permission/);
+  const crossProject = buildPmsProjectControlsReport({
+    project: acceptedProject, statusDate: '2026-02-01', activities: acceptedActivities,
+    dependencies, qualityAcceptances: [
+      { Project_ID: 'P-2', Acceptance_ID: 'QA-1', Activity_ID: 'A', Accepted_Quantity: 5, Status: 'Accepted' }
+    ]
+  });
+  assert.equal(crossProject.progress.actual.available, false);
+  const noAcceptance = buildPmsProjectControlsReport({
+    project: acceptedProject, statusDate: '2026-02-01', activities: acceptedActivities,
+    dependencies, qualityAcceptances: []
+  });
+  assert.equal(noAcceptance.progress.actual.value, 0);
+});
+
+test('API adapter gates accepted-quantity progress on Quality Management permission', () => {
+  const apiData = {
+    success: true, project: { ...project, Progress_Method: 'Accepted Quantity-Based Accomplishment' },
+    statusDate: '2026-02-01', activities: activities.map(row => ({ ...row, Target_Quantity: 100 })),
+    mainWbs: [], subWbs: [], dependencies: [],
+    qualityAcceptances: [{ Project_ID: 'P-1', Acceptance_ID: 'QA-1', Activity_ID: 'A', Accepted_Quantity: 10, Status: 'Accepted' }],
+    access: { schedule: true, qualityManagement: false, financialMonitoring: false }
+  };
+  const denied = buildPmsProjectControlsReportFromApi(apiData);
+  assert.equal(denied.progress.actual.available, false);
+  const allowed = buildPmsProjectControlsReportFromApi({
+    ...apiData, access: { ...apiData.access, qualityManagement: true }
+  });
+  assert.equal(allowed.progress.actual.available, true);
+  assert.equal(allowed.progress.actual.value, 5);
+});
+
+test('CPM calendar dates are unavailable without an explicit project calendar', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies
+  });
+  assert.equal(report.schedule.calendar.available, false);
+  assert.match(report.schedule.calendar.reason, /No explicit versioned project calendar/);
+  assert.equal(report.schedule.calendarDates, undefined);
+});
+
+test('CPM offsets map to inclusive Gantt dates only with an explicit versioned calendar', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies,
+    projectStartDate: '2026-01-01',
+    calendar: {
+      calendarId: 'CAL-TEST', version: 1, timeZone: 'Asia/Manila',
+      workingDays: [1, 2, 3, 4, 5], hoursPerDay: 8,
+      holidays: ['2026-01-01'], exceptions: []
+    }
+  });
+  assert.equal(report.schedule.calendar.available, true);
+  assert.equal(report.schedule.calendar.calendarId, 'CAL-TEST');
+  const dates = new Map(report.schedule.calendarDates.map(row => [row.activityId, row]));
+  assert.equal(dates.get('A').earlyStartDate, '2026-01-02');
+  assert.equal(dates.get('A').earlyFinishDate, '2026-01-05');
+  assert.equal(dates.get('B').earlyStartDate, '2026-01-06');
+  assert.equal(dates.get('B').earlyFinishDate, '2026-01-08');
+});
+
+test('invalid project calendar is reported unavailable without inventing calendar dates', () => {
+  const report = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities, dependencies,
+    projectStartDate: '2026-01-01',
+    calendar: { calendarId: 'BAD', version: 1, timeZone: 'Invalid/Zone',
+      workingDays: [1, 2, 3, 4, 5], hoursPerDay: 8, holidays: [], exceptions: [] }
+  });
+  assert.equal(report.schedule.calendar.available, false);
+  assert.match(report.schedule.calendar.reason, /IANA timezone/);
+  assert.equal(report.schedule.calendarDates, undefined);
+});
+
+test('rejects cross-project dependencies and unsupported relationship types', () => {
   assert.throws(() => buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01', activities,
     dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'OTHER', Successor_ID: 'B', Dependency_Type: 'FS' }]
   }), /outside the active project schedule/);
   assert.throws(() => buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01', activities,
-    dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'SS' }]
-  }), /supports Finish-to-Start/);
+    dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'XX' }]
+  }), /must be FS, SS, FF, or SF/);
+});
+
+test('project controls adapter applies relationship types and signed whole-working-day lag/lead', () => {
+  const ss = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities,
+    dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+      Dependency_Type: 'SS', Lag_Or_Lead_Days: 1 }]
+  });
+  const ssById = new Map(ss.schedule.activities.map(item => [item.id, item]));
+  assert.equal(ss.schedule.durationInWorkingDays, 4);
+  assert.equal(ssById.get('B').es, 1);
+  assert.equal(ssById.get('B').ef, 4);
+
+  const fsLead = buildPmsProjectControlsReport({
+    project, statusDate: '2026-02-01', activities,
+    dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+      Dependency_Type: 'FS', Lag_Or_Lead_Days: -1 }]
+  });
+  const leadById = new Map(fsLead.schedule.activities.map(item => [item.id, item]));
+  assert.equal(leadById.get('B').es, 1);
+  assert.equal(fsLead.schedule.durationInWorkingDays, 4);
 });
 
 test('isolates projects and ignores archived activities and inactive dependencies', () => {
@@ -74,6 +224,31 @@ test('weighted progress is unavailable when any activity weight or progress valu
   assert.match(missingWeight.progress.actual.reason, /Activity_Weight/);
 });
 
+test('API adapter withholds EVM when schedule or financial permission is absent', () => {
+  const evmPeriod = {
+    baseline: { baselineId: 'BL-COST-1', revision: 1, status: 'Approved',
+      timePhased: true, currencyCode: 'PHP', bac: 1000000,
+      periods: [
+        { controlPeriod: '2026-02', startDate: '2026-02-01', endDate: '2026-02-28', plannedValue: 100000 },
+        { controlPeriod: '2026-03', startDate: '2026-03-01', endDate: '2026-03-31', plannedValue: 900000 }
+      ] },
+    controlPeriod: '2026-02', periodStart: '2026-02-01', periodEnd: '2026-02-28',
+    asOfDate: '2026-02-28', measurementMethod: 'Accepted Quantity',
+    earnedValueEvidenceIds: ['QA-1'], actualCostSource: 'Approved cost ledger',
+    pv: 100000, ev: 90000, ac: 95000
+  };
+  const restricted = buildPmsProjectControlsReportFromApi({
+    success: true, project, statusDate: '2026-02-01', evmPeriod,
+    access: { schedule: true, financialMonitoring: false }
+  });
+  assert.equal(restricted.evm.available, false);
+  const authorized = buildPmsProjectControlsReportFromApi({
+    success: true, project, statusDate: '2026-02-01', evmPeriod,
+    access: { schedule: true, financialMonitoring: true }
+  });
+  assert.equal(authorized.evm.available, true);
+});
+
 test('reports missing baseline and missing weights as data-quality gaps', () => {
   const report = buildPmsProjectControlsReport({
     project, statusDate: '2026-02-01',
@@ -84,6 +259,90 @@ test('reports missing baseline and missing weights as data-quality gaps', () => 
   assert.ok(report.warnings.length >= 3);
 });
 
+
+function hierarchyInput(method) {
+  return {
+    project: { Project_ID: 'P-1', Project_Name: 'Hierarchy sample', Progress_Method: method },
+    statusDate: '2026-02-01',
+    mainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', WBS_Weight: 100, Target_Quantity: 100, Baseline_Duration: 10 }],
+    subWbs: [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-1',
+      WBS_Weight: 40, Target_Quantity: 40, Baseline_Duration: 4 }],
+    activities: [
+      { Project_ID: 'P-1', Activity_ID: 'A-SUB', Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1',
+        Activity_Weight: 100, Target_Quantity: 40, Actual_Quantity: 20, Baseline_Duration: 4,
+        Planned_Progress: 60, Actual_Progress: 10 },
+      { Project_ID: 'P-1', Activity_ID: 'A-DIRECT', Main_WBS_ID: 'M-1',
+        Activity_Weight: 60, Target_Quantity: 60, Actual_Quantity: 30, Baseline_Duration: 6,
+        Planned_Progress: 40, Actual_Progress: 10 }
+    ]
+  };
+}
+
+test('approved activity weights roll up consistently through Sub WBS, Main WBS and Project', () => {
+  const report = buildPmsProjectControlsReport(hierarchyInput('Approved Activity Weights'));
+  assert.equal(report.progress.planned.available, true);
+  assert.equal(report.progress.planned.value, 48);
+  assert.equal(report.progress.actual.value, 10);
+});
+
+test('quantity-based accomplishment uses quantities as weights and actual quantity as earned progress', () => {
+  const report = buildPmsProjectControlsReport(hierarchyInput('Quantity-Based Accomplishment'));
+  assert.equal(report.progress.planned.value, 48);
+  assert.equal(report.progress.actual.value, 50);
+});
+
+test('duration-based weighting uses baseline duration at each WBS level', () => {
+  const report = buildPmsProjectControlsReport(hierarchyInput('Duration-Based Weighting'));
+  assert.equal(report.progress.planned.value, 48);
+  assert.equal(report.progress.actual.value, 10);
+});
+
+test('manually approved WBS weights require complete 100-percent sibling allocations', () => {
+  const input = hierarchyInput('Manually Approved WBS Weights');
+  const valid = buildPmsProjectControlsReport(input);
+  assert.equal(valid.progress.planned.value, 48);
+  assert.equal(valid.progress.actual.value, 10);
+
+  const invalid = buildPmsProjectControlsReport({
+    ...input,
+    activities: input.activities.map(row => row.Activity_ID === 'A-DIRECT'
+      ? { ...row, Activity_Weight: 50 } : row)
+  });
+  assert.equal(invalid.progress.planned.available, false);
+  assert.equal(invalid.progress.actual.available, false);
+  assert.match(invalid.progress.actual.reason, /total exactly 100/);
+});
+
+test('hierarchical progress is unavailable when a child references a missing or cross-project parent', () => {
+  const input = hierarchyInput('Approved Activity Weights');
+  input.subWbs[0].Parent_Main_WBS_ID = 'M-OTHER';
+  const report = buildPmsProjectControlsReport(input);
+  assert.equal(report.progress.planned.available, false);
+  assert.equal(report.progress.actual.available, false);
+  assert.match(report.progress.actual.reason, /cross-project Main WBS parent/);
+});
+
+test('permission-aware API adapter passes the authorized WBS hierarchy and selected method to progress calculation', () => {
+  const input = hierarchyInput('Quantity-Based Accomplishment');
+  const report = buildPmsProjectControlsReportFromApi({
+    success: true,
+    project: input.project,
+    statusDate: input.statusDate,
+    access: { schedule: true, milestones: true, risks: true, issues: true, financialMonitoring: true },
+    mainWbs: input.mainWbs,
+    subWbs: input.subWbs,
+    activities: input.activities,
+    dependencies: [],
+    baselines: [],
+    milestones: [],
+    risks: [],
+    issues: [],
+    financialItems: []
+  });
+  assert.equal(report.progress.planned.value, 48);
+  assert.equal(report.progress.actual.value, 50);
+  assert.equal(report.availability.schedule, true);
+});
 
 test('reports schedule slippage, overdue milestones and financial overruns', () => {
   const delayedActivities = activities.map((row, index) => ({

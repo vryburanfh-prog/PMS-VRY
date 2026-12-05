@@ -10,7 +10,7 @@
 const SYSTEM_MODULES = [
   'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure', 'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress', 'Milestones',
   'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository',
-  'Weekly_Reports', 'Team_Workload', 'Approvals',
+  'Weekly_Reports', 'Team_Workload', 'Approvals', 'Change_Management', 'Action_Register', 'Meeting_Management', 'Document_Control', 'Quality_Management',
   'Procurement_Logistics', 'Financial_Monitoring', 'Excel_Import_Export',
   'Users_Admin', 'Audit_Logs'
 ];
@@ -132,6 +132,7 @@ function getRolePermissionCeiling_(roleName, moduleName) {
       'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
       'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
       'Repository', 'Weekly_Reports', 'Team_Workload', 'Approvals',
+      'Change_Management', 'Action_Register', 'Meeting_Management', 'Document_Control', 'Quality_Management',
       'Procurement_Logistics', 'Financial_Monitoring'
     ];
     if (managementViewModules.indexOf(mod) !== -1) return view;
@@ -141,7 +142,11 @@ function getRolePermissionCeiling_(roleName, moduleName) {
     if (['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones', 'Deliverables'].indexOf(mod) !== -1) return view;
     if (['Schedule_Activities', 'Dependencies'].indexOf(mod) !== -1) return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
     if (mod === 'Progress') return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: true };
-    if (['Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals'].indexOf(mod) !== -1) return full;
+    if (['Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports', 'Approvals',
+      'Change_Management', 'Action_Register', 'Meeting_Management', 'Quality_Management'].indexOf(mod) !== -1) {
+      return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
+    }
+    if (mod === 'Document_Control') return view;
     return no;
   }
   return no;
@@ -169,6 +174,11 @@ function getRolePageAccess_(roleName) {
     Repository: knownRole,
     Weekly_Reports: knownRole,
     Approvals: knownRole,
+    Change_Management: knownRole,
+    Action_Register: knownRole,
+    Meeting_Management: knownRole,
+    Document_Control: knownRole,
+    Quality_Management: knownRole,
     Team_Workload: knownRole,
     Procurement_Logistics: knownRole && (privileged || management),
     Financial_Monitoring: knownRole && (privileged || management),
@@ -741,7 +751,877 @@ function canonicalRoleIsAdmin_(roleName) { return normalizeRoleName_(roleName) =
 
 // Dispatcher is the only RPC surface used by the dashboard frontend. The
 // wrappers below also protect direct google.script.run calls to API functions.
-var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiArchiveProject", "apiBuildUnifiedPmoDigest", "apiCapturePmoSnapshot", "apiCreateDatabaseBackupCopy", "apiCreateDatabaseTemplateCopy", "apiStartFreshDatabase", "apiCreateProject", "apiCreateProjectBaseline", "apiCreateUser", "apiDeleteFinancialItem", "apiDeleteProcurementItem", "apiDeleteProjectControlRecord", "apiDeleteTeamWorkloadAssignment", "apiDeleteWbsRecord", "apiDeleteWeeklyReport", "apiDispatchPmoDigestEmail", "apiExportScopedDatasetCsv", "apiGenerateClientPresentation", "apiGetAlertThresholdsData", "apiGetBootstrapData", "apiGetCrossModuleWorkData", "apiGetDigestTriggerStatus", "apiGetEscalationsData", "apiGetExecutiveDashboardData", "apiGetGanttAndBaselines", "apiGetPortfolioControlsSummary", "apiGetPortfolioData", "apiGetPresentationScopeOptions", "apiGetProcurementFinancialData", "apiGetProgressAndWeeklyReports", "apiGetProjectControlRegistry", "apiGetProjectControlsInputs", "apiGetProjectEmployeeDirectory", "apiGetProjectModuleReportData", "apiGetProjectOverviewData", "apiGetProjectReferenceNames", "apiGetProjectRegisterData", "apiGetProjectWbsAndSchedule", "apiGetRoleAccessAdminData", "apiGetScheduleRiskData", "apiGetSessionContext", "apiGetSnapshotsAndTemplatesData", "apiGetSystemReadinessStatus", "apiGetTeamWorkloadData", "apiGetUsersList", "apiImportDatabaseFromGoogleSheet", "apiLoginWithGoogleCredential", "apiQuickUpdateGanttActivity", "apiRecalculateWeightedProgress", "apiReviewProgressLog", "apiSaveActivity", "apiSaveDigestTriggerConfig", "apiSaveFinancialItem", "apiSaveMainWbs", "apiSaveProcurementItem", "apiSaveProgressLog", "apiSaveProjectControlRecord", "apiSaveProjectWbsDepth", "apiSaveSubWbs", "apiSaveTeamWorkloadAssignment", "apiSaveWeeklyReport", "apiSetWbsRecordArchived", "apiToggleUserStatus", "apiUpdateProject", "apiUpdateUser", "apiUpsertEscalationItem"];
+var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiApplyApprovedChangeSet", "apiAcknowledgeDocumentTransmittal", "apiAssignProjectCalendar", "apiArchiveProject", "apiBuildUnifiedPmoDigest", "apiCapturePmoSnapshot", "apiCreateDatabaseBackupCopy", "apiCreateProjectCalendarVersion", "apiCreateDocumentRevision", "apiCreateQualityNcr", "apiCreateQualityAction", "apiRecordQualityAcceptance", "apiRecordQualityInspectionResult", "apiTransitionQualityAction", "apiVerifyQualityAction", "apiCreateDatabaseTemplateCopy", "apiStartFreshDatabase", "apiCreateProject", "apiCreateProjectBaseline", "apiCreateUser", "apiDeleteFinancialItem", "apiDeleteProcurementItem", "apiDeleteProjectControlRecord", "apiDeleteTeamWorkloadAssignment", "apiDeleteWbsRecord", "apiDeleteWeeklyReport", "apiDispatchPmoDigestEmail", "apiExportScopedDatasetCsv", "apiApproveEvmCostBaseline", "apiApproveEvmPeriodControl", "apiCalculateEvmPeriod", "apiCreateEvmActualCost", "apiCreateEvmCostBaseline", "apiCreateEvmEarnedValueEvidence", "apiGetEvmProjectData", "apiGenerateClientPresentation", "apiGetAlertThresholdsData", "apiGetBootstrapData", "apiGetCrossModuleWorkData", "apiGetDigestTriggerStatus", "apiGetEscalationsData", "apiGetExecutiveDashboardData", "apiGetGanttAndBaselines", "apiGetGovernanceData", "apiGetPortfolioControlsSummary", "apiGetPortfolioData", "apiGetPresentationScopeOptions", "apiGetProcurementFinancialData", "apiGetProgressAndWeeklyReports", "apiGetProjectCalendar", "apiSubmitDocumentRevisionForReview", "apiRejectDocumentRevision", "apiApproveDocumentRevision", "apiRecordChangeApproval", "apiTransitionChangeRequest", "apiTransitionQualityNcr", "apiGetProjectControlRegistry", "apiGetProjectControlsInputs", "apiGetProjectEmployeeDirectory", "apiGetProjectModuleReportData", "apiGetProjectOverviewData", "apiGetProjectReferenceNames", "apiGetProjectRegisterData", "apiGetProjectWbsAndSchedule", "apiGetRoleAccessAdminData", "apiGetScheduleRiskData", "apiGetSessionContext", "apiGetSnapshotsAndTemplatesData", "apiGetSystemReadinessStatus", "apiGetTeamWorkloadData", "apiGetUsersList", "apiImportDatabaseFromGoogleSheet", "apiLoginWithGoogleCredential", "apiQuickUpdateGanttActivity", "apiRecalculateWeightedProgress", "apiReviewEvmActualCost", "apiReviewEvmEarnedValueEvidence", "apiReviewProgressLog", "apiSaveActivity", "apiSaveSubActivity", "apiSaveTask", "apiSaveExecutionDependency", "apiArchiveExecutionRecord", "apiSaveChangeRequest", "apiSaveQualityInspection", "apiSaveDigestTriggerConfig", "apiSaveFinancialItem", "apiSaveMainWbs", "apiSaveProcurementItem", "apiSaveProgressLog", "apiSaveProjectControlRecord", "apiSaveProjectWbsDepth", "apiSaveSubWbs", "apiSaveTeamWorkloadAssignment", "apiSaveWeeklyReport", "apiSubmitEvmPeriodControl", "apiSetWbsRecordArchived", "apiToggleUserStatus", "apiUpdateProject", "apiUpdateUser", "apiUpsertEscalationItem", "apiUpsertUnifiedAction", "apiTransitionUnifiedAction", "apiSaveMeetingRecord", "apiTransitionMeetingRecord"];
+function contractErrorCode_(error) {
+  const message = String(error && error.message || error || '').trim();
+  if (/authentication required|session has expired|sign in again|account inactive/i.test(message)) return 'AUTHENTICATION_REQUIRED';
+  if (/permission denied|not authorized|access denied|not assigned to this project/i.test(message)) return 'PERMISSION_DENIED';
+  if (/project not found|project .* archived/i.test(message)) return 'PROJECT_NOT_FOUND';
+  if (/record not found|item not found|baseline not found|request not found/i.test(message)) return 'RECORD_NOT_FOUND';
+  if (/stale|already exists|already been used|duplicate|conflict|revision mismatch|request fingerprint/i.test(message)) return 'CONFLICT';
+  if (/database table not found|schema .* unavailable|column .* not found/i.test(message)) return 'SCHEMA_UNAVAILABLE';
+  if (/dependency unavailable|api method not found|not available/i.test(message)) return 'DEPENDENCY_UNAVAILABLE';
+  if (/rollback|transaction|change-set application failed|prior execution remains prepared|administrator reconciliation is required/i.test(message)) return 'TRANSACTION_FAILED';
+  if (/required|invalid|must be|cannot |unsupported|outside|mismatch|exceeds|only .* can|only .* may/i.test(message)) return 'VALIDATION_ERROR';
+  return 'INTERNAL_ERROR';
+}
+
+const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
+  apiLoginWithPassword: { args: [{ type: 'string', allowEmpty: true }, { type: 'string', allowEmpty: true }] },
+  apiLoginWithGoogleCredential: { args: [{ type: 'string', allowEmpty: true }] },
+  apiLogout: { args: [] },
+  apiCreateProjectCalendarVersion: { args: [{ type: 'object' }, { type: 'string' }] },
+  apiAssignProjectCalendar: { args: [{ type: 'string' }, { type: 'string' }, { type: 'integer' }, { type: 'integer' }] },
+  apiCreateProjectBaseline: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiRecalculateWeightedProgress: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiSaveMainWbs: { args: [{ type: 'object' }] },
+  apiSaveSubWbs: { args: [{ type: 'object' }] },
+  apiSaveActivity: { args: [{ type: 'object' }] },
+  apiSaveSubActivity: { args: [{ type: 'object' }] },
+  apiSaveTask: { args: [{ type: 'object' }] },
+  apiSaveExecutionDependency: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiArchiveExecutionRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'boolean' }, { type: 'string', optional: true, nullable: true }] },
+  apiSaveProjectWbsDepth: { args: [{ type: 'string' }, { type: 'integer' }] },
+  apiQuickUpdateGanttActivity: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiSaveProgressLog: { args: [{ type: 'string' }, { type: 'object' }, { type: 'boolean', optional: true, nullable: true }] },
+  apiReviewProgressLog: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'boolean', optional: true, nullable: true }] },
+  apiSaveWeeklyReport: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiSaveTeamWorkloadAssignment: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiSaveFinancialItem: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiGetProjectControlRegistry: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiSaveProjectControlRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'object' }] },
+  apiDeleteProjectControlRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }] },
+  apiGetProjectModuleReportData: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiGetProjectControlsInputs: { args: [{ type: 'string' }] },
+  apiGetPortfolioControlsSummary: { args: [{ type: 'object', optional: true, nullable: true }] },
+  apiSaveMeetingRecord: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiTransitionMeetingRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'object' }] },
+  apiSaveChangeRequest: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiRecordChangeApproval: { args: [{ type: 'string' }, { type: 'string' }, { type: 'object' }] },
+  apiTransitionChangeRequest: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }, { type: 'string', optional: true, nullable: true }] },
+  apiUpsertUnifiedAction: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiTransitionUnifiedAction: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }] },
+  apiCreateDocumentRevision: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiSubmitDocumentRevisionForReview: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiAcknowledgeDocumentTransmittal: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiRejectDocumentRevision: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiApproveDocumentRevision: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiSaveQualityInspection: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiRecordQualityInspectionResult: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }, { type: 'string', optional: true, nullable: true }, { type: 'array' }] },
+  apiCreateQualityNcr: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiCreateQualityAction: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiTransitionQualityAction: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }] },
+  apiVerifyQualityAction: { args: [{ type: 'string' }, { type: 'string' }, { type: 'array' }, { type: 'boolean' }] },
+  apiRecordQualityAcceptance: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiTransitionQualityNcr: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'array' }, { type: 'boolean' }] },
+  apiCreateEvmCostBaseline: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiApproveEvmCostBaseline: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiCreateEvmEarnedValueEvidence: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiReviewEvmEarnedValueEvidence: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiCreateEvmActualCost: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiReviewEvmActualCost: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
+  apiSubmitEvmPeriodControl: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiApproveEvmPeriodControl: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiCalculateEvmPeriod: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiGetEvmProjectData: { args: [{ type: 'string' }] },
+  apiApplyApprovedChangeSet: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiGetProjectRegisterData: { args: [{ type: 'object' }] },
+  apiGetGovernanceData: { args: [{ type: 'string', allowEmpty: true }] },
+  apiGetProjectOverviewData: { args: [{ type: 'string', allowEmpty: true }] },
+  apiGetProjectEmployeeDirectory: { args: [{ type: 'string', allowEmpty: true }] },
+  apiGetProjectWbsAndSchedule: { args: [{ type: 'string' }] },
+  apiSetWbsRecordArchived: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'boolean' }, { type: 'string' }] },
+  apiDeleteWbsRecord: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string' }] },
+  apiGetProjectCalendar: { args: [{ type: 'string' }] },
+  apiGetGanttAndBaselines: { args: [{ type: 'string' }] },
+  apiArchiveProject: { args: [{ type: 'string' }, { type: 'boolean' }, { type: 'string' }] },
+  apiUpdateProject: { args: [{ type: 'string' }, { type: 'object' }, { type: 'string' }] },
+  apiCreateProject: { args: [{ type: 'object' }] },
+  apiGetPortfolioData: { args: [{ type: 'object' }] },
+  apiGetSessionContext: { args: [] },
+  apiGetBootstrapData: { args: [] },
+  apiGetProgressAndWeeklyReports: { args: [{ type: 'string' }] },
+  apiDeleteWeeklyReport: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiGetTeamWorkloadData: { args: [{ type: 'string' }] },
+  apiDeleteTeamWorkloadAssignment: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiGetProcurementFinancialData: { args: [{ type: 'string' }] },
+  apiGetProjectReferenceNames: { args: [{ type: 'string' }] },
+  apiSaveProcurementItem: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiDeleteProcurementItem: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiDeleteFinancialItem: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiGetExecutiveDashboardData: { args: [{ type: 'string', allowEmpty: true }] },
+  apiCreateDatabaseBackupCopy: { args: [] },
+  apiCreateDatabaseTemplateCopy: { args: [] },
+  apiImportDatabaseFromGoogleSheet: { args: [{ type: 'string' }] },
+  apiStartFreshDatabase: { args: [{ type: 'string' }] },
+  apiExportScopedDatasetCsv: { args: [{ type: 'string' }, { type: 'string', allowEmpty: true }] },
+  apiGetRoleAccessAdminData: { args: [{ type: 'string', allowEmpty: true }] },
+  apiGetAlertThresholdsData: { args: [{ type: 'string', allowEmpty: true }, { type: 'object' }] },
+  apiGetScheduleRiskData: { args: [{ type: 'string', allowEmpty: true }, { type: 'object' }] },
+  apiBuildUnifiedPmoDigest: { args: [{ type: 'string', allowEmpty: true }, { type: 'object' }] },
+  apiDispatchPmoDigestEmail: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string', allowEmpty: true }] },
+  apiGetDigestTriggerStatus: { args: [{ type: 'string', allowEmpty: true }] },
+  apiSaveDigestTriggerConfig: { args: [{ type: 'object' }, { type: 'string', allowEmpty: true }] },
+  apiGetEscalationsData: { args: [{ type: 'string', allowEmpty: true }] },
+  apiUpsertEscalationItem: { args: [{ type: 'object' }, { type: 'string', allowEmpty: true }] },
+  apiGetSnapshotsAndTemplatesData: { args: [{ type: 'string', allowEmpty: true }] },
+  apiCapturePmoSnapshot: { args: [{ type: 'object' }, { type: 'string', allowEmpty: true }] },
+  apiGetCrossModuleWorkData: { args: [{ type: 'string', allowEmpty: true }, { type: 'object' }] },
+  apiGetSystemReadinessStatus: { args: [{ type: 'string', allowEmpty: true }] },
+  apiGetPresentationScopeOptions: { args: [{ type: 'string' }] },
+  apiGenerateClientPresentation: { args: [{ type: 'object' }] },
+  apiToggleUserStatus: { args: [{ type: 'string' }, { type: 'boolean' }, { type: 'string', optional: true }] },
+  apiGetUsersList: { args: [] },
+  apiAdminResetPassword: { args: [{ type: 'string' }, { type: 'string' }] },
+  apiUpdateUser: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiCreateUser: { args: [{ type: 'object' }] },
+  apiAdminDeleteUser: { args: [{ type: 'string' }, { type: 'string' }] }
+});
+
+const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
+  apiSaveMainWbs: {
+    argumentIndex: 0,
+    fields: {
+      Project_ID: { type: 'string', required: true },
+      Module_Name: { type: 'string', required: true },
+      WBS_Code: { type: 'string', required: true },
+      Sequence: { type: 'number' },
+      WBS_Weight: { type: 'number' },
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Baseline_Duration: { type: 'number' },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Duration: { type: 'number' },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true },
+      Remarks: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSaveActivity: {
+    argumentIndex: 0,
+    fields: {
+      Project_ID: { type: 'string', required: true },
+      Main_WBS_ID: { type: 'string', required: true },
+      Activity_Name: { type: 'string', required: true },
+      Activity_Weight: { type: 'number' },
+      Target_Quantity: { type: 'number' },
+      Actual_Quantity: { type: 'number' },
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Baseline_Duration: { type: 'number' },
+      Forecast_Start_Date: { type: 'string', allowEmpty: true },
+      Forecast_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Predecessor_ID: { type: 'string', allowEmpty: true },
+      Dependency_Type: { type: 'string', allowEmpty: true },
+      Lag_Or_Lead_Days: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSaveSubActivity: {
+    argumentIndex: 0,
+    fields: {
+      Project_ID: { type: 'string', required: true },
+      Activity_ID: { type: 'string', required: true },
+      Sub_Activity_Name: { type: 'string', required: true },
+      Sub_Activity_Code: { type: 'string', allowEmpty: true },
+      Sequence: { type: 'number' },
+      Target_Quantity: { type: 'number' },
+      Actual_Quantity: { type: 'number' },
+      Activity_Weight: { type: 'number' },
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Baseline_Duration: { type: 'number' },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Duration: { type: 'number' },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSaveExecutionDependency: {
+    argumentIndex: 1,
+    fields: {
+      Predecessor_ID: { type: 'string', allowEmpty: true },
+      Successor_ID: { type: 'string', required: true },
+      Dependency_Type: { type: 'string', required: true },
+      Lag_Or_Lead_Days: { type: 'number', required: true }
+    }
+  },
+  apiSaveTask: {
+    argumentIndex: 0,
+    fields: {
+      Project_ID: { type: 'string', required: true },
+      Parent_Type: { type: 'string', allowEmpty: true },
+      Parent_ID: { type: 'string', allowEmpty: true },
+      Task_Name: { type: 'string', required: true },
+      Task_Code: { type: 'string', allowEmpty: true },
+      Sequence: { type: 'number' },
+      Assigned_To_User_ID: { type: 'string', allowEmpty: true },
+      Assigned_To_Email: { type: 'string', allowEmpty: true },
+      Target_Quantity: { type: 'number' },
+      Actual_Quantity: { type: 'number' },
+      Task_Weight: { type: 'number' },
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Baseline_Duration: { type: 'number' },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Duration: { type: 'number' },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiCreateEvmEarnedValueEvidence: {
+    argumentIndex: 1,
+    fields: {
+      Measurement_Method: { type: 'string', required: true },
+      Evidence_Date: { type: 'string', required: true },
+      Control_Period: { type: 'string', required: true },
+      Earned_Value_Amount: { type: 'number', required: true },
+      Currency_Code: { type: 'string', required: true },
+      Activity_ID: { type: 'string', allowEmpty: true },
+      Sub_Activity_ID: { type: 'string', allowEmpty: true },
+      Task_ID: { type: 'string', allowEmpty: true },
+      WBS_ID: { type: 'string', allowEmpty: true },
+      Source_Acceptance_ID: { type: 'string', allowEmpty: true },
+      Evidence_Document_IDs: { type: 'array' }
+    }
+  },
+  apiRecordQualityAcceptance: {
+    argumentIndex: 1,
+    fields: {
+      Activity_ID: { type: 'string', allowEmpty: true },
+      Sub_Activity_ID: { type: 'string', allowEmpty: true },
+      Task_ID: { type: 'string', allowEmpty: true },
+      WBS_ID: { type: 'string', allowEmpty: true },
+      Acceptance_Type: { type: 'string', required: true },
+      Accepted_Quantity: { type: 'number', required: true },
+      Unit: { type: 'string', allowEmpty: true },
+      evidenceIds: { type: 'array' }
+    }
+  },
+  apiCreateEvmActualCost: {
+    argumentIndex: 1,
+    fields: {
+      Cost_Date: { type: 'string', required: true },
+      Control_Period: { type: 'string', required: true },
+      Cost_Category: { type: 'string', required: true },
+      Actual_Cost_Amount: { type: 'number', required: true },
+      Currency_Code: { type: 'string', required: true },
+      Description: { type: 'string', allowEmpty: true },
+      Source_Financial_ID: { type: 'string', allowEmpty: true },
+      Evidence_Document_IDs: { type: 'array' }
+    }
+  },
+  apiSaveChangeRequest: {
+    argumentIndex: 1,
+    fields: {
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Rationale: { type: 'string', aliases: ['rationale'], required: true },
+      Impact_Assessment_JSON: { type: 'object', aliases: ['impactAssessment'] },
+      supportingDocumentIds: { type: 'array' }
+    }
+  },
+  apiRecordChangeApproval: {
+    argumentIndex: 2,
+    fields: {
+      Stage_Key: { type: 'string', aliases: ['stageKey'], required: true },
+      Stage_Order: { type: 'number', aliases: ['order'], required: true },
+      Required_Role: { type: 'string', aliases: ['requiredRole'], required: true },
+      Assigned_To: { type: 'string', aliases: ['assignedTo'], required: true },
+      Status: { type: 'string', aliases: ['status'] },
+      Due_At: { type: 'string', aliases: ['dueAt'] },
+      Skip_Reason: { type: 'string', aliases: ['skipReason'] }
+    }
+  },
+  apiSaveTeamWorkloadAssignment: {
+    argumentIndex: 1,
+    fields: {
+      Employee_Name: { type: 'string', required: true },
+      Workload_Allocation_Pct: { type: 'number' },
+      Main_WBS_ID: { type: 'string', allowEmpty: true },
+      Sub_WBS_ID: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSaveProcurementItem: {
+    argumentIndex: 1,
+    fields: {
+      Item_Description: { type: 'string', required: true },
+      Quantity: { type: 'number' },
+      Unit_Cost: { type: 'number' },
+      Total_Cost: { type: 'number' },
+      Main_WBS_ID: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSaveFinancialItem: {
+    argumentIndex: 1,
+    fields: {
+      Cost_Category: { type: 'string', required: true },
+      Budget_Amount: { type: 'number' },
+      Committed_Amount: { type: 'number' },
+      Actual_Spend: { type: 'number' },
+      Main_WBS_ID: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiUpsertUnifiedAction: {
+    argumentIndex: 1,
+    fields: {
+      Source_Module: { type: 'string', aliases: ['sourceModule'], required: true },
+      Source_Record_ID: { type: 'string', aliases: ['sourceRecordId'], required: true },
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Owner_Email: { type: 'string', aliases: ['owner'], required: true },
+      Priority: { type: 'string', aliases: ['priority'], required: true },
+      Due_Date: { type: 'string', aliases: ['dueDate'], required: true },
+      Status: { type: 'string', aliases: ['status'] },
+      evidenceIds: { type: 'array' }
+    }
+  },
+  apiSaveQualityInspection: {
+    argumentIndex: 1,
+    fields: {
+      Inspection_Type: { type: 'string', aliases: ['inspectionType'], required: true },
+      Activity_ID: { type: 'string', aliases: ['activityId'], allowEmpty: true },
+      WBS_ID: { type: 'string', aliases: ['wbsId'], allowEmpty: true },
+      evidenceIds: { type: 'array' }
+    }
+  },
+  apiCreateQualityNcr: {
+    argumentIndex: 1,
+    fields: {
+      Description: { type: 'string', aliases: ['description'], required: true },
+      Severity: { type: 'string', aliases: ['severity'], required: true },
+      Inspection_ID: { type: 'string', aliases: ['inspectionId'], allowEmpty: true },
+      Activity_ID: { type: 'string', aliases: ['activityId'], allowEmpty: true },
+      WBS_ID: { type: 'string', aliases: ['wbsId'], allowEmpty: true }
+    }
+  },
+  apiCreateQualityAction: {
+    argumentIndex: 1,
+    fields: {
+      NCR_ID: { type: 'string', aliases: ['ncrId'], required: true },
+      Action_Type: { type: 'string', aliases: ['actionType'], required: true },
+      Description: { type: 'string', aliases: ['description'], required: true },
+      Owner_Email: { type: 'string', aliases: ['ownerEmail'], required: true },
+      Due_Date: { type: 'string', aliases: ['dueDate'], required: true },
+      Verification_Method: { type: 'string', aliases: ['verificationMethod'], required: true }
+    }
+  },
+  apiCreateEvmCostBaseline: {
+    argumentIndex: 1,
+    fields: {
+      Currency_Code: { type: 'string', required: true },
+      Budget_At_Completion: { type: 'number', required: true },
+      Time_Phased_Periods: { type: 'array', required: true },
+      Source_Change_Request_ID: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSubmitEvmPeriodControl: {
+    argumentIndex: 1,
+    fields: {
+      Control_Period: { type: 'string', required: true },
+      Currency_Code: { type: 'string', required: true },
+      As_Of_Date: { type: 'string', required: true },
+      Period_Start: { type: 'string', required: true },
+      Period_End: { type: 'string', required: true },
+      Measurement_Method: { type: 'string', required: true },
+      Declared_EV_Evidence_Count: { type: 'number', required: true },
+      Declared_Earned_Value_Total: { type: 'number', required: true },
+      Declared_Actual_Cost_Count: { type: 'number', required: true },
+      Declared_Actual_Cost_Total: { type: 'number', required: true },
+      Reconciliation_Note: { type: 'string', required: true },
+      Evidence_Document_IDs: { type: 'array' }
+    }
+  },
+  apiCalculateEvmPeriod: {
+    argumentIndex: 1,
+    fields: {
+      Control_Period: { type: 'string', required: true },
+      Period_Start: { type: 'string', required: true },
+      Period_End: { type: 'string', required: true },
+      As_Of_Date: { type: 'string', required: true },
+      Measurement_Method: { type: 'string', required: true }
+    }
+  },
+  apiSaveMeetingRecord: {
+    argumentIndex: 1,
+    fields: {
+      Meeting_Type: { type: 'string', aliases: ['meetingType'], required: true },
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Meeting_Date: { type: 'string', aliases: ['meetingDate'], required: true },
+      Chair_Email: { type: 'string', aliases: ['chairEmail'], allowEmpty: true },
+      Attendees: { type: 'array', aliases: ['attendees'] },
+      Agenda_JSON: { type: 'object', aliases: ['agenda'] },
+      Decisions_JSON: { type: 'object', aliases: ['decisions'] },
+      Minutes: { type: 'string', aliases: ['minutes'], allowEmpty: true }
+    }
+  },
+  apiCreateDocumentRevision: {
+    argumentIndex: 1,
+    fields: {
+      Document_Number: { type: 'string', aliases: ['documentNumber'], required: true },
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Document_Type: { type: 'string', aliases: ['documentType'], required: true },
+      Revision: { type: 'number', aliases: ['revision'], required: true },
+      Drive_File_ID: { type: 'string', aliases: ['driveFileId'], required: true },
+      Transmittal_Number: { type: 'string', allowEmpty: true },
+      Expiry_Date: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiSaveProgressLog: {
+    argumentIndex: 1,
+    fields: {
+      Activity_ID: { type: 'string', allowEmpty: true },
+      Main_WBS_ID: { type: 'string', allowEmpty: true },
+      Sub_WBS_ID: { type: 'string', allowEmpty: true },
+      Log_Date: { type: 'string', allowEmpty: true },
+      Quantity_Accomplished: { type: 'number' },
+      Reported_Progress_Pct: { type: 'number' }
+    }
+  },
+  apiSaveWeeklyReport: {
+    argumentIndex: 1,
+    fields: {
+      Reporting_Week: { type: 'string', allowEmpty: true },
+      Reporting_Period: { type: 'string', allowEmpty: true },
+      Main_WBS_ID: { type: 'string', allowEmpty: true },
+      Overall_Planned_Progress: { type: 'number' },
+      Overall_Actual_Progress: { type: 'number' }
+    }
+  },
+  apiQuickUpdateGanttActivity: {
+    argumentIndex: 1,
+    fields: {
+      Baseline_Start_Date: { type: 'string', allowEmpty: true },
+      Baseline_Finish_Date: { type: 'string', allowEmpty: true },
+      Forecast_Start_Date: { type: 'string', allowEmpty: true },
+      Forecast_Finish_Date: { type: 'string', allowEmpty: true },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Actual_Finish_Date: { type: 'string', allowEmpty: true },
+      Planned_Progress: { type: 'number' },
+      Actual_Progress: { type: 'number' },
+      Status: { type: 'string', allowEmpty: true },
+      Is_Critical: { type: 'boolean' }
+    }
+  },
+  apiSaveChangeRequest: {
+    argumentIndex: 1,
+    fields: {
+      Title: { type: 'string', aliases: ['title'], required: true },
+      Rationale: { type: 'string', aliases: ['rationale'], required: true },
+      Description: { type: 'string', aliases: ['description'], allowEmpty: true },
+      Impact_Assessment_JSON: { type: 'object', aliases: ['impactAssessment'] },
+      Supporting_Document_IDs_JSON: { type: 'array', aliases: ['supportingDocumentIds'] }
+    }
+  },
+  apiTransitionMeetingRecord: {
+    argumentIndex: 3,
+    fields: {
+      Cancellation_Reason: { type: 'string', aliases: ['cancellationReason'], allowEmpty: true },
+      Minutes: { type: 'string', aliases: ['minutes'], allowEmpty: true },
+      Decisions_JSON: { type: 'object', aliases: ['decisions'] }
+    }
+  },
+  apiRecordChangeApproval: {
+    argumentIndex: 2,
+    fields: {
+      Stage_Key: { type: 'string', aliases: ['stageKey'], required: true },
+      Stage_Order: { type: 'number', aliases: ['order'], required: true },
+      Required_Role: { type: 'string', aliases: ['requiredRole'], required: true },
+      Assigned_To: { type: 'string', aliases: ['assignedTo'], required: true },
+      Status: { type: 'string', allowEmpty: true },
+      Decision: { type: 'string', aliases: ['decision'], allowEmpty: true },
+      Comments: { type: 'string', aliases: ['comments'], allowEmpty: true },
+      Delegated_From: { type: 'string', allowEmpty: true },
+      Due_At: { type: 'string', aliases: ['dueAt'], allowEmpty: true },
+      Skip_Reason: { type: 'string', aliases: ['skipReason'], allowEmpty: true }
+    }
+  },
+  apiCreateProject: {
+    argumentIndex: 0,
+    fields: {
+      Project_Name: { type: 'string', required: true },
+      Project_ID: { type: 'string', allowEmpty: true },
+      Client: { type: 'string', allowEmpty: true },
+      Project_Description: { type: 'string', allowEmpty: true },
+      Project_Category: { type: 'string', allowEmpty: true },
+      Project_Manager: { type: 'string', allowEmpty: true },
+      Project_Team: { type: 'string', allowEmpty: true },
+      Project_Location: { type: 'string', allowEmpty: true },
+      Currency: { type: 'string', allowEmpty: true },
+      Contract_Value: { type: 'number' },
+      Approved_Budget: { type: 'number' },
+      Contract_Start_Date: { type: 'string', allowEmpty: true },
+      Contract_Completion_Date: { type: 'string', allowEmpty: true },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Forecast_Completion_Date: { type: 'string', allowEmpty: true },
+      Actual_Completion_Date: { type: 'string', allowEmpty: true },
+      Progress_Method: { type: 'string', allowEmpty: true },
+      Overall_Planned_Progress: { type: 'number' },
+      Overall_Actual_Progress: { type: 'number' },
+      Project_Status: { type: 'string', allowEmpty: true },
+      Project_Health: { type: 'string', allowEmpty: true },
+      Priority: { type: 'string', allowEmpty: true },
+      Remarks: { type: 'string', allowEmpty: true }
+    }
+  },
+  apiUpdateProject: {
+    argumentIndex: 1,
+    fields: {
+      Project_Name: { type: 'string', allowEmpty: true },
+      Client: { type: 'string', allowEmpty: true },
+      Project_Description: { type: 'string', allowEmpty: true },
+      Project_Category: { type: 'string', allowEmpty: true },
+      Project_Manager: { type: 'string', allowEmpty: true },
+      Project_Team: { type: 'string', allowEmpty: true },
+      Project_Location: { type: 'string', allowEmpty: true },
+      Currency: { type: 'string', allowEmpty: true },
+      Contract_Value: { type: 'number' },
+      Approved_Budget: { type: 'number' },
+      Contract_Start_Date: { type: 'string', allowEmpty: true },
+      Contract_Completion_Date: { type: 'string', allowEmpty: true },
+      Actual_Start_Date: { type: 'string', allowEmpty: true },
+      Forecast_Completion_Date: { type: 'string', allowEmpty: true },
+      Actual_Completion_Date: { type: 'string', allowEmpty: true },
+      Progress_Method: { type: 'string', allowEmpty: true },
+      Overall_Planned_Progress: { type: 'number' },
+      Overall_Actual_Progress: { type: 'number' },
+      Project_Status: { type: 'string', allowEmpty: true },
+      Project_Health: { type: 'string', allowEmpty: true },
+      Priority: { type: 'string', allowEmpty: true },
+      Remarks: { type: 'string', allowEmpty: true }
+    }
+  }
+});
+
+function validateApiV2Request_(endpoint, args) {
+  const schema = API_V2_REQUEST_SCHEMAS_[String(endpoint || '').trim()];
+  if (!schema) return true;
+  const specs = schema.args || [];
+  const minimum = specs.filter(function (spec) { return spec.optional !== true; }).length;
+  if (args.length < minimum || args.length > specs.length) {
+    throw new TypeError('Invalid argument count for ' + endpoint + '; expected ' + minimum + ' to ' + specs.length + '.');
+  }
+  specs.forEach(function (spec, index) {
+    if (index >= args.length) {
+      if (spec.optional !== true) throw new TypeError('Missing required argument ' + (index + 1) + ' for ' + endpoint + '.');
+      return;
+    }
+    const value = args[index];
+    if ((value === null || value === undefined) && (spec.optional === true || spec.nullable === true)) return;
+    let valid = false;
+    if (spec.type === 'string') valid = typeof value === 'string' && (spec.allowEmpty === true || value.trim().length > 0);
+    else if (spec.type === 'object') valid = value !== null && typeof value === 'object' && !Array.isArray(value);
+    else if (spec.type === 'array') valid = Array.isArray(value);
+    else if (spec.type === 'boolean') valid = typeof value === 'boolean';
+    else if (spec.type === 'integer') valid = Number.isInteger(value) || (typeof value === 'string' && /^-?\d+$/.test(value.trim()));
+    else if (spec.type === 'number') valid = Number.isFinite(Number(value));
+    if (!valid) throw new TypeError('Invalid ' + spec.type + ' argument ' + (index + 1) + ' for ' + endpoint + '.');
+  });
+  const nestedSchema = API_V2_OBJECT_SCHEMAS_[String(endpoint || '').trim()];
+  if (nestedSchema) {
+    const payload = args[nestedSchema.argumentIndex];
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      throw new TypeError('Invalid object argument ' + (nestedSchema.argumentIndex + 1) + ' for ' + endpoint + '.');
+    }
+    Object.keys(nestedSchema.fields).forEach(function (field) {
+      const spec = nestedSchema.fields[field];
+      const names = [field].concat(spec.aliases || []);
+      let value;
+      let supplied = false;
+      for (let i = 0; i < names.length; i++) {
+        if (Object.prototype.hasOwnProperty.call(payload, names[i])) {
+          value = payload[names[i]];
+          supplied = true;
+          break;
+        }
+      }
+      if (!supplied || value === undefined || value === null || value === '') {
+        if (spec.required) throw new TypeError('Missing required field ' + field + ' for ' + endpoint + '.');
+        return;
+      }
+      let valid = false;
+      if (spec.type === 'string') valid = typeof value === 'string' && (spec.allowEmpty === true || value.trim().length > 0);
+      else if (spec.type === 'array') valid = Array.isArray(value);
+      else if (spec.type === 'object') valid = value !== null && typeof value === 'object' && !Array.isArray(value);
+      else if (spec.type === 'boolean') valid = typeof value === 'boolean';
+      else if (spec.type === 'number') valid = Number.isFinite(Number(value)) && String(value).trim() !== '';
+      if (!valid) throw new TypeError('Invalid ' + spec.type + ' field ' + field + ' for ' + endpoint + '.');
+    });
+    if (String(endpoint || '').trim() === 'apiRecordQualityAcceptance') {
+      const childCount = ['Sub_Activity_ID', 'Task_ID'].filter(function (field) {
+        return String(payload[field] || '').trim() !== '';
+      }).length;
+      if (childCount > 1 || (childCount === 0 && !String(payload.Activity_ID || '').trim())) {
+        throw new TypeError('Quality Acceptance must identify exactly one Activity, Sub-Activity, or Task execution node.');
+      }
+    }
+    if (String(endpoint || '').trim() === 'apiSaveTask' &&
+        !String(payload.Task_ID || '').trim()) {
+      if (!String(payload.Parent_Type || '').trim()) {
+        throw new TypeError('Missing required field Parent_Type for new Task.');
+      }
+      if (!String(payload.Parent_ID || '').trim()) {
+        throw new TypeError('Missing required field Parent_ID for new Task.');
+      }
+    }
+    if (String(endpoint || '').trim() === 'apiSaveWeeklyReport' &&
+        !String(payload.Reporting_Week || payload.Reporting_Period || '').trim()) {
+      throw new TypeError('Weekly Report must identify a Reporting_Week or Reporting_Period.');
+    }
+    if (String(endpoint || '').trim() === 'apiCreateEvmEarnedValueEvidence' &&
+        String(payload.Sub_Activity_ID || '').trim() && String(payload.Task_ID || '').trim()) {
+      throw new TypeError('EVM evidence cannot identify both a Sub-Activity and a Task as its execution node.');
+    }
+  }
+  return true;
+}
+
+
+const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
+  apiGetSessionContext: { requiredTopLevelFields: ['context'], objectTopLevelFields: ['context'] },
+  apiRecalculateWeightedProgress: { requiredTopLevelFields: ['summary'], objectTopLevelFields: ['summary'] },
+  apiGetPublishedClientDeckByToken: { requiredTopLevelFields: ['deck'], objectTopLevelFields: ['deck'] },
+  apiStartFreshDatabase: { requiredTopLevelFields: ['backupName', 'backupUrl'], stringTopLevelFields: ['backupName', 'backupUrl'], arrayTopLevelFields: ['clearedTabs', 'preserved'], numberTopLevelFields: ['rowsCleared'] },
+  apiSaveMainWbs: { recordKey: 'mainWbs', requiredRecordFields: ['Main_WBS_ID', 'Project_ID', 'WBS_Code', 'Module_Name'] },
+  apiSaveActivity: { recordKey: 'activity', requiredRecordFields: ['Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_Name'], requireRollSummary: true },
+  apiSaveSubActivity: { recordKey: 'subActivity', requiredRecordFields: ['Sub_Activity_ID', 'Project_ID', 'Activity_ID', 'Sub_Activity_Name'], requireRollSummary: true },
+  apiSaveTask: { recordKey: 'task', requiredRecordFields: ['Task_ID', 'Project_ID', 'Parent_Type', 'Parent_ID', 'Task_Name'], requireRollSummary: true },
+  apiArchiveExecutionRecord: { requiredTopLevelFields: ['recordType', 'recordId', 'isArchived'], booleanTopLevelFields: ['isArchived'] },
+  apiSaveProgressLog: { recordKey: 'log', requiredRecordFields: ['Log_ID', 'Project_ID', 'Log_Date', 'Approval_Status'], requireRollSummary: true },
+  apiSaveWeeklyReport: { recordKey: 'report', requiredRecordFields: ['Report_ID', 'Project_ID'], requiredOneOfRecordFields: ['Reporting_Week', 'Reporting_Period'] },
+  apiSaveTeamWorkloadAssignment: { recordKey: 'assignment', requiredRecordFields: ['Assignment_ID', 'Assigned_Project_ID', 'Employee_Name'] },
+  apiSaveFinancialItem: { recordKey: 'item', requiredRecordFields: ['Financial_ID', 'Project_ID', 'Cost_Category'] },
+  apiSaveExecutionDependency: { recordKey: 'dependency', allowNullRecord: true, requiredRecordFields: ['Dependency_ID', 'Project_ID', 'Successor_ID', 'Dependency_Type'] },
+  apiSaveMeetingRecord: { requiredTopLevelFields: ['meetingId', 'status'] },
+  apiTransitionMeetingRecord: { requiredTopLevelFields: ['meetingId', 'status'] },
+  apiSaveChangeRequest: { requiredTopLevelFields: ['changeRequestId', 'status'] },
+  apiRecordChangeApproval: { requiredTopLevelFields: ['approvalId', 'status'] },
+  apiTransitionChangeRequest: { requiredTopLevelFields: ['changeRequestId', 'status'] },
+  apiUpsertUnifiedAction: { requiredTopLevelFields: ['actionId', 'status'] },
+  apiTransitionUnifiedAction: { requiredTopLevelFields: ['actionId', 'status'] },
+  apiCreateDocumentRevision: { requiredTopLevelFields: ['documentRecordId', 'revision'] },
+  apiSubmitDocumentRevisionForReview: { requiredTopLevelFields: ['documentRecordId', 'status', 'transmittalNumber'] },
+  apiAcknowledgeDocumentTransmittal: { requiredTopLevelFields: ['documentRecordId', 'transmittalNumber', 'receivedAt'] },
+  apiRejectDocumentRevision: { requiredTopLevelFields: ['documentRecordId', 'status'] },
+  apiApproveDocumentRevision: { requiredTopLevelFields: ['documentRecordId', 'status'] },
+  apiSaveQualityInspection: { requiredTopLevelFields: ['inspectionId', 'status'] },
+  apiRecordQualityInspectionResult: { requiredTopLevelFields: ['inspectionId', 'status', 'result'] },
+  apiCreateQualityNcr: { requiredTopLevelFields: ['ncrId', 'status'] },
+  apiCreateQualityAction: { requiredTopLevelFields: ['qualityActionId', 'status'] },
+  apiTransitionQualityAction: { requiredTopLevelFields: ['qualityActionId', 'status'] },
+  apiVerifyQualityAction: { requiredTopLevelFields: ['qualityActionId', 'status'] },
+  apiRecordQualityAcceptance: { requiredTopLevelFields: ['acceptanceId', 'status', 'acceptedQuantity'] },
+  apiTransitionQualityNcr: { requiredTopLevelFields: ['ncrId', 'status'] },
+  apiCreateEvmCostBaseline: { recordKey: 'item', requiredRecordFields: ['Cost_Baseline_ID', 'Project_ID', 'Baseline_Revision', 'Status', 'Currency_Code'] },
+  apiApproveEvmCostBaseline: { requiredTopLevelFields: ['id', 'status'] },
+  apiCreateEvmEarnedValueEvidence: { recordKey: 'item', requiredRecordFields: ['EV_Evidence_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Approval_Status'] },
+  apiReviewEvmEarnedValueEvidence: { requiredTopLevelFields: ['id', 'status'] },
+  apiCreateEvmActualCost: { recordKey: 'item', requiredRecordFields: ['Actual_Cost_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Approval_Status'] },
+  apiReviewEvmActualCost: { requiredTopLevelFields: ['id', 'status'] },
+  apiSubmitEvmPeriodControl: { recordKey: 'item', requiredRecordFields: ['EVM_Control_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Status'] },
+  apiCalculateEvmPeriod: { recordKey: 'item', requiredRecordFields: ['EVM_Period_ID', 'Project_ID', 'Cost_Baseline_ID', 'Control_Period', 'Status'] },
+  apiApproveEvmPeriodControl: { requiredTopLevelFields: ['id', 'status', 'reconciledCount', 'reconciledTotal', 'reconciledEarnedValueCount', 'reconciledEarnedValueTotal'] },
+  apiExportScopedDatasetCsv: {
+    requiredTopLevelFields: ['dataset', 'module', 'rowCount', 'filename', 'csvContent', 'missingTabs'],
+    stringTopLevelFields: ['dataset', 'module', 'filename', 'csvContent'],
+    numberTopLevelFields: ['rowCount'],
+    arrayTopLevelFields: ['missingTabs']
+  },
+  apiCreateProject: { recordKey: 'project', requiredRecordFields: ['Project_ID', 'Project_Name'] },
+  apiUpdateProject: { recordKey: 'project', requiredRecordFields: ['Project_ID', 'Project_Name'] },
+  apiArchiveProject: { recordKey: 'project', requiredRecordFields: ['Project_ID', 'Project_Name', 'Project_Status'] },
+  apiSetWbsRecordArchived: { requiredTopLevelFields: ['recordType', 'recordId', 'isArchived'], booleanTopLevelFields: ['isArchived'] },
+  apiCreateProjectBaseline: { recordKey: 'baseline', requiredRecordFields: ['Baseline_ID', 'Project_ID', 'Revision_Number', 'Baseline_Name'] },
+  apiQuickUpdateGanttActivity: { recordKey: 'activity', requiredRecordFields: ['Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_Name'], requireRollSummary: true },
+  apiSaveProcurementItem: { recordKey: 'item', requiredRecordFields: ['Procurement_ID', 'Project_ID', 'Item_Description'] },
+  apiCreateUser: { objectTopLevelFields: ['user'] },
+  apiUpdateUser: { objectTopLevelFields: ['user'] },
+  apiToggleUserStatus: { objectTopLevelFields: ['user'] },
+  apiAdminDeleteUser: { requiredTopLevelFields: ['deletedUserId', 'retainedAuditHistory'], stringTopLevelFields: ['deletedUserId'], booleanTopLevelFields: ['retainedAuditHistory'] },
+  apiDeleteWbsRecord: { requiredTopLevelFields: ['recordType', 'recordId'], stringTopLevelFields: ['recordType', 'recordId'] },
+  apiSaveProjectWbsDepth: { requiredTopLevelFields: ['depth', 'fixed'], numberTopLevelFields: ['depth'], booleanTopLevelFields: ['fixed'] },
+  apiCreateProjectCalendarVersion: { requiredTopLevelFields: ['result'], objectTopLevelFields: ['result'] },
+  apiAssignProjectCalendar: { requiredTopLevelFields: ['result'], objectTopLevelFields: ['result'] },
+  apiSaveProjectControlRecord: { objectTopLevelFields: ['record'] },
+  apiReviewProgressLog: { recordKey: 'log', requiredRecordFields: ['Log_ID', 'Project_ID', 'Approval_Status'] },
+  apiSaveDigestTriggerConfig: { requiredTopLevelFields: ['isAdmin', 'activeTriggerCount', 'config', 'history'], booleanTopLevelFields: ['isAdmin'], numberTopLevelFields: ['activeTriggerCount'], objectTopLevelFields: ['config'], arrayTopLevelFields: ['history'] },
+  apiUpsertEscalationItem: { requiredTopLevelFields: ['escalations', 'candidates', 'counts'], arrayTopLevelFields: ['escalations', 'candidates'], objectTopLevelFields: ['counts'] },
+  apiCapturePmoSnapshot: { requiredTopLevelFields: ['current', 'snapshots'], objectTopLevelFields: ['current'], arrayTopLevelFields: ['snapshots'] },
+  apiApplyApprovedChangeSet: { requiredTopLevelFields: ['replayed', 'changeSetId'], booleanTopLevelFields: ['replayed'], stringTopLevelFields: ['changeSetId'] },
+  apiCreateDatabaseBackupCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
+  apiCreateDatabaseTemplateCopy: { requiredTopLevelFields: ['id', 'name', 'url'], stringTopLevelFields: ['id', 'name', 'url'] },
+  apiImportDatabaseFromGoogleSheet: { requiredTopLevelFields: ['updated', 'backupUrl', 'backupId'], arrayTopLevelFields: ['updated'], stringTopLevelFields: ['backupUrl', 'backupId'] },
+  // Read endpoints with stable, permission-independent response containers.
+  apiGetEvmProjectData: { requiredTopLevelFields: ['baselines', 'earnedValueEvidence', 'actualCosts', 'periodControls', 'periodSnapshots'], arrayTopLevelFields: ['baselines', 'earnedValueEvidence', 'actualCosts', 'periodControls', 'periodSnapshots'] },
+  apiGetProjectCalendar: { requiredTopLevelFields: ['scheduleCalendar'], objectTopLevelFields: ['scheduleCalendar'] },
+  apiGetProjectModuleReportData: { requiredTopLevelFields: ['project', 'module', 'generatedAt', 'records'], objectTopLevelFields: ['project'], stringTopLevelFields: ['module', 'generatedAt'], arrayTopLevelFields: ['records'] },
+  apiGetProjectRegisterData: { requiredTopLevelFields: ['projects', 'includeArchived'], arrayTopLevelFields: ['projects'], booleanTopLevelFields: ['includeArchived'] },
+  apiGetCrossModuleWorkData: { requiredTopLevelFields: ['items', 'restrictedModules', 'counts'], arrayTopLevelFields: ['items', 'restrictedModules'], objectTopLevelFields: ['counts'] },
+  apiGetSnapshotsAndTemplatesData: { requiredTopLevelFields: ['current', 'snapshots'], objectTopLevelFields: ['current'], arrayTopLevelFields: ['snapshots'] },
+  apiGetPresentationScopeOptions: { requiredTopLevelFields: ['mainWbs', 'subWbs', 'counts', 'decks'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'decks'], objectTopLevelFields: ['counts'] },
+  apiGetSystemReadinessStatus: { requiredTopLevelFields: ['tabChecks'], arrayTopLevelFields: ['tabChecks'] },
+  apiGetGovernanceData: { requiredTopLevelFields: ['coverage'], objectTopLevelFields: ['coverage'] },
+  apiGetGanttAndBaselines: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'canEdit', 'canManageControls', 'canApprove'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines'], booleanTopLevelFields: ['canEdit', 'canManageControls', 'canApprove'] },
+  apiGetProjectWbsAndSchedule: { requiredTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies'] },
+  apiGetProgressAndWeeklyReports: { requiredTopLevelFields: ['logs', 'weeklyReports', 'mainWbs', 'subWbs', 'activities', 'activeHierarchy', 'wbsHierarchyDepth', 'legacySubWbsActive', 'permissions'], arrayTopLevelFields: ['logs', 'weeklyReports', 'mainWbs', 'subWbs', 'activities', 'activeHierarchy'], numberTopLevelFields: ['wbsHierarchyDepth'], booleanTopLevelFields: ['legacySubWbsActive'], objectTopLevelFields: ['permissions'] },
+  apiGetTeamWorkloadData: { requiredTopLevelFields: ['assignments', 'resourceRollup', 'allocationCoverage', 'mainWbs', 'subWbs', 'permissions'], arrayTopLevelFields: ['assignments', 'resourceRollup', 'mainWbs', 'subWbs'], objectTopLevelFields: ['allocationCoverage', 'permissions'] },
+  apiGetProcurementFinancialData: { requiredTopLevelFields: ['procurementItems', 'financialItems', 'mainWbs', 'summary', 'permissions'], arrayTopLevelFields: ['procurementItems', 'financialItems', 'mainWbs'], objectTopLevelFields: ['summary', 'permissions'] },
+  apiGetExecutiveDashboardData: { requiredTopLevelFields: ['projectRows', 'workloadData', 'auditLogs', 'summary'], arrayTopLevelFields: ['projectRows', 'auditLogs'], objectTopLevelFields: ['workloadData', 'summary'], stringTopLevelFields: ['reportText'] },
+  apiGetAlertThresholdsData: { requiredTopLevelFields: ['thresholds', 'workloadData', 'financialData', 'procurementData', 'alerts', 'counts'], objectTopLevelFields: ['thresholds', 'workloadData', 'financialData', 'procurementData', 'counts'], arrayTopLevelFields: ['alerts'], stringTopLevelFields: ['digestText'] },
+  apiGetScheduleRiskData: { requiredTopLevelFields: ['items', 'restrictedModules', 'counts'], arrayTopLevelFields: ['items', 'restrictedModules'], objectTopLevelFields: ['counts'], stringTopLevelFields: ['digestText'] },
+  apiGetDigestTriggerStatus: { requiredTopLevelFields: ['isAdmin', 'config', 'activeTriggerCount', 'history'], booleanTopLevelFields: ['isAdmin'], objectTopLevelFields: ['config'], numberTopLevelFields: ['activeTriggerCount'], arrayTopLevelFields: ['history'] },
+  apiGetEscalationsData: { requiredTopLevelFields: ['escalations', 'candidates', 'counts'], arrayTopLevelFields: ['escalations', 'candidates'], objectTopLevelFields: ['counts'] },
+  apiGetProjectEmployeeDirectory: { requiredTopLevelFields: ['employees'], arrayTopLevelFields: ['employees'] },
+  apiGetProjectReferenceNames: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'employees'], objectTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'employees'] },
+  apiGetUsersList: { requiredTopLevelFields: ['users', 'actor'], arrayTopLevelFields: ['users'], stringTopLevelFields: ['actor'] },
+  apiGetPortfolioData: { requiredTopLevelFields: ['projects', 'filterOptions', 'kpis', 'moduleVisibility'], arrayTopLevelFields: ['projects'], objectTopLevelFields: ['filterOptions', 'kpis', 'moduleVisibility'] },
+  apiGetProjectControlRegistry: { requiredTopLevelFields: ['registryKey', 'idCol', 'records', 'mainWbs', 'subWbs', 'permissions'], stringTopLevelFields: ['registryKey', 'idCol'], arrayTopLevelFields: ['records', 'mainWbs', 'subWbs'], objectTopLevelFields: ['permissions'] },
+  apiGetPortfolioControlsSummary: { requiredTopLevelFields: ['projects'], arrayTopLevelFields: ['projects'] },
+  apiBuildUnifiedPmoDigest: { requiredTopLevelFields: ['counts'], stringTopLevelFields: ['digestText'], objectTopLevelFields: ['counts'] },
+  apiDispatchPmoDigestEmail: { requiredTopLevelFields: ['recipients', 'subject'], arrayTopLevelFields: ['recipients'], stringTopLevelFields: ['subject', 'auditWarning'] },
+  apiGenerateClientPresentation: { requiredTopLevelFields: ['deckId', 'shareToken', 'shareUrl', 'deck'], stringTopLevelFields: ['deckId', 'shareToken', 'shareUrl'], objectTopLevelFields: ['deck'] },
+  apiGetBootstrapData: { requiredTopLevelFields: ['context', 'scope', 'settings', 'users'], objectTopLevelFields: ['context', 'scope', 'settings'], arrayTopLevelFields: ['users'] },
+  apiGetRoleAccessAdminData: { requiredTopLevelFields: ['isAdmin', 'currentUser', 'currentRole', 'rolePermissions', 'userAssignments'], booleanTopLevelFields: ['isAdmin'], stringTopLevelFields: ['currentUser', 'currentRole'], arrayTopLevelFields: ['rolePermissions', 'userAssignments'] },
+  apiGetProjectControlsInputs: { requiredTopLevelFields: ['project', 'statusDate', 'access', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], objectTopLevelFields: ['project', 'access'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], stringTopLevelFields: ['statusDate'] },
+  apiGetProjectOverviewData: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'] }
+});
+
+function validateApiV2Response_(endpoint, data) {
+  const schema = API_V2_RESPONSE_SCHEMAS_[String(endpoint || '').trim()];
+  if (!schema) return true;
+  if (!data || typeof data !== 'object' || Array.isArray(data) || data.success !== true) {
+    throw new TypeError('Malformed success payload returned by ' + endpoint + '.');
+  }
+  if (schema.recordKey) {
+    const record = data[schema.recordKey];
+    if (record === null && schema.allowNullRecord === true) return true;
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      throw new TypeError('Malformed ' + schema.recordKey + ' response record returned by ' + endpoint + '.');
+    }
+    schema.requiredRecordFields.forEach(function (field) {
+      if (record[field] === undefined || record[field] === null || String(record[field]).trim() === '') {
+        throw new TypeError('Missing response field ' + schema.recordKey + '.' + field + ' returned by ' + endpoint + '.');
+      }
+    });
+    if (schema.requiredOneOfRecordFields &&
+        !schema.requiredOneOfRecordFields.some(function (field) {
+          return record[field] !== undefined && record[field] !== null && String(record[field]).trim() !== '';
+        })) {
+      throw new TypeError('Missing one of response fields ' + schema.requiredOneOfRecordFields.join(' or ') + ' returned by ' + endpoint + '.');
+    }
+    if (schema.requireRollSummary && data.rollSummary !== undefined &&
+        data.rollSummary !== null && (typeof data.rollSummary !== 'object' || Array.isArray(data.rollSummary))) {
+      throw new TypeError('Malformed rollSummary returned by ' + endpoint + '.');
+    }
+  }
+  (schema.requiredTopLevelFields || []).forEach(function (field) {
+    const value = data[field];
+    if (!Object.prototype.hasOwnProperty.call(data, field) || value === undefined || value === null ||
+        (typeof value === 'string' && value.trim() === '')) {
+      throw new TypeError('Missing response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  (schema.booleanTopLevelFields || []).forEach(function (field) {
+    if (typeof data[field] !== 'boolean') {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  (schema.stringTopLevelFields || []).forEach(function (field) {
+    if (typeof data[field] !== 'string') {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  (schema.numberTopLevelFields || []).forEach(function (field) {
+    if (typeof data[field] !== 'number' || !Number.isFinite(data[field])) {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  (schema.arrayTopLevelFields || []).forEach(function (field) {
+    if (!Array.isArray(data[field])) {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  (schema.objectTopLevelFields || []).forEach(function (field) {
+    if (!data[field] || typeof data[field] !== 'object' || Array.isArray(data[field])) {
+      throw new TypeError('Invalid response field ' + field + ' returned by ' + endpoint + '.');
+    }
+  });
+  return true;
+}
+
+function apiDispatchV2(functionName, args, token, requestIdValue) {
+  const endpoint = String(functionName || '').trim();
+  const suppliedRequestId = String(requestIdValue || '').trim();
+  const requestId = /^[A-Za-z0-9._:-]{1,80}$/.test(suppliedRequestId) ? suppliedRequestId : Utilities.getUuid();
+  try {
+    if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
+    validateApiV2Request_(endpoint, args);
+    const data = apiDispatch(endpoint, args, token);
+    if (typeof validateApiV2Response_ === 'function') validateApiV2Response_(endpoint, data);
+    if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' &&
+        data.meta.schemaVersion === 1 && typeof data.success === 'boolean' &&
+        Object.prototype.hasOwnProperty.call(data, 'data') &&
+        Object.prototype.hasOwnProperty.call(data, 'error')) {
+      const validSuccess = data.success === true && data.error === null;
+      const validFailure = data.success === false && data.data === null &&
+        data.error && typeof data.error === 'object' &&
+        typeof data.error.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(data.error.code) &&
+        typeof data.error.message === 'string' && data.error.message.trim().length > 0 &&
+        typeof data.error.retryable === 'boolean';
+      if (!validSuccess && !validFailure) {
+        throw new Error('API returned a malformed versioned response.');
+      }
+      return Object.assign({}, data, {
+        meta: Object.assign({}, data.meta, {
+          contract: 'pms-vry.apps-script-rpc', schemaVersion: 1,
+          endpoint: endpoint || 'unknown', requestId: requestId
+        })
+      });
+    }
+    if (data && typeof data === 'object' && data.success === false) {
+      const legacyError = data.error && typeof data.error === 'object' ? data.error : {};
+      const legacyMessage = String(legacyError.message || data.message ||
+        (typeof data.error === 'string' ? data.error : '') || data.errorMessage || 'Request failed').trim().slice(0, 500);
+      const allowedCodes = ['AUTHENTICATION_REQUIRED', 'PERMISSION_DENIED', 'PROJECT_NOT_FOUND', 'RECORD_NOT_FOUND',
+        'VALIDATION_ERROR', 'CONFLICT', 'SCHEMA_UNAVAILABLE', 'DEPENDENCY_UNAVAILABLE', 'TRANSACTION_FAILED', 'INTERNAL_ERROR'];
+      const suppliedCode = String(legacyError.code || data.errorCode || data.code || '');
+      const code = allowedCodes.indexOf(suppliedCode) !== -1 ? suppliedCode : contractErrorCode_(new Error(legacyMessage));
+      const retryable = typeof legacyError.retryable === 'boolean' ? legacyError.retryable :
+        /timed out|timeout|temporarily unavailable|service unavailable|lock.*timeout/i.test(legacyMessage);
+      const legacyDetails = Object.assign({}, data);
+      ['success', 'message', 'error', 'errorCode', 'code', 'retryable'].forEach(function (key) { delete legacyDetails[key]; });
+      if (legacyError && Object.keys(legacyError).length) legacyDetails.legacyError = legacyError;
+      const errorPayload = { code: code, message: legacyMessage || 'Request failed.', retryable: retryable };
+      if (Object.keys(legacyDetails).length) errorPayload.details = legacyDetails;
+      return {
+        success: false, data: null,
+        error: errorPayload,
+        meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint || 'unknown', requestId: requestId }
+      };
+    }
+    return {
+      success: true, data: data === undefined ? null : data, error: null,
+      meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint, requestId: requestId }
+    };
+  } catch (error) {
+    const message = String(error && error.message || error || 'Unexpected server error').trim().slice(0, 500);
+    const retryable = /timed out|timeout|temporarily unavailable|service unavailable|lock.*timeout/i.test(message);
+    return {
+      success: false, data: null,
+      error: { code: contractErrorCode_(error), message: message || 'Request failed.', retryable: retryable },
+      meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: endpoint || 'unknown', requestId: requestId }
+    };
+  }
+}
+
 function apiDispatch(functionName, args, token) {
   const name = String(functionName || '');
   const allowed = PMS_API_ALLOWLIST_.indexOf(name) !== -1 || name === 'apiLoginWithPassword' || name === 'apiLoginWithGoogleCredential' || name === 'apiLogout';
@@ -817,6 +1697,20 @@ function assertPermission_(moduleName, action, projectId) {
   const moduleKey = aliases[requestedModule] || requestedModule;
   const actionKey = String(action || '').trim().toLowerCase();
   if (!moduleKey || PERMISSION_ACTIONS_.indexOf(actionKey) === -1) throw new Error('Invalid permission request.');
+  const projectOptional = moduleKey === 'Portfolio' || moduleKey === 'Users_Admin' || moduleKey === 'Audit_Logs' ||
+    (moduleKey === 'Projects' && (actionKey === 'view' || actionKey === 'create'));
+  const pid = String(projectId || '').trim();
+  // Archived projects are read-only across every project module. Keep the
+  // Projects module writable so authorized users can restore the project.
+  // Apply this before the Administrator shortcut as well.
+  if (pid && moduleKey !== 'Projects' && actionKey !== 'view') {
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+    if (!project) throw new Error('Project not found.');
+    if ((typeof isTruthySheetFlag_ === 'function' && isTruthySheetFlag_(project.Is_Archived)) ||
+        String(project.Project_Status || '').trim().toLowerCase() === 'archived') {
+      throw new Error('Archived projects are read-only. Restore the project before creating, editing, approving or deleting project records.');
+    }
+  }
   if (ctx.isAdmin) return ctx;
 
   const modPerms = ctx.permissions && (ctx.permissions[moduleKey] || ctx.permissions[requestedModule]);
@@ -824,9 +1718,6 @@ function assertPermission_(moduleName, action, projectId) {
     throw new Error('Permission denied: your role is not authorized to ' + actionKey + ' in ' + moduleKey + '.');
   }
 
-  const projectOptional = moduleKey === 'Portfolio' || moduleKey === 'Users_Admin' || moduleKey === 'Audit_Logs' ||
-    (moduleKey === 'Projects' && (actionKey === 'view' || actionKey === 'create'));
-  const pid = String(projectId || '').trim();
   if (!pid && !projectOptional) throw new Error('Project_ID is required for this operation.');
   if (pid) assertProjectAssignment_(ctx, pid);
   return ctx;

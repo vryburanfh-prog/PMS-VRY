@@ -154,17 +154,31 @@ test('Main WBS create path uses atomic generated ID insert and retains edit path
 });
 
 
-test('Sub WBS create path uses atomic generated ID insert and retains edit path', () => {
+test('retired Sub WBS API blocks new writes', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiSaveSubWbs(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.ok(fn.includes("saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record, isUpdate, existing"));
-  assert.ok(!fn.includes("generateNextId_(DB_CONFIG.TABS.SUB_WBS"));
-  assert.ok(fn.includes("'SWBS', 3, ctx, 'CREATE_SUB_WBS', 'UPDATE_SUB_WBS'"));
+  assert.match(fn, /Sub WBS is a retired legacy hierarchy level and cannot be created or updated/);
+  assert.doesNotMatch(fn, /saveRecordAndAuditUnderLock_|insertRecordWithGeneratedId_|updateRecordById_/);
 });
 
 
+
+test('legacy Sub WBS cannot be edited and dependent records remain protected on deletion', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const saveStart = code.indexOf('function apiSaveSubWbs(');
+  const saveEnd = code.indexOf('\nfunction ', saveStart + 1);
+  const saveFn = code.slice(saveStart, saveEnd < 0 ? code.length : saveEnd);
+  assert.match(saveFn, /Sub WBS is a retired legacy hierarchy level/);
+
+  const deleteStart = code.indexOf('function apiDeleteWbsRecord(');
+  const deleteEnd = code.indexOf('\nfunction ', deleteStart + 1);
+  const deleteFn = code.slice(deleteStart, deleteEnd < 0 ? code.length : deleteEnd);
+  for (const field of ['Sub_WBS_ID', 'Related_Sub_WBS_ID']) {
+    assert.ok(deleteFn.includes(field), field + ' legacy references must remain part of deletion preflight');
+  }
+});
 test('project-control registry create path uses configured atomic ID helper and update remains intact', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiSaveProjectControlRecord(');
@@ -653,7 +667,7 @@ test('apiAdminDeleteUser snapshots and restores all related account records afte
 });
 
 
-test('project progress recalculation snapshots and restores project and WBS rollups on a later write failure', () => {
+test('project progress recalculation snapshots and restores project and active hierarchy rollups on a later write failure', () => {
   const db = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
   const start = db.indexOf('function recalculateProjectProgressEngine_(projectId) {');
   const end = db.indexOf('function runPMSecurityMigration_()', start + 1);
@@ -661,10 +675,10 @@ test('project progress recalculation snapshots and restores project and WBS roll
   assert.ok(fn.includes('progressSnapshots = {'));
   assert.ok(fn.includes('Project_ID: project.Project_ID'));
   assert.ok(fn.includes('Overall_Planned_Progress: project.Overall_Planned_Progress'));
-  assert.ok(fn.includes('Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress'));
+  assert.match(fn, /Planned_Progress:\s*row\.Planned_Progress,\s*Actual_Progress:\s*row\.Actual_Progress/);
   assert.ok(fn.includes('mainWbs: mainWbsList.map'));
-  assert.ok(fn.includes('subWbs: subWbsList.map'));
-  assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"));
+  assert.ok(!fn.includes('subWbs: subWbsList.map'), 'legacy Sub WBS must not be included in active progress snapshots');
+  assert.ok(!fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"), 'legacy Sub WBS rows must never receive progress writes');
   assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'"));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID'"));
   assert.ok(fn.includes('Project progress recalculation failed and rollback was incomplete'));
@@ -683,6 +697,16 @@ test('progress log save compensates the log, linked activity, and audit entry wh
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', [logId])"));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
+});
+
+test('progress log review fails closed when its linked Activity is missing or belongs to another project', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiReviewProgressLog(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  const fn = code.slice(start, end);
+  assert.ok(fn.includes("assertRecordProjectOwnership_(linkedActivity, pid, 'Progress activity')"));
+  assert.ok(fn.indexOf('assertRecordProjectOwnership_(linkedActivity') < fn.indexOf('const reviewActivity ='));
+  assert.ok(fn.includes('const linkedActivity = existing.Activity_ID'));
 });
 
 test('progress log review restores approval, activity, and audit state if schedule rollup fails', () => {
@@ -722,16 +746,19 @@ test('project-scoped delete APIs serialize authorization and compensate delete/a
   ];
   apiNames.forEach(name => {
     const start = code.indexOf('function ' + name + '(');
-    const end = code.indexOf('function ', start + 10);
+    const end = code.indexOf('\\nfunction ', start + 10);
     const fn = code.slice(start, end < 0 ? code.length : end);
     assert.ok(fn.includes('LockService.getScriptLock()'), name + ' must serialize');
     assert.ok(fn.includes('deleteRecordWithAuditRollbackUnderLock_'), name + ' must use compensating helper');
   });
-  const wbs = code.slice(code.indexOf('function apiDeleteWbsRecord('), code.indexOf('function ', code.indexOf('function apiDeleteWbsRecord(') + 10));
+  const wbsStart = code.indexOf('function apiDeleteWbsRecord(');
+  const wbsEnd = code.indexOf('\\nfunction ', wbsStart + 10);
+  const wbs = code.slice(wbsStart, wbsEnd < 0 ? code.length : wbsEnd);
   assert.ok(wbs.includes('DELETE_WBS_RECORD'));
-  assert.ok(wbs.includes('hasSubs || hasActs'));
+  assert.ok(wbs.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
+  assert.ok(wbs.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
+  assert.ok(wbs.includes('changeSetHasProjectReference_'));
   assert.ok(wbs.includes('Cannot delete this Sub WBS'));
-  assert.ok(wbs.includes('isActiveDependencyRecord_'));
   const helper = code.slice(code.indexOf('function deleteRecordWithAuditRollbackUnderLock_'), code.indexOf('function apiDeleteWbsRecord('));
   assert.ok(helper.includes('automatic rollback was incomplete'));
   assert.ok(helper.includes('insertRecords_(tabName, [snapshot])'));
@@ -766,8 +793,8 @@ test('weekly report and workload saves use transactional audit rollback helper',
   const helperEnd = code.indexOf('\nfunction ', helperStart + 10);
   const helper = code.slice(helperStart, helperEnd < 0 ? code.length : helperEnd);
   assert.ok(helper.includes('writeAuditLog_(ctx, action'));
-  assert.ok(helper.includes('updateRecordById_(tabName, idColumn, recordId, snapshot)'));
-  assert.ok(helper.includes('deleteRecordsByIds_(tabName, idColumn, [recordId])'));
+  assert.ok(helper.includes('updateRecordById_(tabName, idColumn, attemptedRecordId, snapshot)'));
+  assert.ok(helper.includes('deleteRecordsByIds_(tabName, idColumn, [attemptedRecordId])'));
   assert.ok(helper.includes('automatic rollback was incomplete'));
 });
 
@@ -780,6 +807,47 @@ test('project update and procurement/financial save paths use shared transaction
     const fn = code.slice(start, end < 0 ? code.length : end);
     assert.ok(fn.includes('saveRecordAndAuditUnderLock_'), name + ' must use the rollback-aware helper');
     assert.ok(fn.includes('LockService.getScriptLock()'), name + ' must serialize writes');
+  }
+});
+
+
+
+test('risk registry delete runs Unified Action reference preflight before deleting', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiDeleteProjectControlRecord(');
+  const end = code.indexOf('\\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  const preflight = "changeSetValidateDeleteSafety_('risk', recordId, pid, existing, null)";
+  assert.ok(fn.includes("registryKey === 'Risks'"), 'risk deletion must use the Risk-specific preflight');
+  assert.ok(fn.indexOf(preflight) < fn.indexOf('deleteRecordWithAuditRollbackUnderLock_'),
+    'risk deletion must validate Unified Action links before deleting');
+});
+
+test('dedicated financial delete runs EVM reference preflight before deleting', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiDeleteFinancialItem(');
+  const end = code.indexOf('\\nfunction ', start + 10);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  const preflight = "changeSetValidateDeleteSafety_('cost', financialId, pid, existing, null)";
+  assert.ok(fn.includes(preflight), 'financial delete must protect linked EVM actual-cost evidence');
+  assert.ok(fn.indexOf(preflight) < fn.indexOf('deleteRecordWithAuditRollbackUnderLock_'),
+    'financial delete must run reference preflight before deleting');
+});
+
+test('financial and workload writes validate project-owned WBS references before persistence', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  for (const [name, domain] of [
+    ['apiSaveFinancialItem', 'cost'],
+    ['apiSaveProcurementItem', 'cost'],
+    ['apiSaveTeamWorkloadAssignment', 'resources']
+  ]) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\\nfunction ', start + 10);
+    const fn = code.slice(start, end < 0 ? code.length : end);
+    const validation = "changeSetValidateProjectReferences_('" + domain + "', pid, record)";
+    assert.ok(fn.includes(validation), name + ' must validate WBS ownership');
+    assert.ok(fn.indexOf(validation) < fn.indexOf('saveRecordAndAuditUnderLock_'),
+      name + ' must validate references before writing');
   }
 });
 
@@ -952,4 +1020,59 @@ test('CSV exports audit only after successful conversion and digest email surfac
   assert.ok(digestFn.includes('Email was sent successfully, but audit logging failed'));
   assert.ok(digestFn.includes('auditWarning: auditWarning'));
   assert.ok(digestFn.includes('MailApp.sendEmail'));
+});
+
+
+test('activity edits preserve independently managed CPM relationships', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveActivity(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('const managedDependencyRows = dependencyRows.filter'), 'only legacy activity-form links should be managed');
+  assert.ok(fn.includes("String(d.Remarks || '').trim() === 'Linked via WBS & Schedule'"), 'legacy form links must be identified explicitly');
+  assert.ok(fn.includes('managedDependencyRows.forEach'), 'only managed links may be deactivated');
+  assert.ok(fn.includes('const existingUnmanagedSelection'), 'existing independent links must be recognized');
+  assert.ok(fn.includes('separately managed CPM relationship'), 'conflicting edits must fail instead of mutating independent links');
+  assert.ok(!fn.includes('dependencyRows.forEach(function (d) {\n        if (!selectedPredecessor'),
+    'activity edits must not deactivate every active dependency for the successor');
+});
+
+
+test('activity save recalculates project progress and restores it during rollback', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveActivity(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  const recalc = 'recalculateProjectProgressEngine_(record.Project_ID)';
+  assert.ok(fn.includes('activityProgressRollup = ' + recalc), 'successful activity writes must refresh derived progress');
+  assert.ok(fn.includes("attemptActivityRollback('project progress roll-up'"), 'audit rollback must restore derived progress');
+  const mutationCatch = fn.indexOf('} catch (dependencyError)');
+  const activityRestore = fn.indexOf("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing)", mutationCatch);
+  const recalcRestore = fn.indexOf(recalc, activityRestore);
+  assert.ok(mutationCatch >= 0 && activityRestore > mutationCatch && recalcRestore > activityRestore,
+    'failed dependency/progress transaction must restore the activity before recalculating prior progress');
+  assert.ok(fn.includes('rollSummary: activityProgressRollup'), 'caller should receive the refreshed progress summary');
+});
+
+
+test('Main WBS and Activity deletion refresh progress and restore record plus audit if roll-up fails', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiDeleteWbsRecord(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  const deleteCall = fn.indexOf('deleteRecordWithAuditRollbackUnderLock_');
+  const hierarchyBranch = fn.indexOf("if (type === 'activity' || type === 'main')", deleteCall);
+  const recalc = fn.indexOf('deletion.rollSummary = recalculateProjectProgressEngine_(pid)', hierarchyBranch);
+  const rollback = fn.indexOf('rollbackDeletedWbsRecordAndRecalculate_', recalc);
+  assert.ok(deleteCall >= 0 && hierarchyBranch > deleteCall && recalc > hierarchyBranch,
+    'Main WBS and Activity progress must be recalculated only after the audited delete succeeds');
+  assert.ok(rollback > recalc, 'failed recalculation must invoke the shared WBS delete compensation helper');
+  const helperStart = code.indexOf('function rollbackDeletedWbsRecordAndRecalculate_(');
+  const helperEnd = code.indexOf('\\nfunction apiDeleteWbsRecord(', helperStart);
+  const helper = code.slice(helperStart, helperEnd);
+  const restore = helper.indexOf('insertRecords_(tabName, [snapshot])');
+  const auditCleanup = helper.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)");
+  const restoreRollup = helper.indexOf('recalculateProjectProgressEngine_');
+  assert.ok(restore > 0 && auditCleanup > restore && restoreRollup > auditCleanup,
+    'failed recalculation must restore the hierarchy record, remove the new delete audit, then restore the prior roll-up');
 });

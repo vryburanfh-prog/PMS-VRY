@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - 'Code.gs'
+      - 'Security.gs'
+      - 'tests/api-v2-execution-schema.test.js'
+      - 'tests/api-auth-coverage.test.js'
+      - 'docs/modernization/ROADMAP.md'
+      - 'docs/modernization/PHASE3_API_INVENTORY.md'
       - 'index.html'
       - 'src/project-health.js'
       - 'src/project-controls.js'
@@ -17,6 +22,8 @@ on:
       - 'tests/pms-portfolio-dashboard.test.js'
       - 'tests/project-overview-progress-display.test.js'
       - 'tests/apps-script-controls-endpoint.test.js'
+      - 'tests/api-v2-execution-schema.test.js'
+      - 'tests/api-auth-coverage.test.js'
       - '.github/workflows/project-health-tests.yml'
   push:
     branches:
@@ -24,6 +31,11 @@ on:
       - 'pms-modernization/**'
     paths:
       - 'Code.gs'
+      - 'Security.gs'
+      - 'tests/api-v2-execution-schema.test.js'
+      - 'tests/api-auth-coverage.test.js'
+      - 'docs/modernization/ROADMAP.md'
+      - 'docs/modernization/PHASE3_API_INVENTORY.md'
       - 'index.html'
       - 'src/project-health.js'
       - 'src/project-controls.js'

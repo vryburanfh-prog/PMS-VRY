@@ -36,3 +36,26 @@ test('snapshot row is mapped by header names and audited after insertion', () =>
   assert.match(capture, /writeAuditLog_\(ctx, action/);
   assert.ok(capture.indexOf('sheet.appendRow(headers.map(') < capture.indexOf('writeAuditLog_(ctx, action'));
 });
+
+test('Start Fresh preserves organization calendars and import validates tab coverage before backup or writes', () => {
+  const resetStart = source.indexOf('function apiStartFreshDatabase(');
+  const resetEnd = source.indexOf('\nfunction ', resetStart + 1);
+  assert.notEqual(resetStart, -1, 'apiStartFreshDatabase must exist');
+  const reset = source.slice(resetStart, resetEnd === -1 ? source.length : resetEnd);
+  const baseReset = reset.slice(reset.indexOf('var resetTabs ='), reset.indexOf('var phase3ResetTabs ='));
+  const phase3Reset = reset.slice(reset.indexOf('var phase3ResetTabs ='), reset.indexOf('var lock ='));
+  assert.doesNotMatch(baseReset, /PROJECT_CALENDARS/);
+  assert.match(phase3Reset, /PROJECT_CALENDAR_ASSIGNMENTS/);
+  assert.match(phase3Reset, /SUB_ACTIVITIES/);
+  assert.match(phase3Reset, /TASKS/);
+
+  const importStart = source.indexOf('function apiImportDatabaseFromGoogleSheet(');
+  const importEnd = source.indexOf('\nfunction ', importStart + 1);
+  assert.notEqual(importStart, -1, 'apiImportDatabaseFromGoogleSheet must exist');
+  const importSource = source.slice(importStart, importEnd === -1 ? source.length : importEnd);
+  const coverageAt = importSource.indexOf('assertDatabaseImportCoverage_(source, target)');
+  const backupAt = importSource.indexOf('makeCopy(');
+  const firstWriteAt = importSource.indexOf('clearContent()');
+  assert.ok(coverageAt >= 0 && backupAt > coverageAt && firstWriteAt > coverageAt,
+    'Database import must validate full project-data tab coverage before backup and destination writes');
+});

@@ -1,0 +1,1021 @@
+{
+  "generatedFrom": [
+    "Code.gs",
+    "Governance.gs",
+    "Security.gs",
+    "EVM.gs",
+    "ChangeSet.gs"
+  ],
+  "generatedAt": "2026-12-04",
+  "applicationEndpointCount": 107,
+  "securityEntryPointCount": 5,
+  "count": 112,
+  "scope": "Static top-level function signatures and preliminary guard-path labels. This is not a runtime authorization certification.",
+  "endpoints": [
+    {
+      "file": "ChangeSet.gs",
+      "name": "apiApplyApprovedChangeSet",
+      "parameters": [
+        "projectId",
+        "rawChangeSet"
+      ],
+      "guard": "authenticated context check + project-scoped Approvals permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiAdminDeleteUser",
+      "parameters": [
+        "userId",
+        "confirmationText"
+      ],
+      "guard": "manual endpoint-specific review"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiAdminResetPassword",
+      "parameters": [
+        "userId",
+        "newPassword"
+      ],
+      "guard": "manual endpoint-specific review"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiArchiveExecutionRecord",
+      "parameters": [
+        "recordTypeValue",
+        "recordIdValue",
+        "projectIdValue",
+        "archiveFlag",
+        "reason"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiArchiveProject",
+      "parameters": [
+        "projectId",
+        "archiveFlag",
+        "reason"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiAssignProjectCalendar",
+      "parameters": [
+        "projectId",
+        "calendarId",
+        "calendarVersion",
+        "expectedAssignmentVersion"
+      ],
+      "guard": "delegated calendar assignment guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiBuildUnifiedPmoDigest",
+      "parameters": [
+        "activeProjectId",
+        "options"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiCapturePmoSnapshot",
+      "parameters": [
+        "payload",
+        "activeProjectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiCreateDatabaseBackupCopy",
+      "parameters": [],
+      "guard": "specialized Administrator/database-transfer guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiCreateDatabaseTemplateCopy",
+      "parameters": [],
+      "guard": "specialized Administrator/database-transfer guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiCreateProject",
+      "parameters": [
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiCreateProjectBaseline",
+      "parameters": [
+        "projectId",
+        "baselineName",
+        "remarks"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiCreateProjectCalendarVersion",
+      "parameters": [
+        "definition",
+        "changeReason"
+      ],
+      "guard": "manual endpoint-specific review"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiCreateUser",
+      "parameters": [
+        "userPayload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiDeleteFinancialItem",
+      "parameters": [
+        "projectId",
+        "financialId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiDeleteProcurementItem",
+      "parameters": [
+        "projectId",
+        "procurementId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiDeleteProjectControlRecord",
+      "parameters": [
+        "projectId",
+        "registryKey",
+        "recordId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiDeleteTeamWorkloadAssignment",
+      "parameters": [
+        "projectId",
+        "assignmentId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiDeleteWbsRecord",
+      "parameters": [
+        "recordType",
+        "recordId",
+        "projectId",
+        "reason"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiDeleteWeeklyReport",
+      "parameters": [
+        "projectId",
+        "reportId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiDispatchPmoDigestEmail",
+      "parameters": [
+        "recipientEmail",
+        "subjectLine",
+        "digestBody",
+        "activeProjectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiExportScopedDatasetCsv",
+      "parameters": [
+        "datasetKey",
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGenerateClientPresentation",
+      "parameters": [
+        "config"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetAlertThresholdsData",
+      "parameters": [
+        "activeProjectId",
+        "options"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetBootstrapData",
+      "parameters": [],
+      "guard": "authenticated context check"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetCrossModuleWorkData",
+      "parameters": [
+        "activeProjectId",
+        "options"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetDigestTriggerStatus",
+      "parameters": [
+        "activeProjectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetEscalationsData",
+      "parameters": [
+        "activeProjectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetExecutiveDashboardData",
+      "parameters": [
+        "activeProjectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetGanttAndBaselines",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetPortfolioControlsSummary",
+      "parameters": [
+        "filters"
+      ],
+      "guard": "delegated portfolio permission scope"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetPortfolioData",
+      "parameters": [
+        "filters"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetPresentationScopeOptions",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProcurementFinancialData",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProgressAndWeeklyReports",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProjectCalendar",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProjectControlRegistry",
+      "parameters": [
+        "projectId",
+        "registryKey"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProjectControlsInputs",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProjectEmployeeDirectory",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProjectModuleReportData",
+      "parameters": [
+        "projectId",
+        "moduleKey"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProjectOverviewData",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProjectReferenceNames",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct project-assignment guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProjectRegisterData",
+      "parameters": [
+        "filters"
+      ],
+      "guard": "manual endpoint-specific review"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetProjectWbsAndSchedule",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetPublishedClientDeckByToken",
+      "parameters": [
+        "token"
+      ],
+      "guard": "public bearer-token projection"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetRoleAccessAdminData",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetScheduleRiskData",
+      "parameters": [
+        "activeProjectId",
+        "options"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetSessionContext",
+      "parameters": [],
+      "guard": "authenticated context check"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetSnapshotsAndTemplatesData",
+      "parameters": [
+        "activeProjectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetSystemReadinessStatus",
+      "parameters": [
+        "activeProjectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetTeamWorkloadData",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiGetUsersList",
+      "parameters": [],
+      "guard": "specialized Administrator/database-transfer guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiImportDatabaseFromGoogleSheet",
+      "parameters": [
+        "sourceSpreadsheetId"
+      ],
+      "guard": "specialized Administrator/database-transfer guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiQuickUpdateGanttActivity",
+      "parameters": [
+        "activityId",
+        "updates"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiRecalculateWeightedProgress",
+      "parameters": [
+        "projectId",
+        "newProgressMethod"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiReviewProgressLog",
+      "parameters": [
+        "projectId",
+        "logId",
+        "decision",
+        "applyToSchedule"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveActivity",
+      "parameters": [
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveDigestTriggerConfig",
+      "parameters": [
+        "payload",
+        "activeProjectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveExecutionDependency",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "Dependencies permission plus same-project active schedule-node validation"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveFinancialItem",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveMainWbs",
+      "parameters": [
+        "payload"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveProcurementItem",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveProgressLog",
+      "parameters": [
+        "projectId",
+        "payload",
+        "applyToSchedule"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveProjectControlRecord",
+      "parameters": [
+        "projectId",
+        "registryKey",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveProjectWbsDepth",
+      "parameters": [
+        "projectId",
+        "depth"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveSubActivity",
+      "parameters": [
+        "payload"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveSubWbs",
+      "parameters": [
+        "payload"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveTask",
+      "parameters": [
+        "payload"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveTeamWorkloadAssignment",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSaveWeeklyReport",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiSetWbsRecordArchived",
+      "parameters": [
+        "recordType",
+        "recordId",
+        "projectId",
+        "archiveFlag",
+        "reason"
+      ],
+      "guard": "specialized privileged WBS guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiStartFreshDatabase",
+      "parameters": [
+        "confirmationText"
+      ],
+      "guard": "specialized Administrator/database-transfer guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiToggleUserStatus",
+      "parameters": [
+        "userId",
+        "setActive",
+        "reason"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiUpdateProject",
+      "parameters": [
+        "projectId",
+        "updates",
+        "reason"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiUpdateUser",
+      "parameters": [
+        "userId",
+        "payload"
+      ],
+      "guard": "manual endpoint-specific review"
+    },
+    {
+      "file": "Code.gs",
+      "name": "apiUpsertEscalationItem",
+      "parameters": [
+        "payload",
+        "activeProjectId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiApproveEvmCostBaseline",
+      "parameters": [
+        "projectId",
+        "baselineId"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiApproveEvmPeriodControl",
+      "parameters": [
+        "projectId",
+        "controlId"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiCalculateEvmPeriod",
+      "parameters": [
+        "projectId",
+        "input"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiCreateEvmActualCost",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiCreateEvmCostBaseline",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiCreateEvmEarnedValueEvidence",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiGetEvmProjectData",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiReviewEvmActualCost",
+      "parameters": [
+        "projectId",
+        "actualCostId",
+        "decision",
+        "reason"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiReviewEvmEarnedValueEvidence",
+      "parameters": [
+        "projectId",
+        "evidenceId",
+        "decision",
+        "reason"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "EVM.gs",
+      "name": "apiSubmitEvmPeriodControl",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "authenticated context check + project-scoped Financial_Monitoring permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiAcknowledgeDocumentTransmittal",
+      "parameters": [
+        "projectId",
+        "documentRecordId",
+        "recipientEmail",
+        "receiptComments"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiApproveDocumentRevision",
+      "parameters": [
+        "projectId",
+        "documentRecordId",
+        "reviewerComments"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiCreateDocumentRevision",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiCreateQualityAction",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiCreateQualityNcr",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiGetGovernanceData",
+      "parameters": [
+        "projectId"
+      ],
+      "guard": "direct project-assignment guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiRecordChangeApproval",
+      "parameters": [
+        "projectId",
+        "changeRequestId",
+        "stagePayload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiRecordQualityAcceptance",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiRecordQualityInspectionResult",
+      "parameters": [
+        "projectId",
+        "inspectionId",
+        "resultValue",
+        "inspectionDate",
+        "inspector",
+        "evidenceIds"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiRejectDocumentRevision",
+      "parameters": [
+        "projectId",
+        "documentRecordId",
+        "reviewerComments"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiSaveChangeRequest",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiSaveMeetingRecord",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiSaveQualityInspection",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiSubmitDocumentRevisionForReview",
+      "parameters": [
+        "projectId",
+        "documentRecordId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiTransitionChangeRequest",
+      "parameters": [
+        "projectId",
+        "changeRequestId",
+        "nextStatus",
+        "reason",
+        "approvedBaselineId"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiTransitionMeetingRecord",
+      "parameters": [
+        "projectId",
+        "meetingId",
+        "nextStatus",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiTransitionQualityAction",
+      "parameters": [
+        "projectId",
+        "qualityActionId",
+        "nextStatus"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiTransitionQualityNcr",
+      "parameters": [
+        "projectId",
+        "ncrId",
+        "nextStatus",
+        "evidenceIds",
+        "verificationPassed"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiTransitionUnifiedAction",
+      "parameters": [
+        "projectId",
+        "actionId",
+        "nextStatus"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiUpsertUnifiedAction",
+      "parameters": [
+        "projectId",
+        "payload"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Governance.gs",
+      "name": "apiVerifyQualityAction",
+      "parameters": [
+        "projectId",
+        "qualityActionId",
+        "evidenceIds",
+        "verificationPassed"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Security.gs",
+      "name": "apiDispatch",
+      "parameters": [
+        "functionName",
+        "args",
+        "token"
+      ],
+      "guard": "direct module permission guard"
+    },
+    {
+      "file": "Security.gs",
+      "name": "apiDispatchV2",
+      "parameters": [
+        "functionName",
+        "args",
+        "token",
+        "requestIdValue"
+      ],
+      "guard": "authenticated dispatcher gateway with versioned response envelope"
+    },
+    {
+      "file": "Security.gs",
+      "name": "apiLoginWithGoogleCredential",
+      "parameters": [
+        "idToken"
+      ],
+      "guard": "manual endpoint-specific review"
+    },
+    {
+      "file": "Security.gs",
+      "name": "apiLoginWithPassword",
+      "parameters": [
+        "username",
+        "password"
+      ],
+      "guard": "manual endpoint-specific review"
+    },
+    {
+      "file": "Security.gs",
+      "name": "apiLogout",
+      "parameters": [],
+      "guard": "delegated portfolio permission scope"
+    }
+  ]
+}

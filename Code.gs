@@ -569,6 +569,48 @@ function apiAdminResetPassword(userId, newPassword) {
     lock.releaseLock();
   }
 }
+function assertUserDeletionHasNoGovernedReferences_(userId, emailValue) {
+  const id = String(userId || '').trim();
+  const email = String(emailValue || '').trim().toLowerCase();
+  if (!id) throw new Error('User_ID is required for account-reference validation.');
+  const checks = [
+    [DB_CONFIG.TABS.TASKS, ['Assigned_To_User_ID'], ['Assigned_To_Email'], 'Task assignee'],
+    [DB_CONFIG.TABS.UNIFIED_ACTIONS, ['Owner_User_ID'], ['Owner_Email'], 'Unified Action owner'],
+    [DB_CONFIG.TABS.QUALITY_ACTIONS, ['Owner_User_ID'], ['Owner_Email'], 'Quality Action owner']
+  ];
+  checks.forEach(function (entry) {
+    const tabName = entry[0];
+    if (!tabName) return;
+    const rows = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+    const referencesUser = rows.some(function (row) {
+      const idMatch = entry[1].some(function (field) { return String(row[field] || '').trim() === id; });
+      const emailMatch = email && entry[2].some(function (field) {
+        return String(row[field] || '').trim().toLowerCase() === email;
+      });
+      return idMatch || emailMatch;
+    });
+    if (referencesUser) {
+      throw new Error('Cannot permanently delete this user while a ' + entry[3] +
+        ' record references the account; reassign the governed record first or deactivate the user instead.');
+    }
+  });
+  const approvalTab = DB_CONFIG.TABS.CHANGE_APPROVALS;
+  if (approvalTab && email) {
+    const approvals = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(approvalTab) || []) : (getTableRecords_(approvalTab) || []);
+    const pendingAssignment = approvals.some(function (row) {
+      const assignedTo = String(row.Assigned_To || '').trim().toLowerCase();
+      const status = String(row.Status || 'Pending').trim().toLowerCase();
+      return assignedTo === email && status === 'pending';
+    });
+    if (pendingAssignment) {
+      throw new Error('Cannot permanently delete this user while a pending Change Approval is assigned to the account; delegate or reassign the approval first or deactivate the user instead.');
+    }
+  }
+  return true;
+}
+
 function apiAdminDeleteUser(userId, confirmationText) {
   let ctx;
   const id = String(userId || '').trim();
@@ -590,6 +632,8 @@ function apiAdminDeleteUser(userId, confirmationText) {
     // concurrent requests to each remove one of the final two administrators.
     const target = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', id);
     if (!target) throw new Error('User not found. Refresh the user list and try again.');
+    // Preserve cross-module assignee/owner foreign keys before removing the user profile.
+    assertUserDeletionHasNoGovernedReferences_(id, target.Email);
     const targetRole = normalizeRoleName_(target.Role_Name || target.Role_ID);
     if (targetRole === 'Administrator' && isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)) {
       const activeAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (u) {
@@ -941,14 +985,29 @@ function apiGetProjectOverviewData(projectId) {
   const openDeliverables = deliverables.filter(function (d) { return !['approved', 'closed', 'completed'].includes(String(d.General_Status || d.Status || '').trim().toLowerCase()); });
   const openRisks = risks.filter(function (r) { return !['closed', 'resolved', 'accepted'].includes(String(r.Current_Status || r.Status || '').trim().toLowerCase()); });
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
-  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }) : [];
+  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }) : [];
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }) : [];
+  const overviewSpreadsheet = typeof getMasterSpreadsheet_ === 'function' ? getMasterSpreadsheet_() : null;
+  const subActivities = canViewSchedule && overviewSpreadsheet && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+    ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(function (row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); })
+    : [];
+  const tasks = canViewSchedule && overviewSpreadsheet && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
+    ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(function (row) { return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived); })
+    : [];
   return {
     success: true,
     project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Planned_Progress) : null, Overall_Actual_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Actual_Progress) : null, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
     mainWbs: mainWbs.map(function (w) { return { id: w.Main_WBS_ID, name: w.Module_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
     subWbs: subWbs.map(function (w) { return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
-    activities: activities.map(function (a) { return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '', subWbsId: a.Sub_WBS_ID || '', name: a.Activity_Name || '', weight: nullableNonNegativeNumber_(a.Activity_Weight), targetQuantity: nullableNonNegativeNumber_(a.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(a.Baseline_Duration), progress: nullableProgressPercent_(a.Actual_Progress), status: a.Status || '' }; }),
+    activities: activities.map(function (a) {
+      const legacySub = subWbs.find(function (row) { return String(row.Sub_WBS_ID || '').trim() === String(a.Sub_WBS_ID || '').trim(); });
+      return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || (legacySub && legacySub.Parent_Main_WBS_ID) || '',
+        name: a.Activity_Name || '', weight: nullableNonNegativeNumber_(a.Activity_Weight),
+        targetQuantity: nullableNonNegativeNumber_(a.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(a.Baseline_Duration),
+        progress: nullableProgressPercent_(a.Actual_Progress), status: a.Status || '' };
+    }),
+    subActivities: subActivities.map(function (row) { return Object.assign({}, row); }),
+    tasks: tasks.map(function (row) { return Object.assign({}, row); }),
     deliverables: canViewDeliverables ? { total: deliverables.length, pending: openDeliverables.length, statuses: openDeliverables.reduce(function (acc, d) { const k = String(d.General_Status || d.Status || 'Pending'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) } : null,
     milestoneSummary: milestoneSummary,
     risks: canViewRisks ? { open: openRisks.length, statuses: openRisks.reduce(function (acc, r) { const k = String(r.Current_Status || r.Status || 'Open'); acc[k] = (acc[k] || 0) + 1; return acc; }, {}) } : null,
@@ -1427,25 +1486,103 @@ function apiGetProjectWbsAndSchedule(projectId) {
   if (!projectId) throw new Error('Project_ID is required.');
 
   const pid = String(projectId).trim();
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
+  const progressMethod = String(project.Progress_Method || 'Approved Activity Weights');
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
+  const spreadsheet = typeof getMasterSpreadsheet_ === 'function' ? getMasterSpreadsheet_() : null;
+  const subActivities = spreadsheet && spreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+    ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const tasks = spreadsheet && spreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
+    ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
 
   const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r));
+  let cpmSummary = { available: false, reason: 'CPM summary helper is unavailable' };
+  if (typeof buildAppsScriptExecutionCpmSummary_ === 'function' || typeof buildAppsScriptCpmSummary_ === 'function') {
+    try {
+      // Prefer the execution-hierarchy graph. Retain the Activity-only adapter
+      // for isolated legacy callers and older test/runtime integrations.
+      cpmSummary = typeof buildAppsScriptExecutionCpmSummary_ === 'function'
+        ? buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, pid)
+        : buildAppsScriptCpmSummary_(activities, dependencies, pid);
+    } catch (cpmError) {
+      cpmSummary = { available: false, reason: String(cpmError && cpmError.message || cpmError) };
+    }
+  }
+  let scheduleActivities = activities;
+  let qualityAcceptanceStatus = 'not-required';
+  let qualityAcceptanceReason = '';
+  if (progressMethod === 'Accepted Quantity-Based Accomplishment') {
+    try {
+      assertPermission_('Quality_Management', 'view', pid);
+      const acceptanceTab = DB_CONFIG.TABS.QUALITY_ACCEPTANCE;
+      if (!getMasterSpreadsheet_().getSheetByName(acceptanceTab)) {
+        throw new Error('Quality acceptance schema is not migrated.');
+      }
+      const activityIds = new Set(activities.map(row => String(row.Activity_ID || '').trim()));
+      const acceptanceIds = new Set();
+      const acceptedByActivity = new Map();
+      (getTableRecords_(acceptanceTab) || []).filter(row =>
+        String(row.Project_ID || '').trim() === pid && String(row.Status || '').trim() === 'Accepted'
+      ).forEach(row => {
+        const acceptanceId = String(row.Acceptance_ID || '').trim();
+        const activityId = String(row.Activity_ID || '').trim();
+        const quantity = Number(row.Accepted_Quantity);
+        if (!acceptanceId || acceptanceIds.has(acceptanceId)) throw new Error('Accepted quality quantity IDs are missing or duplicated.');
+        if (!activityId || !activityIds.has(activityId)) throw new Error('Accepted quality quantity references a missing or cross-project activity.');
+        if (row.Accepted_Quantity == null || String(row.Accepted_Quantity).trim() === '' || !Number.isFinite(quantity) || quantity <= 0) {
+          throw new Error('Accepted quality quantity must be finite and positive.');
+        }
+        acceptanceIds.add(acceptanceId);
+        acceptedByActivity.set(activityId, (acceptedByActivity.get(activityId) || 0) + quantity);
+      });
+      scheduleActivities = activities.map(row => Object.assign({}, row, {
+        Actual_Quantity: acceptedByActivity.get(String(row.Activity_ID || '').trim()) || 0
+      }));
+      qualityAcceptanceStatus = 'available';
+    } catch (error) {
+      scheduleActivities = activities.map(row => Object.assign({}, row, { Actual_Quantity: null }));
+      qualityAcceptanceStatus = 'unavailable';
+      qualityAcceptanceReason = String(error && error.message || error);
+    }
+  }
 
   return {
     success: true,
+    meta: {
+      contract: 'pms-vry.apps-script-rpc',
+      schemaVersion: 1,
+      endpoint: 'project-wbs-and-schedule',
+      wbsHierarchyDepth: 4,
+      activeHierarchy: ['Project', 'Main WBS', 'Activity', 'Sub-Activity', 'Task'],
+      legacySubWbsActive: false,
+      childHierarchySchemaAvailable: Boolean(spreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES) && spreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)),
+      progressMethod: progressMethod,
+      qualityAcceptanceStatus: qualityAcceptanceStatus,
+      qualityAcceptanceReason: qualityAcceptanceReason,
+      cpmAvailable: Boolean(cpmSummary && cpmSummary.available),
+      calendarApplied: false
+    },
+    cpm: cpmSummary,
     mainWbs: mainWbs,
+    // Keep subWbs as a compatibility alias only; new clients must use legacySubWbs.
     subWbs: subWbs,
-    activities: activities,
+    legacySubWbs: subWbs,
+    activities: scheduleActivities,
+    subActivities: subActivities,
+    tasks: tasks,
     dependencies: dependencies,
-    wbsHierarchyDepth: 2, // Fixed two-tier hierarchy; legacy Level 3 columns remain for backward compatibility.
+    wbsHierarchyDepth: 4,
     canManageWbs: isPrivilegedProjectRole_(ctx.role),
     canCreateActivities: Boolean(ctx.permissions['Schedule_Activities'] && ctx.permissions['Schedule_Activities'].create),
     canEditActivities: Boolean(ctx.permissions['Schedule_Activities'] && ctx.permissions['Schedule_Activities'].edit),
@@ -1466,6 +1603,80 @@ function assertPrivilegedWbsRole_(projectId, action) {
 }
 
 /** Archive or restore a Main WBS, Sub WBS, or Activity. */
+function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
+  const type = String(recordType || '').trim().toLowerCase();
+  const id = String(recordId || '').trim();
+  const pid = String(projectId || '').trim();
+  if (!id || !pid || ['main', 'sub', 'activity'].indexOf(type) === -1) {
+    throw new Error('A valid WBS type, record ID and project ID are required for archive reference validation.');
+  }
+  const readRows = function (tabName) {
+    return typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+  };
+  const references = type === 'main' ? [
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Main_WBS_ID'], 'Progress update'],
+    [DB_CONFIG.TABS.WEEKLY_REPORTS, ['Main_WBS_ID'], 'Weekly Report'],
+    [DB_CONFIG.TABS.FINANCIAL, ['Main_WBS_ID'], 'Financial Monitoring'],
+    [DB_CONFIG.TABS.PROCUREMENT, ['Main_WBS_ID'], 'Procurement'],
+    [DB_CONFIG.TABS.TEAM_WORKLOAD, ['Main_WBS_ID'], 'Team Workload'],
+    [DB_CONFIG.TABS.RISKS, ['Related_Main_WBS_ID'], 'Risk'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['WBS_ID', 'Main_WBS_ID'], 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['WBS_ID', 'Main_WBS_ID'], 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, ['WBS_ID', 'Main_WBS_ID'], 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['WBS_ID', 'Main_WBS_ID'], 'Earned Value']
+  ] : type === 'sub' ? [
+    [DB_CONFIG.TABS.ACTIVITIES, ['Sub_WBS_ID'], 'Activity'],
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Sub_WBS_ID'], 'Progress update'],
+    [DB_CONFIG.TABS.FINANCIAL, ['Sub_WBS_ID'], 'Financial Monitoring'],
+    [DB_CONFIG.TABS.TEAM_WORKLOAD, ['Sub_WBS_ID'], 'Team Workload'],
+    [DB_CONFIG.TABS.RISKS, ['Related_Sub_WBS_ID'], 'Risk'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['WBS_ID', 'Sub_WBS_ID'], 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['WBS_ID', 'Sub_WBS_ID'], 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, ['WBS_ID', 'Sub_WBS_ID'], 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['WBS_ID', 'Sub_WBS_ID'], 'Earned Value']
+  ] : [
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Activity_ID'], 'Progress update'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['Activity_ID'], 'Earned Value'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['Activity_ID'], 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['Activity_ID'], 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, ['Activity_ID'], 'Quality NCR']
+  ];
+  references.forEach(function (entry) {
+    const matches = readRows(entry[0]).filter(function (row) {
+      return entry[1].some(function (field) { return String(row[field] || '').trim() === id; });
+    });
+    matches.forEach(function (row) {
+      if (String(row.Project_ID || '').trim() !== pid) {
+        throw new Error('Cannot archive this WBS record: ' + entry[2] +
+          ' reference has missing or inconsistent project ownership.');
+      }
+    });
+    if (matches.length) {
+      throw new Error('Cannot archive this WBS record while a ' + entry[2] +
+        ' record references it; retain the WBS node or reassign the governed record first.');
+    }
+  });
+  if (type === 'activity') {
+    const dependencies = readRows(DB_CONFIG.TABS.DEPENDENCIES).filter(function (row) {
+      return String(row.Predecessor_ID || '').trim() === id ||
+        String(row.Successor_ID || '').trim() === id;
+    });
+    dependencies.forEach(function (row) {
+      if (String(row.Project_ID || '').trim() !== pid) {
+        throw new Error('Cannot archive this Activity: schedule dependency has missing or inconsistent project ownership.');
+      }
+      if (isActiveDependencyRecord_(row)) {
+        throw new Error('Remove or reassign active schedule dependencies before archiving this Activity.');
+      }
+    });
+  }
+  if (type === 'activity' && changeSetHasUnifiedActionReference_('WBS_Schedule', id, pid)) {
+    throw new Error('Cannot archive this Activity while a Unified Action references it; close or reassign the action through the governance workflow first.');
+  }
+  return true;
+}
+
 function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, reason) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -1478,11 +1689,69 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
     const cfg = types[type];
     const existing = findRecordRowById_(cfg[0], cfg[1], recordId);
     assertRecordProjectOwnership_(existing, projectId, type + ' record');
+    const pid = String(projectId || '').trim();
+    if (archiveFlag && type === 'main') {
+      const hasActiveChildren = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).some(row =>
+        String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
+        (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(row =>
+          String(row.Project_ID || '').trim() === pid &&
+          String(row.Parent_Main_WBS_ID || row.Parent_WBS_ID || '').trim() === String(recordId) &&
+          !isTruthySheetFlag_(row.Is_Archived)) ||
+        (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).some(row =>
+          String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
+        (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
+          String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived));
+      if (hasActiveChildren) throw new Error('Archive or reassign active Activities, Sub-Activities and Tasks before archiving this Main WBS.');
+    }
+    if (archiveFlag && type === 'activity') {
+      const hasActiveChildren = (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).some(row =>
+        String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
+        (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
+          String(row.Project_ID || '').trim() === pid && String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived));
+      if (hasActiveChildren) throw new Error('Archive or reassign active Sub-Activities and Tasks before archiving this Activity.');
+    }
+    if (archiveFlag) {
+      assertWbsArchiveReferenceSafe_(type, recordId, pid);
+      if ((type === 'main' || type === 'sub') &&
+          changeSetHasUnifiedActionReference_('WBS_Structure', recordId, pid)) {
+        throw new Error('Cannot archive this WBS record while a Unified Action references it; close or reassign the action through the governance workflow first.');
+      }
+    }
+    if (!archiveFlag) {
+      // Re-resolve ancestry under the mutation lock so restored nodes cannot
+      // become active beneath an archived or missing parent.
+      if (type === 'main') {
+        const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+        assertRecordProjectOwnership_(project, pid, 'Main WBS project');
+        if (isTruthySheetFlag_(project.Is_Archived)) {
+          throw new Error('Restore the project before restoring its Main WBS records.');
+        }
+      } else if (type === 'activity') {
+        resolveExecutionParent_('MAIN_WBS', existing.Main_WBS_ID, pid);
+      } else if (type === 'sub') {
+        const parentMainId = String(existing.Parent_Main_WBS_ID || existing.Parent_WBS_ID || '').trim();
+        if (!parentMainId) throw new Error('Cannot restore this legacy Sub WBS without its Main WBS parent.');
+        resolveExecutionParent_('MAIN_WBS', parentMainId, pid);
+      }
+    }
     const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE' };
     const action = archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === action && String(row.Module_Name || '') === 'WBS_Structure' &&
+      String(row.Record_ID || '') === String(recordId)
+    ).map(row => String(row.Audit_ID || '').trim());
     saveRecordAndAuditUnderLock_(cfg[0], cfg[1], updates, true, existing, '', 0, ctx, '', action, 'WBS_Structure', '',
       reason || (archiveFlag ? 'Archived WBS record' : 'Restored WBS record'));
-    return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag) };
+    let rollSummary = null;
+    if (type === 'main' || type === 'activity') {
+      try { rollSummary = recalculateProjectProgressEngine_(pid); }
+      catch (error) {
+        rollbackExecutionMutationAndRecalculate_(cfg[0], cfg[1], String(recordId), pid,
+          existing, action, priorAuditIds, error, 'WBS_Structure');
+        throw error;
+      }
+    }
+    return { success: true, recordType: type, recordId: String(recordId), isArchived: Boolean(archiveFlag), rollSummary };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -1495,36 +1764,48 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
   const action = isUpdate ? updateAction : createAction;
   const snapshot = isUpdate ? Object.assign({}, existing) : null;
   if (snapshot) delete snapshot._rowIndex;
-  let priorAuditIds = [];
+  let priorAuditIds = null;
+  let auditAttempted = false;
   try {
     if (isUpdate) {
+      // Capture the before-audit set before changing the record so a read failure
+      // cannot turn existing audit history into a cleanup target.
+      priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === String(action) &&
+          String(row.Module_Name || '') === String(moduleName) &&
+          String(row.Record_ID || '') === String(recordId);
+      }).map(function (row) { return String(row.Audit_ID || '').trim(); });
       updateRecordById_(tabName, idColumn, recordId, record);
     } else {
       recordId = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record);
+      // The ID is now known and no audit write has started yet. If this read
+      // fails, rollback the created row but leave all prior audit history alone.
+      priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === String(action) &&
+          String(row.Module_Name || '') === String(moduleName) &&
+          String(row.Record_ID || '') === String(recordId);
+      }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     }
-    priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-      return String(row.Action || '') === String(action) &&
-        String(row.Module_Name || '') === String(moduleName) &&
-        String(row.Record_ID || '') === String(recordId);
-    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    auditAttempted = true;
     writeAuditLog_(ctx, action, moduleName, recordId, snapshot, record, isUpdate ? updateDescription : createDescription);
     return recordId;
   } catch (error) {
     const rollbackErrors = [];
     function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
-    if (recordId) {
+    const attemptedRecordId = recordId || String(record && record[idColumn] || '').trim();
+    if (attemptedRecordId) {
       attempt('saved record', function () {
-        if (isUpdate) updateRecordById_(tabName, idColumn, recordId, snapshot);
-        else deleteRecordsByIds_(tabName, idColumn, [recordId]);
+        if (isUpdate) updateRecordById_(tabName, idColumn, attemptedRecordId, snapshot);
+        else deleteRecordsByIds_(tabName, idColumn, [attemptedRecordId]);
       });
-      attempt('failed audit entry', function () {
+      if (auditAttempted && priorAuditIds) attempt('failed audit entry', function () {
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
         const prior = {};
         priorAuditIds.forEach(function (id) { prior[id] = true; });
         const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
           return String(row.Action || '') === String(action) &&
             String(row.Module_Name || '') === String(moduleName) &&
-            String(row.Record_ID || '') === String(recordId) &&
+            String(row.Record_ID || '') === String(attemptedRecordId) &&
             !prior[String(row.Audit_ID || '').trim()];
         }).map(function (row) { return row.Audit_ID; });
         deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
@@ -1576,6 +1857,37 @@ function deleteRecordWithAuditRollbackUnderLock_(tabName, idColumn, recordId, ac
   }
 }
 
+function rollbackDeletedWbsRecordAndRecalculate_(tabName, idField, recordId, projectId, existing, priorAuditIds, originalError) {
+  const rollbackErrors = [];
+  function attempt(label, action) {
+    try { action(); } catch (error) { rollbackErrors.push(label + ': ' + error.message); }
+  }
+  const snapshot = Object.assign({}, existing || {});
+  delete snapshot._rowIndex;
+  attempt('deleted WBS record', function () {
+    if (!findRecordRowById_(tabName, idField, recordId)) insertRecords_(tabName, [snapshot]);
+  });
+  attempt('failed WBS delete audit entry', function () {
+    invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+    const prior = {};
+    (priorAuditIds || []).forEach(function (id) { prior[String(id)] = true; });
+    const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === 'DELETE_WBS_RECORD' &&
+        String(row.Module_Name || '') === 'WBS_Structure' &&
+        String(row.Record_ID || '') === String(recordId) &&
+        !prior[String(row.Audit_ID || '').trim()];
+    }).map(function (row) { return row.Audit_ID; });
+    deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+  });
+  attempt('restored WBS progress roll-up', function () {
+    recalculateProjectProgressEngine_(String(projectId || (existing && existing.Project_ID) || ''));
+  });
+  if (rollbackErrors.length) {
+    throw new Error('WBS deletion progress recalculation failed and automatic rollback was incomplete. Original error: ' +
+      String(originalError && originalError.message || originalError) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+  }
+}
+
 function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -1590,18 +1902,56 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
     assertRecordProjectOwnership_(existing, projectId, type + ' record');
     const pid = String(projectId).trim();
     if (type === 'main') {
-      const hasSubs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).some(r => String(r.Project_ID) === pid && String(r.Parent_Main_WBS_ID) === String(recordId));
-      const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Main_WBS_ID) === String(recordId));
-      if (hasSubs || hasActs) throw new Error('Cannot delete this Main WBS because it still has Sub WBS or Activities. Archive it instead, or remove its child records first.');
+      // Reuse the cross-module preflight so WBS deletion also respects
+      // financial, workload, risk, quality and EVM references—not only children.
+      changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null);
     } else if (type === 'sub') {
-      const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Sub_WBS_ID) === String(recordId));
-      if (hasActs) throw new Error('Cannot delete this Sub WBS because it still has Activities. Archive it instead, or remove its child activities first.');
+      const subReferences = [
+        [DB_CONFIG.TABS.ACTIVITIES, 'Sub_WBS_ID'],
+        [DB_CONFIG.TABS.FINANCIAL, 'Sub_WBS_ID'],
+        [DB_CONFIG.TABS.TEAM_WORKLOAD, 'Sub_WBS_ID'],
+        [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Sub_WBS_ID'],
+        [DB_CONFIG.TABS.RISKS, 'Related_Sub_WBS_ID'],
+        [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'WBS_ID'],
+        [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'WBS_ID'],
+        [DB_CONFIG.TABS.QUALITY_NCR, 'WBS_ID'],
+        [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'WBS_ID']
+      ];
+      let hasReferences = false;
+      for (let i = 0; i < subReferences.length; i++) {
+        if (changeSetHasProjectReference_(subReferences[i][0], subReferences[i][1], recordId, pid)) {
+          hasReferences = true;
+          break;
+        }
+      }
+      if (hasReferences) throw new Error('Cannot delete this Sub WBS while Activities, progress, financial/workload records, risks, quality records or EVM evidence still reference it; archive it or remove dependent records first.');
+      if (changeSetHasUnifiedActionReference_('WBS_Structure', recordId, pid)) {
+        throw new Error('Cannot delete this Sub WBS while a Unified Action references it.');
+      }
     } else {
-      const deps = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(d => String(d.Project_ID) === pid && isActiveDependencyRecord_(d));
-      if (deps.some(d => String(d.Predecessor_ID) === String(recordId) || String(d.Successor_ID) === String(recordId))) throw new Error('Cannot delete this Activity because it is referenced by a schedule dependency. Remove or update the dependency first.');
+      // The dedicated WBS endpoint must enforce the same cross-module
+      // protections as approved change-set deletion.
+      changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null);
     }
+    const priorDeleteAuditIds = (type === 'activity' || type === 'main') ?
+      (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === 'DELETE_WBS_RECORD' &&
+          String(row.Module_Name || '') === 'WBS_Structure' &&
+          String(row.Record_ID || '') === String(recordId);
+      }).map(function (row) { return String(row.Audit_ID || '').trim(); }) : [];
     const deletion = deleteRecordWithAuditRollbackUnderLock_(cfg[0], cfg[1], recordId, 'DELETE_WBS_RECORD', 'WBS_Structure', ctx, existing,
       reason || 'Deleted WBS record');
+    if (type === 'activity' || type === 'main') {
+      try {
+        // Removing either an Activity or Main WBS changes a weighted-progress
+        // denominator and can change the owning Main WBS/project roll-up.
+        deletion.rollSummary = recalculateProjectProgressEngine_(pid);
+      } catch (progressError) {
+        rollbackDeletedWbsRecordAndRecalculate_(cfg[0], cfg[1], String(recordId), pid,
+          existing, priorDeleteAuditIds, progressError);
+        throw progressError;
+      }
+    }
     return Object.assign(deletion, { recordType: type, recordId: String(recordId) });
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
@@ -1627,15 +1977,25 @@ function apiSaveMainWbs(payload) {
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  const existing = payload.Main_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID) : null;
+  const requestedMainWbsId = String(payload.Main_WBS_ID || '').trim();
+  const ctx = assertPrivilegedWbsRole_(payload.Project_ID, requestedMainWbsId ? 'edit' : 'create');
+  const existing = requestedMainWbsId
+    ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', requestedMainWbsId) : null;
+  if (requestedMainWbsId && !existing) throw new Error('Main WBS record not found.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Main WBS record');
-  const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
   // Preserve fields not exposed by the current edit form.
   if (isUpdate) payload = Object.assign({}, existing, payload);
 
   const depthProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', payload.Project_ID);
-  if (Number(depthProject && depthProject.WBS_Hierarchy_Depth || 2) < 1) throw new Error('Invalid WBS hierarchy configuration.');
+  if (!depthProject) throw new Error('Project not found.');
+  if (isTruthySheetFlag_(depthProject.Is_Archived) || String(depthProject.Project_Status || '').trim().toLowerCase() === 'archived') {
+    throw new Error('Archived projects cannot receive new or updated Main WBS records; restore the project first.');
+  }
+  if (isUpdate && isTruthySheetFlag_(existing.Is_Archived)) {
+    throw new Error('Archived Main WBS records cannot be edited through the ordinary save endpoint; restore the record through the WBS archive workflow first.');
+  }
+  if (Number(depthProject.WBS_Hierarchy_Depth || 2) < 1) throw new Error('Invalid WBS hierarchy configuration.');
   if (!payload.Project_ID || !String(payload.Module_Name || '').trim()) {
     throw new Error('Project ID and Module Name are required for Main WBS.');
   }
@@ -1719,103 +2079,10 @@ function apiSaveMainWbs(payload) {
  * Creates or updates a Sub WBS task under a parent Main WBS.
  */
 function apiSaveSubWbs(payload) {
-  const mutationLock = LockService.getScriptLock();
-  const ownsMutationLock = !mutationLock.hasLock();
-  if (ownsMutationLock) mutationLock.waitLock(15000);
-  try {
-  const existing = payload.Sub_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : null;
-  const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Sub WBS record');
-  const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
-  // Preserve fields not exposed by the current edit form.
-  if (isUpdate) payload = Object.assign({}, existing, payload);
-
-  const depthProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', payload.Project_ID);
-  if (Number(depthProject && depthProject.WBS_Hierarchy_Depth || 2) < 2) throw new Error('This project is configured for Level 1 WBS only.');
-  if (!payload.Project_ID || !payload.Parent_Main_WBS_ID || !String(payload.Task_Name || '').trim()) {
-    throw new Error('Project ID, Parent Main WBS ID, and Task Name are required for Sub WBS.');
-  }
-  const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Parent_Main_WBS_ID);
-  assertRecordProjectOwnership_(parentMain, payload.Project_ID, 'Parent Main WBS');
-
-  const resolveNonNegativeInput = function (field) {
-    const raw = String(payload[field] == null ? '' : payload[field]).trim();
-    if (raw === '') return '';
-    const parsed = nullableNonNegativeNumber_(raw);
-    if (parsed === null) throw new Error(field + ' must be a non-negative number.');
-    return parsed;
-  };
-  const resolveProgressInput = function (field) {
-    const raw = String(payload[field] == null ? '' : payload[field]).trim();
-    if (raw === '') return '';
-    const parsed = nullableProgressPercent_(raw);
-    if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
-    return parsed;
-  };
-  const resolveDurationInput = function (field, startField, finishField) {
-    const raw = String(payload[field] == null ? '' : payload[field]).trim();
-    if (raw !== '') {
-      const parsed = nullableNonNegativeNumber_(raw);
-      if (parsed === null) throw new Error(field + ' must be a non-negative number.');
-      return parsed;
-    }
-    const startDate = String(payload[startField] || '').trim();
-    const finishDate = String(payload[finishField] || '').trim();
-    if (!startDate || !finishDate) return '';
-    const calculated = calculateDurationDays_(startDate, finishDate, false);
-    const parsedCalculated = nullableNonNegativeNumber_(calculated);
-    return parsedCalculated === null ? '' : parsedCalculated;
-  };
-  const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
-  const actDur = resolveDurationInput('Actual_Duration', 'Actual_Start_Date', 'Actual_Finish_Date');
-
-  let subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : '';
-  const subWbsCode = String(payload.WBS_Code || subWbsId).trim();
-  if (!subWbsCode) throw new Error('Sub WBS Code is required.');
-  if ((getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(function (x) {
-    return String(x.Project_ID) === String(payload.Project_ID) &&
-      String(x.Parent_Main_WBS_ID) === String(payload.Parent_Main_WBS_ID) &&
-      String(x.WBS_Code || x.Sub_WBS_ID || '').trim().toLowerCase() === subWbsCode.toLowerCase() &&
-      String(x.Sub_WBS_ID) !== subWbsId && !isTruthySheetFlag_(x.Is_Archived);
-  })) throw new Error('Duplicate Sub WBS Code under this Main WBS.');
-  const now = getNowTimestamp_();
-  const record = {
-    Sub_WBS_ID: subWbsId,
-    WBS_Code: subWbsCode, WBS_Level: 2, WBS_Type: 'Sub WBS',
-    Sequence: Number(payload.Sequence) || 0, Parent_WBS_ID: String(payload.Parent_Main_WBS_ID).trim(),
-    Description: String(payload.Description || payload.Task_Description || '').trim(),
-    Created_By: isUpdate ? existing.Created_By : ctx.email, Created_Date: isUpdate ? existing.Created_Date : now,
-    Updated_By: ctx.email, Updated_Date: now,
-    Project_ID: String(payload.Project_ID).trim(),
-    Parent_Main_WBS_ID: String(payload.Parent_Main_WBS_ID).trim(),
-    Task_Name: String(payload.Task_Name).trim(),
-    Task_Description: String(payload.Task_Description || '').trim(),
-    Responsible_Person: String(payload.Responsible_Person || '').trim(),
-    WBS_Weight: resolveNonNegativeInput('WBS_Weight'),
-    Baseline_Start_Date: String(payload.Baseline_Start_Date || '').trim(),
-    Baseline_Finish_Date: String(payload.Baseline_Finish_Date || '').trim(),
-    Baseline_Duration: baseDur,
-    Actual_Start_Date: String(payload.Actual_Start_Date || '').trim(),
-    Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
-    Actual_Duration: actDur,
-    Predecessor_Activity: String(payload.Predecessor_Activity || '').trim(),
-    Dependency_Type: String(payload.Dependency_Type || 'FS').trim(),
-    Lag_Or_Lead: Number(payload.Lag_Or_Lead) || 0,
-    Planned_Progress: resolveProgressInput('Planned_Progress'),
-    Actual_Progress: resolveProgressInput('Actual_Progress'),
-    Status: String(payload.Status || 'Not Started').trim(),
-    Is_Archived: 'FALSE',
-    Remarks: String(payload.Remarks || '').trim()
-  };
-
-  subWbsId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', record, isUpdate, existing,
-    'SWBS', 3, ctx, 'CREATE_SUB_WBS', 'UPDATE_SUB_WBS', 'WBS_Schedule',
-    'Created Sub WBS', 'Updated Sub WBS');
-
-  return { success: true, subWbs: record };
-  } finally {
-    if (ownsMutationLock) mutationLock.releaseLock();
-  }
+  // Retired hierarchy writes are intentionally blocked. Existing records remain
+  // available to compatibility readers and can be archived/deleted only through
+  // the governed legacy record endpoints.
+  throw new Error('Sub WBS is a retired legacy hierarchy level and cannot be created or updated. Create Activities directly under Main WBS.');
 }
 
 function apiSaveProjectWbsDepth(projectId, depth) {
@@ -1859,18 +2126,46 @@ function wouldCreateDependencyCycle_(projectId, predecessorId, successorId) {
   return false;
 }
 
+function normalizeScheduleDependencyInput_(typeValue, lagValue) {
+  const type = String(typeValue == null || typeValue === '' ? 'FS' : typeValue).trim().toUpperCase();
+  if (!['FS', 'SS', 'FF', 'SF'].includes(type)) {
+    throw new Error('Dependency type must be FS, SS, FF, or SF.');
+  }
+  const rawLag = String(lagValue == null || lagValue === '' ? '0' : lagValue).trim();
+  const lag = Number(rawLag);
+  if (!Number.isFinite(lag) || !Number.isInteger(lag)) {
+    throw new Error('Dependency lag/lead must be a whole number of working days.');
+  }
+  return { type: type, lag: lag };
+}
+
 function apiSaveActivity(payload) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
   
-    const existing = payload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID) : null;
+    const submittedPayload = Object.assign({}, payload || {});
+    const requestedActivityId = String(payload.Activity_ID || '').trim();
+    // Authenticate and verify project-scoped edit permission before resolving a
+    // caller-supplied record ID; owner-specific Team Member checks follow below.
+    if (requestedActivityId) assertPermission_('Schedule_Activities', 'edit', payload.Project_ID);
+    const existing = requestedActivityId
+      ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', requestedActivityId) : null;
+    if (requestedActivityId && !existing) throw new Error('Activity record not found.');
     const isUpdate = Boolean(existing);
     if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Activity record');
+    if (isUpdate && isTruthySheetFlag_(existing.Is_Archived)) {
+      throw new Error('Archived Activities cannot be edited through the ordinary Activity save endpoint; restore the Activity first.');
+    }
     const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
     // Preserve fields not exposed by the current edit form.
     if (isUpdate) payload = Object.assign({}, existing, payload);
+    const requestedLegacySubId = String(payload.Sub_WBS_ID || '').trim();
+    const existingLegacySubId = String(existing && existing.Sub_WBS_ID || '').trim();
+    if (requestedLegacySubId && requestedLegacySubId !== existingLegacySubId) {
+      throw new Error('New Sub WBS assignments are retired. Assign Activities directly to Main WBS.');
+    }
   
     if (!payload.Project_ID || !String(payload.Activity_Name || '').trim()) {
       throw new Error('Project ID and Activity Name are required.');
@@ -1880,9 +2175,10 @@ function apiSaveActivity(payload) {
     if (payload.Main_WBS_ID) {
       activityMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
       assertRecordProjectOwnership_(activityMain, payload.Project_ID, 'Activity Main WBS');
+      if (isTruthySheetFlag_(activityMain.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Activities.');
     }
     if (payload.Sub_WBS_ID) {
-      activitySub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
+      activitySub = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID));
       assertRecordProjectOwnership_(activitySub, payload.Project_ID, 'Activity Sub WBS');
       if (payload.Main_WBS_ID && String(activitySub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Sub WBS does not belong to the selected Main WBS.');
       if (!payload.Main_WBS_ID) payload.Main_WBS_ID = String(activitySub.Parent_Main_WBS_ID || '');
@@ -1891,6 +2187,9 @@ function apiSaveActivity(payload) {
     // Main WBS is mandatory and Sub WBS is optional, allowing activities to be
     // assigned directly to Main WBS or to its Sub WBS in the two-tier interface.
     if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS for this Schedule Activity.');
+    if (isUpdate && String(existing.Main_WBS_ID || '').trim() !== String(payload.Main_WBS_ID || '').trim()) {
+      assertExecutionReparentSafe_('ACTIVITY', requestedActivityId, String(payload.Project_ID));
+    }
     const currentActivityDependencies = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
       return String(d.Project_ID || '').trim() === String(payload.Project_ID).trim() && String(d.Successor_ID || '').trim() === String(isUpdate ? existing.Activity_ID : '').trim() && isActiveDependencyRecord_(d);
     });
@@ -1899,7 +2198,11 @@ function apiSaveActivity(payload) {
     }
     if (payload.Predecessor_ID) {
       const predecessorId = String(payload.Predecessor_ID).trim();
-      assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', predecessorId), payload.Project_ID, 'Predecessor activity');
+      const predecessorActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', predecessorId);
+      assertRecordProjectOwnership_(predecessorActivity, payload.Project_ID, 'Predecessor activity');
+      if (isTruthySheetFlag_(predecessorActivity.Is_Archived)) {
+        throw new Error('Archived predecessor Activities cannot be selected for a new or updated schedule dependency.');
+      }
       const successorIdForCycle = isUpdate ? String(existing.Activity_ID) : 'PENDING_NEW_ACTIVITY';
       if (isUpdate && wouldCreateDependencyCycle_(payload.Project_ID, predecessorId, successorIdForCycle)) throw new Error('This dependency would create a circular schedule relationship.');
       if (isUpdate && predecessorId === String(existing.Activity_ID)) throw new Error('An activity cannot be its own predecessor.');
@@ -1913,7 +2216,11 @@ function apiSaveActivity(payload) {
       return parsed;
     };
     const resolveProgressInput = function (field) {
-      const raw = String(payload[field] == null ? '' : payload[field]).trim();
+      const inputValue = Object.prototype.hasOwnProperty.call(submittedPayload, field)
+        ? submittedPayload[field]
+        : (isUpdate && (existing.Progress_Input_Initialized === true || String(existing.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+          ? existing['Reported_' + field] : payload[field]);
+      const raw = String(inputValue == null ? '' : inputValue).trim();
       if (raw === '') return '';
       const parsed = nullableProgressPercent_(raw);
       if (parsed === null) throw new Error(field + ' must be a number between 0 and 100.');
@@ -1934,6 +2241,7 @@ function apiSaveActivity(payload) {
       return parsedCalculated === null ? '' : parsedCalculated;
     };
     const baseDur = resolveDurationInput('Baseline_Duration', 'Baseline_Start_Date', 'Baseline_Finish_Date');
+    const dependencyInput = normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead_Days);
   
     const refFinish = payload.Actual_Finish_Date || payload.Forecast_Finish_Date || '';
     const varianceDays = calculateScheduleVarianceDays_(payload.Baseline_Finish_Date, refFinish);
@@ -1946,8 +2254,8 @@ function apiSaveActivity(payload) {
       Main_WBS_ID: String(payload.Main_WBS_ID || '').trim(),
       Sub_WBS_ID: String(payload.Sub_WBS_ID || '').trim(),
       Predecessor_ID: String(payload.Predecessor_ID || '').trim(),
-      Dependency_Type: String(payload.Dependency_Type || 'FS').trim(),
-      Lag_Or_Lead_Days: Number(payload.Lag_Or_Lead_Days) || 0,
+      Dependency_Type: dependencyInput.type,
+      Lag_Or_Lead_Days: dependencyInput.lag,
       Created_By_Email: isUpdate ? String(existing.Created_By_Email || ctx.email).trim().toLowerCase() : String(ctx.email || '').trim().toLowerCase(),
       Updated_By_Email: String(ctx.email || '').trim().toLowerCase(),
       Activity_Name: String(payload.Activity_Name).trim(),
@@ -1965,12 +2273,24 @@ function apiSaveActivity(payload) {
       Actual_Finish_Date: String(payload.Actual_Finish_Date || '').trim(),
       Planned_Progress: resolveProgressInput('Planned_Progress'),
       Actual_Progress: resolveProgressInput('Actual_Progress'),
+      Reported_Planned_Progress: resolveProgressInput('Planned_Progress'),
+      Reported_Actual_Progress: resolveProgressInput('Actual_Progress'),
+      Progress_Input_Initialized: true,
       Schedule_Variance_Days: varianceDays,
       Is_Critical: payload.Is_Critical ? 'TRUE' : 'FALSE',
       Status: String(payload.Status || 'Not Started').trim(),
       Remarks: String(payload.Remarks || '').trim()
     };
   
+    const auditAction = isUpdate ? 'UPDATE_ACTIVITY' : 'CREATE_ACTIVITY';
+    // Read the pre-existing audit identity set before the first record or
+    // dependency write. A read failure must not strand a partially saved
+    // Activity with changed dependencies and a recalculated project roll-up.
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === 'WBS_Schedule' &&
+        String(row.Record_ID || '') === String(actId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     let activityAuditPrevious = null;
     let activityAuditUpdated = record;
     if (isUpdate) {
@@ -1984,16 +2304,35 @@ function apiSaveActivity(payload) {
   
     let dependencyRows = [];
     let createdDependencyId = '';
+    let activityProgressRollup = null;
     try {
       // Synchronize the activity's single predecessor relationship; keep removed links as inactive history.
       dependencyRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
         return String(d.Project_ID || '').trim() === record.Project_ID && String(d.Successor_ID || '').trim() === actId && isActiveDependencyRecord_(d);
       });
       const selectedPredecessor = String(payload.Predecessor_ID || '').trim();
-      const dependencyType = String(payload.Dependency_Type || 'FS').trim();
-      const lagDays = Number(payload.Lag_Or_Lead_Days) || 0;
-      const sameDependency = selectedPredecessor ? dependencyRows.find(function (d) { return String(d.Predecessor_ID || '').trim() === selectedPredecessor; }) : null;
-      dependencyRows.forEach(function (d) {
+      const dependencyType = dependencyInput.type;
+      const lagDays = dependencyInput.lag;
+      const legacyPredecessorId = String(existing && existing.Predecessor_ID || '').trim();
+      // The activity form owns only its legacy single-predecessor link. Preserve
+      // additional CPM relationships managed by other workflows/imports.
+      const managedDependencyRows = dependencyRows.filter(function (d) {
+        return String(d.Remarks || '').trim() === 'Linked via WBS & Schedule' ||
+          (legacyPredecessorId && String(d.Predecessor_ID || '').trim() === legacyPredecessorId);
+      });
+      const sameDependency = selectedPredecessor ? managedDependencyRows.find(function (d) {
+        return String(d.Predecessor_ID || '').trim() === selectedPredecessor;
+      }) : null;
+      const existingUnmanagedSelection = selectedPredecessor ? dependencyRows.find(function (d) {
+        return String(d.Predecessor_ID || '').trim() === selectedPredecessor &&
+          managedDependencyRows.indexOf(d) === -1;
+      }) : null;
+      if (existingUnmanagedSelection &&
+          (String(existingUnmanagedSelection.Dependency_Type || 'FS').trim().toUpperCase() !== dependencyType ||
+           Number(existingUnmanagedSelection.Lag_Or_Lead_Days || 0) !== lagDays)) {
+        throw new Error('The selected predecessor is already part of a separately managed CPM relationship; edit that relationship through its owning workflow instead of the legacy Activity form.');
+      }
+      managedDependencyRows.forEach(function (d) {
         if (!selectedPredecessor || String(d.Predecessor_ID || '').trim() !== selectedPredecessor) {
           updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', d.Dependency_ID, { Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
         }
@@ -2001,7 +2340,7 @@ function apiSaveActivity(payload) {
       if (selectedPredecessor) {
         if (sameDependency) {
           updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', sameDependency.Dependency_ID, { Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays, Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
-        } else {
+        } else if (!existingUnmanagedSelection) {
           const dependencyRecord = {
             Dependency_ID: '', Project_ID: record.Project_ID,
             Predecessor_ID: selectedPredecessor, Successor_ID: actId,
@@ -2013,7 +2352,10 @@ function apiSaveActivity(payload) {
           createdDependencyId = dependencyRecord.Dependency_ID;
         }
       }
-    
+
+      // Activity weights, quantities, progress and WBS assignment are inputs to
+      // the project roll-up; keep derived WBS/project progress in sync atomically.
+      activityProgressRollup = recalculateProjectProgressEngine_(record.Project_ID);
     
     } catch (dependencyError) {
       if (createdDependencyId) deleteRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', createdDependencyId);
@@ -2025,14 +2367,14 @@ function apiSaveActivity(payload) {
       } else if (actId) {
         deleteRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId);
       }
+      try {
+        recalculateProjectProgressEngine_(record.Project_ID);
+      } catch (rollupRollbackError) {
+        throw new Error('Activity save failed and progress roll-up restoration was incomplete. Original error: ' +
+          dependencyError.message + '. Roll-up rollback error: ' + rollupRollbackError.message);
+      }
       throw dependencyError;
     }
-    const auditAction = isUpdate ? 'UPDATE_ACTIVITY' : 'CREATE_ACTIVITY';
-    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-      return String(row.Action || '') === auditAction &&
-        String(row.Module_Name || '') === 'WBS_Schedule' &&
-        String(row.Record_ID || '') === String(actId);
-    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     try {
       writeAuditLog_(ctx, auditAction, 'WBS_Schedule', actId, activityAuditPrevious, activityAuditUpdated,
         (isUpdate ? 'Updated' : 'Created') + ' schedule activity');
@@ -2042,6 +2384,9 @@ function apiSaveActivity(payload) {
       attemptActivityRollback('activity record', function () {
         if (isUpdate) updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing);
         else deleteRecordsByIds_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', [actId]);
+      });
+      attemptActivityRollback('project progress roll-up', function () {
+        recalculateProjectProgressEngine_(record.Project_ID);
       });
       attemptActivityRollback('dependency rows', function () {
         if (createdDependencyId) deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdDependencyId]);
@@ -2065,11 +2410,669 @@ function apiSaveActivity(payload) {
         auditError.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
       throw auditError;
     }
-    return { success: true, activity: record };
+    return { success: true, activity: record, rollSummary: activityProgressRollup };
   
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
+}
+
+
+/**
+ * Resolve an active hierarchy parent and return its immutable project ancestry.
+ * Parent resolution is repeated while ScriptLock is held by the caller.
+ */
+function assertExecutionReparentSafe_(recordTypeValue, recordIdValue, projectIdValue) {
+  const type = String(recordTypeValue || '').trim().toUpperCase();
+  const recordId = String(recordIdValue || '').trim();
+  const projectId = String(projectIdValue || '').trim();
+  if (!recordId || !projectId || ['ACTIVITY', 'SUB_ACTIVITY', 'TASK'].indexOf(type) === -1) {
+    throw new Error('A valid execution record type, ID and project are required for re-parent validation.');
+  }
+  const referenceSpecs = type === 'ACTIVITY' ? [
+    [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Activity_ID', 'Sub-Activity'],
+    [DB_CONFIG.TABS.TASKS, 'Activity_ID', 'Task'],
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Activity_ID', 'Progress update'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Activity_ID', 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Activity_ID', 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, 'Activity_ID', 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Activity_ID', 'Earned Value evidence']
+  ] : type === 'SUB_ACTIVITY' ? [
+    [DB_CONFIG.TABS.TASKS, 'Sub_Activity_ID', 'Task'],
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Sub_Activity_ID', 'Progress update'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Sub_Activity_ID', 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Sub_Activity_ID', 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, 'Sub_Activity_ID', 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Sub_Activity_ID', 'Earned Value evidence']
+  ] : [
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Task_ID', 'Progress update'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Task_ID', 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Task_ID', 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, 'Task_ID', 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Task_ID', 'Earned Value evidence']
+  ];
+  const readOptional = function (tabName) {
+    return typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+  };
+  for (let i = 0; i < referenceSpecs.length; i++) {
+    const spec = referenceSpecs[i];
+    const matches = readOptional(spec[0]).filter(function (row) {
+      return String(row[spec[1]] || '').trim() === recordId;
+    });
+    matches.forEach(function (row) {
+      if (String(row.Project_ID || '').trim() !== projectId) {
+        throw new Error('Cannot re-parent this ' + type + ': ' + spec[2] +
+          ' reference has missing or inconsistent project ownership.');
+      }
+    });
+    if (matches.length) {
+      throw new Error('Cannot re-parent this ' + type + ' while ' + spec[2] +
+        ' records reference it; retain the existing parent or reassign the governed records first.');
+    }
+  }
+  if (typeof changeSetHasUnifiedActionReference_ === 'function' &&
+      changeSetHasUnifiedActionReference_('WBS_Schedule', recordId, projectId)) {
+    throw new Error('Cannot re-parent this ' + type + ' while a Unified Action references it; reassign the action through the governance workflow first.');
+  }
+  return true;
+}
+
+function resolveExecutionParent_(parentTypeValue, parentIdValue, projectIdValue) {
+  const parentType = String(parentTypeValue || '').trim().toUpperCase();
+  const parentId = String(parentIdValue || '').trim();
+  const projectId = String(projectIdValue || '').trim();
+  if (!projectId || !parentId) throw new Error('Project_ID and Parent_ID are required.');
+  const config = {
+    MAIN_WBS: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'],
+    ACTIVITY: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'],
+    SUB_ACTIVITY: [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID']
+  };
+  if (!config[parentType]) throw new Error('Parent_Type must be MAIN_WBS, ACTIVITY, or SUB_ACTIVITY.');
+  const parent = findRecordRowById_(config[parentType][0], config[parentType][1], parentId);
+  assertRecordProjectOwnership_(parent, projectId, parentType + ' parent');
+  if (isTruthySheetFlag_(parent.Is_Archived)) throw new Error('Archived hierarchy records cannot receive new or updated children.');
+  if (parentType === 'MAIN_WBS') {
+    return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: parentId, Activity_ID: '', Sub_Activity_ID: '' };
+  }
+  if (parentType === 'ACTIVITY') {
+    const mainId = String(parent.Main_WBS_ID || '').trim();
+    if (!mainId) throw new Error('Activity parent has no Main_WBS_ID.');
+    const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
+    assertRecordProjectOwnership_(mainWbs, projectId, 'Activity Main WBS');
+    if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated descendants.');
+    return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: mainId, Activity_ID: parentId, Sub_Activity_ID: '' };
+  }
+  const activityId = String(parent.Activity_ID || '').trim();
+  const mainId = String(parent.Main_WBS_ID || '').trim();
+  if (!activityId || !mainId) throw new Error('Sub-Activity parent is missing its Activity or Main WBS ancestry.');
+  const activity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
+  assertRecordProjectOwnership_(activity, projectId, 'Sub-Activity Activity');
+  if (isTruthySheetFlag_(activity.Is_Archived)) throw new Error('Archived Activity records cannot receive new or updated descendants.');
+  if (String(activity.Main_WBS_ID || '').trim() !== mainId) throw new Error('Sub-Activity ancestry does not match its Activity parent.');
+  const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
+  assertRecordProjectOwnership_(mainWbs, projectId, 'Sub-Activity Main WBS');
+  if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated descendants.');
+  return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: mainId, Activity_ID: activityId, Sub_Activity_ID: parentId };
+}
+
+function normalizeExecutionChildPayload_(payload, recordName) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error(recordName + ' payload must be an object.');
+  const result = {};
+  const fields = ['Code', 'Name', 'Description', 'Sequence', 'Responsible_Person', 'Assigned_To_User_ID',
+    'Assigned_To_Email', 'Unit', 'Target_Quantity', 'Actual_Quantity', 'Weight',
+    'Baseline_Start_Date', 'Baseline_Finish_Date', 'Baseline_Duration',
+    'Actual_Start_Date', 'Actual_Finish_Date', 'Actual_Duration',
+    'Planned_Progress', 'Actual_Progress', 'Status'];
+  fields.forEach(function (field) {
+    if (Object.prototype.hasOwnProperty.call(payload, field)) result[field] = payload[field];
+  });
+  const name = String(result.Name || '').trim();
+  if (!name) throw new Error(recordName + ' name is required.');
+  ['Target_Quantity', 'Actual_Quantity', 'Weight', 'Baseline_Duration', 'Actual_Duration', 'Sequence'].forEach(function (field) {
+    if (result[field] === undefined || result[field] === '') return;
+    const value = Number(result[field]);
+    if (!Number.isFinite(value) || value < 0) throw new Error(field + ' must be a non-negative number.');
+    result[field] = value;
+  });
+  ['Planned_Progress', 'Actual_Progress'].forEach(function (field) {
+    if (result[field] === undefined || result[field] === '') return;
+    const value = Number(result[field]);
+    if (!Number.isFinite(value) || value < 0 || value > 100) throw new Error(field + ' must be between 0 and 100.');
+    result[field] = value;
+  });
+  return result;
+}
+
+
+function preserveExecutionFields_(record, normalized, existing, fieldPairs) {
+  if (!existing) return record;
+  fieldPairs.forEach(function (pair) {
+    const source = pair[0], target = pair[1];
+    if (!Object.prototype.hasOwnProperty.call(normalized, source)) {
+      const initialized = existing.Progress_Input_Initialized === true ||
+        String(existing.Progress_Input_Initialized || '').toUpperCase() === 'TRUE';
+      record[target] = target.indexOf('Reported_') === 0 && !initialized
+        ? existing[source] : existing[target];
+    }
+  });
+  return record;
+}
+
+function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, projectId, existing, auditAction, priorAuditIds, originalError, moduleName) {
+  const rollbackErrors = [];
+  function attempt(label, action) {
+    try { action(); } catch (error) { rollbackErrors.push(label + ': ' + error.message); }
+  }
+  attempt('execution record', function () {
+    if (existing) updateRecordById_(tabName, idField, recordId, existing);
+    else deleteRecordsByIds_(tabName, idField, [recordId]);
+  });
+  attempt('execution audit entry', function () {
+    invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+    const prior = {};
+    (priorAuditIds || []).forEach(id => { prior[String(id)] = true; });
+    const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === String(auditAction) &&
+      String(row.Module_Name || '') === String(moduleName || 'WBS_Schedule') &&
+      String(row.Record_ID || '') === String(recordId) &&
+      !prior[String(row.Audit_ID || '').trim()]
+    ).map(row => row.Audit_ID);
+    deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+  });
+  attempt('restored hierarchy progress', function () {
+    recalculateProjectProgressEngine_(String(projectId || (existing && existing.Project_ID) || ''));
+  });
+  if (rollbackErrors.length) {
+    throw new Error('Execution record save/archive failed and automatic rollback was incomplete. Original error: ' +
+      String(originalError && originalError.message || originalError) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+  }
+}
+
+function findExecutionScheduleNode_(projectId, nodeId) {
+  const pid = String(projectId || '').trim();
+  const id = String(nodeId || '').trim();
+  if (!pid || !id) throw new Error('Project_ID and schedule node ID are required.');
+  const configs = [
+    [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', 'ACTIVITY'],
+    [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', 'SUB_ACTIVITY'],
+    [DB_CONFIG.TABS.TASKS, 'Task_ID', 'TASK']
+  ];
+  const matches = [];
+  configs.forEach(config => {
+    const row = (getTableRecords_(config[0]) || []).find(item => String(item[config[1]] || '').trim() === id);
+    if (row) matches.push({ row: row, type: config[2], tab: config[0], idField: config[1] });
+  });
+  if (matches.length !== 1) throw new Error(matches.length ? 'Schedule node ID is ambiguous across hierarchy tables.' : 'Schedule node was not found.');
+  const match = matches[0];
+  assertRecordProjectOwnership_(match.row, pid, 'Schedule dependency node');
+  if (isTruthySheetFlag_(match.row.Is_Archived)) throw new Error('Archived schedule nodes cannot participate in dependencies.');
+  return match;
+}
+
+function apiSaveExecutionDependency(projectId, payload) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    if (!payload || typeof payload !== 'object') throw new Error('Dependency payload is required.');
+    const pid = String(projectId || '').trim();
+    const predecessorId = String(payload.Predecessor_ID || '').trim();
+    const successorId = String(payload.Successor_ID || '').trim();
+    if (!pid || !successorId) throw new Error('Project_ID and Successor_ID are required.');
+    if (predecessorId && predecessorId === successorId) throw new Error('A schedule node cannot depend on itself.');
+    // Authorize project-scoped dependency write access before looking up node
+    // IDs or reading existing links, preventing authenticated but unassigned
+    // users from probing another project's schedule identifiers.
+    let dependencyCreateContext = null;
+    let dependencyEditContext = null;
+    try { dependencyCreateContext = assertPermission_('Dependencies', 'create', pid); } catch (ignoreCreatePermission) {}
+    try { dependencyEditContext = assertPermission_('Dependencies', 'edit', pid); } catch (ignoreEditPermission) {}
+    if (!dependencyCreateContext && !dependencyEditContext) {
+      throw new Error('Permission denied: dependency create or edit access is required for this project.');
+    }
+    const successor = findExecutionScheduleNode_(pid, successorId);
+    if (successor.type === 'ACTIVITY') throw new Error('Activity dependencies remain managed by the Activity schedule editor.');
+    const managed = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
+      String(row.Project_ID || '').trim() === pid &&
+      String(row.Successor_ID || '').trim() === successorId &&
+      String(row.Remarks || '') === 'Linked via Execution Hierarchy' &&
+      isActiveDependencyRecord_(row));
+    const relation = predecessorId ? normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead_Days) : null;
+    const predecessor = predecessorId ? findExecutionScheduleNode_(pid, predecessorId) : null;
+    if (predecessorId && wouldCreateDependencyCycle_(pid, predecessorId, successorId)) {
+      throw new Error('This dependency would create a circular schedule relationship.');
+    }
+    const samePair = predecessorId ? managed.find(row => String(row.Predecessor_ID || '').trim() === predecessorId) : null;
+    if (!predecessorId && !managed.length) return { success: true, dependency: null, cleared: 0 };
+    const allRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
+      String(row.Project_ID || '').trim() === pid &&
+      String(row.Predecessor_ID || '').trim() === predecessorId &&
+      String(row.Successor_ID || '').trim() === successorId);
+    const activePair = predecessorId ? allRows.find(isActiveDependencyRecord_) : null;
+    if (activePair && !samePair) {
+      throw new Error('This relationship is managed by another schedule workflow and cannot be overwritten here.');
+    }
+    const requiresEdit = Boolean(managed.length || activePair);
+    const ctx = requiresEdit ? dependencyEditContext : dependencyCreateContext;
+    if (!ctx) throw new Error('Permission denied: ' + (requiresEdit ? 'dependency edit' : 'dependency create') + ' access is required.');
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      ['ARCHIVE_EXECUTION_DEPENDENCY', 'UPDATE_EXECUTION_DEPENDENCY', 'CREATE_EXECUTION_DEPENDENCY'].includes(String(row.Action || '')) &&
+      String(row.Module_Name || '') === 'WBS_Schedule'
+    ).map(row => String(row.Audit_ID || '').trim());
+    const now = getNowTimestamp_();
+    const changed = [];
+    let createdId = '';
+    try {
+      // This form manages one primary predecessor for each child node. Other
+      // separately managed relationships are retained.
+      managed.forEach(row => {
+        if (predecessorId && String(row.Predecessor_ID || '').trim() === predecessorId) return;
+        const result = updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', row.Dependency_ID, {
+          Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: now
+        });
+        changed.push({ id: row.Dependency_ID, previous: result.previous });
+        writeAuditLog_(ctx, 'ARCHIVE_EXECUTION_DEPENDENCY', 'WBS_Schedule', row.Dependency_ID,
+          result.previous, result.updated, 'Removed execution hierarchy predecessor link');
+      });
+      if (!predecessorId) return { success: true, dependency: null, cleared: changed.length };
+      if (samePair) {
+        const result = updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', samePair.Dependency_ID, {
+          Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag,
+          Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: now
+        });
+        changed.push({ id: samePair.Dependency_ID, previous: result.previous });
+        writeAuditLog_(ctx, 'UPDATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', samePair.Dependency_ID,
+          result.previous, result.updated, 'Updated execution hierarchy dependency');
+        return { success: true, dependency: result.updated };
+      }
+      const record = {
+        Dependency_ID: '', Project_ID: pid, Predecessor_ID: predecessorId, Successor_ID: successorId,
+        Dependency_Type: relation.type, Lag_Or_Lead_Days: relation.lag, Is_Active: 'TRUE',
+        Created_By: ctx.email, Created_At: now, Updated_By: ctx.email, Updated_At: now,
+        Remarks: 'Linked via Execution Hierarchy'
+      };
+      createdId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4, record);
+      writeAuditLog_(ctx, 'CREATE_EXECUTION_DEPENDENCY', 'WBS_Schedule', createdId, null, record,
+        'Created execution hierarchy dependency');
+      return { success: true, dependency: Object.assign({}, record, { Dependency_ID: createdId }) };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attemptRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError));
+        }
+      }
+      if (createdId) {
+        attemptRollback('created dependency', function () {
+          deleteRecordsByIds_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', [createdId]);
+        });
+      }
+      changed.slice().reverse().forEach(item => {
+        attemptRollback('dependency ' + item.id, function () {
+          updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', item.id, item.previous);
+        });
+      });
+      attemptRollback('dependency audit entries', function () {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorAuditIds.forEach(id => { prior[String(id)] = true; });
+        const touchedIds = new Set(changed.map(item => String(item.id || '').trim()).concat(createdId ? [String(createdId)] : []));
+        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+          ['ARCHIVE_EXECUTION_DEPENDENCY', 'UPDATE_EXECUTION_DEPENDENCY', 'CREATE_EXECUTION_DEPENDENCY'].includes(String(row.Action || '')) &&
+          String(row.Module_Name || '') === 'WBS_Schedule' &&
+          touchedIds.has(String(row.Record_ID || '').trim()) &&
+          !prior[String(row.Audit_ID || '').trim()]
+        ).map(row => row.Audit_ID);
+        if (newIds.length) deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+      });
+      if (rollbackErrors.length) {
+        throw new Error('Execution dependency update failed and rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function resolveExecutionBaselineDuration_(normalized) {
+  if (normalized.Baseline_Duration !== undefined && normalized.Baseline_Duration !== '') return normalized.Baseline_Duration;
+  const start = String(normalized.Baseline_Start_Date || '').trim();
+  const finish = String(normalized.Baseline_Finish_Date || '').trim();
+  if (!start || !finish) return undefined;
+  const duration = nullableNonNegativeNumber_(calculateDurationDays_(start, finish, false));
+  return duration === null ? undefined : duration;
+}
+
+function apiSaveSubActivity(payload) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    if (!payload || typeof payload !== 'object') throw new Error('Sub-Activity payload is required.');
+    const projectId = String(payload.Project_ID || '').trim();
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+    if (!project) throw new Error('Project not found.');
+    const requestedId = String(payload.Sub_Activity_ID || '').trim();
+    const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', requestedId) : null;
+    if (requestedId && !existing) throw new Error('Sub-Activity record not found.');
+    if (existing) assertRecordProjectOwnership_(existing, projectId, 'Sub-Activity record');
+    if (existing && isTruthySheetFlag_(existing.Is_Archived)) {
+      throw new Error('Archived Sub-Activities cannot be edited through the ordinary save endpoint; restore the Sub-Activity first.');
+    }
+    const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
+    const activityId = String(payload.Activity_ID || (existing && existing.Activity_ID) || '').trim();
+    const ancestry = resolveExecutionParent_('ACTIVITY', activityId, projectId);
+    if (existing && (String(existing.Activity_ID || '').trim() !== ancestry.Activity_ID ||
+        String(existing.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID)) {
+      assertExecutionReparentSafe_('SUB_ACTIVITY', requestedId, projectId);
+    }
+    const normalized = normalizeExecutionChildPayload_({
+      Name: payload.Sub_Activity_Name,
+      Code: payload.Sub_Activity_Code,
+      Description: payload.Description, Sequence: payload.Sequence,
+      Responsible_Person: payload.Responsible_Person, Unit: payload.Unit,
+      Target_Quantity: payload.Target_Quantity, Actual_Quantity: payload.Actual_Quantity,
+      Weight: payload.Activity_Weight, Baseline_Start_Date: payload.Baseline_Start_Date,
+      Baseline_Finish_Date: payload.Baseline_Finish_Date, Baseline_Duration: payload.Baseline_Duration,
+      Actual_Start_Date: payload.Actual_Start_Date, Actual_Finish_Date: payload.Actual_Finish_Date,
+      Actual_Duration: payload.Actual_Duration, Planned_Progress: payload.Planned_Progress,
+      Actual_Progress: payload.Actual_Progress, Status: payload.Status
+    }, 'Sub-Activity');
+    normalized.Baseline_Duration = resolveExecutionBaselineDuration_(normalized);
+    const now = getNowTimestamp_();
+    const record = Object.assign({}, ancestry, {
+      Project_ID: projectId, Sub_Activity_Code: String(normalized.Code || '').trim(),
+      Sub_Activity_Name: normalized.Name, Description: normalized.Description || '',
+      Sequence: normalized.Sequence === undefined ? '' : normalized.Sequence,
+      Responsible_Person: normalized.Responsible_Person || '', Unit: normalized.Unit || '',
+      Target_Quantity: normalized.Target_Quantity === undefined ? '' : normalized.Target_Quantity,
+      Actual_Quantity: normalized.Actual_Quantity === undefined ? '' : normalized.Actual_Quantity,
+      Activity_Weight: normalized.Weight === undefined ? '' : normalized.Weight,
+      Baseline_Start_Date: normalized.Baseline_Start_Date || '', Baseline_Finish_Date: normalized.Baseline_Finish_Date || '',
+      Baseline_Duration: normalized.Baseline_Duration === undefined ? '' : normalized.Baseline_Duration,
+      Actual_Start_Date: normalized.Actual_Start_Date || '', Actual_Finish_Date: normalized.Actual_Finish_Date || '',
+      Actual_Duration: normalized.Actual_Duration === undefined ? '' : normalized.Actual_Duration,
+      Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
+      Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Reported_Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
+      Reported_Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Progress_Input_Initialized: true,
+      Status: normalized.Status || (existing && existing.Status) || 'Not Started',
+      Is_Archived: 'FALSE', Updated_By: ctx.email, Updated_At: now
+    });
+    preserveExecutionFields_(record, normalized, existing, [
+      ['Code', 'Sub_Activity_Code'], ['Description', 'Description'], ['Sequence', 'Sequence'],
+      ['Responsible_Person', 'Responsible_Person'], ['Unit', 'Unit'], ['Target_Quantity', 'Target_Quantity'],
+      ['Actual_Quantity', 'Actual_Quantity'], ['Weight', 'Activity_Weight'],
+      ['Baseline_Start_Date', 'Baseline_Start_Date'], ['Baseline_Finish_Date', 'Baseline_Finish_Date'],
+      ['Baseline_Duration', 'Baseline_Duration'], ['Actual_Start_Date', 'Actual_Start_Date'],
+      ['Actual_Finish_Date', 'Actual_Finish_Date'], ['Actual_Duration', 'Actual_Duration'],
+      ['Planned_Progress', 'Planned_Progress'], ['Actual_Progress', 'Actual_Progress'],
+      ['Planned_Progress', 'Reported_Planned_Progress'], ['Actual_Progress', 'Reported_Actual_Progress'],
+      ['Status', 'Status']
+    ]);
+    if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
+    const auditAction = existing ? 'UPDATE_SUB_ACTIVITY' : 'CREATE_SUB_ACTIVITY';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === auditAction && String(row.Module_Name || '') === 'WBS_Schedule' &&
+      String(row.Record_ID || '') === String(requestedId || '')
+    ).map(row => String(row.Audit_ID || '').trim());
+    const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', record,
+      Boolean(existing), existing, 'SAC', 4, ctx, 'CREATE_SUB_ACTIVITY', 'UPDATE_SUB_ACTIVITY',
+      'WBS_Schedule', 'Created Sub-Activity', 'Updated Sub-Activity');
+    let rollSummary;
+    try { rollSummary = recalculateProjectProgressEngine_(projectId); }
+    catch (error) {
+      rollbackExecutionMutationAndRecalculate_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', id,
+        projectId, existing, auditAction, priorAuditIds, error);
+      throw error;
+    }
+    return { success: true, subActivity: Object.assign({}, record, { Sub_Activity_ID: id }), rollSummary };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiSaveTask(payload) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    if (!payload || typeof payload !== 'object') throw new Error('Task payload is required.');
+    const projectId = String(payload.Project_ID || '').trim();
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
+    if (!project) throw new Error('Project not found.');
+    const requestedId = String(payload.Task_ID || '').trim();
+    const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', requestedId) : null;
+    if (requestedId && !existing) throw new Error('Task record not found.');
+    if (existing) assertRecordProjectOwnership_(existing, projectId, 'Task record');
+    if (existing && isTruthySheetFlag_(existing.Is_Archived)) {
+      throw new Error('Archived Tasks cannot be edited through the ordinary save endpoint; restore the Task first.');
+    }
+    const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
+    const inferredLegacyParentType = existing ?
+      (String(existing.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+       String(existing.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS') : '';
+    const parentType = String(payload.Parent_Type || (existing && existing.Parent_Type) || inferredLegacyParentType).trim().toUpperCase();
+    const inferredLegacyParentId = existing ? (parentType === 'SUB_ACTIVITY' ? existing.Sub_Activity_ID :
+      parentType === 'ACTIVITY' ? existing.Activity_ID : existing.Main_WBS_ID) : '';
+    const parentId = String(payload.Parent_ID || (existing && existing.Parent_ID) || inferredLegacyParentId || '').trim();
+    const ancestry = resolveExecutionParent_(parentType, parentId, projectId);
+    const existingParentType = existing ? String(existing.Parent_Type || '').trim().toUpperCase() || inferredLegacyParentType : '';
+    const existingParentId = existing ? String(existing.Parent_ID || '').trim() || inferredLegacyParentId : '';
+    const parentChanged = Boolean(existing) && (
+      existingParentType !== parentType || existingParentId !== parentId ||
+      String(existing.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID ||
+      String(existing.Activity_ID || '').trim() !== ancestry.Activity_ID ||
+      String(existing.Sub_Activity_ID || '').trim() !== ancestry.Sub_Activity_ID
+    );
+    if (parentChanged) assertExecutionReparentSafe_('TASK', requestedId, projectId);
+    const normalized = normalizeExecutionChildPayload_({
+      Name: payload.Task_Name, Code: payload.Task_Code, Description: payload.Description,
+      Sequence: payload.Sequence, Assigned_To_User_ID: payload.Assigned_To_User_ID,
+      Assigned_To_Email: payload.Assigned_To_Email, Unit: payload.Unit,
+      Target_Quantity: payload.Target_Quantity, Actual_Quantity: payload.Actual_Quantity,
+      Weight: payload.Task_Weight, Baseline_Start_Date: payload.Baseline_Start_Date,
+      Baseline_Finish_Date: payload.Baseline_Finish_Date, Baseline_Duration: payload.Baseline_Duration,
+      Actual_Start_Date: payload.Actual_Start_Date, Actual_Finish_Date: payload.Actual_Finish_Date,
+      Actual_Duration: payload.Actual_Duration, Planned_Progress: payload.Planned_Progress,
+      Actual_Progress: payload.Actual_Progress, Status: payload.Status
+    }, 'Task');
+    normalized.Baseline_Duration = resolveExecutionBaselineDuration_(normalized);
+    const now = getNowTimestamp_();
+    const record = Object.assign({}, ancestry, {
+      Project_ID: projectId, Task_Code: String(normalized.Code || '').trim(), Task_Name: normalized.Name,
+      Description: normalized.Description || '', Sequence: normalized.Sequence === undefined ? '' : normalized.Sequence,
+      Assigned_To_User_ID: normalized.Assigned_To_User_ID || '', Assigned_To_Email: normalized.Assigned_To_Email || '',
+      Unit: normalized.Unit || '', Target_Quantity: normalized.Target_Quantity === undefined ? '' : normalized.Target_Quantity,
+      Actual_Quantity: normalized.Actual_Quantity === undefined ? '' : normalized.Actual_Quantity,
+      Task_Weight: normalized.Weight === undefined ? '' : normalized.Weight,
+      Baseline_Start_Date: normalized.Baseline_Start_Date || '', Baseline_Finish_Date: normalized.Baseline_Finish_Date || '',
+      Baseline_Duration: normalized.Baseline_Duration === undefined ? '' : normalized.Baseline_Duration,
+      Actual_Start_Date: normalized.Actual_Start_Date || '', Actual_Finish_Date: normalized.Actual_Finish_Date || '',
+      Actual_Duration: normalized.Actual_Duration === undefined ? '' : normalized.Actual_Duration,
+      Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
+      Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Reported_Planned_Progress: normalized.Planned_Progress === undefined ? '' : normalized.Planned_Progress,
+      Reported_Actual_Progress: normalized.Actual_Progress === undefined ? '' : normalized.Actual_Progress,
+      Progress_Input_Initialized: true,
+      Status: normalized.Status || (existing && existing.Status) || 'Not Started',
+      Is_Archived: 'FALSE', Updated_By: ctx.email, Updated_At: now
+    });
+    preserveExecutionFields_(record, normalized, existing, [
+      ['Code', 'Task_Code'], ['Description', 'Description'], ['Sequence', 'Sequence'],
+      ['Assigned_To_User_ID', 'Assigned_To_User_ID'], ['Assigned_To_Email', 'Assigned_To_Email'],
+      ['Unit', 'Unit'], ['Target_Quantity', 'Target_Quantity'], ['Actual_Quantity', 'Actual_Quantity'],
+      ['Weight', 'Task_Weight'], ['Baseline_Start_Date', 'Baseline_Start_Date'],
+      ['Baseline_Finish_Date', 'Baseline_Finish_Date'], ['Baseline_Duration', 'Baseline_Duration'],
+      ['Actual_Start_Date', 'Actual_Start_Date'], ['Actual_Finish_Date', 'Actual_Finish_Date'],
+      ['Actual_Duration', 'Actual_Duration'], ['Planned_Progress', 'Planned_Progress'],
+      ['Actual_Progress', 'Actual_Progress'],
+      ['Planned_Progress', 'Reported_Planned_Progress'], ['Actual_Progress', 'Reported_Actual_Progress'],
+      ['Status', 'Status']
+    ]);
+    if (!existing) { record.Created_By = ctx.email; record.Created_At = now; }
+    const auditAction = existing ? 'UPDATE_TASK' : 'CREATE_TASK';
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === auditAction && String(row.Module_Name || '') === 'WBS_Schedule' &&
+      String(row.Record_ID || '') === String(requestedId || '')
+    ).map(row => String(row.Audit_ID || '').trim());
+    const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.TASKS, 'Task_ID', record,
+      Boolean(existing), existing, 'TSK', 4, ctx, 'CREATE_TASK', 'UPDATE_TASK',
+      'WBS_Schedule', 'Created Task', 'Updated Task');
+    let rollSummary;
+    try { rollSummary = recalculateProjectProgressEngine_(projectId); }
+    catch (error) {
+      rollbackExecutionMutationAndRecalculate_(DB_CONFIG.TABS.TASKS, 'Task_ID', id,
+        projectId, existing, auditAction, priorAuditIds, error);
+      throw error;
+    }
+    return { success: true, task: Object.assign({}, record, { Task_ID: id }), rollSummary };
+  } finally { if (ownsLock) lock.releaseLock(); }
+}
+
+function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValue, archiveFlag, reason) {
+  const lock = LockService.getScriptLock();
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
+  try {
+    const type = String(recordTypeValue || '').trim().toUpperCase();
+    const config = type === 'SUB_ACTIVITY' ? [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID'] :
+      type === 'TASK' ? [DB_CONFIG.TABS.TASKS, 'Task_ID'] : null;
+    if (!config) throw new Error('Execution record type must be SUB_ACTIVITY or TASK.');
+    const ctx = assertPrivilegedWbsRole_(projectIdValue, 'edit');
+    const existing = findRecordRowById_(config[0], config[1], recordIdValue);
+    assertRecordProjectOwnership_(existing, projectIdValue, type + ' record');
+    if (archiveFlag && type === 'SUB_ACTIVITY') {
+      const activeTasks = (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(row =>
+        (String(row.Sub_Activity_ID || '').trim() === String(recordIdValue).trim() ||
+         (String(row.Parent_Type || '').trim().toUpperCase() === 'SUB_ACTIVITY' &&
+          String(row.Parent_ID || '').trim() === String(recordIdValue).trim())) &&
+        !isTruthySheetFlag_(row.Is_Archived));
+      if (activeTasks.length) throw new Error('Archive or reassign active Tasks before archiving this Sub-Activity.');
+    }
+    if (archiveFlag) {
+      const readOptionalReferences = function (tabName) {
+        return typeof getOptionalTableRecords_ === 'function'
+          ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+      };
+      const childField = type === 'SUB_ACTIVITY' ? 'Sub_Activity_ID' : 'Task_ID';
+      const findExecutionReferences = function (tabName) {
+        return readOptionalReferences(tabName).filter(row =>
+          String(row[childField] || '').trim() === String(recordIdValue).trim());
+      };
+      const assertExecutionReferenceOwnership = function (rows, label) {
+        rows.forEach(row => {
+          // A matching reference with missing or foreign project ownership is
+          // ambiguous data, not evidence that the reference can be ignored.
+          if (String(row.Project_ID || '').trim() !== String(projectIdValue || '').trim()) {
+            throw new Error('Cannot archive this execution record: ' + label +
+              ' reference has missing or inconsistent project ownership.');
+          }
+        });
+      };
+      // Historical progress and quality records retain execution-node identity.
+      // Do not archive a node while any such cross-module row still points to it.
+      const historicalReferenceTabs = [
+        [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Progress update'],
+        [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Quality inspection'],
+        [DB_CONFIG.TABS.QUALITY_NCR, 'Quality NCR']
+      ];
+      historicalReferenceTabs.forEach(entry => {
+        const references = findExecutionReferences(entry[0]);
+        assertExecutionReferenceOwnership(references, entry[1]);
+        if (references.length) {
+          throw new Error('Cannot archive this execution record while a ' + entry[1] + ' record references it; retain the execution node or reassign the governed record first.');
+        }
+      });
+      const acceptanceReferences = findExecutionReferences(DB_CONFIG.TABS.QUALITY_ACCEPTANCE);
+      assertExecutionReferenceOwnership(acceptanceReferences, 'Quality Acceptance');
+      const blockingAcceptanceReferences = acceptanceReferences.filter(row =>
+        ['REJECTED', 'CANCELLED', 'CANCELED', 'WITHDRAWN', 'SUPERSEDED'].indexOf(
+          String(row.Status || '').trim().toUpperCase()) === -1);
+      if (blockingAcceptanceReferences.length) {
+        throw new Error('Cannot archive this execution record while an active or accepted Quality Acceptance record references it. Complete, reject, withdraw or reassign the acceptance through a governed workflow first.');
+      }
+      if (changeSetHasUnifiedActionReference_('WBS_Schedule', recordIdValue, projectIdValue)) {
+        throw new Error('Cannot archive this execution record while a Unified Action references it; close or reassign the action through the governance workflow first.');
+      }
+      const allEarnedValueReferences = findExecutionReferences(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE);
+      assertExecutionReferenceOwnership(allEarnedValueReferences, 'Earned Value');
+      const earnedValueReferences = allEarnedValueReferences.filter(row =>
+        String(row.Approval_Status || '').trim() !== 'Rejected');
+      if (earnedValueReferences.length) {
+        throw new Error('Cannot archive this execution record while submitted or approved Earned Value evidence references it.');
+      }
+      // A child execution node may participate in CPM even when it has no
+      // quality/EVM child-level links yet. Never archive a node while an
+      // active dependency still points to it; otherwise the schedule graph
+      // would retain a dangling predecessor/successor.
+      const dependencyReferences = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(row =>
+        String(row.Predecessor_ID || '').trim() === String(recordIdValue).trim() ||
+        String(row.Successor_ID || '').trim() === String(recordIdValue).trim());
+      dependencyReferences.forEach(row => {
+        if (String(row.Project_ID || '').trim() !== String(projectIdValue || '').trim()) {
+          throw new Error('Cannot archive this execution record: a dependency reference has missing or inconsistent project ownership.');
+        }
+        if (isActiveDependencyRecord_(row)) {
+          throw new Error('Remove or reassign active schedule dependencies before archiving this execution record.');
+        }
+      });
+    }
+    let restoreAncestry = null;
+    if (!archiveFlag) {
+      if (type === 'SUB_ACTIVITY') {
+        restoreAncestry = resolveExecutionParent_('ACTIVITY', existing.Activity_ID, projectIdValue);
+        const storedMainId = String(existing.Main_WBS_ID || '').trim();
+        if (storedMainId && storedMainId !== restoreAncestry.Main_WBS_ID) {
+          throw new Error('Cannot restore this Sub-Activity: stored Main WBS ancestry does not match its Activity parent.');
+        }
+        restoreAncestry = {
+          Main_WBS_ID: restoreAncestry.Main_WBS_ID,
+          Activity_ID: restoreAncestry.Activity_ID
+        };
+      } else {
+        const legacyType = String(existing.Parent_Type || '').trim().toUpperCase() ||
+          (String(existing.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
+           String(existing.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
+        const legacyId = existing.Parent_ID || (legacyType === 'SUB_ACTIVITY' ? existing.Sub_Activity_ID :
+          legacyType === 'ACTIVITY' ? existing.Activity_ID : existing.Main_WBS_ID);
+        const resolvedParent = resolveExecutionParent_(legacyType, legacyId, projectIdValue);
+        ['Main_WBS_ID', 'Activity_ID', 'Sub_Activity_ID'].forEach(function (field) {
+          const stored = String(existing[field] || '').trim();
+          const expected = String(resolvedParent[field] || '').trim();
+          if (stored && stored !== expected) {
+            throw new Error('Cannot restore this Task: stored ' + field + ' ancestry does not match its resolved parent.');
+          }
+        });
+        restoreAncestry = {
+          Parent_Type: resolvedParent.Parent_Type,
+          Parent_ID: resolvedParent.Parent_ID,
+          Main_WBS_ID: resolvedParent.Main_WBS_ID,
+          Activity_ID: resolvedParent.Activity_ID,
+          Sub_Activity_ID: resolvedParent.Sub_Activity_ID
+        };
+      }
+    }
+    const updates = Object.assign({
+      Is_Archived: archiveFlag ? 'TRUE' : 'FALSE',
+      Updated_By: ctx.email,
+      Updated_At: getNowTimestamp_()
+    }, restoreAncestry || {});
+    const auditAction = (archiveFlag ? 'ARCHIVE_' : 'RESTORE_') + type;
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(row =>
+      String(row.Action || '') === auditAction && String(row.Module_Name || '') === 'WBS_Schedule' &&
+      String(row.Record_ID || '') === String(recordIdValue)
+    ).map(row => String(row.Audit_ID || '').trim());
+    saveRecordAndAuditUnderLock_(config[0], config[1], updates, true, existing, '', 0, ctx,
+      '', auditAction, 'WBS_Schedule', '', (archiveFlag ? 'Archived ' : 'Restored ') + type);
+    try { recalculateProjectProgressEngine_(String(projectIdValue)); }
+    catch (error) {
+      rollbackExecutionMutationAndRecalculate_(config[0], config[1], String(recordIdValue),
+        String(projectIdValue), existing, auditAction, priorAuditIds, error);
+      throw error;
+    }
+    return { success: true, recordType: type, recordId: String(recordIdValue), isArchived: Boolean(archiveFlag) };
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiGetGanttAndBaselines(projectId) {
@@ -2089,11 +3092,18 @@ function apiGetGanttAndBaselines(projectId) {
   const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
-  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
+  const ganttSpreadsheet = canViewSchedule && typeof getMasterSpreadsheet_ === 'function' ? getMasterSpreadsheet_() : null;
+  const subActivities = canViewSchedule && ganttSpreadsheet && ganttSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
+    ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
+  const tasks = canViewSchedule && ganttSpreadsheet && ganttSpreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)
+    ? (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
+    : [];
 
   const dependencies = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES)
     .filter(r => String(r.Project_ID).trim() === pid && isActiveDependencyRecord_(r)) : [];
@@ -2102,19 +3112,116 @@ function apiGetGanttAndBaselines(projectId) {
     .filter(r => String(r.Project_ID).trim() === pid)
     .sort((a, b) => Number(b.Revision_Number || 0) - Number(a.Revision_Number || 0)) : [];
 
+  // Keep the Gantt and project-controls views on the same server-calculated
+  // CPM result. Calendar-date conversion remains outside this working-day engine.
+  let cpm = { available: false, reason: 'WBS Schedule view permission is required' };
+  if (canViewSchedule && (typeof buildAppsScriptExecutionCpmSummary_ === 'function' || typeof buildAppsScriptCpmSummary_ === 'function')) {
+    try {
+      // Prefer the execution-hierarchy graph while preserving the Activity-only
+      // CPM adapter for legacy integrations that have not loaded the new helper.
+      cpm = typeof buildAppsScriptExecutionCpmSummary_ === 'function'
+        ? buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, pid)
+        : buildAppsScriptCpmSummary_(activities, dependencies, pid);
+    } catch (error) {
+      cpm = { available: false, reason: String(error && error.message || error) };
+    }
+  }
+  let scheduleCalendar = {
+    assigned: false, assignment: null, calendar: null,
+    reason: 'WBS Schedule view permission is required'
+  };
+  if (canViewSchedule && typeof getProjectCalendarForProject_ === 'function') {
+    try { scheduleCalendar = getProjectCalendarForProject_(pid); }
+    catch (error) {
+      scheduleCalendar = { assigned: false, assignment: null, calendar: null,
+        reason: String(error && error.message || error) };
+    }
+  }
+  let calendarApplied = false;
+  if (canViewSchedule && cpm.available && scheduleCalendar.assigned &&
+      scheduleCalendar.calendar && typeof mapAppsScriptCpmActivityDates_ === 'function') {
+    try {
+      const anchorDates = activities.concat(subActivities, tasks).map(row => String(row.Baseline_Start_Date || '').trim())
+        .filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value))
+        .sort();
+      if (!anchorDates.length) throw new Error('No valid baseline activity start date is available as the schedule calendar anchor.');
+      const projectStartDate = anchorDates[0];
+      const dateRows = mapAppsScriptCpmActivityDates_(cpm.activities, projectStartDate, scheduleCalendar.calendar);
+      const dateById = {};
+      dateRows.forEach(row => { dateById[row.activityId] = row; });
+      cpm.activities = cpm.activities.map(row => Object.assign({}, row, dateById[row.activityId] || {}));
+      cpm.calendar = {
+        available: true, calendarId: scheduleCalendar.calendar.calendarId,
+        version: scheduleCalendar.calendar.version, timeZone: scheduleCalendar.calendar.timeZone,
+        projectStartDate: projectStartDate
+      };
+      calendarApplied = true;
+    } catch (error) {
+      cpm.calendar = { available: false, reason: String(error && error.message || error) };
+    }
+  } else {
+    cpm.calendar = {
+      available: false,
+      reason: scheduleCalendar.assigned
+        ? 'A project calendar is assigned but CPM date mapping is unavailable.'
+        : (scheduleCalendar.reason || 'No explicit project calendar is assigned.')
+    };
+  }
+
   return {
     success: true,
+    meta: {
+      contract: 'pms-vry.apps-script-rpc',
+      schemaVersion: 1,
+      endpoint: 'gantt-and-baselines',
+      cpmDurationUnit: 'working-days',
+      executionHierarchyDepth: 4,
+      legacySubWbsActive: false,
+      calendarAssigned: Boolean(scheduleCalendar && scheduleCalendar.assigned),
+      calendarApplied: calendarApplied
+    },
     project: project || { Project_ID: pid, Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null },
     mainWbs: mainWbs,
     subWbs: subWbs,
+    legacySubWbs: subWbs,
     activities: activities,
+    subActivities: subActivities,
+    tasks: tasks,
     dependencies: dependencies,
     baselines: baselines,
+    cpm: cpm,
+    scheduleCalendar: scheduleCalendar,
     canEdit: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].edit),
     canManageControls: isPrivilegedProjectRole_(ctx.role),
     canApprove: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].approve)
   };
 }
+
+function apiGetProjectCalendar(projectId) {
+  const ctx = assertPermission_('WBS_Schedule', 'view', projectId);
+  assertProjectAssignment_(ctx, projectId);
+  return {
+    success: true,
+    meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'project-calendar' },
+    scheduleCalendar: getProjectCalendarForProject_(projectId)
+  };
+}
+
+function apiCreateProjectCalendarVersion(definition, changeReason) {
+  const ctx = assertAdministrator_();
+  return {
+    success: true,
+    result: createProjectCalendarVersion_(definition, changeReason, ctx)
+  };
+}
+
+function apiAssignProjectCalendar(projectId, calendarId, calendarVersion, expectedAssignmentVersion) {
+  return {
+    success: true,
+    result: assignProjectCalendarToProject_(projectId, calendarId, calendarVersion, expectedAssignmentVersion)
+  };
+}
+
 
 /**
  * Captures an immutable schedule baseline snapshot in Project_Baselines.
@@ -2141,11 +3248,35 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
       return record;
     });
   };
+  const readOptionalRecords = function(tabName) { return ss.getSheetByName(tabName) ? readRecords(tabName) : []; };
+  const calendarState = typeof getProjectCalendarForProject_ === 'function'
+    ? getProjectCalendarForProject_(pid)
+    : { assigned: false, reason: 'Project calendar service is unavailable.' };
+  const assignedCalendar = Boolean(calendarState && calendarState.assigned && calendarState.calendar);
+  if (calendarState && calendarState.assigned && !calendarState.calendar) {
+    throw new Error('Assigned project calendar is unavailable; baseline capture cannot preserve its schedule basis.');
+  }
   return {
+    schemaVersion: 3,
     capturedAt: getNowTimestamp_(),
+    // Preserve the exact immutable calendar version used by the schedule.
+    // An unassigned calendar remains explicit and never implies calendar dates.
+    scheduleCalendar: {
+      status: assignedCalendar ? 'assigned' : 'unassigned',
+      calendarId: assignedCalendar ? calendarState.calendar.calendarId : null,
+      version: assignedCalendar ? calendarState.calendar.version : null,
+      assignmentVersion: assignedCalendar && calendarState.assignment
+        ? calendarState.assignment.assignmentVersion : null,
+      definitionHash: assignedCalendar ? calendarState.definitionHash : null,
+      applied: assignedCalendar
+    },
     mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
-    subWbs: readRecords(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
+    // Retain only this project's legacy rows for traceability; never place
+    // another project's records into a project-scoped immutable baseline.
+    subWbs: readOptionalRecords(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     activities: readRecords(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
+    subActivities: readOptionalRecords(DB_CONFIG.TABS.SUB_ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
+    tasks: readOptionalRecords(DB_CONFIG.TABS.TASKS).filter(r => String(r.Project_ID || '').trim() === pid),
     dependencies: readRecords(DB_CONFIG.TABS.DEPENDENCIES).filter(r => String(r.Project_ID || '').trim() === pid && isActiveDependencyRecord_(r))
   };
 }
@@ -2157,6 +3288,9 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
     const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
     if (!projectId) throw new Error('Project_ID is required.');
     const pid = String(projectId).trim();
+    if (typeof assertNoUnappliedApprovedChangeRequest_ === 'function') {
+      assertNoUnappliedApprovedChangeRequest_(pid, '');
+    }
     let nextRev = 0;
     const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
     const record = {
@@ -2223,15 +3357,30 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
     const ctx = assertPermission_('WBS_Schedule', 'edit', projectId);
     if (!projectId) throw new Error('Project_ID is required.');
     const pid = String(projectId).trim();
+    if (String(newProgressMethod || '').trim() === 'Accepted Quantity-Based Accomplishment') {
+      assertPermission_('Quality_Management', 'view', pid);
+    }
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
     if (!project) throw new Error('Project not found.');
     const mainWbs = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
-    const subWbs = (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+    const subWbs = ((typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
+    const snapshotExecutionRows = function (tabName, optional) {
+      const rows = optional && typeof getOptionalTableRecords_ === 'function'
+        ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+      return rows.filter(function (row) { return String(row.Project_ID || '').trim() === pid; }).map(function (row) {
+        const snapshot = Object.assign({}, row);
+        delete snapshot._rowIndex;
+        return snapshot;
+      });
+    };
     const snapshots = {
       project: { Project_ID: project.Project_ID, Progress_Method: project.Progress_Method, Updated_At: project.Updated_At,
         Overall_Planned_Progress: project.Overall_Planned_Progress, Overall_Actual_Progress: project.Overall_Actual_Progress },
       main: mainWbs.map(function(row) { return { Main_WBS_ID: row.Main_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; }),
-      sub: subWbs.map(function(row) { return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; })
+      sub: subWbs.map(function(row) { return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; }),
+      activities: snapshotExecutionRows(DB_CONFIG.TABS.ACTIVITIES, false),
+      subActivities: snapshotExecutionRows(DB_CONFIG.TABS.SUB_ACTIVITIES, true),
+      tasks: snapshotExecutionRows(DB_CONFIG.TABS.TASKS, true)
     };
     const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
       return String(row.Action || '') === 'RECALCULATE_PROGRESS' &&
@@ -2254,6 +3403,18 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
       attempt('Main WBS progress fields', function() {
         if (snapshots.main.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
           snapshots.main.map(function(row) { return { id: row.Main_WBS_ID, updates: row }; }));
+      });
+      attempt('Activity progress and preserved inputs', function() {
+        if (snapshots.activities.length) batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
+          snapshots.activities.map(function(row) { return { id: row.Activity_ID, updates: row }; }));
+      });
+      attempt('Sub-Activity progress and preserved inputs', function() {
+        if (snapshots.subActivities.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
+          snapshots.subActivities.map(function(row) { return { id: row.Sub_Activity_ID, updates: row }; }));
+      });
+      attempt('Task progress and preserved inputs', function() {
+        if (snapshots.tasks.length) batchUpdateRecordsById_(DB_CONFIG.TABS.TASKS, 'Task_ID',
+          snapshots.tasks.map(function(row) { return { id: row.Task_ID, updates: row }; }));
       });
       attempt('Sub WBS progress fields', function() {
         if (snapshots.sub.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID',
@@ -2306,12 +3467,22 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
       const planned = rawPlanned === '' ? null : nullableProgressPercent_(rawPlanned);
       if (rawPlanned !== '' && planned === null) throw new Error('Planned progress must be a number between 0 and 100.');
       patch.Planned_Progress = rawPlanned === '' ? '' : planned;
+      patch.Reported_Planned_Progress = patch.Planned_Progress;
+      patch.Reported_Actual_Progress = (existing.Progress_Input_Initialized === true ||
+        String(existing.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+        ? existing.Reported_Actual_Progress : existing.Actual_Progress;
+      patch.Progress_Input_Initialized = true;
     }
     if (updates.Actual_Progress !== undefined) {
       const rawActual = String(updates.Actual_Progress == null ? '' : updates.Actual_Progress).trim();
       const actual = rawActual === '' ? null : nullableProgressPercent_(rawActual);
       if (rawActual !== '' && actual === null) throw new Error('Actual progress must be a number between 0 and 100.');
       patch.Actual_Progress = rawActual === '' ? '' : actual;
+      patch.Reported_Actual_Progress = patch.Actual_Progress;
+      patch.Reported_Planned_Progress = (existing.Progress_Input_Initialized === true ||
+        String(existing.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+        ? existing.Reported_Planned_Progress : existing.Planned_Progress;
+      patch.Progress_Input_Initialized = true;
     }
     if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
     if (updates.Is_Critical !== undefined) patch.Is_Critical = updates.Is_Critical ? 'TRUE' : 'FALSE';
@@ -2373,7 +3544,7 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
-  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
 
@@ -2438,6 +3609,7 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
   const pid = String(projectId).trim();
   const rawId = String(payload[cfg.idCol] || '').trim();
   const existing = rawId ? findRecordRowById_(cfg.tab, cfg.idCol, rawId) : null;
+  if (rawId && !existing) throw new Error(registryKey + ' record not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, registryKey + ' record');
 
@@ -2454,6 +3626,8 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
   if (registryKey === 'Risks') {
     const ratingInfo = computeRiskRatingLabel_(cleanRecord.Probability, cleanRecord.Impact_Level);
     cleanRecord.Risk_Rating = ratingInfo.label;
+    // Risk/WBS links must be project-owned, active and ancestry-consistent.
+    changeSetValidateProjectReferences_('risk', pid, cleanRecord);
   }
 
   // Basic Repository URL validation
@@ -2480,6 +3654,134 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
  * Deletes a record from a Phase 7 Project Controls registry (requires Can_Delete permission)
  * and records the deleted snapshot in Audit_Logs.
  */
+function unifiedActionSourceModuleForRecord_(tabName, idColumn) {
+  const sources = [
+    { module: 'Risks', tab: DB_CONFIG.TABS.RISKS, id: 'Risk_ID' },
+    { module: 'Issues', tab: DB_CONFIG.TABS.ISSUES, id: 'Issue_ID' },
+    { module: 'Change_Management', tab: DB_CONFIG.TABS.CHANGE_REQUESTS, id: 'Change_Request_ID' },
+    { module: 'Approvals', tab: DB_CONFIG.TABS.CHANGE_APPROVALS, id: 'Change_Approval_ID' },
+    { module: 'Document_Control', tab: DB_CONFIG.TABS.DOCUMENT_REGISTER, id: 'Document_Record_ID' },
+    { module: 'Quality_Management', tab: DB_CONFIG.TABS.QUALITY_INSPECTIONS, id: 'Inspection_ID' },
+    { module: 'Quality_Management', tab: DB_CONFIG.TABS.QUALITY_NCR, id: 'NCR_ID' },
+    { module: 'Quality_Management', tab: DB_CONFIG.TABS.QUALITY_ACTIONS, id: 'Quality_Action_ID' },
+    { module: 'Quality_Management', tab: DB_CONFIG.TABS.QUALITY_ACCEPTANCE, id: 'Acceptance_ID' },
+    { module: 'WBS_Schedule', tab: DB_CONFIG.TABS.ACTIVITIES, id: 'Activity_ID' },
+    { module: 'Weekly_Reports', tab: DB_CONFIG.TABS.WEEKLY_REPORTS, id: 'Report_ID' },
+    { module: 'Meetings', tab: DB_CONFIG.TABS.MEETINGS, id: 'Meeting_ID' }
+  ];
+  const match = sources.find(function (entry) {
+    return String(entry.tab || '') === String(tabName || '') &&
+      String(entry.id || '') === String(idColumn || '');
+  });
+  return match ? match.module : '';
+}
+
+function assertDocumentRecordDeleteSafe_(documentRecordId, projectId) {
+  const id = String(documentRecordId || '').trim();
+  const pid = String(projectId || '').trim();
+  if (!id || !pid) throw new Error('Document_Record_ID and Project_ID are required for document reference validation.');
+  const references = [
+    [DB_CONFIG.TABS.CHANGE_REQUESTS, ['Supporting_Document_IDs_JSON'], 'Change Request'],
+    [DB_CONFIG.TABS.UNIFIED_ACTIONS, ['Evidence_Document_IDs_JSON'], 'Unified Action'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['Evidence_Document_IDs_JSON'], 'Quality Inspection'],
+    [DB_CONFIG.TABS.QUALITY_NCR, ['Closure_Evidence_JSON'], 'Quality NCR'],
+    [DB_CONFIG.TABS.QUALITY_ACTIONS, ['Evidence_Document_IDs_JSON'], 'Quality Action'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['Evidence_Document_IDs_JSON'], 'Quality Acceptance'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['Evidence_Document_IDs_JSON'], 'Earned Value evidence'],
+    [DB_CONFIG.TABS.EVM_ACTUAL_COSTS, ['Evidence_Document_IDs_JSON'], 'Actual Cost evidence'],
+    [DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, ['Evidence_Document_IDs_JSON'], 'EVM period control'],
+    [DB_CONFIG.TABS.DOCUMENT_REGISTER, ['Supersedes_Document_Record_ID'], 'Document revision']
+  ];
+  const containsId = function (value) {
+    if (Array.isArray(value)) return value.some(containsId);
+    if (value && typeof value === 'object') {
+      return Object.keys(value).some(function (key) { return containsId(value[key]); });
+    }
+    return String(value == null ? '' : value).trim() === id;
+  };
+  references.forEach(function (entry) {
+    const tabName = entry[0];
+    if (!tabName) return;
+    const rows = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+    rows.forEach(function (row) {
+      entry[1].forEach(function (field) {
+        const raw = String(row[field] == null ? '' : row[field]).trim();
+        if (!raw) return;
+        let parsed;
+        if (field.slice(-5) === '_JSON') {
+          try { parsed = JSON.parse(raw); }
+          catch (error) {
+            throw new Error('Cannot safely delete this document: ' + entry[2] +
+              ' evidence metadata is malformed and must be reconciled first.');
+          }
+        } else {
+          parsed = raw;
+        }
+        if (!containsId(parsed)) return;
+        const owner = String(row.Project_ID || '').trim();
+        if (!owner || owner !== pid) {
+          throw new Error('Cannot delete this document: ' + entry[2] +
+            ' reference has missing or inconsistent project ownership.');
+        }
+        throw new Error('Cannot delete this document while a ' + entry[2] +
+          ' record references its Document_Record_ID; replace or remove the evidence reference through its governed workflow first.');
+      });
+    });
+  });
+  return true;
+}
+
+function assertGovernedRegistryRecordDeleteSafe_(tabName, recordId, projectId, record) {
+  const tab = String(tabName || '');
+  const id = String(recordId || '').trim();
+  const pid = String(projectId || '').trim();
+  if (!tab || !id || !pid) throw new Error('Registry table, record ID and project ID are required for delete validation.');
+  const hierarchyTabs = [
+    DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES,
+    DB_CONFIG.TABS.SUB_ACTIVITIES, DB_CONFIG.TABS.TASKS
+  ].filter(Boolean);
+  if (hierarchyTabs.indexOf(tab) !== -1) {
+    throw new Error('WBS and execution hierarchy records must use their dedicated archive/delete workflows; generic registry deletion is disabled.');
+  }
+  if (tab === DB_CONFIG.TABS.CHANGE_APPROVALS) {
+    throw new Error('Change Approval stages are controlled governance history and cannot be permanently deleted; use the approval workflow.');
+  }
+  if (tab === DB_CONFIG.TABS.QUALITY_ACCEPTANCE) {
+    throw new Error('Quality Acceptance records are progress evidence and cannot be permanently deleted; use the controlled quality acceptance workflow to resolve the record.');
+  }
+  if (tab === DB_CONFIG.TABS.DOCUMENT_REGISTER &&
+      String(record && record.Status || '').trim().toUpperCase() === 'APPROVED') {
+    throw new Error('Approved document revisions are immutable and cannot be permanently deleted; create a superseding revision instead.');
+  }
+  const changeRequestStatus = String(record && record.Status || 'Draft').trim().toUpperCase();
+  if (tab === DB_CONFIG.TABS.CHANGE_REQUESTS &&
+      ['SUBMITTED', 'IN REVIEW', 'INREVIEW', 'APPROVED', 'REJECTED'].indexOf(changeRequestStatus) !== -1) {
+    throw new Error('Submitted or decided Change Requests are controlled governance history and cannot be permanently deleted; use the change workflow.');
+  }
+  if (tab === DB_CONFIG.TABS.QUALITY_INSPECTIONS &&
+      (String(record && record.Status || '').trim().toUpperCase() === 'ACCEPTED' ||
+       String(record && record.Result || '').trim().toUpperCase() === 'ACCEPTED')) {
+    throw new Error('Accepted Quality Inspection records are immutable and cannot be permanently deleted; use the controlled quality workflow.');
+  }
+  const references = tab === DB_CONFIG.TABS.CHANGE_REQUESTS ? [
+    [DB_CONFIG.TABS.CHANGE_APPROVALS, 'Change_Request_ID', 'Change Approval'],
+    [DB_CONFIG.TABS.EVM_COST_BASELINES, 'Source_Change_Request_ID', 'EVM cost baseline'],
+    [DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Request_ID', 'Change-set journal']
+  ] : tab === DB_CONFIG.TABS.QUALITY_INSPECTIONS ? [
+    [DB_CONFIG.TABS.QUALITY_NCR, 'Inspection_ID', 'Quality NCR']
+  ] : tab === DB_CONFIG.TABS.QUALITY_NCR ? [
+    [DB_CONFIG.TABS.QUALITY_ACTIONS, 'NCR_ID', 'Quality Action']
+  ] : [];
+  references.forEach(function (entry) {
+    if (changeSetHasProjectReference_(entry[0], entry[1], id, pid)) {
+      throw new Error('Cannot delete this record while a ' + entry[2] +
+        ' record references it; complete or reassign the governed record first.');
+    }
+  });
+  return true;
+}
+
 function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -2492,6 +3794,23 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
     const existing = findRecordRowById_(cfg.tab, cfg.idCol, recordId);
     if (!existing) throw new Error('Record not found: ' + recordId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Record does not belong to the active project.');
+    if (String(cfg.tab || '') === String(DB_CONFIG.TABS.DOCUMENT_REGISTER || '')) {
+      assertDocumentRecordDeleteSafe_(recordId, pid);
+    }
+    assertGovernedRegistryRecordDeleteSafe_(cfg.tab, recordId, pid, existing);
+    if (registryKey === 'Risks') {
+      // Preserve Risk-to-Unified-Action links across both generic and legacy deletes.
+      changeSetValidateDeleteSafety_('risk', recordId, pid, existing, null);
+    }
+    if (registryKey === 'Issues') {
+      // Preserve Issue-to-Unified-Action links before deleting a source record.
+      changeSetValidateDeleteSafety_('issue', recordId, pid, existing, null);
+    }
+    const actionSourceModule = unifiedActionSourceModuleForRecord_(cfg.tab, cfg.idCol);
+    if (actionSourceModule && ['Risks', 'Issues'].indexOf(actionSourceModule) === -1 &&
+        changeSetHasUnifiedActionReference_(actionSourceModule, recordId, pid)) {
+      throw new Error('Cannot delete this ' + registryKey + ' record while a Unified Action references it; close or reassign the action through governance first.');
+    }
     return deleteRecordWithAuditRollbackUnderLock_(cfg.tab, cfg.idCol, recordId,
       'DELETE_' + cfg.module.toUpperCase(), cfg.module, ctx, existing, 'Deleted ' + registryKey + ' record');
   } finally { lock.releaseLock(); }
@@ -2542,25 +3861,29 @@ function apiGetProgressAndWeeklyReports(projectId) {
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
-  const subWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
 
+  const legacySubById = new Map(subWbs.map(row => [String(row.id || ''), row]));
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
     .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 &&
       (progressPercent(a.Actual_Progress) === null || progressPercent(a.Actual_Progress) < 100))
-    .map(a => ({
-      id: a.Activity_ID,
-      name: a.Activity_Name,
-      mainWbsId: a.Main_WBS_ID,
-      subWbsId: a.Sub_WBS_ID,
-      targetQty: nullableNonNegativeNumber_(a.Target_Quantity),
-      actualQty: nullableNonNegativeNumber_(a.Actual_Quantity),
-      uom: a.Unit_Of_Measure || '',
-      actualPct: progressPercent(a.Actual_Progress),
-      status: a.Status || 'Not Started'
-    })) : [];
+    .map(a => {
+      const legacySub = legacySubById.get(String(a.Sub_WBS_ID || '').trim());
+      return {
+        id: a.Activity_ID,
+        name: a.Activity_Name,
+        mainWbsId: a.Main_WBS_ID || (legacySub && legacySub.parentId) || '',
+        subWbsId: a.Sub_WBS_ID || '',
+        targetQty: nullableNonNegativeNumber_(a.Target_Quantity),
+        actualQty: nullableNonNegativeNumber_(a.Actual_Quantity),
+        uom: a.Unit_Of_Measure || '',
+        actualPct: progressPercent(a.Actual_Progress),
+        status: a.Status || 'Not Started'
+      };
+    }) : [];
 
   const proj = canViewProjects ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid) : null;
 
@@ -2584,7 +3907,9 @@ function apiGetProgressAndWeeklyReports(projectId) {
     mainWbs: mainWbs,
     subWbs: subWbs,
     activities: activities,
-    wbsHierarchyDepth: 2,
+    wbsHierarchyDepth: 4,
+    activeHierarchy: ['Project', 'Main WBS', 'Activity', 'Sub-Activity', 'Task'],
+    legacySubWbsActive: false,
     permissions: {
       progressCreate: Boolean(progPerms.create),
       progressEdit: Boolean(progPerms.edit),
@@ -2604,6 +3929,35 @@ function apiGetProgressAndWeeklyReports(projectId) {
  * If applyToActivityAndRollup is true (or status is Approved), updates the linked Activity
  * and recalculates project weighted progress.
  */
+function assertProgressLogScopeImmutable_(existing, payload) {
+  const supplied = payload && typeof payload === 'object' ? payload : {};
+  ['Main_WBS_ID', 'Sub_WBS_ID', 'Activity_ID'].forEach(function (field) {
+    if (!Object.prototype.hasOwnProperty.call(supplied, field)) return;
+    const currentValue = String(existing && existing[field] || '').trim();
+    const nextValue = String(supplied[field] || '').trim();
+    if (currentValue !== nextValue) {
+      throw new Error(field + ' cannot be changed after a Progress Log is created. Create a new log for a different WBS/activity scope.');
+    }
+  });
+  // Older callers may omit linkage fields; preserve the original source identity.
+  return Object.assign({}, existing || {}, supplied);
+}
+
+function shouldApplyProgressLogToSchedule_(isPrivileged, approvalStatus, applyRequested) {
+  const approved = String(approvalStatus || 'Submitted').trim() === 'Approved';
+  const requested = applyRequested === undefined ? approved : applyRequested === true;
+  return Boolean(isPrivileged) && approved && requested;
+}
+
+function assertProgressLogDecisionTransition_(currentStatus, nextStatus) {
+  const current = String(currentStatus || 'Submitted').trim();
+  const next = String(nextStatus || 'Submitted').trim();
+  if (['Approved', 'Rejected'].includes(current) && current !== next) {
+    throw new Error('A reviewed Progress Log decision cannot be changed from ' + current +
+      ' to ' + next + '. Use a controlled correction process.');
+  }
+}
+
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -2614,11 +3968,20 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
 
   const rawId = String(payload.Log_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', rawId) : null;
+  if (rawId && !existing) {
+    throw new Error('Progress log not found: ' + rawId + '. Refresh the project data before retrying.');
+  }
   const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Progress log');
+  if (isUpdate) {
+    assertRecordProjectOwnership_(existing, pid, 'Progress log');
+    payload = assertProgressLogScopeImmutable_(existing, payload);
+  }
 
   const ctx = assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid);
   const isTeamMember = normalizeRoleName_(ctx.role) === 'Project Team Member';
+  if (isUpdate && ['Approved', 'Rejected'].includes(String(existing.Approval_Status || 'Submitted').trim())) {
+    throw new Error('Reviewed Daily Progress Logs cannot be edited through the ordinary save endpoint. Use a controlled correction process.');
+  }
   if (isTeamMember && isUpdate) {
     const submittedByMatch = String(existing.Submitted_By || '').match(/\(([^)]+@[^)]+)\)/);
     const ownerEmail = String(existing.Submitted_By_Email || '').trim().toLowerCase() || (submittedByMatch ? submittedByMatch[1].toLowerCase() : '');
@@ -2641,47 +4004,51 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const pctVal = rawProgressPct === '' ? '' : parsedProgressPct;
 
   let progressActivity = null;
-  if (payload.Main_WBS_ID) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID), pid, 'Progress Main WBS');
+  if (payload.Main_WBS_ID) {
+    const progressMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
+    assertRecordProjectOwnership_(progressMain, pid, 'Progress Main WBS');
+    if (isTruthySheetFlag_(progressMain.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Progress Logs.');
+  }
   let progressSub = null;
   if (payload.Sub_WBS_ID) {
     if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS before selecting a Sub WBS.');
-    progressSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
+    progressSub = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID));
     assertRecordProjectOwnership_(progressSub, pid, 'Progress Sub WBS');
+    if (isTruthySheetFlag_(progressSub.Is_Archived)) throw new Error('Archived legacy Sub WBS records cannot receive new or updated Progress Logs.');
     if (payload.Main_WBS_ID && String(progressSub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Sub WBS does not belong to the selected Main WBS.');
   }
   if (payload.Activity_ID) {
     progressActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID);
     assertRecordProjectOwnership_(progressActivity, pid, 'Progress activity');
-    // Validate against the activity's actual parent. In a two-tier WBS,
-    // activities may be linked directly to Main WBS or nested under Sub WBS.
+    if (isTruthySheetFlag_(progressActivity.Is_Archived)) throw new Error('Archived Activities cannot receive new or updated Progress Logs.');
+    // Active hierarchy is Main WBS -> Activity. A legacy Sub_WBS_ID may
+    // remain on historical Activity rows, but new progress logs do not need it.
     const activitySubWbsId = String(progressActivity.Sub_WBS_ID || '').trim();
     const selectedSubWbsId = String(payload.Sub_WBS_ID || '').trim();
     const activityMainWbsId = String(progressActivity.Main_WBS_ID || '').trim();
     const selectedMainWbsId = String(payload.Main_WBS_ID || '').trim();
-
+    let effectiveActivityMainId = activityMainWbsId;
     if (activitySubWbsId) {
-      if (!selectedSubWbsId || activitySubWbsId !== selectedSubWbsId) {
-        throw new Error('Selected activity does not belong to the selected Sub WBS.');
+      const legacySub = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId));
+      assertRecordProjectOwnership_(legacySub, pid, 'Legacy Activity Sub WBS');
+      if (isTruthySheetFlag_(legacySub.Is_Archived)) throw new Error('Archived legacy Sub WBS records cannot receive new or updated Progress Logs.');
+      const legacyParentId = String(legacySub.Parent_Main_WBS_ID || legacySub.Parent_WBS_ID || '').trim();
+      if (effectiveActivityMainId && effectiveActivityMainId !== legacyParentId) {
+        throw new Error('Activity Main WBS does not match its retained legacy Sub WBS parent.');
       }
-      if (!progressSub) throw new Error('Select the Sub WBS linked to the selected activity.');
-      if (String(progressSub.Sub_WBS_ID || '').trim() !== activitySubWbsId) {
-        throw new Error('Selected activity does not belong to the selected Sub WBS.');
-      }
-    } else {
-      if (selectedSubWbsId) {
-        throw new Error('This is a direct Main WBS activity. Clear the Sub WBS selection and try again.');
-      }
-      if (!selectedMainWbsId || activityMainWbsId !== selectedMainWbsId) {
-        throw new Error('Selected activity does not belong to the selected Main WBS.');
-      }
+      effectiveActivityMainId = effectiveActivityMainId || legacyParentId;
     }
-    if (selectedMainWbsId && activityMainWbsId && activityMainWbsId !== selectedMainWbsId) {
+    if (!selectedMainWbsId || effectiveActivityMainId !== selectedMainWbsId) {
       throw new Error('Selected activity does not belong to the selected Main WBS.');
+    }
+    if (selectedSubWbsId && selectedSubWbsId !== activitySubWbsId) {
+      throw new Error('Selected legacy Sub WBS does not match the Activity historical reference.');
     }
     if (['Completed', 'Closed'].indexOf(String(progressActivity.Status || '').trim()) !== -1 || Number(progressActivity.Actual_Progress || 0) >= 100) throw new Error('Completed activities cannot be selected for a new Daily Progress Log.');
     if (!['Not Started', 'In Progress'].includes(String(progressActivity.Status || '').trim())) throw new Error('Only Not Started or In Progress activities can be selected.');
   }
   const statusVal = isTeamMember ? (existing ? String(existing.Approval_Status || 'Submitted') : 'Submitted') : String(payload.Approval_Status || (existing ? existing.Approval_Status : 'Submitted')).trim();
+  if (isUpdate) assertProgressLogDecisionTransition_(existing.Approval_Status, statusVal);
   if (statusVal === 'Approved' || statusVal === 'Rejected') {
     assertPermission_('Progress', 'approve', pid);
   }
@@ -2711,7 +4078,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   }
 
   // Snapshot the progress log and optional linked activity before any write.
-  const mayApplyToSchedule = isPrivilegedProjectRole_(ctx.role) && (applyToSchedule || statusVal === 'Approved');
+  const mayApplyToSchedule = shouldApplyProgressLogToSchedule_(isPrivilegedProjectRole_(ctx.role), statusVal, applyToSchedule);
   const activitySnapshot = mayApplyToSchedule && progressActivity
     ? Object.assign({}, progressActivity) : null;
   const auditAction = isUpdate ? 'UPDATE_PROGRESS_LOG' : 'CREATE_PROGRESS_LOG';
@@ -2736,6 +4103,11 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     if (mayApplyToSchedule && record.Activity_ID && activitySnapshot && pctVal !== '') {
       const actPatch = {
         Actual_Progress: pctVal,
+        Reported_Planned_Progress: (activitySnapshot.Progress_Input_Initialized === true ||
+          String(activitySnapshot.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+          ? activitySnapshot.Reported_Planned_Progress : activitySnapshot.Planned_Progress,
+        Reported_Actual_Progress: pctVal,
+        Progress_Input_Initialized: true,
         Actual_Quantity: qtyDone !== '' ? qtyDone : (nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity) === null ? '' : nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity)),
         Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
       };
@@ -2764,6 +4136,8 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
       attemptRollback('linked activity', function () {
         updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID, {
           Actual_Progress: activitySnapshot.Actual_Progress,
+          Reported_Actual_Progress: activitySnapshot.Reported_Actual_Progress,
+          Progress_Input_Initialized: activitySnapshot.Progress_Input_Initialized,
           Actual_Quantity: activitySnapshot.Actual_Quantity,
           Status: activitySnapshot.Status,
           Actual_Start_Date: activitySnapshot.Actual_Start_Date,
@@ -2819,14 +4193,58 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   if (String(existing.Project_ID || '').trim() !== pid) {
     throw new Error('Progress log does not belong to the active project.');
   }
+  assertProgressLogDecisionTransition_(existing.Approval_Status, normalized);
+  if (String(existing.Approval_Status || 'Submitted').trim() === normalized) {
+    const unchanged = Object.assign({}, existing);
+    delete unchanged._rowIndex;
+    return { success: true, log: unchanged, rollupSummary: null, idempotent: true };
+  }
 
   const prevClean = Object.assign({}, existing);
   delete prevClean._rowIndex;
 
-  const reviewActivity = normalized === 'Approved' && applyToSchedule && existing.Activity_ID
+  const linkedActivity = existing.Activity_ID
     ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID) : null;
-  const activitySnapshot = reviewActivity && String(reviewActivity.Project_ID || '').trim() === pid
-    ? Object.assign({}, reviewActivity) : null;
+  if (existing.Activity_ID) {
+    assertRecordProjectOwnership_(linkedActivity, pid, 'Progress activity');
+    if (isTruthySheetFlag_(linkedActivity.Is_Archived)) throw new Error('Archived Activities cannot receive new or updated Progress Logs.');
+    // Revalidate the saved WBS path at approval time: the activity may have
+    // been re-parented after submission, or the referenced WBS may be stale.
+    const savedMainWbsId = String(existing.Main_WBS_ID || '').trim();
+    const savedSubWbsId = String(existing.Sub_WBS_ID || '').trim();
+    const activityMainWbsId = String(linkedActivity.Main_WBS_ID || '').trim();
+    const activitySubWbsId = String(linkedActivity.Sub_WBS_ID || '').trim();
+    let effectiveActivityMainId = activityMainWbsId;
+    if (activitySubWbsId) {
+      const legacySub = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', activitySubWbsId));
+      assertRecordProjectOwnership_(legacySub, pid, 'Legacy Activity Sub WBS');
+      if (isTruthySheetFlag_(legacySub.Is_Archived)) throw new Error('Archived legacy Sub WBS records cannot receive new or updated Progress Logs.');
+      const legacyParentId = String(legacySub.Parent_Main_WBS_ID || legacySub.Parent_WBS_ID || '').trim();
+      if (effectiveActivityMainId && effectiveActivityMainId !== legacyParentId) {
+        throw new Error('Linked Activity has inconsistent Main WBS and legacy Sub WBS parent context.');
+      }
+      effectiveActivityMainId = effectiveActivityMainId || legacyParentId;
+    }
+    if (!savedMainWbsId || savedMainWbsId !== effectiveActivityMainId) {
+      throw new Error('Progress log Main WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
+    }
+    const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', savedMainWbsId);
+    assertRecordProjectOwnership_(mainWbs, pid, 'Progress Main WBS');
+    if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Progress Logs.');
+    if (savedSubWbsId) {
+      if (savedSubWbsId !== activitySubWbsId) {
+        throw new Error('Progress log legacy Sub WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
+      }
+      const subWbs = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', savedSubWbsId) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', savedSubWbsId));
+      assertRecordProjectOwnership_(subWbs, pid, 'Legacy Progress Sub WBS');
+      if (isTruthySheetFlag_(subWbs.Is_Archived)) throw new Error('Archived legacy Sub WBS records cannot receive new or updated Progress Logs.');
+      if (String(subWbs.Parent_Main_WBS_ID || subWbs.Parent_WBS_ID || '').trim() !== savedMainWbsId) {
+        throw new Error('Progress log legacy Sub WBS no longer belongs to the saved Main WBS.');
+      }
+    }
+  }
+  const reviewActivity = normalized === 'Approved' && applyToSchedule ? linkedActivity : null;
+  const activitySnapshot = reviewActivity ? Object.assign({}, reviewActivity) : null;
   const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
     return String(row.Action || '') === 'REVIEW_PROGRESS_LOG' &&
       String(row.Module_Name || '') === 'Progress' &&
@@ -2854,6 +4272,11 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
         const existingActualQuantity = nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity);
         const actPatch = {
           Actual_Progress: pctVal,
+          Reported_Planned_Progress: (activitySnapshot.Progress_Input_Initialized === true ||
+            String(activitySnapshot.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+            ? activitySnapshot.Reported_Planned_Progress : activitySnapshot.Planned_Progress,
+          Reported_Actual_Progress: pctVal,
+          Progress_Input_Initialized: true,
           Actual_Quantity: qtyDone !== null ? qtyDone : (existingActualQuantity === null ? '' : existingActualQuantity),
           Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
         };
@@ -2883,6 +4306,8 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
       attemptRollback('linked activity', function () {
         updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, {
           Actual_Progress: activitySnapshot.Actual_Progress,
+          Reported_Actual_Progress: activitySnapshot.Reported_Actual_Progress,
+          Progress_Input_Initialized: activitySnapshot.Progress_Input_Initialized,
           Actual_Quantity: activitySnapshot.Actual_Quantity,
           Status: activitySnapshot.Status,
           Actual_Start_Date: activitySnapshot.Actual_Start_Date,
@@ -2928,12 +4353,17 @@ function apiSaveWeeklyReport(projectId, payload) {
 
   const rawId = String(payload.Report_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', rawId) : null;
+  if (rawId && !existing) throw new Error('Weekly report not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Weekly report');
 
   const ctx = assertPermission_('Weekly_Reports', isUpdate ? 'edit' : 'create', pid);
 
-  if (payload.Main_WBS_ID) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID), pid, 'Weekly report Main WBS');
+  if (payload.Main_WBS_ID) {
+    const weeklyMainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
+    assertRecordProjectOwnership_(weeklyMainWbs, pid, 'Weekly report Main WBS');
+    if (isTruthySheetFlag_(weeklyMainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Weekly Reports.');
+  }
   const reportingWeek = String(payload.Reporting_Week || '').trim();
   const reportingPeriod = String(payload.Reporting_Period || '').trim();
   if (!reportingWeek && !reportingPeriod) {
@@ -3021,6 +4451,9 @@ function apiDeleteWeeklyReport(projectId, reportId) {
     const existing = findRecordRowById_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId);
     if (!existing) throw new Error('Weekly report not found: ' + reportId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Weekly report does not belong to the active project.');
+    if (changeSetHasUnifiedActionReference_('Weekly_Reports', reportId, pid)) {
+      throw new Error('Cannot delete this Weekly Report while a Unified Action references it; close or reassign the action first.');
+    }
     return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.WEEKLY_REPORTS, 'Report_ID', reportId,
       'DELETE_WEEKLY_REPORT', 'Weekly_Reports', ctx, existing, 'Deleted weekly project report');
   } finally { lock.releaseLock(); }
@@ -3049,7 +4482,7 @@ function apiGetProjectReferenceNames(projectId) {
     ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
   const sub = canViewSchedule
-    ? getTableRecords_(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
+    ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
   const acts = canViewSchedule
     ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
@@ -3200,7 +4633,7 @@ function apiGetTeamWorkloadData(projectId) {
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
-  const subWbs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS)
+  const subWbs = (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
 
@@ -3237,6 +4670,7 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
 
   const rawId = String(payload.Assignment_ID || '').trim();
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', rawId) : null;
+  if (rawId && !existing) throw new Error('Workload assignment not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Workload assignment');
 
@@ -3276,6 +4710,9 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     Assignment_Status: String(payload.Assignment_Status || 'Active').trim(),
     Project_Manager_Remarks: String(payload.Project_Manager_Remarks || '').trim()
   };
+
+  // Validate both WBS tiers, including Sub-to-Main parent consistency.
+  changeSetValidateProjectReferences_('resources', pid, record);
 
   let prevClean = null;
   if (existing) {
@@ -3475,6 +4912,7 @@ function apiSaveProcurementItem(projectId, payload) {
   const rawId = String(payload.Procurement_ID || '').trim();
   const procTab = resolvePhase10TabName_('procurement');
   const existing = rawId ? findRecordRowById_(procTab, 'Procurement_ID', rawId) : null;
+  if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
 
@@ -3518,6 +4956,9 @@ function apiSaveProcurementItem(projectId, payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
+  // Procurement records carry Main WBS references and must remain project-scoped.
+  changeSetValidateProjectReferences_('cost', pid, record);
+
   let prevClean = null;
   procId = saveRecordAndAuditUnderLock_(procTab, 'Procurement_ID', record, isUpdate, existing,
     'PRC', 4, ctx, 'CREATE_PROCUREMENT', 'UPDATE_PROCUREMENT', procTab,
@@ -3559,6 +5000,7 @@ function apiSaveFinancialItem(projectId, payload) {
   const rawId = String(payload.Financial_ID || '').trim();
   const finTab = resolvePhase10TabName_('financials');
   const existing = rawId ? findRecordRowById_(finTab, 'Financial_ID', rawId) : null;
+  if (rawId && !existing) throw new Error('Financial item not found: ' + rawId + '. Refresh the project data before retrying.');
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Financial item');
 
@@ -3593,6 +5035,9 @@ function apiSaveFinancialItem(projectId, payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
+  // Reject dangling or cross-project WBS links before persisting financial data.
+  changeSetValidateProjectReferences_('cost', pid, record);
+
   let prevClean = null;
   finId = saveRecordAndAuditUnderLock_(finTab, 'Financial_ID', record, isUpdate, existing,
     'FIN', 4, ctx, 'CREATE_FINANCIAL', 'UPDATE_FINANCIAL', finTab,
@@ -3618,6 +5063,8 @@ function apiDeleteFinancialItem(projectId, financialId) {
     const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
     if (!existing) throw new Error('Financial item not found: ' + financialId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Financial item does not belong to the active project.');
+    // Keep the dedicated legacy delete endpoint aligned with change-set preflight.
+    changeSetValidateDeleteSafety_('cost', financialId, pid, existing, null);
     return deleteRecordWithAuditRollbackUnderLock_(finTab, 'Financial_ID', financialId,
       'DELETE_FINANCIAL', finTab, ctx, existing, 'Deleted financial monitoring item');
   } finally { lock.releaseLock(); }
@@ -3928,33 +5375,89 @@ function apiGetRoleAccessAdminData(projectId) {
 function apiExportScopedDatasetCsv(datasetKey, projectId) {
   const key = String(datasetKey || '').trim().toLowerCase();
   const pid = projectId ? String(projectId).trim() : '';
-  let moduleName = 'Projects', rows = [], filename = 'export.csv', auditCtx = null, auditModule = '', auditRecordId = '', auditDescription = '';
+  let moduleName = 'Projects', rows = [], filename = 'export.csv', auditCtx = null, auditModule = '', auditRecordId = '', auditDescription = '', missingTabs = [];
+  const readExportRows = function (tabName, spreadsheet) {
+    const ss = spreadsheet || getMasterSpreadsheet_();
+    if (!ss) throw new Error('The master spreadsheet is unavailable while exporting ' + tabName + '.');
+    if (!ss.getSheetByName(tabName)) {
+      if (missingTabs.indexOf(tabName) === -1) missingTabs.push(tabName);
+      return [];
+    }
+    let records;
+    try { records = getTableRecords_(tabName); }
+    catch (error) {
+      throw new Error('Unable to read export source table "' + tabName + '": ' + error.message);
+    }
+    if (!Array.isArray(records)) throw new Error('Export source table "' + tabName + '" did not return a record array.');
+    return records.map(function (record) {
+      const copy = Object.assign({}, record);
+      delete copy._rowIndex;
+      return copy;
+    });
+  };
   if (key === 'workload') {
     if (!pid) throw new Error('Project_ID is required to export Team Workload.');
     moduleName = 'Team_Workload'; auditCtx = assertPermission_('Team_Workload', 'export', pid);
-    rows = safePhase12Rows_(resolvePhase12TabName_('workload')).filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
+    rows = readExportRows(resolvePhase12TabName_('workload')).filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
     filename = 'team_workload_' + pid + '.csv'; auditModule = 'Team_Workload'; auditRecordId = pid; auditDescription = 'Exported team workload CSV';
   } else if (key === 'procurement') {
     if (!pid) throw new Error('Project_ID is required to export Procurement.');
     moduleName = 'Procurement'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
-    rows = safePhase12Rows_(resolvePhase12TabName_('procurement')).filter(r => String(r.Project_ID || '').trim() === pid);
+    rows = readExportRows(resolvePhase12TabName_('procurement')).filter(r => String(r.Project_ID || '').trim() === pid);
     filename = 'procurement_' + pid + '.csv'; auditModule = 'Procurement'; auditRecordId = pid; auditDescription = 'Exported procurement CSV';
   } else if (key === 'financials') {
     if (!pid) throw new Error('Project_ID is required to export Financials.');
     moduleName = 'Financials'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
-    rows = safePhase12Rows_(resolvePhase12TabName_('financials')).filter(r => String(r.Project_ID || '').trim() === pid);
+    rows = readExportRows(resolvePhase12TabName_('financials')).filter(r => String(r.Project_ID || '').trim() === pid);
     filename = 'financials_' + pid + '.csv'; auditModule = 'Financials'; auditRecordId = pid; auditDescription = 'Exported financials CSV';
+  } else if (['schedule', 'progress', 'weekly_reports', 'quality', 'evm'].indexOf(key) !== -1) {
+    if (!pid) throw new Error('Project_ID is required to export ' + key + '.');
+    const exportConfig = {
+      schedule: {
+        module: 'WBS_Schedule', tabs: [
+          ['MAIN_WBS', 'Main_WBS'], ['ACTIVITIES', 'Activity'],
+          ['SUB_ACTIVITIES', 'Sub_Activity'], ['TASKS', 'Task'],
+          ['DEPENDENCIES', 'Dependency'], ['BASELINES', 'Schedule_Baseline'],
+          ['PROJECT_CALENDAR_ASSIGNMENTS', 'Project_Calendar_Assignment'],
+          ['MILESTONES', 'Milestone'], ['DELIVERABLES', 'Deliverable']
+        ]
+      },
+      progress: { module: 'Progress', tabs: [['PROGRESS_UPDATES', 'Progress_Log']] },
+      weekly_reports: { module: 'Weekly_Reports', tabs: [['WEEKLY_REPORTS', 'Weekly_Report']] },
+      quality: { module: 'Quality_Management', tabs: [
+        ['QUALITY_INSPECTIONS', 'Quality_Inspection'], ['QUALITY_NCR', 'Quality_NCR'],
+        ['QUALITY_ACTIONS', 'Quality_Action'], ['QUALITY_ACCEPTANCE', 'Quality_Acceptance']
+      ] },
+      evm: { module: 'Financials', tabs: [
+        ['EVM_COST_BASELINES', 'EVM_Cost_Baseline'], ['EVM_EARNED_VALUE_EVIDENCE', 'EVM_Earned_Value_Evidence'],
+        ['EVM_ACTUAL_COSTS', 'EVM_Actual_Cost'], ['EVM_PERIOD_CONTROLS', 'EVM_Period_Control'],
+        ['EVM_PERIOD_SNAPSHOTS', 'EVM_Period_Snapshot']
+      ] }
+    };
+    const config = exportConfig[key];
+    moduleName = config.module;
+    auditCtx = assertPermission_(config.module, 'export', pid);
+    const spreadsheet = getMasterSpreadsheet_();
+    config.tabs.forEach(entry => {
+      const tabName = DB_CONFIG.TABS[entry[0]];
+      if (!tabName) { missingTabs.push(entry[0]); return; }
+      if (!spreadsheet.getSheetByName(tabName)) { missingTabs.push(tabName); return; }
+      readExportRows(tabName, spreadsheet).filter(row => String(row.Project_ID || '').trim() === pid)
+        .forEach(row => rows.push(Object.assign({}, row, { Export_Record_Type: entry[1] })));
+    });
+    filename = key + '_' + pid + '.csv'; auditModule = config.module;
+    auditRecordId = pid; auditDescription = 'Exported scoped ' + key + ' CSV';
   } else {
     moduleName = 'Projects'; auditCtx = assertPermission_('Projects', 'view', pid || null);
     const perms = auditCtx.permissions['Projects'] || {};
     if (!isPhase12AdminCtx_(auditCtx) && perms.export === false) throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
-    const allProjs = safePhase12Rows_(resolvePhase12TabName_('projects'));
+    const allProjs = readExportRows(resolvePhase12TabName_('projects'));
     rows = allProjs.filter(r => { const pKey = String(r.Project_ID || '').trim(); if (!pKey) return false; return auditCtx.isGlobalViewer || auditCtx.assignedProjectIds.includes(pKey); });
     filename = 'portfolio_projects_summary.csv'; auditModule = 'Projects'; auditRecordId = pid || 'PORTFOLIO'; auditDescription = 'Exported portfolio projects CSV';
   }
   const csvText = convertRecordsToCsv_(rows);
   if (auditCtx) writeAuditLog_(auditCtx, 'EXPORT_CSV', auditModule, auditRecordId, null, { count: rows.length }, auditDescription);
-  return { success: true, dataset: key, module: moduleName, rowCount: rows.length, filename: filename, csvContent: csvText };
+  return { success: true, dataset: key, module: moduleName, rowCount: rows.length, filename: filename, csvContent: csvText, missingTabs: missingTabs };
 }
 function convertRecordsToCsv_(rows) {
   if (!rows || !rows.length) {
@@ -5864,7 +7367,7 @@ function apiGenerateClientPresentation(config) {
   const audienceTone = String(cfg.audienceTone || 'Executive Steering Committee');
   const customPrompt = String(cfg.customPrompt || '').trim();
   assertPrivilegedManagementRole_(pid);
-  const ctx = assertPermission_('Projects', 'edit', pid);
+  let ctx = assertPermission_('Projects', 'edit', pid);
   if (customPrompt.length > 4000 || String(cfg.deckTitle || '').length > 200) throw new Error('Presentation title or instructions exceed the allowed length.');
 
   const projects = readSheetObjectsSafe_('Projects');
@@ -5968,13 +7471,16 @@ function apiGenerateClientPresentation(config) {
     }
   }
 
+  ctx = assertPermission_('Projects', 'edit', pid);
+  assertPrivilegedManagementRole_(pid);
+  assertProjectAssignment_(ctx, pid);
   const aiDeck = generateAiSlideDeckWithGemini_(factPacket, audienceTone, customPrompt);
   const deckTitle = String(cfg.deckTitle || aiDeck.deckTitle || `${project.Project_Name} — Client Status Update`).trim();
 
   let deckId = '';
   const shareToken = Utilities.getUuid().replace(/-/g, '');
   const nowIso = new Date().toISOString();
-  const actor = ctx.user.email;
+  let actor = '';
 
   const fullDeckPayload = {
     deckId: deckId,
@@ -5993,6 +7499,10 @@ function apiGenerateClientPresentation(config) {
   const ownsDeckLock = !deckLock.hasLock();
   if (ownsDeckLock) deckLock.waitLock(10000);
   try {
+    ctx = assertPermission_('Projects', 'edit', pid);
+    assertPrivilegedManagementRole_(pid);
+    assertProjectAssignment_(ctx, pid);
+    actor = ctx.user.email;
     const sh = ensureClientPresentationsSheet_();
     const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(h => String(h).trim());
     const idIndex = headers.indexOf('Deck_ID');
@@ -6037,8 +7547,123 @@ function apiGenerateClientPresentation(config) {
   };
 }
 
+function buildDeterministicClientSlideDeck_(factPacket, audienceTone, customPrompt) {
+  const packet = factPacket || {};
+  const project = packet.project || {};
+  const scope = String(packet.focusScope || 'OVERALL');
+  const formatPercent = function (value) {
+    if (value === null || value === undefined || String(value).trim() === '') return 'Unavailable';
+    const number = Number(value);
+    return Number.isFinite(number) && number >= 0 && number <= 100 ? number.toFixed(1) + '%' : 'Unavailable';
+  };
+  const firstValue = function (row, keys) {
+    for (let i = 0; i < keys.length; i++) {
+      const value = row && row[keys[i]];
+      if (value !== null && value !== undefined && String(value).trim() !== '') return String(value).trim();
+    }
+    return '';
+  };
+  const rowLabel = function (row) {
+    return firstValue(row, ['name', 'Module_Name', 'Sub_WBS_Name', 'Activity_Name', 'Milestone_Name',
+      'Deliverable_Name', 'Permit_Name', 'Risk_Title', 'Issue_Title', 'title', 'id', 'Activity_ID', 'Milestone_ID']);
+  };
+  const rowStatus = function (row) {
+    return firstValue(row, ['status', 'Status', 'Permit_Status', 'Approval_Status', 'Current_Status', 'Issue_Status']);
+  };
+  const progressBullets = (packet.wbsSummary || packet.selectedMainWbs || packet.selectedSubWbs || packet.activities || [])
+    .slice(0, 8).map(function (row) {
+      const label = rowLabel(row) || 'Unlabelled work item';
+      const actual = formatPercent(row.actualPct !== undefined ? row.actualPct : row.Actual_Progress);
+      const planned = formatPercent(row.plannedPct !== undefined ? row.plannedPct : row.Planned_Progress);
+      return label + ' — actual ' + actual + '; planned ' + planned;
+    });
+  const milestoneRows = (packet.milestones || []).slice(0, 8);
+  const deliverableRows = (packet.deliverables || []).slice(0, 8);
+  const milestoneBullets = milestoneRows.map(function (row) {
+    return (rowLabel(row) || 'Milestone') + (rowStatus(row) ? ' — ' + rowStatus(row) : '') +
+      (firstValue(row, ['Forecast_Date', 'Baseline_Date', 'Milestone_Date', 'Target_Date']) ?
+        ' — ' + firstValue(row, ['Forecast_Date', 'Baseline_Date', 'Milestone_Date', 'Target_Date']) : '');
+  });
+  deliverableRows.forEach(function (row) {
+    milestoneBullets.push((rowLabel(row) || 'Deliverable') + (rowStatus(row) ? ' — ' + rowStatus(row) : ''));
+  });
+  const risks = (packet.topRisks || packet.risks || []).slice(0, 6);
+  const issues = (packet.openIssues || packet.issues || []).slice(0, 6);
+  const riskBullets = risks.map(row => (rowLabel(row) || 'Risk') + (rowStatus(row) ? ' — ' + rowStatus(row) : ''));
+  const issueBullets = issues.map(row => (rowLabel(row) || 'Issue') + (rowStatus(row) ? ' — ' + rowStatus(row) : ''));
+  const hasRiskData = Object.prototype.hasOwnProperty.call(packet, 'topRisks') ||
+    Object.prototype.hasOwnProperty.call(packet, 'risks') ||
+    Object.prototype.hasOwnProperty.call(packet, 'openIssues') ||
+    Object.prototype.hasOwnProperty.call(packet, 'issues');
+  const overviewMetrics = [
+    { label: 'Project status', value: String(project.status || 'Unavailable') },
+    { label: 'Project health', value: String(project.health || 'Unavailable') },
+    { label: 'Planned progress', value: formatPercent(project.plannedProgressPct) },
+    { label: 'Actual progress', value: formatPercent(project.actualProgressPct) }
+  ];
+  const overviewBullets = [];
+  if (project.client) overviewBullets.push('Client: ' + String(project.client));
+  if (project.location) overviewBullets.push('Location: ' + String(project.location));
+  if (project.contractStart || project.contractFinish) {
+    overviewBullets.push('Contract period: ' + String(project.contractStart || 'Unavailable') +
+      ' to ' + String(project.contractFinish || 'Unavailable'));
+  }
+  return {
+    deckTitle: String(project.name || 'Project') + ' — Client Status Update',
+    subtitle: [String(project.client || 'Project'), String(audienceTone || 'Executive Briefing'), scope, 'Deterministic local mode'].join(' | '),
+    executiveSummary: 'This briefing summarizes the available project snapshot for ' +
+      String(project.name || 'the selected project') +
+      '. Missing or invalid progress values are shown as Unavailable; dates and statuses are not inferred.' +
+      (String(customPrompt || '').trim() ? ' Custom AI instructions are not applied in deterministic local mode.' : ''),
+    slides: [
+      {
+        slideNumber: 1, layout: 'kpi_summary', title: 'Project Snapshot',
+        headlineTakeaway: 'Current project status and progress are shown using the available project records.',
+        metrics: overviewMetrics, bullets: overviewBullets,
+        speakerNotes: 'Use only the displayed values; unavailable values must not be estimated.'
+      },
+      {
+        slideNumber: 2, layout: 'wbs_progress', title: 'Work Package Progress',
+        headlineTakeaway: 'Work-package progress is presented from the selected scope records.',
+        metrics: [], bullets: progressBullets.length ? progressBullets : ['No WBS or activity records were included in the selected scope.'],
+        speakerNotes: 'Progress values are shown only when the source values are valid.'
+      },
+      {
+        slideNumber: 3, layout: 'milestone_tracker', title: 'Milestones and Deliverables',
+        headlineTakeaway: 'Milestone and deliverable records included in this snapshot are listed below.',
+        metrics: [], bullets: milestoneBullets.length ? milestoneBullets : ['No milestone or deliverable records were included in the selected scope.'],
+        speakerNotes: 'Dates and statuses are copied from the source records without inference.'
+      },
+      {
+        slideNumber: 4, layout: 'risk_mitigation', title: 'Risks and Open Issues',
+        headlineTakeaway: 'Risk and issue information is limited to records included in this snapshot.',
+        metrics: [], bullets: riskBullets.concat(issueBullets).length
+          ? riskBullets.concat(issueBullets)
+          : [hasRiskData ? 'No open risks or issues were included in the current project snapshot.' : 'Risk and issue data was not included in the selected scope.'],
+        speakerNotes: 'Confirm owners, responses and due dates in the source registers.'
+      },
+      {
+        slideNumber: 5, layout: 'next_steps', title: 'Management Follow-Through',
+        headlineTakeaway: 'Use the current registers and approved calendar to confirm the next actions.',
+        metrics: [], bullets: [
+          'Confirm accountable owners and due dates for any open items listed in the source registers.',
+          'Review upcoming milestone dates against the project calendar assigned to the schedule, if configured.',
+          'Resolve unavailable or incomplete source values before using them in external reporting.'
+        ],
+        speakerNotes: 'These are recommended review actions, not claims that work has already been completed.'
+      }
+    ]
+  };
+}
+
 function generateAiSlideDeckWithGemini_(factPacket, audienceTone, customPrompt) {
-  const apiKey = String(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '').trim();
+  const scriptProperties = PropertiesService.getScriptProperties();
+  const externalAiEnabled = scriptProperties.getProperty('PMS_ENABLE_GEMINI_PRESENTATION_GENERATION') === 'true';
+  const billableUsageAllowed = scriptProperties.getProperty('PMS_ALLOW_BILLABLE_GEMINI_USAGE') === 'true';
+  if (!externalAiEnabled || !billableUsageAllowed) {
+    return buildDeterministicClientSlideDeck_(factPacket, audienceTone, customPrompt);
+  }
+  const apiKey = String(scriptProperties.getProperty('GEMINI_API_KEY') || '').trim();
   if (!apiKey) {
     throw new Error('Missing GEMINI_API_KEY in Apps Script Project Settings > Script Properties.');
   }
@@ -6262,12 +7887,28 @@ function apiStartFreshDatabase(confirmationText) {
     DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS, DB_CONFIG.TABS.PROCUREMENT,
     DB_CONFIG.TABS.FINANCIAL
   ];
+  // Phase 3 sheets are additive and may not exist in older databases. Clear
+  // migrated project-scoped tables when present, without blocking legacy resets.
+  var phase3ResetTabs = [
+    DB_CONFIG.TABS.SUB_ACTIVITIES, DB_CONFIG.TABS.TASKS,
+    DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS, DB_CONFIG.TABS.CHANGE_REQUESTS,
+    DB_CONFIG.TABS.CHANGE_APPROVALS, DB_CONFIG.TABS.UNIFIED_ACTIONS,
+    DB_CONFIG.TABS.MEETINGS, DB_CONFIG.TABS.DOCUMENT_REGISTER, DB_CONFIG.TABS.QUALITY_INSPECTIONS,
+    DB_CONFIG.TABS.QUALITY_NCR, DB_CONFIG.TABS.QUALITY_ACTIONS,
+    DB_CONFIG.TABS.QUALITY_ACCEPTANCE, DB_CONFIG.TABS.EVM_COST_BASELINES,
+    DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, DB_CONFIG.TABS.EVM_ACTUAL_COSTS,
+    DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, DB_CONFIG.TABS.EVM_PERIOD_CONTROLS,
+    DB_CONFIG.TABS.CHANGE_SET_JOURNAL
+  ];
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     var ctx = assertDatabaseTransferAdmin_();
     var ss = getMasterSpreadsheet_();
-    var plan = resetTabs.map(function(name) {
+    var allResetTabs = resetTabs.concat(phase3ResetTabs.filter(function(name) {
+      return Boolean(ss.getSheetByName(name));
+    }));
+    var plan = allResetTabs.map(function(name) {
       var sheet = ss.getSheetByName(name);
       if (!sheet) throw new Error('Required database tab is missing: ' + name + '. No reset was applied.');
       var lastCol = sheet.getLastColumn();
@@ -6410,6 +8051,47 @@ function apiCreateDatabaseTemplateCopy() {
     lock.releaseLock();
   }
 }
+function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
+  const projectDataTabs = [
+    DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.PROJECT_ASSIGNMENTS,
+    DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES,
+    DB_CONFIG.TABS.DEPENDENCIES, DB_CONFIG.TABS.BASELINES, DB_CONFIG.TABS.PROGRESS_UPDATES,
+    DB_CONFIG.TABS.MILESTONES, DB_CONFIG.TABS.DELIVERABLES, DB_CONFIG.TABS.PERMITS,
+    DB_CONFIG.TABS.RISKS, DB_CONFIG.TABS.ISSUES, DB_CONFIG.TABS.REPOSITORY,
+    DB_CONFIG.TABS.WEEKLY_REPORTS, DB_CONFIG.TABS.TEAM_WORKLOAD, DB_CONFIG.TABS.APPROVALS,
+    DB_CONFIG.TABS.PROCUREMENT, DB_CONFIG.TABS.FINANCIAL,
+    DB_CONFIG.TABS.SUB_ACTIVITIES, DB_CONFIG.TABS.TASKS,
+    DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS, DB_CONFIG.TABS.CHANGE_REQUESTS,
+    DB_CONFIG.TABS.CHANGE_APPROVALS, DB_CONFIG.TABS.UNIFIED_ACTIONS,
+    DB_CONFIG.TABS.MEETINGS, DB_CONFIG.TABS.DOCUMENT_REGISTER,
+    DB_CONFIG.TABS.QUALITY_INSPECTIONS, DB_CONFIG.TABS.QUALITY_NCR,
+    DB_CONFIG.TABS.QUALITY_ACTIONS, DB_CONFIG.TABS.QUALITY_ACCEPTANCE,
+    DB_CONFIG.TABS.EVM_COST_BASELINES, DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE,
+    DB_CONFIG.TABS.EVM_ACTUAL_COSTS, DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS,
+    DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, DB_CONFIG.TABS.CHANGE_SET_JOURNAL
+  ].filter(Boolean);
+  const missingSource = [];
+  const missingTarget = [];
+  projectDataTabs.forEach(function (tabName) {
+    const sourceSheet = sourceSpreadsheet.getSheetByName(tabName);
+    const targetSheet = targetSpreadsheet.getSheetByName(tabName);
+    if (sourceSheet && !targetSheet && sourceSheet.getLastRow() > 1) {
+      missingTarget.push(tabName);
+    }
+    if (!sourceSheet && targetSheet && targetSheet.getLastRow() > 1) {
+      missingSource.push(tabName);
+    }
+  });
+  if (missingSource.length || missingTarget.length) {
+    const details = [];
+    if (missingSource.length) details.push('source is missing populated project-data tabs: ' + missingSource.join(', '));
+    if (missingTarget.length) details.push('target is missing populated project-data tabs: ' + missingTarget.join(', '));
+    throw new Error('Database import would create an incomplete project dataset; ' + details.join('; ') +
+      '. Align the project-data sheet schema on both spreadsheets before importing. No data was changed.');
+  }
+  return true;
+}
+
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var ctx;
   // Reject authenticated non-administrators before attempting to open an arbitrary Drive file.
@@ -6424,6 +8106,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   lock.waitLock(30000);
   try {
     ctx = assertDatabaseTransferAdmin_();
+    assertDatabaseImportCoverage_(source, target);
     var plan = [];
     Object.keys(DB_CONFIG.TABS).forEach(function(key) {
       var tabName = DB_CONFIG.TABS[key], src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
@@ -6545,51 +8228,80 @@ function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
     successors[id] = [];
     predecessors[id] = [];
   });
-  const addLink = function (from, to, type, lag) {
+  const addLink = function (from, to, type, lagValue) {
     if (!byId[from] || !byId[to]) throw new Error('CPM unavailable: dependency references an activity outside this project schedule');
-    if (String(type || 'FS').trim().toUpperCase() !== 'FS' || Number(lag || 0) !== 0) {
-      throw new Error('CPM unavailable: only Finish-to-Start dependencies with zero lag are supported');
+    const relationType = String(type || 'FS').trim().toUpperCase();
+    if (['FS', 'SS', 'FF', 'SF'].indexOf(relationType) === -1) {
+      throw new Error('CPM unavailable: dependency type must be FS, SS, FF, or SF');
     }
-    if (from === to || predecessors[to].indexOf(from) !== -1) throw new Error('CPM unavailable: self or duplicate dependency');
-    predecessors[to].push(from);
-    successors[from].push(to);
+    const rawLag = lagValue == null || String(lagValue).trim() === '' ? 0 : Number(lagValue);
+    if (!Number.isFinite(rawLag) || !Number.isInteger(rawLag)) {
+      throw new Error('CPM unavailable: lag/lead must be a whole working-day value');
+    }
+    if (from === to || predecessors[to].some(function (item) { return item.id === from; })) {
+      throw new Error('CPM unavailable: self or duplicate dependency');
+    }
+    const relation = { id: from, type: relationType, lag: rawLag };
+    predecessors[to].push(relation);
+    successors[from].push({ id: to, relation: relation });
     indegree[to] += 1;
   };
-  const activeLinks = (dependencies || []).filter(function (row) {
-    return String(row.Project_ID || '').trim() === String(projectId) &&
-      !['false', '0', 'no', 'inactive'].includes(String(row.Is_Active == null ? 'true' : row.Is_Active).trim().toLowerCase());
+  const projectLinks = (dependencies || []).filter(function (row) {
+    return String(row.Project_ID || '').trim() === String(projectId);
   });
-  const represented = {};
+  // Once a successor has any normalized dependency record, that table is
+  // authoritative for the successor. An inactive normalized link must not
+  // be resurrected from the legacy Activity.Predecessor_ID field.
+  const normalizedSuccessors = {};
+  projectLinks.forEach(function (row) {
+    const successorId = String(row.Successor_ID || '').trim();
+    if (successorId) normalizedSuccessors[successorId] = true;
+  });
+  const activeLinks = projectLinks.filter(function (row) {
+    return !['false', '0', 'no', 'inactive'].includes(String(row.Is_Active == null ? 'true' : row.Is_Active).trim().toLowerCase());
+  });
   activeLinks.forEach(function (row) {
     addLink(String(row.Predecessor_ID || '').trim(), String(row.Successor_ID || '').trim(),
       row.Dependency_Type, row.Lag_Or_Lead_Days);
-    represented[String(row.Successor_ID || '').trim()] = true;
   });
   rows.forEach(function (row) {
     const id = String(row.Activity_ID).trim();
     const legacy = String(row.Predecessor_ID || '').trim();
-    if (legacy && !represented[id]) addLink(legacy, id, row.Dependency_Type, row.Lag_Or_Lead_Days);
+    if (legacy && !normalizedSuccessors[id]) addLink(legacy, id, row.Dependency_Type, row.Lag_Or_Lead_Days);
   });
   const queue = Object.keys(byId).filter(function (id) { return indegree[id] === 0; }).sort();
   const order = [];
   while (queue.length) {
     const id = queue.shift();
     order.push(id);
-    successors[id].forEach(function (next) {
-      indegree[next] -= 1;
-      if (indegree[next] === 0) { queue.push(next); queue.sort(); }
+    successors[id].forEach(function (edge) {
+      indegree[edge.id] -= 1;
+      if (indegree[edge.id] === 0) { queue.push(edge.id); queue.sort(); }
     });
   }
   if (order.length !== rows.length) throw new Error('CPM unavailable: dependency cycle detected');
   const es = {}, ef = {}, ls = {}, lf = {};
   order.forEach(function (id) {
-    es[id] = predecessors[id].reduce(function (max, pred) { return Math.max(max, ef[pred]); }, 0);
-    ef[id] = es[id] + byId[id].duration;
+    const activity = byId[id];
+    es[id] = predecessors[id].reduce(function (max, relation) {
+      const predecessor = byId[relation.id];
+      const predecessorEvent = relation.type.charAt(0) === 'S' ? es[relation.id] : ef[relation.id];
+      const successorEventOffset = relation.type.charAt(1) === 'S' ? 0 : activity.duration;
+      return Math.max(max, predecessorEvent + relation.lag - successorEventOffset);
+    }, 0);
+    es[id] = Math.max(0, es[id]);
+    ef[id] = es[id] + activity.duration;
   });
   const projectDuration = order.reduce(function (max, id) { return Math.max(max, ef[id]); }, 0);
   order.slice().reverse().forEach(function (id) {
-    lf[id] = successors[id].length ? successors[id].reduce(function (min, next) { return Math.min(min, ls[next]); }, Infinity) : projectDuration;
-    ls[id] = lf[id] - byId[id].duration;
+    const activity = byId[id];
+    ls[id] = successors[id].reduce(function (min, edge) {
+      const relation = edge.relation;
+      const successorLatestEvent = relation.type.charAt(1) === 'S' ? ls[edge.id] : lf[edge.id];
+      const predecessorEventOffset = relation.type.charAt(0) === 'S' ? 0 : activity.duration;
+      return Math.min(min, successorLatestEvent - relation.lag - predecessorEventOffset);
+    }, projectDuration - activity.duration);
+    lf[id] = ls[id] + activity.duration;
   });
   const critical = order.filter(function (id) { return Math.abs(ls[id] - es[id]) < 1e-9; });
   return {
@@ -6599,19 +8311,98 @@ function buildAppsScriptCpmSummary_(activities, dependencies, projectId) {
     criticalActivityCount: critical.length,
     criticalActivityIds: critical,
     activities: order.map(function (id) {
-      return { activityId: id, earlyStart: es[id], earlyFinish: ef[id], lateStart: ls[id], lateFinish: lf[id], totalFloat: ls[id] - es[id], isCritical: critical.indexOf(id) !== -1 };
+      return {
+        activityId: id, earlyStart: es[id], earlyFinish: ef[id],
+        lateStart: ls[id], lateFinish: lf[id], totalFloat: ls[id] - es[id],
+        isCritical: critical.indexOf(id) !== -1
+      };
     }),
-    calendarNote: 'Durations are baseline working-day units; weekends, holidays, and resource calendars are not applied.'
+    relationshipTypes: ['FS', 'SS', 'FF', 'SF'],
+    lagLeadUnit: 'working-days',
+    calendarNote: 'Durations and relationship lag/lead use working-day offsets; weekends, holidays, and resource calendars are not applied.'
   };
 }
 
+/**
+ * Extend CPM from legacy Activity-only records to all active execution schedule nodes.
+ * Node IDs remain their native Activity_ID, Sub_Activity_ID, or Task_ID values.
+ */
+function buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, dependencies, projectId) {
+  const nodes = [];
+  const metadata = {};
+  if (typeof assertExecutionChildOwnership_ === 'function') {
+    const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(row =>
+      String(row.Project_ID || '').trim() === String(projectId) && !isTruthySheetFlag_(row.Is_Archived));
+    assertExecutionChildOwnership_(projectId, mainRows, activities || []);
+  }
+  (subActivities || []).forEach(row => {
+    const ancestry = resolveExecutionParent_('ACTIVITY', row.Activity_ID, projectId);
+    if (String(row.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID) {
+      throw new Error('CPM unavailable: Sub-Activity has inconsistent Activity/Main WBS ancestry.');
+    }
+  });
+  (tasks || []).forEach(row => {
+    let type = String(row.Parent_Type || '').trim().toUpperCase();
+    let id = String(row.Parent_ID || '').trim();
+    if (!type) {
+      type = row.Sub_Activity_ID ? 'SUB_ACTIVITY' : row.Activity_ID ? 'ACTIVITY' : 'MAIN_WBS';
+      id = type === 'SUB_ACTIVITY' ? row.Sub_Activity_ID : type === 'ACTIVITY' ? row.Activity_ID : row.Main_WBS_ID;
+    } else if (!id) {
+      throw new Error('CPM unavailable: Task Parent_Type is set but Parent_ID is missing.');
+    }
+    const ancestry = resolveExecutionParent_(type, id, projectId);
+    if (String(row.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID ||
+        String(row.Activity_ID || '').trim() !== ancestry.Activity_ID ||
+        String(row.Sub_Activity_ID || '').trim() !== ancestry.Sub_Activity_ID) {
+      throw new Error('CPM unavailable: Task has inconsistent immediate parent ancestry.');
+    }
+  });
+  function addNode(row, type, idField, nameField, parentType, parentId) {
+    const id = String(row && row[idField] || '').trim();
+    if (!id) throw new Error('CPM unavailable: ' + type + ' is missing its ID.');
+    let duration = row.Baseline_Duration;
+    if ((duration == null || String(duration).trim() === '') &&
+        String(row.Baseline_Start_Date || '').trim() && String(row.Baseline_Finish_Date || '').trim()) {
+      duration = calculateDurationDays_(row.Baseline_Start_Date, row.Baseline_Finish_Date, false);
+    }
+    const node = Object.assign({}, row, {
+      Activity_ID: id,
+      Baseline_Duration: duration,
+      Node_Type: type,
+      Node_Name: String(row[nameField] || id),
+      Node_Parent_Type: parentType || '',
+      Node_Parent_ID: parentId || ''
+    });
+    nodes.push(node);
+    metadata[id] = {
+      nodeType: type, nodeName: node.Node_Name,
+      parentType: node.Node_Parent_Type, parentId: node.Node_Parent_ID
+    };
+  }
+  (activities || []).forEach(row => addNode(row, 'ACTIVITY', 'Activity_ID', 'Activity_Name', 'MAIN_WBS', row.Main_WBS_ID));
+  (subActivities || []).forEach(row => addNode(row, 'SUB_ACTIVITY', 'Sub_Activity_ID', 'Sub_Activity_Name', 'ACTIVITY', row.Activity_ID));
+  (tasks || []).forEach(row => addNode(row, 'TASK', 'Task_ID', 'Task_Name',
+    String(row.Parent_Type || '').trim().toUpperCase(), row.Parent_ID));
+  const summary = buildAppsScriptCpmSummary_(nodes, dependencies, projectId);
+  if (!summary || summary.available !== true) return summary;
+  summary.activities = summary.activities.map(row => Object.assign({}, row, metadata[row.activityId] || {}));
+  summary.nodes = summary.activities;
+  summary.criticalNodeIds = summary.criticalActivityIds.slice();
+  summary.nodeCount = nodes.length;
+  summary.countsByNodeType = {
+    ACTIVITY: (activities || []).length,
+    SUB_ACTIVITY: (subActivities || []).length,
+    TASK: (tasks || []).length
+  };
+  return summary;
+}
 
 /**
  * Compare the active schedule against the latest stored baseline snapshot.
  * This is diagnostic only; it does not approve, revise, or write a baseline.
  */
 
-function buildAppsScriptBaselineSummary_(activities, baselines, projectId) {
+function buildAppsScriptBaselineSummary_(activities, baselines, projectId, subActivities, tasks) {
   const candidates = (baselines || []).filter(function (row) {
     return String(row.Project_ID || '').trim() === String(projectId);
   }).sort(function (a, b) {
@@ -6628,45 +8419,87 @@ function buildAppsScriptBaselineSummary_(activities, baselines, projectId) {
   if (!snapshot || !Array.isArray(snapshot.activities)) {
     return { available: false, reason: 'Latest baseline snapshot has no activities array' };
   }
-  const saved = {};
-  for (let i = 0; i < snapshot.activities.length; i += 1) {
-    const row = snapshot.activities[i] || {};
-    const id = String(row.Activity_ID || '').trim();
-    if (!id) return { available: false, reason: 'Latest baseline snapshot contains an activity without Activity_ID' };
-    if (saved[id]) return { available: false, reason: 'Latest baseline snapshot contains duplicate Activity_ID values' };
-    saved[id] = row;
+
+  function summarizeNodeType(snapshotRows, currentRows, idField, label) {
+    const saved = {};
+    const sourceRows = Array.isArray(snapshotRows) ? snapshotRows : [];
+    for (let i = 0; i < sourceRows.length; i += 1) {
+      const row = sourceRows[i] || {};
+      const id = String(row[idField] || '').trim();
+      if (!id) return { available: false, reason: 'Latest baseline snapshot contains a ' + label + ' without ' + idField };
+      if (saved[id]) return { available: false, reason: 'Latest baseline snapshot contains duplicate ' + idField + ' values' };
+      saved[id] = row;
+    }
+    const active = (currentRows || []).filter(function (row) {
+      return String(row.Project_ID || '').trim() === String(projectId) &&
+        !isTruthySheetFlag_(row.Is_Archived);
+    });
+    const activeIds = {};
+    let matched = 0, missing = 0, changedStart = 0, changedFinish = 0, changed = 0;
+    active.forEach(function (row) {
+      const id = String(row[idField] || '').trim();
+      if (!id || activeIds[id]) throw new Error('Active ' + label + ' IDs are missing or duplicated.');
+      activeIds[id] = true;
+      const baseline = saved[id];
+      if (!baseline) { missing += 1; return; }
+      matched += 1;
+      const startChanged = String(row.Baseline_Start_Date || '') !== String(baseline.Baseline_Start_Date || '');
+      const finishChanged = String(row.Baseline_Finish_Date || '') !== String(baseline.Baseline_Finish_Date || '');
+      if (startChanged) changedStart += 1;
+      if (finishChanged) changedFinish += 1;
+      if (startChanged || finishChanged) changed += 1;
+    });
+    const snapshotOnly = Object.keys(saved).filter(function (id) { return !activeIds[id]; }).length;
+    return {
+      available: true, snapshotCount: sourceRows.length, activeCount: active.length,
+      matchedCount: matched, missingCount: missing, snapshotOnlyCount: snapshotOnly,
+      changedStartCount: changedStart, changedFinishCount: changedFinish, changedCount: changed
+    };
   }
-  const active = (activities || []).filter(function (row) {
-    return String(row.Project_ID || '').trim() === String(projectId) &&
-      !isTruthySheetFlag_(row.Is_Archived);
-  });
-  let matched = 0, missing = 0, changedStart = 0, changedFinish = 0, changedActivities = 0;
-  active.forEach(function (row) {
-    const baseline = saved[String(row.Activity_ID || '').trim()];
-    if (!baseline) { missing += 1; return; }
-    matched += 1;
-    const startChanged = String(row.Baseline_Start_Date || '') !== String(baseline.Baseline_Start_Date || '');
-    const finishChanged = String(row.Baseline_Finish_Date || '') !== String(baseline.Baseline_Finish_Date || '');
-    if (startChanged) changedStart += 1;
-    if (finishChanged) changedFinish += 1;
-    if (startChanged || finishChanged) changedActivities += 1;
-  });
+
+  let activitySummary, subActivitySummary, taskSummary;
+  try {
+    activitySummary = summarizeNodeType(snapshot.activities, activities, 'Activity_ID', 'Activity');
+    if (!activitySummary.available) return { available: false, reason: activitySummary.reason };
+    subActivitySummary = summarizeNodeType(snapshot.subActivities, subActivities, 'Sub_Activity_ID', 'Sub-Activity');
+    if (!subActivitySummary.available) return { available: false, reason: subActivitySummary.reason };
+    taskSummary = summarizeNodeType(snapshot.tasks, tasks, 'Task_ID', 'Task');
+    if (!taskSummary.available) return { available: false, reason: taskSummary.reason };
+  } catch (error) {
+    return { available: false, reason: String(error && error.message || error) };
+  }
+
+  const summaries = [activitySummary, subActivitySummary, taskSummary];
+  const sum = function (field) {
+    return summaries.reduce(function (total, item) { return total + Number(item[field] || 0); }, 0);
+  };
   return {
     available: true,
     baselineId: String(latest.Baseline_ID || ''),
     revision: Number(latest.Revision_Number) || null,
     name: String(latest.Baseline_Name || ''),
     approvedDate: String(latest.Approved_Date || ''),
-    snapshotActivityCount: snapshot.activities.length,
-    activeActivityCount: active.length,
-    matchedActivityCount: matched,
-    missingActivityCount: missing,
-    snapshotOnlyActivityCount: Object.keys(saved).filter(function (id) {
-      return !active.some(function (row) { return String(row.Activity_ID || '').trim() === id; });
-    }).length,
-    changedBaselineStartCount: changedStart,
-    changedBaselineFinishCount: changedFinish,
-    changedActivityCount: changedActivities
+    snapshotActivityCount: activitySummary.snapshotCount,
+    activeActivityCount: activitySummary.activeCount,
+    matchedActivityCount: activitySummary.matchedCount,
+    missingActivityCount: activitySummary.missingCount,
+    snapshotOnlyActivityCount: activitySummary.snapshotOnlyCount,
+    changedBaselineStartCount: activitySummary.changedStartCount,
+    changedBaselineFinishCount: activitySummary.changedFinishCount,
+    changedActivityCount: activitySummary.changedCount,
+    executionNodes: {
+      activities: activitySummary,
+      subActivities: subActivitySummary,
+      tasks: taskSummary
+    },
+    snapshotExecutionNodeCount: sum('snapshotCount'),
+    activeExecutionNodeCount: sum('activeCount'),
+    matchedExecutionNodeCount: sum('matchedCount'),
+    missingExecutionNodeCount: sum('missingCount'),
+    snapshotOnlyExecutionNodeCount: sum('snapshotOnlyCount'),
+    changedBaselineStartExecutionNodeCount: sum('changedStartCount'),
+    changedBaselineFinishExecutionNodeCount: sum('changedFinishCount'),
+    changedExecutionNodeCount: sum('changedCount')
   };
 }
 
@@ -6695,51 +8528,104 @@ function apiGetProjectControlsInputs(projectId) {
       return clean;
     });
   };
+  const readOptionalRows = function (tabName, permitted, excludeArchived) {
+    if (!permitted) return null;
+    const rows = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || [])
+      : (getTableRecords_(tabName) || []);
+    return rows.filter(function (row) {
+      return String(row.Project_ID || '').trim() === pid &&
+        (!excludeArchived || !isTruthySheetFlag_(row.Is_Archived));
+    }).map(function (row) {
+      const clean = {};
+      Object.keys(row).forEach(function (key) {
+        if (key !== '_rowIndex') clean[key] = row[key];
+      });
+      return clean;
+    });
+  };
+
 
   const scheduleAllowed = canView('WBS_Schedule');
   const milestonesAllowed = canView('Milestones');
   const risksAllowed = canView('Risks');
   const issuesAllowed = canView('Issues');
   const financeAllowed = canView('Financial_Monitoring');
+  const qualityAllowed = canView('Quality_Management');
 
+  const mainWbs = readRows(DB_CONFIG.TABS.MAIN_WBS, scheduleAllowed, true);
+  const subWbs = readRows(DB_CONFIG.TABS.SUB_WBS, scheduleAllowed, true);
   const activities = readRows(DB_CONFIG.TABS.ACTIVITIES, scheduleAllowed, true);
+  const subActivities = readOptionalRows(DB_CONFIG.TABS.SUB_ACTIVITIES, scheduleAllowed, true);
+  const tasks = readOptionalRows(DB_CONFIG.TABS.TASKS, scheduleAllowed, true);
   const dependencies = readRows(DB_CONFIG.TABS.DEPENDENCIES, scheduleAllowed, false);
   const baselines = readRows(DB_CONFIG.TABS.BASELINES, scheduleAllowed, false);
   const milestones = readRows(DB_CONFIG.TABS.MILESTONES, milestonesAllowed, true);
   const risks = readRows(DB_CONFIG.TABS.RISKS, risksAllowed, true);
   const issues = readRows(DB_CONFIG.TABS.ISSUES, issuesAllowed, true);
   const financialItems = readRows(DB_CONFIG.TABS.FINANCIAL, financeAllowed, false);
+  let evmPeriod = null;
+  if (scheduleAllowed && financeAllowed && typeof buildLatestApprovedEvmPeriodForProject_ === 'function') {
+    try { evmPeriod = buildLatestApprovedEvmPeriodForProject_(pid); }
+    catch (error) { evmPeriod = null; }
+  }
+  const qualityAcceptanceSheetExists = Boolean(qualityAllowed && getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.QUALITY_ACCEPTANCE));
+  const qualityAcceptances = qualityAcceptanceSheetExists
+    ? readRows(DB_CONFIG.TABS.QUALITY_ACCEPTANCE, true, false) : null;
   let cpm = null;
   let baselineSummary = null;
   if (scheduleAllowed) {
-    try { cpm = buildAppsScriptCpmSummary_(activities, dependencies, pid); }
+    try {
+      cpm = typeof buildAppsScriptExecutionCpmSummary_ === 'function'
+        ? buildAppsScriptExecutionCpmSummary_(activities, subActivities || [], tasks || [], dependencies, pid)
+        : buildAppsScriptCpmSummary_(activities, dependencies, pid);
+    }
     catch (error) { cpm = { available: false, reason: String(error && error.message || error) }; }
-    baselineSummary = buildAppsScriptBaselineSummary_(activities, baselines, pid);
+    baselineSummary = buildAppsScriptBaselineSummary_(activities, baselines, pid, subActivities || [], tasks || []);
   }
 
+  const statusDate = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   return {
     success: true,
+    meta: {
+      contract: 'pms-vry.apps-script-rpc',
+      schemaVersion: 1,
+      endpoint: 'project-controls-inputs',
+      asOfDate: statusDate,
+      progressMethod: project.Progress_Method || 'Approved Activity Weights',
+      progressUnit: 'percent-0-100',
+      cpmDurationUnit: 'working-days',
+      calendarApplied: false
+    },
     project: {
       Project_ID: project.Project_ID,
       Project_Name: project.Project_Name || '',
       Project_Status: project.Project_Status || '',
-      Project_Health: project.Project_Health || ''
+      Project_Health: project.Project_Health || '',
+      Progress_Method: project.Progress_Method || 'Approved Activity Weights'
     },
-    statusDate: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+    statusDate: statusDate,
     access: {
       schedule: scheduleAllowed,
       milestones: milestonesAllowed,
       risks: risksAllowed,
       issues: issuesAllowed,
-      financialMonitoring: financeAllowed
+      financialMonitoring: financeAllowed,
+      qualityManagement: qualityAllowed
     },
+    mainWbs: mainWbs,
+    subWbs: subWbs,
     activities: activities,
+    subActivities: subActivities,
+    tasks: tasks,
     dependencies: dependencies,
     baselines: baselines,
     milestones: milestones,
     risks: risks,
     issues: issues,
     financialItems: financialItems,
+    evmPeriod: evmPeriod,
+    qualityAcceptances: qualityAcceptances,
     cpm: cpm,
     baselineSummary: baselineSummary
   };
@@ -6760,6 +8646,15 @@ function apiGetPortfolioControlsSummary(filters) {
       return ids.has(id) && (!excludeArchived || !isTruthySheetFlag_(row.Is_Archived));
     });
   };
+  const readScopedOptional = function (tabName, moduleName, excludeArchived) {
+    if (!canView(moduleName)) return null;
+    const records = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+    return records.filter(function (row) {
+      const id = String(row.Project_ID || '').trim();
+      return ids.has(id) && (!excludeArchived || !isTruthySheetFlag_(row.Is_Archived));
+    });
+  };
   const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const validIsoDate = function (value) {
     const raw = String(value || '').trim();
@@ -6768,9 +8663,12 @@ function apiGetPortfolioControlsSummary(filters) {
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : null;
   };
   if (!ids.size) return {
-    success: true, statusDate: today, projectCount: 0,
+    success: true,
+    meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'portfolio-controls-summary', asOfDate: today },
+    statusDate: today, projectCount: 0,
     criticalRisks: 0, openIssues: 0, overdueMilestones: 0, delayedActivities: 0,
-    baselineDriftActivities: 0, unbaselinedActivities: 0, snapshotOnlyActivities: 0, projectsWithBaselineDrift: 0,
+    baselineDriftActivities: 0, unbaselinedActivities: 0, snapshotOnlyActivities: 0,
+    baselineDriftExecutionNodes: 0, unbaselinedExecutionNodes: 0, snapshotOnlyExecutionNodes: 0, projectsWithBaselineDrift: 0,
     projectsOverBudget: 0, projectsOverCommitted: 0, totalAlerts: 0, totalActionableAlerts: 0,
     warningCounts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }, projects: []
   };
@@ -6778,6 +8676,8 @@ function apiGetPortfolioControlsSummary(filters) {
   const issues = readScoped(DB_CONFIG.TABS.ISSUES, 'Issues', 'Project_ID', true);
   const milestones = readScoped(DB_CONFIG.TABS.MILESTONES, 'Milestones', 'Project_ID', true);
   const activities = readScoped(DB_CONFIG.TABS.ACTIVITIES, 'WBS_Schedule', 'Project_ID', true);
+  const subActivities = readScopedOptional(DB_CONFIG.TABS.SUB_ACTIVITIES, 'WBS_Schedule', true);
+  const tasks = readScopedOptional(DB_CONFIG.TABS.TASKS, 'WBS_Schedule', true);
   const baselines = readScoped(DB_CONFIG.TABS.BASELINES, 'WBS_Schedule', 'Project_ID', false);
   const financial = readScoped(DB_CONFIG.TABS.FINANCIAL, 'Financial_Monitoring', 'Project_ID', false);
   const byProject = function (rows, pid) {
@@ -6789,10 +8689,12 @@ function apiGetPortfolioControlsSummary(filters) {
     const pIssues = byProject(issues, pid);
     const pMilestones = byProject(milestones, pid);
     const pActivities = byProject(activities, pid);
+    const pSubActivities = byProject(subActivities, pid);
+    const pTasks = byProject(tasks, pid);
     const pBaselines = byProject(baselines, pid);
     const pFinancial = byProject(financial, pid);
-    const baselineQuality = pActivities !== null && pBaselines !== null
-      ? buildAppsScriptBaselineSummary_(pActivities, pBaselines, pid) : null;
+    const baselineQuality = pActivities !== null && pSubActivities !== null && pTasks !== null && pBaselines !== null
+      ? buildAppsScriptBaselineSummary_(pActivities, pBaselines, pid, pSubActivities, pTasks) : null;
     const criticalRisks = pRisks ? pRisks.filter(function (row) {
       const status = String(row.Current_Status || row.Status || '').trim().toLowerCase();
       const rating = String(row.Risk_Rating || '').trim().toUpperCase();
@@ -6845,9 +8747,9 @@ function apiGetPortfolioControlsSummary(filters) {
     if (pActivities !== null && pBaselines !== null) {
       if (!baselineQuality || !baselineQuality.available) {
         addAlert('BASELINE_UNAVAILABLE', 'info', 'baseline', null, (baselineQuality && baselineQuality.reason) || 'Approved baseline snapshot is unavailable');
-      } else if (baselineQuality.changedActivityCount > 0 || baselineQuality.missingActivityCount > 0 || baselineQuality.snapshotOnlyActivityCount > 0) {
-        const driftCount = baselineQuality.changedActivityCount + baselineQuality.missingActivityCount + baselineQuality.snapshotOnlyActivityCount;
-        addAlert('BASELINE_DRIFT', 'medium', 'baselineDriftActivities', driftCount, 'Baseline snapshot comparison found ' + driftCount + ' drift or coverage exception(s)');
+      } else if (baselineQuality.changedExecutionNodeCount > 0 || baselineQuality.missingExecutionNodeCount > 0 || baselineQuality.snapshotOnlyExecutionNodeCount > 0) {
+        const driftCount = baselineQuality.changedExecutionNodeCount + baselineQuality.missingExecutionNodeCount + baselineQuality.snapshotOnlyExecutionNodeCount;
+        addAlert('BASELINE_DRIFT', 'medium', 'baselineDriftExecutionNodes', driftCount, 'Baseline snapshot comparison found ' + driftCount + ' execution-node drift or coverage exception(s)');
       }
     }
     if (pFinancial === null) addAlert('FINANCIAL_UNAVAILABLE', 'info', 'financialMonitoring', null, 'Financial Monitoring data is unavailable to this account');
@@ -6873,6 +8775,9 @@ function apiGetPortfolioControlsSummary(filters) {
         ? baselineQuality.missingActivityCount : null,
       snapshotOnlyActivities: baselineQuality && baselineQuality.available
         ? baselineQuality.snapshotOnlyActivityCount : null,
+      baselineDriftExecutionNodes: baselineQuality && baselineQuality.available ? baselineQuality.changedExecutionNodeCount : null,
+      unbaselinedExecutionNodes: baselineQuality && baselineQuality.available ? baselineQuality.missingExecutionNodeCount : null,
+      snapshotOnlyExecutionNodes: baselineQuality && baselineQuality.available ? baselineQuality.snapshotOnlyExecutionNodeCount : null,
       baselineQualityAvailable: baselineQuality ? baselineQuality.available : null,
       baselineQualityReason: baselineQuality && !baselineQuality.available ? baselineQuality.reason : null,
       overBudget: budget === null || actual === null ? null : actual > budget,
@@ -6882,7 +8787,7 @@ function apiGetPortfolioControlsSummary(filters) {
         risks: pRisks !== null,
         issues: pIssues !== null,
         milestones: pMilestones !== null,
-        schedule: pActivities !== null,
+        schedule: pActivities !== null && pSubActivities !== null && pTasks !== null,
         financialMonitoring: pFinancial !== null
       }
     };
@@ -6904,6 +8809,7 @@ function apiGetPortfolioControlsSummary(filters) {
   };
   return {
     success: true,
+    meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'portfolio-controls-summary', asOfDate: today },
     statusDate: today,
     projectCount: rows.length,
     criticalRisks: total('criticalRisks'),
@@ -6916,8 +8822,14 @@ function apiGetPortfolioControlsSummary(filters) {
       ? null : rows.reduce(function (sum, row) { return sum + row.unbaselinedActivities; }, 0),
     snapshotOnlyActivities: rows.some(function (row) { return row.snapshotOnlyActivities === null; })
       ? null : rows.reduce(function (sum, row) { return sum + row.snapshotOnlyActivities; }, 0),
+    baselineDriftExecutionNodes: rows.some(function (row) { return row.baselineDriftExecutionNodes === null; })
+      ? null : rows.reduce(function (sum, row) { return sum + row.baselineDriftExecutionNodes; }, 0),
+    unbaselinedExecutionNodes: rows.some(function (row) { return row.unbaselinedExecutionNodes === null; })
+      ? null : rows.reduce(function (sum, row) { return sum + row.unbaselinedExecutionNodes; }, 0),
+    snapshotOnlyExecutionNodes: rows.some(function (row) { return row.snapshotOnlyExecutionNodes === null; })
+      ? null : rows.reduce(function (sum, row) { return sum + row.snapshotOnlyExecutionNodes; }, 0),
     projectsWithBaselineDrift: rows.some(function (row) { return row.baselineQualityAvailable === null; })
-      ? null : rows.filter(function (row) { return row.baselineDriftActivities > 0 || row.unbaselinedActivities > 0 || row.snapshotOnlyActivities > 0; }).length,
+      ? null : rows.filter(function (row) { return row.baselineDriftExecutionNodes > 0 || row.unbaselinedExecutionNodes > 0 || row.snapshotOnlyExecutionNodes > 0; }).length,
     projectsOverBudget: rows.some(function (row) { return row.overBudget === null; }) ? null
       : rows.filter(function (row) { return row.overBudget === true; }).length,
     projectsOverCommitted: rows.some(function (row) { return row.overCommitment === null; }) ? null

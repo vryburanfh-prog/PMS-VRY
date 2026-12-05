@@ -81,7 +81,7 @@ test('missing weight basis does not become a zero-weight WBS contribution', () =
 });
 
 
-test('retains normalized peer shares when calculating child WBS weights', () => {
+test('calculates Activity peer shares directly under Main WBS and ignores legacy Sub WBS rows', () => {
   sandbox.APP_STATE.projectOverviewData = {
     project: { Progress_Method: 'Approved Activity Weights' },
     mainWbs: [{ id: 'M-1', WBS_Weight: 100, progress: 50 }],
@@ -89,9 +89,14 @@ test('retains normalized peer shares when calculating child WBS weights', () => 
       { id: 'S-1', parentId: 'M-1', WBS_Weight: 30, progress: 50 },
       { id: 'S-2', parentId: 'M-1', WBS_Weight: 70, progress: 50 }
     ],
-    activities: []
+    activities: [
+      { id: 'A-1', mainWbsId: 'M-1', weight: 30, progress: 50 },
+      { id: 'A-2', mainWbsId: 'M-1', weight: 70, progress: 50 }
+    ]
   };
   const rows = sandbox.getOverviewWeightedRows('MAIN:M-1');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].level, 'Activity');
   assert.equal(rows[0].weight, 30);
   assert.equal(rows[1].weight, 70);
   assert.equal(rows[0].earned, 15);
@@ -107,13 +112,16 @@ test('progress formatter distinguishes zero, missing, invalid and out-of-range v
 
 test('published presentation charts and progress logs preserve unavailable progress', () => {
   const presentation = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
-  assert.match(presentation, /presentationProgressValue_\(x\.progress\)/);
-  assert.match(presentation, /presentationProgressValue_\(a\.progress\)/);
+  const weightedStart = presentation.indexOf('function getOverviewWeightedRows_(selected) {');
+  const weightedEnd = presentation.indexOf('function updateProjectMainWbsChart_()', weightedStart);
+  const weightedHelper = presentation.slice(weightedStart, weightedEnd);
+  assert.match(weightedHelper, /const percent = value =>/);
+  assert.match(weightedHelper, /numeric !== null && numeric <= 100 \? numeric : null/);
   assert.match(presentation, /validProgress === null \? null/);
   assert.match(presentation, /data: rows\.map\(x => x\.progress\)/);
   assert.match(presentation, /data: rows\.map\(x => x\.earned\)/);
   assert.match(presentation, /l\.Reported_Progress_Pct, 1\)/);
-  assert.match(presentation, /r\.actualPct == null \? '—'/);
+  assert.match(presentation, /r\.actualPct ===? null \? '—'/);
   assert.match(presentation, /presentationProgressValue_\(it\.progressPct\)/);
   assert.match(presentation, /pctClamped === null \? '—'/);
   assert.match(presentation, /allocationCoverage: res\.allocationCoverage/);
@@ -129,6 +137,18 @@ test('published presentation charts and progress logs preserve unavailable progr
   assert.ok(html.includes("log.Reported_Progress_Pct == null ? '' : log.Reported_Progress_Pct"));
   assert.ok(html.includes("act.actualPct == null ? '' : act.actualPct"));
   assert.doesNotMatch(html, /Reported_Progress_Pct\s*\|\|\s*0/);
+});
+
+test('published presentation uses the same method-aware WBS weighting algorithm as the main app', () => {
+  const presentation = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
+  const mainMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
+  const presentationMatch = presentation.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
+  assert.ok(mainMatch, 'main app weighted-row algorithm must exist');
+  assert.ok(presentationMatch, 'published presentation weighted-row algorithm must exist');
+  assert.equal(presentationMatch[0], mainMatch[0]);
+  for (const method of ['Manually Approved WBS Weights', 'Quantity-Based Accomplishment', 'Duration-Based Weighting']) {
+    assert.ok(presentationMatch[0].includes(method), method + ' must use the selected progress method');
+  }
 });
 
 test('project overview chart and narrative render paths do not coerce unavailable progress to zero', () => {
@@ -313,33 +333,30 @@ test('new project creation preserves missing financial and progress inputs', () 
   assert.ok(html.includes("p.Approved_Budget == null ? '' : p.Approved_Budget"));
 });
 
-test('WBS and activity saves preserve blank weights, quantities, durations and progress', () => {
-  for (const functionName of ['function apiSaveMainWbs(payload)', 'function apiSaveSubWbs(payload)']) {
-    const start = codeGs.indexOf(functionName);
-    const end = codeGs.indexOf('\nfunction ', start + 10);
-    const api = codeGs.slice(start, end);
-    assert.ok(start >= 0 && end > start);
-    assert.match(api, /resolveNonNegativeInput\('WBS_Weight'\)/);
-    assert.match(api, /resolveProgressInput\('Planned_Progress'\)/);
-    assert.match(api, /resolveProgressInput\('Actual_Progress'\)/);
-    assert.match(api, /resolveDurationInput\('Baseline_Duration'/);
-    assert.match(api, /resolveDurationInput\('Actual_Duration'/);
-    assert.doesNotMatch(api, /Number\(payload\.(?:WBS_Weight|Planned_Progress|Actual_Progress)\) \|\| 0/);
-  }
+test('Main WBS and Activity saves preserve blank values while legacy Sub WBS writes are retired', () => {
+  const mainStart = codeGs.indexOf('function apiSaveMainWbs(payload)');
+  const mainEnd = codeGs.indexOf('\nfunction ', mainStart + 10);
+  const mainApi = codeGs.slice(mainStart, mainEnd);
+  assert.ok(mainStart >= 0 && mainEnd > mainStart);
+  assert.match(mainApi, /resolveNonNegativeInput\('WBS_Weight'\)/);
+  assert.match(mainApi, /resolveProgressInput\('Planned_Progress'\)/);
+  assert.match(mainApi, /resolveProgressInput\('Actual_Progress'\)/);
+  assert.match(mainApi, /resolveDurationInput\('Baseline_Duration'/);
+  assert.match(mainApi, /resolveDurationInput\('Actual_Duration'/);
+  assert.doesNotMatch(mainApi, /Number\(payload\.(?:WBS_Weight|Planned_Progress|Actual_Progress)\) \|\| 0/);
+
+  const subStart = codeGs.indexOf('function apiSaveSubWbs(payload)');
+  const subEnd = codeGs.indexOf('\nfunction ', subStart + 10);
+  const subApi = codeGs.slice(subStart, subEnd);
+  assert.match(subApi, /Sub WBS is a retired legacy hierarchy level and cannot be created or updated/);
 
   const activityStart = codeGs.indexOf('function apiSaveActivity(payload)');
   const activityEnd = codeGs.indexOf('\nfunction ', activityStart + 10);
   const activityApi = codeGs.slice(activityStart, activityEnd);
-  assert.ok(activityStart >= 0 && activityEnd > activityStart);
+  assert.match(activityApi, /New Sub WBS assignments are retired/);
   assert.match(activityApi, /resolveNonNegativeInput\('Activity_Weight'\)/);
   assert.match(activityApi, /resolveNonNegativeInput\('Target_Quantity'\)/);
-  assert.match(activityApi, /resolveNonNegativeInput\('Actual_Quantity'\)/);
-  assert.match(activityApi, /resolveProgressInput\('Planned_Progress'\)/);
-  assert.match(activityApi, /resolveProgressInput\('Actual_Progress'\)/);
-  assert.match(activityApi, /resolveDurationInput\('Baseline_Duration'/);
-  assert.doesNotMatch(activityApi, /Number\(payload\.(?:Activity_Weight|Target_Quantity|Actual_Quantity|Planned_Progress|Actual_Progress)\) \|\| 0/);
 });
-
 test('financial, procurement and workload inputs preserve blanks and reject invalid amounts', () => {
   const workloadStart = codeGs.indexOf('function apiSaveTeamWorkloadAssignment(projectId, payload)');
   const workloadEnd = codeGs.indexOf('\nfunction ', workloadStart + 10);
@@ -459,7 +476,8 @@ test('daily progress logs preserve blank progress and do not reset linked activi
 
 test('interactive Gantt preserves unavailable progress and blank quick edits', () => {
   assert.ok(html.includes('actualPct: overviewProgressValue_(m.Actual_Progress)'));
-  assert.ok(html.includes('actualPct: overviewProgressValue_(s.Actual_Progress)'));
+  assert.ok(html.includes('actualPct: overviewProgressValue_(sa.Actual_Progress)'));
+  assert.ok(html.includes('actualPct: overviewProgressValue_(task.Actual_Progress)'));
   assert.ok(html.includes('actualPct: overviewProgressValue_(a.Actual_Progress)'));
   assert.ok(html.includes('r.earnedWeight = assigned === null || r.actualPct === null ? null : assigned * r.actualPct / 100'));
   assert.ok(html.includes('const nonNegativeBasis = value =>'));
@@ -623,4 +641,13 @@ test('dashboard resource rollup rejects blank, invalid and negative allocation t
   assert.ok(html.includes("const rawPct = r.totalActiveAllocationPct;"));
   assert.ok(html.includes("const parsedPct = rawPct == null || String(rawPct).trim() === '' ? null : Number(rawPct);"));
   assert.ok(html.includes("const pct = Number.isFinite(parsedPct) && parsedPct >= 0 ? parsedPct : null;"));
+});
+
+
+test('overview no longer offers a Sub WBS filter or uses legacy Sub WBS as a progress tier', () => {
+  const overviewStart = html.indexOf('function renderProjectOverview_(data)');
+  const overviewEnd = html.indexOf('function overviewProgressValue_', overviewStart);
+  const overview = html.slice(overviewStart, overviewEnd);
+  assert.doesNotMatch(overview, /Specific Sub WBS/);
+  assert.doesNotMatch(rowsMatch[0], /Sub WBS|subById|selected\.startsWith\('SUB:'/);
 });

@@ -4,9 +4,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { calculateCpm } = require('../src/project-controls');
+const { calculateRelationshipCpm } = require('../src/relationship-cpm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const indexSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const presentationSource = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
 
 function extractFunction(name) {
   const marker = 'function ' + name + '(';
@@ -53,9 +56,9 @@ function runProjectControlsEndpoint(options) {
   const fn = extractFunction('apiGetProjectControlsInputs');
   const reads = [];
   const tabs = {
-    PROJECTS: 'Projects', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies',
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies',
     BASELINES: 'Baselines', MILESTONES: 'Milestones', RISKS: 'Risks',
-    ISSUES: 'Issues', FINANCIAL: 'Financial'
+    ISSUES: 'Issues', FINANCIAL: 'Financial', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
   };
   const datasets = opts.datasets || {};
   const context = {
@@ -76,6 +79,7 @@ function runProjectControlsEndpoint(options) {
       return value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase());
     },
     getTableRecords_: function (tab) { reads.push(tab); return datasets[tab] || []; },
+    getMasterSpreadsheet_: function () { return { getSheetByName: function (name) { return Object.prototype.hasOwnProperty.call(datasets, name) ? {} : null; } }; },
     Utilities: { formatDate: () => '2026-11-25' },
     Session: { getScriptTimeZone: () => 'Asia/Manila' }
   };
@@ -170,6 +174,25 @@ function runExecutiveDashboardData(options) {
   return vm.runInNewContext('(' + extractFunction('apiGetExecutiveDashboardData') + ')', context)(opts.projectId || '');
 }
 
+test('new baseline snapshots preserve the exact assigned calendar version or explicit unassigned state', () => {
+  const fn = extractFunction('buildProjectBaselineSnapshotUnderLock_');
+  assert.match(fn, /schemaVersion:\s*3/);
+  assert.match(fn, /getProjectCalendarForProject_\(pid\)/);
+  assert.match(fn, /status:\s*assignedCalendar \? 'assigned' : 'unassigned'/);
+  assert.match(fn, /calendarId:\s*assignedCalendar \? calendarState\.calendar\.calendarId : null/);
+  assert.match(fn, /version:\s*assignedCalendar \? calendarState\.calendar\.version : null/);
+  assert.match(fn, /assignmentVersion:/);
+  assert.match(fn, /definitionHash:/);
+  assert.match(fn, /applied:\s*assignedCalendar/);
+  assert.match(fn, /Assigned project calendar is unavailable/);
+});
+
+test('accepted-quantity progress method requires Quality Management permission', () => {
+  const fn = extractFunction('apiRecalculateWeightedProgress');
+  assert.match(fn, /Accepted Quantity-Based Accomplishment/);
+  assert.match(fn, /assertPermission_\('Quality_Management', 'view', pid\)/);
+});
+
 test('project-controls endpoint is syntactically valid and read-only', () => {
   const fn = extractFunction('apiGetProjectControlsInputs');
   assert.doesNotThrow(() => new Function(fn));
@@ -179,10 +202,10 @@ test('project-controls endpoint is syntactically valid and read-only', () => {
 
 test('project-controls endpoint independently gates every module dataset', () => {
   const fn = extractFunction('apiGetProjectControlsInputs');
-  for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Financial_Monitoring']) {
+  for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Financial_Monitoring', 'Quality_Management']) {
     assert.ok(fn.includes("canView('" + moduleName + "')"), 'missing permission gate: ' + moduleName);
   }
-  for (const tabName of ['ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL']) {
+  for (const tabName of ['MAIN_WBS', 'SUB_WBS', 'ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL', 'QUALITY_ACCEPTANCE']) {
     assert.ok(fn.includes('DB_CONFIG.TABS.' + tabName), 'missing scoped dataset: ' + tabName);
   }
   assert.match(fn, /String\(row\.Project_ID \|\| ''\)\.trim\(\) === pid/);
@@ -193,8 +216,8 @@ test('project-controls endpoint independently gates every module dataset', () =>
 
 
 test('runtime: project endpoint scopes every returned dataset and strips internal row metadata', () => {
-  const rows = { Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Is_Archived: false }] };
-  for (const tab of ['Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial']) {
+  const rows = { Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Progress_Method: 'Quantity-Based Accomplishment', Is_Archived: false }] };
+  for (const tab of ['MainWbs','SubWbs','Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial','Quality_Acceptance']) {
     rows[tab] = [
       { Project_ID: 'P-1', Record_ID: tab + '-1', Is_Archived: false, _rowIndex: 9 },
       { Project_ID: 'P-2', Record_ID: tab + '-2', Is_Archived: false, _rowIndex: 10 }
@@ -202,7 +225,8 @@ test('runtime: project endpoint scopes every returned dataset and strips interna
   }
   const { result } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: true, permissions: {} } });
   assert.equal(result.success, true);
-  for (const key of ['activities','dependencies','baselines','milestones','risks','issues','financialItems']) {
+  assert.equal(result.project.Progress_Method, 'Quantity-Based Accomplishment');
+  for (const key of ['mainWbs','subWbs','activities','dependencies','baselines','milestones','risks','issues','financialItems','qualityAcceptances']) {
     assert.equal(result[key].length, 1, key + ' must be project scoped');
     assert.equal(result[key][0]._rowIndex, undefined);
   }
@@ -211,19 +235,26 @@ test('runtime: project endpoint scopes every returned dataset and strips interna
 test('runtime: denied module permissions return null without reading that module', () => {
   const rows = { Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }], Activities: [{ Project_ID: 'P-1' }] };
   const { result, reads } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: false, permissions: { WBS_Schedule: { view: true } } } });
-  assert.equal(JSON.stringify(result.access), JSON.stringify({ schedule: true, milestones: false, risks: false, issues: false, financialMonitoring: false }));
+  assert.equal(JSON.stringify(result.access), JSON.stringify({ schedule: true, milestones: false, risks: false, issues: false, financialMonitoring: false, qualityManagement: false }));
   assert.equal(result.activities.length, 1);
-  for (const key of ['milestones','risks','issues','financialItems']) assert.equal(result[key], null);
-  assert.ok(!reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial'));
+  assert.equal(result.mainWbs.length, 0);
+  assert.equal(result.subWbs.length, 0);
+  for (const key of ['milestones','risks','issues','financialItems','qualityAcceptances']) assert.equal(result[key], null);
+  assert.ok(reads.includes('MainWbs') && reads.includes('SubWbs'));
+  assert.ok(!reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial') && !reads.includes('Quality_Acceptance'));
 });
 
 test('runtime: archived rows and archived projects are excluded', () => {
   const rows = {
     Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Is_Archived: false }],
+    MainWbs: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
+    SubWbs: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
     Activities: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
     Milestones: [{ Project_ID: 'P-1', Is_Archived: true }]
   };
   const { result } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: true, permissions: {} } });
+  assert.equal(result.mainWbs.length, 1);
+  assert.equal(result.subWbs.length, 1);
   assert.equal(result.activities.length, 1);
   assert.equal(result.milestones.length, 0);
   assert.throws(() => runProjectControlsEndpoint({
@@ -348,6 +379,8 @@ test('portfolio controls endpoint returns aggregate indicators, not source recor
   }
   assert.match(fn, /return \{\s*success: true/);
   assert.match(fn, /availability:/);
+  assert.match(fn, /schemaVersion: 1/);
+  assert.match(fn, /endpoint: 'portfolio-controls-summary'/);
 });
 
 test('project-controls endpoint denies inaccessible projects before reading datasets', () => {
@@ -368,7 +401,7 @@ test('portfolio dashboard renders and refreshes the project-controls watchlist',
   assert.match(indexSource, /Array\.isArray\(data\.projects\)/);
   assert.match(indexSource, /function renderProjectControlsKPIs\(data\)/);
   assert.match(indexSource, /\.apiGetPortfolioControlsSummary\(\{ includeArchived: includeArchived \}\)/);
-  for (const label of ['High / Critical Risks', 'Open Issues', 'Overdue Milestones', 'Delayed Activities', 'Baseline-drifted Projects', 'Activities with Baseline Date Changes', 'Active Activities Missing from Baseline', 'Projects Over Budget', 'Projects Over-committed']) {
+  for (const label of ['High / Critical Risks', 'Open Issues', 'Overdue Milestones', 'Delayed Activities', 'Baseline-drifted Projects', 'Execution Nodes with Baseline Date Changes', 'Active Execution Nodes Missing from Baseline', 'Baseline-only Execution Nodes', 'Activity-only Baseline Date Changes', 'Activity-only Coverage Exceptions', 'Projects Over Budget', 'Projects Over-committed']) {
     assert.ok(indexSource.includes(label), 'missing watchlist KPI: ' + label);
   }
 });
@@ -405,7 +438,7 @@ function runPortfolioControlsSummary(options) {
   const reads = [];
   const tabs = {
     RISKS: 'Risks', ISSUES: 'Issues', MILESTONES: 'Milestones',
-    ACTIVITIES: 'Activities', BASELINES: 'Baselines', FINANCIAL: 'Financial'
+    ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', BASELINES: 'Baselines', FINANCIAL: 'Financial'
   };
   const context = {
     DB_CONFIG: { TABS: tabs },
@@ -480,7 +513,7 @@ test('runtime: portfolio summary only reads authorized modules and scopes rows t
   };
   const permissions = Object.fromEntries(['Risks','Issues','Milestones','WBS_Schedule','Financial_Monitoring'].map(k => [k, { view: true }]));
   const { result, reads } = runPortfolioControlsSummary({ projects, datasets, context: { isAdmin: false, permissions }, filters: { includeArchived: false } });
-  assert.deepEqual(reads, ['Risks','Issues','Milestones','Activities','Baselines','Financial']);
+  assert.deepEqual(reads, ['Risks','Issues','Milestones','Activities','SubActivities','Tasks','Baselines','Financial']);
   assert.equal(result.projectCount, 1);
   assert.equal(result.criticalRisks, 1);
   assert.equal(result.openIssues, 1);
@@ -555,16 +588,25 @@ test('runtime: archived records are excluded and financial aggregates remain nul
 
 test('project controls drill-down renders derived progress, exception and financial indicators', () => {
   for (const indicator of [
-    'weightedProgress(scheduleRows, \'Planned_Progress\')',
-    'weightedProgress(scheduleRows, \'Actual_Progress\')',
-    'overdue(scheduleRows, \'Forecast_Finish_Date\', \'Status\')',
+    'projectProgress(res.project.Overall_Planned_Progress)',
+    'projectProgress(res.project.Overall_Actual_Progress)',
+    'overdue(executionRows, \'Forecast_Finish_Date\', \'Status\')',
     'overdue(milestoneRows, \'Forecast_Date\', \'Milestone_Status\')',
     'Open high / critical:',
     'Open: ',
     'Budget: ',
     'Committed: ',
     'Spent: ',
-    'Currency not inferred'
+    'Currency not inferred',
+    'matchedExecutionNodeCount',
+    'missingExecutionNodeCount',
+    'snapshotOnlyExecutionNodeCount',
+    'changedExecutionNodeCount',
+    'Execution nodes (Activities, Sub-Activities, Tasks)',
+    'critical execution nodes',
+    'Array.isArray(cpm.criticalNodeIds)',
+    'rowsFor(\'subActivities\')',
+    'rowsFor(\'tasks\')'
   ]) assert.ok(indexSource.includes(indicator), 'missing drill-down indicator: ' + indicator);
   assert.match(indexSource, /const highCritical = riskRows\.filter/);
   assert.match(indexSource, /const openIssues = issueRows\.filter/);
@@ -578,6 +620,14 @@ function runAppsScriptCpm(activities, dependencies, projectId) {
   };
   return vm.runInNewContext('(' + fn + ')', context)(activities, dependencies, projectId || 'P-1');
 }
+
+
+test('project drill-down labels critical path nodes by execution level and name', () => {
+  assert.match(indexSource, /criticalNodeIds\.slice\(0, 8\)\.map/);
+  assert.match(indexSource, /node\.nodeType/);
+  assert.match(indexSource, /node\.nodeName/);
+  assert.match(indexSource, /criticalNodeIds\.length > 8/);
+});
 
 test('Apps Script CPM calculates duration, float and critical activities', () => {
   const activities = [
@@ -596,14 +646,113 @@ test('Apps Script CPM calculates duration, float and critical activities', () =>
   assert.equal(result.activities.find(row => row.activityId === 'C').totalFloat, 2);
 });
 
+test('Node and Apps Script CPM engines conform on normalized activity results', () => {
+  const activities = [
+    { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 3 },
+    { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Duration: 4 },
+    { Project_ID: 'P-1', Activity_ID: 'C', Baseline_Duration: 2 },
+    { Project_ID: 'P-1', Activity_ID: 'D', Baseline_Duration: 1 },
+    { Project_ID: 'P-1', Activity_ID: 'E', Baseline_Duration: 0 }
+  ];
+  const dependencies = [
+    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 },
+    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'C', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 },
+    { Project_ID: 'P-1', Predecessor_ID: 'B', Successor_ID: 'D', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 },
+    { Project_ID: 'P-1', Predecessor_ID: 'C', Successor_ID: 'D', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 }
+  ];
+  const nodeInput = activities.map(activity => ({
+    id: activity.Activity_ID,
+    duration: activity.Baseline_Duration,
+    predecessors: dependencies.filter(link => link.Successor_ID === activity.Activity_ID)
+      .map(link => link.Predecessor_ID)
+  }));
+  const node = calculateCpm(nodeInput);
+  const appsScript = runAppsScriptCpm(activities, dependencies);
+  assert.equal(appsScript.durationWorkingDays, node.projectDuration);
+  const nodeById = new Map(node.activities.map(row => [row.id, row]));
+  for (const row of appsScript.activities) {
+    const expected = nodeById.get(row.activityId);
+    assert.ok(expected, 'Apps Script activity must exist in Node CPM output');
+    assert.equal(row.earlyStart, expected.es, row.activityId + ' early start');
+    assert.equal(row.earlyFinish, expected.ef, row.activityId + ' early finish');
+    assert.equal(row.lateStart, expected.ls, row.activityId + ' late start');
+    assert.equal(row.lateFinish, expected.lf, row.activityId + ' late finish');
+    assert.equal(row.totalFloat, expected.totalFloat, row.activityId + ' total float');
+    assert.equal(row.isCritical, expected.critical, row.activityId + ' critical membership');
+  }
+  assert.deepEqual(Array.from(appsScript.criticalActivityIds).sort(), node.criticalActivities.slice().sort());
+});
+
+test('inactive normalized dependencies are not reactivated by stale legacy predecessor fields', () => {
+  const activities = [
+    { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 2 },
+    { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Duration: 3, Predecessor_ID: 'A' }
+  ];
+  const result = runAppsScriptCpm(activities, [
+    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+      Dependency_Type: 'FS', Lag_Or_Lead_Days: 0, Is_Active: 'FALSE' }
+  ]);
+  assert.equal(result.available, true);
+  assert.equal(result.durationWorkingDays, 3);
+  assert.equal(result.activities.find(row => row.activityId === 'B').earlyStart, 0);
+});
+
+test('Node and Apps Script CPM engines produce identical normalized relationship results', () => {
+  const fixtures = [
+    {
+      activities: [
+        { id: 'A', duration: 4, predecessors: [] },
+        { id: 'B', duration: 2, predecessors: [{ id: 'A', type: 'SS', lag: 1 }] },
+        { id: 'C', duration: 3, predecessors: [{ id: 'B', type: 'FF', lag: 0 }] }
+      ]
+    },
+    {
+      activities: [
+        { id: 'A', duration: 2, predecessors: [] },
+        { id: 'B', duration: 3, predecessors: [{ id: 'A', type: 'FS', lag: -1 }] },
+        { id: 'C', duration: 1, predecessors: [{ id: 'B', type: 'SF', lag: 2 }] }
+      ]
+    },
+    {
+      activities: [
+        { id: 'A', duration: 3, predecessors: [] },
+        { id: 'B', duration: 4, predecessors: [{ id: 'A', type: 'FF', lag: 2 }] },
+        { id: 'C', duration: 2, predecessors: [{ id: 'A', type: 'SS', lag: 1 }, { id: 'B', type: 'FS', lag: 0 }] }
+      ]
+    }
+  ];
+  fixtures.forEach(fixture => {
+    const node = calculateRelationshipCpm(fixture.activities);
+    const rows = fixture.activities.map(item => ({
+      Project_ID: 'P-1', Activity_ID: item.id, Baseline_Duration: item.duration
+    }));
+    const dependencies = fixture.activities.flatMap(item => item.predecessors.map(rel => ({
+      Project_ID: 'P-1', Predecessor_ID: rel.id, Successor_ID: item.id,
+      Dependency_Type: rel.type, Lag_Or_Lead_Days: rel.lag, Is_Active: 'TRUE'
+    })));
+    const apps = runAppsScriptCpm(rows, dependencies);
+    const normalizedApps = apps.activities.map(item => ({
+      id: item.activityId, es: item.earlyStart, ef: item.earlyFinish,
+      ls: item.lateStart, lf: item.lateFinish, totalFloat: item.totalFloat,
+      critical: item.isCritical
+    })).sort((a, b) => a.id.localeCompare(b.id));
+    const normalizedNode = node.activities.map(item => ({
+      id: item.id, es: item.es, ef: item.ef, ls: item.ls, lf: item.lf,
+      totalFloat: item.totalFloat, critical: item.critical
+    })).sort((a, b) => a.id.localeCompare(b.id));
+    assert.equal(apps.durationWorkingDays, node.projectDuration);
+    assert.equal(JSON.stringify(normalizedApps), JSON.stringify(normalizedNode));
+  });
+});
+
 test('Apps Script CPM rejects invalid links, cycles and incomplete durations', () => {
   const activities = [
     { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 2 },
     { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Duration: 3 }
   ];
   assert.throws(() => runAppsScriptCpm(activities, [
-    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'SS', Lag_Or_Lead_Days: 0 }
-  ]), /only Finish-to-Start/);
+    { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'XX', Lag_Or_Lead_Days: 0 }
+  ]), /must be FS, SS, FF, or SF/);
   assert.throws(() => runAppsScriptCpm(activities, [
     { Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 },
     { Project_ID: 'P-1', Predecessor_ID: 'B', Successor_ID: 'A', Dependency_Type: 'FS', Lag_Or_Lead_Days: 0 }
@@ -624,9 +773,11 @@ test('project controls API exposes CPM only when schedule permission is granted'
 });
 
 test('project drill-down displays a bounded CPM critical-path sequence', () => {
-  assert.match(indexSource, /criticalActivityIds\.slice\(0, 8\)\.join\(' → '\)/);
+  assert.match(indexSource, /criticalNodeIds\.slice\(0, 8\)\.map/);
+  assert.match(indexSource, /node\.nodeType/);
+  assert.match(indexSource, /node\.nodeName/);
   assert.match(indexSource, /Critical path:/);
-  assert.match(indexSource, /criticalActivityIds\.length > 8/);
+  assert.match(indexSource, /criticalNodeIds\.length > 8/);
 });
 
 
@@ -671,7 +822,9 @@ test('baseline summary distinguishes missing, malformed and incomplete snapshots
 
 test('project controls API includes baseline quality only behind schedule permission', () => {
   const fn = extractFunction('apiGetProjectControlsInputs');
-  assert.match(fn, /buildAppsScriptBaselineSummary_\(activities, baselines, pid\)/);
+  assert.match(fn, /buildAppsScriptBaselineSummary_\(activities, baselines, pid, subActivities \|\| \[\], tasks \|\| \[\]\)/);
+  assert.match(fn, /subActivities: subActivities/);
+  assert.match(fn, /tasks: tasks/);
   assert.match(fn, /baselineSummary: baselineSummary/);
   assert.match(fn, /if \(scheduleAllowed\)/);
   assert.match(indexSource, /Baseline quality:/);
@@ -706,17 +859,51 @@ test('portfolio baseline indicators count date drift, missing active rows and st
         { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-05' },
         { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Start_Date: '2026-01-06', Baseline_Finish_Date: '2026-01-10' }
       ],
-      Baselines: [{ Project_ID: 'P-1', Revision_Number: 2, Snapshot_JSON: JSON.stringify({ activities: [
-        { Activity_ID: 'A', Baseline_Start_Date: '2026-01-02', Baseline_Finish_Date: '2026-01-05' },
-        { Activity_ID: 'REMOVED', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-02' }
-      ] }) }]
+      SubActivities: [
+        { Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-01', Baseline_Finish_Date: '2026-02-05' },
+        { Project_ID: 'P-1', Sub_Activity_ID: 'SA-2', Baseline_Start_Date: '2026-02-06', Baseline_Finish_Date: '2026-02-10' }
+      ],
+      Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-03' }],
+      Baselines: [{ Project_ID: 'P-1', Revision_Number: 2, Snapshot_JSON: JSON.stringify({
+        activities: [
+          { Activity_ID: 'A', Baseline_Start_Date: '2026-01-02', Baseline_Finish_Date: '2026-01-05' },
+          { Activity_ID: 'REMOVED', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-02' }
+        ],
+        subActivities: [{ Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-02', Baseline_Finish_Date: '2026-02-05' }],
+        tasks: []
+      }) }]
     }
   });
   assert.equal(result.baselineDriftActivities, 1);
   assert.equal(result.unbaselinedActivities, 1);
   assert.equal(result.snapshotOnlyActivities, 1);
+  assert.equal(result.baselineDriftExecutionNodes, 2);
+  assert.equal(result.unbaselinedExecutionNodes, 3);
+  assert.equal(result.snapshotOnlyExecutionNodes, 1);
   assert.equal(result.projectsWithBaselineDrift, 1);
   assert.equal(result.projects[0].baselineQualityAvailable, true);
+});
+
+
+test('portfolio baseline drift is reported when only a child execution node changes', () => {
+  const { result } = runPortfolioControlsSummary({
+    projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }],
+    context: { isAdmin: false, permissions: { WBS_Schedule: { view: true } } },
+    datasets: {
+      Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-10' }],
+      SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-02', Baseline_Finish_Date: '2026-02-10' }],
+      Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-05' }],
+      Baselines: [{ Project_ID: 'P-1', Revision_Number: 1, Snapshot_JSON: JSON.stringify({
+        activities: [{ Activity_ID: 'A-1', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-10' }],
+        subActivities: [{ Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-01', Baseline_Finish_Date: '2026-02-10' }],
+        tasks: [{ Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-05' }]
+      }) }]
+    }
+  });
+  assert.equal(result.baselineDriftActivities, 0);
+  assert.equal(result.baselineDriftExecutionNodes, 1);
+  assert.equal(result.projectsWithBaselineDrift, 1);
+  assert.ok(result.projects[0].alerts.some(alert => alert.code === 'BASELINE_DRIFT' && alert.metric === 'baselineDriftExecutionNodes'));
 });
 
 test('portfolio early warnings validate dates and recognize completed milestone statuses', () => {
@@ -1010,6 +1197,182 @@ test('project control registry does not read WBS references without WBS schedule
   assert.deepEqual(JSON.parse(JSON.stringify(result.subWbs)), []);
 });
 
+test('schedule dependency inputs validate supported relationship types and whole-day lag/lead values', () => {
+  const fn = extractFunction('normalizeScheduleDependencyInput_');
+  const normalize = vm.runInNewContext('(' + fn + ')', {});
+  assert.deepEqual(JSON.parse(JSON.stringify(normalize('', '0'))), { type: 'FS', lag: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(normalize('ss', '-2'))), { type: 'SS', lag: -2 });
+  assert.deepEqual(JSON.parse(JSON.stringify(normalize('FF', '3'))), { type: 'FF', lag: 3 });
+  assert.throws(() => normalize('XX', 0), /must be FS, SS, FF, or SF/);
+  assert.throws(() => normalize('SF', 'not-a-number'), /whole number of working days/);
+  assert.throws(() => normalize('FS', 1.5), /whole number of working days/);
+});
+
+test('Progress Log linkage is immutable after creation while omitted legacy fields are preserved', () => {
+  const scopeFn = extractFunction('assertProgressLogScopeImmutable_');
+  const scope = vm.runInNewContext('(' + scopeFn + ')', {})(
+    { Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1', Activity_ID: 'A-1' },
+    { Notes: 'Corrected note' }
+  );
+  assert.equal(scope.Main_WBS_ID, 'M-1');
+  assert.equal(scope.Sub_WBS_ID, 'S-1');
+  assert.equal(scope.Activity_ID, 'A-1');
+  assert.equal(scope.Notes, 'Corrected note');
+  assert.throws(() => vm.runInNewContext('(' + scopeFn + ')', {})(
+    { Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1', Activity_ID: 'A-1' },
+    { Activity_ID: 'A-2' }
+  ), /cannot be changed after a Progress Log is created/);
+});
+
+test('approved and rejected Progress Log decisions cannot be reversed through ordinary review or edit calls', () => {
+  const transitionFn = extractFunction('assertProgressLogDecisionTransition_');
+  const check = vm.runInNewContext('(' + transitionFn + ')', {});
+  assert.doesNotThrow(() => check('Submitted', 'Approved'));
+  assert.doesNotThrow(() => check('Approved', 'Approved'));
+  assert.doesNotThrow(() => check('Rejected', 'Rejected'));
+  assert.throws(() => check('Approved', 'Rejected'), /controlled correction process/);
+  assert.throws(() => check('Rejected', 'Approved'), /controlled correction process/);
+});
+
+test('only approved Progress Logs can synchronize to the schedule', () => {
+  const fn = extractFunction('shouldApplyProgressLogToSchedule_');
+  const shouldApply = vm.runInNewContext('(' + fn + ')', {});
+  assert.equal(shouldApply(true, 'Submitted', true), false);
+  assert.equal(shouldApply(true, 'Approved', true), true);
+  assert.equal(shouldApply(true, 'Approved', false), false);
+  assert.equal(shouldApply(true, 'Approved', undefined), true);
+  assert.equal(shouldApply(false, 'Approved', true), false);
+});
+
+test('ordinary Progress Log save endpoint blocks edits to all reviewed records', () => {
+  const saveFn = extractFunction('apiSaveProgressLog');
+  assert.match(saveFn, /if \(isUpdate && \['Approved', 'Rejected'\]\.includes\(String\(existing\.Approval_Status/);
+  assert.match(saveFn, /Reviewed Daily Progress Logs cannot be edited through the ordinary save endpoint/);
+});
+
+test('repeating the same Progress Log review decision is idempotent and does not create another audit entry', () => {
+  const reviewFn = extractFunction('apiReviewProgressLog');
+  assert.match(reviewFn, /if \(String\(existing\.Approval_Status \|\| 'Submitted'\)\.trim\(\) === normalized\)/);
+  assert.match(reviewFn, /idempotent: true/);
+});
+
+test('Progress review revalidates saved WBS hierarchy against the linked activity', () => {
+  const reviewFn = extractFunction('apiReviewProgressLog');
+  assert.match(reviewFn, /Progress log Main WBS no longer matches the linked activity/);
+  assert.match(reviewFn, /Progress log legacy Sub WBS no longer matches the linked activity/);
+  assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Main WBS'\)/);
+  assert.match(reviewFn, /assertRecordProjectOwnership_\(subWbs, pid, 'Legacy Progress Sub WBS'\)/);
+  assert.match(reviewFn, /subWbs\.Parent_Main_WBS_ID/);
+});
+
+test('Progress Log save and review endpoints enforce the immutable scope and decision guards', () => {
+  const saveFn = extractFunction('apiSaveProgressLog');
+  const reviewFn = extractFunction('apiReviewProgressLog');
+  assert.match(saveFn, /assertProgressLogScopeImmutable_\(existing, payload\)/);
+  assert.match(saveFn, /assertProgressLogDecisionTransition_\(existing\.Approval_Status, statusVal\)/);
+  assert.match(reviewFn, /assertProgressLogDecisionTransition_\(existing\.Approval_Status, normalized\)/);
+});
+
+test('WBS schedule RPC exposes the revised execution hierarchy and legacy compatibility fields', () => {
+  const fn = extractFunction('apiGetProjectWbsAndSchedule');
+  const context = {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies' } },
+    assertPermission_: () => ({ role: 'Project Manager', permissions: {
+      WBS_Schedule: { view: true, create: true, edit: true }
+    } }),
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Progress_Method: 'Approved Activity Weights' }),
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => true }),
+    getTableRecords_: tab => tab === 'MainWbs'
+      ? [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1' }]
+      : tab === 'SubWbs'
+        ? [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1' }]
+        : tab === 'Activities'
+          ? [{ Project_ID: 'P-1', Activity_ID: 'A-1' }]
+          : tab === 'Dependencies' ? [{ Project_ID: 'P-1', Predecessor_ID: 'A-1', Successor_ID: 'A-2' }] : [],
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
+    isActiveDependencyRecord_: () => true,
+    buildAppsScriptCpmSummary_: () => ({
+      available: true, durationWorkingDays: 4, criticalActivityIds: ['A-1'],
+      activities: [{ activityId: 'A-1', isCritical: true, totalFloat: 0 }]
+    }),
+    isPrivilegedProjectRole_: () => true
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(result.meta.contract, 'pms-vry.apps-script-rpc');
+  assert.equal(result.meta.schemaVersion, 1);
+  assert.equal(result.meta.endpoint, 'project-wbs-and-schedule');
+  assert.equal(result.meta.wbsHierarchyDepth, 4);
+  assert.equal(result.meta.legacySubWbsActive, false);
+  assert.equal(result.meta.childHierarchySchemaAvailable, true);
+  assert.equal(result.meta.calendarApplied, false);
+  assert.equal(result.meta.cpmAvailable, true);
+  assert.equal(result.cpm.available, true);
+  assert.deepEqual(Array.from(result.cpm.criticalActivityIds), ['A-1']);
+  assert.equal(result.mainWbs.length, 1);
+  assert.equal(result.subWbs.length, 1);
+  assert.equal(result.subActivities.length, 0);
+  assert.equal(result.tasks.length, 0);
+  assert.equal(result.legacySubWbs.length, 1);
+  assert.equal(result.wbsHierarchyDepth, 4);
+});
+
+test('WBS schedule endpoint uses accepted quality quantities only with Quality Management permission', () => {
+  const fn = extractFunction('apiGetProjectWbsAndSchedule');
+  const rows = [
+    { Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Quantity: 999 },
+    { Project_ID: 'P-1', Activity_ID: 'A-2', Actual_Quantity: 999 }
+  ];
+  const context = {
+    DB_CONFIG: { TABS: {
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
+      ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
+    } },
+    assertPermission_: (moduleName) => {
+      if (moduleName === 'Quality_Management') return { permissions: { Quality_Management: { view: true } } };
+      return { role: 'Project Manager', permissions: { WBS_Schedule: { view: true } } };
+    },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Progress_Method: 'Accepted Quantity-Based Accomplishment' }),
+    getTableRecords_: tab => tab === 'Activities' ? rows :
+      tab === 'Quality_Acceptance' ? [
+        { Project_ID: 'P-1', Acceptance_ID: 'QA-1', Activity_ID: 'A-1', Accepted_Quantity: 40, Status: 'Accepted' },
+        { Project_ID: 'P-1', Acceptance_ID: 'QA-2', Activity_ID: 'A-1', Accepted_Quantity: 10, Status: 'Accepted' },
+        { Project_ID: 'P-1', Acceptance_ID: 'QA-3', Activity_ID: 'A-2', Accepted_Quantity: 5, Status: 'Pending' }
+      ] : [],
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => true
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(result.meta.qualityAcceptanceStatus, 'available');
+  assert.equal(result.activities[0].Actual_Quantity, 50);
+  assert.equal(result.activities[1].Actual_Quantity, 0);
+  assert.equal(rows[0].Actual_Quantity, 999);
+});
+
+test('WBS schedule endpoint withholds accepted quantity when Quality Management permission is denied', () => {
+  const fn = extractFunction('apiGetProjectWbsAndSchedule');
+  const context = {
+    DB_CONFIG: { TABS: {
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
+      ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
+    } },
+    assertPermission_: moduleName => {
+      if (moduleName === 'Quality_Management') throw new Error('Permission denied');
+      return { role: 'Project Manager', permissions: { WBS_Schedule: { view: true } } };
+    },
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Progress_Method: 'Accepted Quantity-Based Accomplishment' }),
+    getTableRecords_: tab => tab === 'Activities' ? [{ Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Quantity: 999 }] : [],
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => true
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(result.meta.qualityAcceptanceStatus, 'unavailable');
+  assert.equal(result.activities[0].Actual_Quantity, null);
+});
+
 test('Gantt endpoint withholds schedule and project details when their module view permissions are absent', () => {
   const fn = extractFunction('apiGetGanttAndBaselines');
   const reads = [];
@@ -1031,6 +1394,179 @@ test('Gantt endpoint withholds schedule and project details when their module vi
     assert.deepEqual(JSON.parse(JSON.stringify(result[key])), []);
   }
   assert.equal(result.canEdit, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.cpm)), {
+    available: false, reason: 'WBS Schedule view permission is required',
+    calendar: { available: false, reason: 'WBS Schedule view permission is required' }
+  });
+  assert.equal(result.meta.schemaVersion, 1);
+  assert.equal(result.meta.endpoint, 'gantt-and-baselines');
+  assert.equal(result.meta.calendarApplied, false);
+});
+
+test('Gantt endpoint returns the server-calculated CPM summary when schedule permission is granted', () => {
+  const fn = extractFunction('apiGetGanttAndBaselines');
+  assert.match(fn, /buildAppsScriptCpmSummary_\(activities, dependencies, pid\)/);
+  assert.match(fn, /cpm: cpm/);
+  let calls = 0;
+  const context = {
+    DB_CONFIG: { TABS: {
+      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
+      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+    } },
+    assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
+      Gantt_Chart: { view: true }, WBS_Schedule: { view: true, edit: true, approve: true },
+      Projects: { view: true }
+    } }),
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Project_Name: 'Alpha' }),
+    getTableRecords_: tab => tab === 'Activities'
+      ? [{ Project_ID: 'P-1', Activity_ID: 'A-1', Baseline_Duration: 3 }]
+      : [],
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => false,
+    buildAppsScriptCpmSummary_: (activities, dependencies, projectId) => {
+      calls += 1;
+      assert.equal(projectId, 'P-1');
+      assert.equal(activities.length, 1);
+      assert.equal(dependencies.length, 0);
+      return { available: true, durationWorkingDays: 3, activities: [
+        { activityId: 'A-1', isCritical: true, totalFloat: 0 }
+      ] };
+    }
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(calls, 1);
+  assert.equal(result.cpm.available, true);
+  assert.equal(result.cpm.activities[0].isCritical, true);
+  assert.equal(result.cpm.activities[0].totalFloat, 0);
+  assert.equal(result.meta.schemaVersion, 1);
+  assert.equal(result.meta.cpmDurationUnit, 'working-days');
+});
+
+test('Apps Script CPM applies all four relationship types and signed whole-working-day lag/lead', () => {
+  const fn = extractFunction('buildAppsScriptCpmSummary_');
+  const calculate = vm.runInNewContext('(' + fn + ')', {
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase())
+  });
+  const activities = [
+    { Project_ID: 'P-1', Activity_ID: 'A', Baseline_Duration: 2 },
+    { Project_ID: 'P-1', Activity_ID: 'B', Baseline_Duration: 3 }
+  ];
+  const ss = calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'SS', Lag_Or_Lead_Days: 1, Is_Active: 'TRUE'
+  }], 'P-1');
+  const byId = new Map(ss.activities.map(item => [item.activityId, item]));
+  assert.equal(ss.durationWorkingDays, 4);
+  assert.equal(byId.get('B').earlyStart, 1);
+  assert.equal(byId.get('B').earlyFinish, 4);
+  assert.deepEqual(JSON.parse(JSON.stringify(ss.relationshipTypes)), ['FS', 'SS', 'FF', 'SF']);
+  assert.equal(ss.lagLeadUnit, 'working-days');
+
+  const ff = calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'FF', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE'
+  }], 'P-1');
+  const ffById = new Map(ff.activities.map(item => [item.activityId, item]));
+  assert.equal(ffById.get('B').earlyFinish, 3);
+
+  const lead = calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'FS', Lag_Or_Lead_Days: -1, Is_Active: 'TRUE'
+  }], 'P-1');
+  assert.equal(lead.activities.find(item => item.activityId === 'B').earlyStart, 1);
+
+  assert.throws(() => calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'XX', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE'
+  }], 'P-1'), /must be FS, SS, FF, or SF/);
+  assert.throws(() => calculate(activities, [{
+    Project_ID: 'P-1', Predecessor_ID: 'A', Successor_ID: 'B',
+    Dependency_Type: 'FS', Lag_Or_Lead_Days: 1.5, Is_Active: 'TRUE'
+  }], 'P-1'), /whole working-day value/);
+});
+
+test('project calendar APIs enforce schedule and administrator authorization boundaries', () => {
+  const getFn = extractFunction('apiGetProjectCalendar');
+  let permission = null, assignmentCheck = null;
+  const getResult = vm.runInNewContext('(' + getFn + ')', {
+    assertPermission_: (moduleName, action, projectId) => {
+      permission = [moduleName, action, projectId];
+      return { isAdmin: false };
+    },
+    assertProjectAssignment_: (ctx, projectId) => { assignmentCheck = [ctx.isAdmin, projectId]; },
+    getProjectCalendarForProject_: projectId => ({ assigned: false, projectId })
+  })('P-1');
+  assert.deepEqual(permission, ['WBS_Schedule', 'view', 'P-1']);
+  assert.deepEqual(assignmentCheck, [false, 'P-1']);
+  assert.equal(getResult.scheduleCalendar.projectId, 'P-1');
+
+  const createFn = extractFunction('apiCreateProjectCalendarVersion');
+  let adminChecked = false;
+  const createResult = vm.runInNewContext('(' + createFn + ')', {
+    assertAdministrator_: () => { adminChecked = true; return { email: 'admin@example.test' }; },
+    createProjectCalendarVersion_: (definition, reason, ctx) => ({ definition, reason, actor: ctx.email })
+  })({ calendarId: 'CAL-1' }, 'New work calendar');
+  assert.equal(adminChecked, true);
+  assert.equal(createResult.result.actor, 'admin@example.test');
+
+  const assignFn = extractFunction('apiAssignProjectCalendar');
+  const assignResult = vm.runInNewContext('(' + assignFn + ')', {
+    assignProjectCalendarToProject_: (...args) => args
+  })('P-1', 'CAL-1', 2, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(assignResult.result)), ['P-1', 'CAL-1', 2, 3]);
+});
+
+test('Gantt endpoint applies assigned calendar dates to CPM forecast fields', () => {
+  const fn = extractFunction('apiGetGanttAndBaselines');
+  const context = {
+    DB_CONFIG: { TABS: {
+      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
+      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+    } },
+    assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
+      Gantt_Chart: { view: true }, WBS_Schedule: { view: true }, Projects: { view: true }
+    } }),
+    assertProjectAssignment_: () => true,
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Project_Name: 'Alpha' }),
+    getTableRecords_: tab => tab === 'Activities'
+      ? [{ Project_ID: 'P-1', Activity_ID: 'A-1', Baseline_Duration: 2, Baseline_Start_Date: '2026-12-24' }]
+      : [],
+    isActiveDependencyRecord_: () => true,
+    isPrivilegedProjectRole_: () => false,
+    buildAppsScriptCpmSummary_: () => ({
+      available: true, durationWorkingDays: 2, activities: [
+        { activityId: 'A-1', earlyStart: 0, earlyFinish: 2, lateStart: 0, lateFinish: 2, totalFloat: 0, isCritical: true }
+      ]
+    }),
+    getProjectCalendarForProject_: () => ({
+      assigned: true, assignment: { calendarId: 'CAL-1', calendarVersion: 1 },
+      calendar: { calendarId: 'CAL-1', version: 1, timeZone: 'Asia/Manila' }
+    }),
+    mapAppsScriptCpmActivityDates_: (rows, startDate, calendar) => {
+      assert.equal(startDate, '2026-12-24');
+      assert.equal(calendar.calendarId, 'CAL-1');
+      return [{ activityId: 'A-1', earlyStartDate: '2026-12-24', earlyFinishDate: '2026-12-25' }];
+    }
+  };
+  const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
+  assert.equal(result.meta.calendarAssigned, true);
+  assert.equal(result.meta.calendarApplied, true);
+  assert.equal(result.cpm.calendar.available, true);
+  assert.equal(result.cpm.activities[0].earlyStartDate, '2026-12-24');
+  assert.equal(result.scheduleCalendar.assigned, true);
+});
+
+test('both Gantt views render calculated CPM criticality and float separately from manual flags', () => {
+  for (const source of [indexSource, presentationSource]) {
+    assert.match(source, /getGanttCpmActivity_\(activityId\)/);
+    assert.match(source, /cpmActivity && cpmActivity\.earlyStartDate/);
+    assert.match(source, /cpmActivity && cpmActivity\.earlyFinishDate/);
+    assert.match(source, /Boolean\(cpmActivity && cpmActivity\.isCritical\)/);
+    assert.match(source, /isManuallyMarkedCritical: String\(a\.Is_Critical\)/);
+    assert.match(source, /CPM Critical/);
+    assert.match(source, /Float .*wd/);
+    assert.match(source, /bg-amber-500/);
+  }
 });
 
 test('module report exports omit project metadata unless Projects view permission is granted', () => {
@@ -1053,4 +1589,12 @@ test('module report exports omit project metadata unless Projects view permissio
   const allowed = run({ Progress: { view: true }, Projects: { view: true } });
   assert.deepEqual(allowed.reads, ['Projects:find', 'Progress']);
   assert.equal(allowed.result.project.name, 'Alpha');
+});
+
+test('financial drill-down never aggregates amounts across missing or mixed currencies', () => {
+ assert.ok(indexSource.includes("String(row.Currency_Code || row.Currency || '').trim().toUpperCase()"));
+ assert.ok(indexSource.includes('Mixed currencies — totals not combined'));
+ assert.ok(indexSource.includes('Currency not inferred'));
+ assert.ok(indexSource.includes('if (!financeRows.length || !financeCurrency) return null'));
+ assert.ok(indexSource.includes('Budget: Not available · Committed: Not available · Spent: Not available'));
 });
