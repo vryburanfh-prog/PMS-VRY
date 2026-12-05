@@ -956,6 +956,7 @@ test('execution restore rejects stale stored ancestry and repairs missing legacy
         hasLock: () => false, waitLock: () => {}, releaseLock: () => {}
       }) },
       assertPrivilegedWbsRole_: () => ({ email: 'pm@example.com' }),
+      assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
       findRecordRowById_: () => existing,
       assertRecordProjectOwnership_: () => true,
       resolveExecutionParent_: () => resolvedParent,
