@@ -1466,3 +1466,10 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - Both reporting endpoints now require `ctx.isAdmin === true` or an explicit `module.view === true` for each module. The unified PMO digest inherits the hardened source endpoints.
 - Added source-level regression assertions covering all affected module permission checks and rejecting the previous truthy-permission pattern.
 - No live Sheets data, deployment, or email dispatch was performed.
+
+
+### Phase 4 — Change Set archived-target protection
+- A follow-up transaction-boundary review found that the Change Set executor checked the owning project's archive state but did not independently reject an already archived target record during an update.
+- The adapter now checks the target record's `Is_Archived` state before applying an allowlisted generic update. Archived records must use their controlled restore/workflow path rather than being edited indirectly through a Change Set.
+- Added regression coverage proving the archived-record guard precedes the update write.
+- This is source-level validation only; no live Sheets transaction or restore rehearsal was performed.
