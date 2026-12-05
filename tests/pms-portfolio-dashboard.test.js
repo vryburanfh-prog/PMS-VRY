@@ -256,6 +256,8 @@ test('executive dashboard and PMO threshold digest require explicit boolean modu
       'executive dashboard must require an explicit boolean view permission for ' + moduleName);
   }
   assert.ok(executive.includes('ctx.isAdmin === true'));
+  assert.ok(executive.includes('ctx.isGlobalViewer === true'));
+  assert.ok(executive.includes('const filteredAudit = ctx.isAdmin === true ? rawAudit'));
   assert.ok(!executive.includes('Boolean(ctx.isAdmin || (ctx.permissions'),
     'executive dashboard must not grant access from truthy non-boolean permissions');
 
@@ -265,6 +267,7 @@ test('executive dashboard and PMO threshold digest require explicit boolean modu
       'PMO threshold digest must require an explicit boolean view permission for ' + moduleName);
   }
   assert.ok(alerts.includes('ctx.isAdmin === true'));
+  assert.ok(alerts.includes('ctx.isGlobalViewer === true'));
   assert.ok(!alerts.includes('Boolean(ctx.isAdmin || (ctx.permissions'),
     'PMO threshold digest must not grant access from truthy non-boolean permissions');
 });
