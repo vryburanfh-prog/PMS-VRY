@@ -569,24 +569,45 @@ function apiAdminResetPassword(userId, newPassword) {
     lock.releaseLock();
   }
 }
-function assertUserDeletionHasNoGovernedReferences_(userId) {
+function assertUserDeletionHasNoGovernedReferences_(userId, emailValue) {
   const id = String(userId || '').trim();
+  const email = String(emailValue || '').trim().toLowerCase();
   if (!id) throw new Error('User_ID is required for account-reference validation.');
   const checks = [
-    [DB_CONFIG.TABS.TASKS, 'Assigned_To_User_ID', 'Task assignee'],
-    [DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Owner_User_ID', 'Unified Action owner'],
-    [DB_CONFIG.TABS.QUALITY_ACTIONS, 'Owner_User_ID', 'Quality Action owner']
+    [DB_CONFIG.TABS.TASKS, ['Assigned_To_User_ID'], ['Assigned_To_Email'], 'Task assignee'],
+    [DB_CONFIG.TABS.UNIFIED_ACTIONS, ['Owner_User_ID'], ['Owner_Email'], 'Unified Action owner'],
+    [DB_CONFIG.TABS.QUALITY_ACTIONS, ['Owner_User_ID'], ['Owner_Email'], 'Quality Action owner']
   ];
   checks.forEach(function (entry) {
     const tabName = entry[0];
     if (!tabName) return;
     const rows = typeof getOptionalTableRecords_ === 'function'
       ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
-    if (rows.some(function (row) { return String(row[entry[1]] || '').trim() === id; })) {
-      throw new Error('Cannot permanently delete this user while a ' + entry[2] +
+    const referencesUser = rows.some(function (row) {
+      const idMatch = entry[1].some(function (field) { return String(row[field] || '').trim() === id; });
+      const emailMatch = email && entry[2].some(function (field) {
+        return String(row[field] || '').trim().toLowerCase() === email;
+      });
+      return idMatch || emailMatch;
+    });
+    if (referencesUser) {
+      throw new Error('Cannot permanently delete this user while a ' + entry[3] +
         ' record references the account; reassign the governed record first or deactivate the user instead.');
     }
   });
+  const approvalTab = DB_CONFIG.TABS.CHANGE_APPROVALS;
+  if (approvalTab && email) {
+    const approvals = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(approvalTab) || []) : (getTableRecords_(approvalTab) || []);
+    const pendingAssignment = approvals.some(function (row) {
+      const assignedTo = String(row.Assigned_To || '').trim().toLowerCase();
+      const status = String(row.Status || 'Pending').trim().toLowerCase();
+      return assignedTo === email && status === 'pending';
+    });
+    if (pendingAssignment) {
+      throw new Error('Cannot permanently delete this user while a pending Change Approval is assigned to the account; delegate or reassign the approval first or deactivate the user instead.');
+    }
+  }
   return true;
 }
 
@@ -612,7 +633,7 @@ function apiAdminDeleteUser(userId, confirmationText) {
     const target = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', id);
     if (!target) throw new Error('User not found. Refresh the user list and try again.');
     // Preserve cross-module assignee/owner foreign keys before removing the user profile.
-    assertUserDeletionHasNoGovernedReferences_(id);
+    assertUserDeletionHasNoGovernedReferences_(id, target.Email);
     const targetRole = normalizeRoleName_(target.Role_Name || target.Role_ID);
     if (targetRole === 'Administrator' && isTruthySheetFlag_(target.Is_Active) && isTrustedAdministratorEmail_(target.Email)) {
       const activeAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (u) {
