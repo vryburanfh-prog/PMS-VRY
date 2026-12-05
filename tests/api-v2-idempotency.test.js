@@ -222,3 +222,30 @@ test('an unresolved in-progress ledger record is not dispatched a second time', 
     [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_IN_PROGRESS/);
   assert.equal(h.calls, 1);
 });
+
+
+test('every eligible mutation call in both PMO clients explicitly supplies a stable intent key', () => {
+  const eligible = [
+    'apiCreateProject','apiUpdateProject','apiArchiveProject','apiSetWbsRecordArchived',
+    'apiDeleteWbsRecord','apiSaveMainWbs','apiSaveActivity','apiSaveExecutionDependency',
+    'apiSaveSubActivity','apiSaveTask','apiArchiveExecutionRecord','apiCreateProjectCalendarVersion',
+    'apiAssignProjectCalendar','apiCreateProjectBaseline','apiSaveProjectControlRecord',
+    'apiDeleteProjectControlRecord','apiSaveProgressLog','apiReviewProgressLog',
+    'apiSaveWeeklyReport','apiDeleteWeeklyReport','apiSaveTeamWorkloadAssignment',
+    'apiDeleteTeamWorkloadAssignment','apiSaveProcurementItem','apiDeleteProcurementItem',
+    'apiSaveFinancialItem','apiDeleteFinancialItem','apiSaveProjectWbsDepth'
+  ];
+  for (const file of ['index.html', 'Presentation.html']) {
+    const client = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    for (const endpoint of eligible) {
+      let offset = 0;
+      while ((offset = client.indexOf('.' + endpoint + '(', offset)) >= 0) {
+        const proxyStart = client.lastIndexOf('PMS_SERVER_RUN', offset);
+        assert.ok(proxyStart >= 0, file + ': missing V2 proxy for ' + endpoint);
+        assert.match(client.slice(proxyStart, offset), /\\.withIdempotencyKey\\(/,
+          file + ': ' + endpoint + ' call has no stable intent key');
+        offset += endpoint.length + 2;
+      }
+    }
+  }
+});
