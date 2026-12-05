@@ -158,3 +158,17 @@ Exact PR head `a20bb6daea4462c16eb2c1b171f2114c13b8ba74` passed all three free G
 - Total: 891 passed / 0 failed
 
 This closes source-level item 2 for the mutation families and compensation paths listed above. These are Node/mock/static tests; they do not prove deployed Google Sheets contention behavior. Real Google-account concurrency/runtime checks remain explicitly excluded and unverified. PR #105 remains Draft/open/unmerged, with no production deployment or live spreadsheet data mutation.
+
+
+## 14. Fingerprint-bound idempotency for approved change sets — 2026-12-05
+
+The approved change-set transaction now enforces the same durable replay invariant in the Node transaction engine as the Apps Script adapter:
+- A canonical JSON representation of the validated change-set request is SHA-256 fingerprinted.
+- The fingerprint is persisted in the transaction journal before domain writes begin.
+- A retry using the same stable `changeSetId` and identical canonical request returns the committed replay result without repeating domain writes or audit.
+- Reusing that transaction ID with a different request, or encountering a committed legacy journal without a verifiable fingerprint, is rejected before any new mutation.
+- Regression tests cover exact replay, changed-payload key reuse, missing-fingerprint journal rejection, and no duplicate domain/audit writes.
+
+**Boundary:** This closes the idempotency parity gap for the approved change-set workflow, where `changeSetId` is a caller-stable transaction key and the journal already exists. It does **not** make ordinary legacy CRUD endpoints idempotent. The V2 gateway's `requestId` remains a per-call correlation identifier (the gateway generates one when none is supplied), and the existing clients do not yet send a stable per-user-intent key that can be safely replayed. No payload-hash deduplication or per-attempt UUID is introduced. Extending this to ordinary legacy mutations requires a separately designed client key contract plus a durable receipt/result ledger and endpoint-specific recovery semantics; until then, those legacy calls must not be advertised as safe to retry after an ambiguous timeout.
+
+The implementation is source-level only. It does not claim Apps Script runtime/Sheets atomicity beyond the existing ScriptLock/journal/compensation model. Real deployed runtime acceptance remains excluded by the user's instruction.
