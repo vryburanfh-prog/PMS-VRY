@@ -1386,6 +1386,10 @@ function validateApiV2Request_(endpoint, args) {
 
 
 const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
+  apiGetSessionContext: { requiredTopLevelFields: ['context'], objectTopLevelFields: ['context'] },
+  apiRecalculateWeightedProgress: { requiredTopLevelFields: ['summary'], objectTopLevelFields: ['summary'] },
+  apiGetPublishedClientDeckByToken: { requiredTopLevelFields: ['deck'], objectTopLevelFields: ['deck'] },
+  apiStartFreshDatabase: { requiredTopLevelFields: ['backupName', 'backupUrl'], stringTopLevelFields: ['backupName', 'backupUrl'], arrayTopLevelFields: ['clearedTabs', 'preserved'], numberTopLevelFields: ['rowsCleared'] },
   apiSaveMainWbs: { recordKey: 'mainWbs', requiredRecordFields: ['Main_WBS_ID', 'Project_ID', 'WBS_Code', 'Module_Name'] },
   apiSaveActivity: { recordKey: 'activity', requiredRecordFields: ['Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_Name'], requireRollSummary: true },
   apiSaveSubActivity: { recordKey: 'subActivity', requiredRecordFields: ['Sub_Activity_ID', 'Project_ID', 'Activity_ID', 'Sub_Activity_Name'], requireRollSummary: true },
