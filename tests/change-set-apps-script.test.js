@@ -591,7 +591,7 @@ test('Main WBS archive is blocked while a Weekly Report retains its WBS referenc
 
 test('Main WBS ordinary save cannot bypass archived record or project restore controls', () => {
  const start = code.indexOf('function apiSaveMainWbs(');
- const end = code.indexOf('\\nfunction ', start + 1);
+ const end = code.indexOf('\nfunction ', start + 1);
  assert.ok(start >= 0 && end > start);
  const body = code.slice(start, end);
  assert.ok(body.includes('Archived projects cannot receive new or updated Main WBS records'));
