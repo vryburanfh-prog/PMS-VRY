@@ -1571,6 +1571,7 @@ function taskHasParent_(task, parentType, parentId) {
       PMS_SERVER_RUN
         .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Activity.'); resetActivityForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveActivity', 'handleSaveActivity'))
         .apiSaveActivity(payload);
     }
 
@@ -1638,6 +1639,7 @@ function taskHasParent_(task, parentType, parentId) {
         if (result && result.success === false) return alert(result.error || 'Unable to archive execution record.');
         loadProjectWbsSchedule();
       }).withFailureHandler(error => alert('Error: ' + error.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiArchiveExecutionRecord', 'archiveExecutionChild_'))
         .apiArchiveExecutionRecord(kind, id, APP_STATE.selectedProjectId, true, reason);
     }
 
@@ -1741,10 +1743,12 @@ function taskHasParent_(task, parentType, parentId) {
         }).withFailureHandler(error => {
           alert('Record saved, but dependency update failed: ' + error.message);
           loadProjectWbsSchedule();
-        }).apiSaveExecutionDependency(APP_STATE.selectedProjectId, dependencyPayload);
+        }).withIdempotencyKey(pmsIdempotencyIntent_('apiSaveExecutionDependency', 'handleSaveExecutionChild_'))
+        .apiSaveExecutionDependency(APP_STATE.selectedProjectId, dependencyPayload);
       };
       const call = PMS_SERVER_RUN.withSuccessHandler(finishSave).withFailureHandler(error => alert('Error: ' + error.message));
-      if (kind === 'SUB_ACTIVITY') call.apiSaveSubActivity(payload);
+      if (kind === 'SUB_ACTIVITY') call.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveSubActivity', 'handleSaveExecutionChild_'))
+        .apiSaveSubActivity(payload);
       else if (kind === 'TASK') call.apiSaveTask(payload);
       else alert('Select a valid execution record type.');
     }
@@ -1965,10 +1969,12 @@ function taskHasParent_(task, parentType, parentId) {
             loadGanttAndBaselines();
           }).withFailureHandler(error => {
             if (status) status.textContent = error && error.message ? error.message : 'Calendar assignment failed.';
-          }).apiAssignProjectCalendar(projectId, definition.calendarId, definition.version, expectedVersion);
+          }).withIdempotencyKey(pmsIdempotencyIntent_('apiAssignProjectCalendar', 'saveProjectCalendarFromGantt_'))
+        .apiAssignProjectCalendar(projectId, definition.calendarId, definition.version, expectedVersion);
         }).withFailureHandler(error => {
           if (status) status.textContent = error && error.message ? error.message : 'Calendar version creation failed.';
-        }).apiCreateProjectCalendarVersion(definition, reason);
+        }).withIdempotencyKey(pmsIdempotencyIntent_('apiCreateProjectCalendarVersion', 'saveProjectCalendarFromGantt_'))
+        .apiCreateProjectCalendarVersion(definition, reason);
       }).withFailureHandler(error => {
         if (status) status.textContent = error && error.message ? error.message : 'Calendar preflight failed; no calendar was changed.';
       }).apiGetProjectCalendar(projectId);
@@ -2599,6 +2605,7 @@ function taskHasParent_(task, parentType, parentId) {
       PMS_SERVER_RUN
         .withSuccessHandler(() => refreshAll())
         .withFailureHandler(err => alert('Error: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiArchiveProject', 'archiveProject'))
         .apiArchiveProject(projectId, archiveFlag, reason);
     }
 
@@ -2648,9 +2655,11 @@ function taskHasParent_(task, parentType, parentId) {
       };
 
       if (editingId) {
-        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).apiUpdateProject(editingId, payload, 'Updated via Project Register');
+        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).withIdempotencyKey(pmsIdempotencyIntent_('apiUpdateProject', 'archiveProject'))
+        .apiUpdateProject(editingId, payload, 'Updated via Project Register');
       } else {
-        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).apiCreateProject(payload);
+        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).withIdempotencyKey(pmsIdempotencyIntent_('apiCreateProject', 'archiveProject'))
+        .apiCreateProject(payload);
       }
     });
 
@@ -3357,6 +3366,7 @@ function taskHasParent_(task, parentType, parentId) {
           btn.textContent = `Save ${schema.singular}`;
           alert('Error saving record: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveProjectControlRecord', 'submitControlsRegistryForm'))
         .apiSaveProjectControlRecord(APP_STATE.selectedProjectId, st.key, payload);
     }
 
@@ -3370,6 +3380,7 @@ function taskHasParent_(task, parentType, parentId) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting record: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteProjectControlRecord', 'deleteControlsRegistryRecord'))
         .apiDeleteProjectControlRecord(APP_STATE.selectedProjectId, st.key, recordId);
     }
     
@@ -3773,6 +3784,7 @@ function taskHasParent_(task, parentType, parentId) {
           btn.textContent = 'Save Progress Log';
           alert('Error saving progress log: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveProgressLog', 'submitDailyLogForm'))
         .apiSaveProgressLog(APP_STATE.selectedProjectId, payload, applyToSchedule);
     }
 
@@ -3788,6 +3800,7 @@ function taskHasParent_(task, parentType, parentId) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error reviewing progress log: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiReviewProgressLog', 'reviewDailyLog'))
         .apiReviewProgressLog(APP_STATE.selectedProjectId, logId, decision, decision === 'Approved' && applyToSchedule);
     }
 
@@ -3983,6 +3996,7 @@ function taskHasParent_(task, parentType, parentId) {
           btn.textContent = 'Save Weekly Report';
           alert('Error saving weekly report: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveWeeklyReport', 'submitWeeklyReportForm'))
         .apiSaveWeeklyReport(APP_STATE.selectedProjectId, payload);
     }
 
@@ -3991,6 +4005,7 @@ function taskHasParent_(task, parentType, parentId) {
       PMS_SERVER_RUN
         .withSuccessHandler(() => openProgressAndWeeklyReportsModule('weekly'))
         .withFailureHandler(err => alert('Error deleting weekly report: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteWeeklyReport', 'deleteWeeklyReport'))
         .apiDeleteWeeklyReport(APP_STATE.selectedProjectId, reportId);
     }
 
@@ -4475,6 +4490,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.textContent = 'Save Assignment';
           alert('Error saving workload assignment: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveTeamWorkloadAssignment', 'submitWorkloadForm'))
         .apiSaveTeamWorkloadAssignment(APP_STATE.selectedProjectId, payload);
     }
 
@@ -4486,6 +4502,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting workload assignment: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteTeamWorkloadAssignment', 'deleteWorkloadAssignment'))
         .apiDeleteTeamWorkloadAssignment(APP_STATE.selectedProjectId, assignmentId);
     }
 
@@ -4890,6 +4907,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.textContent = 'Save Procurement Item';
           alert('Error saving procurement item: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveProcurementItem', 'submitProcurementForm'))
         .apiSaveProcurementItem(APP_STATE.selectedProjectId, payload);
     }
 
@@ -4901,6 +4919,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting procurement item: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteProcurementItem', 'deleteProcurementItem'))
         .apiDeleteProcurementItem(APP_STATE.selectedProjectId, procId);
     }
 
@@ -4959,6 +4978,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.textContent = 'Save Financial Item';
           alert('Error saving financial item: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveFinancialItem', 'submitFinancialForm'))
         .apiSaveFinancialItem(APP_STATE.selectedProjectId, payload);
     }
 
@@ -4970,6 +4990,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting financial item: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteFinancialItem', 'deleteFinancialItem'))
         .apiDeleteFinancialItem(APP_STATE.selectedProjectId, finId);
     }
 
