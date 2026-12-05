@@ -146,7 +146,7 @@ test('client RPC exposes an explicit per-intent key without changing legacy call
 test('only the explicit mutation allowlist is eligible; authentication and read APIs are excluded', () => {
   const h = createHarness();
   assert.equal(vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', h.context).includes('apiSaveMainWbs'), true);
-  assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiLoginWithPassword'), false);
-  assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiGetProjectOverviewData'), false);
-  assert.equal(h.context.PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.includes('apiAdminResetPassword'), false);
+  assert.equal(vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', h.context).includes('apiLoginWithPassword'), false);
+  assert.equal(vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', h.context).includes('apiGetProjectOverviewData'), false);
+  assert.equal(vm.runInContext('PMS_IDEMPOTENT_MUTATION_ENDPOINTS_', h.context).includes('apiAdminResetPassword'), false);
 });
