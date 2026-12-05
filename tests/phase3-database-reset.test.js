@@ -89,10 +89,11 @@ test('Start Fresh validates all selected tabs and creates a backup before cleari
 });
 
 
-test('Phase 3 database import rejects populated source/target hierarchy or governance tabs missing on the other side', () => {
+test('database import rejects populated source/target tables missing on the other side', () => {
   const helper = extractFunction('assertDatabaseImportCoverage_');
   const tabs = [
-    'PROJECTS', 'PROJECT_ASSIGNMENTS', 'MAIN_WBS', 'SUB_WBS', 'ACTIVITIES',
+    'USERS', 'AUTH_CREDENTIALS', 'AUTH_SESSIONS', 'ROLE_PERMISSIONS', 'AUDIT_LOGS', 'SYSTEM_SETTINGS',
+    'PROJECT_CALENDARS', 'PROJECTS', 'PROJECT_ASSIGNMENTS', 'MAIN_WBS', 'SUB_WBS', 'ACTIVITIES',
     'DEPENDENCIES', 'BASELINES', 'PROGRESS_UPDATES', 'MILESTONES', 'DELIVERABLES',
     'PERMITS', 'RISKS', 'ISSUES', 'REPOSITORY', 'WEEKLY_REPORTS', 'TEAM_WORKLOAD',
     'APPROVALS', 'PROCUREMENT', 'FINANCIAL',
