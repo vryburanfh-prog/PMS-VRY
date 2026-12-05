@@ -8514,6 +8514,7 @@ function buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, d
       throw new Error('CPM unavailable: Sub-Activity has inconsistent Activity/Main WBS ancestry.');
     }
   });
+  const resolvedTaskParents = {};
   (tasks || []).forEach(row => {
     let type = String(row.Parent_Type || '').trim().toUpperCase();
     let id = String(row.Parent_ID || '').trim();
@@ -8529,6 +8530,7 @@ function buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, d
         String(row.Sub_Activity_ID || '').trim() !== ancestry.Sub_Activity_ID) {
       throw new Error('CPM unavailable: Task has inconsistent immediate parent ancestry.');
     }
+    resolvedTaskParents[String(row.Task_ID || '').trim()] = { type: type, id: id };
   });
   function addNode(row, type, idField, nameField, parentType, parentId) {
     const id = String(row && row[idField] || '').trim();
@@ -8554,8 +8556,10 @@ function buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, d
   }
   (activities || []).forEach(row => addNode(row, 'ACTIVITY', 'Activity_ID', 'Activity_Name', 'MAIN_WBS', row.Main_WBS_ID));
   (subActivities || []).forEach(row => addNode(row, 'SUB_ACTIVITY', 'Sub_Activity_ID', 'Sub_Activity_Name', 'ACTIVITY', row.Activity_ID));
-  (tasks || []).forEach(row => addNode(row, 'TASK', 'Task_ID', 'Task_Name',
-    String(row.Parent_Type || '').trim().toUpperCase(), row.Parent_ID));
+  (tasks || []).forEach(row => {
+    const parent = resolvedTaskParents[String(row.Task_ID || '').trim()] || {};
+    addNode(row, 'TASK', 'Task_ID', 'Task_Name', parent.type || '', parent.id || '');
+  });
   const summary = buildAppsScriptCpmSummary_(nodes, dependencies, projectId);
   if (!summary || summary.available !== true) return summary;
   summary.activities = summary.activities.map(row => Object.assign({}, row, metadata[row.activityId] || {}));
