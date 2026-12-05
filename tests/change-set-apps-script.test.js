@@ -796,3 +796,33 @@ test('uncertain final Change Set journal writes never roll back already-applied 
   }
  }
 });
+
+
+test('Change Set blocks unknown and incompletely evidenced prior journal states', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+ }
+ assert.ok(start >= 0 && end > start);
+ const execute = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  changeSetFingerprint_: () => 'fingerprint-1',
+  assertNoUnappliedApprovedChangeRequest_: () => true
+ });
+ for (const prior of [
+  { Status: 'In_Progress', Request_Fingerprint: 'fingerprint-1' },
+  { Status: 'Unknown', Request_Fingerprint: 'fingerprint-1' },
+  { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: 'write failed', Rollback_Errors_JSON: 'not-json' },
+  { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: '', Rollback_Errors_JSON: '[]' },
+  { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: 'write failed', Rollback_Errors_JSON: '[\\"restore failed\\"]' }
+ ]) {
+  const adapter = {
+   withLock: callback => callback(),
+   getTransactionsForRequest: () => [],
+   getTransaction: () => prior
+  };
+  assert.throws(() => execute({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /Administrator reconciliation is required/);
+ }
+});
