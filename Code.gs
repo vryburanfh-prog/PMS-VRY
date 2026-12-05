@@ -7994,7 +7994,8 @@ function apiStartFreshDatabase(confirmationText) {
     DB_CONFIG.TABS.QUALITY_ACCEPTANCE, DB_CONFIG.TABS.EVM_COST_BASELINES,
     DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, DB_CONFIG.TABS.EVM_ACTUAL_COSTS,
     DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, DB_CONFIG.TABS.EVM_PERIOD_CONTROLS,
-    DB_CONFIG.TABS.CHANGE_SET_JOURNAL
+    DB_CONFIG.TABS.CHANGE_SET_JOURNAL,
+    resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_
   ];
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -8043,7 +8044,7 @@ function apiStartFreshDatabase(confirmationText) {
         { backupId: backup.getId(), clearedTabs: cleared, rowsCleared: totalRows },
         'Started fresh database: operational project records and project assignments cleared; user accounts, authentication, permissions, settings, and audit history preserved');
       return { success: true, backupName: backup.getName(), backupUrl: backup.getUrl(), clearedTabs: cleared, rowsCleared: totalRows,
-        preserved: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'System_Settings', 'Audit_Logs'] };
+        preserved: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'System_Settings', 'Audit_Logs', DB_CONFIG.TABS.API_REQUEST_LEDGER] };
     } catch (error) {
       var rollbackErrors = [];
       function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
