@@ -235,7 +235,10 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
         String(row.Parent_Type || '').trim().toUpperCase() === 'MAIN_WBS' &&
         String(row.Parent_ID || '').trim() === id;
     });
-    if (hasReferences) throw new Error('Cannot delete this Main WBS while Activities, Sub-Activities, Tasks, financial/workload records, risks, quality records or EVM evidence still reference it; use the dedicated WBS workflow.');
+    if (hasReferences) throw new Error('Cannot delete this Main WBS while Activities, Sub-Activities, Tasks, progress, financial/procurement/workload records, risks, quality records or EVM evidence still reference it; use the dedicated WBS workflow.');
+    if (changeSetHasUnifiedActionReference_('WBS_Structure', id, pid)) {
+      throw new Error('Cannot delete this Main WBS while a Unified Action references it.');
+    }
   } else if (domain === 'schedule') {
     const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES);
     if (dependencies.some(function (row) {
