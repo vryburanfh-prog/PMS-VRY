@@ -715,3 +715,84 @@ test('generic Change Set updates reject archived target records', () => {
   'archived target state must be checked before the Change Set update write');
  assert.match(body, /Archived records cannot be edited through a generic change set/);
 });
+
+
+test('uncertain final Change Set journal writes never roll back already-applied operations', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') {
+   depth--;
+   if (depth === 0) { end = i + 1; break; }
+  }
+ }
+ assert.ok(start >= 0 && end > start);
+ const execute = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  changeSetFingerprint_: () => 'fingerprint-1',
+  assertNoUnappliedApprovedChangeRequest_: () => true,
+  getApprovedProjectBaselines_: () => [{ Baseline_ID: 'B-1' }, { Baseline_ID: 'B-2' }],
+  getNowTimestamp_: () => '2026-12-06T00:00:00.000Z'
+ });
+ const changeSet = {
+  changeSetId: 'CS-1', changeRequestId: 'CR-1', projectId: 'P-1',
+  sourceBaselineId: 'B-1', sourceBaselineRevision: 1,
+  targetBaselineId: 'B-2', targetBaselineRevision: 2,
+  operations: [{
+   operationId: 'OP-1', domain: 'risk', action: 'update',
+   recordId: 'R-1', expectedRevision: 1, payload: { Risk_Description: 'after' }
+  }]
+ };
+ function makeAdapter(persistCommitted) {
+  let record = { Project_ID: 'P-1', Record_Revision: 1, Risk_Description: 'before' };
+  let journal = null, restoreCalls = 0;
+  const adapter = {
+   withLock: callback => callback(),
+   getTransactionsForRequest: () => [],
+   getTransaction: () => journal,
+   getChangeRequest: () => ({
+    Project_ID: 'P-1', Status: 'Approved',
+    Source_Baseline_ID: 'B-1', Source_Baseline_Revision: 1,
+    Approved_Baseline_ID: 'B-2', Approved_Baseline_Revision: 2
+   }),
+   getApprovalSummary: () => ({ complete: true, rejected: false }),
+   getBaseline: id => id === 'B-1'
+    ? { Baseline_ID: 'B-1', Status: 'Approved', Revision_Number: 1 }
+    : { Baseline_ID: 'B-2', Status: 'Approved', Revision_Number: 2 },
+   readRecord: () => ({ ...record }),
+   writeJournal: value => {
+    if (value.Status === 'Committed') {
+     if (persistCommitted) journal = { ...value };
+     throw new Error('simulated uncertain commit journal write');
+    }
+    journal = { ...value };
+   },
+   updateRecord: (_domain, _id, payload) => { record = { ...record, ...payload }; },
+   restoreRecord: (_domain, _id, snapshot) => { restoreCalls++; record = { ...snapshot }; },
+   deleteRecord: () => { throw new Error('unexpected delete'); },
+   createRecord: () => { throw new Error('unexpected create'); },
+   writeAudit: () => true,
+   inspect: () => ({ record, journal, restoreCalls })
+  };
+  return adapter;
+ }
+ for (const persistCommitted of [false, true]) {
+  const adapter = makeAdapter(persistCommitted);
+  assert.throws(() => execute(changeSet, 'actor@example.com', adapter),
+   /commit journal write did not confirm.*automatic rollback was not attempted/);
+  const state = adapter.inspect();
+  assert.equal(state.record.Record_Revision, 2);
+  assert.equal(state.record.Risk_Description, 'after');
+  assert.equal(state.restoreCalls, 0, 'an uncertain final commit marker must not trigger rollback');
+  assert.equal(state.journal.Status, persistCommitted ? 'Committed' : 'Prepared');
+  if (persistCommitted) {
+   assert.deepEqual(JSON.parse(JSON.stringify(execute(changeSet, 'actor@example.com', adapter))), {
+    success: true, replayed: true, changeSetId: 'CS-1'
+   });
+  } else {
+   assert.throws(() => execute(changeSet, 'actor@example.com', adapter),
+    /prior change-set execution remains Prepared/);
+  }
+ }
+});
