@@ -35,7 +35,7 @@ test('versioned API dispatcher normalizes errors without returning stack traces'
 
 test('legacy dispatcher remains available and V2 is an intentional gateway exception', () => {
  assert.ok(security.includes('function apiDispatch(functionName, args, token)'));
- assert.ok(security.includes('function apiDispatchV2(functionName, args, token, requestIdValue)'));
+ assert.ok(security.includes('function apiDispatchV2(functionName, args, token, requestIdValue, idempotencyKeyValue)'));
  const auth = fs.readFileSync(path.join(__dirname, 'api-auth-coverage.test.js'), 'utf8');
  assert.ok(auth.includes("'apiDispatchV2'"));
 });
@@ -253,7 +253,7 @@ test('main PMO RPC adapter uses V2 and preserves legacy success/failure callback
  const end = indexHtml.indexOf('window.addEventListener', start);
  const adapter = indexHtml.slice(start, end);
  assert.ok(start >= 0 && end > start);
- assert.ok(adapter.includes('.apiDispatchV2(prop, args, token)'));
+ assert.ok(adapter.includes('.apiDispatchV2(prop, args, token, '', idempotencyKey)'));
  assert.ok(adapter.includes("result.meta.contract === 'pms-vry.apps-script-rpc'"));
  assert.ok(adapter.includes('ok(result.data)'));
  assert.ok(adapter.includes('success: false'));
