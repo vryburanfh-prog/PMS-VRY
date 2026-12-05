@@ -12,6 +12,8 @@ on:
       - 'docs/modernization/PHASE3_API_INVENTORY.md'
       - 'docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json'
       - 'docs/modernization/FRESH_DATABASE_INITIALIZATION_SPEC.md'
+      - 'docs/modernization/PHASE4_IDEMPOTENCY_RECONCILIATION_RUNBOOK.md'
+      - 'docs/modernization/PHASE4_IDEMPOTENCY_RECONCILIATION_RUNBOOK.md'
       - 'docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json'
       - 'docs/modernization/FRESH_DATABASE_INITIALIZATION_SPEC.md'
       - 'index.html'
