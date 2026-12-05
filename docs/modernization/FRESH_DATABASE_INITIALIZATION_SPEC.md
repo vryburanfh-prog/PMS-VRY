@@ -77,3 +77,12 @@ Keep the existing Start Fresh action available but accurately label its preserve
 This specification is a forward-looking design record, not authorization to provision a database immediately. The final clean installation target is the **completed Phase 1–5 architecture**. During Phases 4 and 5, maintain and validate the canonical schema manifest as each module evolves. Finalize the full schema inventory and implement/accept the fresh-database creation workflow only after Phase 5 schema work is complete and stable.
 
 The intended final action belongs in the existing PMO Database Tools interface and creates a separate spreadsheet. It must not clear or automatically replace the currently connected database. The existing in-place Start Fresh operation remains separate and retains its documented preservation behavior. See the Phase 5 completion / clean database release gate in `docs/modernization/ROADMAP.md`.
+
+
+## Phase 4 schema inventory carry-forward
+
+The current source-controlled inventory is docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json. It enumerates every current DB_CONFIG.TABS entry plus the auxiliary Escalations, PMO_Snapshots, and Client_Presentations sheets, and records ordered headers where they are explicitly defined in source.
+
+**The manifest is intentionally marked DRAFT_INCOMPLETE and is not authorized as a fresh-database initializer.** Several Phase 1/2 legacy tabs are referenced by current APIs but do not have a complete ordered base-header declaration in the repository. Their exact headers must be recovered from approved Phase 1/2 schema evidence and reconciled before a new database is created. Do not infer or invent legacy headers, and do not run a schema initializer against the existing live database.
+
+Phase 5 must finalize the manifest, validate every tab and ordered header array, add all Phase 4/5 tables, and make the fresh initializer consume the finalized manifest rather than duplicating schema definitions across migration functions.
