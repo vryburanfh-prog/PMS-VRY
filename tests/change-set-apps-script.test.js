@@ -608,3 +608,13 @@ test('progress, activity and weekly report mutations reject archived hierarchy t
  const weeklyBody = code.slice(weeklyStart, weeklyEnd);
  assert.ok(weeklyBody.includes('Archived Main WBS records cannot receive new or updated Weekly Reports.'));
 });
+
+
+test('Project Controls Risk save validates active project-owned WBS references', () => {
+ const start = code.indexOf('function apiSaveProjectControlRecord(');
+ const end = code.indexOf('\\nfunction ', start + 1);
+ assert.ok(start >= 0 && end > start);
+ const body = code.slice(start, end);
+ assert.ok(body.includes("changeSetValidateProjectReferences_('risk', pid, cleanRecord)"));
+ assert.ok(body.indexOf("changeSetValidateProjectReferences_('risk', pid, cleanRecord)") < body.indexOf('saveRecordAndAuditUnderLock_'));
+});

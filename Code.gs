@@ -3531,6 +3531,8 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
   if (registryKey === 'Risks') {
     const ratingInfo = computeRiskRatingLabel_(cleanRecord.Probability, cleanRecord.Impact_Level);
     cleanRecord.Risk_Rating = ratingInfo.label;
+    // Risk/WBS links must be project-owned, active and ancestry-consistent.
+    changeSetValidateProjectReferences_('risk', pid, cleanRecord);
   }
 
   // Basic Repository URL validation
