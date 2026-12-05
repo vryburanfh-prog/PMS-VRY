@@ -51,6 +51,7 @@ test('Activity, Sub-Activity, Task and execution-dependency writes share the act
   assert.match(extractFunction('apiSaveTask'), /assertExecutionProjectActive_\(projectId\)/);
   assert.match(extractFunction('apiSaveTask'), /resolveExecutionParent_\(parentType, parentId, projectId\)/);
   assert.match(extractFunction('apiArchiveExecutionRecord'), /assertExecutionProjectActive_\(projectIdValue\)/);
+  assert.match(extractFunction('apiSetWbsRecordArchived'), /if \(!archiveFlag\) \{[\s\S]*?assertExecutionProjectActive_\(pid\)/);
   assert.match(extractFunction('apiSaveExecutionDependency'), /findExecutionScheduleNode_\(pid, successorId\)/);
   assert.match(extractFunction('apiSaveProgressLog'), /assertExecutionProjectActive_\(pid\)/);
   const acceptanceStart = governanceSource.indexOf('function apiRecordQualityAcceptance(');
