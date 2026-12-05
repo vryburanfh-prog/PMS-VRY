@@ -137,10 +137,12 @@ test('completed keys may be reused only after their 90-day expiry and reuse the 
 });
 
 test('client RPC exposes an explicit per-intent key without changing legacy calls', () => {
-  const client = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.match(client, /withIdempotencyKey/);
-  assert.match(client, /\.apiDispatchV2\(prop, args, token, '', idempotencyKey\)/);
-  assert.match(client, /pendingIdempotencyKey = ''/);
+  for (const file of ['index.html', 'Presentation.html']) {
+    const client = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.match(client, /withIdempotencyKey/);
+    assert.match(client, /\.apiDispatchV2\(prop, args, token, '', idempotencyKey\)/);
+    assert.match(client, /pendingIdempotencyKey = ''/);
+  }
 });
 
 test('only the explicit mutation allowlist is eligible; authentication and read APIs are excluded', () => {
