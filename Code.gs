@@ -8012,6 +8012,40 @@ function apiCreateDatabaseTemplateCopy() {
     lock.releaseLock();
   }
 }
+function assertPhase3DatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
+  const phase3Tabs = [
+    DB_CONFIG.TABS.SUB_ACTIVITIES, DB_CONFIG.TABS.TASKS,
+    DB_CONFIG.TABS.PROJECT_CALENDAR_ASSIGNMENTS, DB_CONFIG.TABS.CHANGE_REQUESTS,
+    DB_CONFIG.TABS.CHANGE_APPROVALS, DB_CONFIG.TABS.UNIFIED_ACTIONS,
+    DB_CONFIG.TABS.MEETINGS, DB_CONFIG.TABS.DOCUMENT_REGISTER,
+    DB_CONFIG.TABS.QUALITY_INSPECTIONS, DB_CONFIG.TABS.QUALITY_NCR,
+    DB_CONFIG.TABS.QUALITY_ACTIONS, DB_CONFIG.TABS.QUALITY_ACCEPTANCE,
+    DB_CONFIG.TABS.EVM_COST_BASELINES, DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE,
+    DB_CONFIG.TABS.EVM_ACTUAL_COSTS, DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS,
+    DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, DB_CONFIG.TABS.CHANGE_SET_JOURNAL
+  ].filter(Boolean);
+  const missingSource = [];
+  const missingTarget = [];
+  phase3Tabs.forEach(function (tabName) {
+    const sourceSheet = sourceSpreadsheet.getSheetByName(tabName);
+    const targetSheet = targetSpreadsheet.getSheetByName(tabName);
+    if (sourceSheet && !targetSheet && sourceSheet.getLastRow() > 1) {
+      missingTarget.push(tabName);
+    }
+    if (!sourceSheet && targetSheet && targetSheet.getLastRow() > 1) {
+      missingSource.push(tabName);
+    }
+  });
+  if (missingSource.length || missingTarget.length) {
+    const details = [];
+    if (missingSource.length) details.push('source is missing populated Phase 3 tabs: ' + missingSource.join(', '));
+    if (missingTarget.length) details.push('target is missing populated Phase 3 tabs: ' + missingTarget.join(', '));
+    throw new Error('Database import would create an incomplete Phase 3 dataset; ' + details.join('; ') +
+      '. Align the additive Phase 3 sheet schema on both spreadsheets before importing. No data was changed.');
+  }
+  return true;
+}
+
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var ctx;
   // Reject authenticated non-administrators before attempting to open an arbitrary Drive file.
@@ -8026,6 +8060,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   lock.waitLock(30000);
   try {
     ctx = assertDatabaseTransferAdmin_();
+    assertPhase3DatabaseImportCoverage_(source, target);
     var plan = [];
     Object.keys(DB_CONFIG.TABS).forEach(function(key) {
       var tabName = DB_CONFIG.TABS[key], src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
