@@ -2429,7 +2429,7 @@ function taskHasParent_(task, parentType, parentId) {
         })
         .withFailureHandler(err => alert('Error updating activity: ' + err.message))
         .withIdempotencyKey(pmsIdempotencyIntent_('apiQuickUpdateGanttActivity', 'submitGanttQuickEdit'))
-        .apiQuickUpdateGanttActivity(actId, updates);
+        .apiQuickUpdateGanttActivity(actId, updates, APP_STATE.selectedProjectId);
     }
 
     function renderKPIs(k) {
