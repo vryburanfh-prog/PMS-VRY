@@ -17,6 +17,16 @@ test('EVM Apps Script APIs use project permission checks and script locks', () =
   assert.ok(source.includes("assertPermission_('Financials', action, pid)"));
 });
 
+test('Financial Monitoring category changes are blocked while active EVM Actual Cost records reference the item', () => {
+ const start = source.indexOf('function apiSaveFinancialItem(');
+ const end = source.indexOf('function apiDeleteFinancialItem(', start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.includes('DB_CONFIG.TABS.EVM_ACTUAL_COSTS'));
+ assert.ok(endpoint.includes("String(row.Source_Financial_ID || '').trim() === rawId"));
+ assert.ok(endpoint.includes("String(row.Approval_Status || '') !== 'Rejected'"));
+ assert.ok(endpoint.includes('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.'));
+});
+
 test('EVM approvals enforce submitter and approver separation', () => {
   assert.ok(source.includes('The baseline creator cannot approve their own baseline.'));
   assert.ok(source.includes('The evidence submitter cannot approve their own evidence.'));
