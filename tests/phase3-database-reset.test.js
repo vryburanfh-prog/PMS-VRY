@@ -117,11 +117,11 @@ test('database import rejects populated source/target tables missing on the othe
   assert.throws(() => context.assertDatabaseImportCoverage_(
     makeSpreadsheet({ SUB_ACTIVITIES: 1 }),
     makeSpreadsheet({ SUB_ACTIVITIES: 1, TASKS: 3 })
-  ), /source is missing populated project-data tabs: TASKS/);
+  ), /source is missing populated database tabs: TASKS/);
   assert.throws(() => context.assertDatabaseImportCoverage_(
     makeSpreadsheet({ TASKS: 4 }),
     makeSpreadsheet({})
-  ), /target is missing populated project-data tabs: TASKS/);
+  ), /target is missing populated database tabs: TASKS/);
   assert.equal(context.assertDatabaseImportCoverage_(
     makeSpreadsheet({}),
     makeSpreadsheet({ TASKS: 1 })
