@@ -187,3 +187,22 @@ Exact source/test checkpoint CI:
 - Total: **895 passed / 0 failed**.
 
 This is the completion evidence for the approved change-set idempotency parity work only. Ordinary legacy CRUD endpoints remain non-idempotent on ambiguous retries because no stable per-intent client key and durable result-receipt contract are currently provided. This limitation is explicit and must not be described as completed universal mutation idempotency.
+
+
+## 16. Archived-target and Weekly Report reference protection — 2026-12-05
+
+The cross-module source audit found a missing Main WBS reference in the archive/delete preflight: Weekly Reports preserve historical Main WBS links and must prevent the referenced WBS from being archived or deleted. The audit also found that several write APIs validated project ownership but did not reject archived hierarchy targets.
+
+Implemented safeguards:
+- Added Weekly Reports to Main WBS archive and generic/dedicated delete reference preflight. A matching report with missing or inconsistent project ownership fails closed.
+- Extended the shared WBS foreign-key validator to reject archived Main WBS and legacy Sub WBS records. This applies to generic change sets and the Team Workload, Procurement and Financial Monitoring save paths that use the shared validator.
+- Added archived-ancestor checks to Activity save, Progress Log save/review and Weekly Report save paths. These paths now reject archived Main WBS, Activity or legacy Sub WBS targets before writing or applying progress side effects.
+- Added VM regression tests for archived reference rejection, Weekly Report archive protection, and missing-owner ambiguity.
+
+Exact source/test commit: `570be021e38aad24f4bb6bee9c4f0fef1f5dc0d3`.
+- Project Controls: **535 passed / 0 failed** — run [#47476066737](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476066737).
+- Project Health: **175 passed / 0 failed** — run [#47476066734](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476066734).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47476066814](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476066814).
+- Total: **898 passed / 0 failed**.
+
+**Boundary:** This closes the newly identified Weekly Report/archived-target gaps only. The broader cross-module foreign-key/side-effect matrix remains open for the other reference families and transaction paths. It is not appropriate to mark the entire Phase 3 reference gate complete yet. The four user-excluded runtime activities remain unverified, not passed.

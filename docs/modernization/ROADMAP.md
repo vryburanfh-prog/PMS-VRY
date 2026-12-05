@@ -25,7 +25,7 @@ Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases
 
 ## Phase 3 — Scheduling, progress standards, API architecture, workflow, governance, and quality
 
-**Current source status (2026-12-04):** Phase 3 remains in progress on Draft PR #105. The latest source/test head is `963627b642e4d355938201ba50117fce598087db`; Project Controls passed **409/409**, Project Health **171/171**, and PMO Snapshot Integrity **177/177** on that same head. The current PR head contains subsequent documentation-only updates. These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
+**Current source status (2026-12-05):** Phase 3 remains in progress on Draft PR #105. Latest source/test head: `570be021e38aad24f4bb6bee9c4f0fef1f5dc0d3`; Project Controls **535 passed / 0 failed**, Project Health **175 passed / 0 failed**, and PMO Snapshot Integrity **188 passed / 0 failed** (898 total). These are Node/mock/static checks only. No production deployment, live Sheets write, or schema migration has been performed.
 
 - **Scheduling and Gantt:** one relationship-aware CPM contract across Apps Script and Node, FS/SS/FF/SF dependencies, signed whole-working-day lag/lead, cycle detection, forward/backward passes, total float, critical path, and explicit separation of calculated criticality from manually marked critical activities.
 - **Project calendars:** immutable versioned calendar definitions, explicit working weekdays/holidays/exceptions/timezone metadata, compare-and-set project assignment history, calendar-aware Gantt forecast dates, and exact calendar version/hash retained in approved schedule baselines. No default workweek or holiday set is assumed.
@@ -941,3 +941,21 @@ At exact PR head `a20bb6daea4462c16eb2c1b171f2114c13b8ba74`, all three free GitH
 ### Change-set idempotency verification — 2026-12-05
 
 The Node transaction engine now matches the Apps Script change-set adapter: canonical SHA-256 request fingerprints are persisted in the journal and checked before replay or recovery decisions. Exact committed retries do not repeat writes/audit; changed or unverifiable transaction-ID reuse is rejected; matching Prepared journals remain blocked for reconciliation. Tests cover exact replay, changed payload, missing fingerprint and Prepared-state mismatch. Exact source/test head `5a79354b8ff97243aa3803cc6d9f3585f7bce28e`: Project Controls 532/0, Project Health 175/0, PMO Snapshot Integrity 188/0 (895 passed, 0 failed). This closes change-set idempotency parity; ordinary legacy CRUD retry idempotency remains open and explicitly unsupported until a stable client-intent key and durable receipt/result design are added.
+
+
+### Cross-module active-reference and archive/delete parity follow-up — 2026-12-05
+
+The source audit found that historical Weekly Reports retained a Main WBS link but were not included in the Main WBS archive/delete preflight. It also found that several write paths checked project ownership without rejecting an archived WBS/execution target. The following source safeguards and regression tests are now in place:
+
+- Main WBS archive and delete preflight now treats Weekly Report references as governed historical links; missing/inconsistent project ownership fails closed.
+- Shared WBS reference validation rejects archived Main WBS and legacy Sub WBS targets for generic change sets, Team Workload, Procurement and Financial Monitoring create/update paths.
+- Activity creation/update, Progress Log create/update/review and Weekly Report create/update reject archived hierarchy targets, preventing new writes or progress side effects against archived nodes.
+- VM regression coverage verifies archived WBS rejection, Main WBS archive blocking while Weekly Reports retain references, and fail-closed behavior for missing ownership.
+
+Exact source/test head: `570be021e38aad24f4bb6bee9c4f0fef1f5dc0d3`.
+- Project Controls: **535 passed / 0 failed** — run [#47476066737](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476066737).
+- Project Health: **175 passed / 0 failed** — run [#47476066734](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476066734).
+- PMO Snapshot Integrity: **188 passed / 0 failed** — run [#47476066814](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47476066814).
+- Total: **898 passed / 0 failed**.
+
+This is an incremental closure of identified reference/side-effect gaps, not proof that every module/reference family is exhausted. Continue the remaining cross-module inventory and side-effect audit before closing the broader Phase 3 gate. Deployed Apps Script, real identity, browser and spreadsheet migration checks remain explicitly unverified and excluded.
