@@ -589,13 +589,14 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     // Versioned authentication RPC adapter. Login calls intentionally send no prior token;
     // all other calls carry the current session token through the V2 gateway.
     const PMS_SERVER_RUN = (() => {
-      let successHandler = null, failureHandler = null;
+      let successHandler = null, failureHandler = null, pendingIdempotencyKey = '';
       const proxy = new Proxy({}, { get(_target, prop) {
         if (prop === 'withSuccessHandler') return fn => { successHandler = fn; return proxy; };
         if (prop === 'withFailureHandler') return fn => { failureHandler = fn; return proxy; };
+        if (prop === 'withIdempotencyKey') return key => { pendingIdempotencyKey = String(key || ''); return proxy; };
         if (typeof prop === 'string' && prop.indexOf('api') === 0) return (...args) => {
-          const ok = successHandler, fail = failureHandler;
-          successHandler = null; failureHandler = null;
+          const ok = successHandler, fail = failureHandler, idempotencyKey = pendingIdempotencyKey;
+          successHandler = null; failureHandler = null; pendingIdempotencyKey = '';
           const token = (prop === 'apiLoginWithGoogleCredential' || prop === 'apiLoginWithPassword') ? '' : (sessionStorage.getItem('pmo_auth_token') || '');
           google.script.run.withSuccessHandler(result => {
             if (result && result.meta && result.meta.contract === 'pms-vry.apps-script-rpc' && result.meta.schemaVersion === 1) {
@@ -620,7 +621,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             if (ok) ok(result);
           })
             .withFailureHandler(error => { if (fail) fail(error); else console.error(error); })
-            .apiDispatchV2(prop, args, token);
+            .apiDispatchV2(prop, args, token, '', idempotencyKey);
         };
         return undefined;
       }});
