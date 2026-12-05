@@ -1559,6 +1559,68 @@ function assertPrivilegedWbsRole_(projectId, action) {
 }
 
 /** Archive or restore a Main WBS, Sub WBS, or Activity. */
+function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
+  const type = String(recordType || '').trim().toLowerCase();
+  const id = String(recordId || '').trim();
+  const pid = String(projectId || '').trim();
+  if (!id || !pid || (type !== 'main' && type !== 'activity')) {
+    throw new Error('A valid WBS type, record ID and project ID are required for archive reference validation.');
+  }
+  const readRows = function (tabName) {
+    return typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
+  };
+  const references = type === 'main' ? [
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Main_WBS_ID'], 'Progress update'],
+    [DB_CONFIG.TABS.FINANCIAL, ['Main_WBS_ID'], 'Financial Monitoring'],
+    [DB_CONFIG.TABS.TEAM_WORKLOAD, ['Main_WBS_ID'], 'Team Workload'],
+    [DB_CONFIG.TABS.RISKS, ['Related_Main_WBS_ID'], 'Risk'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['WBS_ID', 'Main_WBS_ID'], 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['WBS_ID', 'Main_WBS_ID'], 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, ['WBS_ID', 'Main_WBS_ID'], 'Quality NCR'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['WBS_ID', 'Main_WBS_ID'], 'Earned Value']
+  ] : [
+    [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Activity_ID'], 'Progress update'],
+    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['Activity_ID'], 'Earned Value'],
+    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['Activity_ID'], 'Quality inspection'],
+    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['Activity_ID'], 'Quality Acceptance'],
+    [DB_CONFIG.TABS.QUALITY_NCR, ['Activity_ID'], 'Quality NCR']
+  ];
+  references.forEach(function (entry) {
+    const matches = readRows(entry[0]).filter(function (row) {
+      return entry[1].some(function (field) { return String(row[field] || '').trim() === id; });
+    });
+    matches.forEach(function (row) {
+      if (String(row.Project_ID || '').trim() !== pid) {
+        throw new Error('Cannot archive this WBS record: ' + entry[2] +
+          ' reference has missing or inconsistent project ownership.');
+      }
+    });
+    if (matches.length) {
+      throw new Error('Cannot archive this WBS record while a ' + entry[2] +
+        ' record references it; retain the WBS node or reassign the governed record first.');
+    }
+  });
+  if (type === 'activity') {
+    const dependencies = readRows(DB_CONFIG.TABS.DEPENDENCIES).filter(function (row) {
+      return String(row.Predecessor_ID || '').trim() === id ||
+        String(row.Successor_ID || '').trim() === id;
+    });
+    dependencies.forEach(function (row) {
+      if (String(row.Project_ID || '').trim() !== pid) {
+        throw new Error('Cannot archive this Activity: schedule dependency has missing or inconsistent project ownership.');
+      }
+      if (isActiveDependencyRecord_(row)) {
+        throw new Error('Remove or reassign active schedule dependencies before archiving this Activity.');
+      }
+    });
+  }
+  if (type === 'activity' && changeSetHasUnifiedActionReference_('WBS_Schedule', id, pid)) {
+    throw new Error('Cannot archive this Activity while a Unified Action references it; close or reassign the action through the governance workflow first.');
+  }
+  return true;
+}
+
 function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, reason) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -1587,6 +1649,9 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
         (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
           String(row.Project_ID || '').trim() === pid && String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived));
       if (hasActiveChildren) throw new Error('Archive or reassign active Sub-Activities and Tasks before archiving this Activity.');
+    }
+    if (archiveFlag && (type === 'main' || type === 'activity')) {
+      assertWbsArchiveReferenceSafe_(type, recordId, pid);
     }
     const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE' };
     const action = archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD';
