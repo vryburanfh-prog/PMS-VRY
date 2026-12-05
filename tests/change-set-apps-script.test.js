@@ -377,11 +377,13 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
   tables[tab] = [];
  }
  tables.Dependencies = [{ Project_ID: 'P-1', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
- assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /active schedule dependency/);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /schedule dependency/);
  // Missing ownership is ambiguous: a matching active dependency must block deletion.
  tables.Dependencies = [{ Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
- assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /active schedule dependency/);
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /schedule dependency/);
  // A dependency explicitly owned by a different project must not block this project.
+ tables.Dependencies = [{ Project_ID: 'P-1', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: false }];
+ assert.throws(() => context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), /schedule dependency/);
  tables.Dependencies = [{ Project_ID: 'P-2', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
  assert.equal(context.changeSetValidateDeleteSafety_('schedule', 'ACT-1', 'P-1', {}), true);
  tables.Dependencies = [];
