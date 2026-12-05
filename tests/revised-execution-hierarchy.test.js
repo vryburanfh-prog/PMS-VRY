@@ -1001,3 +1001,21 @@ test('ordinary Sub-Activity and Task saves cannot implicitly restore archived re
   assert.ok(subSource.indexOf('Archived Sub-Activities cannot be edited') < subSource.indexOf("Is_Archived: 'FALSE'"));
   assert.ok(taskSource.indexOf('Archived Tasks cannot be edited') < taskSource.indexOf("Is_Archived: 'FALSE'"));
 });
+
+test('Activity save captures prior audit IDs before the first Activity or dependency mutation', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiSaveActivity(payload)');
+  const end = source.indexOf('function assertExecutionReparentSafe_(', start);
+  const fn = source.slice(start, end);
+  const auditSnapshot = fn.indexOf('const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS)');
+  const activityWrite = fn.indexOf('updateRecordById_(DB_CONFIG.TABS.ACTIVITIES');
+  const activityInsert = fn.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.ACTIVITIES');
+  assert.ok(auditSnapshot >= 0, 'Activity audit identity snapshot must be captured');
+  const firstMutation = Math.min(
+    activityWrite < 0 ? Infinity : activityWrite,
+    activityInsert < 0 ? Infinity : activityInsert
+  );
+  assert.ok(firstMutation >= 0, 'Activity save must contain a record write');
+  assert.ok(auditSnapshot < firstMutation,
+    'Audit snapshot read failures must occur before Activity or dependency writes begin');
+});
