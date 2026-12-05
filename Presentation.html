@@ -2073,6 +2073,7 @@ function taskHasParent_(task, parentType, parentId) {
           btn.textContent = '⟳ Recalculate Weighted Progress';
           alert('Error recalculating progress: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiRecalculateWeightedProgress', 'runWeightedProgressRollup'))
         .apiRecalculateWeightedProgress(APP_STATE.selectedProjectId, method);
     }
 
@@ -2427,6 +2428,7 @@ function taskHasParent_(task, parentType, parentId) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error updating activity: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiQuickUpdateGanttActivity', 'submitGanttQuickEdit'))
         .apiQuickUpdateGanttActivity(actId, updates);
     }
 
@@ -6261,6 +6263,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to save schedule: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveDigestTriggerConfig', 'saveDigestScheduleConfig_'))
         .apiSaveDigestTriggerConfig(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -6520,6 +6523,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       PMS_SERVER_RUN
         .withSuccessHandler(res => renderEscalationsContent_(res))
         .withFailureHandler(err => alert('Failed to resolve escalation: ' + (err && err.message ? err.message : err)))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertEscalationItem', 'resolveEscalationRow_'))
         .apiUpsertEscalationItem(updated, APP_STATE.selectedProjectId || '');
     }
 
@@ -6567,6 +6571,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to save escalation: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertEscalationItem', 'saveEscalationForm_'))
         .apiUpsertEscalationItem(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -6813,6 +6818,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to capture snapshot: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiCapturePmoSnapshot', 'capturePhase19Snapshot_'))
         .apiCapturePmoSnapshot(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -7485,7 +7491,8 @@ function submitGenerateClientDeck() {
       btn.textContent = '✨ Generate & Publish Presentation';
       alert('Error generating deck: ' + (err && err.message ? err.message : err));
     })
-    .apiGenerateClientPresentation(config);
+    .withIdempotencyKey(pmsIdempotencyIntent_('apiGenerateClientPresentation', 'submitGenerateClientDeck'))
+        .apiGenerateClientPresentation(config);
 }
 
 function copyGeneratedDeckUrl() {
