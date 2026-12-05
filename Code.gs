@@ -3519,18 +3519,18 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
 }
-function apiQuickUpdateGanttActivity(activityId, updates, projectId) {
+function apiQuickUpdateGanttActivity(activityId, updates) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-    const pid = String(projectId || '').trim();
+    updates = updates || {};
+    const pid = String(updates.Project_ID || '').trim();
     const ctx = assertPermission_('WBS_Schedule', 'edit', pid);
     const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
     if (!existing) throw new Error('Activity not found: ' + activityId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Activity does not belong to the active project.');
     if (isTruthySheetFlag_(existing.Is_Archived)) throw new Error('Archived Activities cannot be edited through the Interactive Gantt update endpoint; restore the Activity first.');
-    updates = updates || {};
     const bStart = updates.Baseline_Start_Date !== undefined ? updates.Baseline_Start_Date : existing.Baseline_Start_Date;
     const bEnd = updates.Baseline_Finish_Date !== undefined ? updates.Baseline_Finish_Date : existing.Baseline_Finish_Date;
     const fStart = updates.Forecast_Start_Date !== undefined ? updates.Forecast_Start_Date : existing.Forecast_Start_Date;
