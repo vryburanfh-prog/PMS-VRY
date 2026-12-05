@@ -563,7 +563,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       try { window.sessionStorage.removeItem(key); } catch (error) {}
     }
     function pmsIdempotencyIntent_(endpoint, intentId) {
-      const storageKey = 'pmo-idempotency:v1:' + String(endpoint || '') + ':' + String(intentId || 'default');
+      const projectScope = typeof APP_STATE !== 'undefined' && APP_STATE ? String(APP_STATE.selectedProjectId || '') : '';
+      const storageKey = 'pmo-idempotency:v1:' + projectScope + ':' + String(endpoint || '') + ':' + String(intentId || 'default');
       let key = pmsIdempotencyStorageGet_(storageKey);
       if (!key) {
         const randomPart = window.crypto && typeof window.crypto.randomUUID === 'function'
