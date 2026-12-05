@@ -72,6 +72,7 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
    if (type === 'MAIN_WBS') return { Main_WBS_ID: id, Activity_ID: '', Sub_Activity_ID: '' };
    throw new Error('invalid parent type');
   },
+  __evmRecords: null,
   findRecordRowById_: (tab, field, id) => {
    const rows = {
     'Activities:ACT-1': { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
@@ -85,7 +86,7 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
     'Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
     'Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-ARCH' },
     'Tasks:T-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-OTHER', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1' },
-    'Main:MW-1': null, 'Main:MW-OTHER': { Project_ID: 'P-1' }, 'Sub:SW-1': { Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' },
+    'Main:MW-1': { Project_ID: 'P-1', Is_Archived: false }, 'Main:MW-OTHER': { Project_ID: 'P-1', Is_Archived: false }, 'Sub:SW-1': { Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false },
     'Main:MW-2': { Project_ID: 'P-2' }
    };
    return Object.prototype.hasOwnProperty.call(rows, tab + ':' + id) ? rows[tab + ':' + id] : null;

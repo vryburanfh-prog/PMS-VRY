@@ -196,14 +196,35 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
       }
     }
   }
+  if (executionMainWbsId) {
+    const executionMain = evmFindOwnedRecord_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
+      executionMainWbsId, pid, 'Earned Value execution Main WBS');
+    if (String(executionMain.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+        ['YES', '1'].indexOf(String(executionMain.Is_Archived || '').trim().toUpperCase()) !== -1) {
+      throw new Error('Earned Value cannot reference an archived execution Main WBS.');
+    }
+  }
   if (wbs) {
     const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', wbs);
     const legacy = main ? null : (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs) : null) || findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs);
     const record = main || legacy;
     if (!record) throw new Error('Earned Value WBS not found: ' + wbs);
     if (String(record.Project_ID || '').trim() !== pid) throw new Error('Earned Value WBS belongs to another project.');
+    if (String(record.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+        ['YES', '1'].indexOf(String(record.Is_Archived || '').trim().toUpperCase()) !== -1) {
+      throw new Error('Earned Value cannot reference an archived WBS record.');
+    }
     const referencedMainWbsId = main ? wbs : String(record.Parent_Main_WBS_ID || record.Parent_WBS_ID || '').trim();
-    if (executionMainWbsId && referencedMainWbsId && executionMainWbsId !== referencedMainWbsId) {
+    if (!referencedMainWbsId) throw new Error('Earned Value legacy Sub WBS must have a parent Main WBS.');
+    if (!main) {
+      const parentMain = evmFindOwnedRecord_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
+        referencedMainWbsId, pid, 'Earned Value legacy Sub WBS parent Main WBS');
+      if (String(parentMain.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+          ['YES', '1'].indexOf(String(parentMain.Is_Archived || '').trim().toUpperCase()) !== -1) {
+        throw new Error('Earned Value cannot reference a legacy Sub WBS under an archived Main WBS.');
+      }
+    }
+    if (executionMainWbsId && executionMainWbsId !== referencedMainWbsId) {
       throw new Error('Earned Value WBS_ID must match the execution node Main WBS ancestry.');
     }
   }
