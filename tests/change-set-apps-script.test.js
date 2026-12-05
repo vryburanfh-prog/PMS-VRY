@@ -223,6 +223,19 @@ test('change-set adapter rechecks project permission, assignment and active proj
  assert.ok(lock >= 0 && permission > lock && assignment > permission && project > assignment);
 });
 
+test('Change Set project guards reject both archived flag and Archived project status', () => {
+ const lockStart = source.indexOf('withLock: function (callback) {');
+ const lockEnd = source.indexOf('getTransaction: function', lockStart);
+ const requireStart = source.indexOf('function changeSetRequireProject_(');
+ const requireEnd = source.indexOf('function apiApplyApprovedChangeSet(', requireStart);
+ const lockedGuard = source.slice(lockStart, lockEnd);
+ const requestGuard = source.slice(requireStart, requireEnd);
+ for (const guard of [lockedGuard, requestGuard]) {
+  assert.ok(guard.includes('isTruthySheetFlag_(project.Is_Archived)'));
+  assert.ok(guard.includes("String(project.Project_Status || '').trim().toLowerCase() === 'archived'"));
+ }
+});
+
 test('change-set adapter rejects reserved and workflow fields instead of silently dropping them', () => {
  assert.ok(source.includes("throw new Error('Change-set payload cannot set reserved system or workflow field: ' + key)"));
  assert.ok(source.includes('changeSetValidatePayloadFields_(domain, action, item.payload)'));
