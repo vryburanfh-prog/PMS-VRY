@@ -537,7 +537,7 @@ test('Weekly Report deletion preserves Unified Action source references', () => 
 
 test('cross-module WBS references reject archived nodes and preserve Weekly Report links', () => {
  const start = source.indexOf('function changeSetAssertProjectReference_(');
- const end = source.indexOf('\\nfunction changeSetValidateProjectReferences_(', start);
+ const end = source.indexOf('\nfunction changeSetValidateProjectReferences_(', start);
  assert.ok(start >= 0 && end > start);
  const rows = {
   Main_WBS: [{ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: 'TRUE' }],
@@ -555,7 +555,7 @@ test('cross-module WBS references reject archived nodes and preserve Weekly Repo
  assert.throws(() => context.changeSetAssertProjectReference_('Sub_WBS', 'Sub_WBS_ID', 'SW-1', 'P-1', 'Record Sub WBS'), /reference is archived/);
 
  const mainDeleteStart = source.indexOf('function changeSetValidateDeleteSafety_(');
- const mainDeleteEnd = source.indexOf('\\nfunction changeSetDomainRecord_(', mainDeleteStart);
+ const mainDeleteEnd = source.indexOf('\nfunction changeSetDomainRecord_(', mainDeleteStart);
  const deleteBody = source.slice(mainDeleteStart, mainDeleteEnd);
  assert.ok(deleteBody.includes('[DB_CONFIG.TABS.WEEKLY_REPORTS, \'Main_WBS_ID\']'));
  assert.ok(code.includes("[DB_CONFIG.TABS.WEEKLY_REPORTS, ['Main_WBS_ID'], 'Weekly Report']"));
