@@ -516,3 +516,63 @@ test('all EVM create and review endpoints use compensating write-and-audit helpe
       name + ' must restore its before-image if the update or audit fails');
   }
 });
+
+
+test('EVM update transaction reports incomplete rollback when the before-image write fails', () => {
+  const start = source.indexOf('function evmPersistUpdateAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const before = { Actual_Cost_ID: 'AC-2', Project_ID: 'P-1', Approval_Status: 'Submitted', Record_Revision: 1 };
+  const row = Object.assign({}, before);
+  let writes = 0;
+  const context = {
+    evmPriorAuditIds_: () => [],
+    updateRecordById_: (_tab, _field, _id, patch) => {
+      writes++;
+      if (writes === 1) {
+        Object.assign(row, patch);
+        throw new Error('injected EVM primary write failure');
+      }
+      throw new Error('injected EVM compensation failure');
+    },
+    evmWriteAudit_: () => { throw new Error('audit must not run'); },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('ActualCosts', 'Actual_Cost_ID', 'AC-2', before,
+    { Approval_Status: 'Approved', Record_Revision: 2 }, {}, 'REVIEW_EVM', 'test'),
+    /EVM record update failed and automatic rollback was incomplete.*injected EVM compensation failure/);
+  assert.equal(row.Approval_Status, 'Approved');
+  assert.equal(writes, 2);
+});
+
+test('EVM create transaction reports incomplete rollback when a partially persisted row cannot be removed', () => {
+  const start = source.indexOf('function evmPersistNewRecordAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const rows = [];
+  const context = {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'EVM-2';
+      rows.push(Object.assign({}, record));
+      throw new Error('injected EVM create write failure');
+    },
+    deleteRecordsByIds_: () => { throw new Error('injected EVM create compensation failure'); },
+    evmPriorAuditIds_: () => [],
+    evmWriteAudit_: () => { throw new Error('audit must not run'); },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('Evidence', 'EVM_Evidence_ID', 'EVM-EV', 5,
+    { EVM_Evidence_ID: '' }, {}, 'CREATE_EVM', 'test'),
+    /EVM record write failed and automatic rollback was incomplete.*injected EVM create compensation failure/);
+  assert.equal(rows.length, 1);
+});
