@@ -264,7 +264,10 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
       // Keep the Activity row (archive it) unless every dependency is removed
       // through the CPM workflow. Missing ownership is ambiguous and blocks.
       const owner = String(row.Project_ID || '').trim();
-      return !owner || owner === pid;
+      if (!owner || owner !== pid) {
+        throw new Error('Cannot delete this Activity: matching schedule dependency has missing or inconsistent project ownership.');
+      }
+      return true;
     })) throw new Error('Cannot delete this Activity while a schedule dependency references it; remove the dependency through the CPM workflow first or archive the Activity instead.');
     const linkedActivityRecords = [
       [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Activity_ID'],
