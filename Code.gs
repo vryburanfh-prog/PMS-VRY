@@ -5811,6 +5811,11 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     }
   });
 
+  const financialCoverageText = !canViewFinancial
+    ? 'Financial coverage: restricted (Financial_Monitoring.view permission required).'
+    : (!financialRows.length
+      ? 'Financial coverage: no Financial_Monitoring records available.'
+      : 'Financial coverage: ' + unavailableFinancialRows + ' row(s) unavailable due to missing, invalid, or out-of-range amounts.');
   const digestLines = [
     'PMO ALERTS & THRESHOLD DIGEST',
     '==============================',
@@ -5818,9 +5823,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     canViewWorkload
       ? 'Workload coverage: ' + (workloadCoverageComplete ? 'complete' : unavailableWorkloadRows + ' active row(s) unavailable due to missing, invalid, or out-of-range allocations.')
       : 'Workload coverage: restricted (Team_Workload.view permission required).',
-    canViewFinancial
-      ? 'Financial coverage: ' + unavailableFinancialRows + ' row(s) unavailable due to missing, invalid, or out-of-range amounts.'
-      : 'Financial coverage: restricted (Financial_Monitoring.view permission required).',
+    financialCoverageText,
     canViewProcurement ? 'Procurement coverage: available.' : 'Procurement coverage: restricted (Procurement_Logistics.view permission required).',
     'Total Alerts: ' + alerts.length + ' (High: ' + alerts.filter(a => a.severity === 'HIGH').length +
       ', Medium: ' + alerts.filter(a => a.severity === 'MEDIUM').length +
@@ -5829,7 +5832,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   ];
 
   if (!alerts.length) {
-    const incompleteSources = !canViewWorkload || !workloadCoverageComplete || !canViewFinancial || unavailableFinancialRows > 0 || !canViewProcurement;
+    const incompleteSources = !canViewWorkload || !workloadCoverageComplete || !canViewFinancial || financialRows.length === 0 || unavailableFinancialRows > 0 || !canViewProcurement;
     digestLines.push(incompleteSources
       ? 'No alert was produced for restricted or incomplete sources; review the data-coverage notes above.'
       : 'No threshold exceptions or open procurement items detected.');
