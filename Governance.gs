@@ -984,6 +984,7 @@ function apiSaveQualityInspection(projectId, payload) {
   try {
     ctx = assertPermission_('Quality_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const input = payload || {};
     let activityId = String(input.Activity_ID || input.activityId || '').trim();
     if (activityId) assertGovernanceActiveExecutionReference_(projectId, activityId, 'Inspection Activity');
@@ -1021,6 +1022,7 @@ function apiRecordQualityInspectionResult(projectId, inspectionId, resultValue, 
   try {
     ctx = assertPermission_('Quality_Management', 'approve', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID', inspectionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Inspection');
     if (!['Requested', 'Scheduled'].includes(String(existing.Status || ''))) {
@@ -1053,6 +1055,7 @@ function apiCreateQualityNcr(projectId, payload) {
   try {
     ctx = assertPermission_('Quality_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const input = payload || {};
     const inspectionId = String(input.Inspection_ID || input.inspectionId || '').trim();
     if (inspectionId) assertRecordProjectOwnership_(
@@ -1089,6 +1092,7 @@ function apiCreateQualityAction(projectId, payload) {
   try {
     ctx = assertPermission_('Quality_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const input = payload || {};
     const ncrId = governanceText_(input.NCR_ID || input.ncrId, 'NCR_ID');
     assertRecordProjectOwnership_(
@@ -1133,6 +1137,7 @@ function apiTransitionQualityAction(projectId, qualityActionId, nextStatus) {
   try {
     ctx = assertPermission_('Quality_Management', 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', qualityActionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Action');
     const from = String(existing.Status || 'Open');
@@ -1162,6 +1167,7 @@ function apiVerifyQualityAction(projectId, qualityActionId, evidenceIds, verific
   try {
     ctx = assertPermission_('Quality_Management', 'approve', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', qualityActionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Action');
     if (String(existing.Status || '') !== 'ReadyForVerification') {
@@ -1332,6 +1338,7 @@ function apiTransitionQualityNcr(projectId, ncrId, nextStatus, evidenceIds, veri
   try {
     ctx = assertPermission_('Quality_Management', nextStatus === 'Closed' ? 'approve' : 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID', ncrId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality NCR');
     const from = String(existing.Status || 'Open');
