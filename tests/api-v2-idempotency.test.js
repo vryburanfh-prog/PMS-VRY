@@ -249,3 +249,15 @@ test('every eligible mutation call in both PMO clients explicitly supplies a sta
     }
   }
 });
+
+
+test('baseline creation returns a compact replay-safe response without its full snapshot JSON', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiCreateProjectBaseline(');
+  const end = code.indexOf('\nfunction ', start + 10);
+  assert.ok(start >= 0 && end > start);
+  const body = code.slice(start, end);
+  assert.match(body, /const responseBaseline = Object\\.assign\\(\\{\\}, record\\)/);
+  assert.match(body, /delete responseBaseline\\.Snapshot_JSON/);
+  assert.match(body, /snapshotCaptured: true/);
+});
