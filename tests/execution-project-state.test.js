@@ -153,3 +153,14 @@ test('workload, procurement and financial mutations reject archived projects aft
  assert.match(helper, /isTruthySheetFlag_\(project\.Is_Archived\)/);
  assert.match(helper, /Project_Status[^\n]+archived/);
 });
+
+
+test('workload, procurement and financial save APIs authorize before reading supplied record IDs', () => {
+ for (const name of ['apiSaveTeamWorkloadAssignment', 'apiSaveProcurementItem', 'apiSaveFinancialItem']) {
+  const body = extractFunction(name);
+  const authAt = body.indexOf('assertPermission_(');
+  const recordReadAt = body.indexOf('findRecordRowById_(');
+  assert.ok(authAt >= 0 && recordReadAt > authAt,
+   name + ' must authorize the requested create/edit action before reading a target record');
+ }
+});
