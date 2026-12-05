@@ -2829,17 +2829,15 @@ function apiSaveSubActivity(payload) {
   try {
     if (!payload || typeof payload !== 'object') throw new Error('Sub-Activity payload is required.');
     const projectId = String(payload.Project_ID || '').trim();
-    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
-    if (!project) throw new Error('Project not found.');
     const requestedId = String(payload.Sub_Activity_ID || '').trim();
+    const ctx = assertPrivilegedWbsRole_(projectId, requestedId ? 'edit' : 'create');
+    const project = assertExecutionProjectActive_(projectId);
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Sub-Activity record not found.');
     if (existing) assertRecordProjectOwnership_(existing, projectId, 'Sub-Activity record');
     if (existing && isTruthySheetFlag_(existing.Is_Archived)) {
       throw new Error('Archived Sub-Activities cannot be edited through the ordinary save endpoint; restore the Sub-Activity first.');
     }
-    const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
-    assertExecutionProjectActive_(projectId);
     const activityId = String(payload.Activity_ID || (existing && existing.Activity_ID) || '').trim();
     const ancestry = resolveExecutionParent_('ACTIVITY', activityId, projectId);
     if (existing && (String(existing.Activity_ID || '').trim() !== ancestry.Activity_ID ||
@@ -2918,17 +2916,15 @@ function apiSaveTask(payload) {
   try {
     if (!payload || typeof payload !== 'object') throw new Error('Task payload is required.');
     const projectId = String(payload.Project_ID || '').trim();
-    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
-    if (!project) throw new Error('Project not found.');
     const requestedId = String(payload.Task_ID || '').trim();
+    const ctx = assertPrivilegedWbsRole_(projectId, requestedId ? 'edit' : 'create');
+    const project = assertExecutionProjectActive_(projectId);
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', requestedId) : null;
     if (requestedId && !existing) throw new Error('Task record not found.');
     if (existing) assertRecordProjectOwnership_(existing, projectId, 'Task record');
     if (existing && isTruthySheetFlag_(existing.Is_Archived)) {
       throw new Error('Archived Tasks cannot be edited through the ordinary save endpoint; restore the Task first.');
     }
-    const ctx = assertPrivilegedWbsRole_(projectId, existing ? 'edit' : 'create');
-    assertExecutionProjectActive_(projectId);
     const inferredLegacyParentType = existing ?
       (String(existing.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
        String(existing.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS') : '';
