@@ -1441,3 +1441,9 @@ At code head cfac32cc7c9d2f08c5ad7ff168d4d1b1c557a122, all three required GitHub
 - A follow-up audit found that `apiGetPortfolioData` still used direct `Number(...)` coercion when calculating average progress and ahead/behind project counts, even after the dashboard display normalizer was hardened. Boolean and array values could therefore contaminate the upstream portfolio KPIs.
 - The Apps Script API now uses the same strict numeric/decimal-string, finite, 0–100 validation policy before counting progress coverage or calculating KPI values. Invalid values are excluded from progress coverage rather than coerced.
 - Added a regression guard to the portfolio dashboard test suite for the Apps Script endpoint's progress normalization path.
+
+
+### Phase 4 — Weekly Report archived-project and input guards
+- Weekly Report create/update and delete endpoints did not consistently reject a project whose archive state was represented by `Project_Status = Archived` or `Is_Archived`, leaving a mutation path open after project archival.
+- Both endpoints now validate the owning project after module authorization and reject archived projects. The save endpoint also normalizes a null/undefined payload before reading `Report_ID`, avoiding an uncontrolled property-access exception on malformed requests.
+- Added regression coverage for the archived-project guards on both endpoints.
