@@ -100,3 +100,25 @@ test('EVM approval revalidates the linked Sub-Activity or Task acceptance target
   const review = evmSource.slice(start, end);
   assert.match(review, /evmValidateQualityAcceptance_\(auth\.projectId, record\.Source_Acceptance_ID,\s*record\.Activity_ID, record\.WBS_ID, record\.Sub_Activity_ID, record\.Task_ID\)/);
 });
+
+test('quality inspection, NCR, action and acceptance mutations reject archived projects', () => {
+  const names = [
+    'apiSaveQualityInspection', 'apiRecordQualityInspectionResult', 'apiCreateQualityNcr',
+    'apiCreateQualityAction', 'apiTransitionQualityAction', 'apiVerifyQualityAction',
+    'apiRecordQualityAcceptance', 'apiTransitionQualityNcr'
+  ];
+  for (const name of names) {
+    const start = governanceSource.indexOf('function ' + name + '(');
+    const open = governanceSource.indexOf('{', start);
+    let depth = 0, end = -1;
+    for (let i = open; i < governanceSource.length; i += 1) {
+      if (governanceSource[i] === '{') depth += 1;
+      if (governanceSource[i] === '}') {
+        depth -= 1;
+        if (depth === 0) { end = i + 1; break; }
+      }
+    }
+    assert.ok(start >= 0 && end > start, name + ' must exist');
+    assert.match(governanceSource.slice(start, end), /assertExecutionProjectActive_\(projectId\)/, name + ' must reject archived projects');
+  }
+});
