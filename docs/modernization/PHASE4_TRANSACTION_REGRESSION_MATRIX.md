@@ -160,3 +160,16 @@ These remain source-level VM tests; live Apps Script/Sheets failure injection re
 The final-state idempotent path now verifies that a matching `CHANGE_SET_RECONCILIATION` audit exists for the same trusted Administrator, recorded prior status, disposition, evidence hash, and operation count. A final journal row without its matching decision audit is refused. Regression coverage includes missing-audit refusal.
 
 Exact CI head `61ca93a948c166f6c410447bd867e5fc0251b375` (includes regression test commit `fda38bfef0403ce8ef5f7acaf218c97766a2320b`) CI: Project Controls **658/658** ([run #3495](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192325)), Project Health **222/222** ([run #2523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192313)), PMO Snapshot Integrity **193/193** ([run #4169](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192322)); **1,073 passed / 0 failed**.
+
+
+## Database reset/import idempotency invalidation regression — 2026-12-06
+
+Start Fresh and database import now mark completed idempotency responses `RESET_INVALIDATED`, clear stored response JSON, preserve unresolved `IN_PROGRESS`/`INDETERMINATE` rows, and restore the ledger snapshot if reset/import rollback is needed. A reset-invalidated key cannot replay the old success; it becomes reusable only after its original 90-day retention expiry. The helper preflights missing/duplicate Request_ID values before any updates.
+
+Exact test head `82f5b5d31bc4627c6e2eab0a38d577e7308b520d` CI:
+- Project Controls: **662/662** — [run #3517](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662584607)
+- Project Health: **224/224** — [run #2543](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662584601)
+- PMO Snapshot Integrity: **193/193** — [run #4191](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662584569)
+- Total: **1,079 passed / 0 failed**.
+
+These remain Node/VM/source-level checks; no live or disposable-sheet reset/import was executed.
