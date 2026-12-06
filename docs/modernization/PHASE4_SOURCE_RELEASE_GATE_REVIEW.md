@@ -149,3 +149,20 @@ The latest application-code commit is `61ca93a948c166f6c410447bd867e5fc0251b375`
 
 ### Release decision and excluded verification
 **Phase 4 remains in progress at source level; PR #108 remains open, draft, and unmerged.** No merge, clasp synchronization, deployment, migration, or live spreadsheet modification was performed. The user-excluded checks—deployed Apps Script/Sheets runtime, real Google identity/role authorization, browser acceptance, and disposable-spreadsheet migration/restore—remain explicitly unverified and are not represented as passed. All work and CI used the existing zero-cost repository workflow.
+
+
+### Latest continuation — database transfer/idempotency boundary — 2026-12-06
+
+The import/reset source audit found and corrected a stale-response hazard in the durable idempotency ledger:
+- Start Fresh retains the target ledger but converts prior `COMPLETED` rows to `RESET_INVALIDATED`, clears replay JSON, and preserves `IN_PROGRESS`/`INDETERMINATE` rows unchanged.
+- Database import does not import the source spreadsheet's API_Request_Ledger. It snapshots and preserves the target instance ledger, invalidates its completed replay responses after the business-data import, and restores the snapshot if rollback is required.
+- `RESET_INVALIDATED` keys fail closed until their original 90-day expiry; expired entries may then be reused/cleaned under the existing bounded retention rules.
+- Missing/duplicate Request_ID identities are preflighted before the first invalidation write.
+
+Exact test head `d28b9461ecbc245e9decc9fa08db46a459e86fcb` passed all required workflows:
+- Project Controls: **662 passed / 0 failed** — [run #3523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795590)
+- Project Health: **224 passed / 0 failed** — [run #2548](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795561)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4197](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795559)
+- Total: **1,079 passed / 0 failed**.
+
+No Start Fresh or import was executed. These remain Node/VM/source-level tests, not live or disposable Sheets rehearsal. Phase 4 remains open at source level; the wider Governance/EVM/import-reset and reporting review plus final release-gate reconciliation continue. Phase 5 still has 18 required ordered header gaps. PR #108 remains draft/open/unmerged; no live data, production deployment, or paid service was used.
