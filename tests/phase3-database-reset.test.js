@@ -160,3 +160,32 @@ test('import coverage treats populated auxiliary PMO sheets as part of the proje
     makeSpreadsheet({}), makeSpreadsheet({ PMO_Snapshots: 3 })
   ), /source is missing populated database tabs: PMO_Snapshots/);
 });
+
+
+test('Start Fresh snapshots the idempotency ledger, invalidates only completed replay responses, and restores it on rollback', () => {
+  const fn = extractFunction('apiStartFreshDatabase');
+  const snapshot = fn.indexOf('ledgerSnapshot = {');
+  const backup = fn.indexOf('makeCopy(');
+  const clear = fn.indexOf('dataRange.clearContent()');
+  const invalidate = fn.indexOf('invalidateCompletedIdempotencyReplays_(');
+  const audit = fn.indexOf('writeAuditLog_(ctx, action, moduleName, recordId');
+  const rollback = fn.indexOf("restoreDatabaseSheetSnapshot_(ledgerSnapshot)");
+  assert.ok(snapshot >= 0 && backup > snapshot && clear > backup);
+  assert.ok(invalidate > clear && audit > invalidate,
+    'completed replay responses must be invalidated only after backup and operational reset');
+  assert.ok(rollback > fn.indexOf('} catch (error) {'),
+    'the original ledger snapshot must be restored if reset fails');
+  assert.match(fn, /idempotencyReplayResponsesInvalidated: invalidatedIdempotencyRows/);
+});
+
+test('database import invalidates completed replay responses after importing the ledger and restores the plan on failure', () => {
+  const fn = extractFunction('apiImportDatabaseFromGoogleSheet');
+  const ledgerCheck = fn.indexOf("item.tab === DB_CONFIG.TABS.API_REQUEST_LEDGER");
+  const invalidate = fn.indexOf('invalidateCompletedIdempotencyReplays_(');
+  const audit = fn.indexOf("writeAuditLog_(ctx, action, moduleName, recordId");
+  const rollback = fn.indexOf("restoreDatabaseSheetSnapshot_(item)");
+  assert.ok(ledgerCheck >= 0 && invalidate > ledgerCheck && audit > invalidate);
+  assert.ok(rollback > fn.indexOf('} catch (error) {'),
+    'import rollback must restore the source ledger snapshot with the other tables');
+  assert.match(fn, /idempotencyReplayResponsesInvalidated: invalidatedIdempotencyRows/);
+});
