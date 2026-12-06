@@ -241,7 +241,9 @@ test('portfolio financial roll-ups suppress sums when project currencies are mix
  const portfolioEnd = codeGs.indexOf('Creates a new project in Projects', portfolioStart);
  const portfolio = codeGs.slice(portfolioStart, portfolioEnd);
  assert.match(portfolio, /getConsistentProjectCurrency_\(visibleProjects\)/);
- assert.match(portfolio, /canViewFinancial && financialCurrency/);
+ assert.match(portfolio, /financialCoverageComplete = canViewFinancial && Boolean\(financialCurrency\) && visibleProjects\.every/);
+ assert.match(portfolio, /sumNullableNonNegativeField_\(rows, 'Budget_Amount'\) !== null/);
+ assert.match(portfolio, /sumNullableNonNegativeField_\(rows, 'Actual_Spend'\) !== null/);
  assert.match(executive, /portfolioCurrency: portfolioCurrency/);
 });
 
@@ -251,8 +253,9 @@ test('executive portfolio API preserves nullable legacy financial totals and com
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(api, /const canViewFinancial = canViewModule\('Financial_Monitoring'\)/);
-  assert.ok(api.includes("const totalBudget = canViewFinancial && financialCurrency ? sumNullableNonNegativeField_(visibleFinancialRows, 'Budget_Amount') : null"));
-  assert.ok(api.includes("const totalActualSpend = canViewFinancial && financialCurrency ? sumNullableNonNegativeField_(visibleFinancialRows, 'Actual_Spend') : null"));
+  assert.match(api, /const totalBudget = financialCoverageComplete \?/);
+  assert.match(api, /const totalActualSpend = financialCoverageComplete \?/);
+  assert.match(api, /financialRowsByProject = new Map\(\)/);
   assert.doesNotMatch(api, /totalBudget \+= parseFloat/);
 });
 
