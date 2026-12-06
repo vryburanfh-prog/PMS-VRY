@@ -1219,8 +1219,8 @@ function apiGetPortfolioData(filters) {
     : null;
 
   const visibleFinancialRows = financials.filter(f => visibleIds.has(String(f.Project_ID).trim()));
-  const totalBudget = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Approved_Budget') : null;
-  const totalActualSpend = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Actual_Expenditure') : null;
+  const totalBudget = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Budget_Amount') : null;
+  const totalActualSpend = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Actual_Spend') : null;
 
   // Unique filter option lists from accessible projects
   const managers = [...new Set(visibleProjects.map(p => String(p.Project_Manager || '').trim()).filter(Boolean))];
