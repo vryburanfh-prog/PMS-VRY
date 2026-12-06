@@ -4612,7 +4612,8 @@ function apiGetProjectReferenceNames(projectId) {
   // Assignment to a project does not grant access to every module's reference data.
   // Avoid reading restricted sheets and return empty maps for modules the caller cannot view.
   const canViewModule = function (moduleName) {
-    return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+    return ctx.isAdmin === true ||
+      Boolean(ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true);
   };
   const canViewProjects = canViewModule('Projects');
   const canViewSchedule = canViewModule('WBS_Schedule');
@@ -4676,7 +4677,7 @@ function apiGetTeamWorkloadData(projectId) {
     const pKey = String(p.Project_ID || '').trim();
     if (!pKey) return;
     projectMap[pKey] = p.Project_Name || pKey;
-    if (ctx.isGlobalViewer || ctx.assignedProjectIds.includes(pKey)) {
+    if (ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(pKey)) {
       visibleProjectIds.add(pKey);
     }
   });
