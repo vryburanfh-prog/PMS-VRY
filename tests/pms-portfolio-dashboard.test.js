@@ -432,3 +432,15 @@ test('portfolio financial totals are unavailable when any visible project lacks 
  assert.match(endpoint, /const totalActualSpend = financialCoverageComplete \?/);
  assert.ok(endpoint.indexOf('financialCoverageComplete') < endpoint.indexOf('const totalBudget ='));
 });
+
+
+test('executive dashboard does not report zero overload when no workload records exist', () => {
+ const start = appsScriptSource.indexOf('function apiGetExecutiveDashboardData(');
+ const end = appsScriptSource.indexOf('\nfunction ', start + 10);
+ const endpoint = appsScriptSource.slice(start, end);
+ assert.match(endpoint, /const workloadHasRecords = workloadAll\.length > 0/);
+ assert.match(endpoint, /overallocatedPeople: workloadCoverageComplete && workloadHasRecords \?/);
+ assert.match(endpoint, /status: !canViewWorkload \? 'restricted' : \(!workloadHasRecords \? 'no_records'/);
+ assert.match(endpoint, /overallocatedCount: workloadCoverageComplete && workloadHasRecords \?/);
+ assert.match(endpoint, /workloadCoverageComplete && workloadHasRecords \? overallocatedPeople : null/);
+});
