@@ -1239,8 +1239,22 @@ function apiGetPortfolioData(filters) {
 
   const visibleFinancialRows = financials.filter(f => visibleIds.has(String(f.Project_ID).trim()));
   const financialCurrency = getConsistentProjectCurrency_(visibleProjects);
-  const totalBudget = canViewFinancial && financialCurrency ? sumNullableNonNegativeField_(visibleFinancialRows, 'Budget_Amount') : null;
-  const totalActualSpend = canViewFinancial && financialCurrency ? sumNullableNonNegativeField_(visibleFinancialRows, 'Actual_Spend') : null;
+  const financialRowsByProject = new Map();
+  visibleFinancialRows.forEach(function (row) {
+    const projectKey = String(row.Project_ID || '').trim();
+    if (!financialRowsByProject.has(projectKey)) financialRowsByProject.set(projectKey, []);
+    financialRowsByProject.get(projectKey).push(row);
+  });
+  // A portfolio total must cover every visible project, not only the projects
+  // that happen to have Financial Monitoring rows. This matches the executive
+  // dashboard's fail-closed per-project roll-up behavior.
+  const financialCoverageComplete = canViewFinancial && Boolean(financialCurrency) && visibleProjects.every(function (project) {
+    const rows = financialRowsByProject.get(String(project.Project_ID || '').trim()) || [];
+    return sumNullableNonNegativeField_(rows, 'Budget_Amount') !== null &&
+      sumNullableNonNegativeField_(rows, 'Actual_Spend') !== null;
+  });
+  const totalBudget = financialCoverageComplete ? sumNullableNonNegativeField_(visibleFinancialRows, 'Budget_Amount') : null;
+  const totalActualSpend = financialCoverageComplete ? sumNullableNonNegativeField_(visibleFinancialRows, 'Actual_Spend') : null;
 
   // Unique filter option lists from accessible projects
   const managers = [...new Set(visibleProjects.map(p => String(p.Project_Manager || '').trim()).filter(Boolean))];
