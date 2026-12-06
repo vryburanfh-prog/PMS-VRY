@@ -173,3 +173,17 @@ Exact test head `d28b9461ecbc245e9decc9fa08db46a459e86fcb` CI:
 - Total: **1,079 passed / 0 failed**.
 
 These remain Node/VM/source-level checks; no live or disposable-sheet reset/import was executed.
+
+
+## WBS lifecycle and governance close-out regression — 2026-12-06
+
+- WBS archive and restore both require an active owning project before target reads.
+- Sub WBS archive and delete preflights now include `Repository_Links.Related_Sub_WBS_ID`, preventing dangling repository references.
+- Existing governance close-out exceptions are preserved: meeting transitions, transmittal acknowledgement, document review decisions, final Change Request/approval decisions, and Unified Action completion/cancellation are not blanket-blocked after archival. New governance work remains blocked.
+- Exact test head: `e31c8c245bbd8c9681c092656ac97d64430d05e9`.
+- Project Controls: **664/664** — [run #3556](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47663582670).
+- Project Health: **224/224** — [run #2569](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47663582699).
+- PMO Snapshot Integrity: **193/193** — [run #4224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47663582689).
+- Total: **1,081 passed / 0 failed**.
+
+These are source/VM/mock checks only. Deployed Apps Script and live Sheets behavior remain unverified.
