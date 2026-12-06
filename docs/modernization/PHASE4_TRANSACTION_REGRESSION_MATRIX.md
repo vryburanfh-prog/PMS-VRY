@@ -101,3 +101,16 @@ Exact test-head `512918a00d585d057ab2eb8fa99daa1648339368` CI:
 - Total: **1,068 passed / 0 failed**.
 
 Governance transition endpoints are not blanket-blocked pending a lifecycle-policy decision about legitimate close-out actions after archival. Runtime and live Sheets behavior remain unverified.
+
+
+## User-create rollback and bulk-update cache regression — 2026-12-06
+
+- Added a VM failure-injection test for a user row that is appended and then throws before `insertRecordWithGeneratedId_` returns. The catch path now recovers the generated ID from the mutated record and compensates the partial profile/related state.
+- Added a regression assertion that `batchUpdateRecordsById_` invalidates the table cache after successful changed-column writes and before returning.
+- Latest test head: `6fad8aa19497c0c732cd865dca193501b78f7bbf`.
+- Project Controls: **656/656** — [run #3461](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659114995).
+- Project Health: **221/221** — [run #2499](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659114972).
+- PMO Snapshot Integrity: **193/193** — [run #4139](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659114999).
+- Total: **1,070 passed / 0 failed**.
+
+These are Node/VM/source-level checks only. Actual Sheets partial-write and cache behavior remain unverified.
