@@ -399,6 +399,29 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
   return clean;
 }
 
+function changeSetAssertJournalSchema_() {
+  const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.CHANGE_SET_JOURNAL);
+  if (!sheet) throw new Error('Change Set Journal is missing; run the approved database schema migration before applying or reconciling Change Sets.');
+  const lastColumn = sheet.getLastColumn();
+  if (lastColumn < 1 || sheet.getLastRow() < 1) {
+    throw new Error('Change Set Journal has no header row; run the approved database schema migration before applying or reconciling Change Sets.');
+  }
+  const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(function (value) {
+    return String(value || '').trim();
+  });
+  const required = [
+    'Change_Set_ID', 'Project_ID', 'Change_Request_ID', 'Actor_ID', 'Status',
+    'Operations_JSON', 'Request_Fingerprint', 'Failure_Message', 'Rollback_Errors_JSON',
+    'Created_At', 'Updated_At', 'Before_Images_Hash', 'Reconciliation_Outcome',
+    'Reconciliation_Evidence_Hash', 'Reconciliation_Previous_Status', 'Reconciled_By', 'Reconciled_At'
+  ];
+  const missing = required.filter(function (header) { return headers.indexOf(header) === -1; });
+  if (missing.length) {
+    throw new Error('Change Set Journal schema is outdated. Run the approved database schema migration before applying or reconciling Change Sets. Missing columns: ' + missing.join(', '));
+  }
+  return true;
+}
+
 function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
   const pid = String(projectId).trim();
   const actor = String(actorEmail).trim().toLowerCase();
@@ -410,6 +433,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       try {
         if (typeof AUTH_CONTEXT_CACHE_ !== 'undefined') AUTH_CONTEXT_CACHE_ = null;
         lockedContext = assertPermission_('Approvals', 'approve', pid);
+        changeSetAssertJournalSchema_();
         assertProjectAssignment_(lockedContext, pid);
         const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
         if (!project || isTruthySheetFlag_(project.Is_Archived) || String(project.Project_Status || '').trim().toLowerCase() === 'archived') throw new Error('Project not found or archived.');
@@ -989,6 +1013,7 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
         String(project.Project_Status || '').trim().toLowerCase() === 'archived') {
       throw new Error('Project not found or archived.');
     }
+    changeSetAssertJournalSchema_();
     const journalRows = getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || [];
     const matches = journalRows.filter(function (row) {
       return String(row.Change_Set_ID || '').trim() === id;
