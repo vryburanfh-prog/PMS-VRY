@@ -348,3 +348,27 @@ Regression tests cover completed-only invalidation, preservation of unresolved s
 - Total: **1,079 passed / 0 failed**.
 
 This is source-level/VM validation only. No reset or import was executed against a live or disposable spreadsheet, and no production data was changed.
+
+
+## 2026-12-06 — WBS lifecycle and governance close-out policy reconciliation
+
+A deeper WBS lifecycle review found two additional integrity gaps and one important policy boundary.
+
+### WBS archive must be blocked for an archived parent project
+`apiSetWbsRecordArchived` previously checked project state only when restoring a WBS node. It could still archive a Main WBS, legacy Sub WBS, or Activity after the owning project had been archived. The endpoint now applies `assertExecutionProjectActive_` immediately after project-scoped authorization for both archive and restore, before target-record reads. This keeps the archived-project read-only invariant consistent across the entire WBS lifecycle API.
+
+### Repository Link foreign keys must block Sub WBS archive and deletion
+The Sub WBS archive-reference preflight and dedicated Sub WBS delete preflight omitted `Repository_Links.Related_Sub_WBS_ID`. A Repository Link could therefore retain a dangling reference after its Sub WBS was archived or deleted. Both preflights now include the Repository table and `Related_Sub_WBS_ID`, matching the already-protected Main WBS reference. Regression coverage asserts both archive and delete reference lists contain this foreign-key family.
+
+### Governance close-out is an explicit exception, not a blanket write ban
+The first guard pass briefly added active-project checks to meeting transition, transmittal acknowledgement, document rejection, and document approval. The existing `governance-project-state.test.js` policy explicitly preserves controlled close-out of existing governance records after archival, just as final Change Request decisions, final approval stages, and Unified Action completion/cancellation remain allowed. Those four new guards were removed. New governance work remains blocked by the existing create/save guards; the intentional close-out operations remain available. This preserves the established lifecycle contract rather than applying a blanket rule.
+
+**Relevant commits:** governance policy reconciliation `0e51794e1d0dd2aeebc0f2043878db72b3a95df1`; WBS archive guard `73080a1c85a74b1b31f7703a961733bb87309fd5`; Repository Link Sub WBS reference protection `417e59b12541704fb10c2223f61496c8edcb3adf`; test-policy reconciliation `e31c8c245bbd8c9681c092656ac97d64430d05e9`.
+
+**Exact test-head CI (`e31c8c245bbd8c9681c092656ac97d64430d05e9`):**
+- Project Controls: **664 passed / 0 failed** — [run #3556](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47663582670)
+- Project Health: **224 passed / 0 failed** — [run #2569](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47663582699)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47663582689)
+- Total: **1,081 passed / 0 failed**.
+
+The test head includes the application changes above and the corrected regression tests. These remain Node/VM/mock/source-level checks, not deployed Apps Script or live Sheets acceptance. No live data or production deployment was used.
