@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-06  
 **Pull request:** #108 — `pms-modernization/phase4-integration-workflow`  
-**Latest verified application-code commit:** `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0`  
+**Latest verified application-code commit:** `c4fbd4c6adddf10211f8d8c595e01fa1d81e79e7`  
 **Current PR head at this review:** documentation-only follow-up commits after the code commit  
 **Disposition:** Source-level review in progress; not a production release approval.
 
@@ -16,10 +16,10 @@ At application-code commit `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0`, the three
 
 | Workflow | Result | Run |
 |---|---:|---|
-| Project Controls Tests | 638 passed / 0 failed | [#47643773580](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47643773580) |
-| Project Health Tests | 219 passed / 0 failed | [#47643773581](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47643773581) |
-| PMO Snapshot Insert Integrity Tests | 191 passed / 0 failed | [#47643773582](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47643773582) |
-| **Total** | **1,048 passed / 0 failed** | |
+| Project Controls Tests | 648 passed / 0 failed | [#47651338596](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338596) |
+| Project Health Tests | 219 passed / 0 failed | [#47651338586](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338586) |
+| PMO Snapshot Insert Integrity Tests | 192 passed / 0 failed | [#47651338659](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338659) |
+| **Total** | **1,059 passed / 0 failed** | |
 
 The later PR commits in this review period changed documentation only. The tested application-code commit is unchanged.
 
@@ -90,4 +90,14 @@ These activities remain excluded under the current user constraint. They must be
 
 ## 9. Current release decision
 
-**Phase 4 is not yet closed. PR #108 remains draft, open, and unmerged.** The source-level security review has found no new confirmed defect in the slices reviewed, and the latest verified code head has 1,048 passing automated checks. The remaining source gates above must be closed before declaring Phase 4 source work complete. The Administrator reconciliation endpoint is now implemented at source level, including immutable before-image attestation and journal-only dispositions. Exact-head CI and deployed runtime behavior are not yet verified. Historical journal rows created before before-image attestation remain ineligible for automated reconciliation. No merge or production deployment is authorized by this report.
+**Phase 4 is not yet closed. PR #108 remains draft, open, and unmerged.** The source-level security review has found no new confirmed defect in the slices reviewed, and the latest verified code head has 1,048 passing automated checks. The remaining source gates above must be closed before declaring Phase 4 source work complete. The Administrator reconciliation endpoint is now implemented at source level, including immutable before-image attestation and journal-only dispositions. Exact-head source-level CI is verified at the application-code commit; deployed runtime behavior is not verified. Historical journal rows created before before-image attestation remain ineligible for automated reconciliation. No merge or production deployment is authorized by this report.
+
+
+## Exact-head verification — 2026-12-06
+
+- Latest PR head: `0f01ab7eade18aaabf7bf4dffb77bfecb13d8cc9` (documentation/test-only commits after application-code head `c4fbd4c6adddf10211f8d8c595e01fa1d81e79e7`).
+- Project Controls Tests: **648 passed / 0 failed**, run [#3408](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338596).
+- Project Health Tests: **219 passed / 0 failed**, run [#2455](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338586).
+- PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4087](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338659).
+- Total: **1,059 passed / 0 failed**.
+- The tested application-code commit is unchanged by the documentation/test-only commits at the PR head. This is source-level Node/VM/mock CI only; it does not verify deployed Apps Script or live Sheets behavior.
