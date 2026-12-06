@@ -411,6 +411,8 @@ function assignProjectCalendarToProject_(projectIdValue, calendarIdValue, calend
     if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId)) {
       throw new Error('Project not found: ' + projectId);
     }
+    // Calendar assignment is a project mutation; archived projects remain read-only.
+    assertExecutionProjectActive_(projectId);
     const calendarId = String(calendarIdValue || '').trim();
     const calendarVersion = Number(calendarVersionValue);
     if (!calendarId || calendarVersionValue == null || String(calendarVersionValue).trim() === '' ||
