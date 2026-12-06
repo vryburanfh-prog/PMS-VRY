@@ -4838,6 +4838,7 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
   const isUpdate = Boolean(rawId);
   const ctx = assertPermission_('Team_Workload', isUpdate ? 'edit' : 'create', pid);
 
+    assertExecutionProjectActive_(pid);
   const existing = rawId ? findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Workload assignment not found: ' + rawId + '. Refresh the project data before retrying.');
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Workload assignment');
@@ -4909,6 +4910,7 @@ function apiDeleteTeamWorkloadAssignment(projectId, assignmentId) {
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Team_Workload', 'delete', pid);
     const existing = findRecordRowById_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId);
+    assertExecutionProjectActive_(pid);
     if (!existing) throw new Error('Workload assignment not found: ' + assignmentId);
     if (String(existing.Assigned_Project_ID || '').trim() !== pid) throw new Error('Assignment does not belong to the active project.');
     return deleteRecordWithAuditRollbackUnderLock_(DB_CONFIG.TABS.TEAM_WORKLOAD, 'Assignment_ID', assignmentId,
@@ -5081,6 +5083,7 @@ function apiSaveProcurementItem(projectId, payload) {
   const isUpdate = Boolean(rawId);
   const ctx = assertPermission_('Procurement', isUpdate ? 'edit' : 'create', pid);
 
+    assertExecutionProjectActive_(pid);
   const existing = rawId ? findRecordRowById_(procTab, 'Procurement_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Procurement item not found: ' + rawId + '. Refresh the project data before retrying.');
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Procurement item');
@@ -5149,6 +5152,7 @@ function apiDeleteProcurementItem(projectId, procurementId) {
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Procurement', 'delete', pid);
     const procTab = resolvePhase10TabName_('procurement');
+    assertExecutionProjectActive_(pid);
     const existing = findRecordRowById_(procTab, 'Procurement_ID', procurementId);
     if (!existing) throw new Error('Procurement item not found: ' + procurementId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Procurement item does not belong to the active project.');
@@ -5170,6 +5174,7 @@ function apiSaveFinancialItem(projectId, payload) {
   const isUpdate = Boolean(rawId);
   const ctx = assertPermission_('Financials', isUpdate ? 'edit' : 'create', pid);
 
+    assertExecutionProjectActive_(pid);
   const existing = rawId ? findRecordRowById_(finTab, 'Financial_ID', rawId) : null;
   if (rawId && !existing) throw new Error('Financial item not found: ' + rawId + '. Refresh the project data before retrying.');
   if (isUpdate) assertRecordProjectOwnership_(existing, pid, 'Financial item');
@@ -5248,6 +5253,7 @@ function apiDeleteFinancialItem(projectId, financialId) {
     const pid = String(projectId).trim();
     const ctx = assertPermission_('Financials', 'delete', pid);
     const finTab = resolvePhase10TabName_('financials');
+    assertExecutionProjectActive_(pid);
     const existing = findRecordRowById_(finTab, 'Financial_ID', financialId);
     if (!existing) throw new Error('Financial item not found: ' + financialId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Financial item does not belong to the active project.');
