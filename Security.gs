@@ -1678,6 +1678,7 @@ function invalidateCompletedIdempotencyReplays_(reason, updatedAt) {
   const ix = {}; headers.forEach(function (header, index) { ix[header] = index; });
   let invalidated = 0;
   const seenRequestIds = {};
+  const completedRequestIds = [];
   for (let row = 1; row < values.length; row++) {
     const status = String(values[row][ix.Status] || '');
     const requestId = String(values[row][ix.Request_ID] || '').trim();
@@ -1687,14 +1688,16 @@ function invalidateCompletedIdempotencyReplays_(reason, updatedAt) {
     }
     if (seenRequestIds[requestId]) throw new Error('API_Request_Ledger contains duplicate Request_ID values; reset/import was blocked.');
     seenRequestIds[requestId] = true;
-    if (status !== 'COMPLETED') continue;
+    if (status === 'COMPLETED') completedRequestIds.push(requestId);
+  }
+  completedRequestIds.forEach(function (requestId) {
     updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
       Status: 'RESET_INVALIDATED', Response_JSON: '',
       Updated_At: String(updatedAt || new Date().toISOString()),
       Failure_Message: String(reason || 'Previous successful response invalidated by database replacement/reset.')
     });
     invalidated++;
-  }
+  });
   return invalidated;
 }
 
