@@ -282,3 +282,15 @@ test('governance meeting and document transitions reject archived projects befor
       name + ' must lock, reject archived projects, then read the target');
   }
 });
+
+
+test('WBS archive and restore both reject archived parent projects before target reads', () => {
+  const body = extractFunction('apiSetWbsRecordArchived');
+  const authAt = body.indexOf("assertPrivilegedWbsRole_(projectId, 'edit')");
+  const projectGuardAt = body.indexOf('assertExecutionProjectActive_(projectId)');
+  const targetReadAt = body.indexOf('findRecordRowById_(');
+  assert.ok(authAt >= 0 && projectGuardAt > authAt && targetReadAt > projectGuardAt,
+    'WBS archive/restore must authorize and reject archived projects before target reads');
+  assert.doesNotMatch(body, /if \(!archiveFlag\) \{\s*assertExecutionProjectActive_/,
+    'project-state guard must not be limited to restore operations');
+});
