@@ -324,3 +324,27 @@ The failure-injection suite now also covers the missing-decision-audit case. The
 **Application commit:** `61ca93a948c166f6c410447bd867e5fc0251b375`; **regression test commit:** `fda38bfef0403ce8ef5f7acaf218c97766a2320b`; **exact CI head:** `61ca93a948c166f6c410447bd867e5fc0251b375`.
 
 **Exact test-head CI:** Project Controls **658/658** ([run #3495](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192325)), Project Health **222/222** ([run #2523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192313)), and PMO Snapshot Integrity **193/193** ([run #4169](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192322)); **1,073 passed / 0 failed**.
+
+
+## 2026-12-06 — Database reset/import invalidates stale idempotency replay responses
+
+The destructive transfer audit found that Start Fresh and database import preserved `API_Request_Ledger` rows with `COMPLETED` responses. Since the V2 gateway replays a matching completed response without re-reading the affected business record, a pre-reset/pre-import success could be returned after the underlying project dataset had been cleared or replaced.
+
+**Correction:**
+- Added `RESET_INVALIDATED` as a fail-closed ledger state. It clears `Response_JSON`, records why the previous success response is no longer replayable, and returns `IDEMPOTENCY_RESET_INVALIDATED` for the same key until its original 90-day expiry.
+- Expired `RESET_INVALIDATED` rows may be reused under the existing bounded-retention policy; unresolved `IN_PROGRESS` and `INDETERMINATE` rows are deliberately preserved and are never converted into replayable outcomes.
+- Start Fresh now validates and snapshots the ledger before creating the backup/clearing operational tabs, invalidates completed replay responses after the reset, reports the number invalidated, and restores the ledger snapshot if reset rollback is required.
+- Database import invalidates completed replay responses after importing the ledger and includes the ledger in the existing rollback snapshot plan.
+- The invalidation helper preflights all Request_ID values for missing/duplicate identities before making the first ledger update.
+
+Regression tests cover completed-only invalidation, preservation of unresolved states, duplicate Request_ID refusal, stale replay blocking, expiry reuse, and reset/import rollback boundaries. The runbook documents the new state.
+
+**Application commits:** `81ba041432212b6c773d86bbeed5bcf32056a777` (ledger state/invalidation), `cffbed6f95e6645dd420773bdcdc9db217ff2102` (Start Fresh snapshot/rollback), `6523d5a98347343501f88b115e902be7706c22f1` (import invalidation), and `bfd4ad1967d62601d9e479c0f276ea26d605cfca` (ledger identity preflight). **Latest test head:** `82f5b5d31bc4627c6e2eab0a38d577e7308b520d`.
+
+**Exact test-head CI:**
+- Project Controls: **662 passed / 0 failed** — [run #3517](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662584607)
+- Project Health: **224 passed / 0 failed** — [run #2543](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662584601)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4191](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662584569)
+- Total: **1,079 passed / 0 failed**.
+
+This is source-level/VM validation only. No reset or import was executed against a live or disposable spreadsheet, and no production data was changed.
