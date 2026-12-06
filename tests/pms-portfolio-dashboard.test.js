@@ -327,6 +327,23 @@ test('executive dashboard and PMO threshold digest require explicit boolean modu
 });
 
 
+test('financial fallback and portfolio CSV export do not authorize truthy global-viewer values', () => {
+ const fallbackStart = appsScriptSource.indexOf('function resolvePhase10PermCtx_(');
+ const fallbackEnd = appsScriptSource.indexOf('\nfunction ', fallbackStart + 10);
+ assert.ok(fallbackStart >= 0 && fallbackEnd > fallbackStart);
+ const fallback = appsScriptSource.slice(fallbackStart, fallbackEnd);
+ assert.ok(fallback.includes('fallbackCtx.isGlobalViewer === true'));
+ assert.ok(!fallback.includes('|| fallbackCtx.isGlobalViewer)'));
+
+ const exportStart = appsScriptSource.indexOf('function apiExportProjectData(');
+ assert.ok(exportStart >= 0);
+ const exportEnd = appsScriptSource.indexOf('\nfunction ', exportStart + 10);
+ assert.ok(exportEnd > exportStart);
+ const exportEndpoint = appsScriptSource.slice(exportStart, exportEnd);
+ assert.ok(exportEndpoint.includes('auditCtx.isGlobalViewer === true'));
+ assert.ok(!exportEndpoint.includes('return auditCtx.isGlobalViewer ||'));
+});
+
 test('Apps Script portfolio project visibility requires an explicit boolean global-viewer flag', () => {
   const start = appsScriptSource.indexOf('function apiGetPortfolioData(');
   const end = appsScriptSource.indexOf('\nfunction ', start + 10);
