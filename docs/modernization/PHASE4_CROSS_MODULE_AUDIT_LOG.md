@@ -59,3 +59,13 @@ At commit bdf92380fdc5e50f6031cb8e0f7052839536685f, the latest push and pull-req
 - An update rollback restores an existing row only when its Change_Set_ID still identifies the transaction being reversed and its Record_Revision is exactly the expected post-update revision. A changed or foreign replacement row is blocked for Administrator reconciliation instead of being overwritten.
 - Missing rows are still restored from the validated before-image, preserving compensation for a partially persisted delete.
 - Added regression coverage for the compare-before-restore contract. Exact-head CI is pending; no runtime or live-sheet recovery test is claimed.
+
+## Exact-head validation after rollback guard
+
+At code head `67757cb23b68c7bf164a200c4fd81e2712e1ee0a`, all three required source-level workflows passed:
+- Project Controls: 635 passed, 0 failed.
+- Project Health: 216 passed, 0 failed.
+- PMO Snapshot Integrity: 190 passed, 0 failed.
+- Total: 1,041 passed, 0 failed.
+
+The first validation attempt exposed two stale source-test selectors after the adapter restore signature changed; those selectors were updated and the exact-head rerun passed. The final PR head may include a later documentation-only commit; code tested above is unchanged by that documentation update.
