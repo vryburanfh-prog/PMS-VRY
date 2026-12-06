@@ -58,7 +58,7 @@ test('recording accepted quality quantity immediately recalculates progress and 
 test('quality acceptance compensation removes only its new record and audit before recalculating progress', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function rollbackExecutionMutationAndRecalculate_(');
-  const end = code.indexOf('\\nfunction ', start + 1);
+  const end = code.indexOf('\nfunction ', start + 1);
   assert.ok(start >= 0 && end > start, 'progress compensation helper must exist');
   const helper = code.slice(start, end);
   const tables = {
@@ -94,7 +94,7 @@ test('quality acceptance compensation removes only its new record and audit befo
 test('quality acceptance compensation continues audit cleanup and recalculation when record deletion fails', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function rollbackExecutionMutationAndRecalculate_(');
-  const end = code.indexOf('\\nfunction ', start + 1);
+  const end = code.indexOf('\nfunction ', start + 1);
   assert.ok(start >= 0 && end > start, 'progress compensation helper must exist');
   const helper = code.slice(start, end);
   const tables = {
