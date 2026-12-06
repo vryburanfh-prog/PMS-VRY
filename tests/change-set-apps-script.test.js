@@ -1176,6 +1176,7 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
    assertChangeApprovalBaselineSnapshot_: () => true,
    changeSetFingerprint_: value => Array.isArray(value) ? 'before-hash' :
     value.schema === 'pms-vry.change-set-reconciliation' ? 'evidence-hash' : 'request-hash',
+   changeSetAssertJournalSchema_: () => true,
    changeSetReconciliationPreparedAuditExists_: () => withAttestation,
    changeSetReconciliationVerifyOperations_: (_journal, _prepared, outcome) => {
     verificationCalls++;
@@ -1219,5 +1220,43 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  const unattested = harness(true, 'Prepared', false);
  assert.throws(() => unattested.fn(...args), /before-image attestation is missing or inconsistent/);
  assert.equal(unattested.counts().journalWrites, 0);
+});
+
+test('Change Set Journal schema preflight rejects missing reconciliation columns before any transaction', () => {
+ const start = source.indexOf('function changeSetAssertJournalSchema_(');
+ const end = source.indexOf('\nfunction createAppsScriptChangeSetAdapter_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const required = [
+  'Change_Set_ID', 'Project_ID', 'Change_Request_ID', 'Actor_ID', 'Status',
+  'Operations_JSON', 'Request_Fingerprint', 'Failure_Message', 'Rollback_Errors_JSON',
+  'Created_At', 'Updated_At', 'Before_Images_Hash', 'Reconciliation_Outcome',
+  'Reconciliation_Evidence_Hash', 'Reconciliation_Previous_Status', 'Reconciled_By', 'Reconciled_At'
+ ];
+ function invoke(headers) {
+  const context = {
+   DB_CONFIG: { TABS: { CHANGE_SET_JOURNAL: 'Change_Set_Journal' } },
+   getMasterSpreadsheet_: () => ({ getSheetByName: () => ({
+    getLastColumn: () => headers.length,
+    getLastRow: () => 1,
+    getRange: () => ({ getValues: () => [headers] })
+   }) })
+  };
+  return vm.runInNewContext('(' + helper + ')()', context);
+ }
+ assert.equal(invoke(required), true);
+ assert.throws(() => invoke(required.filter(name => name !== 'Before_Images_Hash')),
+  /schema is outdated.*Before_Images_Hash/);
+});
+
+test('Change Set adapter performs journal schema preflight while holding the transaction lock', () => {
+ const start = source.indexOf('function createAppsScriptChangeSetAdapter_(');
+ const end = source.indexOf('\nfunction ', start + 1);
+ const adapter = source.slice(start, end);
+ assert.ok(adapter.includes('lock.waitLock(15000)'));
+ const schemaCheck = adapter.indexOf('changeSetAssertJournalSchema_()');
+ const transactionRead = adapter.indexOf('getTransactionsForRequest: function');
+ assert.ok(schemaCheck > adapter.indexOf('lockedContext = assertPermission_'));
+ assert.ok(schemaCheck < transactionRead);
 });
 
