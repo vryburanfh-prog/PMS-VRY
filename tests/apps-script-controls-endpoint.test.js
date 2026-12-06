@@ -46,7 +46,24 @@ function runPortfolioData(options) {
     isPrivilegedProjectRole_: () => false,
     getTableRecords_: tab => (opts.datasets || {})[tab] || [],
     Utilities: { formatDate: () => '2026-12-02' },
-    Session: { getScriptTimeZone: () => 'Asia/Manila' }
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    getConsistentProjectCurrency_: projects => {
+      if (!Array.isArray(projects) || !projects.length) return null;
+      const currencies = projects.map(project => String(project && project.Currency || '').trim().toUpperCase());
+      if (currencies.some(currency => !currency)) return null;
+      const unique = Array.from(new Set(currencies));
+      return unique.length === 1 ? unique[0] : null;
+    },
+    sumNullableNonNegativeField_: (rows, field) => {
+      if (!Array.isArray(rows) || !rows.length) return null;
+      let total = 0;
+      for (const row of rows) {
+        const amount = Number(row && row[field]);
+        if (row[field] == null || String(row[field]).trim() === '' || !Number.isFinite(amount) || amount < 0) return null;
+        total += amount;
+      }
+      return Number.isFinite(total) ? total : null;
+    }
   };
   return vm.runInNewContext('(' + fn + ')', context)(opts.filters || {});
 }
@@ -130,7 +147,14 @@ function runProcurementFinancialData(options) {
     resolvePhase10TabName_: kind => kind === 'procurement' ? 'Procurement' : 'Financial',
     safeGetRecordsBySheetName_: tab => datasets[tab] || [],
     nullableNonNegativeNumber_: nullableNumber,
-    sumNullableNonNegativeField_: sumField
+    sumNullableNonNegativeField_: sumField,
+    getConsistentProjectCurrency_: projects => {
+      if (!Array.isArray(projects) || !projects.length) return null;
+      const currencies = projects.map(project => String(project && project.Currency || '').trim().toUpperCase());
+      if (currencies.some(currency => !currency)) return null;
+      const unique = Array.from(new Set(currencies));
+      return unique.length === 1 ? unique[0] : null;
+    }
   };
   return vm.runInNewContext('(' + extractFunction('apiGetProcurementFinancialData') + ')', context)(opts.projectId || 'P-1');
 }
