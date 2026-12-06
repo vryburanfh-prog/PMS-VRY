@@ -283,11 +283,11 @@ test('Apps Script portfolio project visibility requires an explicit boolean glob
 
 test('executive dashboard latest progress uses the newest dated progress log and its persisted progress field', () => {
   const start = appsScriptSource.indexOf('function apiGetExecutiveDashboardData(');
-  const end = appsScriptSource.indexOf('\\nfunction ', start + 10);
+  const end = appsScriptSource.indexOf('\nfunction ', start + 10);
   const endpoint = appsScriptSource.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(endpoint, /pProg\\.slice\\(\\)\\.sort/);
-  assert.match(endpoint, /String\\(b\\.Log_Date \\|\\| ''\\)\\.localeCompare\\(String\\(a\\.Log_Date \\|\\| ''\\)\\)/);
-  assert.match(endpoint, /latestProgressRecord\\.Reported_Progress_Pct \\?\\?\\s*latestProgressRecord\\.Completion_Pct/);
-  assert.doesNotMatch(endpoint, /Latest_Progress:[^\\n]*pProg\\[pProg\\.length - 1\\]/);
+  assert.ok(endpoint.includes('pProg.slice().sort'));
+  assert.ok(endpoint.includes("String(b.Log_Date || '').localeCompare(String(a.Log_Date || ''))"));
+  assert.ok(endpoint.includes('latestProgressRecord.Reported_Progress_Pct ??'));
+  assert.ok(!endpoint.includes('pProg[pProg.length - 1]'));
 });
