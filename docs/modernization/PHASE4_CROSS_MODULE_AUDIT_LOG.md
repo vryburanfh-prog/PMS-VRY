@@ -501,3 +501,19 @@ Application-code head: `629a353f62817ad9a556ccee353fa882db286c0a`. Latest test h
 - Total: **1,097 passed / 0 failed**.
 
 These are Node/VM/mock/static checks, not deployed Apps Script or live Sheets acceptance. Broader Phase 4 audit and final release-gate reconciliation remain open.
+
+
+
+## 2026-12-07 continuation — Permanent user deletion reference coverage
+
+The account-deletion source review confirmed that permanent deletion is blocked while the target user remains referenced as a Task assignee, Unified Action owner, Quality Action owner, or assignee of a pending Change Approval. Reference matching supports both stable User_ID and normalized email where the schema permits. Project assignments, credentials, and sessions are separately snapshotted and compensated on failure; audit history is retained.
+
+Added behavioral VM tests for User_ID and email reference matches, pending approval rejection, completed approval non-blocking behavior, and the no-reference success path.
+
+Latest test head: `6ae2a243e269cd4c664ad231cfe362bea2df34fb` (application source unchanged from `629a353f62817ad9a556ccee353fa882db286c0a`).
+- Project Controls: **677 passed / 0 failed** — [run #3629](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673376).
+- Project Health: **228 passed / 0 failed** — [run #2626](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673357).
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — [run #4296](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673333).
+- Total: **1,099 passed / 0 failed**.
+
+Source-level evidence only. No live identity provider, Apps Script, or Google Sheets account deletion was exercised.
