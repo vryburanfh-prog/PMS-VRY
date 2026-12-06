@@ -6077,7 +6077,7 @@ button, input, select, textarea { min-height: 2.25rem; }
               <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(sum.visibleProjectsCount || 0)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Portfolio Budget</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Portfolio Budget · ${escapeHtmlSafe_(sum.portfolioCurrency || 'Currency unavailable')}</div>
               <div class="text-lg font-bold text-slate-900 mt-0.5">${formatCurrencyNum(sum.portfolioBudget)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
