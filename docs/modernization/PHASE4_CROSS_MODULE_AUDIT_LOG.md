@@ -162,3 +162,12 @@ The source now includes `apiReconcileChangeSetJournal(projectId, changeSetId, ex
 The controlled Administrator reconciliation endpoint and its journal before-image attestation are now implemented at source level. The first CI run exposed five test/manifest issues (API count, isolated VM helper fixtures, prepared-audit fixture, and journal manifest metadata); those were corrected. The exact current PR head has all three required workflows passing: Project Controls 648/648, Project Health 219/219, and PMO Snapshot Integrity 192/192, for **1,059 passed / 0 failed**. The application-code head tested is `c4fbd4c6adddf10211f8d8c595e01fa1d81e79e7`; later PR commits are tests/documentation/manifest updates only.
 
 The source-level implementation does not automatically reconcile historical Prepared/Rollback_Failed rows lacking the new before-image hash and preparation audit attestation. Those remain blocked for separate evidence-based repair. Live Apps Script and Google Sheets behavior remain unverified.
+
+
+## 2026-12-06 — Journal schema preflight and final reconciliation test pass
+
+A source review found that `updateRecordById_` intentionally writes only columns already present in the sheet header. The Change Set adapter now calls `changeSetAssertJournalSchema_` while holding the transaction lock before applying a Change Set, and the Administrator reconciliation endpoint calls the same preflight before reading/updating its journal. It requires all base journal columns plus `Before_Images_Hash` and the reconciliation metadata columns. Missing columns produce an explicit error; no schema is created or modified by these API paths. The approved schema migration remains a separate precondition.
+
+Dedicated regression coverage now exercises the schema helper with complete and incomplete header sets, verifies the adapter invokes the preflight under lock, and runs the Administrator reconciliation endpoint in a VM harness for committed disposition, idempotent repeat, rolled-back disposition, non-Administrator refusal, and missing-attestation refusal.
+
+Latest source-level CI at code commit `0eed4eaa85b8046a2af6ea5073f8068f69b3e91d` and test head `d0754f1f2df17bd9563af65876cf0662bd28952f`: Project Controls **651/651**, Project Health **219/219**, PMO Snapshot Integrity **192/192** — **1,062 passed / 0 failed**. Deployed Apps Script, live identity, browser, and disposable spreadsheet behavior remain unverified.
