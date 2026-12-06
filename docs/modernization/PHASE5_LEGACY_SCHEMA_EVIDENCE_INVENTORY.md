@@ -5,7 +5,7 @@
 **Evidence inventory only — not an authoritative schema manifest.** This document records what the current Phase 4 source proves about the 18 legacy tables whose complete ordered headers remain unresolved. It does not authorize fresh database initialization, migration, or any live spreadsheet mutation.
 
 Repository branch reviewed: `pms-modernization/phase4-integration-workflow`  
-Review baseline: PR #108 head `9206679a35d5c3b3c904aefc967503a908c8551f`  
+Review baseline: PR #108 head `cc3f197219e8a7593e3523634a80f6e60e610f57`  
 Primary evidence: `Database.gs` (`runPMSecurityMigration_()`), `Code.gs`, `Security.gs`, `Governance.gs`, and `docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json`.
 
 ## Key finding
@@ -82,3 +82,42 @@ The source review was extended beyond the current Phase 4 branch to the initial 
 - The historical `PMS_Source Code.zip` is a possible remaining evidence source, but it is a binary archive and was not inspected in this text-only repository review. Its existence must not be treated as proof that it contains a database template or schema.
 
 This extends the search into the earliest source commit currently available through the repository path history. It does not establish that no authoritative workbook exists outside Git history (for example, in the user's Drive or local files).
+
+
+## Targeted field-use scan (2026-12-06)
+
+A follow-on scan inspected the current branch versions of `Database.gs`, `Code.gs`, `Security.gs`, `Governance.gs`, `EVM.gs`, `ExecutionHierarchyProgress.gs`, and `InitialSetup.gs`. It traced references to the 18 unresolved sheet names and their `DB_CONFIG.TABS` keys, then checked selected API read/write paths. The observations below are **representative application field usage**, not exhaustive schemas and not canonical header evidence.
+
+| Table | Representative fields / identifiers referenced by current code | Source-level use observed |
+|---|---|---|
+| `Users` | `User_ID`, `Email`, `Full_Name`, `Role_Name`, `Is_Active`, `Assigned_Project_IDs` | Authentication, user administration, project access, and governance actor lookup |
+| `System_Settings` | `Setting_Key`, `Setting_Value` | Bootstrap configuration; only the approved `enable_financial_module` preference is selected for client-visible settings |
+| `Projects` | `Project_ID`, `Project_Name`, `Is_Archived`, plus client/manager/location, budget, date, status, and progress properties | Portfolio/project records, project scoping, dashboard roll-ups, and WBS ownership |
+| `Main_WBS` | `Main_WBS_ID`, `Project_ID`, `Module_Name`, `WBS_Weight`, `Target_Quantity`, `Baseline_Duration`, `Actual_Progress`, `Planned_Progress`, `Is_Archived` | Execution hierarchy, project progress calculation, and WBS parent validation |
+| `Activities_Schedule` | `Activity_ID`, `Project_ID`, `Main_WBS_ID`, `Predecessor_ID`, `Dependency_Type`, `Lag_Or_Lead_Days`, progress and date properties | Schedule/activity reads and writes, predecessor validation, and dependency synchronization |
+| `Schedule_Dependencies` | `Dependency_ID`, `Project_ID`, `Predecessor_ID`, `Successor_ID`, `Dependency_Type`, `Lag_Or_Lead_Days`, `Is_Active`, actor/timestamp fields | Dependency create/update/deactivate and rollback paths |
+| `Progress_Updates` | `Log_ID`, `Project_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, `Activity_ID`, `Submitted_By_Email`, `Log_Date` | Progress log create/update/delete, reference validation, and submitter attribution |
+| `Milestones` | `Milestone_ID`, `Project_ID`, `Milestone_Status`, `Is_Archived` | Project milestone roll-up and milestone API record identification |
+| `Deliverables` | `Deliverable_ID`, `Project_ID`, `General_Status` / `Status`, `Is_Archived` | Deliverable roll-up and API record identification |
+| `Permits` | `Permit_ID`, `Project_ID`, `Permit_Status` | Permit roll-up, pending permit/approval counts, and API record identification |
+| `Risks` | `Risk_ID`, `Project_ID`, `Current_Status` / `Status`, `Is_Archived` | Risk roll-up and unified-action source validation |
+| `Issues` | `Issue_ID`, `Project_ID`, `Issue_Status` / `Status`, `Is_Archived` | Issue roll-up and unified-action source validation |
+| `Repository_Links` | Project-scoped repository module/tab mapping is present; this scan did not establish a reliable full record-field list | Repository module access mapping; no complete header declaration |
+| `Weekly_Reports` | `Report_ID`, `Project_ID`, `Reporting_Week`, plus the migration's report narrative/submission fields | Weekly report create/update/delete, sorting, dashboard/report roll-ups, and unified-action source validation |
+| `Team_Workload` | `Assignment_ID`, `Assigned_Project_ID`, `Project_ID`, WBS reference fields | Workload assignment create/delete, project-scoped reads, and hierarchy reference validation |
+| `Approvals` | `Project_ID`, `Approval_Status` | Permit/approval dashboard counts and permission-scoped approval reads; this is distinct from the separate `Change_Approvals` table |
+| `Procurement_Logistics` | `Project_ID`, `Total_Cost`, `Quantity`, `Unit_Cost`, shipment/status properties | Procurement records, cost roll-up, and procurement API writes/deletes |
+| `Financial_Monitoring` | `Financial_ID`, `Project_ID`, `Budget_Amount`, `Committed_Amount`, `Actual_Spend` | Financial record create/update/delete and variance/budget-burn roll-ups |
+
+### Additional reconciliation notes
+
+- The migration appends additive fields but does not preserve a universal column order: its helper appends any missing field to the end of the existing row. Two databases with different historical header rows can therefore end with different column order.
+- The `Main_WBS` migration list includes `Updated_By` and `Updated_Date`, while Change Set metadata separately includes `Updated_By` and `Updated_At`. The helper checks exact header strings, so both timestamp variants may coexist. This is a compatibility fact to preserve and investigate, not permission to collapse or rename them.
+- `Activities_Schedule` uses the legacy predecessor fields while `Schedule_Dependencies` also stores dependency records. The code contains synchronization and rollback logic between these representations; their existence does not prove that either sheet's full legacy header row is known.
+- `Approvals` and `Change_Approvals` are different tables with different record identifiers and workflows. Do not conflate their headers.
+- The code uses alias/fallback tab resolution for Procurement and Financial Monitoring and has multiple dashboard/report read paths. The canonical tab mapping and every path must be reconciled before schema freeze.
+- The scan was targeted to the seven files listed above and representative API ranges. It is not a static whole-repository property inventory, and the listed fields are not asserted to be exhaustive.
+
+### Result
+
+The field-use scan improves the map of which current application paths depend on the 18 tables, and it identifies several compatibility seams that a schema recovery must preserve. **It closes zero of the 18 authoritative header gaps.** No headers were inferred, no manifest status was promoted, no test database was created, and no live data was changed.
