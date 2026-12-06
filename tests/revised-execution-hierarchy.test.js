@@ -515,6 +515,7 @@ test('execution archive fails closed on missing or foreign ownership in matching
         hasLock: () => false, waitLock: () => {}, releaseLock: () => {}
       }) },
       assertPrivilegedWbsRole_: () => ({ email: 'pm@example.com' }),
+      assertExecutionProjectActive_: () => true,
       findRecordRowById_: (tab, field, id) =>
         tab === 'Tasks' && id === 'T-1' ? { Task_ID: 'T-1', Project_ID: 'P-1' } : null,
       assertRecordProjectOwnership_: (row, projectId, label) => {
