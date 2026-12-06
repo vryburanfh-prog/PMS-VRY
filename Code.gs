@@ -3439,6 +3439,8 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
     const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
     if (!projectId) throw new Error('Project_ID is required.');
     const pid = String(projectId).trim();
+    // Baselines are new project-scoped records; do not create them for an archived or missing project.
+    assertExecutionProjectActive_(pid);
     if (typeof assertNoUnappliedApprovedChangeRequest_ === 'function') {
       assertNoUnappliedApprovedChangeRequest_(pid, '');
     }
