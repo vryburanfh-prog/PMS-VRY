@@ -945,7 +945,8 @@ test('Administrator reconciliation API is trusted-admin-only, locked, compare-an
  assert.match(database, /'Reconciliation_Outcome', 'Reconciliation_Evidence_Hash'/);
  assert.match(database, /'Reconciliation_Previous_Status', 'Reconciled_By', 'Reconciled_At'/);
  const start = source.indexOf('function apiReconcileChangeSetJournal(');
- const end = source.indexOf('\nfunction ', start + 1);
+ const next = source.indexOf('\nfunction ', start + 1);
+ const end = next < 0 ? source.length : next;
  assert.ok(start >= 0 && end > start);
  const endpoint = source.slice(start, end);
  assert.ok(endpoint.indexOf('lock.waitLock(15000)') < endpoint.indexOf("assertPermission_('Approvals', 'approve', pid)"));
