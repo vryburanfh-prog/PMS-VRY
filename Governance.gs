@@ -296,6 +296,7 @@ function apiTransitionMeetingRecord(projectId, meetingId, nextStatus, payload) {
   try {
     ctx = assertPermission_('Meeting_Management', targetStatus === 'Closed' ? 'approve' : 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.MEETINGS, 'Meeting_ID', meetingId);
     assertRecordProjectOwnership_(existing, projectId, 'Meeting');
     const from = String(existing.Status || 'Scheduled');
@@ -903,6 +904,7 @@ function apiAcknowledgeDocumentTransmittal(projectId, documentRecordId, recipien
   try {
     ctx = assertPermission_('Document_Control', 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     if (recipient !== String(ctx.email || '').trim().toLowerCase()) {
       throw new Error('Only the authenticated transmittal recipient may acknowledge receipt.');
     }
@@ -940,6 +942,7 @@ function apiRejectDocumentRevision(projectId, documentRecordId, reviewerComments
   try {
     ctx = assertPermission_('Document_Control', 'approve', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (String(existing.Status || '') !== 'UnderReview') throw new Error('Only UnderReview document revisions can be rejected.');
@@ -966,6 +969,7 @@ function apiApproveDocumentRevision(projectId, documentRecordId, reviewerComment
   try {
     ctx = assertPermission_('Document_Control', 'approve', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (String(existing.Status || '') !== 'UnderReview') {
