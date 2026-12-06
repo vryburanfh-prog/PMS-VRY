@@ -220,3 +220,39 @@ test('WBS deletion and project-control registry mutations reject archived projec
       name + ' must authorize, reject archived projects, then read the target record');
   }
 });
+
+
+test('WBS archive and delete preflights protect every registry WBS reference', () => {
+  const changeSetSource = fs.readFileSync(path.join(__dirname, '..', 'ChangeSet.gs'), 'utf8');
+  const extractChangeSetFunction = name => {
+    const start = changeSetSource.indexOf('function ' + name + '(');
+    assert.notEqual(start, -1, name + ' must exist in ChangeSet.gs');
+    const open = changeSetSource.indexOf('{', start);
+    let depth = 0;
+    for (let i = open; i < changeSetSource.length; i += 1) {
+      if (changeSetSource[i] === '{') depth += 1;
+      if (changeSetSource[i] === '}') { depth -= 1; if (depth === 0) return changeSetSource.slice(start, i + 1); }
+    }
+    throw new Error('Unable to extract ' + name);
+  };
+  const archive = extractFunction('assertWbsArchiveReferenceSafe_');
+  const deleteWbs = extractFunction('apiDeleteWbsRecord');
+  const changeSetDelete = extractChangeSetFunction('changeSetValidateDeleteSafety_');
+  for (const [tab, field] of [
+    ['PERMITS', 'Related_Main_WBS_ID'], ['ISSUES', 'Related_Main_WBS_ID'],
+    ['REPOSITORY', 'Related_Main_WBS_ID'], ['APPROVALS', 'Related_Main_WBS_ID'],
+    ['PERMITS', 'Related_Sub_WBS_ID'], ['ISSUES', 'Related_Sub_WBS_ID'],
+    ['APPROVALS', 'Related_Sub_WBS_ID']
+  ]) {
+    assert.ok(archive.includes('DB_CONFIG.TABS.' + tab) && archive.includes(field),
+      'WBS archive preflight must include ' + tab + '.' + field);
+  }
+  for (const [tab, field] of [['PERMITS', 'Related_Sub_WBS_ID'], ['ISSUES', 'Related_Sub_WBS_ID'], ['APPROVALS', 'Related_Sub_WBS_ID']]) {
+    assert.ok(deleteWbs.includes('DB_CONFIG.TABS.' + tab) && deleteWbs.includes("'" + field + "'"),
+      'dedicated Sub WBS delete must include ' + tab + '.' + field);
+  }
+  for (const tab of ['PERMITS', 'ISSUES', 'REPOSITORY', 'APPROVALS']) {
+    assert.ok(changeSetDelete.includes('DB_CONFIG.TABS.' + tab),
+      'Change Set Main WBS delete preflight must include ' + tab);
+  }
+});
