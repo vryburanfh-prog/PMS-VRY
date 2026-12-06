@@ -623,6 +623,12 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
     }
     assertNoUnappliedApprovedChangeRequest_(changeSet.projectId, changeSet.changeRequestId);
     const prior = adapter.getTransaction(changeSet.changeSetId);
+    if (prior && (
+      String(prior.Project_ID || '').trim() !== changeSet.projectId ||
+      String(prior.Change_Request_ID || '').trim() !== changeSet.changeRequestId
+    )) {
+      throw new Error('Change Set Journal identity does not match the project and approved change request; Administrator reconciliation is required.');
+    }
     if (prior && (!String(prior.Request_Fingerprint || '') || String(prior.Request_Fingerprint) !== requestFingerprint)) {
       throw new Error('Change-set ID has already been used with a different or unverifiable request fingerprint.');
     }
