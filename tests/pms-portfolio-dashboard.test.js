@@ -382,7 +382,7 @@ test('financial reporting resolvers use the canonical FINANCIAL tab key', () => 
     'resolvePhase14TabName_'
   ]) {
     const start = appsScriptSource.indexOf('function ' + resolverName + '(kind)');
-    const end = appsScriptSource.indexOf('\\nfunction ', start + 10);
+    const end = appsScriptSource.indexOf('\nfunction ', start + 10);
     const resolver = appsScriptSource.slice(start, end);
     assert.ok(start >= 0 && end > start, resolverName + ' should exist');
     assert.ok(resolver.includes("tabs.FINANCIAL || 'Financial_Monitoring'"), resolverName + ' should use DB_CONFIG.TABS.FINANCIAL');
