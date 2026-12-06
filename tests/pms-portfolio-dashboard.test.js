@@ -444,3 +444,21 @@ test('executive dashboard does not report zero overload when no workload records
  assert.match(endpoint, /overallocatedCount: workloadCoverageComplete && workloadHasRecords \?/);
  assert.match(endpoint, /workloadCoverageComplete && workloadHasRecords \? overallocatedPeople : null/);
 });
+
+
+test('executive and threshold digest report no workload records consistently', () => {
+ const names = ['apiGetExecutiveDashboardData', 'apiGetAlertThresholdsData'];
+ const endpoints = names.map(name => {
+   const start = appsScriptSource.indexOf('function ' + name + '(');
+   const end = appsScriptSource.indexOf('\nfunction ', start + 10);
+   assert.ok(start >= 0 && end > start, name + ' must exist');
+   return appsScriptSource.slice(start, end);
+ });
+ for (const endpoint of endpoints) {
+   assert.match(endpoint, /const workloadHasRecords = workload(?:All|Rows)\.length > 0/);
+   assert.match(endpoint, /!workloadHasRecords \? 'no_records'/);
+ }
+ assert.match(endpoints[1], /no Team_Workload records available/);
+ assert.match(endpoints[1], /!workloadHasRecords \|\| !workloadCoverageComplete/);
+ assert.match(endpoints[1], /isActiveTeamWorkloadAssignment_\(w\)/);
+});
