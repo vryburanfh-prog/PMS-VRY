@@ -1145,6 +1145,11 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
   const ctx = { isAdmin, email: 'admin@example.com', user: { email: 'admin@example.com' } };
   const sandbox = {
    AUTH_CONTEXT_CACHE_: null,
+   DB_CONFIG: { TABS: {
+    PROJECTS: 'Projects', CHANGE_SET_JOURNAL: 'Change_Set_Journal',
+    CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
+    BASELINES: 'Project_Baselines'
+   } },
    LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => { lockReleases++; } }) },
    assertPermission_: () => ctx,
    changeSetText_: (value, label) => {
