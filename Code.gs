@@ -885,6 +885,16 @@ function nullableProgressPercent_(value) {
   return numeric !== null && numeric <= 100 ? numeric : null;
 }
 
+function getConsistentProjectCurrency_(projects) {
+  if (!Array.isArray(projects) || !projects.length) return null;
+  const currencies = projects.map(function (project) {
+    return String(project && project.Currency || '').trim().toUpperCase();
+  });
+  if (currencies.some(function (currency) { return !currency; })) return null;
+  const unique = Array.from(new Set(currencies));
+  return unique.length === 1 ? unique[0] : null;
+}
+
 function sumNullableNonNegativeField_(rows, field) {
   if (!Array.isArray(rows) || !rows.length) return null;
   let total = 0;
@@ -1219,8 +1229,9 @@ function apiGetPortfolioData(filters) {
     : null;
 
   const visibleFinancialRows = financials.filter(f => visibleIds.has(String(f.Project_ID).trim()));
-  const totalBudget = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Budget_Amount') : null;
-  const totalActualSpend = canViewFinancial ? sumNullableNonNegativeField_(visibleFinancialRows, 'Actual_Spend') : null;
+  const financialCurrency = getConsistentProjectCurrency_(visibleProjects);
+  const totalBudget = canViewFinancial && financialCurrency ? sumNullableNonNegativeField_(visibleFinancialRows, 'Budget_Amount') : null;
+  const totalActualSpend = canViewFinancial && financialCurrency ? sumNullableNonNegativeField_(visibleFinancialRows, 'Actual_Spend') : null;
 
   // Unique filter option lists from accessible projects
   const managers = [...new Set(visibleProjects.map(p => String(p.Project_Manager || '').trim()).filter(Boolean))];
@@ -1254,6 +1265,7 @@ function apiGetPortfolioData(filters) {
       avgResourceUtilization: avgResourceUtilization,
       totalProcurementItems: totalProcurementItems,
       delayedProcurementItems: delayedProcurementItems,
+      financialCurrency: financialCurrency,
       totalBudget: totalBudget,
       totalActualSpend: totalActualSpend
     },
@@ -5381,6 +5393,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     return {
       Project_ID: pId,
       Project_Name: p.Project_Name || pId,
+      Currency: String(p.Currency || '').trim().toUpperCase(),
       Status: p.Status || p.Project_Status || 'Active',
       Budget_Amount: budget === null ? null : Number(budget.toFixed(2)),
       Committed_Amount: committed === null ? null : Number(committed.toFixed(2)),
@@ -5419,9 +5432,12 @@ function apiGetExecutiveDashboardData(activeProjectId) {
 
   const reportTargetRow = projectRows.find(r => r.Project_ID === reportTargetId) || null;
   const reportText = buildExecutiveReportText_(projectRows, reportTargetRow, workloadCoverageComplete ? overallocatedPeople : null);
-  const portfolioBudget = sumNullableNonNegativeField_(projectRows, 'Budget_Amount');
-  const portfolioCommitted = sumNullableNonNegativeField_(projectRows, 'Committed_Amount');
-  const portfolioActual = sumNullableNonNegativeField_(projectRows, 'Actual_Spend');
+  const portfolioCurrency = getConsistentProjectCurrency_(projectRows);
+  // A portfolio roll-up is meaningful only when every visible project has the
+  // same declared currency; never add unlike currencies without conversion.
+  const portfolioBudget = portfolioCurrency ? sumNullableNonNegativeField_(projectRows, 'Budget_Amount') : null;
+  const portfolioCommitted = portfolioCurrency ? sumNullableNonNegativeField_(projectRows, 'Committed_Amount') : null;
+  const portfolioActual = portfolioCurrency ? sumNullableNonNegativeField_(projectRows, 'Actual_Spend') : null;
   const portfolioVariance = portfolioBudget !== null && portfolioActual !== null
     ? Number((portfolioBudget - portfolioActual).toFixed(2)) : null;
 
@@ -5438,6 +5454,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     reportText: reportText,
     summary: {
       visibleProjectsCount: projectRows.length,
+      portfolioCurrency: portfolioCurrency,
       portfolioBudget: portfolioBudget === null ? null : Number(portfolioBudget.toFixed(2)),
       portfolioCommitted: portfolioCommitted === null ? null : Number(portfolioCommitted.toFixed(2)),
       portfolioActual: portfolioActual === null ? null : Number(portfolioActual.toFixed(2)),
@@ -6176,6 +6193,7 @@ function apiBuildUnifiedPmoDigest(activeProjectId, options) {
     '',
     '1. PORTFOLIO & FINANCIAL SNAPSHOT',
     '- Accessible Projects: ' + (eSum.visibleProjectsCount || 0),
+    '- Portfolio Currency: ' + (eSum.portfolioCurrency || 'Not available (mixed or missing project currencies)'),
     '- Budget / Actual / Variance: ' +
       (eSum.portfolioBudget == null || eSum.portfolioActual == null || eSum.portfolioVariance == null
         ? 'Not available (financial source data is missing, incomplete, or restricted)'
