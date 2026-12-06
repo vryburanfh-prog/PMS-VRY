@@ -116,3 +116,28 @@ The 18 unresolved required tables remain enumerated in `PHASE1_5_DATABASE_SCHEMA
 ### Current exact-head validation reference
 
 The code head `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0` remains the latest verified code state: Project Controls 638/638, Project Health 219/219, and PMO Snapshot Integrity 191/191 (1,048 passed / 0 failed). The PR head `84b4852c68b23350ff013de4ee2eb0dc191f0f68` is two documentation-only commits ahead of that code head; no source code changed in those commits. The PR remains open, draft, and unmerged.
+
+
+## 2026-12-06 continuation — authorization and EVM transaction boundary
+
+### Shared authorization boundary
+
+Reviewed `buildAuthenticatedUserContext_`, `assertPermission_`, and `installApiAuthenticationGuards_` with the API authentication and V2 dispatch regression suites.
+
+- Authenticated context derives the role from the normalized user role, computes `isAdmin` as a Boolean, and derives project assignments from active assignment records.
+- `assertPermission_` validates authentication and action names, rejects writes to archived projects before the Administrator shortcut, requires explicit module permission for non-Administrators, and enforces project assignment when a project scope is supplied.
+- The legacy API authentication wrapper is installed for the declared allowlist, with the documented login exception; the V2 gateway has its own dispatch validation and envelope checks. The public client-deck reader remains a separate token/published-state boundary.
+- Existing auth coverage tests assert allowlist synchronization, privileged Administrator checks, lock-held authorization refresh for high-impact mutations, public deck token validation, and database-transfer authorization.
+
+No new source-level authorization bypass was confirmed in this slice. Actual identity provider claims, Google account behavior, and deployed role propagation remain unverified.
+
+### EVM Actual Cost transaction boundary
+
+Reviewed `apiCreateEvmActualCost` and `apiReviewEvmActualCost`:
+
+- Both execute under ScriptLock and revalidate project permission/assignment through the shared EVM project guard.
+- Submission requires the current approved baseline, an in-period cost date, matching currency, approved evidence documents, and an owned Financial Monitoring source with matching cost category; duplicate source links for the same baseline revision are rejected.
+- Review revalidates current baseline revision, submitter/approver separation, source Financial Monitoring ownership/category, and approved evidence before applying the decision.
+- Create/review persistence uses the shared compensating write-and-audit helpers. The EVM regression suite includes partial-row, partial-audit, before-image, rollback-failure, and helper-wiring cases.
+
+This remains Node/VM/mock source-level evidence. No live Apps Script or Sheets failure injection was performed.
