@@ -1130,7 +1130,10 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  const start = source.indexOf('function apiReconcileChangeSetJournal(');
  assert.ok(start >= 0);
  const endpointSource = source.slice(start);
- function harness(isAdmin = true, status = 'Prepared', withAttestation = true) {
+ const auditHelperStart = source.indexOf('function changeSetReconciliationDecisionAuditExists_(');
+ assert.ok(auditHelperStart >= 0 && auditHelperStart < start);
+ const reconciliationHelpers = source.slice(auditHelperStart, start);
+ function harness(isAdmin = true, status = 'Prepared', withAttestation = true, failJournalWriteOnce = false) {
   const journal = {
    Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
    Actor_ID: 'requester@example.com', Status: status, Request_Fingerprint: 'request-hash',
@@ -1142,13 +1145,15 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
    }])
   };
   let auditWrites = 0, journalWrites = 0, verificationCalls = 0, lockReleases = 0;
+  let failNextJournalWrite = failJournalWriteOnce;
+  const auditRows = [];
   const ctx = { isAdmin, email: 'admin@example.com', user: { email: 'admin@example.com' } };
   const sandbox = {
    AUTH_CONTEXT_CACHE_: null,
    DB_CONFIG: { TABS: {
     PROJECTS: 'Projects', CHANGE_SET_JOURNAL: 'Change_Set_Journal',
     CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
-    BASELINES: 'Project_Baselines'
+    BASELINES: 'Project_Baselines', AUDIT_LOGS: 'Audit_Logs'
    } },
    LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => { lockReleases++; } }) },
    assertPermission_: () => ctx,
@@ -1171,7 +1176,8 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
     };
     return null;
    },
-   getTableRecords_: tab => tab === 'Change_Set_Journal' ? [journal] : [],
+   getTableRecords_: tab => tab === 'Change_Set_Journal' ? [journal] : tab === 'Audit_Logs' ? auditRows : [],
+   invalidateTableCache_: () => true,
    governanceApprovalSummary_: () => ({ complete: true, rejected: false }),
    assertChangeApprovalBaselineSnapshot_: () => true,
    changeSetFingerprint_: value => Array.isArray(value) ? 'before-hash' :
@@ -1184,13 +1190,18 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
     return true;
    },
    getNowTimestamp_: () => '2026-12-06T00:00:00.000Z',
-   writeAuditLog_: () => { auditWrites++; },
+   writeAuditLog_: (auditCtx, action, moduleName, recordId, _before, after) => {
+    auditWrites++;
+    auditRows.push({ Action: action, Module_Name: moduleName, Record_ID: recordId,
+     User_Email: auditCtx.email, Updated_Value: JSON.stringify(after) });
+   },
    updateRecordById_: (_tab, _idColumn, _id, updates) => {
     journalWrites++;
+    if (failNextJournalWrite) { failNextJournalWrite = false; throw new Error('journal post-audit write failure'); }
     Object.assign(journal, updates);
    }
   };
-  const fn = vm.runInNewContext('(' + endpointSource + ')', sandbox);
+  const fn = vm.runInNewContext(reconciliationHelpers + '\n' + endpointSource, sandbox);
   return { fn, journal, counts: () => ({ auditWrites, journalWrites, verificationCalls, lockReleases }) };
  }
  const committed = harness(true, 'Prepared', true);
@@ -1220,6 +1231,17 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  const unattested = harness(true, 'Prepared', false);
  assert.throws(() => unattested.fn(...args), /before-image attestation is missing or inconsistent/);
  assert.equal(unattested.counts().journalWrites, 0);
+
+ const retryAfterAudit = harness(true, 'Prepared', true, true);
+ assert.throws(() => retryAfterAudit.fn(...args), /journal write is uncertain/);
+ assert.equal(retryAfterAudit.counts().auditWrites, 1, 'first attempt writes one decision audit before journal failure');
+ assert.equal(retryAfterAudit.journal.Status, 'Prepared');
+ const retryResult = retryAfterAudit.fn(...args);
+ assert.equal(retryResult.status, 'Committed');
+ assert.equal(retryAfterAudit.counts().auditWrites, 1, 'retry must reuse the existing exact decision audit');
+ assert.equal(retryAfterAudit.counts().journalWrites, 2);
+ assert.equal(retryAfterAudit.journal.Reconciliation_Outcome, 'CONFIRM_COMMITTED');
+ assert.equal(retryAfterAudit.journal.Reconciliation_Previous_Status, 'Prepared');
 });
 
 test('Change Set Journal schema preflight rejects missing reconciliation columns before any transaction', () => {
