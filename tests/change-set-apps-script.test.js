@@ -989,7 +989,10 @@ test('reconciliation verifies committed update provenance and refuses mismatched
  const end = source.indexOf('\n/**\n * Resolve only a Prepared', start);
  assert.ok(start >= 0 && end > start);
  const helper = source.slice(start, end);
- const harness = `
+ const snapStart = source.indexOf('function changeSetReconciliationValueEqual_(');
+ const snapEnd = source.indexOf('\nfunction changeSetReconciliationAuditExists_(', snapStart);
+ const snapshotHelpers = source.slice(snapStart, snapEnd);
+ const harness = snapshotHelpers + `
   function changeSetDomainConfig_() { return { tab: 'Activities', id: 'Activity_ID', project: 'Project_ID' }; }
   function changeSetDomainRecord_(_domain, _id, _project) { return currentRecord; }
   function changeSetValidateProjectReferences_() { return true; }
@@ -1039,7 +1042,7 @@ test('reconciliation accepts a fully restored before-image and refuses mixed rol
  }};
  const testBody = harness + snapshotHelpers + helper + `
   changeSetReconciliationVerifyOperations_({ Project_ID: 'P-1' }, [{
-   operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1 },
+   operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1, payload: { Activity_Name: 'Before' } },
    before: { Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 1, Activity_Name: 'Before', _rowIndex: 2 }
   }], 'CONFIRM_ROLLED_BACK');
  `;
@@ -1080,6 +1083,7 @@ test('prepared audit attestation binds the exact before-image hash and affected 
   Affected_Records_JSON: JSON.stringify([{ domain: 'schedule', recordId: 'A-1', action: 'update' }])
  };
  const context = {
+  prepared,
   DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
   getTableRecords_: () => [{
    Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1',
