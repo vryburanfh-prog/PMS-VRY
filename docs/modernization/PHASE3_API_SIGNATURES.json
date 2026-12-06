@@ -6,10 +6,10 @@
     "EVM.gs",
     "ChangeSet.gs"
   ],
-  "generatedAt": "2026-12-04",
-  "applicationEndpointCount": 107,
+  "generatedAt": "2026-12-06",
+  "applicationEndpointCount": 108,
   "securityEntryPointCount": 5,
-  "count": 112,
+  "count": 113,
   "scope": "Static top-level function signatures and preliminary guard-path labels. This is not a runtime authorization certification.",
   "endpoints": [
     {
@@ -20,6 +20,19 @@
         "rawChangeSet"
       ],
       "guard": "authenticated context check + project-scoped Approvals permission guard"
+    },
+    {
+      "file": "ChangeSet.gs",
+      "name": "apiReconcileChangeSetJournal",
+      "parameters": [
+        "projectId",
+        "changeSetId",
+        "expectedStatus",
+        "expectedFingerprint",
+        "disposition",
+        "evidence"
+      ],
+      "guard": "trusted Administrator only + ScriptLock + immutable request fingerprint + before-image attestation + journal-only disposition"
     },
     {
       "file": "Code.gs",
