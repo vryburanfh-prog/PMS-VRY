@@ -164,12 +164,12 @@ Exact CI head `61ca93a948c166f6c410447bd867e5fc0251b375` (includes regression te
 
 ## Database reset/import idempotency invalidation regression — 2026-12-06
 
-Start Fresh and database import now mark completed idempotency responses `RESET_INVALIDATED`, clear stored response JSON, preserve unresolved `IN_PROGRESS`/`INDETERMINATE` rows, and restore the ledger snapshot if reset/import rollback is needed. A reset-invalidated key cannot replay the old success; it becomes reusable only after its original 90-day retention expiry. The helper preflights missing/duplicate Request_ID values before any updates.
+Start Fresh and database import now mark completed idempotency responses `RESET_INVALIDATED`, clear stored response JSON, preserve unresolved `IN_PROGRESS`/`INDETERMINATE` rows, and restore the ledger snapshot if reset/import rollback is needed. Import deliberately excludes the source spreadsheet's API_Request_Ledger; it preserves and invalidates only the target instance's ledger. A reset-invalidated key cannot replay the old success; it becomes reusable only after its original 90-day retention expiry. The helper preflights missing/duplicate Request_ID values before any updates.
 
-Exact test head `82f5b5d31bc4627c6e2eab0a38d577e7308b520d` CI:
-- Project Controls: **662/662** — [run #3517](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662584607)
-- Project Health: **224/224** — [run #2543](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662584601)
-- PMO Snapshot Integrity: **193/193** — [run #4191](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662584569)
+Exact test head `d28b9461ecbc245e9decc9fa08db46a459e86fcb` CI:
+- Project Controls: **662/662** — [run #3523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795590)
+- Project Health: **224/224** — [run #2548](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795561)
+- PMO Snapshot Integrity: **193/193** — [run #4197](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795559)
 - Total: **1,079 passed / 0 failed**.
 
 These remain Node/VM/source-level checks; no live or disposable-sheet reset/import was executed.
