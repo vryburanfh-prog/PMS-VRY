@@ -214,3 +214,19 @@ Checks remain Node/VM/mock/source-level only; deployed Apps Script and live Shee
 - Total: **1,090 passed / 0 failed**.
 
 Source/VM-level checks only; deployed Apps Script and live Sheets behavior remain unverified.
+
+
+## Quality acceptance progress-compensation failure injection — 2026-12-06
+
+Added direct behavioral tests for rollbackExecutionMutationAndRecalculate_ as used by apiRecordQualityAcceptance:
+
+- Successful compensation removes the newly created Quality Acceptance record and only the matching new audit event, preserves pre-existing audit history, then attempts project progress recalculation.
+- If deletion of the new acceptance record fails, the helper still attempts audit cleanup and progress recalculation, then reports incomplete automatic rollback rather than hiding the failure.
+
+Exact PR test head 402a7e4e4de6afba8fac23c062a39ed375a4f8d5:
+- Project Controls 671/671 — [run #3596](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977451)
+- Project Health 228/228 — [run #2603](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977368)
+- PMO Snapshot Integrity 193/193 — [run #4263](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977445)
+- Total 1,092 passed / 0 failed.
+
+Node/VM source-level evidence only; Apps Script/Sheets runtime failure injection remains unverified.
