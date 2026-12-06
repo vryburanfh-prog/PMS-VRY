@@ -160,3 +160,16 @@ A source-wide scan across the seven reviewed Apps Script files compared direct `
 ### Remaining alias cleanup
 
 The unused fallback keys are not being broadly renamed in this evidence-recovery change. A later controlled cleanup can replace financial fallback references with the declared `FINANCIAL` key and simplify other dead aliases, but only with dedicated regression coverage for the relevant dashboard and export paths. The progress mismatch was fixed now because it was demonstrably selecting a different physical sheet name than the canonical table.
+
+
+### Completed CI evidence for the tab-resolution corrections
+
+The three push workflows completed successfully on code/test head `d94e1752e9e111440d4d35ff0483d92f3c55adba`:
+
+| Workflow | Run | Result |
+|---|---:|---:|
+| Project Controls Tests | [#47655795533](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47655795533) | 653 passed, 0 failed |
+| Project Health Tests | [#47655795540](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47655795540) | 221 passed, 0 failed |
+| PMO Snapshot Insert Integrity Tests | [#47655795546](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47655795546) | 192 passed, 0 failed |
+
+Total: **1,066 passed, 0 failed**. The earlier failed runs on the first test commit were caused by an over-escaped newline delimiter in the newly added test's source-boundary lookup; the test delimiter was corrected, and the subsequent full three-workflow push and pull-request runs passed. The source correction and the financial resolver cleanup are therefore covered by the successful CI head above. These remain Node/mock/static checks, not live Apps Script or Google Sheets runtime validation.
