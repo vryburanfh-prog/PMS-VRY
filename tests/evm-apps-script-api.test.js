@@ -86,6 +86,7 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
  const context = {
   DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
   findOptionalRecordRowById_: () => null,
+  isTruthySheetFlag_: value => value === true || value === 1 || ['TRUE', 'YES', '1'].includes(String(value || '').trim().toUpperCase()),
   resolveExecutionParent_: (type, id) => {
    if (type === 'ACTIVITY') return { Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' };
    if (type === 'SUB_ACTIVITY') return { Main_WBS_ID: 'MW-1', Activity_ID: 'ACT-1', Sub_Activity_ID: id };
@@ -96,12 +97,15 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
    const rows = {
     'Activities:ACT-1': { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
     'Activities:ACT-ARCH': { Project_ID: 'P-1', Is_Archived: true },
+    'Activities:ACT-ARCH-YES': { Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'YES' },
     'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1' },
     'SubActivities:SA-2': { Project_ID: 'P-2', Activity_ID: 'ACT-2' },
     'SubActivities:SA-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1', Is_Archived: true },
+    'SubActivities:SA-ARCH-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1', Is_Archived: '1' },
     'SubActivities:SA-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Main_WBS_ID: 'MW-1' },
     'SubActivities:SA-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-OTHER' },
     'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: false },
+    'Tasks:T-ARCH-YES': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: 'YES' },
     'Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
     'Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-ARCH' },
     'Tasks:T-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-OTHER', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1' },
@@ -121,6 +125,9 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-ARCH', ''), /archived Sub-Activity/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-2'), /must match the Task ancestry/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-ARCH', '', '', ''), /archived Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-ARCH-YES', '', '', ''), /archived Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-ARCH-1', ''), /archived Sub-Activity/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-ARCH-YES'), /archived Task/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-UNDER-ARCH', ''), /under an archived Activity/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-WRONG', ''), /inconsistent Main WBS ancestry/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', '', 'T-UNDER-ARCH'), /under an archived Activity/);
@@ -139,7 +146,8 @@ test('EVM evidence rejects archived Main WBS and legacy Sub WBS ancestry', () =>
  const context = {
   DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
   findOptionalRecordRowById_: (tab, field, id) => records[tab + ':' + id] || null,
-  findRecordRowById_: (tab, field, id) => records[tab + ':' + id] || null
+  findRecordRowById_: (tab, field, id) => records[tab + ':' + id] || null,
+  isTruthySheetFlag_: value => value === true || value === 1 || ['TRUE', 'YES', '1'].includes(String(value || '').trim().toUpperCase())
  };
  const records = {
   'Activities:ACT-1': { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
