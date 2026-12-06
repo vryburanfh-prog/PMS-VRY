@@ -198,3 +198,16 @@ Application/test head: `6da1f431f0da17267bd19124878fe74d51541c33`. Subsequent co
 **Phase 4 remains in progress at source level.** The archived-project, registry/WBS foreign-key, transaction compensation/cache, import/reset/idempotency, and current reporting slices described above have been reviewed and regression-tested. Remaining work is the final wider endpoint-by-endpoint review of specialized Governance/EVM interactions, residual rollback/cache paths, and final dashboard/portfolio/digest consistency reconciliation. The fresh-database manifest remains `DRAFT_INCOMPLETE` with 18 unresolved required ordered legacy headers; no headers were inferred. PR #108 remains open, draft, and unmerged. No merge, clasp sync, deployment, migration, live database modification, or paid service was used.
 
 The excluded validations remain unverified: deployed Apps Script and real Sheets service behavior, real Google account identity/role authorization, browser acceptance, and disposable-spreadsheet migration/restore rehearsal.
+
+
+## 13. EVM archive-flag normalization — 2026-12-06
+
+The EVM evidence-reference validator now uses the shared `isTruthySheetFlag_` helper for Activity, Sub-Activity, Task, and parent Activity archive flags. This closes the source-level mismatch where EVM rejected literal `TRUE` but could accept `YES`/`1`, unlike the shared project and WBS lifecycle guards. Regression coverage verifies those alternate truthy values are rejected.
+
+Exact test head `33c45cb46626ff3ea29446b7c357d50f489406b3` passed:
+- Project Controls: **669 passed / 0 failed** — [run #3587](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512868)
+- Project Health: **228 passed / 0 failed** — [run #2597](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512874)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4254](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512880)
+- Total: **1,090 passed / 0 failed**.
+
+This is source/VM-level evidence only. Deployed Apps Script and live Sheets behavior remain unverified; Phase 4 remains open pending the wider source audit and final release-gate reconciliation.
