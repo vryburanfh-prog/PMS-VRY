@@ -106,4 +106,14 @@ The implemented `apiReconcileChangeSetJournal(projectId, changeSetId, expectedSt
 
 ### Implementation and acceptance gate
 
-The endpoint is implemented at source level. Regression tests cover trusted-Administrator-only authorization, API inventory/schema registration, lock-held compare-and-set, duplicate/mismatched journal refusal, operation fingerprint verification, before-image hash and audit attestation, committed-state verification, rollback before-image verification, mixed-state refusal, idempotency, and journal-only disposition changes. Initial Prepared journal writes and audit writes are inside the compensation boundary; uncertain final journal writes remain fail-closed. Exact-head CI is pending. A disposable-spreadsheet rehearsal and deployed runtime behavior remain excluded and unverified.
+The endpoint is implemented at source level. Regression tests cover trusted-Administrator-only authorization, API inventory/schema registration, lock-held compare-and-set, duplicate/mismatched journal refusal, operation fingerprint verification, before-image hash and audit attestation, committed-state verification, rollback before-image verification, mixed-state refusal, idempotency, and journal-only disposition changes. Initial Prepared journal writes and audit writes are inside the compensation boundary; uncertain final journal writes remain fail-closed. Exact-head CI passed on the code state at `c4fbd4c6adddf10211f8d8c595e01fa1d81e79e7`: Project Controls 648/648, Project Health 219/219, and PMO Snapshot Integrity 192/192 (1,059/1,059 total). A disposable-spreadsheet rehearsal and deployed runtime behavior remain excluded and unverified.
+
+
+## Exact-head verification — 2026-12-06
+
+- Latest PR head: `0f01ab7eade18aaabf7bf4dffb77bfecb13d8cc9` (documentation/test-only commits after application-code head `c4fbd4c6adddf10211f8d8c595e01fa1d81e79e7`).
+- Project Controls Tests: **648 passed / 0 failed**, run [#3408](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338596).
+- Project Health Tests: **219 passed / 0 failed**, run [#2455](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338586).
+- PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4087](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338659).
+- Total: **1,059 passed / 0 failed**.
+- The tested application-code commit is unchanged by the documentation/test-only commits at the PR head. This is source-level Node/VM/mock CI only; it does not verify deployed Apps Script or live Sheets behavior.
