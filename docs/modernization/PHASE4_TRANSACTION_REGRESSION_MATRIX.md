@@ -34,15 +34,15 @@ The existing tests are distributed across the owning module suites rather than o
 
 No new source-level test failure was found in the latest exact-code-head workflows. The three workflows reported:
 
-- Project Controls: 638 passed / 0 failed.
+- Project Controls: 648 passed / 0 failed.
 - Project Health: 219 passed / 0 failed.
-- PMO Snapshot Integrity: 191 passed / 0 failed.
-- Total: 1,048 passed / 0 failed.
+- PMO Snapshot Integrity: 192 passed / 0 failed.
+- Total: 1,059 passed / 0 failed.
 
 ## 4. Remaining test gaps and explicit exclusions
 
 1. The broader cross-module audit may identify additional transaction paths requiring tests; this matrix must be extended when that happens.
-2. The protected Administrator Change Set reconciliation endpoint is implemented at source level. Its exact-head CI is pending; live Apps Script authorization, ScriptLock scheduling, Google Sheets partial-write behavior, and disposable-spreadsheet rehearsal remain unverified.
+2. The protected Administrator Change Set reconciliation endpoint is implemented at source level and its source-level tests pass. Live Apps Script authorization, ScriptLock scheduling, Google Sheets partial-write behavior, and disposable-spreadsheet rehearsal remain unverified.
 3. Older Prepared/Rollback_Failed journal entries created before `Before_Images_Hash` and `CHANGE_SET_PREPARED` audit attestation was introduced cannot be automatically reconciled by this endpoint. They remain fail-closed and require separate evidence-based repair.
 4. Node/VM mocks do not reproduce Apps Script ScriptLock scheduling, Google Sheets partial-write behavior, spreadsheet quotas, or external writers. Live/disposable-sheet failure injection and lock-contention tests remain unverified and are excluded by the current constraint.
 5. Browser acceptance, real Google account identity/role behavior, and production deployment are not covered by these tests.
@@ -50,3 +50,13 @@ No new source-level test failure was found in the latest exact-code-head workflo
 ## 5. Release interpretation
 
 **Regression consolidation is complete for the currently identified transaction families and their existing tests.** It does not close the broader cross-module audit or exact-head verification of the new Administrator reconciliation endpoint. Re-run all three required workflows after any subsequent application-code change and update this matrix with the exact new code head and results.
+
+
+## Exact-head verification — 2026-12-06
+
+- Latest PR head: `0f01ab7eade18aaabf7bf4dffb77bfecb13d8cc9` (documentation/test-only commits after application-code head `c4fbd4c6adddf10211f8d8c595e01fa1d81e79e7`).
+- Project Controls Tests: **648 passed / 0 failed**, run [#3408](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338596).
+- Project Health Tests: **219 passed / 0 failed**, run [#2455](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338586).
+- PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4087](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338659).
+- Total: **1,059 passed / 0 failed**.
+- The tested application-code commit is unchanged by the documentation/test-only commits at the PR head. This is source-level Node/VM/mock CI only; it does not verify deployed Apps Script or live Sheets behavior.
