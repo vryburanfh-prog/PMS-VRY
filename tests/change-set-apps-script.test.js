@@ -749,7 +749,7 @@ test('Change Set target reads fail closed when a domain record ID is duplicated'
 });
 
 test('Change Set rollback restoration validates snapshot identity and project ownership', () => {
- const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot)');
+ const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)');
  const end = source.indexOf('writeAudit: function (event)', start);
  assert.ok(start >= 0 && end > start);
  const body = source.slice(start, end);
@@ -779,7 +779,7 @@ test('Change Set rollback refuses to overwrite a row changed after this transact
 
 test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up and compensation', () => {
  const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)');
- const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot)', start);
+ const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)', start);
  assert.ok(start >= 0 && end > start);
  const body = source.slice(start, end);
  assert.match(body, /domain === 'scope' \|\| domain === 'schedule'/);
