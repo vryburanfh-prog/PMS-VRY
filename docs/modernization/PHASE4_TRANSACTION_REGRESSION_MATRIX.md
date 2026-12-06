@@ -114,3 +114,16 @@ Governance transition endpoints are not blanket-blocked pending a lifecycle-poli
 - Total: **1,070 passed / 0 failed**.
 
 These are Node/VM/source-level checks only. Actual Sheets partial-write and cache behavior remain unverified.
+
+
+## Project Controls registry WBS-reference regression — 2026-12-06
+
+Added a VM regression that exercises WBS-bearing records in Milestones, Deliverables, Permits, Risks, Issues, Repository Links, and Approvals. The generic save API now validates any supplied Main/Sub or Related_Main/Related_Sub WBS references through the shared same-project/active/parent-consistency validator before persistence.
+
+Exact test head `9bb6503407ba3c195c0a9e970f37c7a99b0da87a` CI:
+- Project Controls: **657/657** — [run #3467](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659521814)
+- Project Health: **222/222** — [run #2505](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659521706)
+- PMO Snapshot Integrity: **193/193** — [run #4145](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659521791)
+- Total: **1,072 passed / 0 failed**.
+
+These remain Node/VM/source-level tests, not deployed Apps Script or live Sheets validation.
