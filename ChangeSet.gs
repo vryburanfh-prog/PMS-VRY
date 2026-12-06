@@ -412,7 +412,17 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       }
     },
     getTransaction: function (changeSetId) {
-      return findRecordRowById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', changeSetId);
+      const matches = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
+        return String(row.Change_Set_ID || '').trim() === String(changeSetId || '').trim();
+      });
+      if (matches.length > 1) {
+        throw new Error('Change Set Journal contains duplicate Change_Set_ID records; Administrator reconciliation is required.');
+      }
+      const existing = matches[0] || null;
+      if (existing && String(existing.Project_ID || '').trim() !== pid) {
+        throw new Error('Change Set Journal identity belongs to a different project; Administrator reconciliation is required.');
+      }
+      return existing;
     },
     getTransactionsForRequest: function (changeRequestId) {
       return (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
@@ -446,7 +456,19 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
     },
     writeJournal: function (journal) {
       const record = Object.assign({}, journal);
-      const existing = findRecordRowById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', record.Change_Set_ID);
+      const matches = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
+        return String(row.Change_Set_ID || '').trim() === String(record.Change_Set_ID || '').trim();
+      });
+      if (matches.length > 1) {
+        throw new Error('Change Set Journal contains duplicate Change_Set_ID records; Administrator reconciliation is required.');
+      }
+      const existing = matches[0] || null;
+      if (existing && (
+        String(existing.Project_ID || '').trim() !== pid ||
+        String(existing.Change_Request_ID || '').trim() !== String(record.Change_Request_ID || '').trim()
+      )) {
+        throw new Error('Change Set Journal ownership does not match the transaction being written; Administrator reconciliation is required.');
+      }
       if (existing) {
         updateRecordById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', record.Change_Set_ID, record);
       } else {
