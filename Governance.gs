@@ -411,7 +411,7 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     if (['Approved', 'Rejected'].includes(status) && assignedTo !== String(ctx.email || '').trim().toLowerCase()) {
       throw new Error('Only the assigned approver can record an approval decision; Administrators may skip with a reason.');
     }
-    if (status === 'Skipped' && !ctx.isAdmin) throw new Error('Only an Administrator may skip a required approval stage.');
+    if (status === 'Skipped' && ctx.isAdmin !== true) throw new Error('Only an Administrator may skip a required approval stage.');
     if (['Approved', 'Rejected'].includes(status) && !String(ctx.email || '').trim()) throw new Error('Decision actor attribution is required.');
     if (status === 'Skipped' && !String(input.Skip_Reason || input.skipReason || '').trim()) throw new Error('Skipped approval stage requires a reason.');
     const stageRows = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(row =>
