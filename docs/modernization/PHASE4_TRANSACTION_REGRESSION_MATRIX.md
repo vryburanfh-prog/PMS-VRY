@@ -34,15 +34,15 @@ The existing tests are distributed across the owning module suites rather than o
 
 No new source-level test failure was found in the latest exact-code-head workflows. The three workflows reported:
 
-- Project Controls: 648 passed / 0 failed.
+- Project Controls: 651 passed / 0 failed.
 - Project Health: 219 passed / 0 failed.
 - PMO Snapshot Integrity: 192 passed / 0 failed.
-- Total: 1,059 passed / 0 failed.
+- Total: 1,062 passed / 0 failed.
 
 ## 4. Remaining test gaps and explicit exclusions
 
 1. The broader cross-module audit may identify additional transaction paths requiring tests; this matrix must be extended when that happens.
-2. The protected Administrator Change Set reconciliation endpoint is implemented at source level and its source-level tests pass. Live Apps Script authorization, ScriptLock scheduling, Google Sheets partial-write behavior, and disposable-spreadsheet rehearsal remain unverified.
+2. The protected Administrator Change Set reconciliation endpoint is implemented at source level and its source-level tests pass. Both apply and reconciliation fail closed when the Change Set Journal lacks required schema columns; this is verified by a dedicated schema-preflight test. Live Apps Script authorization, ScriptLock scheduling, Google Sheets partial-write behavior, and disposable-spreadsheet rehearsal remain unverified.
 3. Older Prepared/Rollback_Failed journal entries created before `Before_Images_Hash` and `CHANGE_SET_PREPARED` audit attestation was introduced cannot be automatically reconciled by this endpoint. They remain fail-closed and require separate evidence-based repair.
 4. Node/VM mocks do not reproduce Apps Script ScriptLock scheduling, Google Sheets partial-write behavior, spreadsheet quotas, or external writers. Live/disposable-sheet failure injection and lock-contention tests remain unverified and are excluded by the current constraint.
 5. Browser acceptance, real Google account identity/role behavior, and production deployment are not covered by these tests.
@@ -60,3 +60,13 @@ No new source-level test failure was found in the latest exact-code-head workflo
 - PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4087](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338659).
 - Total: **1,059 passed / 0 failed**.
 - The tested application-code commit is unchanged by the documentation/test-only commits at the PR head. This is source-level Node/VM/mock CI only; it does not verify deployed Apps Script or live Sheets behavior.
+
+
+## Exact-head verification — 2026-12-06 (schema preflight included)
+
+- Application-code commit: `0eed4eaa85b8046a2af6ea5073f8068f69b3e91d`; test-only PR head: `d0754f1f2df17bd9563af65876cf0662bd28952f`.
+- Project Controls Tests: **651 passed / 0 failed**, run [#3417](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773955).
+- Project Health Tests: **219 passed / 0 failed**, run [#2460](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773951).
+- PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4095](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773971).
+- Total: **1,062 passed / 0 failed**.
+- Later PR commits are test/documentation-only. These are source-level Node/VM/mock checks, not deployed Apps Script or live Sheets tests.
