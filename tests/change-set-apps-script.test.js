@@ -861,7 +861,7 @@ test('committed replay rejects a journal bound to a different change request', (
  };
  assert.throws(() => execute({
   changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1'
- }, 'actor@example.com', adapter), /journal identity does not match/);
+ }, 'actor@example.com', adapter), /Journal identity does not match/);
 });
 
 test('Change Set blocks unknown and incompletely evidenced prior journal states', () => {
