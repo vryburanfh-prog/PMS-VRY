@@ -1068,3 +1068,47 @@ test('Administrator reconciliation rejects duplicate journal operations and malf
  assert.match(body, /update evidence is invalid/);
 });
 
+test('prepared audit attestation binds the exact before-image hash and affected operation list', () => {
+ const start = source.indexOf('function changeSetReconciliationPreparedAuditExists_(');
+ const end = source.indexOf('\nfunction changeSetReconciliationVerifyOperations_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const prepared = [{ operation: { domain: 'schedule', recordId: 'A-1', action: 'update' }, before: { Activity_ID: 'A-1' } }];
+ const event = {
+  Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1',
+  Actor_ID: 'actor@example.com', Before_Images_Hash: 'before-hash',
+  Affected_Records_JSON: JSON.stringify([{ domain: 'schedule', recordId: 'A-1', action: 'update' }])
+ };
+ const context = {
+  DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+  getTableRecords_: () => [{
+   Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1',
+   User_Email: 'actor@example.com', Updated_Value: JSON.stringify(event)
+  }],
+  changeSetCanonicalJson_: value => JSON.stringify(value)
+ };
+ const body = helper + `
+  changeSetReconciliationPreparedAuditExists_({
+   Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1',
+   Actor_ID: 'actor@example.com', Before_Images_Hash: 'before-hash'
+  }, prepared);
+ `;
+ assert.equal(vm.runInNewContext(body, context), true);
+ context.getTableRecords_ = () => [{
+  Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1',
+  User_Email: 'actor@example.com', Updated_Value: JSON.stringify({ ...event, Before_Images_Hash: 'tampered' })
+ }];
+ assert.equal(vm.runInNewContext(body, context), false);
+});
+
+test('reconciliation idempotency is bound to the same Administrator, disposition and evidence hash', () => {
+ const start = source.indexOf('function apiReconcileChangeSetJournal(');
+ const endpoint = source.slice(start);
+ assert.match(endpoint, /const isAlreadyReconciled = currentStatus === expectedFinalStatus/);
+ assert.match(endpoint, /Reconciliation_Evidence_Hash/);
+ assert.match(endpoint, /Reconciled_By/);
+ assert.match(endpoint, /Reconciliation_Previous_Status/);
+ assert.ok(endpoint.indexOf('changeSetReconciliationVerifyOperations_(journal, prepared, outcome)') <
+  endpoint.indexOf('if (isAlreadyReconciled)'));
+});
+
