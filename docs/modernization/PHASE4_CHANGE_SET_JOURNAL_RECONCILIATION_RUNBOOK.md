@@ -127,3 +127,10 @@ The endpoint is implemented at source level. Regression tests cover trusted-Admi
 - PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4095](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773971).
 - Total: **1,062 passed / 0 failed**.
 - Later PR commits are test/documentation-only. These are source-level Node/VM/mock checks, not deployed Apps Script or live Sheets tests.
+
+
+## Deployment precondition and compatibility boundary
+
+Before applying new Change Sets or using Administrator reconciliation against an existing database, the approved schema migration must add `Before_Images_Hash` and the reconciliation metadata columns to `Change_Set_Journal`. The apply adapter and reconciliation endpoint both call `changeSetAssertJournalSchema_` while holding the ScriptLock and fail closed if any required header is absent. They do not create columns, run the migration, create Drive backups, or modify schema automatically. No live database migration was run during this source-level work.
+
+Existing Prepared/Rollback_Failed rows created before the before-image attestation feature was introduced cannot be automatically reconciled because their before-image integrity cannot be independently proven from the current journal. Keep them blocked and perform a separately documented, evidence-based repair only if such a row is encountered.
