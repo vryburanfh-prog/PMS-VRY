@@ -140,3 +140,16 @@ Exact test head `460f9fc7f2ac46943f51abfff9b6a2c0c08dc2ed` CI:
 - Total: **1,073 passed / 0 failed**.
 
 These remain source-level Node checks; live Apps Script and Google Sheets behavior are unverified.
+
+
+## Change Set reconciliation uncertain-write regression — 2026-12-06
+
+Added failure-path coverage for a decision audit that persists before the journal write fails; a retry now reuses the exact audit event rather than duplicating it. Added partial journal-write coverage proving the endpoint compares every intended reconciliation field and fails closed if only part of the journal update persisted. Conflicting prior decision audits are rejected.
+
+Exact test head `d9f9bbc144b2412ef69569feddd5ee0813ff9cf7` CI:
+- Project Controls: **658/658** — [run #3487](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47660839288)
+- Project Health: **222/222** — [run #2518](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47660839256)
+- PMO Snapshot Integrity: **193/193** — [run #4163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47660839233)
+- Total: **1,073 passed / 0 failed**.
+
+These remain source-level VM tests; live Apps Script/Sheets failure injection remains unverified.
