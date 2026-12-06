@@ -1132,7 +1132,9 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  const endpointSource = source.slice(start);
  const auditHelperStart = source.indexOf('function changeSetReconciliationDecisionAuditExists_(');
  assert.ok(auditHelperStart >= 0 && auditHelperStart < start);
- const reconciliationHelpers = source.slice(auditHelperStart, start);
+ const verifyOperationsStart = source.indexOf('function changeSetReconciliationVerifyOperations_(', auditHelperStart);
+ assert.ok(verifyOperationsStart > auditHelperStart && verifyOperationsStart < start);
+ const reconciliationHelpers = source.slice(auditHelperStart, verifyOperationsStart);
  function harness(isAdmin = true, status = 'Prepared', withAttestation = true, failJournalWriteOnce = false) {
   const journal = {
    Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
