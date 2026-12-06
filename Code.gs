@@ -3089,6 +3089,8 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
       type === 'TASK' ? [DB_CONFIG.TABS.TASKS, 'Task_ID'] : null;
     if (!config) throw new Error('Execution record type must be SUB_ACTIVITY or TASK.');
     const ctx = assertPrivilegedWbsRole_(projectIdValue, 'edit');
+    // Both archive and restore are project mutations; archived projects are read-only.
+    assertExecutionProjectActive_(projectIdValue);
     const existing = findRecordRowById_(config[0], config[1], recordIdValue);
     assertRecordProjectOwnership_(existing, projectIdValue, type + ' record');
     if (archiveFlag && type === 'SUB_ACTIVITY') {
