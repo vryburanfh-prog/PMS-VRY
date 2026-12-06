@@ -122,3 +122,30 @@ These activities remain excluded under the current user constraint. They must be
 - Deployment precondition: the approved schema migration must add the new Change Set Journal columns before using apply/reconciliation on a database that has not yet been migrated. The new APIs preflight and refuse if columns are missing; they do not mutate schema or create backups themselves.
 
 **Source-level Phase 4 work is complete for the reviewed scope.** PR #108 remains draft/open/unmerged pending repository review. Live Apps Script runtime, real Google identity, browser acceptance, disposable-sheet migration/restore, and production deployment remain explicitly unverified/excluded; this is not a production release approval.
+
+
+## 11. Latest continuation — 2026-12-06
+
+The earlier gate sections above are historical checkpoints; the following is the current source-level disposition and supersedes older implementation/test-count statements where they differ.
+
+### Newly completed source-level corrections
+- Archived-project mutation guards were added to Team Workload, Procurement, Financial Monitoring, generic Project Control Registry save/delete, and dedicated WBS deletion paths. The guard runs after project authorization and before target-record reads.
+- Project Controls registry save now validates every supplied WBS reference for Milestones, Deliverables, Permits, Risks, Issues, Repository Links, and Approvals. WBS archive/delete preflights now include the corresponding Main/Sub WBS references from those registry families.
+- User creation now recovers a generated User_ID from the mutable record object when a sheet append partially persists and throws, allowing the existing compensation path to remove the partial profile and related state.
+- `batchUpdateRecordsById_` now invalidates the table cache after successful bulk updates.
+- Change Set Administrator reconciliation now reuses an exact prior decision audit after an uncertain journal write, rejects conflicting or missing decision-audit evidence, invalidates caches before uncertain rereads, and verifies every reconciliation journal field before reporting success. Partial journal states remain fail-closed for controlled Administrator review.
+
+### Latest exact source/test CI
+The latest application-code commit is `61ca93a948c166f6c410447bd867e5fc0251b375`; the reconciliation regression-test commit is `fda38bfef0403ce8ef5f7acaf218c97766a2320b`. Documentation-only commits follow these code/test commits.
+- Project Controls: **658 passed / 0 failed** — [run #3495](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192325)
+- Project Health: **222 passed / 0 failed** — [run #2523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192313)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4169](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192322)
+- Total: **1,073 passed / 0 failed**.
+
+### Remaining source-level work
+- Continue the endpoint-by-endpoint review of specialized Governance transitions, EVM lifecycle operations, import/reset, and any remaining multi-record rollback/cache paths. Do not apply blanket archived-project guards where legitimate close-out transitions may need a separately defined policy.
+- Continue dashboard, portfolio, and PMO digest consistency review after the already completed financial currency/nullable-total and progress-availability corrections.
+- Complete a final exact-head release-gate reconciliation after the remaining source review. Keep the Phase 5 manifest incomplete: 18 required ordered legacy header gaps still lack authoritative source evidence.
+
+### Release decision and excluded verification
+**Phase 4 remains in progress at source level; PR #108 remains open, draft, and unmerged.** No merge, clasp synchronization, deployment, migration, or live spreadsheet modification was performed. The user-excluded checks—deployed Apps Script/Sheets runtime, real Google identity/role authorization, browser acceptance, and disposable-spreadsheet migration/restore—remain explicitly unverified and are not represented as passed. All work and CI used the existing zero-cost repository workflow.
