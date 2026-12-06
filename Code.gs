@@ -5811,6 +5811,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     : [];
   let unavailableFinancialRows = 0;
   let unavailableWorkloadRows = 0;
+  const workloadHasRecords = workloadRows.length > 0;
   let workloadCoverageComplete = canViewWorkload;
 
   const alerts = [];
@@ -5818,8 +5819,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   // 1. Deduplicated resource over-allocation check
   const empMap = {};
   workloadRows.forEach(w => {
-    const status = String(w.Assignment_Status || 'Active').trim();
-    const isActive = !['Completed', 'Cancelled', 'Released', 'Inactive'].includes(status);
+    const isActive = isActiveTeamWorkloadAssignment_(w);
     if (!isActive) return;
 
     const empId = String(w.Employee_ID || '').trim();
@@ -5931,7 +5931,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     '==============================',
     'Thresholds: Max Allocation ' + maxAllocPct + '% | Budget Burn Warning ' + budgetWarnPct + '%',
     canViewWorkload
-      ? 'Workload coverage: ' + (workloadCoverageComplete ? 'complete' : unavailableWorkloadRows + ' active row(s) unavailable due to missing, invalid, or out-of-range allocations.')
+      ? (!workloadHasRecords ? 'Workload coverage: no Team_Workload records available.' : 'Workload coverage: ' + (workloadCoverageComplete ? 'complete' : unavailableWorkloadRows + ' active row(s) unavailable due to missing, invalid, or out-of-range allocations.'))
       : 'Workload coverage: restricted (Team_Workload.view permission required).',
     financialCoverageText,
     canViewProcurement ? 'Procurement coverage: available.' : 'Procurement coverage: restricted (Procurement_Logistics.view permission required).',
@@ -5942,7 +5942,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   ];
 
   if (!alerts.length) {
-    const incompleteSources = !canViewWorkload || !workloadCoverageComplete || !canViewFinancial || financialRows.length === 0 || unavailableFinancialRows > 0 || !canViewProcurement;
+    const incompleteSources = !canViewWorkload || !workloadHasRecords || !workloadCoverageComplete || !canViewFinancial || financialRows.length === 0 || unavailableFinancialRows > 0 || !canViewProcurement;
     digestLines.push(incompleteSources
       ? 'No alert was produced for restricted or incomplete sources; review the data-coverage notes above.'
       : 'No threshold exceptions or open procurement items detected.');
@@ -5957,7 +5957,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     activeProjectId: pid,
     thresholds: { maxAllocPct: maxAllocPct, budgetWarnPct: budgetWarnPct },
     workloadData: {
-      status: !canViewWorkload ? 'restricted' : (workloadCoverageComplete ? 'available' : 'incomplete'),
+      status: !canViewWorkload ? 'restricted' : (!workloadHasRecords ? 'no_records' : (workloadCoverageComplete ? 'available' : 'incomplete')),
       unavailableRows: canViewWorkload ? unavailableWorkloadRows : null
     },
     financialData: {
