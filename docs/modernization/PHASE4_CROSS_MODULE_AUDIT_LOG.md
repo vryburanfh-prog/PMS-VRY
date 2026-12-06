@@ -432,3 +432,20 @@ Exact test head: 402a7e4e4de6afba8fac23c062a39ed375a4f8d5.
 - Total: **1,092 passed / 0 failed**.
 
 These remain Node/VM/mock/static tests. No deployed Apps Script, real Google Sheets, browser, or disposable-spreadsheet test is claimed. The wider Phase 4 audit and final release-gate reconciliation remain open.
+
+
+## Database transfer, reset, and execution hierarchy follow-up — 2026-12-06
+
+Reviewed the database import coverage gate, per-tab import plan, pre-import backup boundary, target API-request-ledger snapshot, completed-idempotency replay invalidation, failed-import compensation, and snapshot restore helper. The existing implementation checks populated source/target tab coverage and exact header order before backup or mutation; snapshots target values and formulas; restores every planned tab and the target ledger on failure; removes only newly created import audit rows; and reports incomplete compensation distinctly. Start Fresh coverage was also cross-checked against its existing snapshot/backup/ledger regression suite.
+
+Reviewed Change Set adapter create/update/delete compensation, revision and project ownership checks, reverse-order rollback, Prepared/Committed/Rolled_Back/Rollback_Failed journal transitions, and Administrator reconciliation verification. Reviewed execution parent resolution and re-parent guards across Progress, Quality, EVM, and Unified Action references, plus archive/restore ancestry and active dependency preflights. No additional defect was identified in this reviewed slice.
+
+Added two behavioral tests for restoreDatabaseSheetSnapshot_: restoring a prior value/formula snapshot while invalidating the table cache, and expanding a shortened sheet before restoring the prior row count. These complement existing static import/reset ordering and rollback-contract tests.
+
+Latest exact test head: f7081db1657fa2140e8220af559c43b516c3c169.
+- Project Controls: **673 passed / 0 failed** — [PR run #3599](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723163)
+- Project Health: **228 passed / 0 failed** — [PR run #2605](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723154)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [PR run #4266](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723151)
+- Total: **1,094 passed / 0 failed**.
+
+All three PR workflows and both push workflows completed successfully. Evidence remains Node/VM/mock/static only; no live Apps Script, Sheets, identity, browser, or migration/restore acceptance is claimed. Phase 4 remains open pending the remaining source audit and final release-gate reconciliation.
