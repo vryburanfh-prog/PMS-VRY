@@ -173,3 +173,15 @@ The three push workflows completed successfully on code/test head `d94e1752e9e11
 | PMO Snapshot Insert Integrity Tests | [#47655795546](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47655795546) | 192 passed, 0 failed |
 
 Total: **1,066 passed, 0 failed**. The earlier failed runs on the first test commit were caused by an over-escaped newline delimiter in the newly added test's source-boundary lookup; the test delimiter was corrected, and the subsequent full three-workflow push and pull-request runs passed. The source correction and the financial resolver cleanup are therefore covered by the successful CI head above. These remain Node/mock/static checks, not live Apps Script or Google Sheets runtime validation.
+
+
+## Progress-record contract cross-check (2026-12-06)
+
+The Phase 11 Executive Portfolio Dashboard was checked against the actual daily-progress write path in `apiSaveProgressLog()`:
+
+- The writer reads/writes `DB_CONFIG.TABS.PROGRESS_UPDATES` and identifies rows by `Log_ID`.
+- It persists `Project_ID`, `Main_WBS_ID`, legacy `Sub_WBS_ID`, `Activity_ID`, `Log_Date`, `Quantity_Accomplished`, `Reported_Progress_Pct`, `Submitted_By`, `Submitted_By_Email`, `Approval_Status`, `Approved_By`, and `Notes`.
+- The executive dashboard scopes records by `Project_ID`, sorts by `Log_Date` and then `Log_ID`, and reads `Reported_Progress_Pct` first. This aligns with the persisted writer field and avoids relying on physical row order.
+- The migration's `Progress_Updates` change is only the additive `Submitted_By_Email` column. It does not establish the original complete ordered header row.
+
+This confirms that the tab-name correction restores the executive dashboard's read path to the same canonical table and identifier/field contract used by the writer. It does not close the legacy base-header evidence gap for `Progress_Updates`.
