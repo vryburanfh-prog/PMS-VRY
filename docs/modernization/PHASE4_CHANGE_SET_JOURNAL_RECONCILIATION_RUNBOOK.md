@@ -99,6 +99,8 @@ The implemented `apiReconcileChangeSetJournal(projectId, changeSetId, expectedSt
 - Update only journal status/reconciliation metadata after all checks pass. It must never write, delete, or restore domain records.
 - Uses additive journal metadata fields (`Before_Images_Hash`, `Reconciliation_Outcome`, `Reconciliation_Evidence_Hash`, `Reconciliation_Previous_Status`, `Reconciled_By`, `Reconciled_At`) and preserves existing rows.
 - Attests the serialized before-images in a `Before_Images_Hash` and writes a `CHANGE_SET_PREPARED` audit event before the first business write. Reconciliation requires both the journal hash and matching audit attestation, then recomputes the immutable request fingerprint from the stored operation list and approved Change Request provenance.
+- Rejects duplicate operation targets, malformed before-image shapes, incomplete operation provenance, and any current record that does not exactly match the approved post-state or stored before-image.
+- Rechecks the business state even for an idempotent repeat, and binds that repeat to the same trusted Administrator, disposition, evidence hash, and prior status.
 - Older Prepared/Rollback_Failed journal rows created before this attestation was introduced have no `Before_Images_Hash` or prepared audit event. They remain blocked from automated reconciliation and require a separately reviewed/manual controlled repair; the endpoint must not infer their before-image integrity.
 - Treat an uncertain audit or journal write as another reconciliation-required state; never guess whether the decision persisted and never auto-retry a business operation.
 
