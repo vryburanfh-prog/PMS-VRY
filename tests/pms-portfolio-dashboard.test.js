@@ -255,6 +255,17 @@ test('schedule risk reporting requires explicit boolean module and global-viewer
  assert.ok(!endpoint.includes('if (ctx.isGlobalViewer ||'));
 });
 
+test('server-side administrator and global-viewer flags are never authorized by truthiness', () => {
+ assert.ok(!appsScriptSource.includes('Boolean(ctx.isAdmin)'));
+ assert.ok(!appsScriptSource.includes('Boolean(ctx.isGlobalViewer)'));
+ assert.ok(!appsScriptSource.includes('if (!ctx.isAdmin &&'));
+ assert.ok(!appsScriptSource.includes('ctx.isAdmin ?'));
+ assert.ok(!appsScriptSource.includes('if (ctx.isGlobalViewer)'));
+ assert.ok(!appsScriptSource.includes('ctx.isGlobalViewer ||'));
+ assert.ok(appsScriptSource.includes('ctx.isAdmin !== true'));
+ assert.ok(appsScriptSource.includes('ctx.isGlobalViewer === true'));
+});
+
 test('project overview, Gantt, progress and cross-module reporting require explicit boolean permissions', () => {
  const getEndpoint = name => {
   const start = appsScriptSource.indexOf('function ' + name + '(');
