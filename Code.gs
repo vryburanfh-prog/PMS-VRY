@@ -4945,7 +4945,7 @@ function resolvePhase10PermCtx_(action, pid, preferredKeys) {
   try {
     const fallbackCtx = assertPermission_('Projects', 'view', pid);
     const roleStr = String(fallbackCtx.role || fallbackCtx.userRole || '').trim().toLowerCase();
-    if (roleStr === 'administrator' || roleStr === 'admin' || fallbackCtx.isGlobalViewer) {
+    if (roleStr === 'administrator' || roleStr === 'admin' || fallbackCtx.isGlobalViewer === true) {
       return fallbackCtx;
     }
   } catch (ignore) {}
@@ -5639,7 +5639,7 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
     const perms = auditCtx.permissions['Projects'] || {};
     if (!isPhase12AdminCtx_(auditCtx) && perms.export === false) throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
     const allProjs = readExportRows(resolvePhase12TabName_('projects'));
-    rows = allProjs.filter(r => { const pKey = String(r.Project_ID || '').trim(); if (!pKey) return false; return auditCtx.isGlobalViewer || auditCtx.assignedProjectIds.includes(pKey); });
+    rows = allProjs.filter(r => { const pKey = String(r.Project_ID || '').trim(); if (!pKey) return false; return auditCtx.isGlobalViewer === true || auditCtx.assignedProjectIds.includes(pKey); });
     filename = 'portfolio_projects_summary.csv'; auditModule = 'Projects'; auditRecordId = pid || 'PORTFOLIO'; auditDescription = 'Exported portfolio projects CSV';
   }
   const csvText = convertRecordsToCsv_(rows);
