@@ -211,6 +211,27 @@ test('one approved change request cannot receive multiple distinct change-set tr
  assert.ok(source.includes('already has a different change-set transaction'));
 });
 
+test('Change Set journal reads and writes reject duplicate IDs and cross-owner rows', () => {
+ const getterStart = source.indexOf('getTransaction: function (changeSetId) {');
+ const getterEnd = source.indexOf('getTransactionsForRequest: function', getterStart);
+ assert.ok(getterStart >= 0 && getterEnd > getterStart);
+ const getter = source.slice(getterStart, getterEnd);
+ assert.ok(getter.includes('getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL)'));
+ assert.ok(getter.includes('matches.length > 1'));
+ assert.ok(getter.includes('existing.Project_ID'));
+ assert.ok(getter.includes('Administrator reconciliation is required'));
+
+ const writerStart = source.indexOf('writeJournal: function (journal) {');
+ const writerEnd = source.indexOf('createRecord: function', writerStart);
+ assert.ok(writerStart >= 0 && writerEnd > writerStart);
+ const writer = source.slice(writerStart, writerEnd);
+ assert.ok(writer.includes('matches.length > 1'));
+ assert.ok(writer.includes('existing.Project_ID'));
+ assert.ok(writer.includes('existing.Change_Request_ID'));
+ assert.ok(writer.includes('Administrator reconciliation is required'));
+});
+
+
 test('change-set adapter rechecks project permission, assignment and active project under lock', () => {
  const start = source.indexOf('withLock: function (callback) {');
  const end = source.indexOf('getTransaction: function', start);
