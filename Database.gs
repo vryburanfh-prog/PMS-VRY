@@ -881,6 +881,7 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
       }
       updatedCount++;
     }
+    if (updatedCount) invalidateTableCache_(tabName);
     return updatedCount;
   } finally {
     if (ownsLock) lock.releaseLock();
