@@ -70,3 +70,15 @@ For any recovered workbook, record its provenance, file/version identity, extrac
 - Do not run `runPMSecurityMigration()` against a fresh spreadsheet; it is an additive migration and has required existing tabs.
 - Do not implement or invoke the fresh-database initializer until the complete Phase 1–5 schema inventory is authoritative and tested.
 - No live spreadsheet, Drive file, Apps Script deployment, or production database was modified during this review.
+
+## Historical repository review (2026-12-06)
+
+The source review was extended beyond the current Phase 4 branch to the initial tracked source history:
+
+- The path history for `Database.gs` returns 15 commits, beginning with the 2026-11-25 rename commit `16137053c30a6e255ea538effff9b58593d22a8f`. Its parent contains the original path `Database.gs.txt`.
+- The parent tree contains `Database.gs.txt`, `Code.gs`, and an archived `PMS_Source Code.zip`; no standalone `.xlsx`, `.xls`, `.csv`, or schema/header workbook was present in the inspected tree.
+- The original `Database.gs.txt` has the same additive `ensureSheetAndHeaders` migration pattern and legacy `DB_CONFIG.TABS` name map. It does not provide a full original header declaration for the 18 gaps.
+- The original source therefore confirms the additive-migration limitation predates the recent modernization work; it does not resolve the legacy header order.
+- The historical `PMS_Source Code.zip` is a possible remaining evidence source, but it is a binary archive and was not inspected in this text-only repository review. Its existence must not be treated as proof that it contains a database template or schema.
+
+This extends the search into the earliest source commit currently available through the repository path history. It does not establish that no authoritative workbook exists outside Git history (for example, in the user's Drive or local files).
