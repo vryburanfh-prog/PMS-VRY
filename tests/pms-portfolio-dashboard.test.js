@@ -367,7 +367,7 @@ test('Apps Script portfolio project visibility requires an explicit boolean glob
 
 test('executive dashboard resolves progress records to the canonical Progress_Updates tab', () => {
   const resolverStart = appsScriptSource.indexOf('function resolvePhase11TabName_(kind)');
-  const resolverEnd = appsScriptSource.indexOf('\\nfunction ', resolverStart + 10);
+  const resolverEnd = appsScriptSource.indexOf('\nfunction ', resolverStart + 10);
   const resolver = appsScriptSource.slice(resolverStart, resolverEnd);
   assert.ok(resolverStart >= 0 && resolverEnd > resolverStart);
   assert.ok(resolver.includes("if (kind === 'progress') return tabs.PROGRESS_UPDATES || 'Progress_Updates';"));
