@@ -8198,6 +8198,27 @@ function apiStartFreshDatabase(confirmationText) {
   try {
     var ctx = assertDatabaseTransferAdmin_();
     var ss = getMasterSpreadsheet_();
+    var ledgerSnapshot = null;
+    var ledgerSheet = ss.getSheetByName(DB_CONFIG.TABS.API_REQUEST_LEDGER);
+    if (ledgerSheet) {
+      var ledgerLastCol = ledgerSheet.getLastColumn();
+      var ledgerHeaders = ledgerLastCol > 0
+        ? ledgerSheet.getRange(1, 1, 1, ledgerLastCol).getValues()[0].map(function (value) { return String(value || '').trim(); })
+        : [];
+      var requiredLedgerHeaders = ['Request_ID','Scope_Key','Endpoint','Actor_ID','Project_ID','Idempotency_Key',
+        'Payload_Fingerprint','Status','Response_JSON','Created_At','Updated_At','Expires_At','Failure_Message'];
+      if (ledgerHeaders.length !== requiredLedgerHeaders.length ||
+          requiredLedgerHeaders.some(function (header, index) { return ledgerHeaders[index] !== header; })) {
+        throw new Error('API_Request_Ledger schema mismatch. No reset was applied.');
+      }
+      var ledgerLastRow = ledgerSheet.getLastRow();
+      ledgerSnapshot = {
+        name: DB_CONFIG.TABS.API_REQUEST_LEDGER, sheet: ledgerSheet, lastCol: ledgerLastCol,
+        lastRow: ledgerLastRow,
+        values: ledgerLastRow > 1 ? ledgerSheet.getRange(2, 1, ledgerLastRow - 1, ledgerLastCol).getValues() : [],
+        formulas: ledgerLastRow > 1 ? ledgerSheet.getRange(2, 1, ledgerLastRow - 1, ledgerLastCol).getFormulas() : []
+      };
+    }
     var allResetTabs = resetTabs.concat(phase3ResetTabs.filter(function(name) {
       return Boolean(ss.getSheetByName(name));
     }));
@@ -8218,7 +8239,7 @@ function apiStartFreshDatabase(confirmationText) {
     var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
       return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName && String(row.Record_ID || '') === String(recordId);
     }).map(function(row) { return String(row.Audit_ID || '').trim(); });
-    var backup = null, cleared = [], totalRows = 0;
+    var backup = null, cleared = [], totalRows = 0, invalidatedIdempotencyRows = 0;
     try {
       backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_START_FRESH_BACKUP_' + stamp);
       plan.forEach(function(item) {
@@ -8236,15 +8257,21 @@ function apiStartFreshDatabase(confirmationText) {
         cleared.push({ tab: item.name, rows: rowCount });
         if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.name);
       });
+      if (ledgerSnapshot) {
+        invalidatedIdempotencyRows = invalidateCompletedIdempotencyReplays_(
+          'Completed response invalidated by START FRESH; submit a new intent after reset.', stamp);
+      }
       writeAuditLog_(ctx, action, moduleName, recordId, null,
         { backupId: backup.getId(), clearedTabs: cleared, rowsCleared: totalRows },
         'Started fresh database: operational project records and project assignments cleared; user accounts, authentication, permissions, settings, and audit history preserved');
       return { success: true, backupName: backup.getName(), backupUrl: backup.getUrl(), clearedTabs: cleared, rowsCleared: totalRows,
+        idempotencyReplayResponsesInvalidated: invalidatedIdempotencyRows,
         preserved: ['Users', 'Auth_Credentials', 'Auth_Sessions', 'Role_Permissions', 'System_Settings', 'Audit_Logs', DB_CONFIG.TABS.API_REQUEST_LEDGER] };
     } catch (error) {
       var rollbackErrors = [];
       function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
       plan.forEach(function(item) { attempt('restore ' + item.name, function() { restoreDatabaseSheetSnapshot_(item); }); });
+      if (ledgerSnapshot) attempt('restore API request ledger', function() { restoreDatabaseSheetSnapshot_(ledgerSnapshot); });
       attempt('failed start-fresh audit', function() {
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
         var prior = {};
