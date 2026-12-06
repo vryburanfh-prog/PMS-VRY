@@ -365,6 +365,15 @@ test('Apps Script portfolio project visibility requires an explicit boolean glob
   assert.ok(!endpoint.includes('if (ctx.isGlobalViewer) return true;'));
 });
 
+test('executive dashboard resolves progress records to the canonical Progress_Updates tab', () => {
+  const resolverStart = appsScriptSource.indexOf('function resolvePhase11TabName_(kind)');
+  const resolverEnd = appsScriptSource.indexOf('\\nfunction ', resolverStart + 10);
+  const resolver = appsScriptSource.slice(resolverStart, resolverEnd);
+  assert.ok(resolverStart >= 0 && resolverEnd > resolverStart);
+  assert.ok(resolver.includes("if (kind === 'progress') return tabs.PROGRESS_UPDATES || 'Progress_Updates';"));
+  assert.ok(!resolver.includes("return tabs.PROGRESS_LOGS || 'Progress_Logs'"));
+});
+
 test('executive dashboard latest progress uses the newest dated progress log and its persisted progress field', () => {
   const start = appsScriptSource.indexOf('function apiGetExecutiveDashboardData(');
   const end = appsScriptSource.indexOf('\nfunction ', start + 10);
