@@ -372,3 +372,27 @@ The first guard pass briefly added active-project checks to meeting transition, 
 - Total: **1,081 passed / 0 failed**.
 
 The test head includes the application changes above and the corrected regression tests. These remain Node/VM/mock/source-level checks, not deployed Apps Script or live Sheets acceptance. No live data or production deployment was used.
+
+
+## 2026-12-06 — Portfolio and PMO workload/financial coverage consistency
+
+A final reporting cross-check found three related cases where aggregate displays could imply more complete data than the source supported.
+
+### Portfolio financial totals now require every visible project's coverage
+`apiGetPortfolioData` previously summed all visible Financial Monitoring rows once the project currencies matched. If one visible project had no financial rows while another did, the portfolio total could present a partial sum as a complete portfolio total. It now groups financial rows by project and requires every visible project to have complete, valid `Budget_Amount` and `Actual_Spend` coverage before exposing either total. Missing project rows or invalid/missing amounts yield `null`, matching the Executive Dashboard's fail-closed per-project roll-up behavior.
+
+### Workload status is consistent across portfolio, executive, and threshold reporting
+Portfolio utilization previously excluded only `Completed` assignments, while the Executive Dashboard and threshold digest also excluded `Cancelled`, `Released`, and `Inactive` assignments. A shared `isActiveTeamWorkloadAssignment_` helper now applies the same case-insensitive status rule across all three APIs.
+
+### No workload records are not reported as zero overload
+The Executive Dashboard and threshold digest previously treated an empty Team_Workload table as complete coverage and could report zero overallocated people. Both now report workload coverage as `no_records`, return unavailable (`null`) over-allocation totals/lists, and explicitly disclose the absence of workload records. When historical records exist but all assignments are completed/cancelled/released/inactive, a zero active over-allocation result remains valid.
+
+**Application commits:** portfolio/executive active workload alignment `7dc5a7fadc0fc18e4bfe7cca73fa439826e088b0`; complete portfolio financial coverage `57a7902449a9bd42e3daf10a4335c59776681cc2`; executive no-record workload state `3eca5c16bcc48aca5ea1956219d09e65bfe9bb5c`; threshold digest alignment `1d453fd0145425e2b258f2228a0ff4dd5d825a94`. **Latest tested source head:** `6da1f431f0da17267bd19124878fe74d51541c33`.
+
+**Exact test-head CI:**
+- Project Controls: **669 passed / 0 failed** — [run #3579](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193237)
+- Project Health: **228 passed / 0 failed** — [run #2591](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193201)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4247](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193135)
+- Total: **1,090 passed / 0 failed**.
+
+These remain Node/VM/mock/source-level checks. No live Sheets data or deployed Apps Script was changed or tested.
