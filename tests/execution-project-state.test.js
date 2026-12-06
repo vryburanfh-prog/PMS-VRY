@@ -294,3 +294,11 @@ test('WBS archive and restore both reject archived parent projects before target
   assert.doesNotMatch(body, /if \(!archiveFlag\) \{\s*assertExecutionProjectActive_/,
     'project-state guard must not be limited to restore operations');
 });
+
+
+test('Sub WBS archive and deletion protect Repository Link foreign-key references', () => {
+  const archive = extractFunction('assertWbsArchiveReferenceSafe_');
+  const remove = extractFunction('apiDeleteWbsRecord');
+  assert.match(archive, /DB_CONFIG\.TABS\.REPOSITORY, \['Related_Sub_WBS_ID'\], 'Repository Link'/);
+  assert.match(remove, /DB_CONFIG\.TABS\.REPOSITORY, 'Related_Sub_WBS_ID'/);
+});
