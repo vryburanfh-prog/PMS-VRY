@@ -1677,10 +1677,17 @@ function invalidateCompletedIdempotencyReplays_(reason, updatedAt) {
   const headers = values[0].map(function (value) { return String(value || '').trim(); });
   const ix = {}; headers.forEach(function (header, index) { ix[header] = index; });
   let invalidated = 0;
+  const seenRequestIds = {};
   for (let row = 1; row < values.length; row++) {
-    if (String(values[row][ix.Status] || '') !== 'COMPLETED') continue;
+    const status = String(values[row][ix.Status] || '');
     const requestId = String(values[row][ix.Request_ID] || '').trim();
-    if (!requestId) throw new Error('API_Request_Ledger contains a completed row without Request_ID; reset/import was blocked.');
+    if (!requestId) {
+      if (status === 'COMPLETED') throw new Error('API_Request_Ledger contains a completed row without Request_ID; reset/import was blocked.');
+      continue;
+    }
+    if (seenRequestIds[requestId]) throw new Error('API_Request_Ledger contains duplicate Request_ID values; reset/import was blocked.');
+    seenRequestIds[requestId] = true;
+    if (status !== 'COMPLETED') continue;
     updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
       Status: 'RESET_INVALIDATED', Response_JSON: '',
       Updated_At: String(updatedAt || new Date().toISOString()),
