@@ -51,3 +51,11 @@ If an administrator has confirmed that an operation had no business effect and a
 - No automated INDETERMINATE resolution or repair endpoint is provided.
 - This runbook must be rehearsed on a disposable test spreadsheet before the idempotency feature is enabled in production.
 - The ledger-only migration must not be run against the existing live database without separate authorization.
+
+## Database reset/import behavior — 2026-12-06
+
+`apiStartFreshDatabase` and `apiImportDatabaseFromGoogleSheet` preserve the durable ledger for audit/recovery, but they now invalidate every existing `COMPLETED` replay response after the database replacement/reset is applied. The row becomes `RESET_INVALIDATED`, its `Response_JSON` is cleared, and its failure message records why the old response cannot be replayed. This prevents a pre-reset success response from being returned for project data that has since been cleared or replaced.
+
+`IN_PROGRESS` and `INDETERMINATE` rows are deliberately retained unchanged. They are not converted into completed/failed outcomes and are not made executable again by reset/import. The reset/import operation snapshots the ledger and restores that snapshot if its wider operation fails.
+
+A `RESET_INVALIDATED` key is blocked with `IDEMPOTENCY_RESET_INVALIDATED` until its original 90-day expiry; after that retention window it may be reused under the existing expired-row reuse path. Expired `RESET_INVALIDATED` rows are eligible for the same bounded cleanup as expired `COMPLETED` rows. A new UI intent receives a new key after the definitive invalidation response.
