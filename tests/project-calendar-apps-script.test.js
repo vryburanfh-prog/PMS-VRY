@@ -312,14 +312,8 @@ test('project calendar assignment rejects archived projects before calendar or a
     assertPermission_: () => ({ email: 'pm@example.test' }),
     assertProjectAssignment_: () => true,
     findRecordRowById_: () => ({ Project_ID: 'P-1', Project_Status: 'Archived', Is_Archived: 'TRUE' }),
-    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
-    assertExecutionProjectActive_: projectId => {
-      const project = context.findRecordRowById_('Projects', 'Project_ID', projectId);
-      if (!project) throw new Error('Project not found: ' + projectId);
-      if (String(project.Project_Status || '').toLowerCase() === 'archived' || context.isTruthySheetFlag_(project.Is_Archived)) {
-        throw new Error('Archived projects cannot receive new or updated execution records; restore the project first.');
-      }
-      return project;
+    assertExecutionProjectActive_: () => {
+      throw new Error('Archived projects cannot receive new or updated execution records; restore the project first.');
     }
   };
   vm.createContext(context);
