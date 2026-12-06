@@ -186,3 +186,20 @@ test('Sub-Activity and Task saves authorize before project and target-record rea
    name + ' must authorize first, validate project state second, and only then read the target record');
  }
 });
+
+
+test('workload, procurement and financial mutations reject archived projects before target-record reads', () => {
+  const names = [
+    'apiSaveTeamWorkloadAssignment', 'apiDeleteTeamWorkloadAssignment',
+    'apiSaveProcurementItem', 'apiDeleteProcurementItem',
+    'apiSaveFinancialItem', 'apiDeleteFinancialItem'
+  ];
+  for (const name of names) {
+    const body = extractFunction(name);
+    const authAt = body.indexOf('assertPermission_(');
+    const activeProjectAt = body.indexOf('assertExecutionProjectActive_(pid)');
+    const targetReadAt = body.indexOf('findRecordRowById_(');
+    assert.ok(authAt >= 0 && activeProjectAt > authAt && targetReadAt > activeProjectAt,
+      name + ' must authorize, reject archived projects, then read the target record');
+  }
+});
