@@ -30,7 +30,7 @@ test('Apps Script portfolio KPI aggregation rejects coerced nonnumeric progress 
 
 test('portfolio financial KPIs aggregate the Financial Monitoring fields written by its save API', () => {
  const start = appsScriptSource.indexOf('function apiGetPortfolioData(');
- const end = appsScriptSource.indexOf('\\nfunction ', start + 10);
+ const end = appsScriptSource.indexOf('Creates a new project in Projects', start + 10);
  const endpoint = appsScriptSource.slice(start, end);
  assert.ok(start >= 0 && end > start);
  assert.ok(endpoint.includes("sumNullableNonNegativeField_(visibleFinancialRows, 'Budget_Amount')"));
