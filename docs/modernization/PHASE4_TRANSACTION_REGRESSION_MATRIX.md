@@ -88,3 +88,16 @@ Exact test-head `2bc3689908545eb267b28b8127adc7e228b1bfd6` CI:
 - Total: **1,067 passed / 0 failed**.
 
 These checks remain Node/VM/source-boundary tests. They do not prove deployed Apps Script, real-user authorization, Google Sheets partial-write behavior, or browser acceptance. The wider audit of project-scoped Governance, EVM, and registry mutation paths remains open.
+
+
+## Registry and WBS deletion archived-project follow-up — 2026-12-06
+
+Added source-boundary regression coverage for generic Project Control Registry create/update and delete, plus dedicated WBS deletion. All three must authorize, reject archived/missing projects through the shared active-project guard, and only then read the target record.
+
+Exact test-head `512918a00d585d057ab2eb8fa99daa1648339368` CI:
+- Project Controls: **655/655** — [run #3450](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47658466395)
+- Project Health: **221/221** — [run #2488](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47658466437)
+- PMO Snapshot Integrity: **192/192** — [run #4128](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47658466396)
+- Total: **1,068 passed / 0 failed**.
+
+Governance transition endpoints are not blanket-blocked pending a lifecycle-policy decision about legitimate close-out actions after archival. Runtime and live Sheets behavior remain unverified.
