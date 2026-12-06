@@ -580,7 +580,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         throw deleteError;
       }
     },
-    restoreRecord: function (domain, recordId, snapshot) {
+    restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction) {
       const cfg = changeSetDomainConfig_(domain);
       if (!cfg || !snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
         throw new Error('Change-set rollback snapshot is missing or invalid.');
@@ -605,10 +605,25 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       }
       const restored = Object.assign({}, snapshot);
       delete restored._rowIndex;
-      if (!current) {
-        insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, restored);
-      } else {
+      if (current) {
+        const currentComparable = Object.assign({}, current);
+        delete currentComparable._rowIndex;
+        const snapshotComparable = Object.assign({}, restored);
+        const isAlreadyRestored = JSON.stringify(currentComparable) === JSON.stringify(snapshotComparable);
+        if (isAlreadyRestored) return;
+        if (operationAction === 'delete') {
+          throw new Error('Change-set delete rollback found a changed replacement row; restoration was blocked for Administrator reconciliation.');
+        }
+        const expectedRevision = Number(snapshot.Record_Revision) + 1;
+        if (!rollbackChangeSetId ||
+            String(current.Change_Set_ID || '') !== String(rollbackChangeSetId) ||
+            !Number.isInteger(expectedRevision) ||
+            Number(current.Record_Revision) !== expectedRevision) {
+          throw new Error('Change-set rollback target no longer matches this transaction revision; restoration was blocked for Administrator reconciliation.');
+        }
         updateRecordById_(cfg.tab, cfg.id, recordId, restored);
+      } else {
+        insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, restored);
       }
     },
     writeAudit: function (event) {
@@ -755,7 +770,7 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
         const item = applied[i], operation = item.operation;
         try {
           if (operation.action === 'create') adapter.deleteRecord(operation.domain, operation.recordId, changeSet.changeSetId);
-          else adapter.restoreRecord(operation.domain, operation.recordId, item.before);
+          else adapter.restoreRecord(operation.domain, operation.recordId, item.before, changeSet.changeSetId, operation.action);
         } catch (rollbackError) {
           rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
         }
