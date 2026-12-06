@@ -482,7 +482,8 @@ test('Administrator Change Set reconciliation is included in the authenticated A
   assert.ok(allowlist.has('apiReconcileChangeSetJournal'));
   assert.match(security, /apiReconcileChangeSetJournal:\s*\{ args:/);
   const start = changeSet.indexOf('function apiReconcileChangeSetJournal(');
-  const end = changeSet.indexOf('\nfunction ', start + 1);
+  const next = changeSet.indexOf('\nfunction ', start + 1);
+  const end = next < 0 ? changeSet.length : next;
   assert.ok(start >= 0 && end > start);
   const endpoint = changeSet.slice(start, end);
   assert.match(endpoint, /ctx\.isAdmin !== true/);
