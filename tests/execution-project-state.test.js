@@ -203,3 +203,20 @@ test('workload, procurement and financial mutations reject archived projects bef
       name + ' must authorize, reject archived projects, then read the target record');
   }
 });
+
+
+test('WBS deletion and project-control registry mutations reject archived projects before target reads', () => {
+  const cases = [
+    ['apiDeleteWbsRecord', 'assertPrivilegedWbsRole_('],
+    ['apiSaveProjectControlRecord', 'assertPermission_('],
+    ['apiDeleteProjectControlRecord', 'assertPermission_(']
+  ];
+  for (const [name, authorizationCall] of cases) {
+    const body = extractFunction(name);
+    const authAt = body.indexOf(authorizationCall);
+    const activeProjectAt = body.indexOf('assertExecutionProjectActive_(');
+    const targetReadAt = body.indexOf('findRecordRowById_(');
+    assert.ok(authAt >= 0 && activeProjectAt > authAt && targetReadAt > activeProjectAt,
+      name + ' must authorize, reject archived projects, then read the target record');
+  }
+});
