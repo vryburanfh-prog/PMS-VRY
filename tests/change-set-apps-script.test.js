@@ -150,11 +150,11 @@ test('committed change-set replay rejects a reused ID with a different or missin
  const adapter = {
    withLock: callback => callback(),
    getTransactionsForRequest: () => [],
-   getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'old-fingerprint' })
+   getTransaction: () => ({ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'Committed', Request_Fingerprint: 'old-fingerprint' })
  };
- assert.throws(() => fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
- adapter.getTransaction = () => ({ Status: 'Committed' });
- assert.throws(() => fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
+ assert.throws(() => fn({ changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
+ adapter.getTransaction = () => ({ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'Committed' });
+ assert.throws(() => fn({ changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
 });
 
 test('committed change-set replay is idempotent only when the fingerprint matches', () => {
@@ -175,9 +175,9 @@ test('committed change-set replay is idempotent only when the fingerprint matche
  const adapter = {
    withLock: callback => callback(),
    getTransactionsForRequest: () => [],
-   getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'same-fingerprint' })
+   getTransaction: () => ({ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'Committed', Request_Fingerprint: 'same-fingerprint' })
  };
- assert.deepEqual(JSON.parse(JSON.stringify(fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter))), {
+ assert.deepEqual(JSON.parse(JSON.stringify(fn({ changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1' }, 'actor@example.com', adapter))), {
    success: true, replayed: true, changeSetId: 'CS-1'
  });
 });
@@ -839,6 +839,31 @@ test('uncertain final Change Set journal writes never roll back already-applied 
 });
 
 
+test('committed replay rejects a journal bound to a different change request', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+ }
+ const execute = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  changeSetFingerprint_: () => 'fingerprint-1',
+  assertNoUnappliedApprovedChangeRequest_: () => true
+ });
+ const adapter = {
+  withLock: callback => callback(),
+  getTransactionsForRequest: () => [],
+  getTransaction: () => ({
+   Project_ID: 'P-1', Change_Request_ID: 'CR-OTHER',
+   Status: 'Committed', Request_Fingerprint: 'fingerprint-1'
+  })
+ };
+ assert.throws(() => execute({
+  changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1'
+ }, 'actor@example.com', adapter), /journal identity does not match/);
+});
+
 test('Change Set blocks unknown and incompletely evidenced prior journal states', () => {
  const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
  const open = source.indexOf('{', start);
@@ -864,6 +889,6 @@ test('Change Set blocks unknown and incompletely evidenced prior journal states'
    getTransactionsForRequest: () => [],
    getTransaction: () => prior
   };
-  assert.throws(() => execute({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /Administrator reconciliation is required/);
+  assert.throws(() => execute({ changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1' }, 'actor@example.com', adapter), /Administrator reconciliation is required/);
  }
 });
