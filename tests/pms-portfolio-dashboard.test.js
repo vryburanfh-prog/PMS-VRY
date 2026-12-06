@@ -28,6 +28,19 @@ test('Apps Script portfolio KPI aggregation rejects coerced nonnumeric progress 
  assert.ok(!endpoint.includes('Number(actualRaw)'));
 });
 
+test('portfolio financial KPIs aggregate the Financial Monitoring fields written by its save API', () => {
+ const start = code.indexOf('function apiGetPortfolioData(');
+ const end = code.indexOf('\\nfunction ', start + 20);
+ assert.ok(start >= 0 && end > start);
+ const body = code.slice(start, end);
+ assert.match(body, /sumNullableNonNegativeField_\\(visibleFinancialRows, 'Budget_Amount'\\)/);
+ assert.match(body, /sumNullableNonNegativeField_\\(visibleFinancialRows, 'Actual_Spend'\\)/);
+ assert.doesNotMatch(body, /sumNullableNonNegativeField_\\(visibleFinancialRows, 'Approved_Budget'\\)/);
+ assert.doesNotMatch(body, /sumNullableNonNegativeField_\\(visibleFinancialRows, 'Actual_Expenditure'\\)/);
+ assert.match(code, /const budget = resolveFinancialInput\\('Budget_Amount'\\)/);
+ assert.match(code, /const actual = resolveFinancialInput\\('Actual_Spend'\\)/);
+});
+
 test('Apps Script portfolio API requires explicit boolean module view permissions', () => {
  const start = appsScriptSource.indexOf('function apiGetPortfolioData(');
  const end = appsScriptSource.indexOf('\nfunction ', start + 10);
