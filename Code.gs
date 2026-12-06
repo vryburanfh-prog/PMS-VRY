@@ -5357,7 +5357,15 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     const burnPct = budget !== null && actual !== null && budget > 0
       ? Number(((actual / budget) * 100).toFixed(1)) : null;
 
-    const latestProgress = pProg.length ? (pProg[pProg.length - 1].Completion_Pct ?? pProg[pProg.length - 1].Progress_Pct ?? '-') : '-';
+    // Progress logs are not guaranteed to be physically ordered by date. Use
+    // their business Log_Date (then Log_ID for deterministic same-day ordering),
+    // and prefer the field actually written by the Daily Progress Log API.
+    const latestProgressRecord = pProg.length
+      ? pProg.slice().sort((a, b) =>
+          String(b.Log_Date || '').localeCompare(String(a.Log_Date || '')) ||
+          String(b.Log_ID || '').localeCompare(String(a.Log_ID || ''))
+        )[0]
+      : null;
 
     return {
       Project_ID: pId,
@@ -5371,7 +5379,10 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       Procurement_Count: canViewProcurement ? pProc.length : null,
       Progress_Logs_Count: canViewProgress ? pProg.length : null,
       Weekly_Reports_Count: canViewWeeklyReports ? pWeek.length : null,
-      Latest_Progress: canViewProgress ? (pProg.length ? nullableProgressPercent_(pProg[pProg.length - 1].Completion_Pct ?? pProg[pProg.length - 1].Progress_Pct) : null) : null,
+      Latest_Progress: canViewProgress && latestProgressRecord
+        ? nullableProgressPercent_(latestProgressRecord.Reported_Progress_Pct ??
+            latestProgressRecord.Completion_Pct ?? latestProgressRecord.Progress_Pct)
+        : null,
       Overallocated_Resources: workloadCoverageComplete ? (projOverloadCount[pId] || 0) : null
     };
   });
