@@ -1080,6 +1080,28 @@ test('executive portfolio financial totals remain unavailable when source rows a
   assert.match(result.reportText, /Budget \/ Actual \/ Variance: Not available/);
 });
 
+test('executive portfolio totals are unavailable across mixed project currencies', () => {
+  const result = runExecutiveDashboardData({
+    datasets: {
+      Projects: [
+        { Project_ID: 'P-1', Project_Name: 'Alpha', Currency: 'USD' },
+        { Project_ID: 'P-2', Project_Name: 'Beta', Currency: 'PHP' }
+      ],
+      Financial: [
+        { Project_ID: 'P-1', Budget_Amount: 100, Committed_Amount: 80, Actual_Spend: 50 },
+        { Project_ID: 'P-2', Budget_Amount: 200, Committed_Amount: 100, Actual_Spend: 150 }
+      ]
+    }
+  });
+  assert.equal(result.summary.portfolioCurrency, null);
+  assert.equal(result.summary.portfolioBudget, null);
+  assert.equal(result.summary.portfolioCommitted, null);
+  assert.equal(result.summary.portfolioActual, null);
+  assert.equal(result.summary.portfolioVariance, null);
+  assert.equal(result.projectRows[0].Budget_Amount, 100);
+  assert.equal(result.projectRows[1].Budget_Amount, 200);
+});
+
 test('executive portfolio financial totals preserve genuine zero and complete sums', () => {
   const result = runExecutiveDashboardData({
     datasets: {
