@@ -980,7 +980,13 @@
         "Failure_Message",
         "Rollback_Errors_JSON",
         "Created_At",
-        "Updated_At"
+        "Updated_At",
+        "Before_Images_Hash",
+        "Reconciliation_Outcome",
+        "Reconciliation_Evidence_Hash",
+        "Reconciliation_Previous_Status",
+        "Reconciled_By",
+        "Reconciled_At"
       ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
@@ -988,7 +994,8 @@
         "file": "Database.gs",
         "function": "runPMSecurityMigration_"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database"
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Includes Phase 4 immutable before-image attestation and controlled Administrator reconciliation metadata; these are additive journal columns and do not define missing legacy business-table headers."
     },
     {
       "tableKey": "API_REQUEST_LEDGER",
