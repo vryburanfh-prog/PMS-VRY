@@ -1659,7 +1659,7 @@ function pruneExpiredIdempotencyLedgerRows_(sheet, values, ix, now, protectedSco
   const expiredRows = [];
   for (let r = 1; r < values.length; r++) {
     if (String(values[r][ix.Scope_Key] || '') === String(protectedScopeKey || '')) continue;
-    if (String(values[r][ix.Status] || '') !== 'COMPLETED') continue;
+    if (['COMPLETED', 'RESET_INVALIDATED'].indexOf(String(values[r][ix.Status] || '')) === -1) continue;
     const expiry = values[r][ix.Expires_At] ? new Date(values[r][ix.Expires_At]).getTime() : 0;
     if (Number.isFinite(expiry) && expiry > 0 && expiry <= now.getTime()) expiredRows.push(r + 1);
   }
@@ -1668,6 +1668,27 @@ function pruneExpiredIdempotencyLedgerRows_(sheet, values, ix, now, protectedSco
     sheet.deleteRow(rowNumber);
   });
   return Math.min(expiredRows.length, PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_);
+}
+
+function invalidateCompletedIdempotencyReplays_(reason, updatedAt) {
+  const sheet = getIdempotencyLedgerSheet_();
+  const values = sheet.getDataRange().getValues();
+  if (!values || values.length < 2) return 0;
+  const headers = values[0].map(function (value) { return String(value || '').trim(); });
+  const ix = {}; headers.forEach(function (header, index) { ix[header] = index; });
+  let invalidated = 0;
+  for (let row = 1; row < values.length; row++) {
+    if (String(values[row][ix.Status] || '') !== 'COMPLETED') continue;
+    const requestId = String(values[row][ix.Request_ID] || '').trim();
+    if (!requestId) throw new Error('API_Request_Ledger contains a completed row without Request_ID; reset/import was blocked.');
+    updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
+      Status: 'RESET_INVALIDATED', Response_JSON: '',
+      Updated_At: String(updatedAt || new Date().toISOString()),
+      Failure_Message: String(reason || 'Previous successful response invalidated by database replacement/reset.')
+    });
+    invalidated++;
+  }
+  return invalidated;
 }
 
 function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
@@ -1707,8 +1728,9 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
       const old = match.values;
       const status = String(old[ix.Status] || '');
       const expiry = old[ix.Expires_At] ? new Date(old[ix.Expires_At]).getTime() : 0;
-      const expiredCompleted = status === 'COMPLETED' && Number.isFinite(expiry) && expiry > 0 && expiry <= now.getTime();
-      if (expiredCompleted) {
+      const expiredReusable = ['COMPLETED', 'RESET_INVALIDATED'].indexOf(status) !== -1 &&
+        Number.isFinite(expiry) && expiry > 0 && expiry <= now.getTime();
+      if (expiredReusable) {
         reuseExpiredRow = true;
       } else {
         if (String(old[ix.Payload_Fingerprint] || '') !== payloadFingerprint) {
@@ -1717,6 +1739,9 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
         if (status === 'COMPLETED') {
           try { return JSON.parse(String(old[ix.Response_JSON] || '')); }
           catch (_) { throw new Error('IDEMPOTENCY_REPLAY_UNAVAILABLE: stored response is invalid; do not resubmit this mutation.'); }
+        }
+        if (status === 'RESET_INVALIDATED') {
+          throw new Error('IDEMPOTENCY_RESET_INVALIDATED: the prior successful response was invalidated by a database reset/import; submit a new intent with a new key.');
         }
         throw new Error('IDEMPOTENCY_IN_PROGRESS: the original request is ' + status.toLowerCase() +
           '. It will not be executed again automatically; inspect the record and reconcile before retrying.');
