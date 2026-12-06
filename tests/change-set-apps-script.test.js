@@ -1135,7 +1135,7 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  const verifyOperationsStart = source.indexOf('function changeSetReconciliationVerifyOperations_(', auditHelperStart);
  assert.ok(verifyOperationsStart > auditHelperStart && verifyOperationsStart < start);
  const reconciliationHelpers = source.slice(auditHelperStart, verifyOperationsStart);
- function harness(isAdmin = true, status = 'Prepared', withAttestation = true, failJournalWriteOnce = false) {
+ function harness(isAdmin = true, status = 'Prepared', withAttestation = true, failJournalWriteOnce = false, partialJournalWriteOnce = false) {
   const journal = {
    Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
    Actor_ID: 'requester@example.com', Status: status, Request_Fingerprint: 'request-hash',
@@ -1148,6 +1148,7 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
   };
   let auditWrites = 0, journalWrites = 0, verificationCalls = 0, lockReleases = 0;
   let failNextJournalWrite = failJournalWriteOnce;
+  let failNextPartialJournalWrite = partialJournalWriteOnce;
   const auditRows = [];
   const ctx = { isAdmin, email: 'admin@example.com', user: { email: 'admin@example.com' } };
   const sandbox = {
@@ -1200,6 +1201,11 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
    updateRecordById_: (_tab, _idColumn, _id, updates) => {
     journalWrites++;
     if (failNextJournalWrite) { failNextJournalWrite = false; throw new Error('journal post-audit write failure'); }
+    if (failNextPartialJournalWrite) {
+     failNextPartialJournalWrite = false;
+     Object.assign(journal, { Status: updates.Status, Reconciliation_Evidence_Hash: updates.Reconciliation_Evidence_Hash, Reconciled_By: updates.Reconciled_By });
+     throw new Error('partial journal post-audit write failure');
+    }
     Object.assign(journal, updates);
    }
   };
@@ -1244,6 +1250,14 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  assert.equal(retryAfterAudit.counts().journalWrites, 2);
  assert.equal(retryAfterAudit.journal.Reconciliation_Outcome, 'CONFIRM_COMMITTED');
  assert.equal(retryAfterAudit.journal.Reconciliation_Previous_Status, 'Prepared');
+
+ const partialJournal = harness(true, 'Prepared', true, false, true);
+ assert.throws(() => partialJournal.fn(...args), /journal write is uncertain/);
+ assert.equal(partialJournal.journal.Status, 'Committed', 'the simulated Sheets write partially changed the status');
+ assert.equal(partialJournal.journal.Reconciliation_Outcome, undefined, 'incomplete journal metadata must not be reported as reconciled');
+ assert.throws(() => partialJournal.fn(...args), /status changed or is not eligible/,
+  'a partially committed journal must remain blocked for controlled Administrator review');
+ assert.equal(partialJournal.counts().auditWrites, 1);
 });
 
 test('Change Set Journal schema preflight rejects missing reconciliation columns before any transaction', () => {
