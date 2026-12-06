@@ -8,7 +8,8 @@ This log records source-level findings and regression coverage on the Phase 4 br
 
 - Change Set journal lookup and writes reject duplicate Change_Set_ID rows and project/change-request ownership mismatches.
 - The execution path verifies that an existing journal row is bound to the same Project_ID and Change_Request_ID before replay.
-- Before-image restoration now validates that the snapshot's domain record ID and project owner match the requested rollback target. If a target row already exists, its current project owner must also match before restoration can update it.
+- Change Set target reads reject duplicate domain record IDs rather than silently selecting the first matching row.
+- Before-image restoration validates that the snapshot's domain record ID and project owner match the requested rollback target. If a target row already exists, duplicate IDs are rejected and its current project owner must match before restoration can update it.
 - The regression suite asserts these snapshot identity and ownership checks.
 - Uncertain final commit-journal writes remain intentionally non-compensating: after business operations and audit have been written, the code does not guess whether the final journal write persisted. Such cases remain blocked for Administrator reconciliation.
 - The read-only journal reconciliation procedure is documented in PHASE4_CHANGE_SET_JOURNAL_RECONCILIATION_RUNBOOK.md. No automated repair endpoint or live recovery rehearsal is claimed.
@@ -17,6 +18,7 @@ This log records source-level findings and regression coverage on the Phase 4 br
 
 - Project overview, Gantt, progress/weekly report, schedule-risk, cross-module, executive dashboard, financial fallback, and portfolio export checks use explicit Boolean permission/global-viewer flags where reviewed.
 - Governance reads now require explicit Boolean module view permission; Administrator approval/delegation/skip exceptions require isAdmin === true.
+- Financial/procurement permission fallback and portfolio CSV export now require an explicit Boolean global-viewer flag.
 - Regression coverage was added for truthy non-Boolean global-viewer and Administrator flags in reporting and governance paths.
 - The executive dashboard's latest-progress selection was previously corrected to use the newest dated progress log and the persisted Reported_Progress_Pct field, with legacy fallbacks.
 - These checks are source-level contracts; actual Google account identity, permission propagation, and UI behavior remain unverified.
@@ -37,10 +39,11 @@ This log records source-level findings and regression coverage on the Phase 4 br
 
 ## Current CI evidence
 
-At commit bcb6716c4758fd603462cff74c7ea379667c156b:
-- Project Controls: 633 passed, 0 failed.
+At commit bdf92380fdc5e50f6031cb8e0f7052839536685f, the latest push and pull-request workflow jobs completed successfully:
+- Project Controls: 634 passed, 0 failed.
+- Project Health: 216 passed, 0 failed.
 - PMO Snapshot Integrity: 190 passed, 0 failed.
-- Project Health last passed 216/216 at commit 20f9e00b275c4e9b9106406340e88ecea46e294d; no Project Health workflow was triggered by the subsequent Governance-only source/test commits.
+- Total: 1,040 passed, 0 failed.
 
 ## Outstanding release limitations
 
