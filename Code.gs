@@ -53,8 +53,8 @@ function apiGetBootstrapData() {
 
   // Normalize workscope visibility independently of Administrator privilege
   const roleUpper = String(ctx.role || '').toUpperCase();
-  const isAdmin = roleUpper === 'ADMIN' || roleUpper === 'ADMINISTRATOR' || Boolean(ctx.isAdmin);
-  const isGlobalViewer = Boolean(ctx.isGlobalViewer) || isAdmin;
+  const isAdmin = roleUpper === 'ADMIN' || roleUpper === 'ADMINISTRATOR' || ctx.isAdmin === true;
+  const isGlobalViewer = ctx.isGlobalViewer === true || isAdmin;
   const assignedProjectIds = Array.isArray(ctx.assignedProjectIds)
     ? ctx.assignedProjectIds.map(function (id) { return String(id).trim(); }).filter(Boolean)
     : [];
@@ -207,7 +207,7 @@ function apiCreateUser(userPayload) {
   if (wantsPasswordLogin && (username.length < 3 || username.length > 64 || !/^[a-z0-9._-]+$/.test(username))) throw new Error('Username must be 3–64 characters and use only letters, numbers, dots, underscores, or hyphens.');
   if (wantsPasswordLogin && initialPassword.length < 12) throw new Error('Temporary password must be at least 12 characters.');
   if (email.length > 254 || fullName.length > 150 || roleName.length > 80) throw new Error('One or more user fields exceed the allowed length.');
-  if (!ctx.isAdmin && /^(admin|administrator)$/i.test(roleName)) throw new Error('Only an Administrator can create an Administrator account.');
+  if (ctx.isAdmin !== true && /^(admin|administrator)$/i.test(roleName)) throw new Error('Only an Administrator can create an Administrator account.');
   const canonicalRole = normalizeRoleName_(roleName);
   if (REQUIRED_SYSTEM_ROLES.indexOf(canonicalRole) === -1) throw new Error('The selected role is not one of the supported system roles.');
 
@@ -1235,7 +1235,7 @@ function apiGetPortfolioData(filters) {
       delete safeProject.Overall_Actual_Progress;
       return safeProject;
     }),
-    assignments: ctx.isAdmin ? assignments.filter(a => visibleIds.has(String(a.Project_ID).trim())) : [],
+    assignments: ctx.isAdmin === true ? assignments.filter(a => visibleIds.has(String(a.Project_ID).trim())) : [],
     filterOptions: { managers: managers, clients: clients },
     kpis: {
       totalProjects: totalProjects,
@@ -1285,7 +1285,7 @@ function apiGetProjectRegisterData(filters) {
   const projects = (getTableRecords_(DB_CONFIG.TABS.PROJECTS) || []).filter(function (p) {
     const pid = String(p.Project_ID || '').trim();
     if (!pid) return false;
-    if (!ctx.isAdmin && (!Array.isArray(ctx.assignedProjectIds) || ctx.assignedProjectIds.indexOf(pid) === -1)) return false;
+    if (ctx.isAdmin !== true && (!Array.isArray(ctx.assignedProjectIds) || ctx.assignedProjectIds.indexOf(pid) === -1)) return false;
     if (!includeArchived && isTruthySheetFlag_(p.Is_Archived)) return false;
     return true;
   });
@@ -5522,7 +5522,7 @@ function safePhase12Rows_(sheetName) {
 
 function isPhase12AdminCtx_(ctx) {
   if (!ctx) return false;
-  if (ctx.isGlobalViewer) return true;
+  if (ctx.isGlobalViewer === true) return true;
   const roleVal = String(ctx.role || ctx.userRole || '').trim().toLowerCase();
   return roleVal === 'administrator' || roleVal === 'admin' || roleVal === 'super admin';
 }
@@ -6270,7 +6270,7 @@ function apiDispatchPmoDigestEmail(recipientEmail, subjectLine, digestBody, acti
 }
 function isPhase17Admin_(ctx) {
   if (!ctx) return false;
-  if (ctx.isGlobalViewer) return true;
+  if (ctx.isGlobalViewer === true) return true;
   var r = String(ctx.role || ctx.userRole || '').trim().toLowerCase();
   return r === 'administrator' || r === 'admin' || r === 'super admin';
 }
@@ -6316,7 +6316,7 @@ function getPhase17History_(ctx, visibleIdSet) {
     .filter(function(a) {
       var act = String(a.Action || a.Event_Type || '').trim().toUpperCase();
       if (act !== 'SEND_PMO_DIGEST') return false;
-      if (ctx && ctx.isGlobalViewer) return true;
+      if (ctx && ctx.isGlobalViewer === true) return true;
       var pid = String(a.Project_ID || '').trim();
       if (pid && pid !== 'PORTFOLIO' && visibleIdSet && visibleIdSet.has(pid)) return true;
       var actor = String(a.Actor_Email || a.User_Email || a.Changed_By || '').trim().toLowerCase();
@@ -6342,7 +6342,7 @@ function apiGetDigestTriggerStatus(activeProjectId) {
   var visibleIds = new Set();
   allProjs.forEach(function(p) {
     var k = String(p.Project_ID || '').trim();
-    if (k && (ctx.isGlobalViewer || ctx.assignedProjectIds.includes(k))) {
+    if (k && (ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(k))) {
       visibleIds.add(k);
     }
   });
@@ -6566,14 +6566,14 @@ function apiGetEscalationsData(activeProjectId) {
   var visibleIds = new Set();
   allProjs.forEach(function(p) {
     var k = String(p.Project_ID || '').trim();
-    if (k && (ctx.isGlobalViewer || ctx.assignedProjectIds.includes(k))) {
+    if (k && (ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(k))) {
       visibleIds.add(k);
     }
   });
 
   var escalations = readPhase18RowsSafe_().filter(function(row) {
     var rPid = String(row.Project_ID || '').trim();
-    if (!rPid) return ctx.isGlobalViewer;
+    if (!rPid) return ctx.isGlobalViewer === true;
     return visibleIds.has(rPid);
   }).reverse();
 
@@ -6868,7 +6868,7 @@ function apiGetSnapshotsAndTemplatesData(activeProjectId) {
   var visibleIds = new Set();
   allProjs.forEach(function(p) {
     var k = String(p.Project_ID || '').trim();
-    if (k && (ctx.isGlobalViewer || ctx.assignedProjectIds.includes(k))) {
+    if (k && (ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(k))) {
       visibleIds.add(k);
     }
   });
@@ -8064,8 +8064,8 @@ function resolveWorkscopeRowsForUser_(rows, ctx, opts) {
   if (!ctx || !ctx.authenticated) return [];
 
   const roleUpper = String(ctx.role || '').toUpperCase();
-  const isAdmin = roleUpper === 'ADMIN' || roleUpper === 'ADMINISTRATOR' || Boolean(ctx.isAdmin);
-  if (isAdmin || ctx.isGlobalViewer || options.allowAllAuthenticatedRead) {
+  const isAdmin = roleUpper === 'ADMIN' || roleUpper === 'ADMINISTRATOR' || ctx.isAdmin === true;
+  if (isAdmin || ctx.isGlobalViewer === true || options.allowAllAuthenticatedRead) {
     return list;
   }
 
@@ -8087,7 +8087,7 @@ function resolveWorkscopeRowsForUser_(rows, ctx, opts) {
 // ============================================================================
 function assertDatabaseTransferAdmin_() {
   var ctx = getCurrentUserContext_();
-  if (!ctx || !ctx.authenticated || !ctx.isAdmin) throw new Error('Database import/export is restricted to Administrators.');
+  if (!ctx || !ctx.authenticated || ctx.isAdmin !== true) throw new Error('Database import/export is restricted to Administrators.');
   return ctx;
 }
 
