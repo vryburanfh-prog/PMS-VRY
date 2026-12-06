@@ -155,3 +155,10 @@ The source now includes `apiReconcileChangeSetJournal(projectId, changeSetId, ex
 - Regression coverage now includes trusted-admin/API registration, snapshot comparison, committed update verification, restored before-image verification, mismatched-field refusal, before-image audit attestation, duplicate operation refusal, and initial journal-write ordering.
 
 **Important compatibility limitation:** Prepared/Rollback_Failed journal rows created before `Before_Images_Hash` and the `CHANGE_SET_PREPARED` audit attestation existed cannot pass automated reconciliation. They remain blocked for separate evidence-based repair; the endpoint does not manufacture missing historical proof. The new endpoint is source-level only until exact-head CI completes and remains unverified in deployed Apps Script/Sheets.
+
+
+## 2026-12-06 — Reconciliation endpoint CI verification
+
+The controlled Administrator reconciliation endpoint and its journal before-image attestation are now implemented at source level. The first CI run exposed five test/manifest issues (API count, isolated VM helper fixtures, prepared-audit fixture, and journal manifest metadata); those were corrected. The exact current PR head has all three required workflows passing: Project Controls 648/648, Project Health 219/219, and PMO Snapshot Integrity 192/192, for **1,059 passed / 0 failed**. The application-code head tested is `c4fbd4c6adddf10211f8d8c595e01fa1d81e79e7`; later PR commits are tests/documentation/manifest updates only.
+
+The source-level implementation does not automatically reconcile historical Prepared/Rollback_Failed rows lacking the new before-image hash and preparation audit attestation. Those remain blocked for separate evidence-based repair. Live Apps Script and Google Sheets behavior remain unverified.
