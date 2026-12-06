@@ -211,3 +211,20 @@ Exact test head `33c45cb46626ff3ea29446b7c357d50f489406b3` passed:
 - Total: **1,090 passed / 0 failed**.
 
 This is source/VM-level evidence only. Deployed Apps Script and live Sheets behavior remain unverified; Phase 4 remains open pending the wider source audit and final release-gate reconciliation.
+
+
+## 14. Governance/EVM and quality-acceptance compensation follow-up — 2026-12-06
+
+A source-level review covered the specialized Governance transition paths and EVM baseline/evidence/actual-cost/period lifecycle operations. Their reviewed record-plus-audit persistence uses the shared compensation helpers. Existing EVM regression coverage includes partial record-write, partial audit-write, and update failure injection.
+
+The multi-step Quality Acceptance path now has direct behavioral coverage for its progress-compensation helper, including preservation of prior audit history and continued cleanup/recalculation attempts when one rollback step fails.
+
+Reporting review cross-checked portfolio financial coverage/currency, workload status and no-record semantics, executive latest-progress selection, threshold digest coverage notes, and unified PMO digest propagation. No new mismatch was identified in this reviewed slice.
+
+Latest exact PR test head: 402a7e4e4de6afba8fac23c062a39ed375a4f8d5 (test-only commits after application-code head 33c45cb46626ff3ea29446b7c357d50f489406b3).
+- Project Controls: **671 passed / 0 failed** — [run #3596](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977451)
+- Project Health: **228 passed / 0 failed** — [run #2603](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977368)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4263](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977445)
+- Total: **1,092 passed / 0 failed**.
+
+This remains source-level validation. The wider Phase 4 endpoint/reference audit and final exact-head release-gate reconciliation are still pending. The 18 required legacy header gaps remain unresolved; the fresh-database manifest remains DRAFT_INCOMPLETE. PR #108 remains draft/open/unmerged. Live Apps Script/Sheets, real identity, browser, disposable-sheet migration/restore, merge, and deployment remain excluded.
