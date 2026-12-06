@@ -198,6 +198,7 @@ test('project calendar assignment uses compare-and-set assignment versions', () 
       return { email: 'pm@example.test', assignedProjectIds: ['P-1'] };
     },
     assertProjectAssignment_: (...args) => { assignmentCalls.push(args); return true; },
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     findRecordRowById_: () => ({ Project_ID: 'P-1' }),
     getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
