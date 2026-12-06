@@ -1660,6 +1660,8 @@ function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
   const references = type === 'main' ? [
     [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Main_WBS_ID'], 'Progress update'],
     [DB_CONFIG.TABS.WEEKLY_REPORTS, ['Main_WBS_ID'], 'Weekly Report'],
+    [DB_CONFIG.TABS.DELIVERABLES, ['Main_WBS_ID'], 'Deliverable'],
+    [DB_CONFIG.TABS.MILESTONES, ['Main_WBS_ID'], 'Milestone'],
     [DB_CONFIG.TABS.FINANCIAL, ['Main_WBS_ID'], 'Financial Monitoring'],
     [DB_CONFIG.TABS.PROCUREMENT, ['Main_WBS_ID'], 'Procurement'],
     [DB_CONFIG.TABS.TEAM_WORKLOAD, ['Main_WBS_ID'], 'Team Workload'],
@@ -1671,6 +1673,8 @@ function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
   ] : type === 'sub' ? [
     [DB_CONFIG.TABS.ACTIVITIES, ['Sub_WBS_ID'], 'Activity'],
     [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Sub_WBS_ID'], 'Progress update'],
+    [DB_CONFIG.TABS.DELIVERABLES, ['Sub_WBS_ID'], 'Deliverable'],
+    [DB_CONFIG.TABS.MILESTONES, ['Sub_WBS_ID'], 'Milestone'],
     [DB_CONFIG.TABS.FINANCIAL, ['Sub_WBS_ID'], 'Financial Monitoring'],
     [DB_CONFIG.TABS.TEAM_WORKLOAD, ['Sub_WBS_ID'], 'Team Workload'],
     [DB_CONFIG.TABS.RISKS, ['Related_Sub_WBS_ID'], 'Risk'],
@@ -1952,6 +1956,8 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
     } else if (type === 'sub') {
       const subReferences = [
         [DB_CONFIG.TABS.ACTIVITIES, 'Sub_WBS_ID'],
+        [DB_CONFIG.TABS.DELIVERABLES, 'Sub_WBS_ID'],
+        [DB_CONFIG.TABS.MILESTONES, 'Sub_WBS_ID'],
         [DB_CONFIG.TABS.FINANCIAL, 'Sub_WBS_ID'],
         [DB_CONFIG.TABS.TEAM_WORKLOAD, 'Sub_WBS_ID'],
         [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Sub_WBS_ID'],
