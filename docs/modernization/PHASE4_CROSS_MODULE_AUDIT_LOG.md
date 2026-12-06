@@ -291,3 +291,25 @@ A source regression test checks the archive helper, dedicated Sub WBS delete end
 - Total: **1,073 passed / 0 failed**.
 
 These are source/Node test results only. No live spreadsheet data or production deployment was changed.
+
+
+## 2026-12-06 — Change Set reconciliation retry and journal-write verification hardening
+
+A focused failure-path review of `apiReconcileChangeSetJournal` found two remaining journal-integrity risks:
+
+1. The endpoint wrote the `CHANGE_SET_RECONCILIATION` audit event before updating the journal. If the audit append persisted but the journal write then failed, a retry could append a duplicate decision audit.
+2. The uncertain-write and post-write rereads verified only `Status`, `Reconciliation_Evidence_Hash`, and `Reconciled_By`. A partial Sheets write could leave other reconciliation metadata incomplete while still satisfying those three checks.
+
+**Correction:** a new decision-audit lookup invalidates the Audit_Logs cache, searches for an existing event for the same Change Set transaction, and reuses an exact match on actor, prior status, disposition, and evidence hash. A conflicting prior decision blocks reconciliation. Journal rereads now explicitly invalidate the journal cache and compare every field in the intended reconciliation update, not only the three headline fields.
+
+Regression coverage now simulates (a) an audit row persisting before a journal write throws, then confirms the retry reuses the same audit; and (b) a partially written journal update, confirming the endpoint refuses to report success and blocks a subsequent ordinary retry for controlled Administrator review.
+
+**Application commit:** `13b90d3bbeb6129ed049f6d1f04cf47a5b0356d4`; **test head:** `d9f9bbc144b2412ef69569feddd5ee0813ff9cf7`.
+
+**Exact test-head CI:**
+- Project Controls: **658 passed / 0 failed** — [run #3487](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47660839288)
+- Project Health: **222 passed / 0 failed** — [run #2518](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47660839256)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47660839233)
+- Total: **1,073 passed / 0 failed**.
+
+This improves source-level retry and journal integrity. It does not simulate deployed Sheets partial-write semantics, lock contention, or real Administrator identity. No live database or production deployment was changed.
