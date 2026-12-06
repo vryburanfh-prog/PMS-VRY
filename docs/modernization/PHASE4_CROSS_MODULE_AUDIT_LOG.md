@@ -222,3 +222,28 @@ A regression test verifies authorization → active-project guard → target-rec
 - Total: **1,068 passed / 0 failed**.
 
 This closes the identified gaps at these three generic/dedicated API boundaries. Governance workflow transitions and other specialized endpoints still require an explicit lifecycle-policy review; no blanket guard was added where closing or resolving an existing governance item may be a legitimate post-archive action. No live spreadsheet data, production deployment, or paid service was used.
+
+
+## 2026-12-06 — User-create partial-write recovery and bulk-update cache integrity
+
+Two additional transaction-side-effect defects were confirmed and corrected.
+
+### User creation: recover generated identity before compensation
+`insertRecordWithGeneratedId_` assigns the generated ID onto the mutable record object before calling `setValues`. `apiCreateUser` previously copied that ID into `createdUserId` only after the helper returned. If the sheet append threw after partially persisting the row, the catch block could therefore skip all compensating cleanup because `createdUserId` remained empty.
+
+The user record is now kept in outer function scope, and the catch block recovers its already-assigned `User_ID` before entering the rollback path. Existing compensation then attempts to remove any partial project assignments, credentials, user profile, and newly added trusted-Administrator allowlist entry. A VM regression simulates a Users append that persists the row and then throws; it verifies the user row is removed and ScriptLock is released.
+
+### Bulk update: invalidate stale table cache
+`batchUpdateRecordsById_` wrote one or more changed-column ranges but did not invalidate the table cache. Its callers include project-assignment synchronization and hierarchy lifecycle updates, so subsequent cached reads could observe stale data after a successful bulk update.
+
+The helper now invalidates the table cache after at least one successful row update and before returning. A regression assertion verifies that invalidation follows the write and precedes the return.
+
+**Application commits:** user partial-write recovery `121ee0fb496a9c6cec057aec74937db2213037f5`; bulk cache invalidation `b0e413bb55905b16f22e17253a5b60d13b77fb29`. **Latest test head:** `6fad8aa19497c0c732cd865dca193501b78f7bbf`.
+
+**Exact test-head CI:**
+- Project Controls: **656 passed / 0 failed** — [run #3461](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659114995)
+- Project Health: **221 passed / 0 failed** — [run #2499](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659114972)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4139](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659114999)
+- Total: **1,070 passed / 0 failed**.
+
+These remain Node/VM/source-level tests. They do not simulate actual Google Sheets partial-write semantics or deployed Apps Script cache behavior. No live data or production deployment was used.
