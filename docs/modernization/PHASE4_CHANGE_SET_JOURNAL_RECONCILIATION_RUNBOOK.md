@@ -1,0 +1,59 @@
+# Phase 4 — Change Set Journal Reconciliation Runbook
+
+## Purpose and safety boundary
+
+This runbook describes read-only evidence collection for an approved Change Set whose execution or rollback outcome is uncertain. It does not authorize manual data repair, journal edits, a second execution, or production deployment.
+
+**Do not retry a Change Set in Prepared, Rollback_Failed, unknown, malformed, duplicate-ID, or identity-mismatched state.** The Apps Script adapter intentionally blocks these states pending controlled Administrator reconciliation. There is no automated Change Set reconciliation endpoint in this release.
+
+This is source-level guidance only. It has not been rehearsed against a live or disposable Apps Script spreadsheet.
+
+## Journal identity and uniqueness
+
+For the affected Change_Set_ID, inspect all rows in Change_Set_Journal, not just the first matching row. Confirm:
+
+- Exactly one row exists for the Change_Set_ID.
+- Project_ID and Change_Request_ID match the approved change set.
+- Actor_ID, Request_Fingerprint, Status, Operations_JSON, timestamps, Failure_Message, and Rollback_Errors_JSON are present and internally consistent.
+- No other journal row for the same project and Change_Request_ID identifies a different Change_Set_ID.
+
+The current adapter rejects duplicate Change_Set_ID rows, a row owned by another project, and writes that would change the existing project/change-request ownership. The execution path also verifies the prior row's project and change-request identity before replay.
+
+## Read-only evidence collection
+
+1. Stop repeated submissions. Preserve the original Change_Set_ID and request fingerprint; do not create a new ID to bypass a blocked state.
+2. Record the project, change request, actor, Change Set ID, user-visible error, timestamp, journal status, and failure message. Do not circulate credentials, bearer tokens, or sensitive user data.
+3. Read the matching Change_Set_Journal row(s). Preserve the complete Operations_JSON and Rollback_Errors_JSON as evidence. Do not edit either field.
+4. Read the matching Change_Requests row and Change_Approvals stages. Confirm project ownership, approved status, complete approval summary, and the source/approved baseline IDs and revisions.
+5. Read the source and target Project_Baselines rows. Confirm their project ownership, immutable snapshot validity, approved status, revision numbers, and latest-consecutive ordering.
+6. For each operation in Operations_JSON, inspect the mapped target table and record ID:
+   - **Create:** determine whether the row exists and whether its project, Change_Set_ID, Change_Request_ID, revision, and payload fields match the intended operation.
+   - **Update:** compare the current row with both the stored before-image and the intended payload. Check project ownership and Record_Revision.
+   - **Delete:** determine whether the row is absent or whether its before-image remains. Confirm there is no surviving foreign-key reference that makes deletion unsafe.
+7. Inspect Audit_Logs for the corresponding CHANGE_SET_APPLY_ATTEMPT event and affected-record details. An audit entry alone does not prove that every business write or the final journal write succeeded.
+8. Preserve evidence for every affected table and reference family. If any row is missing, foreign-owned, unexpectedly changed, or ambiguous, stop and escalate rather than guessing.
+
+## State classification
+
+| Journal state | Safe interpretation | Action |
+|---|---|---|
+| Committed | The journal records successful completion, but the business effects should still be checked against the operation list | If all effects and audit evidence agree, record the review outcome and do not reapply |
+| Prepared | No operation, some operations, or all operations may have been applied before interruption | Do not retry; Administrator reconciliation is required |
+| Rollback_Failed | At least one compensation step failed or its result could not be confirmed | Do not retry; plan a controlled repair after reviewing every before-image and rollback error |
+| Rolled_Back | The execution path recorded a rollback with an empty rollback-error array | Before retrying the same ID/fingerprint, independently verify every before-image is restored and every created row is absent; if not, stop |
+| Unknown, malformed, duplicate, or identity-mismatched | The journal cannot be trusted as a unique, internally consistent transaction record | Do not retry or edit the row; escalate for controlled reconciliation |
+
+A Rolled_Back row is only eligible for the existing same-ID/same-fingerprint retry path after the source's recorded rollback evidence is structurally valid. This runbook adds a conservative operational check: verify the actual before-images and reference integrity before any authorized retry. Never use a new Change Set ID to get around a failed or uncertain prior transaction.
+
+## Prohibited shortcuts
+
+- Do not manually change Status, Request_Fingerprint, Operations_JSON, Rollback_Errors_JSON, Project_ID, or Change_Request_ID.
+- Do not delete duplicate journal rows to make the adapter proceed.
+- Do not assume that a successful audit write means all business rows are correct.
+- Do not assume that a failed API response means no business mutation occurred.
+- Do not rerun a prepared or rollback-failed transaction with a new ID.
+- Do not perform a live database repair or migration as part of this source-level review.
+
+## Release limitation
+
+The Node/VM regression suite verifies source contracts and mocked transaction behavior. It does not verify ScriptLock behavior, partial Google Sheets writes, journal recovery, or before-image restoration in deployed Apps Script. A disposable-spreadsheet rehearsal and a controlled Administrator reconciliation design remain release gates.
