@@ -939,7 +939,8 @@ function changeSetReconciliationDecisionAuditExists_(expected) {
     return event && String(event.Actor_ID || '').trim().toLowerCase() === String(expected.Actor_ID || '').trim().toLowerCase() &&
       String(event.Prior_Status || '') === String(expected.Prior_Status || '') &&
       String(event.Disposition || '') === String(expected.Disposition || '') &&
-      String(event.Evidence_Hash || '') === String(expected.Evidence_Hash || '');
+      String(event.Evidence_Hash || '') === String(expected.Evidence_Hash || '') &&
+      Number(event.Affected_Operation_Count) === Number(expected.Affected_Operation_Count);
   });
   if (exact) return true;
   throw new Error('A conflicting reconciliation audit decision already exists for this Change Set; Administrator review is required.');
@@ -1138,15 +1139,18 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
       throw new Error('Change Set journal operation evidence does not match its immutable request fingerprint.');
     }
     changeSetReconciliationVerifyOperations_(journal, prepared, outcome);
+    const auditEvent = {
+      Change_Set_ID: id, Project_ID: pid, Change_Request_ID: journal.Change_Request_ID,
+      Actor_ID: actor, Prior_Status: currentStatus, Disposition: outcome, Evidence_Hash: evidenceHash,
+      Affected_Operation_Count: prepared.length
+    };
     if (isAlreadyReconciled) {
+      if (!changeSetReconciliationDecisionAuditExists_(auditEvent)) {
+        throw new Error('Reconciliation journal is final but its matching decision audit is missing; controlled Administrator review is required.');
+      }
       return { success: true, reconciled: true, idempotent: true, changeSetId: id, status: expectedFinalStatus };
     }
     const now = getNowTimestamp_();
-    const auditEvent = {
-      Change_Set_ID: id, Project_ID: pid, Change_Request_ID: journal.Change_Request_ID,
-      Prior_Status: currentStatus, Disposition: outcome, Evidence_Hash: evidenceHash,
-      Affected_Operation_Count: prepared.length
-    };
     if (!changeSetReconciliationDecisionAuditExists_(auditEvent)) {
       writeAuditLog_(ctx, 'CHANGE_SET_RECONCILIATION', 'Change_Management', id, {
         Status: currentStatus, Request_Fingerprint: fingerprintExpected
