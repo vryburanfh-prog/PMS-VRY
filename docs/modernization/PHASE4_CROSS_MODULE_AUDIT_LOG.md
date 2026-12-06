@@ -203,3 +203,22 @@ A regression test now verifies the ordering for all six APIs: authorization → 
 - Total: **1,067 passed / 0 failed**.
 
 This closes the identified archived-project mutation gap for these six endpoints only. It does not establish that every project-scoped Governance/EVM/registry mutation is covered; those families remain part of the wider source audit. No live Sheets data was modified, no Apps Script deployment was performed, and no paid service was used.
+
+
+## 2026-12-06 — Registry and WBS delete archived-project guard follow-up
+
+A further comparison against the archived-project read-only lifecycle contract found three additional uncovered mutation boundaries: generic Project Control Registry create/update, generic Project Control Registry delete, and dedicated WBS deletion. These endpoints authorized the project operation and checked record ownership/references, but could still proceed when the owning project itself was archived.
+
+**Correction:** `apiSaveProjectControlRecord`, `apiDeleteProjectControlRecord`, and `apiDeleteWbsRecord` now invoke `assertExecutionProjectActive_` after authorization and before reading the target record. This protects the registry families routed through the generic endpoints (including Risks, Issues, Milestones, Deliverables, Permits, and Repository records) and prevents WBS deletion from bypassing project archival. Dedicated WBS Main-record save already rejects archived projects; the retired Sub WBS save endpoint remains blocked by design.
+
+A regression test verifies authorization → active-project guard → target-record read for all three endpoints.
+
+**Application commit:** `85cd070626cbf8709461e153ea60ae9b0ccec0a3`; **test head:** `512918a00d585d057ab2eb8fa99daa1648339368`.
+
+**Exact test-head CI:**
+- Project Controls: **655 passed / 0 failed** — [run #3450](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47658466395)
+- Project Health: **221 passed / 0 failed** — [run #2488](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47658466437)
+- PMO Snapshot Insert Integrity: **192 passed / 0 failed** — [run #4128](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47658466396)
+- Total: **1,068 passed / 0 failed**.
+
+This closes the identified gaps at these three generic/dedicated API boundaries. Governance workflow transitions and other specialized endpoints still require an explicit lifecycle-policy review; no blanket guard was added where closing or resolving an existing governance item may be a legitimate post-archive action. No live spreadsheet data, production deployment, or paid service was used.
