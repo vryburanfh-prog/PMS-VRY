@@ -5369,6 +5369,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
   // suppress over-allocation conclusions instead of silently contributing zero.
   const empAllocMap = {};
   const projOverloadCount = {};
+  const workloadHasRecords = workloadAll.length > 0;
   let workloadCoverageComplete = canViewWorkload;
   let unavailableWorkloadRows = 0;
 
@@ -5478,7 +5479,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     : (projectRows.length ? projectRows[0].Project_ID : '');
 
   const reportTargetRow = projectRows.find(r => r.Project_ID === reportTargetId) || null;
-  const reportText = buildExecutiveReportText_(projectRows, reportTargetRow, workloadCoverageComplete ? overallocatedPeople : null);
+  const reportText = buildExecutiveReportText_(projectRows, reportTargetRow, workloadCoverageComplete && workloadHasRecords ? overallocatedPeople : null);
   const portfolioCurrency = getConsistentProjectCurrency_(projectRows);
   // A portfolio roll-up is meaningful only when every visible project has the
   // same declared currency; never add unlike currencies without conversion.
@@ -5492,9 +5493,9 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     success: true,
     activeProjectId: reportTargetId,
     projectRows: projectRows,
-    overallocatedPeople: workloadCoverageComplete ? overallocatedPeople : null,
+    overallocatedPeople: workloadCoverageComplete && workloadHasRecords ? overallocatedPeople : null,
     workloadData: {
-      status: !canViewWorkload ? 'restricted' : (workloadCoverageComplete ? 'available' : 'incomplete'),
+      status: !canViewWorkload ? 'restricted' : (!workloadHasRecords ? 'no_records' : (workloadCoverageComplete ? 'available' : 'incomplete')),
       unavailableRows: canViewWorkload ? unavailableWorkloadRows : null
     },
     auditLogs: filteredAudit,
@@ -5506,7 +5507,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
       portfolioCommitted: portfolioCommitted === null ? null : Number(portfolioCommitted.toFixed(2)),
       portfolioActual: portfolioActual === null ? null : Number(portfolioActual.toFixed(2)),
       portfolioVariance: portfolioVariance,
-      overallocatedCount: workloadCoverageComplete ? overallocatedPeople.length : null,
+      overallocatedCount: workloadCoverageComplete && workloadHasRecords ? overallocatedPeople.length : null,
       auditEventsCount: filteredAudit.length
     }
   };
