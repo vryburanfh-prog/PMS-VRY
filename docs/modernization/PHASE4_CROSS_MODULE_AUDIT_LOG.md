@@ -313,3 +313,14 @@ Regression coverage now simulates (a) an audit row persisting before a journal w
 - Total: **1,073 passed / 0 failed**.
 
 This improves source-level retry and journal integrity. It does not simulate deployed Sheets partial-write semantics, lock contention, or real Administrator identity. No live database or production deployment was changed.
+
+
+### Reconciliation audit evidence required on idempotent retry — 2026-12-06
+
+A final consistency pass added one more requirement: a journal that already shows a final reconciled state must also have the matching `CHANGE_SET_RECONCILIATION` audit event. The idempotent path now rechecks that audit using the recorded prior journal status, trusted Administrator identity, disposition, evidence hash, and affected-operation count. A final-looking journal with no matching audit is blocked for controlled review instead of being accepted as complete.
+
+The failure-injection suite now also covers the missing-decision-audit case. The first attempt/retry and partial-journal-write scenarios remain covered.
+
+**Application commit:** `61ca93a948c166f6c410447bd867e5fc0251b375`; **test head:** `fda38bfef0403ce8ef5f7acaf218c97766a2320b`.
+
+**Exact test-head CI:** Project Controls **658/658** ([run #3495](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192325)), Project Health **222/222** ([run #2523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192313)), and PMO Snapshot Integrity **193/193** ([run #4169](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192322)); **1,073 passed / 0 failed**.
