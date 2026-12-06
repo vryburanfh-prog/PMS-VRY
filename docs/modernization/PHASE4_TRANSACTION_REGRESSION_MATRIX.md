@@ -230,3 +230,18 @@ Exact PR test head 402a7e4e4de6afba8fac23c062a39ed375a4f8d5:
 - Total 1,092 passed / 0 failed.
 
 Node/VM source-level evidence only; Apps Script/Sheets runtime failure injection remains unverified.
+
+
+## Database import/reset snapshot restoration behavior — 2026-12-06
+
+Added behavioral coverage for restoreDatabaseSheetSnapshot_:
+- Restores the pre-operation values and formulas after replacement data exists, and invalidates the restored table cache.
+- Re-expands a target sheet that became shorter than the original snapshot before writing the original rows back.
+
+Latest exact test head f7081db1657fa2140e8220af559c43b516c3c169:
+- Project Controls **673/673** — [run #3599](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723163)
+- Project Health **228/228** — [run #2605](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723154)
+- PMO Snapshot Integrity **193/193** — [run #4266](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723151)
+- Total **1,094 passed / 0 failed**.
+
+The behavioral tests exercise the snapshot restoration helper in a Node VM harness. They do not constitute a real Google Sheets import/reset/restore test.
