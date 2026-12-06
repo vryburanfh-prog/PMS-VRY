@@ -888,15 +888,28 @@ function changeSetReconciliationVerifyOperations_(journal, prepared, disposition
   if (!Array.isArray(prepared) || !prepared.length || prepared.length > 100) {
     throw new Error('Change Set journal operation evidence is missing or invalid.');
   }
+  const seenOperations = {};
   prepared.forEach(function (item, index) {
     if (!item || typeof item !== 'object' || !item.operation || typeof item.operation !== 'object') {
       throw new Error('Change Set journal operation evidence is malformed at index ' + index + '.');
     }
     const operation = item.operation;
     const cfg = changeSetDomainConfig_(operation.domain);
+    const operationKey = String(operation.domain || '') + ':' + String(operation.recordId || '');
     if (!cfg || !String(operation.recordId || '').trim() ||
-        ['create', 'update', 'delete'].indexOf(String(operation.action || '')) === -1) {
-      throw new Error('Change Set journal contains an unsupported operation at index ' + index + '.');
+        ['create', 'update', 'delete'].indexOf(String(operation.action || '')) === -1 ||
+        seenOperations[operationKey]) {
+      throw new Error('Change Set journal contains an unsupported or duplicate operation at index ' + index + '.');
+    }
+    seenOperations[operationKey] = true;
+    if ((operation.action === 'create' && item.before != null) ||
+        (operation.action !== 'create' && (!item.before || typeof item.before !== 'object' || Array.isArray(item.before)))) {
+      throw new Error('Change Set journal before-image shape is invalid at index ' + index + '.');
+    }
+    if (operation.action === 'update' &&
+        (!Number.isInteger(Number(operation.expectedRevision)) || Number(operation.expectedRevision) < 1 ||
+         !operation.payload || typeof operation.payload !== 'object' || Array.isArray(operation.payload))) {
+      throw new Error('Change Set journal update evidence is invalid at index ' + index + '.');
     }
     if (operation.action === 'create' && disposition === 'CONFIRM_ROLLED_BACK') {
       if (changeSetDomainRecord_(operation.domain, operation.recordId, journal.Project_ID)) {
@@ -973,11 +986,19 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
         String(project.Project_Status || '').trim().toLowerCase() === 'archived') {
       throw new Error('Project not found or archived.');
     }
-    const matches = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
+    const journalRows = getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || [];
+    const matches = journalRows.filter(function (row) {
       return String(row.Change_Set_ID || '').trim() === id;
     });
     if (matches.length !== 1) throw new Error('Change Set journal must contain exactly one matching row; duplicate or missing rows require separate controlled repair.');
     const journal = matches[0];
+    const requestTransactions = journalRows.filter(function (row) {
+      return String(row.Project_ID || '').trim() === pid &&
+        String(row.Change_Request_ID || '').trim() === String(journal.Change_Request_ID || '').trim();
+    });
+    if (requestTransactions.length !== 1 || String(requestTransactions[0].Change_Set_ID || '').trim() !== id) {
+      throw new Error('Change Request is bound to multiple or conflicting Change Set journal rows; Administrator reconciliation is blocked.');
+    }
     if (String(journal.Project_ID || '').trim() !== pid ||
         !String(journal.Change_Request_ID || '').trim() ||
         !String(journal.Actor_ID || '').trim() ||
