@@ -236,6 +236,8 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
       [DB_CONFIG.TABS.ACTIVITIES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.WEEKLY_REPORTS, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.DELIVERABLES, 'Main_WBS_ID'],
+      [DB_CONFIG.TABS.MILESTONES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.TASKS, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.FINANCIAL, 'Main_WBS_ID'],
