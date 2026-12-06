@@ -326,7 +326,7 @@ test('project baseline creation rejects archived or missing projects before snap
     };
     vm.createContext(context);
     vm.runInContext(fn, context);
-    assert.throws(() => context.apiCreateProjectBaseline('P-1', 'Baseline', ''), new RegExp(message.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.throws(() => context.apiCreateProjectBaseline('P-1', 'Baseline', ''), error => error.message === message);
     assert.equal(insertCalls, 0, 'baseline row must not be written for a missing or archived project');
     assert.equal(snapshotCalls, 0, 'snapshot capture must not run for a missing or archived project');
   }
