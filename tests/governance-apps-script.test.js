@@ -22,6 +22,7 @@ function extract(name) {
   throw new Error('Unterminated function ' + name);
 }
 function runFunctions(names, context) {
+  context = Object.assign({ assertExecutionProjectActive_: () => true }, context || {});
   vm.createContext(context);
   vm.runInContext(names.map(extract).join('\n'), context);
   return context;
