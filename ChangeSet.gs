@@ -576,14 +576,26 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
     },
     restoreRecord: function (domain, recordId, snapshot) {
       const cfg = changeSetDomainConfig_(domain);
+      if (!cfg || !snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+        throw new Error('Change-set rollback snapshot is missing or invalid.');
+      }
+      const snapshotId = String(snapshot[cfg.id] || '').trim();
+      const snapshotOwner = String(snapshot[cfg.project] || snapshot.Project_ID || '').trim();
+      if (snapshotId !== String(recordId || '').trim() || snapshotOwner !== pid) {
+        throw new Error('Change-set rollback snapshot identity or project ownership is invalid.');
+      }
       const current = findRecordRowById_(cfg.tab, cfg.id, recordId);
+      if (current) {
+        const currentOwner = String(current[cfg.project] || current.Project_ID || '').trim();
+        if (currentOwner !== pid) {
+          throw new Error('Change-set rollback target now belongs to another project; restoration was blocked.');
+        }
+      }
+      const restored = Object.assign({}, snapshot);
+      delete restored._rowIndex;
       if (!current) {
-        const restored = Object.assign({}, snapshot);
-        delete restored._rowIndex;
         insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, restored);
       } else {
-        const restored = Object.assign({}, snapshot);
-        delete restored._rowIndex;
         updateRecordById_(cfg.tab, cfg.id, recordId, restored);
       }
     },
