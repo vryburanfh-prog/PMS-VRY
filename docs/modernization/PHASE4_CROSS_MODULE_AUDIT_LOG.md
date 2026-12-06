@@ -69,3 +69,10 @@ At code head `67757cb23b68c7bf164a200c4fd81e2712e1ee0a`, all three required sour
 - Total: 1,041 passed, 0 failed.
 
 The first validation attempt exposed two stale source-test selectors after the adapter restore signature changed; those selectors were updated and the exact-head rerun passed. The final PR head may include a later documentation-only commit; code tested above is unchanged by that documentation update.
+
+## Financial KPI field parity correction
+
+- The Project Register portfolio API previously aggregated `Approved_Budget` and `Actual_Expenditure` from Financial_Monitoring, while the dedicated Financial Monitoring save API and UI persist `Budget_Amount` and `Actual_Spend`.
+- Portfolio financial KPI aggregation now uses `Budget_Amount` and `Actual_Spend`, matching the actual record contract. Nullable aggregation remains in place so empty or incomplete financial coverage is not converted to zero.
+- Regression coverage checks parity between the portfolio aggregation and Financial Monitoring write fields, and the related executive portfolio contract assertion was updated.
+- Exact-head validation at `fa9e1cfbb307260b58a791828fb7d9302286e6e4`: Project Controls 636/636, Project Health 217/217, PMO Snapshot Integrity 190/190; total 1,043 passed, 0 failed.
