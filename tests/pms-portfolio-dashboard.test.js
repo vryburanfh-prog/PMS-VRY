@@ -374,6 +374,22 @@ test('executive dashboard resolves progress records to the canonical Progress_Up
   assert.ok(!resolver.includes("return tabs.PROGRESS_LOGS || 'Progress_Logs'"));
 });
 
+test('financial reporting resolvers use the canonical FINANCIAL tab key', () => {
+  for (const resolverName of [
+    'resolvePhase10TabName_',
+    'resolvePhase11TabName_',
+    'resolvePhase12TabName_',
+    'resolvePhase14TabName_'
+  ]) {
+    const start = appsScriptSource.indexOf('function ' + resolverName + '(kind)');
+    const end = appsScriptSource.indexOf('\\nfunction ', start + 10);
+    const resolver = appsScriptSource.slice(start, end);
+    assert.ok(start >= 0 && end > start, resolverName + ' should exist');
+    assert.ok(resolver.includes("tabs.FINANCIAL || 'Financial_Monitoring'"), resolverName + ' should use DB_CONFIG.TABS.FINANCIAL');
+    assert.ok(!resolver.includes('tabs.FINANCIALS || tabs.FINANCIAL_MONITORING'), resolverName + ' should not use undeclared aliases');
+  }
+});
+
 test('executive dashboard latest progress uses the newest dated progress log and its persisted progress field', () => {
   const start = appsScriptSource.indexOf('function apiGetExecutiveDashboardData(');
   const end = appsScriptSource.indexOf('\nfunction ', start + 10);
