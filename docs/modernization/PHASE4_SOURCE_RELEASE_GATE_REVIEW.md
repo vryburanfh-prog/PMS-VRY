@@ -271,3 +271,17 @@ Application-code head `30eeed60ad92f0d4edb043ea9ce107154532c689`; test head `ca6
 - Total **1,096 passed / 0 failed**.
 
 The broader endpoint/reference audit and final release gate remain open. The 18 unresolved legacy header gaps remain a Phase 5 dependency. PR #108 remains draft/open/unmerged; no live database or production deployment was touched.
+
+
+
+## 18. Execution-record archive lifecycle guard — 2026-12-07
+
+The endpoint previously applied the active-project guard only during restoration, allowing archive requests to reach reference checks and writes for an already archived project. The guard now executes immediately after authorization and before target lookup, so both archive and restore reject missing or archived projects. VM coverage confirms rejection occurs before lookup or write.
+
+Application-code head `629a353f62817ad9a556ccee353fa882db286c0a`; test head `d6656a28cc675caf7490dc9de8e5ed2cf69e1548`.
+- Project Controls **676/676** — [run #3625](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469136).
+- Project Health **228/228** — [run #2622](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469182).
+- PMO Snapshot Integrity **193/193** — [run #4292](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469125).
+- Total **1,097 passed / 0 failed**.
+
+The broader endpoint/reference audit and final release gate remain open. The 18 unresolved legacy header gaps remain a Phase 5 dependency. PR #108 remains draft/open/unmerged; no live database or production deployment was touched.
