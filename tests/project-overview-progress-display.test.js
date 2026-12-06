@@ -412,7 +412,7 @@ test('executive and threshold alerts gate workload and procurement data by permi
   assert.match(execApi, /const workloadAll = canViewWorkload[\s\S]*?: \[\]/);
   assert.match(execApi, /workloadData: \{/);
   assert.match(execApi, /overallocatedCount: workloadCoverageComplete \?/);
-  assert.match(execApi, /Latest_Progress: canViewProgress \?/);
+  assert.match(execApi, /Latest_Progress: canViewProgress && latestProgressRecord/);
   assert.match(execApi, /Procurement_Count: canViewProcurement \?/);
 
   const alertStart = codeGs.indexOf('function apiGetAlertThresholdsData(activeProjectId, options)');
