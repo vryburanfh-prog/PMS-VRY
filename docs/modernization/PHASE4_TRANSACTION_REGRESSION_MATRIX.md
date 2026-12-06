@@ -127,3 +127,16 @@ Exact test head `9bb6503407ba3c195c0a9e970f37c7a99b0da87a` CI:
 - Total: **1,072 passed / 0 failed**.
 
 These remain Node/VM/source-level tests, not deployed Apps Script or live Sheets validation.
+
+
+## WBS registry archive/delete regression — 2026-12-06
+
+WBS archive and delete preflights now include all registry WBS foreign keys: Main WBS references from Permits, Issues, Repository Links, and Approvals; Sub WBS references from Permits, Issues, and Approvals. Added a source regression check across the archive helper, dedicated Sub WBS delete endpoint, and Change Set Main WBS delete preflight.
+
+Exact test head `460f9fc7f2ac46943f51abfff9b6a2c0c08dc2ed` CI:
+- Project Controls: **658/658** — [run #3475](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659923715)
+- Project Health: **222/222** — [run #2511](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659923724)
+- PMO Snapshot Integrity: **193/193** — [run #4152](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659923680)
+- Total: **1,073 passed / 0 failed**.
+
+These remain source-level Node checks; live Apps Script and Google Sheets behavior are unverified.
