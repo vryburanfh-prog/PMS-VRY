@@ -190,7 +190,14 @@ function runExecutiveDashboardData(options) {
     })[kind],
     safePhase11Records_: tab => datasets[tab] || [],
     nullableNonNegativeNumber_: nullableNumber,
-    sumNullableNonNegativeField_: sumField
+    sumNullableNonNegativeField_: sumField,
+    getConsistentProjectCurrency_: projects => {
+      if (!Array.isArray(projects) || !projects.length) return null;
+      const currencies = projects.map(project => String(project && project.Currency || '').trim().toUpperCase());
+      if (currencies.some(currency => !currency)) return null;
+      const unique = Array.from(new Set(currencies));
+      return unique.length === 1 ? unique[0] : null;
+    }
   };
   context.buildExecutiveReportText_ = vm.runInNewContext(
     '(' + extractFunction('buildExecutiveReportText_') + ')', context
