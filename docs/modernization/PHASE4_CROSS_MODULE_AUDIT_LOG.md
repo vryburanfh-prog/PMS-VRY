@@ -247,3 +247,22 @@ The helper now invalidates the table cache after at least one successful row upd
 - Total: **1,070 passed / 0 failed**.
 
 These remain Node/VM/source-level tests. They do not simulate actual Google Sheets partial-write semantics or deployed Apps Script cache behavior. No live data or production deployment was used.
+
+
+## 2026-12-06 — Project Controls registry WBS foreign-key validation
+
+A form-to-API comparison found that the shared Project Controls Registry exposes Main/Sub WBS references for Milestones and Deliverables, Related Main/Sub WBS references for Permits, Risks, Issues, and Approvals, and a Related Main WBS reference for Repository Links. The generic save API previously validated WBS ownership/active state only for Risks, allowing the other registry forms to submit dangling, cross-project, archived, or parent-mismatched WBS references despite the server returning project WBS options.
+
+**Correction:** `apiSaveProjectControlRecord` now detects any supplied `Main_WBS_ID`, `Sub_WBS_ID`, `Related_Main_WBS_ID`, or `Related_Sub_WBS_ID` field and runs the shared project-reference validator before persistence. Risk rating calculation remains Risk-specific. The shared validator enforces existence, same-project ownership, active WBS state, and Sub-to-Main parent consistency for both WBS field pairs.
+
+A VM regression exercises all seven registry families (Milestones, Deliverables, Permits, Risks, Issues, Repository, and Approvals) and verifies that each WBS-bearing payload passes through the server-side validator before the save.
+
+**Application commit:** `a2ba905e1c45e397a1accdbc34f0945890df6df4`; **test head:** `9bb6503407ba3c195c0a9e970f37c7a99b0da87a`.
+
+**Exact test-head CI:**
+- Project Controls: **657 passed / 0 failed** — [run #3467](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659521814)
+- Project Health: **222 passed / 0 failed** — [run #2505](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659521706)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4145](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659521791)
+- Total: **1,072 passed / 0 failed**.
+
+This closes the identified WBS reference-validation gap in the seven generic registry families. Validation is still source/VM-level; deployed Apps Script and live Sheets behavior remain unverified. No live data or production deployment was used.
