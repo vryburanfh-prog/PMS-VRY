@@ -915,6 +915,43 @@ function changeSetReconciliationPreparedAuditExists_(journal, prepared) {
   });
 }
 
+function changeSetReconciliationDecisionAuditExists_(expected) {
+  // A Sheets append can persist an audit row and still throw before the journal
+  // write begins. Force a fresh read so a retry reuses that exact decision audit.
+  invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+  const rows = getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [];
+  const candidates = rows.filter(function (row) {
+    return String(row.Action || '') === 'CHANGE_SET_RECONCILIATION' &&
+      String(row.Module_Name || '') === 'Change_Management' &&
+      String(row.Record_ID || '') === String(expected.Change_Set_ID || '');
+  });
+  const sameTransaction = candidates.filter(function (row) {
+    let event;
+    try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
+    return event && String(event.Project_ID || '') === String(expected.Project_ID || '') &&
+      String(event.Change_Set_ID || '') === String(expected.Change_Set_ID || '') &&
+      String(event.Change_Request_ID || '') === String(expected.Change_Request_ID || '');
+  });
+  if (!sameTransaction.length) return false;
+  const exact = sameTransaction.some(function (row) {
+    let event;
+    try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
+    return event && String(event.Actor_ID || '').trim().toLowerCase() === String(expected.Actor_ID || '').trim().toLowerCase() &&
+      String(event.Prior_Status || '') === String(expected.Prior_Status || '') &&
+      String(event.Disposition || '') === String(expected.Disposition || '') &&
+      String(event.Evidence_Hash || '') === String(expected.Evidence_Hash || '');
+  });
+  if (exact) return true;
+  throw new Error('A conflicting reconciliation audit decision already exists for this Change Set; Administrator review is required.');
+}
+
+function changeSetReconciliationJournalMatches_(row, expected) {
+  if (!row || !expected) return false;
+  return Object.keys(expected).every(function (field) {
+    return String(row[field] == null ? '' : row[field]) === String(expected[field] == null ? '' : expected[field]);
+  });
+}
+
 function changeSetReconciliationVerifyOperations_(journal, prepared, disposition) {
   if (!Array.isArray(prepared) || !prepared.length || prepared.length > 100) {
     throw new Error('Change Set journal operation evidence is missing or invalid.');
@@ -1110,9 +1147,11 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
       Prior_Status: currentStatus, Disposition: outcome, Evidence_Hash: evidenceHash,
       Affected_Operation_Count: prepared.length
     };
-    writeAuditLog_(ctx, 'CHANGE_SET_RECONCILIATION', 'Change_Management', id, {
-      Status: currentStatus, Request_Fingerprint: fingerprintExpected
-    }, auditEvent, 'Trusted Administrator reconciled journal after independent record verification; evidence hash: ' + evidenceHash);
+    if (!changeSetReconciliationDecisionAuditExists_(auditEvent)) {
+      writeAuditLog_(ctx, 'CHANGE_SET_RECONCILIATION', 'Change_Management', id, {
+        Status: currentStatus, Request_Fingerprint: fingerprintExpected
+      }, auditEvent, 'Trusted Administrator reconciled journal after independent record verification; evidence hash: ' + evidenceHash);
+    }
     const update = {
       Status: expectedFinalStatus,
       Failure_Message: outcome === 'CONFIRM_ROLLED_BACK' ? ('Administrator-confirmed rollback. Evidence hash: ' + evidenceHash) : '',
@@ -1127,25 +1166,21 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
     try {
       updateRecordById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', id, update);
     } catch (writeError) {
+      invalidateTableCache_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL);
       const reread = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
         return String(row.Change_Set_ID || '').trim() === id;
       });
-      if (reread.length === 1 &&
-          String(reread[0].Status || '') === expectedFinalStatus &&
-          String(reread[0].Reconciliation_Evidence_Hash || '') === evidenceHash &&
-          String(reread[0].Reconciled_By || '').trim().toLowerCase() === actor) {
+      if (reread.length === 1 && changeSetReconciliationJournalMatches_(reread[0], update)) {
         return { success: true, reconciled: true, idempotent: true, changeSetId: id, status: expectedFinalStatus };
       }
       throw new Error('Administrator reconciliation journal write is uncertain; do not retry business operations. Re-read the journal and audit record. Details: ' +
         String(writeError && writeError.message || writeError));
     }
+    invalidateTableCache_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL);
     const verified = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
       return String(row.Change_Set_ID || '').trim() === id;
     });
-    if (verified.length !== 1 ||
-        String(verified[0].Status || '') !== expectedFinalStatus ||
-        String(verified[0].Reconciliation_Evidence_Hash || '') !== evidenceHash ||
-        String(verified[0].Reconciled_By || '').trim().toLowerCase() !== actor) {
+    if (verified.length !== 1 || !changeSetReconciliationJournalMatches_(verified[0], update)) {
       throw new Error('Administrator reconciliation write could not be independently confirmed; keep the transaction blocked and inspect the journal.');
     }
     return { success: true, reconciled: true, idempotent: false, changeSetId: id, status: expectedFinalStatus };
