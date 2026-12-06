@@ -1048,3 +1048,23 @@ test('reconciliation accepts a fully restored before-image and refuses mixed rol
  assert.throws(() => vm.runInNewContext(testBody, context), /before-image is not fully restored/);
 });
 
+test('Change Set execution attests immutable before-images before the first business write', () => {
+ assert.match(database, /'Before_Images_Hash'/);
+ const preparedHash = source.indexOf('Before_Images_Hash: changeSetFingerprint_(prepared)');
+ const journalWrite = source.indexOf('adapter.writeJournal(journal)', preparedHash);
+ const preparedAudit = source.indexOf("Action: 'CHANGE_SET_PREPARED'", journalWrite);
+ const firstOperation = source.indexOf('prepared.forEach(function (item)', preparedAudit);
+ assert.ok(preparedHash >= 0 && journalWrite > preparedHash && preparedAudit > journalWrite && firstOperation > preparedAudit);
+ assert.match(source, /changeSetReconciliationPreparedAuditExists_\(journal, prepared\)/);
+ assert.match(source, /changeSetFingerprint_\(prepared\) !== String\(journal\.Before_Images_Hash/);
+});
+
+test('Administrator reconciliation rejects duplicate journal operations and malformed before-images', () => {
+ const start = source.indexOf('function changeSetReconciliationVerifyOperations_(');
+ const end = source.indexOf('\n/**\n * Resolve only a Prepared', start);
+ const body = source.slice(start, end);
+ assert.match(body, /seenOperations\[operationKey\]/);
+ assert.match(body, /before-image shape is invalid/);
+ assert.match(body, /update evidence is invalid/);
+});
+
