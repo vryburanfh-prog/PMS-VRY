@@ -126,6 +126,14 @@ test('database import rejects populated source/target tables missing on the othe
     makeSpreadsheet({}),
     makeSpreadsheet({ TASKS: 1 })
   ), true, 'an empty destination-only additive sheet does not make the import incomplete');
+  assert.equal(context.assertDatabaseImportCoverage_(
+    makeSpreadsheet({ API_REQUEST_LEDGER: 5 }),
+    makeSpreadsheet({})
+  ), true, 'source idempotency history is instance-specific and is not part of imported business data');
+  assert.equal(context.assertDatabaseImportCoverage_(
+    makeSpreadsheet({}),
+    makeSpreadsheet({ API_REQUEST_LEDGER: 5 })
+  ), true, 'target idempotency history is preserved independently of the source database');
   const importer = extractFunction('apiImportDatabaseFromGoogleSheet');
   assert.ok(importer.indexOf('assertDatabaseImportCoverage_(source, target)') <
     importer.indexOf('var plan = []'));
@@ -180,12 +188,14 @@ test('Start Fresh snapshots the idempotency ledger, invalidates only completed r
 
 test('database import invalidates completed replay responses after importing the ledger and restores the plan on failure', () => {
   const fn = extractFunction('apiImportDatabaseFromGoogleSheet');
-  const ledgerCheck = fn.indexOf("item.tab === DB_CONFIG.TABS.API_REQUEST_LEDGER");
+  const ledgerSnapshot = fn.indexOf('ledgerSnapshot = {');
   const invalidate = fn.indexOf('invalidateCompletedIdempotencyReplays_(');
   const audit = fn.indexOf("writeAuditLog_(ctx, action, moduleName, recordId");
-  const rollback = fn.indexOf("restoreDatabaseSheetSnapshot_(item)");
-  assert.ok(ledgerCheck >= 0 && invalidate > ledgerCheck && audit > invalidate);
+  const rollback = fn.indexOf("restoreDatabaseSheetSnapshot_(ledgerSnapshot)");
+  assert.ok(ledgerSnapshot >= 0 && invalidate > ledgerSnapshot && audit > invalidate);
+  assert.match(fn, /key !== 'API_REQUEST_LEDGER'/,
+    'the source ledger must not overwrite the target-instance idempotency history');
   assert.ok(rollback > fn.indexOf('} catch (error) {'),
-    'import rollback must restore the source ledger snapshot with the other tables');
+    'import rollback must restore the target ledger snapshot');
   assert.match(fn, /idempotencyReplayResponsesInvalidated: invalidatedIdempotencyRows/);
 });
