@@ -1258,6 +1258,15 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  assert.throws(() => partialJournal.fn(...args), /status changed or is not eligible/,
   'a partially committed journal must remain blocked for controlled Administrator review');
  assert.equal(partialJournal.counts().auditWrites, 1);
+
+ const missingDecisionAudit = harness(true, 'Committed', true);
+ Object.assign(missingDecisionAudit.journal, {
+  Reconciliation_Outcome: 'CONFIRM_COMMITTED', Reconciliation_Evidence_Hash: 'evidence-hash',
+  Reconciliation_Previous_Status: 'Prepared', Reconciled_By: 'admin@example.com'
+ });
+ assert.throws(() => missingDecisionAudit.fn(...args), /matching decision audit is missing/);
+ assert.equal(missingDecisionAudit.counts().auditWrites, 0);
+ assert.equal(missingDecisionAudit.counts().journalWrites, 0);
 });
 
 test('Change Set Journal schema preflight rejects missing reconciliation columns before any transaction', () => {
