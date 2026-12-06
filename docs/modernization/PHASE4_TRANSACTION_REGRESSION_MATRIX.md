@@ -284,3 +284,16 @@ The behavioral tests exercise the snapshot restoration helper in a Node VM harne
 - PMO Snapshot Integrity **193/193** — [run #4292](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469125).
 - Total **1,097 passed / 0 failed**.
 - Node/VM source-level evidence only; Apps Script/Sheets runtime remains unverified.
+
+
+
+## Permanent user deletion governed-reference coverage — 2026-12-07
+
+- Confirmed deletion is blocked for Task assignees, Unified Action owners, Quality Action owners, and pending Change Approval assignees; User_ID and normalized email matches are covered.
+- Added behavioral tests for these four governed-reference families, completed-approval non-blocking behavior, and no-reference success.
+- Latest test head `6ae2a243e269cd4c664ad231cfe362bea2df34fb`; application source unchanged from `629a353f62817ad9a556ccee353fa882db286c0a`.
+- Project Controls **677/677** — [run #3629](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673376).
+- Project Health **228/228** — [run #2626](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673357).
+- PMO Snapshot Integrity **194/194** — [run #4296](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673333).
+- Total **1,099 passed / 0 failed**.
+- Node/VM source-level checks only; live identity and Sheets behavior remains unverified.
