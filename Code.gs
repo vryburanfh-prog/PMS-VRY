@@ -8490,7 +8490,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
     var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
       return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName && String(row.Record_ID || '') === String(recordId);
     }).map(function(row) { return String(row.Audit_ID || '').trim(); });
-    var backup = null, updated = [];
+    var backup = null, updated = [], invalidatedIdempotencyRows = 0;
     try {
       backup = DriveApp.getFileById(getMasterSpreadsheetId_()).makeCopy('PMO_PRE_IMPORT_BACKUP_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss'));
       plan.forEach(function(item) {
@@ -8504,8 +8504,13 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
         updated.push({ tab: item.tab, rows: item.rows.length });
         if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.tab);
       });
-      writeAuditLog_(ctx, action, moduleName, recordId, null, { tabs: updated, backupId: backup.getId() }, 'Imported matching tabs from Google Sheets source');
-      return { success: true, updated: updated, backupUrl: backup.getUrl(), backupId: backup.getId() };
+      if (plan.some(function (item) { return item.tab === DB_CONFIG.TABS.API_REQUEST_LEDGER; })) {
+        invalidatedIdempotencyRows = invalidateCompletedIdempotencyReplays_(
+          'Completed response invalidated by database import; submit a new intent against the imported data.', new Date().toISOString());
+      }
+      writeAuditLog_(ctx, action, moduleName, recordId, null, { tabs: updated, backupId: backup.getId(), idempotencyReplayResponsesInvalidated: invalidatedIdempotencyRows }, 'Imported matching tabs from Google Sheets source');
+      return { success: true, updated: updated, backupUrl: backup.getUrl(), backupId: backup.getId(),
+        idempotencyReplayResponsesInvalidated: invalidatedIdempotencyRows };
     } catch (error) {
       var rollbackErrors = [];
       function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
