@@ -187,3 +187,17 @@ These remain Node/VM/source-level checks; no live or disposable-sheet reset/impo
 - Total: **1,081 passed / 0 failed**.
 
 These are source/VM/mock checks only. Deployed Apps Script and live Sheets behavior remain unverified.
+
+
+## Portfolio/PMO reporting coverage regression — 2026-12-06
+
+- Portfolio budget and actual totals now require complete valid financial rows for every visible project; missing project-level coverage returns unavailable rather than a partial portfolio sum.
+- Portfolio, executive, and threshold reporting share one case-insensitive active workload status rule: Completed, Cancelled, Released, and Inactive are excluded.
+- Empty Team_Workload data now yields `no_records` and unavailable over-allocation totals rather than a misleading zero-overload result in executive and threshold digests.
+- Exact test head: `6da1f431f0da17267bd19124878fe74d51541c33`.
+- Project Controls: **669/669** — [run #3579](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193237).
+- Project Health: **228/228** — [run #2591](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193201).
+- PMO Snapshot Integrity: **193/193** — [run #4247](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193135).
+- Total: **1,090 passed / 0 failed**.
+
+Checks remain Node/VM/mock/source-level only; deployed Apps Script and live Sheets behavior are unverified.
