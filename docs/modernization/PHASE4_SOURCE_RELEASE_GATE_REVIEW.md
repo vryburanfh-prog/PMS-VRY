@@ -111,3 +111,14 @@ These activities remain excluded under the current user constraint. They must be
 - PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4095](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773971).
 - Total: **1,062 passed / 0 failed**.
 - Later PR commits are test/documentation-only. These are source-level Node/VM/mock checks, not deployed Apps Script or live Sheets tests.
+
+
+## 10. Final source-level gate disposition — 2026-12-06
+
+- Cross-module deletion/restoration/re-parenting sweep: closed for the reviewed API inventory; no new confirmed defect found. See the dated audit-log disposition.
+- Controlled Change Set Administrator reconciliation: implemented and regression-tested for newly attested journal entries. Historical journal rows without `Before_Images_Hash` and the preparation audit remain fail-closed and require separate evidence-based repair.
+- Transaction regression consolidation: complete for currently identified scenarios; exact-head CI is 1,062/1,062 passed.
+- Legacy 18-table header recovery: deferred to Phase 5 because no authoritative historical workbook/schema artifact is present. No headers were guessed.
+- Deployment precondition: the approved schema migration must add the new Change Set Journal columns before using apply/reconciliation on a database that has not yet been migrated. The new APIs preflight and refuse if columns are missing; they do not mutate schema or create backups themselves.
+
+**Source-level Phase 4 work is complete for the reviewed scope.** PR #108 remains draft/open/unmerged pending repository review. Live Apps Script runtime, real Google identity, browser acceptance, disposable-sheet migration/restore, and production deployment remain explicitly unverified/excluded; this is not a production release approval.
