@@ -271,3 +271,16 @@ The behavioral tests exercise the snapshot restoration helper in a Node VM harne
 - PMO Snapshot Integrity **193/193** — [run #4281](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668258055).
 - Total **1,096 passed / 0 failed**.
 - Node/VM source-level checks only; Apps Script/Sheets runtime remains unverified.
+
+
+
+## Execution-record archive lifecycle guard — 2026-12-07
+
+- `apiArchiveExecutionRecord` now checks the owning project is active before target lookup for both archive and restore operations.
+- Added a VM behavioral regression asserting archived-project rejection occurs before target lookup and before any write.
+- Application-code head `629a353f62817ad9a556ccee353fa882db286c0a`; test head `d6656a28cc675caf7490dc9de8e5ed2cf69e1548`.
+- Project Controls **676/676** — [run #3625](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469136).
+- Project Health **228/228** — [run #2622](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469182).
+- PMO Snapshot Integrity **193/193** — [run #4292](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469125).
+- Total **1,097 passed / 0 failed**.
+- Node/VM source-level evidence only; Apps Script/Sheets runtime remains unverified.
