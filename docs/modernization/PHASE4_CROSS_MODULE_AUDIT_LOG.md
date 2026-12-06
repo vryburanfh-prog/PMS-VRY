@@ -449,3 +449,21 @@ Latest exact test head: f7081db1657fa2140e8220af559c43b516c3c169.
 - Total: **1,094 passed / 0 failed**.
 
 All three PR workflows and both push workflows completed successfully. Evidence remains Node/VM/mock/static only; no live Apps Script, Sheets, identity, browser, or migration/restore acceptance is claimed. Phase 4 remains open pending the remaining source audit and final release-gate reconciliation.
+
+
+
+## 2026-12-06 continuation — Project baseline lifecycle guard
+
+A lifecycle cross-check found that `apiCreateProjectBaseline` checked project-scoped approval permission and unapplied approved change requests but did not explicitly verify that the target project existed and was not archived. Unlike other project-scoped mutation endpoints, it could therefore proceed toward baseline snapshot capture for a missing or archived project, subject only to the caller's permission implementation.
+
+**Correction:** the endpoint now calls `assertExecutionProjectActive_(pid)` under the existing ScriptLock before calculating a revision, capturing a snapshot, or inserting a baseline. This rejects missing and archived projects while preserving baseline creation for active projects.
+
+Added a VM behavioral regression test that injects both missing-project and archived-project failures and verifies that neither snapshot capture nor baseline insertion is attempted.
+
+Exact test head: `8c532f1b4c1f998e49658d07e5f91fe8d93e908e`.
+- Project Controls: **674 passed / 0 failed** — [PR run #3605](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940386)
+- Project Health: **228 passed / 0 failed** — [PR run #2607](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940270)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [PR run #4266](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940334)
+- Total: **1,095 passed / 0 failed**.
+
+All three PR workflows passed; the Project Controls push workflow also passed. The PMO Snapshot push workflow passed. These are Node/VM/mock/static tests only, not deployed Apps Script or live Sheets acceptance. The broader Phase 4 endpoint/reference audit and final release-gate reconciliation remain open.
