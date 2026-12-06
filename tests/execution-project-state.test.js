@@ -63,6 +63,9 @@ test('Activity, Sub-Activity, Task and execution-dependency writes share the act
   assert.match(extractFunction('apiSaveTask'), /assertExecutionProjectActive_\(projectId\)/);
   assert.match(extractFunction('apiSaveTask'), /resolveExecutionParent_\(parentType, parentId, projectId\)/);
   assert.match(extractFunction('apiArchiveExecutionRecord'), /assertExecutionProjectActive_\(projectIdValue\)/);
+  const archiveExecution = extractFunction('apiArchiveExecutionRecord');
+  assert.ok(archiveExecution.indexOf('assertExecutionProjectActive_(projectIdValue)') < archiveExecution.indexOf('findRecordRowById_(config[0], config[1], recordIdValue)'),
+    'archive and restore must reject archived projects before target lookup');
   assert.match(extractFunction('apiSetWbsRecordArchived'), /assertExecutionProjectActive_\(projectId\)/);
   assert.match(extractFunction('apiSaveExecutionDependency'), /findExecutionScheduleNode_\(pid, successorId\)/);
   assert.match(extractFunction('apiSaveProgressLog'), /assertExecutionProjectActive_\(pid\)/);
