@@ -305,3 +305,29 @@ test('database snapshot restoration expands a shortened target before restoring 
   assert.equal(grid.length, 4);
   assert.deepEqual(grid.slice(1), [['P-1', 'One'], ['P-2', 'Two'], ['P-3', 'Three']]);
 });
+
+
+test('project baseline creation rejects archived or missing projects before snapshot or write', () => {
+  const fn = extractFunction('apiCreateProjectBaseline');
+  for (const message of ['Archived projects cannot receive new or updated execution records; restore the project first.', 'Project not found: P-1']) {
+    let insertCalls = 0;
+    let snapshotCalls = 0;
+    const context = {
+      LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+      DB_CONFIG: { TABS: { BASELINES: 'Project_Baselines', AUDIT_LOGS: 'Audit_Logs' } },
+      assertPermission_: () => ({ user: { fullName: 'PM', email: 'pm@example.test' } }),
+      assertExecutionProjectActive_: () => { throw new Error(message); },
+      insertRecordWithGeneratedId_: () => { insertCalls++; },
+      buildProjectBaselineSnapshotUnderLock_: () => { snapshotCalls++; },
+      getTableRecords_: () => [],
+      getNowTimestamp_: () => 'now',
+      Utilities: { formatDate: () => '2026-12-06' },
+      Session: { getScriptTimeZone: () => 'UTC' }
+    };
+    vm.createContext(context);
+    vm.runInContext(fn, context);
+    assert.throws(() => context.apiCreateProjectBaseline('P-1', 'Baseline', ''), new RegExp(message.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.equal(insertCalls, 0, 'baseline row must not be written for a missing or archived project');
+    assert.equal(snapshotCalls, 0, 'snapshot capture must not run for a missing or archived project');
+  }
+});
