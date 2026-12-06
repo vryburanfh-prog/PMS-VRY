@@ -257,3 +257,17 @@ Exact PR test head `8c532f1b4c1f998e49658d07e5f91fe8d93e908e` passed:
 - Total: **1,095 passed / 0 failed**.
 
 All are source-level CI checks. The broader endpoint/reference audit and final release-gate reconciliation remain open. The 18 legacy header gaps remain a Phase 5 dependency; PR #108 remains draft/open/unmerged. No live database or production deployment was touched.
+
+
+
+## 17. Project calendar assignment lifecycle guard — 2026-12-06
+
+A source review found that project calendar assignment validated project existence but not active lifecycle state. The adapter now invokes `assertExecutionProjectActive_` under ScriptLock before creating an assignment. The archived-project regression case and active compare-and-set fixture both pass in the Node VM harness.
+
+Application-code head `30eeed60ad92f0d4edb043ea9ce107154532c689`; test head `ca6782a0f1de1f199badc8cb1317605b0bdb7b53`.
+- Project Controls **675/675** — [run #3614](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668258040).
+- Project Health **228/228** — [run #2614](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668204105).
+- PMO Snapshot Insert Integrity **193/193** — [run #4281](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668258055).
+- Total **1,096 passed / 0 failed**.
+
+The broader endpoint/reference audit and final release gate remain open. The 18 unresolved legacy header gaps remain a Phase 5 dependency. PR #108 remains draft/open/unmerged; no live database or production deployment was touched.
