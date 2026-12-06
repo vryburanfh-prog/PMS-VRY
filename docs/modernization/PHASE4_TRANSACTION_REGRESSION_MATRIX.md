@@ -258,3 +258,16 @@ The behavioral tests exercise the snapshot restoration helper in a Node VM harne
   - PMO Snapshot Integrity **193/193** — [run #4273](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940334).
   - Total **1,095 passed / 0 failed**.
 - Node/VM source-level evidence only; real Apps Script and Google Sheets behavior remains unverified.
+
+
+
+## Project calendar assignment lifecycle guard — 2026-12-06
+
+- `assignProjectCalendarToProject_` now calls `assertExecutionProjectActive_` under ScriptLock before it creates a new project-calendar assignment. Missing and archived projects fail closed; active-project compare-and-set assignment history remains unchanged.
+- Added a VM regression test for archived-project rejection and updated the existing active-project assignment fixture to supply the new guard.
+- Application-code head `30eeed60ad92f0d4edb043ea9ce107154532c689`; latest test head `ca6782a0f1de1f199badc8cb1317605b0bdb7b53`.
+- Project Controls **675/675** — [run #3614](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668258040).
+- Project Health **228/228** — [run #2614](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668204105).
+- PMO Snapshot Integrity **193/193** — [run #4281](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668258055).
+- Total **1,096 passed / 0 failed**.
+- Node/VM source-level checks only; Apps Script/Sheets runtime remains unverified.
