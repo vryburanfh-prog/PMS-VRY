@@ -1064,7 +1064,7 @@ test('financial UI displays unavailable amounts instead of formatting them as ze
 test('executive portfolio financial totals remain unavailable when source rows are incomplete', () => {
   const result = runExecutiveDashboardData({
     datasets: {
-      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }, { Project_ID: 'P-2', Project_Name: 'Beta' }],
+      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Currency: 'USD' }, { Project_ID: 'P-2', Project_Name: 'Beta', Currency: 'USD' }],
       Financial: [
         { Project_ID: 'P-1', Budget_Amount: '', Actual_Spend: 50 },
         { Project_ID: 'P-2', Budget_Amount: 200, Actual_Spend: 100 }
@@ -1083,7 +1083,7 @@ test('executive portfolio financial totals remain unavailable when source rows a
 test('executive portfolio financial totals preserve genuine zero and complete sums', () => {
   const result = runExecutiveDashboardData({
     datasets: {
-      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }, { Project_ID: 'P-2', Project_Name: 'Beta' }],
+      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Currency: 'USD' }, { Project_ID: 'P-2', Project_Name: 'Beta', Currency: 'USD' }],
       Financial: [
         { Project_ID: 'P-1', Budget_Amount: 100, Actual_Spend: 50 },
         { Project_ID: 'P-2', Budget_Amount: 0, Actual_Spend: 0 }
