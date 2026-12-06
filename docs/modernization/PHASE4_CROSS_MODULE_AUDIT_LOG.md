@@ -266,3 +266,28 @@ A VM regression exercises all seven registry families (Milestones, Deliverables,
 - Total: **1,072 passed / 0 failed**.
 
 This closes the identified WBS reference-validation gap in the seven generic registry families. Validation is still source/VM-level; deployed Apps Script and live Sheets behavior remain unverified. No live data or production deployment was used.
+
+
+## 2026-12-06 — WBS archive/delete coverage aligned with registry foreign keys
+
+After the generic registry save fix, the WBS lifecycle preflights were compared against the same registry field inventory. A second gap was confirmed: Main WBS archive/delete and Sub WBS archive/delete checks did not include all of the registry WBS foreign keys. Permits, Issues, Repository Links, and Approvals could therefore retain references while a WBS node was archived or deleted.
+
+**Correction:**
+- Main WBS archive reference checks now include `Permits.Related_Main_WBS_ID`, `Issues.Related_Main_WBS_ID`, `Repository_Links.Related_Main_WBS_ID`, and `Approvals.Related_Main_WBS_ID`.
+- Sub WBS archive checks now include `Permits.Related_Sub_WBS_ID`, `Issues.Related_Sub_WBS_ID`, and `Approvals.Related_Sub_WBS_ID`.
+- Dedicated Sub WBS deletion checks now include those same three Sub WBS references.
+- Change Set Main WBS delete preflight now includes the four Main WBS registry reference families.
+
+The existing preflight behavior is preserved: matching records with missing or inconsistent project ownership fail closed, and any valid dependent reference blocks archive/delete until it is removed or reassigned through the relevant workflow.
+
+A source regression test checks the archive helper, dedicated Sub WBS delete endpoint, and Change Set Main WBS delete preflight against the complete registry reference list.
+
+**Application commits:** `1952e10375d1902aa96949418325ffb146e68cd5` (Code.gs) and `34227765e0f60dfd9fe09c164ae11c06d2a1627c` (ChangeSet.gs). **Test head:** `460f9fc7f2ac46943f51abfff9b6a2c0c08dc2ed`.
+
+**Exact test-head CI:**
+- Project Controls: **658 passed / 0 failed** — [run #3475](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659923715)
+- Project Health: **222 passed / 0 failed** — [run #2511](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659923724)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4152](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47659923680)
+- Total: **1,073 passed / 0 failed**.
+
+These are source/Node test results only. No live spreadsheet data or production deployment was changed.
