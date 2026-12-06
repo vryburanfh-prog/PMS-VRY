@@ -244,10 +244,10 @@ test('provides executive priority totals and per-module coverage counts', () => 
 
 
 test('schedule risk reporting requires explicit boolean module and global-viewer flags', () => {
- const start = code.indexOf('function apiGetScheduleRiskData(');
- const end = code.indexOf('function apiBuildUnifiedPmoDigest(', start);
+ const start = appsScriptSource.indexOf('function apiGetScheduleRiskData(');
+ const end = appsScriptSource.indexOf('function apiBuildUnifiedPmoDigest(', start);
  assert.ok(start >= 0 && end > start);
- const endpoint = code.slice(start, end);
+ const endpoint = appsScriptSource.slice(start, end);
  assert.ok(endpoint.includes('ctx.isAdmin === true'));
  assert.ok(endpoint.includes('ctx.permissions[moduleName].view === true'));
  assert.ok(endpoint.includes('ctx.isGlobalViewer === true'));
