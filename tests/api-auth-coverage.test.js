@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
@@ -490,3 +491,39 @@ test('Administrator Change Set reconciliation is included in the authenticated A
   assert.match(endpoint, /lock\.waitLock\(15000\)/);
 });
 
+
+
+test('permanent user deletion rejects governed assignee, owner and pending approval references', () => {
+  const start = code.indexOf('function assertUserDeletionHasNoGovernedReferences_(');
+  const open = code.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < code.length; i += 1) {
+    if (code[i] === '{') depth += 1;
+    if (code[i] === '}') {
+      depth -= 1;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(start >= 0 && end > start, 'user deletion reference guard must exist');
+  const guardSource = code.slice(start, end);
+  const tabs = {
+    TASKS: 'Tasks', UNIFIED_ACTIONS: 'UnifiedActions', QUALITY_ACTIONS: 'QualityActions',
+    CHANGE_APPROVALS: 'ChangeApprovals'
+  };
+  function invoke(records, expectedError) {
+    const context = {
+      DB_CONFIG: { TABS: tabs },
+      getOptionalTableRecords_: tab => records[tab] || [],
+      getTableRecords_: tab => records[tab] || []
+    };
+    const guard = vm.runInNewContext('(' + guardSource + ')', context);
+    if (expectedError) assert.throws(() => guard('U-1', 'user@example.test'), expectedError);
+    else assert.equal(guard('U-1', 'user@example.test'), true);
+  }
+  invoke({ Tasks: [{ Assigned_To_User_ID: 'U-1' }] }, /Task assignee record references the account/);
+  invoke({ UnifiedActions: [{ Owner_Email: 'USER@EXAMPLE.TEST' }] }, /Unified Action owner record references the account/);
+  invoke({ QualityActions: [{ Owner_User_ID: 'U-1' }] }, /Quality Action owner record references the account/);
+  invoke({ ChangeApprovals: [{ Assigned_To: 'USER@EXAMPLE.TEST', Status: 'Pending' }] }, /pending Change Approval is assigned/);
+  invoke({ ChangeApprovals: [{ Assigned_To: 'user@example.test', Status: 'Approved' }] });
+  invoke({});
+});
