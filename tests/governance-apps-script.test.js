@@ -84,6 +84,24 @@ test('governance evidence accepts only unique approved document revisions in the
   assert.throws(() => context.assertGovernanceDocumentEvidence_('P-1', ['DOC-1', 'DOC-1'], 'Evidence', true), /duplicate document references/);
 });
 
+test('governance read and approval authorization require strict boolean permissions', () => {
+ const readStart = source.indexOf('function apiGetGovernanceData(');
+ const readEnd = source.indexOf('\nfunction ', readStart + 10);
+ assert.ok(readStart >= 0 && readEnd > readStart);
+ const read = source.slice(readStart, readEnd);
+ assert.match(read, /ctx\.isAdmin === true/);
+ assert.match(read, /ctx\.permissions\[moduleName\]\.view === true/);
+ assert.doesNotMatch(read, /Boolean\(ctx\.isAdmin \|\|/);
+
+ const approvalStart = source.indexOf('function apiRecordChangeApprovalStage(');
+ assert.ok(approvalStart >= 0);
+ const approvalEnd = source.indexOf('\nfunction ', approvalStart + 10);
+ assert.ok(approvalEnd > approvalStart);
+ const approval = source.slice(approvalStart, approvalEnd);
+ assert.match(approval, /ctx\.isAdmin !== true/);
+ assert.doesNotMatch(approval, /!ctx\.isAdmin/);
+});
+
 test('governance read endpoint distinguishes restricted, available and unmigrated modules', () => {
   const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions', 'Meetings']);
   const context = runFunctions(['apiGetGovernanceData'], {
