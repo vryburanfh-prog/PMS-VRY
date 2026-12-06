@@ -74,7 +74,7 @@ Do not infer headers. Keep `PHASE1_5_DATABASE_SCHEMA_MANIFEST.json` as `DRAFT_IN
 ## 7. Remaining Phase 4 source gates
 
 1. Finish the broader cross-module deletion, restoration, re-parenting, and transaction-side-effect audit.
-2. Implement and test the controlled Administrator reconciliation endpoint described in the runbook.
+2. Verify the new controlled Administrator reconciliation endpoint through exact-head CI and continue the wider cross-module audit.
 3. Consolidate regression coverage for any additional failure paths identified by the remaining audit.
 4. Complete the final exact-head CI verification after the last application-code change.
 
@@ -90,4 +90,4 @@ These activities remain excluded under the current user constraint. They must be
 
 ## 9. Current release decision
 
-**Phase 4 is not yet closed. PR #108 remains draft, open, and unmerged.** The source-level security review has found no new confirmed defect in the slices reviewed, and the latest verified code head has 1,048 passing automated checks. The remaining source gates above must be closed before declaring Phase 4 source work complete. No merge or production deployment is authorized by this report.
+**Phase 4 is not yet closed. PR #108 remains draft, open, and unmerged.** The source-level security review has found no new confirmed defect in the slices reviewed, and the latest verified code head has 1,048 passing automated checks. The remaining source gates above must be closed before declaring Phase 4 source work complete. The Administrator reconciliation endpoint is now implemented at source level, but exact-head CI and deployed runtime behavior are not yet verified. No merge or production deployment is authorized by this report.
