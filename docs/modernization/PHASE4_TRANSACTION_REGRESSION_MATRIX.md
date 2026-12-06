@@ -245,3 +245,16 @@ Latest exact test head f7081db1657fa2140e8220af559c43b516c3c169:
 - Total **1,094 passed / 0 failed**.
 
 The behavioral tests exercise the snapshot restoration helper in a Node VM harness. They do not constitute a real Google Sheets import/reset/restore test.
+
+
+
+## Project baseline lifecycle guard — 2026-12-06
+
+- `apiCreateProjectBaseline` now rejects missing or archived projects through `assertExecutionProjectActive_` before snapshot capture or baseline insertion.
+- VM behavioral coverage injects both rejection cases and asserts that no baseline write or snapshot capture occurs.
+- Exact PR test head `8c532f1b4c1f998e49658d07e5f91fe8d93e908e`:
+  - Project Controls **674/674** — [run #3605](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940386).
+  - Project Health **228/228** — [run #2607](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940270).
+  - PMO Snapshot Integrity **193/193** — [run #4266](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940334).
+  - Total **1,095 passed / 0 failed**.
+- Node/VM source-level evidence only; real Apps Script and Google Sheets behavior remains unverified.
