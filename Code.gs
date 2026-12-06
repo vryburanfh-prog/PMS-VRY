@@ -1957,6 +1957,7 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
     const ctx = assertPrivilegedWbsRole_(projectId, 'delete');
+    assertExecutionProjectActive_(projectId);
     const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
     const type = String(recordType || '').toLowerCase();
     if (!types[type]) throw new Error('Invalid WBS record type.');
@@ -3730,6 +3731,7 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
   const rawId = String(payload[cfg.idCol] || '').trim();
   const isUpdate = Boolean(rawId);
   const ctx = assertPermission_(cfg.module, isUpdate ? 'edit' : 'create', pid);
+  assertExecutionProjectActive_(pid);
 
   const existing = rawId ? findRecordRowById_(cfg.tab, cfg.idCol, rawId) : null;
   if (rawId && !existing) throw new Error(registryKey + ' record not found: ' + rawId + '. Refresh the project data before retrying.');
@@ -3912,6 +3914,7 @@ function apiDeleteProjectControlRecord(projectId, registryKey, recordId) {
     if (!projectId || !recordId) throw new Error('Project_ID and Record ID are required.');
     const pid = String(projectId).trim();
     const ctx = assertPermission_(cfg.module, 'delete', pid);
+    assertExecutionProjectActive_(pid);
     const existing = findRecordRowById_(cfg.tab, cfg.idCol, recordId);
     if (!existing) throw new Error('Record not found: ' + recordId);
     if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Record does not belong to the active project.');
