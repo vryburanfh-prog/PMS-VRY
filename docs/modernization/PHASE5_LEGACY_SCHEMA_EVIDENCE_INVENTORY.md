@@ -138,3 +138,25 @@ This search is bounded to the currently tracked branch tree and the inspected do
 ### Updated recovery decision
 
 The repository itself does not currently contain a tracked spreadsheet/CSV schema artifact that can close the 18 gaps. The next authoritative evidence would need to come from the user's original Phase 1/2 database template or a verified header-only export from the historical authoritative database. Until then, keep the manifest incomplete and the fresh-database initializer blocked.
+
+## Canonical tab-key and reporting-alias reconciliation (2026-12-06)
+
+A source-wide scan across the seven reviewed Apps Script files compared direct `DB_CONFIG.TABS.*` / local `tabs.*` references against the 45 keys declared in `Database.gs`.
+
+### Findings
+
+- The current source contains fallback property names that are not declared in `DB_CONFIG.TABS`. Most are compatibility fallbacks behind an already-declared canonical key (for example `AUDIT` behind `AUDIT_LOGS`, `PERMISSIONS` behind `ROLE_PERMISSIONS`, `USER_ACCESS` behind `USERS`, and `PROCUREMENT_LOGISTICS` behind `PROCUREMENT`). They are not currently selected when the canonical key is present.
+- Phase 18 Escalations and Phase 19 PMO Snapshots use separate helper resolvers and literal fallback names (`Escalations` and `PMO_Snapshots`); those are auxiliary tables, not members of the 18 unresolved legacy-table set.
+- The Financial Monitoring resolvers use fallback keys `FINANCIALS` / `FINANCIAL_MONITORING`, neither of which is declared, then fall back to the literal `Financial_Monitoring`. This resolves to the current configured sheet name today but is brittle; the canonical key in `DB_CONFIG.TABS` is `FINANCIAL`.
+- **Confirmed functional mismatch corrected:** the Phase 11 Executive Portfolio Dashboard progress resolver previously used undeclared `PROGRESS_LOGS` and the literal fallback `Progress_Logs`. The canonical configured table is `PROGRESS_UPDATES` / `Progress_Updates`, and the dashboard filters the resulting rows by `Project_ID`, sorts by `Log_Date` and `Log_ID`, and reads the persisted progress field. Because `Progress_Logs` is not the configured table, the dashboard could silently receive an empty array when that sheet was absent and report no progress-log count/latest progress despite valid `Progress_Updates` rows.
+- Corrected `resolvePhase11TabName_('progress')` to return `tabs.PROGRESS_UPDATES || 'Progress_Updates'`. Added a regression assertion to `tests/pms-portfolio-dashboard.test.js` that locks this resolver to the canonical table and rejects the stale `Progress_Logs` fallback.
+
+### Commits and validation
+
+- Source correction: `54736928457a6c2f7baba834465437492e5c26c9`.
+- Regression test: `169b42e6f739766ed40e3b42c39b5ebe78eaeda7`.
+- Three repository CI workflows were automatically triggered on the test head; their results are recorded separately in the Phase 4/5 continuation report once complete. This is source/mock CI only; no Apps Script deployment or live spreadsheet test was performed.
+
+### Remaining alias cleanup
+
+The unused fallback keys are not being broadly renamed in this evidence-recovery change. A later controlled cleanup can replace financial fallback references with the declared `FINANCIAL` key and simplify other dead aliases, but only with dedicated regression coverage for the relevant dashboard and export paths. The progress mismatch was fixed now because it was demonstrably selecting a different physical sheet name than the canonical table.
