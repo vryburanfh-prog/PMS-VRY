@@ -67,3 +67,39 @@ For a Change Set that is being compensated, the source now avoids blindly overwr
 - If the target row is absent, the validated before-image may be reinserted.
 
 A blocked restoration is a rollback failure requiring Administrator reconciliation. This guard is source-level and still needs a disposable-spreadsheet rehearsal; it does not make manual spreadsheet edits or external writers transactionally coordinated with ScriptLock.
+
+
+## Controlled Administrator reconciliation design
+
+### Purpose and boundary
+
+Administrator reconciliation is a **decision and journal-disposition process**, not permission to edit business rows manually or bypass the transaction adapter. The current source has fail-closed journal handling and compare-before-restore safeguards, but it does not yet contain an automated reconciliation endpoint. The following is the required source design for that capability; it is not a claim that the endpoint is implemented or runtime-tested.
+
+### Who may reconcile
+
+- Require a verified trusted Administrator context (`ctx.isAdmin === true`), plus the normal project-scoped authorization and active-project checks. A Project Manager, approver, or user with only generic Approvals permission must not be sufficient.
+- Require the reconciliation request to run under the same ScriptLock used by Change Set execution.
+- Re-read the journal under lock and require exactly one row for the Change_Set_ID, matching Project_ID, Change_Request_ID, actor/request identity, and Request_Fingerprint. Duplicate or identity-mismatched rows remain blocked; the endpoint must not choose one row or delete duplicates.
+- Require the Administrator to provide an expected prior status and fingerprint so stale review decisions cannot overwrite a newer journal state.
+
+### Allowed dispositions
+
+1. **Confirm committed** — permitted only when every operation in Operations_JSON is independently verified in its intended final state: created/updated records match the expected post-operation values and revisions; deleted records are absent; all records have the expected project ownership; the approved request/baseline provenance is still valid; and the corresponding Change Set audit evidence is present. The endpoint may change only the journal disposition and reconciliation evidence. It must not reapply business operations.
+2. **Confirm rolled back** — permitted only when every create target is absent, every update/delete target matches its complete before-image, ownership and references are consistent, and no rollback error remains unresolved. The endpoint may record a valid `Rolled_Back` disposition with a non-empty reconciliation failure/reason and an empty verified rollback-error list. A retry, if later allowed, must reuse the same Change_Set_ID and identical request fingerprint.
+3. **Indeterminate / mixed state** — no disposition change and no retry. Preserve the blocking status, record the review attempt, and escalate for a separately approved repair plan using the owning module's controlled APIs. Do not repair business records through generic spreadsheet edits or a new Change Set ID.
+
+### Proposed protected endpoint contract
+
+A future `apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, expectedFingerprint, disposition, evidence)` should:
+
+- Accept only `CONFIRM_COMMITTED` or `CONFIRM_ROLLED_BACK`; an indeterminate result is a refusal, not a writable journal status.
+- Verify the full operation list using the existing domain allowlist and compare-before-restore identity/revision rules before changing the journal.
+- Be idempotent for the same already-recorded disposition and evidence fingerprint; reject conflicting or stale decisions.
+- Write a reconciliation audit event containing the Administrator identity, project/change-set identity, prior status, disposition, timestamp, and a non-sensitive evidence digest. Never store credentials, tokens, or raw sensitive records in the evidence field.
+- Update only journal status/reconciliation metadata after all checks pass. It must never write, delete, or restore domain records.
+- Add explicit journal metadata fields (for example, Reconciliation_Outcome, Reconciliation_Evidence_Hash, Reconciled_By, Reconciled_At) through an additive schema migration; preserve existing rows and fail closed if the required columns are absent.
+- Treat an uncertain audit or journal write as another reconciliation-required state; never guess whether the decision persisted and never auto-retry a business operation.
+
+### Implementation and acceptance gate
+
+The decision model above completes the design specification only. Before enabling the endpoint, add deterministic tests for trusted-Administrator-only authorization, lock-held compare-and-set, duplicate/mismatched journal refusal, committed-state verification, rollback before-image verification, mixed-state refusal, same-decision idempotency, conflicting-decision refusal, audit-write failure, and partial journal-write failure. Verify the endpoint's response contract and run all source-level CI. A disposable-spreadsheet rehearsal remains excluded by the current no-live-testing constraint and must remain explicitly unverified.
