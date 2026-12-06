@@ -10,6 +10,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'ChangeSet.gs'), 'utf8
 const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
+const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 
 test('Apps Script change-set adapter parses and exposes the approved-application RPC', () => {
  assert.doesNotThrow(() => new vm.Script(source));
@@ -70,8 +71,21 @@ test('accepted quality inspections are immutable through change-set updates', ()
  assert.ok(source.includes("domain === 'quality' && (String(current.Status || '') === 'Accepted' || String(current.Result || '') === 'Accepted')"));
 });
 
+test('Change Set cost updates preserve Financial Monitoring to EVM source provenance', () => {
+ const start = source.indexOf('updateRecord: function (domain, recordId, payload)');
+ const end = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)', start);
+ const update = source.slice(start, end);
+ assert.ok(update.includes("domain === 'cost'"));
+ assert.ok(update.includes("Object.prototype.hasOwnProperty.call(clean, 'Cost_Category')"));
+ assert.ok(update.includes('DB_CONFIG.TABS.EVM_ACTUAL_COSTS'));
+ assert.ok(update.includes("String(row.Source_Financial_ID || '').trim() === String(recordId)"));
+ assert.ok(update.includes('matching EVM Actual Cost evidence has missing or inconsistent project ownership.'));
+ assert.ok(update.includes("String(row.Approval_Status || '') !== 'Rejected'"));
+ assert.ok(update.includes('Cost Category cannot be changed while non-rejected EVM Actual Cost transactions reference this Financial Monitoring item.'));
+});
+
 test('uncertain Prepared transactions are blocked from automatic replay', () => {
- assert.ok(source.includes("String(prior.Status) === 'Prepared'"));
+ assert.ok(source.includes("priorStatus === 'Prepared'"));
  assert.ok(source.includes('Administrator reconciliation is required before retry'));
 });
 
@@ -137,11 +151,11 @@ test('committed change-set replay rejects a reused ID with a different or missin
  const adapter = {
    withLock: callback => callback(),
    getTransactionsForRequest: () => [],
-   getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'old-fingerprint' })
+   getTransaction: () => ({ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'Committed', Request_Fingerprint: 'old-fingerprint' })
  };
- assert.throws(() => fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
- adapter.getTransaction = () => ({ Status: 'Committed' });
- assert.throws(() => fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
+ assert.throws(() => fn({ changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
+ adapter.getTransaction = () => ({ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'Committed' });
+ assert.throws(() => fn({ changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1' }, 'actor@example.com', adapter), /different or unverifiable request fingerprint/);
 });
 
 test('committed change-set replay is idempotent only when the fingerprint matches', () => {
@@ -162,9 +176,9 @@ test('committed change-set replay is idempotent only when the fingerprint matche
  const adapter = {
    withLock: callback => callback(),
    getTransactionsForRequest: () => [],
-   getTransaction: () => ({ Status: 'Committed', Request_Fingerprint: 'same-fingerprint' })
+   getTransaction: () => ({ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Status: 'Committed', Request_Fingerprint: 'same-fingerprint' })
  };
- assert.deepEqual(JSON.parse(JSON.stringify(fn({ changeSetId: 'CS-1' }, 'actor@example.com', adapter))), {
+ assert.deepEqual(JSON.parse(JSON.stringify(fn({ changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1' }, 'actor@example.com', adapter))), {
    success: true, replayed: true, changeSetId: 'CS-1'
  });
 });
@@ -198,6 +212,27 @@ test('one approved change request cannot receive multiple distinct change-set tr
  assert.ok(source.includes('already has a different change-set transaction'));
 });
 
+test('Change Set journal reads and writes reject duplicate IDs and cross-owner rows', () => {
+ const getterStart = source.indexOf('getTransaction: function (changeSetId) {');
+ const getterEnd = source.indexOf('getTransactionsForRequest: function', getterStart);
+ assert.ok(getterStart >= 0 && getterEnd > getterStart);
+ const getter = source.slice(getterStart, getterEnd);
+ assert.ok(getter.includes('getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL)'));
+ assert.ok(getter.includes('matches.length > 1'));
+ assert.ok(getter.includes('existing.Project_ID'));
+ assert.ok(getter.includes('Administrator reconciliation is required'));
+
+ const writerStart = source.indexOf('writeJournal: function (journal) {');
+ const writerEnd = source.indexOf('createRecord: function', writerStart);
+ assert.ok(writerStart >= 0 && writerEnd > writerStart);
+ const writer = source.slice(writerStart, writerEnd);
+ assert.ok(writer.includes('matches.length > 1'));
+ assert.ok(writer.includes('existing.Project_ID'));
+ assert.ok(writer.includes('existing.Change_Request_ID'));
+ assert.ok(writer.includes('Administrator reconciliation is required'));
+});
+
+
 test('change-set adapter rechecks project permission, assignment and active project under lock', () => {
  const start = source.indexOf('withLock: function (callback) {');
  const end = source.indexOf('getTransaction: function', start);
@@ -208,6 +243,19 @@ test('change-set adapter rechecks project permission, assignment and active proj
  const assignment = body.indexOf('assertProjectAssignment_(lockedContext, pid)');
  const project = body.indexOf("findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)");
  assert.ok(lock >= 0 && permission > lock && assignment > permission && project > assignment);
+});
+
+test('Change Set project guards reject both archived flag and Archived project status', () => {
+ const lockStart = source.indexOf('withLock: function (callback) {');
+ const lockEnd = source.indexOf('getTransaction: function', lockStart);
+ const requireStart = source.indexOf('function changeSetRequireProject_(');
+ const requireEnd = source.indexOf('function apiApplyApprovedChangeSet(', requireStart);
+ const lockedGuard = source.slice(lockStart, lockEnd);
+ const requestGuard = source.slice(requireStart, requireEnd);
+ for (const guard of [lockedGuard, requestGuard]) {
+  assert.ok(guard.includes('isTruthySheetFlag_(project.Is_Archived)'));
+  assert.ok(guard.includes("String(project.Project_Status || '').trim().toLowerCase() === 'archived'"));
+ }
 });
 
 test('change-set adapter rejects reserved and workflow fields instead of silently dropping them', () => {
@@ -343,12 +391,12 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
  assert.ok(start >= 0 && end > start);
  const tables = {
-  Sub_WBS: [], Activities: [], Dependencies: [], Financial_Monitoring: [], Procurement_Logistics: [], Team_Workload: [], Risks: [],
+  Sub_WBS: [], Activities: [], Dependencies: [], Deliverables: [], Milestones: [], Financial_Monitoring: [], Procurement_Logistics: [], Team_Workload: [], Risks: [],
   Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], Progress_Updates: [], EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
  };
  const context = {
   DB_CONFIG: { TABS: {
-   SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', FINANCIAL: 'Financial_Monitoring',
+   SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', DELIVERABLES: 'Deliverables', MILESTONES: 'Milestones', FINANCIAL: 'Financial_Monitoring',
    PROCUREMENT: 'Procurement_Logistics', TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
    QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR', PROGRESS_UPDATES: 'Progress_Updates', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
    EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
@@ -363,6 +411,8 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  tables.Sub_WBS = [];
  for (const [tab, field, row] of [
   ['Progress_Updates', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+  ['Deliverables', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
+  ['Milestones', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Financial_Monitoring', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Procurement_Logistics', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Team_Workload', 'Main_WBS_ID', { Assigned_Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
@@ -574,7 +624,7 @@ test('cross-module WBS references reject archived nodes and preserve Weekly Repo
 });
 
 
-test('Main WBS archive is blocked while a Weekly Report retains its WBS reference', () => {
+test('Main and legacy Sub WBS archive guards preserve Deliverable and Milestone references', () => {
  const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
  const end = code.indexOf('\nfunction apiSetWbsRecordArchived(', start);
  assert.ok(start >= 0 && end > start);
@@ -582,7 +632,8 @@ test('Main WBS archive is blocked while a Weekly Report retains its WBS referenc
  const context = {
   DB_CONFIG: { TABS: {
    PROGRESS_UPDATES: 'Progress_Updates', WEEKLY_REPORTS: 'Weekly_Reports',
-   FINANCIAL: 'Financial', PROCUREMENT: 'Procurement', TEAM_WORKLOAD: 'Workload',
+   DELIVERABLES: 'Deliverables', MILESTONES: 'Milestones',
+   ACTIVITIES: 'Activities', FINANCIAL: 'Financial', PROCUREMENT: 'Procurement', TEAM_WORKLOAD: 'Workload',
    RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
    QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR',
    EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence'
@@ -593,8 +644,25 @@ test('Main WBS archive is blocked while a Weekly Report retains its WBS referenc
  vm.createContext(context);
  vm.runInContext(code.slice(start, end), context);
  assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /Weekly Report record references it/);
- tabs.Weekly_Reports = [{ Main_WBS_ID: 'MW-1' }];
- assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /missing or inconsistent project ownership/);
+ tabs.Weekly_Reports = [];
+ tabs.Deliverables = [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /Deliverable record references it/);
+ tabs.Deliverables = [];
+ tabs.Milestones = [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }];
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /Milestone record references it/);
+ tabs.Milestones = [];
+ tabs.Deliverables = [{ Project_ID: 'P-1', Sub_WBS_ID: 'SW-1' }];
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /Deliverable record references it/);
+ tabs.Deliverables = [];
+ tabs.Milestones = [{ Project_ID: 'P-1', Sub_WBS_ID: 'SW-1' }];
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /Milestone record references it/);
+ tabs.Milestones = [{ Sub_WBS_ID: 'SW-1' }];
+ assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /missing or inconsistent project ownership/);
+ const deleteStart = code.indexOf('function apiDeleteWbsRecord(');
+ const deleteEnd = code.indexOf('\nfunction ', deleteStart + 1);
+ const deleteBody = code.slice(deleteStart, deleteEnd);
+ assert.ok(deleteBody.includes("[DB_CONFIG.TABS.DELIVERABLES, 'Sub_WBS_ID']"));
+ assert.ok(deleteBody.includes("[DB_CONFIG.TABS.MILESTONES, 'Sub_WBS_ID']"));
 });
 
 test('Main WBS ordinary save cannot bypass archived record or project restore controls', () => {
@@ -666,9 +734,53 @@ test('generic Project Controls deletion maps supported Unified Action source rec
 });
 
 
+test('Change Set target reads fail closed when a domain record ID is duplicated', () => {
+ const start = source.indexOf('function changeSetDomainRecord_(');
+ const end = source.indexOf('\nfunction ', start + 10);
+ assert.ok(start >= 0 && end > start);
+ const helper = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  changeSetDomainConfig_: domain => domain === 'risk'
+   ? { tab: 'Risks', id: 'Risk_ID', project: 'Project_ID' } : null,
+  getTableRecords_: () => [
+   { Risk_ID: 'R-1', Project_ID: 'P-1' },
+   { Risk_ID: 'R-1', Project_ID: 'P-1' }
+  ]
+ });
+ assert.throws(() => helper('risk', 'R-1', 'P-1'), /ID is duplicated/);
+});
+
+test('Change Set rollback restoration validates snapshot identity and project ownership', () => {
+ const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)');
+ const end = source.indexOf('writeAudit: function (event)', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ assert.match(body, /snapshot\[cfg\.id\]/);
+ assert.match(body, /snapshot\[cfg\.project\] \|\| snapshot\.Project_ID/);
+ assert.match(body, /snapshotId !== String\(recordId/);
+ assert.match(body, /snapshotOwner !== pid/);
+ assert.match(body, /currentOwner !== pid/);
+ assert.ok(body.indexOf('snapshotOwner !== pid') < body.indexOf('insertRecordWithProvidedId_'));
+ assert.ok(body.indexOf('currentOwner !== pid') < body.indexOf('updateRecordById_'));
+});
+
+test('Change Set rollback refuses to overwrite a row changed after this transaction', () => {
+ const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)');
+ const end = source.indexOf('writeAudit: function (event)', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ assert.match(body, /isAlreadyRestored/);
+ assert.match(body, /operationAction === 'delete'/);
+ assert.match(body, /current\.Change_Set_ID/);
+ assert.match(body, /current\.Record_Revision/);
+ assert.match(body, /rollbackChangeSetId/);
+ assert.match(body, /restoration was blocked for Administrator reconciliation/);
+ assert.ok(body.indexOf('isAlreadyRestored') < body.indexOf('updateRecordById_'));
+ assert.match(source, /adapter\.restoreRecord\(operation\.domain, operation\.recordId, item\.before, changeSet\.changeSetId, operation\.action\)/);
+});
+
 test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up and compensation', () => {
  const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)');
- const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot)', start);
+ const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)', start);
  assert.ok(start >= 0 && end > start);
  const body = source.slice(start, end);
  assert.match(body, /domain === 'scope' \|\| domain === 'schedule'/);
@@ -676,3 +788,522 @@ test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up an
  assert.match(code, /type === 'activity' \|\| type === 'main'/);
  assert.match(code, /rollbackDeletedWbsRecordAndRecalculate_/);
 });
+
+
+test('generic Change Set updates reject archived target records', () => {
+ const start = source.indexOf('updateRecord: function (domain, recordId, payload)');
+ const end = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ const archivedGuard = body.indexOf('isTruthySheetFlag_(current.Is_Archived)');
+ const write = body.indexOf('updateRecordById_(cfg.tab, cfg.id, recordId, clean)');
+ assert.ok(archivedGuard >= 0 && write > archivedGuard,
+  'archived target state must be checked before the Change Set update write');
+ assert.match(body, /Archived records cannot be edited through a generic change set/);
+});
+
+
+test('uncertain final Change Set journal writes never roll back already-applied operations', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') {
+   depth--;
+   if (depth === 0) { end = i + 1; break; }
+  }
+ }
+ assert.ok(start >= 0 && end > start);
+ const execute = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  changeSetFingerprint_: () => 'fingerprint-1',
+  assertNoUnappliedApprovedChangeRequest_: () => true,
+  getApprovedProjectBaselines_: () => [{ Baseline_ID: 'B-1' }, { Baseline_ID: 'B-2' }],
+  getNowTimestamp_: () => '2026-12-06T00:00:00.000Z'
+ });
+ const changeSet = {
+  changeSetId: 'CS-1', changeRequestId: 'CR-1', projectId: 'P-1',
+  sourceBaselineId: 'B-1', sourceBaselineRevision: 1,
+  targetBaselineId: 'B-2', targetBaselineRevision: 2,
+  operations: [{
+   operationId: 'OP-1', domain: 'risk', action: 'update',
+   recordId: 'R-1', expectedRevision: 1, payload: { Risk_Description: 'after' }
+  }]
+ };
+ function makeAdapter(persistCommitted) {
+  let record = { Project_ID: 'P-1', Record_Revision: 1, Risk_Description: 'before' };
+  let journal = null, restoreCalls = 0;
+  const adapter = {
+   withLock: callback => callback(),
+   getTransactionsForRequest: () => [],
+   getTransaction: () => journal,
+   getChangeRequest: () => ({
+    Project_ID: 'P-1', Status: 'Approved',
+    Source_Baseline_ID: 'B-1', Source_Baseline_Revision: 1,
+    Approved_Baseline_ID: 'B-2', Approved_Baseline_Revision: 2
+   }),
+   getApprovalSummary: () => ({ complete: true, rejected: false }),
+   getBaseline: id => id === 'B-1'
+    ? { Baseline_ID: 'B-1', Status: 'Approved', Revision_Number: 1 }
+    : { Baseline_ID: 'B-2', Status: 'Approved', Revision_Number: 2 },
+   readRecord: () => ({ ...record }),
+   writeJournal: value => {
+    if (value.Status === 'Committed') {
+     if (persistCommitted) journal = { ...value };
+     throw new Error('simulated uncertain commit journal write');
+    }
+    journal = { ...value };
+   },
+   updateRecord: (_domain, _id, payload) => { record = { ...record, ...payload }; },
+   restoreRecord: (_domain, _id, snapshot) => { restoreCalls++; record = { ...snapshot }; },
+   deleteRecord: () => { throw new Error('unexpected delete'); },
+   createRecord: () => { throw new Error('unexpected create'); },
+   writeAudit: () => true,
+   inspect: () => ({ record, journal, restoreCalls })
+  };
+  return adapter;
+ }
+ for (const persistCommitted of [false, true]) {
+  const adapter = makeAdapter(persistCommitted);
+  assert.throws(() => execute(changeSet, 'actor@example.com', adapter),
+   /commit journal write did not confirm.*automatic rollback was not attempted/);
+  const state = adapter.inspect();
+  assert.equal(state.record.Record_Revision, 2);
+  assert.equal(state.record.Risk_Description, 'after');
+  assert.equal(state.restoreCalls, 0, 'an uncertain final commit marker must not trigger rollback');
+  assert.equal(state.journal.Status, persistCommitted ? 'Committed' : 'Prepared');
+  if (persistCommitted) {
+   assert.deepEqual(JSON.parse(JSON.stringify(execute(changeSet, 'actor@example.com', adapter))), {
+    success: true, replayed: true, changeSetId: 'CS-1'
+   });
+  } else {
+   assert.throws(() => execute(changeSet, 'actor@example.com', adapter),
+    /prior change-set execution remains Prepared/);
+  }
+ }
+});
+
+
+test('committed replay rejects a journal bound to a different change request', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+ }
+ const execute = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  changeSetFingerprint_: () => 'fingerprint-1',
+  assertNoUnappliedApprovedChangeRequest_: () => true
+ });
+ const adapter = {
+  withLock: callback => callback(),
+  getTransactionsForRequest: () => [],
+  getTransaction: () => ({
+   Project_ID: 'P-1', Change_Request_ID: 'CR-OTHER',
+   Status: 'Committed', Request_Fingerprint: 'fingerprint-1'
+  })
+ };
+ assert.throws(() => execute({
+  changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1'
+ }, 'actor@example.com', adapter), /Journal identity does not match/);
+});
+
+test('Change Set blocks unknown and incompletely evidenced prior journal states', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+ }
+ assert.ok(start >= 0 && end > start);
+ const execute = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  changeSetFingerprint_: () => 'fingerprint-1',
+  assertNoUnappliedApprovedChangeRequest_: () => true
+ });
+ for (const prior of [
+  { Status: 'In_Progress', Request_Fingerprint: 'fingerprint-1' },
+  { Status: 'Unknown', Request_Fingerprint: 'fingerprint-1' },
+  { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: 'write failed', Rollback_Errors_JSON: 'not-json' },
+  { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: '', Rollback_Errors_JSON: '[]' },
+  { Status: 'Rolled_Back', Request_Fingerprint: 'fingerprint-1', Failure_Message: 'write failed', Rollback_Errors_JSON: '["restore failed"]' }
+ ]) {
+  const adapter = {
+   withLock: callback => callback(),
+   getTransactionsForRequest: () => [],
+   getTransaction: () => prior
+  };
+  assert.throws(() => execute({ changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1' }, 'actor@example.com', adapter), /Administrator reconciliation is required/);
+ }
+});
+
+test('Administrator reconciliation API is trusted-admin-only, locked, compare-and-set, and journal-only', () => {
+ assert.ok(source.includes('function apiReconcileChangeSetJournal('));
+ assert.ok(security.includes('"apiReconcileChangeSetJournal"'));
+ assert.match(security, /apiReconcileChangeSetJournal:\s*\{ args: \[\{ type: 'string' \}, \{ type: 'string' \}, \{ type: 'string' \}, \{ type: 'string' \}, \{ type: 'string' \}, \{ type: 'string' \}\] \}/);
+ assert.match(database, /'Reconciliation_Outcome', 'Reconciliation_Evidence_Hash'/);
+ assert.match(database, /'Reconciliation_Previous_Status', 'Reconciled_By', 'Reconciled_At'/);
+ const start = source.indexOf('function apiReconcileChangeSetJournal(');
+ const next = source.indexOf('\nfunction ', start + 1);
+ const end = next < 0 ? source.length : next;
+ assert.ok(start >= 0 && end > start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.indexOf('lock.waitLock(15000)') < endpoint.indexOf("assertPermission_('Approvals', 'approve', pid)"));
+ assert.match(endpoint, /ctx\.isAdmin !== true/);
+ assert.match(endpoint, /currentStatus !== priorStatusExpected/);
+ assert.match(endpoint, /\['Prepared', 'Rollback_Failed'\]/);
+ assert.match(endpoint, /changeSetReconciliationVerifyOperations_\(journal, prepared, outcome\)/);
+ assert.match(endpoint, /writeAuditLog_\(ctx, 'CHANGE_SET_RECONCILIATION'/);
+ assert.match(endpoint, /updateRecordById_\(DB_CONFIG\.TABS\.CHANGE_SET_JOURNAL/);
+ assert.doesNotMatch(endpoint, /adapter\.(?:createRecord|updateRecord|deleteRecord|restoreRecord)\(/,
+  'reconciliation must never mutate business records');
+});
+
+test('reconciliation before-image comparison ignores row indexes but rejects changed values', () => {
+ const start = source.indexOf('function changeSetReconciliationValueEqual_(');
+ const end = source.indexOf('\nfunction changeSetReconciliationAuditExists_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helpers = source.slice(start, end);
+ const result = vm.runInNewContext(helpers + `
+  JSON.stringify({
+   numericString: changeSetReconciliationValueEqual_(1, '1'),
+   exactSnapshot: changeSetReconciliationSnapshotMatches_(
+    { Project_ID: 'P-1', Record_Revision: 1, Name: 'before', _rowIndex: 8, New_Empty_Column: '' },
+    { Project_ID: 'P-1', Record_Revision: '1', Name: 'before', _rowIndex: 2 }
+   ),
+   changedSnapshot: changeSetReconciliationSnapshotMatches_(
+    { Project_ID: 'P-1', Record_Revision: 2, Name: 'after' },
+    { Project_ID: 'P-1', Record_Revision: 1, Name: 'before' }
+   )
+  })
+ `);
+ const values = JSON.parse(result);
+ assert.equal(values.numericString, true);
+ assert.equal(values.exactSnapshot, true);
+ assert.equal(values.changedSnapshot, false);
+});
+
+test('reconciliation verifies committed update provenance and refuses mismatched fields', () => {
+ const start = source.indexOf('function changeSetReconciliationVerifyOperations_(');
+ const end = source.indexOf('\n/**\n * Resolve only a Prepared', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const snapStart = source.indexOf('function changeSetReconciliationValueEqual_(');
+ const snapEnd = source.indexOf('\nfunction changeSetReconciliationAuditExists_(', snapStart);
+ const snapshotHelpers = source.slice(snapStart, snapEnd);
+ const harness = snapshotHelpers + `
+  function changeSetDomainConfig_() { return { tab: 'Activities', id: 'Activity_ID', project: 'Project_ID' }; }
+  function changeSetDomainRecord_(_domain, _id, _project) { return currentRecord; }
+  function changeSetValidateProjectReferences_() { return true; }
+  function changeSetValidateDeleteSafety_() { return true; }
+  function changeSetReconciliationAuditExists_() { return true; }
+  function changeSetCanonicalJson_(value) { return JSON.stringify(value); }
+ `;
+ const context = { currentRecord: {
+  Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 2,
+  Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Updated_By: 'admin@example.com',
+  Activity_Name: 'Updated name'
+ }};
+ vm.runInNewContext(harness + helper + `
+  changeSetReconciliationVerifyOperations_({
+   Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'admin@example.com'
+  }, [{
+   operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1, payload: { Activity_Name: 'Updated name' } },
+   before: { Activity_ID: 'A-1' }
+  }], 'CONFIRM_COMMITTED');
+ `, context);
+ context.currentRecord.Activity_Name = 'Different value';
+ assert.throws(() => vm.runInNewContext(harness + helper + `
+  changeSetReconciliationVerifyOperations_({
+   Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'admin@example.com'
+  }, [{
+   operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1, payload: { Activity_Name: 'Updated name' } },
+   before: { Activity_ID: 'A-1' }
+  }], 'CONFIRM_COMMITTED');
+ `, context), /record field does not match/);
+});
+
+test('reconciliation accepts a fully restored before-image and refuses mixed rollback state', () => {
+ const start = source.indexOf('function changeSetReconciliationVerifyOperations_(');
+ const end = source.indexOf('\n/**\n * Resolve only a Prepared', start);
+ const helper = source.slice(start, end);
+ const snapStart = source.indexOf('function changeSetReconciliationValueEqual_(');
+ const snapEnd = source.indexOf('\nfunction changeSetReconciliationAuditExists_(', snapStart);
+ const snapshotHelpers = source.slice(snapStart, snapEnd);
+ const harness = `
+  function changeSetDomainConfig_() { return { tab: 'Activities', id: 'Activity_ID', project: 'Project_ID' }; }
+  function changeSetDomainRecord_(_domain, _id, _project) { return currentRecord; }
+  function changeSetValidateProjectReferences_() { return true; }
+ `;
+ const context = { currentRecord: {
+  Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 1,
+  Activity_Name: 'Before', _rowIndex: 9
+ }};
+ const testBody = harness + snapshotHelpers + helper + `
+  changeSetReconciliationVerifyOperations_({ Project_ID: 'P-1' }, [{
+   operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1, payload: { Activity_Name: 'Before' } },
+   before: { Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 1, Activity_Name: 'Before', _rowIndex: 2 }
+  }], 'CONFIRM_ROLLED_BACK');
+ `;
+ assert.doesNotThrow(() => vm.runInNewContext(testBody, context));
+ context.currentRecord.Activity_Name = 'Partially changed';
+ assert.throws(() => vm.runInNewContext(testBody, context), /before-image is not fully restored/);
+});
+
+test('Change Set execution attests immutable before-images before the first business write', () => {
+ assert.match(database, /'Before_Images_Hash'/);
+ const preparedHash = source.indexOf('Before_Images_Hash: changeSetFingerprint_(prepared)');
+ const journalWrite = source.indexOf('adapter.writeJournal(journal)', preparedHash);
+ const preparedAudit = source.indexOf("Action: 'CHANGE_SET_PREPARED'", journalWrite);
+ const firstOperation = source.indexOf('prepared.forEach(function (item)', preparedAudit);
+ assert.ok(preparedHash >= 0 && journalWrite > preparedHash && preparedAudit > journalWrite && firstOperation > preparedAudit);
+ assert.match(source, /changeSetReconciliationPreparedAuditExists_\(journal, prepared\)/);
+ assert.match(source, /changeSetFingerprint_\(prepared\) !== String\(journal\.Before_Images_Hash/);
+});
+
+test('Administrator reconciliation rejects duplicate journal operations and malformed before-images', () => {
+ const start = source.indexOf('function changeSetReconciliationVerifyOperations_(');
+ const end = source.indexOf('\n/**\n * Resolve only a Prepared', start);
+ const body = source.slice(start, end);
+ assert.match(body, /seenOperations\[operationKey\]/);
+ assert.match(body, /before-image shape is invalid/);
+ assert.match(body, /update evidence is invalid/);
+});
+
+test('prepared audit attestation binds the exact before-image hash and affected operation list', () => {
+ const start = source.indexOf('function changeSetReconciliationPreparedAuditExists_(');
+ const end = source.indexOf('\nfunction changeSetReconciliationVerifyOperations_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const prepared = [{ operation: { domain: 'schedule', recordId: 'A-1', action: 'update' }, before: { Activity_ID: 'A-1' } }];
+ const event = {
+  Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1',
+  Actor_ID: 'actor@example.com', Before_Images_Hash: 'before-hash',
+  Affected_Records_JSON: JSON.stringify([{ domain: 'schedule', recordId: 'A-1', action: 'update' }])
+ };
+ const context = {
+  prepared,
+  DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+  getTableRecords_: () => [{
+   Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1',
+   User_Email: 'actor@example.com', Updated_Value: JSON.stringify(event)
+  }],
+  changeSetCanonicalJson_: value => JSON.stringify(value)
+ };
+ const body = helper + `
+  changeSetReconciliationPreparedAuditExists_({
+   Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1',
+   Actor_ID: 'actor@example.com', Before_Images_Hash: 'before-hash'
+  }, prepared);
+ `;
+ assert.equal(vm.runInNewContext(body, context), true);
+ context.getTableRecords_ = () => [{
+  Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1',
+  User_Email: 'actor@example.com', Updated_Value: JSON.stringify({ ...event, Before_Images_Hash: 'tampered' })
+ }];
+ assert.equal(vm.runInNewContext(body, context), false);
+});
+
+test('reconciliation idempotency is bound to the same Administrator, disposition and evidence hash', () => {
+ const start = source.indexOf('function apiReconcileChangeSetJournal(');
+ const endpoint = source.slice(start);
+ assert.match(endpoint, /const isAlreadyReconciled = currentStatus === expectedFinalStatus/);
+ assert.match(endpoint, /Reconciliation_Evidence_Hash/);
+ assert.match(endpoint, /Reconciled_By/);
+ assert.match(endpoint, /Reconciliation_Previous_Status/);
+ assert.ok(endpoint.indexOf('changeSetReconciliationVerifyOperations_(journal, prepared, outcome)') <
+  endpoint.indexOf('if (isAlreadyReconciled)'));
+});
+
+test('initial Prepared journal write is inside the Change Set compensation boundary', () => {
+ const executeStart = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const journalWrite = source.indexOf('adapter.writeJournal(journal)', executeStart);
+ const tryStart = source.lastIndexOf('try {', journalWrite);
+ const preparedAudit = source.indexOf("Action: 'CHANGE_SET_PREPARED'", journalWrite);
+ const firstBusinessWrite = source.indexOf('adapter.createRecord(', preparedAudit);
+ assert.ok(executeStart >= 0 && tryStart > executeStart && journalWrite > tryStart);
+ assert.ok(preparedAudit > journalWrite && firstBusinessWrite > preparedAudit);
+});
+
+test('Administrator reconciliation endpoint commits only after locked identity, baseline, fingerprint and record verification', () => {
+ const start = source.indexOf('function apiReconcileChangeSetJournal(');
+ assert.ok(start >= 0);
+ const endpointSource = source.slice(start);
+ const auditHelperStart = source.indexOf('function changeSetReconciliationDecisionAuditExists_(');
+ assert.ok(auditHelperStart >= 0 && auditHelperStart < start);
+ const verifyOperationsStart = source.indexOf('function changeSetReconciliationVerifyOperations_(', auditHelperStart);
+ assert.ok(verifyOperationsStart > auditHelperStart && verifyOperationsStart < start);
+ const reconciliationHelpers = source.slice(auditHelperStart, verifyOperationsStart);
+ function harness(isAdmin = true, status = 'Prepared', withAttestation = true, failJournalWriteOnce = false, partialJournalWriteOnce = false) {
+  const journal = {
+   Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
+   Actor_ID: 'requester@example.com', Status: status, Request_Fingerprint: 'request-hash',
+   Before_Images_Hash: withAttestation ? 'before-hash' : '',
+   Operations_JSON: JSON.stringify([{
+    operation: { operationId: 'OP-1', domain: 'schedule', action: 'update', recordId: 'A-1',
+     expectedRevision: 1, payload: { Activity_Name: 'After' } },
+    before: { Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 1, Activity_Name: 'Before' }
+   }])
+  };
+  let auditWrites = 0, journalWrites = 0, verificationCalls = 0, lockReleases = 0;
+  let failNextJournalWrite = failJournalWriteOnce;
+  let failNextPartialJournalWrite = partialJournalWriteOnce;
+  const auditRows = [];
+  const ctx = { isAdmin, email: 'admin@example.com', user: { email: 'admin@example.com' } };
+  const sandbox = {
+   AUTH_CONTEXT_CACHE_: null,
+   DB_CONFIG: { TABS: {
+    PROJECTS: 'Projects', CHANGE_SET_JOURNAL: 'Change_Set_Journal',
+    CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
+    BASELINES: 'Project_Baselines', AUDIT_LOGS: 'Audit_Logs'
+   } },
+   LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => { lockReleases++; } }) },
+   assertPermission_: () => ctx,
+   changeSetText_: (value, label) => {
+    const text = String(value == null ? '' : value).trim();
+    if (!text) throw new Error(label + ' is required.');
+    return text;
+   },
+   isTruthySheetFlag_: () => false,
+   findRecordRowById_: (tab, idColumn, id) => {
+    if (tab === 'Projects') return { Project_ID: 'P-1', Project_Status: 'Active' };
+    if (tab === 'Change_Requests') return {
+     Change_Request_ID: 'CR-1', Project_ID: 'P-1', Status: 'Approved',
+     Source_Baseline_ID: 'B-1', Source_Baseline_Revision: 1,
+     Approved_Baseline_ID: 'B-2', Approved_Baseline_Revision: 2
+    };
+    if (tab === 'Project_Baselines') return {
+     Baseline_ID: id, Project_ID: 'P-1', Revision_Number: id === 'B-1' ? 1 : 2,
+     Approved_By: 'approver@example.com', Approved_Date: '2026-12-01'
+    };
+    return null;
+   },
+   getTableRecords_: tab => tab === 'Change_Set_Journal' ? [journal] : tab === 'Audit_Logs' ? auditRows : [],
+   invalidateTableCache_: () => true,
+   governanceApprovalSummary_: () => ({ complete: true, rejected: false }),
+   assertChangeApprovalBaselineSnapshot_: () => true,
+   changeSetFingerprint_: value => Array.isArray(value) ? 'before-hash' :
+    value.schema === 'pms-vry.change-set-reconciliation' ? 'evidence-hash' : 'request-hash',
+   changeSetAssertJournalSchema_: () => true,
+   changeSetReconciliationPreparedAuditExists_: () => withAttestation,
+   changeSetReconciliationVerifyOperations_: (_journal, _prepared, outcome) => {
+    verificationCalls++;
+    assert.ok(['CONFIRM_COMMITTED', 'CONFIRM_ROLLED_BACK'].includes(outcome));
+    return true;
+   },
+   getNowTimestamp_: () => '2026-12-06T00:00:00.000Z',
+   writeAuditLog_: (auditCtx, action, moduleName, recordId, _before, after) => {
+    auditWrites++;
+    auditRows.push({ Action: action, Module_Name: moduleName, Record_ID: recordId,
+     User_Email: auditCtx.email, Updated_Value: JSON.stringify(after) });
+   },
+   updateRecordById_: (_tab, _idColumn, _id, updates) => {
+    journalWrites++;
+    if (failNextJournalWrite) { failNextJournalWrite = false; throw new Error('journal post-audit write failure'); }
+    if (failNextPartialJournalWrite) {
+     failNextPartialJournalWrite = false;
+     Object.assign(journal, { Status: updates.Status, Reconciliation_Evidence_Hash: updates.Reconciliation_Evidence_Hash, Reconciled_By: updates.Reconciled_By });
+     throw new Error('partial journal post-audit write failure');
+    }
+    Object.assign(journal, updates);
+   }
+  };
+  const fn = vm.runInNewContext(reconciliationHelpers + '\n(' + endpointSource + ')', sandbox);
+  return { fn, journal, counts: () => ({ auditWrites, journalWrites, verificationCalls, lockReleases }) };
+ }
+ const committed = harness(true, 'Prepared', true);
+ const args = ['P-1', 'CS-1', 'Prepared', 'request-hash', 'CONFIRM_COMMITTED',
+  'Administrator reviewed all affected records and confirmed the committed state.'];
+ assert.deepEqual(JSON.parse(JSON.stringify(committed.fn(...args))), {
+  success: true, reconciled: true, idempotent: false, changeSetId: 'CS-1', status: 'Committed'
+ });
+ assert.equal(committed.journal.Status, 'Committed');
+ assert.equal(committed.counts().journalWrites, 1);
+ assert.equal(committed.counts().auditWrites, 1);
+ const repeat = committed.fn(...args);
+ assert.equal(repeat.idempotent, true);
+ assert.equal(committed.counts().journalWrites, 1, 'idempotent repeat must not rewrite the journal');
+ assert.equal(committed.counts().auditWrites, 1, 'idempotent repeat must not duplicate the audit event');
+ assert.equal(committed.counts().lockReleases, 2);
+
+ const rolledBack = harness(true, 'Rollback_Failed', true);
+ const rollbackResult = rolledBack.fn('P-1', 'CS-1', 'Rollback_Failed', 'request-hash',
+  'CONFIRM_ROLLED_BACK', 'Administrator verified every original before-image and no created rows remain.');
+ assert.equal(rollbackResult.status, 'Rolled_Back');
+
+ const denied = harness(false, 'Prepared', true);
+ assert.throws(() => denied.fn(...args), /Only a trusted Administrator/);
+ assert.equal(denied.counts().journalWrites, 0);
+
+ const unattested = harness(true, 'Prepared', false);
+ assert.throws(() => unattested.fn(...args), /before-image attestation is missing or inconsistent/);
+ assert.equal(unattested.counts().journalWrites, 0);
+
+ const retryAfterAudit = harness(true, 'Prepared', true, true);
+ assert.throws(() => retryAfterAudit.fn(...args), /journal write is uncertain/);
+ assert.equal(retryAfterAudit.counts().auditWrites, 1, 'first attempt writes one decision audit before journal failure');
+ assert.equal(retryAfterAudit.journal.Status, 'Prepared');
+ const retryResult = retryAfterAudit.fn(...args);
+ assert.equal(retryResult.status, 'Committed');
+ assert.equal(retryAfterAudit.counts().auditWrites, 1, 'retry must reuse the existing exact decision audit');
+ assert.equal(retryAfterAudit.counts().journalWrites, 2);
+ assert.equal(retryAfterAudit.journal.Reconciliation_Outcome, 'CONFIRM_COMMITTED');
+ assert.equal(retryAfterAudit.journal.Reconciliation_Previous_Status, 'Prepared');
+
+ const partialJournal = harness(true, 'Prepared', true, false, true);
+ assert.throws(() => partialJournal.fn(...args), /journal write is uncertain/);
+ assert.equal(partialJournal.journal.Status, 'Committed', 'the simulated Sheets write partially changed the status');
+ assert.equal(partialJournal.journal.Reconciliation_Outcome, undefined, 'incomplete journal metadata must not be reported as reconciled');
+ assert.throws(() => partialJournal.fn(...args), /status changed or is not eligible/,
+  'a partially committed journal must remain blocked for controlled Administrator review');
+ assert.equal(partialJournal.counts().auditWrites, 1);
+
+ const missingDecisionAudit = harness(true, 'Committed', true);
+ Object.assign(missingDecisionAudit.journal, {
+  Reconciliation_Outcome: 'CONFIRM_COMMITTED', Reconciliation_Evidence_Hash: 'evidence-hash',
+  Reconciliation_Previous_Status: 'Prepared', Reconciled_By: 'admin@example.com'
+ });
+ assert.throws(() => missingDecisionAudit.fn(...args), /matching decision audit is missing/);
+ assert.equal(missingDecisionAudit.counts().auditWrites, 0);
+ assert.equal(missingDecisionAudit.counts().journalWrites, 0);
+});
+
+test('Change Set Journal schema preflight rejects missing reconciliation columns before any transaction', () => {
+ const start = source.indexOf('function changeSetAssertJournalSchema_(');
+ const end = source.indexOf('\nfunction createAppsScriptChangeSetAdapter_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const required = [
+  'Change_Set_ID', 'Project_ID', 'Change_Request_ID', 'Actor_ID', 'Status',
+  'Operations_JSON', 'Request_Fingerprint', 'Failure_Message', 'Rollback_Errors_JSON',
+  'Created_At', 'Updated_At', 'Before_Images_Hash', 'Reconciliation_Outcome',
+  'Reconciliation_Evidence_Hash', 'Reconciliation_Previous_Status', 'Reconciled_By', 'Reconciled_At'
+ ];
+ function invoke(headers) {
+  const context = {
+   DB_CONFIG: { TABS: { CHANGE_SET_JOURNAL: 'Change_Set_Journal' } },
+   getMasterSpreadsheet_: () => ({ getSheetByName: () => ({
+    getLastColumn: () => headers.length,
+    getLastRow: () => 1,
+    getRange: () => ({ getValues: () => [headers] })
+   }) })
+  };
+  return vm.runInNewContext('(' + helper + ')()', context);
+ }
+ assert.equal(invoke(required), true);
+ assert.throws(() => invoke(required.filter(name => name !== 'Before_Images_Hash')),
+  /schema is outdated.*Before_Images_Hash/);
+});
+
+test('Change Set adapter performs journal schema preflight while holding the transaction lock', () => {
+ const start = source.indexOf('function createAppsScriptChangeSetAdapter_(');
+ const end = source.indexOf('\nfunction ', start + 1);
+ const adapter = source.slice(start, end);
+ assert.ok(adapter.includes('lock.waitLock(15000)'));
+ const schemaCheck = adapter.indexOf('changeSetAssertJournalSchema_()');
+ const transactionRead = adapter.indexOf('getTransactionsForRequest: function');
+ assert.ok(schemaCheck > adapter.indexOf('lockedContext = assertPermission_'));
+ assert.ok(schemaCheck < transactionRead);
+});
+

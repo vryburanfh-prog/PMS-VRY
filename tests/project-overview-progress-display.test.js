@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const codeGs = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const securityGs = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 const valueMatch = html.match(/    function overviewProgressValue_\([\s\S]*?\n    }\n/);
 const formatMatch = html.match(/    function formatOverviewProgress_\([\s\S]*?\n    }\n/);
 const rowsMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
@@ -212,7 +213,7 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   const end = codeGs.indexOf('\nfunction buildExecutiveReportText_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
+  assert.ok(api.includes("const canViewFinancial = ctx.isAdmin === true || Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view === true);"));
   assert.match(api, /const finAll = canViewFinancial \? safePhase11Records_/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Budget_Amount'\)/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Actual_Spend'\)/);
@@ -224,14 +225,37 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   assert.doesNotMatch(api, /Number\([^\n]*(?:Budget_Amount|Actual_Spend|portfolioBudget|portfolioActual)[^\n]*\|\|\s*0/);
 });
 
+test('portfolio financial roll-ups suppress sums when project currencies are mixed or missing', () => {
+ const helperStart = codeGs.indexOf('function getConsistentProjectCurrency_(');
+ const helperEnd = codeGs.indexOf('function sumNullableNonNegativeField_', helperStart + 10);
+ assert.ok(helperStart >= 0 && helperEnd > helperStart);
+ const helperSource = codeGs.slice(helperStart, helperEnd);
+ assert.match(helperSource, /currencies\.some/);
+ assert.match(helperSource, /unique\.length === 1/);
+ const executiveStart = codeGs.indexOf('function apiGetExecutiveDashboardData(');
+ const executiveEnd = codeGs.indexOf('function buildExecutiveReportText_', executiveStart);
+ const executive = codeGs.slice(executiveStart, executiveEnd);
+ assert.match(executive, /getConsistentProjectCurrency_\(projectRows\)/);
+ assert.match(executive, /portfolioCurrency \? sumNullableNonNegativeField_/);
+ const portfolioStart = codeGs.indexOf('function apiGetPortfolioData(filters)');
+ const portfolioEnd = codeGs.indexOf('Creates a new project in Projects', portfolioStart);
+ const portfolio = codeGs.slice(portfolioStart, portfolioEnd);
+ assert.match(portfolio, /getConsistentProjectCurrency_\(visibleProjects\)/);
+ assert.match(portfolio, /financialCoverageComplete = canViewFinancial && Boolean\(financialCurrency\) && visibleProjects\.every/);
+ assert.match(portfolio, /sumNullableNonNegativeField_\(rows, 'Budget_Amount'\) !== null/);
+ assert.match(portfolio, /sumNullableNonNegativeField_\(rows, 'Actual_Spend'\) !== null/);
+ assert.match(executive, /portfolioCurrency: portfolioCurrency/);
+});
+
 test('executive portfolio API preserves nullable legacy financial totals and commitments', () => {
   const start = codeGs.indexOf('function apiGetPortfolioData(filters)');
   const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
-  assert.match(api, /const totalBudget = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Approved_Budget'\) : null/);
-  assert.match(api, /const totalActualSpend = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Actual_Expenditure'\) : null/);
+  assert.match(api, /const canViewFinancial = canViewModule\('Financial_Monitoring'\)/);
+  assert.match(api, /const totalBudget = financialCoverageComplete \?/);
+  assert.match(api, /const totalActualSpend = financialCoverageComplete \?/);
+  assert.match(api, /financialRowsByProject = new Map\(\)/);
   assert.doesNotMatch(api, /totalBudget \+= parseFloat/);
 });
 
@@ -240,7 +264,7 @@ test('legacy threshold alerts gate financial reads by Financial Monitoring permi
   const end = codeGs.indexOf('\nfunction resolvePhase15TabName_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
+  assert.ok(api.includes("const canViewFinancial = ctx.isAdmin === true || Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view === true);"));
   assert.match(api, /const financialRows = canViewFinancial\s*\?\s*safePhase14Rows_/);
   assert.match(api, /: \[\];/);
   assert.match(api, /nullableNonNegativeNumber_\(f\.Budget_Amount\)/);
@@ -407,21 +431,25 @@ test('executive and threshold alerts gate workload and procurement data by permi
   const execEnd = codeGs.indexOf('\nfunction buildExecutiveReportText_', execStart);
   const execApi = codeGs.slice(execStart, execEnd);
   assert.ok(execStart >= 0 && execEnd > execStart);
-  assert.match(execApi, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
+  assert.ok(execApi.includes("const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);"));
   assert.match(execApi, /const workloadAll = canViewWorkload[\s\S]*?: \[\]/);
   assert.match(execApi, /workloadData: \{/);
-  assert.match(execApi, /overallocatedCount: workloadCoverageComplete \?/);
-  assert.match(execApi, /Latest_Progress: canViewProgress \?/);
+  assert.match(execApi, /overallocatedCount: workloadCoverageComplete && workloadHasRecords \?/);
+  assert.match(execApi, /status: !canViewWorkload \? 'restricted' : \(!workloadHasRecords \? 'no_records'/);
+  assert.match(execApi, /Latest_Progress: canViewProgress && latestProgressRecord/);
   assert.match(execApi, /Procurement_Count: canViewProcurement \?/);
 
   const alertStart = codeGs.indexOf('function apiGetAlertThresholdsData(activeProjectId, options)');
   const alertEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 15:', alertStart);
   const alertApi = codeGs.slice(alertStart, alertEnd);
   assert.ok(alertStart >= 0 && alertEnd > alertStart);
-  assert.match(alertApi, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
-  assert.match(alertApi, /const canViewProcurement = Boolean\(ctx\.isAdmin/);
+  assert.ok(alertApi.includes("const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);"));
+  assert.ok(alertApi.includes("const canViewProcurement = ctx.isAdmin === true || Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view === true);"));
   assert.match(alertApi, /nullableNonNegativeNumber_\(w\.Workload_Allocation_Pct\)/);
   assert.match(alertApi, /workloadCoverageComplete/);
+  assert.match(alertApi, /const workloadHasRecords = workloadRows\.length > 0/);
+  assert.match(alertApi, /status: !canViewWorkload \? 'restricted' : \(!workloadHasRecords \? 'no_records'/);
+  assert.match(alertApi, /isActiveTeamWorkloadAssignment_\(w\)/);
   assert.match(alertApi, /openProcurement: canViewProcurement \?/);
   assert.doesNotMatch(alertApi, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
   assert.match(codeGs, /Executive workload coverage:/);
@@ -525,13 +553,13 @@ test('portfolio reporting withholds restricted or incomplete workload and procur
   const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
+  assert.match(api, /const canViewWorkload = canViewModule\('Team_Workload'\)/);
   assert.match(api, /const workload = canViewWorkload \? getTableRecords_/);
   assert.match(api, /nullableNonNegativeNumber_\(w\.Workload_Allocation_Pct\)/);
   assert.match(api, /avgResourceUtilization = workloadCoverageComplete[\s\S]*?\: null/);
   assert.match(api, /const totalProcurementItems = canViewProcurement[\s\S]*?\: null/);
   assert.match(api, /const pendingPermitsAndApprovals = permitApprovalVisible[\s\S]*?\: null/);
-  assert.match(api, /const canViewDeliverables = Boolean\(ctx\.isAdmin/);
+  assert.match(api, /const canViewDeliverables = canViewModule\('Deliverables'\)/);
   assert.match(api, /const pendingDeliverables = canViewDeliverables[\s\S]*?\: null/);
   assert.doesNotMatch(api, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
   assert.ok(html.includes("k.pendingDeliverables == null ? '—' : k.pendingDeliverables"));
@@ -650,4 +678,22 @@ test('overview no longer offers a Sub WBS filter or uses legacy Sub WBS as a pro
   const overview = html.slice(overviewStart, overviewEnd);
   assert.doesNotMatch(overview, /Specific Sub WBS/);
   assert.doesNotMatch(rowsMatch[0], /Sub WBS|subById|selected\.startsWith\('SUB:'/);
+});
+
+
+test('project overview V2 response contract matches the API weekly narrative payload', () => {
+  const responseSchemasStart = securityGs.indexOf('const API_V2_RESPONSE_SCHEMAS_');
+  assert.ok(responseSchemasStart >= 0, 'expected V2 response schema registry');
+  const schemaLine = securityGs.slice(responseSchemasStart).split(String.fromCharCode(10))
+    .find(line => line.includes('apiGetProjectOverviewData:'));
+  assert.ok(schemaLine, 'expected a V2 response schema for project overview');
+  assert.match(schemaLine, /weeklyNarratives/);
+  assert.doesNotMatch(schemaLine, /weeklyReports/);
+
+  const overviewStart = codeGs.indexOf('function apiGetProjectOverviewData(projectId)');
+  const overviewEnd = codeGs.indexOf(String.fromCharCode(10) + 'function apiGetPortfolioData(', overviewStart + 10);
+  assert.ok(overviewStart >= 0, 'expected Project Overview endpoint');
+  assert.ok(overviewEnd > overviewStart, 'expected endpoint boundary');
+  const overviewApi = codeGs.slice(overviewStart, overviewEnd);
+  assert.match(overviewApi, /weeklyNarratives:/);
 });

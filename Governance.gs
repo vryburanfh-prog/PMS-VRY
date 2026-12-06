@@ -204,8 +204,8 @@ function apiGetGovernanceData(projectId) {
   assertProjectAssignment_(ctx, projectId);
   const pid = String(projectId || '').trim();
   if (!pid) throw new Error('Project_ID is required.');
-  const canView = moduleName => Boolean(ctx.isAdmin ||
-    (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+  const canView = moduleName => ctx.isAdmin === true ||
+    Boolean(ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true);
   const ss = getMasterSpreadsheet_();
   const coverage = {};
   const read = (allowed, tab) => {
@@ -251,6 +251,7 @@ function apiSaveMeetingRecord(projectId, payload) {
   try {
     ctx = assertPermission_('Meeting_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const pid = String(projectId || '').trim();
     if (!pid) throw new Error('Project_ID is required.');
     if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)) throw new Error('Project not found.');
@@ -346,6 +347,7 @@ function apiSaveChangeRequest(projectId, payload) {
   try {
     ctx = assertPermission_('Change_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const pid = String(projectId || '').trim();
     if (!pid) throw new Error('Project_ID is required.');
     if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)) throw new Error('Project not found.');
@@ -390,6 +392,7 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
   try {
     ctx = assertPermission_('Approvals', decisionAction ? 'approve' : 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    if (!decisionAction) assertExecutionProjectActive_(projectId);
     const change = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
     assertRecordProjectOwnership_(change, projectId, 'Change Request');
     if (String(change.Status || '') !== 'InReview') throw new Error('Change approvals can only be recorded while the request is InReview.');
@@ -405,13 +408,13 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     if (assignedRole !== requiredRole) {
       throw new Error('Assigned approver role must match the approval stage Required_Role, including when configured by an Administrator.');
     }
-    if (decisionAction && !ctx.isAdmin && requiredRole !== String(ctx.role || '')) {
+    if (decisionAction && ctx.isAdmin !== true && requiredRole !== String(ctx.role || '')) {
       throw new Error('The current role is not authorized for this approval stage.');
     }
     if (['Approved', 'Rejected'].includes(status) && assignedTo !== String(ctx.email || '').trim().toLowerCase()) {
       throw new Error('Only the assigned approver can record an approval decision; Administrators may skip with a reason.');
     }
-    if (status === 'Skipped' && !ctx.isAdmin) throw new Error('Only an Administrator may skip a required approval stage.');
+    if (status === 'Skipped' && ctx.isAdmin !== true) throw new Error('Only an Administrator may skip a required approval stage.');
     if (['Approved', 'Rejected'].includes(status) && !String(ctx.email || '').trim()) throw new Error('Decision actor attribution is required.');
     if (status === 'Skipped' && !String(input.Skip_Reason || input.skipReason || '').trim()) throw new Error('Skipped approval stage requires a reason.');
     const stageRows = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(row =>
@@ -435,13 +438,13 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     const previousAssignee = String(existing && existing.Assigned_To || '').trim().toLowerCase();
     let delegatedFrom = String(existing && existing.Delegated_From || '').trim();
     if (existing && assignedTo !== previousAssignee) {
-      if (!ctx.isAdmin && String(ctx.email || '').trim().toLowerCase() !== previousAssignee) {
+      if (ctx.isAdmin !== true && String(ctx.email || '').trim().toLowerCase() !== previousAssignee) {
         throw new Error('Only the current assigned approver or an Administrator may delegate a pending approval stage.');
       }
       delegatedFrom = previousAssignee;
     } else if (!existing && String(input.Delegated_From || '').trim()) {
       delegatedFrom = String(input.Delegated_From || '').trim().toLowerCase();
-      if (!ctx.isAdmin && delegatedFrom !== String(ctx.email || '').trim().toLowerCase()) {
+      if (ctx.isAdmin !== true && delegatedFrom !== String(ctx.email || '').trim().toLowerCase()) {
         throw new Error('Delegated_From must identify the authenticated delegating user.');
       }
       if (delegatedFrom === assignedTo) throw new Error('A delegated approval stage must have a different assignee.');
@@ -581,6 +584,9 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
   try {
     ctx = assertPermission_(moduleName, action, projectId);
     assertProjectAssignment_(ctx, projectId);
+    if (['Approved', 'Rejected', 'Withdrawn'].indexOf(String(nextStatus || '').trim()) === -1) {
+      assertExecutionProjectActive_(projectId);
+    }
     const current = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
     assertRecordProjectOwnership_(current, projectId, 'Change Request');
     const approvals = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(row =>
@@ -701,6 +707,7 @@ function apiUpsertUnifiedAction(projectId, payload) {
   try {
     ctx = assertPermission_('Action_Register', actionId ? 'edit' : 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const status = String(input.Status || input.status || 'Open');
     if (!['Open', 'InProgress', 'Blocked', 'Completed', 'Cancelled'].includes(status)) throw new Error('Invalid action status.');
     const sourceModule = governanceText_(input.Source_Module || input.sourceModule, 'Source_Module');
@@ -770,6 +777,9 @@ function apiTransitionUnifiedAction(projectId, actionId, nextStatus) {
   try {
     ctx = assertPermission_('Action_Register', 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    if (['Completed', 'Cancelled'].indexOf(String(nextStatus || '').trim()) === -1) {
+      assertExecutionProjectActive_(projectId);
+    }
     const existing = findRecordRowById_(DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Action_ID', actionId);
     assertRecordProjectOwnership_(existing, projectId, 'Unified Action');
     const from = String(existing.Status || 'Open');
@@ -806,6 +816,7 @@ function apiCreateDocumentRevision(projectId, payload) {
   try {
     ctx = assertPermission_('Document_Control', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const input = payload || {};
     const documentNumber = governanceText_(input.Document_Number || input.documentNumber, 'Document_Number');
     const rows = (getTableRecords_(DB_CONFIG.TABS.DOCUMENT_REGISTER) || []).filter(row =>
@@ -849,6 +860,7 @@ function apiSubmitDocumentRevisionForReview(projectId, documentRecordId) {
   try {
     ctx = assertPermission_('Document_Control', 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (String(existing.Status || '') !== 'Draft') throw new Error('Only Draft document revisions can be submitted for review.');
@@ -984,6 +996,7 @@ function apiSaveQualityInspection(projectId, payload) {
   try {
     ctx = assertPermission_('Quality_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const input = payload || {};
     let activityId = String(input.Activity_ID || input.activityId || '').trim();
     if (activityId) assertGovernanceActiveExecutionReference_(projectId, activityId, 'Inspection Activity');
@@ -1021,6 +1034,7 @@ function apiRecordQualityInspectionResult(projectId, inspectionId, resultValue, 
   try {
     ctx = assertPermission_('Quality_Management', 'approve', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID', inspectionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Inspection');
     if (!['Requested', 'Scheduled'].includes(String(existing.Status || ''))) {
@@ -1053,6 +1067,7 @@ function apiCreateQualityNcr(projectId, payload) {
   try {
     ctx = assertPermission_('Quality_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const input = payload || {};
     const inspectionId = String(input.Inspection_ID || input.inspectionId || '').trim();
     if (inspectionId) assertRecordProjectOwnership_(
@@ -1089,6 +1104,7 @@ function apiCreateQualityAction(projectId, payload) {
   try {
     ctx = assertPermission_('Quality_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const input = payload || {};
     const ncrId = governanceText_(input.NCR_ID || input.ncrId, 'NCR_ID');
     assertRecordProjectOwnership_(
@@ -1133,6 +1149,7 @@ function apiTransitionQualityAction(projectId, qualityActionId, nextStatus) {
   try {
     ctx = assertPermission_('Quality_Management', 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', qualityActionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Action');
     const from = String(existing.Status || 'Open');
@@ -1162,6 +1179,7 @@ function apiVerifyQualityAction(projectId, qualityActionId, evidenceIds, verific
   try {
     ctx = assertPermission_('Quality_Management', 'approve', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID', qualityActionId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality Action');
     if (String(existing.Status || '') !== 'ReadyForVerification') {
@@ -1195,6 +1213,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
     assertProjectAssignment_(ctx, projectId);
     const projectRecord = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId);
     if (!projectRecord) throw new Error('Project not found.');
+    assertExecutionProjectActive_(projectId);
     const acceptedQuantityMode = String(projectRecord.Progress_Method || '') === 'Accepted Quantity-Based Accomplishment';
     const input = payload || {};
     let activityId = String(input.Activity_ID || input.activityId || '').trim();
@@ -1305,7 +1324,20 @@ function apiRecordQualityAcceptance(projectId, payload) {
       DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', record, false, null, 'QACC', 6, ctx,
       'RECORD_QUALITY_ACCEPTANCE', '', 'Quality_Management', 'Recorded accepted quality quantity', ''
     );
-    return { success: true, acceptanceId: id, status: 'Accepted', acceptedQuantity: quantity };
+    // Accepted quantities are source inputs to the project progress engine.
+    // Recalculate immediately so dashboards and downstream EVM reads do not
+    // remain stale until an unrelated Activity/Task save occurs.
+    try {
+      const rollSummary = recalculateProjectProgressEngine_(String(projectId));
+      return { success: true, acceptanceId: id, status: 'Accepted',
+        acceptedQuantity: quantity, rollSummary: rollSummary };
+    } catch (progressError) {
+      rollbackExecutionMutationAndRecalculate_(
+        DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, String(projectId),
+        null, 'RECORD_QUALITY_ACCEPTANCE', [], progressError, 'Quality_Management'
+      );
+      throw progressError;
+    }
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
@@ -1318,6 +1350,7 @@ function apiTransitionQualityNcr(projectId, ncrId, nextStatus, evidenceIds, veri
   try {
     ctx = assertPermission_('Quality_Management', nextStatus === 'Closed' ? 'approve' : 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID', ncrId);
     assertRecordProjectOwnership_(existing, projectId, 'Quality NCR');
     const from = String(existing.Status || 'Open');

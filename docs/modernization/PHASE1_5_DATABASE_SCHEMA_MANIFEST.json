@@ -1,0 +1,1345 @@
+{
+  "manifestName": "PMS-VRY Phase 1–5 Database Schema Manifest",
+  "manifestVersion": "0.1.0-draft",
+  "generatedAt": "2026-12-05",
+  "status": "DRAFT_INCOMPLETE",
+  "authoritativeForFreshInitialization": false,
+  "liveDatabaseMutationAuthorized": false,
+  "sourceOfTruthPolicy": "Do not initialize a fresh database from this draft. Finalize exact ordered headers for every legacy table from approved Phase 1/2 schema evidence, then add Phase 4/5 modules and validate against the full source.",
+  "architecture": {
+    "executionHierarchy": [
+      "Project",
+      "Main_WBS",
+      "Activity",
+      "Sub_Activity",
+      "Task"
+    ],
+    "legacySubWbsPolicy": "Sub_WBS is not an active hierarchy level; compatibility-only."
+  },
+  "summary": {
+    "databaseTabs": 48,
+    "dbConfigTabs": 45,
+    "auxiliaryTabs": 3,
+    "legacyOrPartialHeaderDefinitions": 19,
+    "sourceDefinedHeaderArrays": 29,
+    "requiredFreshInitializationHeaderGaps": 18,
+    "optionalCompatibilityTablesWithoutFreshHeader": 1
+  },
+  "tables": [
+    {
+      "tableKey": "USERS",
+      "sheetName": "Users",
+      "module": "Identity and RBAC",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [
+        "User_ID",
+        "Email",
+        "Full_Name",
+        "Role_Name",
+        "Department",
+        "Position",
+        "Assigned_Project_IDs",
+        "Is_Active",
+        "Created_At",
+        "Updated_At"
+      ],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+    },
+    {
+      "tableKey": "AUTH_CREDENTIALS",
+      "sheetName": "Auth_Credentials",
+      "module": "Identity and RBAC",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Credential_ID",
+        "User_ID",
+        "Username",
+        "Password_Salt",
+        "Password_Hash",
+        "Is_Active",
+        "Failed_Attempts",
+        "Locked_Until",
+        "Created_At",
+        "Updated_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Security.gs",
+        "function": "AUTH_CREDENTIAL_HEADERS_/AUTH_SESSION_HEADERS_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Created by ensureHybridAuthTables_; existing extra columns are appended by the compatibility routine."
+    },
+    {
+      "tableKey": "AUTH_SESSIONS",
+      "sheetName": "Auth_Sessions",
+      "module": "Identity and RBAC",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Session_ID",
+        "Token_Hash",
+        "User_ID",
+        "Username",
+        "Identity_Email",
+        "Auth_Method",
+        "Created_At",
+        "Expires_At",
+        "Revoked_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Security.gs",
+        "function": "AUTH_CREDENTIAL_HEADERS_/AUTH_SESSION_HEADERS_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Created by ensureHybridAuthTables_; existing extra columns are appended by the compatibility routine."
+    },
+    {
+      "tableKey": "ROLE_PERMISSIONS",
+      "sheetName": "Role_Permissions",
+      "module": "Identity and RBAC",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Permission_ID",
+        "Role_Name",
+        "Module_Name",
+        "Can_View",
+        "Can_Create",
+        "Can_Edit",
+        "Can_Delete",
+        "Can_Approve",
+        "Can_Import",
+        "Can_Export"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "PROJECT_ASSIGNMENTS",
+      "sheetName": "Project_Assignments",
+      "module": "Identity and RBAC",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Assignment_ID",
+        "User_ID",
+        "User_Email",
+        "Project_ID",
+        "Project_Role",
+        "Assigned_Role",
+        "Assignment_Status",
+        "Is_Active",
+        "Assigned_By",
+        "Assigned_At",
+        "Assignment_Date",
+        "Last_Updated"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "AUDIT_LOGS",
+      "sheetName": "Audit_Logs",
+      "module": "Audit and system",
+      "status": "defined-record-shape-order",
+      "headers": [
+        "Audit_ID",
+        "Timestamp",
+        "User_Email",
+        "User_Name",
+        "Action",
+        "Module_Name",
+        "Record_ID",
+        "Previous_Value",
+        "Updated_Value",
+        "Reason_For_Change"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Security.gs",
+        "function": "writeAuditLog_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Ordered from the source audit record object; confirm against the approved legacy Audit_Logs header before migration."
+    },
+    {
+      "tableKey": "SYSTEM_SETTINGS",
+      "sheetName": "System_Settings",
+      "module": "Audit and system",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "PROJECTS",
+      "sheetName": "Projects",
+      "module": "Project portfolio",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [
+        "WBS_Hierarchy_Depth"
+      ],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+    },
+    {
+      "tableKey": "MAIN_WBS",
+      "sheetName": "Main_WBS",
+      "module": "WBS and execution",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [
+        "WBS_Code",
+        "WBS_Level",
+        "WBS_Type",
+        "Sequence",
+        "Parent_WBS_ID",
+        "Description",
+        "Created_By",
+        "Created_Date",
+        "Updated_By",
+        "Updated_Date"
+      ],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+    },
+    {
+      "tableKey": "SUB_WBS",
+      "sheetName": "Sub_WBS",
+      "module": "Legacy WBS compatibility",
+      "status": "retired-optional-compatibility-no-fresh-header",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Retired hierarchy level; not required for a fresh database and not part of the active execution hierarchy. Retain only as an optional legacy compatibility/archive tab when an existing database needs it. Do not create, seed, migrate, or populate historical Sub_WBS rows in a fresh database. Its historical header order is not a fresh-initialization blocker.",
+      "freshInitializationRequired": false
+    },
+    {
+      "tableKey": "ACTIVITIES",
+      "sheetName": "Activities_Schedule",
+      "module": "WBS and execution",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [
+        "Predecessor_ID",
+        "Dependency_Type",
+        "Lag_Or_Lead_Days",
+        "Created_By_Email",
+        "Updated_By_Email",
+        "Reported_Planned_Progress",
+        "Reported_Actual_Progress",
+        "Progress_Input_Initialized"
+      ],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+    },
+    {
+      "tableKey": "SUB_ACTIVITIES",
+      "sheetName": "Sub_Activities",
+      "module": "WBS and execution",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Sub_Activity_ID",
+        "Project_ID",
+        "Main_WBS_ID",
+        "Activity_ID",
+        "Sub_Activity_Code",
+        "Sub_Activity_Name",
+        "Description",
+        "Sequence",
+        "Responsible_Person",
+        "Unit",
+        "Target_Quantity",
+        "Actual_Quantity",
+        "Activity_Weight",
+        "Baseline_Start_Date",
+        "Baseline_Finish_Date",
+        "Baseline_Duration",
+        "Actual_Start_Date",
+        "Actual_Finish_Date",
+        "Actual_Duration",
+        "Planned_Progress",
+        "Actual_Progress",
+        "Status",
+        "Is_Archived",
+        "Created_By",
+        "Created_At",
+        "Updated_By",
+        "Updated_At",
+        "Reported_Planned_Progress",
+        "Reported_Actual_Progress",
+        "Progress_Input_Initialized"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "TASKS",
+      "sheetName": "Tasks",
+      "module": "WBS and execution",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Task_ID",
+        "Project_ID",
+        "Parent_Type",
+        "Parent_ID",
+        "Main_WBS_ID",
+        "Activity_ID",
+        "Sub_Activity_ID",
+        "Task_Code",
+        "Task_Name",
+        "Description",
+        "Sequence",
+        "Assigned_To_User_ID",
+        "Assigned_To_Email",
+        "Unit",
+        "Target_Quantity",
+        "Actual_Quantity",
+        "Task_Weight",
+        "Baseline_Start_Date",
+        "Baseline_Finish_Date",
+        "Baseline_Duration",
+        "Actual_Start_Date",
+        "Actual_Finish_Date",
+        "Actual_Duration",
+        "Planned_Progress",
+        "Actual_Progress",
+        "Status",
+        "Is_Archived",
+        "Created_By",
+        "Created_At",
+        "Updated_By",
+        "Updated_At",
+        "Reported_Planned_Progress",
+        "Reported_Actual_Progress",
+        "Progress_Input_Initialized"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "DEPENDENCIES",
+      "sheetName": "Schedule_Dependencies",
+      "module": "Scheduling",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [
+        "Is_Active",
+        "Created_By",
+        "Created_At",
+        "Updated_By",
+        "Updated_At"
+      ],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+    },
+    {
+      "tableKey": "BASELINES",
+      "sheetName": "Project_Baselines",
+      "module": "Scheduling and baselines",
+      "status": "defined-record-shape-order",
+      "headers": [
+        "Baseline_ID",
+        "Project_ID",
+        "Revision_Number",
+        "Baseline_Name",
+        "Approved_By",
+        "Approved_Date",
+        "Snapshot_JSON",
+        "Remarks"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Code.gs",
+        "function": "apiCreateProjectBaseline record object"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Source record shape is explicit; confirm against approved legacy Project_Baselines header order before using for a fresh initializer."
+    },
+    {
+      "tableKey": "PROJECT_CALENDARS",
+      "sheetName": "Project_Calendars",
+      "module": "Scheduling",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Calendar_Version_ID",
+        "Calendar_ID",
+        "Version",
+        "Definition_JSON",
+        "Definition_Hash",
+        "Created_By",
+        "Created_At",
+        "Change_Reason"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "PROJECT_CALENDAR_ASSIGNMENTS",
+      "sheetName": "Project_Calendar_Assignments",
+      "module": "Scheduling",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Calendar_Assignment_ID",
+        "Project_ID",
+        "Calendar_ID",
+        "Calendar_Version",
+        "Assignment_Version",
+        "Status",
+        "Effective_From",
+        "Effective_To",
+        "Assigned_By",
+        "Assigned_At",
+        "Supersedes_Assignment_ID"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "CHANGE_REQUESTS",
+      "sheetName": "Change_Requests",
+      "module": "Governance and change",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Change_Request_ID",
+        "Project_ID",
+        "Title",
+        "Description",
+        "Rationale",
+        "Status",
+        "Requested_By",
+        "Requested_At",
+        "Impact_Assessment_JSON",
+        "Supporting_Document_IDs_JSON",
+        "Source_Baseline_ID",
+        "Source_Baseline_Revision",
+        "Approved_Baseline_ID",
+        "Approved_Baseline_Revision",
+        "Decision",
+        "Decision_By",
+        "Decision_At",
+        "Created_At",
+        "Updated_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "CHANGE_APPROVALS",
+      "sheetName": "Change_Approvals",
+      "module": "Governance and change",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Change_Approval_ID",
+        "Project_ID",
+        "Change_Request_ID",
+        "Stage_Key",
+        "Stage_Order",
+        "Required_Role",
+        "Assigned_To",
+        "Status",
+        "Decision",
+        "Decision_By",
+        "Decision_At",
+        "Comments",
+        "Delegated_From",
+        "Due_At",
+        "Skip_Reason"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "UNIFIED_ACTIONS",
+      "sheetName": "Unified_Actions",
+      "module": "Governance and change",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Action_ID",
+        "Project_ID",
+        "Source_Module",
+        "Source_Record_ID",
+        "Action_Type",
+        "Title",
+        "Description",
+        "Owner_User_ID",
+        "Owner_Email",
+        "Priority",
+        "Due_Date",
+        "Status",
+        "Escalation_Level",
+        "Evidence_Document_IDs_JSON",
+        "Created_By",
+        "Created_At",
+        "Updated_By",
+        "Updated_At",
+        "Closed_By",
+        "Closed_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "MEETINGS",
+      "sheetName": "Meetings",
+      "module": "Governance and change",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Meeting_ID",
+        "Project_ID",
+        "Meeting_Type",
+        "Title",
+        "Meeting_Date",
+        "Chair_Email",
+        "Attendees_JSON",
+        "Agenda_JSON",
+        "Minutes",
+        "Decisions_JSON",
+        "Status",
+        "Cancellation_Reason",
+        "Created_By",
+        "Created_At",
+        "Updated_By",
+        "Updated_At",
+        "Held_By",
+        "Held_At",
+        "Closed_By",
+        "Closed_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "DOCUMENT_REGISTER",
+      "sheetName": "Document_Register",
+      "module": "Document control",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Document_Record_ID",
+        "Project_ID",
+        "Document_Number",
+        "Title",
+        "Document_Type",
+        "Revision",
+        "Status",
+        "Transmittal_Number",
+        "Transmittal_Issued_By",
+        "Transmittal_Issued_At",
+        "Transmittal_Received_By",
+        "Transmittal_Received_At",
+        "Transmittal_Receipt_Comments",
+        "Reviewer_Comments",
+        "Submitted_By",
+        "Submitted_At",
+        "Reviewed_By",
+        "Reviewed_At",
+        "Approved_By",
+        "Approved_At",
+        "Expiry_Date",
+        "Drive_File_ID",
+        "Supersedes_Document_Record_ID",
+        "Created_By",
+        "Created_At",
+        "Updated_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "QUALITY_INSPECTIONS",
+      "sheetName": "Quality_Inspections",
+      "module": "Quality",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Inspection_ID",
+        "Project_ID",
+        "Activity_ID",
+        "WBS_ID",
+        "ITP_Reference",
+        "Checklist_Revision",
+        "Inspection_Type",
+        "Requested_By",
+        "Requested_At",
+        "Inspection_Date",
+        "Inspector",
+        "Result",
+        "Evidence_Document_IDs_JSON",
+        "Status"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "QUALITY_NCR",
+      "sheetName": "Quality_NCR",
+      "module": "Quality",
+      "status": "defined-full-header-order",
+      "headers": [
+        "NCR_ID",
+        "Project_ID",
+        "Inspection_ID",
+        "Activity_ID",
+        "WBS_ID",
+        "Description",
+        "Severity",
+        "Containment_Status",
+        "Root_Cause",
+        "Disposition",
+        "Status",
+        "Raised_By",
+        "Raised_At",
+        "Verified_By",
+        "Verified_At",
+        "Closure_Evidence_JSON"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "QUALITY_ACTIONS",
+      "sheetName": "Quality_Actions",
+      "module": "Quality",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Quality_Action_ID",
+        "Project_ID",
+        "NCR_ID",
+        "Action_Type",
+        "Description",
+        "Owner_User_ID",
+        "Owner_Email",
+        "Due_Date",
+        "Status",
+        "Verification_Method",
+        "Verified_By",
+        "Verified_At",
+        "Evidence_Document_IDs_JSON"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "QUALITY_ACCEPTANCE",
+      "sheetName": "Quality_Acceptance",
+      "module": "Quality",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Acceptance_ID",
+        "Project_ID",
+        "Activity_ID",
+        "Sub_Activity_ID",
+        "Task_ID",
+        "Execution_Node_Type",
+        "Execution_Node_ID",
+        "WBS_ID",
+        "Acceptance_Type",
+        "Accepted_Quantity",
+        "Unit",
+        "Accepted_By",
+        "Accepted_At",
+        "Evidence_Document_IDs_JSON",
+        "Status"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "EVM_COST_BASELINES",
+      "sheetName": "EVM_Cost_Baselines",
+      "module": "EVM",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Cost_Baseline_ID",
+        "Project_ID",
+        "Baseline_Revision",
+        "Status",
+        "Currency_Code",
+        "Budget_At_Completion",
+        "Time_Phased_Periods_JSON",
+        "Definition_Hash",
+        "Source_Change_Request_ID",
+        "Approved_By",
+        "Approved_At",
+        "Created_By",
+        "Created_At",
+        "Updated_At",
+        "Supersedes_Cost_Baseline_ID",
+        "Record_Revision"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "EVM_EARNED_VALUE_EVIDENCE",
+      "sheetName": "EVM_Earned_Value_Evidence",
+      "module": "EVM",
+      "status": "defined-full-header-order",
+      "headers": [
+        "EV_Evidence_ID",
+        "Project_ID",
+        "Cost_Baseline_ID",
+        "Baseline_Revision",
+        "Activity_ID",
+        "Sub_Activity_ID",
+        "Task_ID",
+        "WBS_ID",
+        "Control_Period",
+        "Evidence_Date",
+        "Measurement_Method",
+        "Earned_Value_Amount",
+        "Currency_Code",
+        "Source_Acceptance_ID",
+        "Evidence_Document_IDs_JSON",
+        "Approval_Status",
+        "Submitted_By",
+        "Submitted_At",
+        "Approved_By",
+        "Approved_At",
+        "Record_Revision"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "EVM_ACTUAL_COSTS",
+      "sheetName": "EVM_Actual_Costs",
+      "module": "EVM",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Actual_Cost_ID",
+        "Project_ID",
+        "Cost_Baseline_ID",
+        "Baseline_Revision",
+        "Cost_Date",
+        "Control_Period",
+        "Cost_Category",
+        "Description",
+        "Actual_Cost_Amount",
+        "Currency_Code",
+        "Source_Financial_ID",
+        "Evidence_Document_IDs_JSON",
+        "Approval_Status",
+        "Submitted_By",
+        "Submitted_At",
+        "Approved_By",
+        "Approved_At",
+        "Record_Revision"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "EVM_PERIOD_SNAPSHOTS",
+      "sheetName": "EVM_Period_Snapshots",
+      "module": "EVM",
+      "status": "defined-full-header-order",
+      "headers": [
+        "EVM_Period_ID",
+        "Project_ID",
+        "Cost_Baseline_ID",
+        "Baseline_Revision",
+        "Control_Period",
+        "Period_Start",
+        "Period_End",
+        "As_Of_Date",
+        "Measurement_Method",
+        "Metric_Basis",
+        "Earned_Value_Evidence_IDs_JSON",
+        "Actual_Cost_Record_IDs_JSON",
+        "Currency_Code",
+        "Planned_Value",
+        "Earned_Value",
+        "Actual_Cost",
+        "Schedule_Variance",
+        "Cost_Variance",
+        "Schedule_Performance_Index",
+        "Cost_Performance_Index",
+        "Estimate_At_Completion",
+        "Estimate_To_Complete",
+        "Variance_At_Completion",
+        "Forecast_Method",
+        "Status",
+        "Calculated_By",
+        "Calculated_At",
+        "Record_Revision"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "EVM_PERIOD_CONTROLS",
+      "sheetName": "EVM_Period_Controls",
+      "module": "EVM",
+      "status": "defined-full-header-order",
+      "headers": [
+        "EVM_Control_ID",
+        "Project_ID",
+        "Cost_Baseline_ID",
+        "Baseline_Revision",
+        "Control_Period",
+        "Period_Start",
+        "Period_End",
+        "As_Of_Date",
+        "Currency_Code",
+        "Measurement_Method",
+        "Declared_EV_Evidence_Count",
+        "Declared_Earned_Value_Total",
+        "Declared_Actual_Cost_Count",
+        "Declared_Actual_Cost_Total",
+        "Reconciliation_Note",
+        "Evidence_Document_IDs_JSON",
+        "Status",
+        "Submitted_By",
+        "Submitted_At",
+        "Approved_By",
+        "Approved_At",
+        "Record_Revision"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "CHANGE_SET_JOURNAL",
+      "sheetName": "Change_Set_Journal",
+      "module": "Change-set integrity",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Change_Set_ID",
+        "Project_ID",
+        "Change_Request_ID",
+        "Actor_ID",
+        "Status",
+        "Operations_JSON",
+        "Request_Fingerprint",
+        "Failure_Message",
+        "Rollback_Errors_JSON",
+        "Created_At",
+        "Updated_At",
+        "Before_Images_Hash",
+        "Reconciliation_Outcome",
+        "Reconciliation_Evidence_Hash",
+        "Reconciliation_Previous_Status",
+        "Reconciled_By",
+        "Reconciled_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Includes Phase 4 immutable before-image attestation and controlled Administrator reconciliation metadata; these are additive journal columns and do not define missing legacy business-table headers."
+    },
+    {
+      "tableKey": "API_REQUEST_LEDGER",
+      "sheetName": "API_Request_Ledger",
+      "module": "Request idempotency",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Request_ID",
+        "Scope_Key",
+        "Endpoint",
+        "Actor_ID",
+        "Project_ID",
+        "Idempotency_Key",
+        "Payload_Fingerprint",
+        "Status",
+        "Response_JSON",
+        "Created_At",
+        "Updated_At",
+        "Expires_At",
+        "Failure_Message"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database"
+    },
+    {
+      "tableKey": "PROGRESS_UPDATES",
+      "sheetName": "Progress_Updates",
+      "module": "Progress and reporting",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [
+        "Submitted_By_Email"
+      ],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+    },
+    {
+      "tableKey": "MILESTONES",
+      "sheetName": "Milestones",
+      "module": "Project controls",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "DELIVERABLES",
+      "sheetName": "Deliverables",
+      "module": "Project controls",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "PERMITS",
+      "sheetName": "Permits",
+      "module": "Project controls",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "RISKS",
+      "sheetName": "Risks",
+      "module": "Project controls",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "ISSUES",
+      "sheetName": "Issues",
+      "module": "Project controls",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "REPOSITORY",
+      "sheetName": "Repository_Links",
+      "module": "Project controls",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "WEEKLY_REPORTS",
+      "sheetName": "Weekly_Reports",
+      "module": "Progress and reporting",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [
+        "Project_Status",
+        "Key_Accomplishments",
+        "Activities_Completed",
+        "Planned_Activities",
+        "Major_Concerns",
+        "Risks_and_Issues",
+        "Management_Attention_Required",
+        "Submitted_By",
+        "Submission_Date"
+      ],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Database.gs",
+        "function": "runPMSecurityMigration_"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+    },
+    {
+      "tableKey": "TEAM_WORKLOAD",
+      "sheetName": "Team_Workload",
+      "module": "Resource management",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "APPROVALS",
+      "sheetName": "Approvals",
+      "module": "Governance and change",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "PROCUREMENT",
+      "sheetName": "Procurement_Logistics",
+      "module": "Procurement",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "FINANCIAL",
+      "sheetName": "Financial_Monitoring",
+      "module": "Financial management",
+      "status": "legacy-base-header-not-yet-canonicalized",
+      "headers": null,
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
+      "source": {
+        "file": "legacy Phase 1/2 source database",
+        "function": "existing tab header row"
+      },
+      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+    },
+    {
+      "tableKey": "PMO_SNAPSHOTS",
+      "sheetName": "PMO_Snapshots",
+      "module": "PMO reporting and snapshots",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Snapshot_ID",
+        "Project_ID",
+        "Label",
+        "Captured_By",
+        "Captured_At",
+        "Total_Budget",
+        "Total_Committed",
+        "Total_Actual",
+        "Budget_Variance",
+        "Open_Escalations",
+        "Overdue_Items",
+        "High_Alerts",
+        "Notes"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Code.gs",
+        "function": "PHASE19_HEADERS_"
+      },
+      "operationalDataPolicy": "headers-only-on-demand",
+      "notes": "Header constant was added in Phase 4 after source audit found the snapshot sheet initializer referenced an undefined constant.",
+      "auxiliary": true
+    },
+    {
+      "tableKey": "CLIENT_PRESENTATIONS",
+      "sheetName": "Client_Presentations",
+      "module": "Client presentation sharing",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Deck_ID",
+        "Project_ID",
+        "Deck_Title",
+        "Focus_Scope",
+        "Selected_WBS_JSON",
+        "Audience_Tone",
+        "Custom_Prompt",
+        "Deck_JSON",
+        "Share_Token",
+        "Created_By",
+        "Created_At",
+        "Updated_At",
+        "Status"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Code.gs",
+        "function": "CLIENT_DECKS_HEADERS_"
+      },
+      "operationalDataPolicy": "headers-only-on-demand",
+      "auxiliary": true
+    },
+    {
+      "tableKey": "ESCALATIONS",
+      "sheetName": "Escalations",
+      "module": "Risk and escalation management",
+      "status": "defined-full-header-order",
+      "headers": [
+        "Escalation_ID",
+        "Project_ID",
+        "Source_Type",
+        "Severity",
+        "Title",
+        "Owner_Email",
+        "Status",
+        "Notes",
+        "Created_By",
+        "Created_At",
+        "Updated_At"
+      ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
+      "source": {
+        "file": "Code.gs",
+        "function": "PHASE18_HEADERS_"
+      },
+      "operationalDataPolicy": "headers-only-on-demand",
+      "auxiliary": true
+    }
+  ],
+  "unresolvedRequiredHeaderTables": [
+    "USERS",
+    "SYSTEM_SETTINGS",
+    "PROJECTS",
+    "MAIN_WBS",
+    "ACTIVITIES",
+    "DEPENDENCIES",
+    "PROGRESS_UPDATES",
+    "MILESTONES",
+    "DELIVERABLES",
+    "PERMITS",
+    "RISKS",
+    "ISSUES",
+    "REPOSITORY",
+    "WEEKLY_REPORTS",
+    "TEAM_WORKLOAD",
+    "APPROVALS",
+    "PROCUREMENT",
+    "FINANCIAL"
+  ]
+}

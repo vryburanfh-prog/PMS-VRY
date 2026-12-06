@@ -89,6 +89,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', ACTIVITIES: 'Activities' } },
     LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
     assertPermission_: () => ({ email: 'qa@example.com' }),
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     assertProjectAssignment_: () => {},
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
     findOptionalRecordRowById_: (tab, field, id) => ({
@@ -118,6 +119,8 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     assertGovernanceDocumentEvidence_: () => ['DOC-1'],
     governanceText_: value => String(value),
     getNowTimestamp_: () => '2026-12-04T00:00:00Z',
+    recalculateProjectProgressEngine_: () => ({ projectId: 'P-1' }),
+    rollbackExecutionMutationAndRecalculate_: () => {},
     saveRecordAndAuditUnderLock_: (tab, field, record) => { fn.lastRecord = record; return 'QACC-1'; }
   });
   const payload = { Accepted_Quantity: 12, Unit: 'pcs', Acceptance_Type: 'Inspection', evidenceIds: ['DOC-1'] };
@@ -267,13 +270,20 @@ test('execution child parent resolution rejects archived ancestors at every hier
   }
   assert.ok(start >= 0 && end > start);
   const records = {
+    Projects: { P1: { Project_ID: 'P1', Project_Status: 'Active', Is_Archived: 'FALSE' } },
     Main_WBS: { M1: { Project_ID: 'P1', Is_Archived: 'TRUE' } },
     Activities: { A1: { Project_ID: 'P1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' } },
     Sub_Activities: { S1: { Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' } }
   };
   const context = {
-    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities' } },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities' } },
     findRecordRowById_: (tab, field, id) => records[tab] && records[tab][id] || null,
+    assertExecutionProjectActive_: id => {
+      const project = records.Projects[id];
+      if (!project) throw new Error('Project not found.');
+      if (String(project.Project_Status || '').toLowerCase() === 'archived' || String(project.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived projects cannot receive new or updated execution records.');
+      return project;
+    },
     assertRecordProjectOwnership_: (row, projectId, label) => {
       if (!row) throw new Error(label + ' not found.');
       if (String(row.Project_ID) !== String(projectId)) throw new Error(label + ' belongs to another project.');
@@ -667,7 +677,8 @@ test('Daily Progress Log save fails closed on a stale supplied Log_ID instead of
   const body = source.slice(start, end);
   assert.match(body, /const existing = rawId \? findRecordRowById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', rawId\) : null;/);
   assert.match(body, /if \(rawId && !existing\)\s*\{\s*throw new Error\('Progress log not found:/);
-  assert.ok(body.indexOf('if (rawId && !existing)') < body.indexOf('const isUpdate = Boolean(existing);'));
+  assert.ok(body.indexOf("assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid)") < body.indexOf("findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', rawId)"));
+  assert.ok(body.indexOf('if (rawId && !existing)') > body.indexOf("assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid)"));
 });
 
 test('project-control registry, weekly report, workload, procurement and financial saves reject stale supplied IDs', () => {
@@ -947,6 +958,7 @@ test('execution restore rejects stale stored ancestry and repairs missing legacy
         hasLock: () => false, waitLock: () => {}, releaseLock: () => {}
       }) },
       assertPrivilegedWbsRole_: () => ({ email: 'pm@example.com' }),
+      assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
       findRecordRowById_: () => existing,
       assertRecordProjectOwnership_: () => true,
       resolveExecutionParent_: () => resolvedParent,
@@ -1034,4 +1046,91 @@ test('Presentation Gantt stays aligned with the main client calendar and earned-
     assert.match(client, /Total Earned Weight/);
     assert.match(renderer, /gantt-earned-weight-val/);
   }
+});
+
+
+test('CPM output retains inferred immediate parent metadata for legacy Tasks', () => {
+  const source = codeSource();
+  const start = source.indexOf('function buildAppsScriptExecutionCpmSummary_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  let capturedNodes = [];
+  const cpm = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
+    getTableRecords_: () => [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }],
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    assertExecutionChildOwnership_: () => true,
+    resolveExecutionParent_: (type, id) => {
+      if (type === 'ACTIVITY') return { Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' };
+      throw new Error('Unexpected parent type: ' + type);
+    },
+    buildAppsScriptCpmSummary_: nodes => {
+      capturedNodes = nodes;
+      return { available: true, criticalActivityIds: [], activities: nodes.map(node => ({ activityId: node.Activity_ID })) };
+    },
+    calculateDurationDays_: () => 1
+  });
+  const result = cpm(
+    [{ Project_ID: 'P-1', Activity_ID: 'A-1', Main_WBS_ID: 'MW-1', Activity_Name: 'Activity', Baseline_Duration: 5 }],
+    [],
+    [{ Project_ID: 'P-1', Task_ID: 'T-1', Task_Name: 'Legacy Task', Main_WBS_ID: 'MW-1',
+      Activity_ID: 'A-1', Sub_Activity_ID: '', Baseline_Duration: 2 }],
+    [],
+    'P-1'
+  );
+  const taskNode = result.activities.find(row => row.activityId === 'T-1');
+  assert.ok(taskNode);
+  assert.equal(taskNode.parentType, 'ACTIVITY');
+  assert.equal(taskNode.parentId, 'A-1');
+  assert.equal(capturedNodes.find(row => row.Activity_ID === 'T-1').Node_Parent_Type, 'ACTIVITY');
+});
+
+
+test('execution dependency update restores a before-image when the Sheets write partially persists then throws', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiSaveExecutionDependency(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  assert.ok(end > start);
+  const original = { Dependency_ID: 'DEP-1', Project_ID: 'P-1', Predecessor_ID: 'T-1', Successor_ID: 'T-2',
+    Dependency_Type: 'FS', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE', Updated_By: '', Updated_At: '',
+    Remarks: 'Linked via Execution Hierarchy' };
+  const tables = { Dependencies: [{ ...original }], AuditLogs: [] };
+  let failPartialUpdate = true;
+  const context = {
+    DB_CONFIG: { TABS: { DEPENDENCIES: 'Dependencies', UNIFIED_ACTIONS: 'UnifiedActions', AUDIT_LOGS: 'AuditLogs' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    assertPermission_: () => ({ email: 'scheduler@example.com' }),
+    findExecutionScheduleNode_: (pid, id) => ({ type: 'TASK', id }),
+    getTableRecords_: tab => tables[tab] || [],
+    isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE',
+    normalizeScheduleDependencyInput_: (type, lag) => ({ type: String(type || 'FS'), lag: Number(lag || 0) }),
+    wouldCreateDependencyCycle_: () => false,
+    getNowTimestamp_: () => 'now',
+    updateRecordById_: (tab, field, id, updates) => {
+      const row = tables[tab].find(item => String(item[field]) === String(id));
+      const previous = { ...row };
+      Object.assign(row, updates);
+      if (failPartialUpdate) { failPartialUpdate = false; throw new Error('partial dependency write'); }
+      return { previous, updated: { ...row } };
+    },
+    deleteRecordsByIds_: (tab, field, ids) => { tables[tab] = tables[tab].filter(row => !ids.includes(row[field])); },
+    invalidateTableCache_: () => {},
+    writeAuditLog_: () => {}
+  };
+  const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => fn('P-1', { Predecessor_ID: 'T-1', Successor_ID: 'T-2', Dependency_Type: 'SS', Lag_Or_Lead_Days: 2 }), /partial dependency write/);
+  assert.deepEqual(tables.Dependencies, [original]);
 });

@@ -198,6 +198,7 @@ test('project calendar assignment uses compare-and-set assignment versions', () 
       return { email: 'pm@example.test', assignedProjectIds: ['P-1'] };
     },
     assertProjectAssignment_: (...args) => { assignmentCalls.push(args); return true; },
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     findRecordRowById_: () => ({ Project_ID: 'P-1' }),
     getMasterSpreadsheet_: () => ({ getSheetByName: () => ({}) }),
@@ -301,4 +302,25 @@ test('calendar assignment history rejects missing revisions and broken supersede
   { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-1', Assignment_Version: 1 },
   { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-2', Assignment_Version: 2, Supersedes_Assignment_ID: 'OTHER' }
  ], 'P-1'), /missing, duplicated, or out of sequence/);
+});
+
+
+test('project calendar assignment rejects archived projects before calendar or assignment writes', () => {
+  const fn = extract('assignProjectCalendarToProject_');
+  const context = {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    assertPermission_: () => ({ email: 'pm@example.test' }),
+    assertProjectAssignment_: () => true,
+    findRecordRowById_: () => ({ Project_ID: 'P-1', Project_Status: 'Archived', Is_Archived: 'TRUE' }),
+    assertExecutionProjectActive_: () => {
+      throw new Error('Archived projects cannot receive new or updated execution records; restore the project first.');
+    }
+  };
+  vm.createContext(context);
+  vm.runInContext(fn, context);
+  assert.throws(
+    () => context.assignProjectCalendarToProject_('P-1', 'CAL-1', 1, 0),
+    /Archived projects cannot receive new or updated execution records/
+  );
 });

@@ -240,17 +240,22 @@ test('authentication schema and trusted Administrator allowlist mutations are lo
 });
 
 
-test('project creation rolls back its primary row if creator-assignment insertion fails', () => {
+test('project creation compensates project, creator assignment and audit writes as one workflow', () => {
   const start = code.indexOf('function apiCreateProject(');
   const end = code.indexOf('\nfunction ', start + 1);
   assert.ok(start >= 0 && end > start, 'apiCreateProject must be present');
   const body = code.slice(start, end);
-  const assignmentWrite = body.indexOf("insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS");
-  const rollback = body.indexOf("deleteRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId)", assignmentWrite);
+  const assignmentWrite = body.indexOf("assignmentId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS");
+  const projectRollback = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECTS, 'Project_ID'", assignmentWrite);
+  const assignmentRollback = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID'", assignmentWrite);
   assert.ok(assignmentWrite >= 0, 'creator assignment must use atomic generated-ID insertion');
-  assert.ok(rollback > assignmentWrite, 'failed assignment insertion must roll back the project row');
-  assert.match(body.slice(assignmentWrite, rollback), /catch\s*\(assignmentError\)/,
-    'project rollback must be limited to assignment insertion failure');
+  assert.ok(projectRollback > assignmentWrite, 'failed workflow must compensate the primary project row');
+  assert.ok(assignmentRollback > assignmentWrite, 'failed workflow must compensate the creator assignment');
+  assert.match(body, /auditAttempted = true/);
+  assert.match(body, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS, 'Audit_ID'/,
+    'audit rows written by a failed project creation must also be compensated');
+  assert.match(body, /automatic rollback was incomplete/,
+    'rollback failures must be surfaced instead of silently swallowed');
 });
 
 
@@ -274,6 +279,13 @@ test('client deck initialization and publication use lock-protected collision ch
   assert.ok(lockAt >= 0 && ensureAt > lockAt && scanAt > ensureAt && insertAt > scanAt,
     'sheet initialization, deck ID collision scan, and insertion must share the publication lock');
   assert.match(publish, /finally\s*\{\s*if \(ownsDeckLock\) deckLock\.releaseLock\(\);\s*\}/);
+  assert.ok(publish.indexOf('generateAiSlideDeckWithGemini_') < lockAt,
+    'long-running AI generation must happen before acquiring the global ScriptLock');
+  assert.match(publish, /deckWriteAttempted = true/);
+  assert.match(publish, /auditAttempted = true/);
+  assert.match(publish, /writeAuditLog_\(ctx, 'CREATE_CLIENT_PRESENTATION'/);
+  assert.match(publish, /deleteRecordsByIds_\(CLIENT_DECKS_SHEET_, 'Deck_ID'/);
+  assert.match(publish, /failed client presentation audit/);
 });
 
 test('digest trigger changes refresh administrator authorization inside the configuration lock', () => {
@@ -304,8 +316,8 @@ test('activity and dependency writes restore prior state when dependency synchro
     'dependency failure handler must surround dependency synchronization');
   assert.ok(body.indexOf("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, existing)", recoveryAt) > recoveryAt,
     'activity updates must restore the previous activity record');
-  assert.ok(body.indexOf("deleteRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId)", recoveryAt) > recoveryAt,
-    'new activity rows must be deleted if dependency synchronization fails');
+  assert.ok(body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', [actId])", recoveryAt) > recoveryAt,
+    'new activity rows must be deleted by their generated ID if dependency synchronization fails');
   assert.ok(body.indexOf('writeAuditLog_(') > recoveryAt,
     'audit logging must occur only after dependency synchronization succeeds');
 });
@@ -464,3 +476,17 @@ test('governance mutation object payloads are covered by nested V2 request schem
   assert.match(objectSchemas, /Delegated_From: \{ type: 'string', allowEmpty: true \}/);
   assert.match(objectSchemas, /Skip_Reason: \{ type: 'string', aliases: \['skipReason'\], allowEmpty: true \}/);
 });
+
+test('Administrator Change Set reconciliation is included in the authenticated API inventory', () => {
+  assert.ok(apiNames.has('apiReconcileChangeSetJournal'));
+  assert.ok(allowlist.has('apiReconcileChangeSetJournal'));
+  assert.match(security, /apiReconcileChangeSetJournal:\s*\{ args:/);
+  const start = changeSet.indexOf('function apiReconcileChangeSetJournal(');
+  const next = changeSet.indexOf('\nfunction ', start + 1);
+  const end = next < 0 ? changeSet.length : next;
+  assert.ok(start >= 0 && end > start);
+  const endpoint = changeSet.slice(start, end);
+  assert.match(endpoint, /ctx\.isAdmin !== true/);
+  assert.match(endpoint, /lock\.waitLock\(15000\)/);
+});
+

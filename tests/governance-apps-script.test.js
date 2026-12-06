@@ -22,6 +22,7 @@ function extract(name) {
   throw new Error('Unterminated function ' + name);
 }
 function runFunctions(names, context) {
+  context = Object.assign({ assertExecutionProjectActive_: () => true }, context || {});
   vm.createContext(context);
   vm.runInContext(names.map(extract).join('\n'), context);
   return context;
@@ -84,6 +85,24 @@ test('governance evidence accepts only unique approved document revisions in the
   assert.throws(() => context.assertGovernanceDocumentEvidence_('P-1', ['DOC-1', 'DOC-1'], 'Evidence', true), /duplicate document references/);
 });
 
+test('governance read and approval authorization require strict boolean permissions', () => {
+ const readStart = source.indexOf('function apiGetGovernanceData(');
+ const readEnd = source.indexOf('\nfunction ', readStart + 10);
+ assert.ok(readStart >= 0 && readEnd > readStart);
+ const read = source.slice(readStart, readEnd);
+ assert.match(read, /ctx\.isAdmin === true/);
+ assert.match(read, /ctx\.permissions\[moduleName\]\.view === true/);
+ assert.doesNotMatch(read, /Boolean\(ctx\.isAdmin \|\|/);
+
+ const approvalStart = source.indexOf('function apiRecordChangeApproval(');
+ assert.ok(approvalStart >= 0);
+ const approvalEnd = source.indexOf('\nfunction ', approvalStart + 10);
+ assert.ok(approvalEnd > approvalStart);
+ const approval = source.slice(approvalStart, approvalEnd);
+ assert.match(approval, /ctx\.isAdmin !== true/);
+ assert.doesNotMatch(approval, /!ctx\.isAdmin/);
+});
+
 test('governance read endpoint distinguishes restricted, available and unmigrated modules', () => {
   const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions', 'Meetings']);
   const context = runFunctions(['apiGetGovernanceData'], {
@@ -121,6 +140,7 @@ test('change request create endpoint stores a Draft linked to the latest project
   const context = runFunctions(['governanceText_', 'governanceObject_', 'assertGovernanceDocumentEvidence_', 'apiSaveChangeRequest'], {
     assertPermission_: () => ({ email: 'pm@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', BASELINES: 'Baselines', CHANGE_REQUESTS: 'Change_Requests' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1' }),
@@ -230,6 +250,7 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
     assertPermission_: () => ({ email: 'other@example.com', role: 'Project Manager', isAdmin: false }),
     normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
@@ -724,6 +745,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   const shared = {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: {
       QUALITY_NCR: 'Quality_NCR', QUALITY_ACTIONS: 'Quality_Actions', DOCUMENT_REGISTER: 'Document_Register',
@@ -774,9 +796,11 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
 
 test('quality acceptance requires positive accepted quantity, activity ownership and evidence', () => {
   let saved = null;
+  let rollbackCalls = 0;
   const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiRecordQualityAcceptance'], {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', QUALITY_ACCEPTANCE: 'Quality_Acceptance', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Activity_ID: 'A-1' }),
@@ -785,6 +809,8 @@ test('quality acceptance requires positive accepted quantity, activity ownership
     assertRecordProjectOwnership_: () => true,
     resolveExecutionParent_: (type, id) => ({ Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' }),
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    recalculateProjectProgressEngine_: () => ({ projectId: 'P-1' }),
+    rollbackExecutionMutationAndRecalculate_: () => { rollbackCalls++; },
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACC-1'; }
   });
   assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
@@ -800,7 +826,14 @@ test('quality acceptance requires positive accepted quantity, activity ownership
     Unit: 'm', evidenceIds: ['DOC-1']
   });
   assert.equal(result.acceptedQuantity, 10);
+  assert.deepEqual(result.rollSummary, { projectId: 'P-1' });
   assert.equal(saved[2].Status, 'Accepted');
+  context.recalculateProjectProgressEngine_ = () => { throw new Error('progress roll-up failed'); };
+  assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
+    Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 11,
+    Unit: 'm', evidenceIds: ['DOC-1']
+  }), /progress roll-up failed/);
+  assert.equal(rollbackCalls, 1, 'failed progress roll-up must compensate the new acceptance and audit entry');
 });
 
 test('quality inspection results require a valid date, allowed result and evidence', () => {
@@ -808,6 +841,7 @@ test('quality inspection results require a valid date, allowed result and eviden
   const context = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceDocumentEvidence_', 'apiRecordQualityInspectionResult'], {
     assertPermission_: () => ({ email: 'inspector@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { QUALITY_INSPECTIONS: 'Quality_Inspections', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Inspection_ID: 'INSP-1', Status: 'Requested' }),
@@ -833,6 +867,7 @@ test('quality NCR closure requires verification and evidence before a transactio
   const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiTransitionQualityNcr'], {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { QUALITY_NCR: 'Quality_NCR', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({

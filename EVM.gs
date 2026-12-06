@@ -11,7 +11,7 @@ function evmRequireProject_(projectId, action) {
   if (!pid) throw new Error('Project_ID is required.');
   const ctx = assertPermission_('Financials', action, pid);
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
+  if (!project || isTruthySheetFlag_(project.Is_Archived) || String(project.Project_Status || '').trim().toLowerCase() === 'archived') throw new Error('Project not found or archived.');
   return { projectId: pid, context: ctx };
 }
 
@@ -150,12 +150,12 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
   }
   if (activity) {
     const activityRow = evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activity, pid, 'Earned Value Activity');
-    if (String(activityRow.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference an archived Activity.');
+    if (isTruthySheetFlag_(activityRow.Is_Archived)) throw new Error('Earned Value cannot reference an archived Activity.');
     executionMainWbsId = String(activityRow.Main_WBS_ID || '').trim();
   }
   if (subId) {
     const sub = evmFindOwnedRecord_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', subId, pid, 'Earned Value Sub-Activity');
-    if (String(sub.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference an archived Sub-Activity.');
+    if (isTruthySheetFlag_(sub.Is_Archived)) throw new Error('Earned Value cannot reference an archived Sub-Activity.');
     const subMainWbsId = String(sub.Main_WBS_ID || '').trim();
     if (executionMainWbsId && subMainWbsId && executionMainWbsId !== subMainWbsId) throw new Error('Earned Value Sub-Activity does not belong to the referenced Activity Main WBS.');
     executionMainWbsId = subMainWbsId || executionMainWbsId;
@@ -163,7 +163,7 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
     if (activity && parentActivityId !== activity) throw new Error('Earned Value Activity_ID must match the Sub-Activity ancestry.');
     if (parentActivityId) {
       const parentActivity = evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', parentActivityId, pid, 'Earned Value Sub-Activity parent Activity');
-      if (String(parentActivity.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference a Sub-Activity under an archived Activity.');
+      if (isTruthySheetFlag_(parentActivity.Is_Archived)) throw new Error('Earned Value cannot reference a Sub-Activity under an archived Activity.');
       if (String(sub.Main_WBS_ID || '').trim() !== String(parentActivity.Main_WBS_ID || '').trim()) {
         throw new Error('Earned Value Sub-Activity has inconsistent Main WBS ancestry.');
       }
@@ -171,7 +171,7 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
   }
   if (task) {
     const taskRow = evmFindOwnedRecord_(DB_CONFIG.TABS.TASKS, 'Task_ID', task, pid, 'Earned Value Task');
-    if (String(taskRow.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference an archived Task.');
+    if (isTruthySheetFlag_(taskRow.Is_Archived)) throw new Error('Earned Value cannot reference an archived Task.');
     const taskMainWbsId = String(taskRow.Main_WBS_ID || '').trim();
     if (executionMainWbsId && taskMainWbsId && executionMainWbsId !== taskMainWbsId) throw new Error('Earned Value Task does not belong to the referenced Activity Main WBS.');
     executionMainWbsId = taskMainWbsId || executionMainWbsId;
@@ -179,7 +179,7 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
     if (activity && parentActivityId !== activity) throw new Error('Earned Value Activity_ID must match the Task ancestry.');
     if (parentActivityId) {
       const parentActivity = evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', parentActivityId, pid, 'Earned Value Task parent Activity');
-      if (String(parentActivity.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Earned Value cannot reference a Task under an archived Activity.');
+      if (isTruthySheetFlag_(parentActivity.Is_Archived)) throw new Error('Earned Value cannot reference a Task under an archived Activity.');
     }
     if (typeof resolveExecutionParent_ === 'function') {
       const parentType = String(taskRow.Parent_Type || '').trim().toUpperCase() ||
@@ -338,7 +338,8 @@ function evmNormalizePeriods_(periods, bac) {
 
 function apiCreateEvmCostBaseline(projectId, payload) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const auth = evmRequireProject_(projectId, 'create');
     const actor = evmRequireActor_(auth.context);
@@ -366,12 +367,13 @@ function apiCreateEvmCostBaseline(projectId, payload) {
     }
     const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', 'EVM-CB', 5, record, auth.context, 'CREATE_EVM_COST_BASELINE', 'Created draft time-phased cost baseline');
     return { success: true, item: record };
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiApproveEvmCostBaseline(projectId, baselineId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const auth = evmRequireProject_(projectId, 'approve');
     const actor = evmRequireActor_(auth.context);
@@ -398,12 +400,13 @@ function apiApproveEvmCostBaseline(projectId, baselineId) {
     const patch = { Status: 'Approved', Approved_By: actor, Approved_At: getNowTimestamp_(), Updated_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
     evmPersistUpdateAndAuditUnderLock_(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', baselineId, record, patch, auth.context, 'APPROVE_EVM_COST_BASELINE', 'Approved time-phased cost baseline');
     return { success: true, id: baselineId, status: 'Approved' };
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiCreateEvmEarnedValueEvidence(projectId, payload) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const auth = evmRequireProject_(projectId, 'create');
     const actor = evmRequireActor_(auth.context);
@@ -443,12 +446,13 @@ function apiCreateEvmEarnedValueEvidence(projectId, payload) {
     }
     const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', 'EVM-EV', 5, record, auth.context, 'SUBMIT_EVM_EARNED_VALUE_EVIDENCE', 'Submitted objective Earned Value evidence');
     return { success: true, item: record };
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const auth = evmRequireProject_(projectId, 'approve');
     const actor = evmRequireActor_(auth.context);
@@ -463,7 +467,8 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
 
     // Recheck mutable cross-module references at approval, not only at submission.
     evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID);
-    if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID, record.Activity_ID, record.WBS_ID);
+    if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID,
+      record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID);
     evmApprovedDocuments_(auth.projectId, JSON.parse(String(record.Evidence_Document_IDs_JSON || '[]')), true, 'Earned Value evidence');
     const next = String(decision || '').trim();
     if (next !== 'Approved' && next !== 'Rejected') throw new Error('Decision must be Approved or Rejected.');
@@ -471,12 +476,13 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
     const patch = { Approval_Status: next, Approved_By: actor, Approved_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
     evmPersistUpdateAndAuditUnderLock_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', evidenceId, record, patch, auth.context, 'REVIEW_EVM_EARNED_VALUE_EVIDENCE', reason || 'Reviewed Earned Value evidence');
     return { success: true, id: evidenceId, status: next };
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiCreateEvmActualCost(projectId, payload) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const auth = evmRequireProject_(projectId, 'create');
     const actor = evmRequireActor_(auth.context);
@@ -512,12 +518,13 @@ function apiCreateEvmActualCost(projectId, payload) {
     }
     const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, 'Actual_Cost_ID', 'EVM-AC', 5, record, auth.context, 'SUBMIT_EVM_ACTUAL_COST', 'Submitted dated actual-cost transaction');
     return { success: true, item: record };
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiReviewEvmActualCost(projectId, actualCostId, decision, reason) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const auth = evmRequireProject_(projectId, 'approve');
     const actor = evmRequireActor_(auth.context);
@@ -539,12 +546,13 @@ function apiReviewEvmActualCost(projectId, actualCostId, decision, reason) {
     const patch = { Approval_Status: next, Approved_By: actor, Approved_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
     evmPersistUpdateAndAuditUnderLock_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, 'Actual_Cost_ID', actualCostId, record, patch, auth.context, 'REVIEW_EVM_ACTUAL_COST', reason || 'Reviewed Actual Cost transaction');
     return { success: true, id: actualCostId, status: next };
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiSubmitEvmPeriodControl(projectId, payload) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const auth = evmRequireProject_(projectId, 'create');
     const actor = evmRequireActor_(auth.context);
@@ -586,12 +594,13 @@ function apiSubmitEvmPeriodControl(projectId, payload) {
     if (existing) throw new Error('A period control for this baseline, period and as-of date already exists.');
     const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', 'EVM-PC', 5, record, auth.context, 'SUBMIT_EVM_PERIOD_CONTROL', 'Submitted EV and AC source-ledger completeness declaration');
     return { success: true, item: record };
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiApproveEvmPeriodControl(projectId, controlId) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const auth = evmRequireProject_(projectId, 'approve');
     const actor = evmRequireActor_(auth.context);
@@ -663,12 +672,13 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
     const patch = { Status: 'Approved', Approved_By: actor, Approved_At: getNowTimestamp_(), Record_Revision: (Number(record.Record_Revision) || 0) + 1 };
     evmPersistUpdateAndAuditUnderLock_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', controlId, record, patch, auth.context, 'APPROVE_EVM_PERIOD_CONTROL', 'Approved reconciled EV and AC source-ledger completeness');
     return { success: true, id: controlId, status: 'Approved', reconciledCount: approvedActuals.length, reconciledTotal: total, reconciledEarnedValueCount: approvedEarnedValues.length, reconciledEarnedValueTotal: earnedValueTotal };
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function apiCalculateEvmPeriod(projectId, input) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  const ownsLock = !lock.hasLock();
+  if (ownsLock) lock.waitLock(15000);
   try {
     const auth = evmRequireProject_(projectId, 'create');
     const actor = evmRequireActor_(auth.context);
@@ -804,7 +814,7 @@ function apiCalculateEvmPeriod(projectId, input) {
     };
     const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, 'EVM_Period_ID', 'EVM-P', 5, record, auth.context, 'CALCULATE_EVM_PERIOD', 'Calculated cumulative EVM snapshot at approved period-end status date');
     return { success: true, item: record };
-  } finally { lock.releaseLock(); }
+  } finally { if (ownsLock) lock.releaseLock(); }
 }
 
 function buildLatestApprovedEvmPeriodForProject_(projectId) {

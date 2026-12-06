@@ -1,0 +1,273 @@
+# Phase 4 — Source-Level Security and Release-Gate Review
+
+**Review date:** 2026-12-06  
+**Pull request:** #108 — `pms-modernization/phase4-integration-workflow`  
+**Latest verified application-code commit:** `0eed4eaa85b8046a2af6ea5073f8068f69b3e91d`  
+**Current PR head at this review:** documentation-only follow-up commits after the code commit  
+**Disposition:** Source-level review in progress; not a production release approval.
+
+## 1. Review boundary
+
+This review covers repository source, Node/VM/mock/static regression evidence, and GitHub Actions results. It does not claim deployed Apps Script runtime behavior, real Google account identity, browser acceptance, or live/disposable Google Sheets migration and restore behavior. No production deployment, live database mutation, paid API, or paid service was used.
+
+## 2. Exact-code-head automated evidence
+
+At application-code commit `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0`, the three required workflows completed successfully:
+
+| Workflow | Result | Run |
+|---|---:|---|
+| Project Controls Tests | 651 passed / 0 failed | [#47651773955](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773955) |
+| Project Health Tests | 219 passed / 0 failed | [#47651773951](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773951) |
+| PMO Snapshot Insert Integrity Tests | 192 passed / 0 failed | [#47651773971](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773971) |
+| **Total** | **1,062 passed / 0 failed** | |
+
+The later PR commits in this review period changed documentation only. The tested application-code commit is unchanged.
+
+## 3. Source-level security review
+
+| Control area | Source-level disposition | Evidence / limitation |
+|---|---|---|
+| Authentication context | Reviewed | Authenticated context normalizes role and Boolean Administrator/global-viewer flags; real identity-provider claims remain unverified. |
+| Module authorization | Reviewed | `assertPermission_` validates authentication/action, rejects writes to archived projects before the Administrator shortcut, checks explicit module permissions, and enforces project assignment for non-Administrators. |
+| API authentication allowlist | Covered by tests | Allowlist synchronization, intentional public/login exceptions, and wrapper installation are covered by `tests/api-auth-coverage.test.js`. |
+| V2 request/response validation | Covered by tests | Top-level/nested argument schemas, legacy delegation, error envelopes, response identities, and reserved metadata are covered by `tests/api-contract-dispatch.test.js` and related schema suites. |
+| Privileged Administrator operations | Covered by tests | Last-Administrator deletion/deactivation/role-change invariants and lock-held authorization refresh have regression coverage. |
+| Public client deck | Covered by tests | Token format and published-state checks are covered; deployed/public browser behavior remains unverified. |
+| Project and record scope | Reviewed in part | Authorization-before-target-read and archived-project protections are present across reviewed operational, governance, WBS, and EVM paths. The full endpoint-by-endpoint audit remains open. |
+| HTML/XSS and output encoding | CI-covered | Existing HTML/security regression checks run in the source workflows; this document does not claim browser execution or a fresh exhaustive manual taint review. |
+| EVM source provenance | Reviewed | Actual Cost submission/review revalidates baseline revision, financial source ownership/category, approved evidence, and submitter/approver separation. |
+| Change Set journal safety | Reviewed | Duplicate/identity/fingerprint checks, fail-closed uncertain states, reverse-order compensation, and compare-before-restore protections are present. Controlled Administrator reconciliation endpoint is not yet implemented. |
+
+No new confirmed authorization bypass was identified in the reviewed authorization and EVM slices. This is not a blanket certification of every endpoint or deployed identity behavior.
+
+## 4. Transaction and reference-integrity review
+
+Reviewed during the current audit continuation:
+
+- Execution-node re-parenting and ancestry validation.
+- Main WBS, legacy Sub WBS, and Activity archive/restore/delete paths.
+- Cross-module references from progress, weekly reports, deliverables, milestones, financial monitoring, procurement, workload, risks, quality, EVM, CPM dependencies, and Unified Actions.
+- Quality Inspection/NCR, Weekly Report, Procurement, and Financial Monitoring record writers against the corresponding WBS reference guards.
+- Change Set delete preflight and compare-before-restore behavior.
+- EVM Actual Cost create/review compensation and audit boundaries.
+
+No new confirmed defect was found in the reviewed WBS lifecycle slice. Existing regression suites cover the principal WBS archive/restore/delete and execution re-parent safeguards. The broader audit of registry, project/user lifecycle, import/reset, and remaining cross-module restore/rollback paths is still in progress.
+
+## 5. Change Set reconciliation
+
+The current adapter safely blocks uncertain, malformed, duplicate, or identity-mismatched journal states and avoids blind before-image overwrite. The reconciliation runbook now specifies:
+
+- Trusted-Administrator-only review.
+- Lock-held re-read and compare-and-set against expected status and request fingerprint.
+- Evidence-based confirmation of fully committed or fully rolled-back business state.
+- Refusal to change the journal when state is mixed or indeterminate.
+- Audit evidence and a proposed protected endpoint contract that changes journal disposition only, never business records.
+
+**Remaining gate:** implement and regression-test the protected reconciliation endpoint and additive journal metadata. The design is documented; implementation and runtime recovery are not claimed complete.
+
+## 6. Legacy schema disposition
+
+The manifest has 18 unresolved required fresh-initialization header gaps; the nineteenth partial definition, `Sub_WBS`, is retired/optional. Historical repository source and the fresh-initialization branch do not provide the missing ordered header rows, and the source-package QA audit records that no database workbook was included.
+
+Do not infer headers. Keep `PHASE1_5_DATABASE_SCHEMA_MANIFEST.json` as `DRAFT_INCOMPLETE`. The fresh-database specification defers final schema inventory and initializer acceptance until Phase 5 schema work is complete and stable. This is a Phase 5 fresh-database gate, not a Phase 4 source-integration release blocker.
+
+## 7. Remaining Phase 4 source gates
+
+1. Finish the broader cross-module deletion, restoration, re-parenting, and transaction-side-effect audit.
+2. Verify the new controlled Administrator reconciliation endpoint through exact-head CI and continue the wider cross-module audit.
+3. Consolidate regression coverage for any additional failure paths identified by the remaining audit.
+4. Complete the final exact-head CI verification after the last application-code change.
+
+## 8. Explicitly unverified / excluded
+
+- Deployed Apps Script runtime and Google Sheets service behavior.
+- Real Google account identity, role propagation, and authorization.
+- Browser acceptance of dashboards, Gantt, reports, exports, and public client decks.
+- Disposable spreadsheet migration, rollback, and restore rehearsal.
+- Production deployment and production release approval.
+
+These activities remain excluded under the current user constraint. They must be shown as unverified, not passed.
+
+## 9. Current release decision
+
+**Phase 4 is not yet closed. PR #108 remains draft, open, and unmerged.** The source-level security review has found no new confirmed defect in the slices reviewed, and the latest verified code head has 1,048 passing automated checks. The remaining source gates above must be closed before declaring Phase 4 source work complete. The Administrator reconciliation endpoint is now implemented at source level, including immutable before-image attestation, journal-only dispositions, and a fail-closed schema preflight on both apply and recovery. Exact-head source-level CI is verified at the application-code commit; deployed runtime behavior is not verified. Historical journal rows created before before-image attestation remain ineligible for automated reconciliation. No merge or production deployment is authorized by this report.
+
+
+## Exact-head verification — 2026-12-06
+
+- Latest PR head: `0f01ab7eade18aaabf7bf4dffb77bfecb13d8cc9` (documentation/test-only commits after application-code head `c4fbd4c6adddf10211f8d8c595e01fa1d81e79e7`).
+- Project Controls Tests: **648 passed / 0 failed**, run [#3408](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338596).
+- Project Health Tests: **219 passed / 0 failed**, run [#2455](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338586).
+- PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4087](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338659).
+- Total: **1,059 passed / 0 failed**.
+- The tested application-code commit is unchanged by the documentation/test-only commits at the PR head. This is source-level Node/VM/mock CI only; it does not verify deployed Apps Script or live Sheets behavior.
+
+
+## Exact-head verification — 2026-12-06 (schema preflight included)
+
+- Application-code commit: `0eed4eaa85b8046a2af6ea5073f8068f69b3e91d`; test-only PR head: `d0754f1f2df17bd9563af65876cf0662bd28952f`.
+- Project Controls Tests: **651 passed / 0 failed**, run [#3417](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773955).
+- Project Health Tests: **219 passed / 0 failed**, run [#2460](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773951).
+- PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4095](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773971).
+- Total: **1,062 passed / 0 failed**.
+- Later PR commits are test/documentation-only. These are source-level Node/VM/mock checks, not deployed Apps Script or live Sheets tests.
+
+
+## 10. Final source-level gate disposition — 2026-12-06
+
+- Cross-module deletion/restoration/re-parenting sweep: closed for the reviewed API inventory; no new confirmed defect found. See the dated audit-log disposition.
+- Controlled Change Set Administrator reconciliation: implemented and regression-tested for newly attested journal entries. Historical journal rows without `Before_Images_Hash` and the preparation audit remain fail-closed and require separate evidence-based repair.
+- Transaction regression consolidation: complete for currently identified scenarios; exact-head CI is 1,062/1,062 passed.
+- Legacy 18-table header recovery: deferred to Phase 5 because no authoritative historical workbook/schema artifact is present. No headers were guessed.
+- Deployment precondition: the approved schema migration must add the new Change Set Journal columns before using apply/reconciliation on a database that has not yet been migrated. The new APIs preflight and refuse if columns are missing; they do not mutate schema or create backups themselves.
+
+**Source-level Phase 4 work is complete for the reviewed scope.** PR #108 remains draft/open/unmerged pending repository review. Live Apps Script runtime, real Google identity, browser acceptance, disposable-sheet migration/restore, and production deployment remain explicitly unverified/excluded; this is not a production release approval.
+
+
+## 11. Latest continuation — 2026-12-06
+
+The earlier gate sections above are historical checkpoints; the following is the current source-level disposition and supersedes older implementation/test-count statements where they differ.
+
+### Newly completed source-level corrections
+- Archived-project mutation guards were added to Team Workload, Procurement, Financial Monitoring, generic Project Control Registry save/delete, and dedicated WBS deletion paths. The guard runs after project authorization and before target-record reads.
+- Project Controls registry save now validates every supplied WBS reference for Milestones, Deliverables, Permits, Risks, Issues, Repository Links, and Approvals. WBS archive/delete preflights now include the corresponding Main/Sub WBS references from those registry families.
+- User creation now recovers a generated User_ID from the mutable record object when a sheet append partially persists and throws, allowing the existing compensation path to remove the partial profile and related state.
+- `batchUpdateRecordsById_` now invalidates the table cache after successful bulk updates.
+- Change Set Administrator reconciliation now reuses an exact prior decision audit after an uncertain journal write, rejects conflicting or missing decision-audit evidence, invalidates caches before uncertain rereads, and verifies every reconciliation journal field before reporting success. Partial journal states remain fail-closed for controlled Administrator review.
+
+### Latest exact source/test CI
+The latest application-code commit is `61ca93a948c166f6c410447bd867e5fc0251b375`; the reconciliation regression-test commit is `fda38bfef0403ce8ef5f7acaf218c97766a2320b`. Documentation-only commits follow these code/test commits.
+- Project Controls: **658 passed / 0 failed** — [run #3495](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192325)
+- Project Health: **222 passed / 0 failed** — [run #2523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192313)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4169](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192322)
+- Total: **1,073 passed / 0 failed**.
+
+### Remaining source-level work
+- Continue the endpoint-by-endpoint review of specialized Governance transitions, EVM lifecycle operations, import/reset, and any remaining multi-record rollback/cache paths. Do not apply blanket archived-project guards where legitimate close-out transitions may need a separately defined policy.
+- Continue dashboard, portfolio, and PMO digest consistency review after the already completed financial currency/nullable-total and progress-availability corrections.
+- Complete a final exact-head release-gate reconciliation after the remaining source review. Keep the Phase 5 manifest incomplete: 18 required ordered legacy header gaps still lack authoritative source evidence.
+
+### Release decision and excluded verification
+**Phase 4 remains in progress at source level; PR #108 remains open, draft, and unmerged.** No merge, clasp synchronization, deployment, migration, or live spreadsheet modification was performed. The user-excluded checks—deployed Apps Script/Sheets runtime, real Google identity/role authorization, browser acceptance, and disposable-spreadsheet migration/restore—remain explicitly unverified and are not represented as passed. All work and CI used the existing zero-cost repository workflow.
+
+
+### Latest continuation — database transfer/idempotency boundary — 2026-12-06
+
+The import/reset source audit found and corrected a stale-response hazard in the durable idempotency ledger:
+- Start Fresh retains the target ledger but converts prior `COMPLETED` rows to `RESET_INVALIDATED`, clears replay JSON, and preserves `IN_PROGRESS`/`INDETERMINATE` rows unchanged.
+- Database import does not import the source spreadsheet's API_Request_Ledger. It snapshots and preserves the target instance ledger, invalidates its completed replay responses after the business-data import, and restores the snapshot if rollback is required.
+- `RESET_INVALIDATED` keys fail closed until their original 90-day expiry; expired entries may then be reused/cleaned under the existing bounded retention rules.
+- Missing/duplicate Request_ID identities are preflighted before the first invalidation write.
+
+Exact test head `d28b9461ecbc245e9decc9fa08db46a459e86fcb` passed all required workflows:
+- Project Controls: **662 passed / 0 failed** — [run #3523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795590)
+- Project Health: **224 passed / 0 failed** — [run #2548](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795561)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4197](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795559)
+- Total: **1,079 passed / 0 failed**.
+
+No Start Fresh or import was executed. These remain Node/VM/source-level tests, not live or disposable Sheets rehearsal. Phase 4 remains open at source level; the wider Governance/EVM/import-reset and reporting review plus final release-gate reconciliation continue. Phase 5 still has 18 required ordered header gaps. PR #108 remains draft/open/unmerged; no live data, production deployment, or paid service was used.
+
+
+## 12. Latest source-level continuation — 2026-12-06
+
+This section supersedes earlier remaining-work and exact-head statements where they differ.
+
+### Additional lifecycle and foreign-key corrections
+- WBS archive and restore now both require an active owning project before target-record reads. The guard is applied to the complete WBS archive endpoint, not only restoration.
+- Sub WBS archive and deletion reference preflights now include `Repository_Links.Related_Sub_WBS_ID`, preventing a dangling repository reference.
+- Existing Governance policy exceptions are preserved: controlled close-out of existing meetings, document transmittals/revisions, final Change Request approvals, and Unified Action completion/cancellation remain permitted after project archival. New governance work remains blocked. No blanket guard was added to those close-out transitions.
+
+### Additional reporting consistency corrections
+- Portfolio budget and actual totals require complete valid financial rows for every visible project; partial totals are unavailable when any visible project has missing/incomplete financial coverage.
+- Portfolio, Executive Dashboard, and threshold digest now share one case-insensitive active workload status rule; Completed, Cancelled, Released, and Inactive assignments are excluded consistently.
+- Empty Team_Workload data is reported as `no_records`, with unavailable over-allocation counts/lists, rather than implying zero overallocated people. Threshold digest text also discloses no workload records.
+
+### Import/reset source review
+- Start Fresh and Google Sheets import build their target snapshots before destructive writes, create a Drive backup before clearing/replacing target data, and restore the planned sheets plus target idempotency ledger on caught failures.
+- Import coverage rejects populated source/target tabs missing on the opposite side and requires matching ordered headers for tabs included in the plan. The source ledger is not imported; the target ledger is preserved and completed replay responses are invalidated.
+- Added regression coverage for the import plan snapshot/backup/write/rollback ordering. Neither Start Fresh nor import was executed; live/disposable spreadsheet rehearsal remains excluded.
+
+### Exact tested source head
+Application/test head: `6da1f431f0da17267bd19124878fe74d51541c33`. Subsequent commits update audit documentation and PR metadata only.
+- Project Controls: **669 passed / 0 failed** — [run #3579](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193237)
+- Project Health: **228 passed / 0 failed** — [run #2591](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193201)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4247](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193135)
+- Total: **1,090 passed / 0 failed**.
+
+### Current disposition
+**Phase 4 remains in progress at source level.** The archived-project, registry/WBS foreign-key, transaction compensation/cache, import/reset/idempotency, and current reporting slices described above have been reviewed and regression-tested. Remaining work is the final wider endpoint-by-endpoint review of specialized Governance/EVM interactions, residual rollback/cache paths, and final dashboard/portfolio/digest consistency reconciliation. The fresh-database manifest remains `DRAFT_INCOMPLETE` with 18 unresolved required ordered legacy headers; no headers were inferred. PR #108 remains open, draft, and unmerged. No merge, clasp sync, deployment, migration, live database modification, or paid service was used.
+
+The excluded validations remain unverified: deployed Apps Script and real Sheets service behavior, real Google account identity/role authorization, browser acceptance, and disposable-spreadsheet migration/restore rehearsal.
+
+
+## 13. EVM archive-flag normalization — 2026-12-06
+
+The EVM evidence-reference validator now uses the shared `isTruthySheetFlag_` helper for Activity, Sub-Activity, Task, and parent Activity archive flags. This closes the source-level mismatch where EVM rejected literal `TRUE` but could accept `YES`/`1`, unlike the shared project and WBS lifecycle guards. Regression coverage verifies those alternate truthy values are rejected.
+
+Exact test head `33c45cb46626ff3ea29446b7c357d50f489406b3` passed:
+- Project Controls: **669 passed / 0 failed** — [run #3587](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512868)
+- Project Health: **228 passed / 0 failed** — [run #2597](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512874)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4254](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512880)
+- Total: **1,090 passed / 0 failed**.
+
+This is source/VM-level evidence only. Deployed Apps Script and live Sheets behavior remain unverified; Phase 4 remains open pending the wider source audit and final release-gate reconciliation.
+
+
+## 14. Governance/EVM and quality-acceptance compensation follow-up — 2026-12-06
+
+A source-level review covered the specialized Governance transition paths and EVM baseline/evidence/actual-cost/period lifecycle operations. Their reviewed record-plus-audit persistence uses the shared compensation helpers. Existing EVM regression coverage includes partial record-write, partial audit-write, and update failure injection.
+
+The multi-step Quality Acceptance path now has direct behavioral coverage for its progress-compensation helper, including preservation of prior audit history and continued cleanup/recalculation attempts when one rollback step fails.
+
+Reporting review cross-checked portfolio financial coverage/currency, workload status and no-record semantics, executive latest-progress selection, threshold digest coverage notes, and unified PMO digest propagation. No new mismatch was identified in this reviewed slice.
+
+Latest exact PR test head: 402a7e4e4de6afba8fac23c062a39ed375a4f8d5 (test-only commits after application-code head 33c45cb46626ff3ea29446b7c357d50f489406b3).
+- Project Controls: **671 passed / 0 failed** — [run #3596](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977451)
+- Project Health: **228 passed / 0 failed** — [run #2603](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977368)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4263](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977445)
+- Total: **1,092 passed / 0 failed**.
+
+This remains source-level validation. The wider Phase 4 endpoint/reference audit and final exact-head release-gate reconciliation are still pending. The 18 required legacy header gaps remain unresolved; the fresh-database manifest remains DRAFT_INCOMPLETE. PR #108 remains draft/open/unmerged. Live Apps Script/Sheets, real identity, browser, disposable-sheet migration/restore, merge, and deployment remain excluded.
+
+
+## 15. Database transfer/reset and execution hierarchy follow-up — 2026-12-06
+
+Reviewed database import coverage and ordering, target sheet value/formula snapshots, pre-import backup, idempotency-ledger preservation/invalidation, rollback across planned tabs, audit cleanup, and Start Fresh regression contracts. Added two VM behavioral tests for snapshot restore values/formulas/cache invalidation and sheet row expansion.
+
+Also reviewed Change Set adapter compensation and journal-state controls, Administrator reconciliation verification, execution re-parent reference guards, and archive/restore ancestry and dependency preflights. No additional source-level defect was identified in this reviewed slice.
+
+Latest exact test head f7081db1657fa2140e8220af559c43b516c3c169:
+- Project Controls **673 passed / 0 failed** — [run #3599](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723163)
+- Project Health **228 passed / 0 failed** — [run #2605](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723154)
+- PMO Snapshot Integrity **193 passed / 0 failed** — [run #4273](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723151)
+- Total **1,094 passed / 0 failed**.
+
+All three PR workflows passed. This is still source-level validation only. Phase 4 is not closed: remaining endpoint/reference-family review and final release-gate reconciliation are open; 18 legacy header definitions remain unrecovered and the fresh-database manifest remains DRAFT_INCOMPLETE. PR #108 remains draft/open/unmerged; no production deployment or live database change was made.
+
+
+
+## 16. Project baseline lifecycle guard — 2026-12-06
+
+The source audit identified that `apiCreateProjectBaseline` lacked an explicit active-project preflight. It now calls `assertExecutionProjectActive_` while holding the existing ScriptLock and before snapshot or insert work. A VM regression test verifies missing and archived projects fail without snapshot or baseline side effects.
+
+Exact PR test head `8c532f1b4c1f998e49658d07e5f91fe8d93e908e` passed:
+- Project Controls: **674/674** — [run #3606](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940386).
+- Project Health: **228/228** — [run #2610](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940270).
+- PMO Snapshot Insert Integrity: **193/193** — [run #4273](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940334).
+- Total: **1,095 passed / 0 failed**.
+
+All are source-level CI checks. The broader endpoint/reference audit and final release-gate reconciliation remain open. The 18 legacy header gaps remain a Phase 5 dependency; PR #108 remains draft/open/unmerged. No live database or production deployment was touched.
+
+
+
+## 17. Project calendar assignment lifecycle guard — 2026-12-06
+
+A source review found that project calendar assignment validated project existence but not active lifecycle state. The adapter now invokes `assertExecutionProjectActive_` under ScriptLock before creating an assignment. The archived-project regression case and active compare-and-set fixture both pass in the Node VM harness.
+
+Application-code head `30eeed60ad92f0d4edb043ea9ce107154532c689`; test head `ca6782a0f1de1f199badc8cb1317605b0bdb7b53`.
+- Project Controls **675/675** — [run #3614](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668258040).
+- Project Health **228/228** — [run #2614](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668204105).
+- PMO Snapshot Insert Integrity **193/193** — [run #4281](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668258055).
+- Total **1,096 passed / 0 failed**.
+
+The broader endpoint/reference audit and final release gate remain open. The 18 unresolved legacy header gaps remain a Phase 5 dependency. PR #108 remains draft/open/unmerged; no live database or production deployment was touched.
