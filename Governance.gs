@@ -251,6 +251,7 @@ function apiSaveMeetingRecord(projectId, payload) {
   try {
     ctx = assertPermission_('Meeting_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const pid = String(projectId || '').trim();
     if (!pid) throw new Error('Project_ID is required.');
     if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)) throw new Error('Project not found.');
@@ -346,6 +347,7 @@ function apiSaveChangeRequest(projectId, payload) {
   try {
     ctx = assertPermission_('Change_Management', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const pid = String(projectId || '').trim();
     if (!pid) throw new Error('Project_ID is required.');
     if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)) throw new Error('Project not found.');
@@ -390,6 +392,7 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
   try {
     ctx = assertPermission_('Approvals', decisionAction ? 'approve' : 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    if (!decisionAction) assertExecutionProjectActive_(projectId);
     const change = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
     assertRecordProjectOwnership_(change, projectId, 'Change Request');
     if (String(change.Status || '') !== 'InReview') throw new Error('Change approvals can only be recorded while the request is InReview.');
@@ -581,6 +584,9 @@ function apiTransitionChangeRequest(projectId, changeRequestId, nextStatus, reas
   try {
     ctx = assertPermission_(moduleName, action, projectId);
     assertProjectAssignment_(ctx, projectId);
+    if (['Approved', 'Rejected', 'Withdrawn'].indexOf(String(nextStatus || '').trim()) === -1) {
+      assertExecutionProjectActive_(projectId);
+    }
     const current = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
     assertRecordProjectOwnership_(current, projectId, 'Change Request');
     const approvals = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(row =>
@@ -701,6 +707,7 @@ function apiUpsertUnifiedAction(projectId, payload) {
   try {
     ctx = assertPermission_('Action_Register', actionId ? 'edit' : 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const status = String(input.Status || input.status || 'Open');
     if (!['Open', 'InProgress', 'Blocked', 'Completed', 'Cancelled'].includes(status)) throw new Error('Invalid action status.');
     const sourceModule = governanceText_(input.Source_Module || input.sourceModule, 'Source_Module');
@@ -770,6 +777,9 @@ function apiTransitionUnifiedAction(projectId, actionId, nextStatus) {
   try {
     ctx = assertPermission_('Action_Register', 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    if (['Completed', 'Cancelled'].indexOf(String(nextStatus || '').trim()) === -1) {
+      assertExecutionProjectActive_(projectId);
+    }
     const existing = findRecordRowById_(DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Action_ID', actionId);
     assertRecordProjectOwnership_(existing, projectId, 'Unified Action');
     const from = String(existing.Status || 'Open');
@@ -806,6 +816,7 @@ function apiCreateDocumentRevision(projectId, payload) {
   try {
     ctx = assertPermission_('Document_Control', 'create', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const input = payload || {};
     const documentNumber = governanceText_(input.Document_Number || input.documentNumber, 'Document_Number');
     const rows = (getTableRecords_(DB_CONFIG.TABS.DOCUMENT_REGISTER) || []).filter(row =>
@@ -849,6 +860,7 @@ function apiSubmitDocumentRevisionForReview(projectId, documentRecordId) {
   try {
     ctx = assertPermission_('Document_Control', 'edit', projectId);
     assertProjectAssignment_(ctx, projectId);
+    assertExecutionProjectActive_(projectId);
     const existing = findRecordRowById_(DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID', documentRecordId);
     assertRecordProjectOwnership_(existing, projectId, 'Document revision');
     if (String(existing.Status || '') !== 'Draft') throw new Error('Only Draft document revisions can be submitted for review.');
