@@ -1,0 +1,51 @@
+# Phase 4 — Transaction and Rollback Regression Coverage Matrix
+
+**Review date:** 2026-12-06  
+**Verified application-code head:** `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0`  
+**Exact-head CI:** 1,048 passed / 0 failed across the three required workflows.
+
+This matrix consolidates the existing source-level Node/VM/mock regression coverage. It is an index of tested contracts, not proof of live Google Sheets transaction behavior.
+
+## 1. Covered transaction families
+
+| Transaction family | Regression file | Verified scenarios |
+|---|---|---|
+| Project creation | `tests/project-create-transaction.test.js` | Success across project/creator-assignment/audit writes; audit failure compensation; partial assignment write with generated-ID recovery. |
+| Activity and dependency synchronization | `tests/activity-transaction-compensation.test.js` | Activity write inside compensation boundary; best-effort attempt of every compensation step; audit-failure dependency restoration one row at a time. |
+| Change Set apply/rollback | `tests/change-set-apps-script.test.js` | Lock/project/revision/journal checks; allowlisted domains; baseline provenance; fingerprint replay; partial create/update/delete compensation; before-image registration; duplicate/foreign journal rejection; uncertain final journal write; compare-before-restore; unknown/malformed journal-state refusal. |
+| EVM Actual Cost and evidence | `tests/evm-apps-script-api.test.js` | Partial create/update writes; partial audit persistence; before-image restoration; incomplete rollback reporting; helper wiring across create/review endpoints; baseline/source ownership and evidence revalidation. |
+| WBS archive/delete/restore/re-parent | `tests/change-set-apps-script.test.js`, `tests/execution-project-state.test.js`, and hierarchy suites | Main/legacy Sub WBS and Activity reference preflight; progress roll-up compensation; restore ancestry; archived parent rejection; CPM/quality/EVM/Unified Action references; child-node re-parent protection. |
+| Database reset/import safety | `tests/phase3-database-reset.test.js` | Required tab coverage; auxiliary sheet inclusion; populated source/target mismatch refusal; backup-before-clear ordering; Phase 3 records included in reset scope. |
+| Authentication and privileged mutations | `tests/api-auth-coverage.test.js` | Allowlist synchronization; privileged Administrator checks; lock-held authorization refresh; admin invariants; backup/template/reset/import authorization; project/WBS/activity/progress lock coverage. |
+
+## 2. Important verified failure semantics
+
+- A primary write that mutates storage and then throws is included in compensation, not assumed to have failed before persistence.
+- A generated ID assigned before a partial insert failure is recovered so the partial row can be removed.
+- Compensation continues attempting independent restore/delete/recalculation steps after an earlier compensation step fails.
+- Audit failure is treated as part of the transaction boundary; newly written audit rows are removed only when they can be identified as new to the failed operation.
+- Change Set rollback does not blindly overwrite a row that changed after the original transaction. Identity, ownership, Change_Set_ID, and expected revision are checked.
+- Uncertain final Change Set journal writes do not trigger an automatic rollback after all business operations and audit writes have succeeded.
+- Unknown, malformed, duplicate, or identity-mismatched journal states remain blocked pending Administrator reconciliation.
+
+## 3. Consolidation status
+
+The existing tests are distributed across the owning module suites rather than one monolithic test file. This is intentional: transaction fixtures remain close to the module and adapter whose behavior they exercise. This document provides the cross-module index and prevents the same coverage from being repeatedly treated as absent.
+
+No new source-level test failure was found in the latest exact-code-head workflows. The three workflows reported:
+
+- Project Controls: 638 passed / 0 failed.
+- Project Health: 219 passed / 0 failed.
+- PMO Snapshot Integrity: 191 passed / 0 failed.
+- Total: 1,048 passed / 0 failed.
+
+## 4. Remaining test gaps and explicit exclusions
+
+1. The broader cross-module audit may identify additional transaction paths requiring tests; this matrix must be extended when that happens.
+2. The proposed protected Administrator Change Set reconciliation endpoint is not implemented, so its authorization, compare-and-set, committed/rolled-back verification, mixed-state refusal, and audit-failure tests do not yet exist.
+3. Node/VM mocks do not reproduce Apps Script ScriptLock scheduling, Google Sheets partial-write behavior, spreadsheet quotas, or external writers. Live/disposable-sheet failure injection and lock-contention tests remain unverified and are excluded by the current constraint.
+4. Browser acceptance, real Google account identity/role behavior, and production deployment are not covered by these tests.
+
+## 5. Release interpretation
+
+**Regression consolidation is complete for the currently identified transaction families and their existing tests.** It does not close the broader cross-module audit or the future Administrator reconciliation endpoint. Re-run all three required workflows after any subsequent application-code change and update this matrix with the exact new code head and results.
