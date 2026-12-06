@@ -227,7 +227,7 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
 
 test('portfolio financial roll-ups suppress sums when project currencies are mixed or missing', () => {
  const helperStart = codeGs.indexOf('function getConsistentProjectCurrency_(');
- const helperEnd = codeGs.indexOf('\\nfunction ', helperStart + 10);
+ const helperEnd = codeGs.indexOf('function sumNullableNonNegativeField_', helperStart + 10);
  assert.ok(helperStart >= 0 && helperEnd > helperStart);
  const helperSource = codeGs.slice(helperStart, helperEnd);
  assert.match(helperSource, /currencies\.some/);
