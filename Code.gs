@@ -5962,7 +5962,8 @@ function apiGetScheduleRiskData(activeProjectId, options) {
 
   const ctx = assertPermission_('Projects', 'view', pid || null);
   const canViewModule = function (moduleName) {
-    return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+    return ctx.isAdmin === true ||
+      Boolean(ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true);
   };
 
   const projectsAll = safePhase15Rows_(resolvePhase15TabName_('projects'));
@@ -5973,7 +5974,7 @@ function apiGetScheduleRiskData(activeProjectId, options) {
     const pKey = String(p.Project_ID || '').trim();
     if (!pKey) return;
     projectMap[pKey] = p.Project_Name || pKey;
-    if (ctx.isGlobalViewer || ctx.assignedProjectIds.includes(pKey)) {
+    if (ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(pKey)) {
       visibleIds.add(pKey);
     }
   });
