@@ -377,3 +377,39 @@ test('expired completed cleanup is bounded to twenty rows per request', () => {
   assert.equal(before, 23);
   assert.equal(h.rows.length, 4);
 });
+
+
+test('database reset invalidates completed responses but preserves unresolved ledger states', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  const row = fields => h.headers.map(header => fields[header] === undefined ? '' : fields[header]);
+  h.rows.push(row({ Request_ID: 'REQ-IN-PROGRESS', Status: 'IN_PROGRESS', Scope_Key: 'scope-in-progress' }));
+  h.rows.push(row({ Request_ID: 'REQ-INDETERMINATE', Status: 'INDETERMINATE', Scope_Key: 'scope-indeterminate' }));
+  const invalidated = h.context.invalidateCompletedIdempotencyReplays_('Start Fresh invalidated old success responses.', '2026-12-06T00:00:00.000Z');
+  const statusIndex = h.headers.indexOf('Status');
+  const responseIndex = h.headers.indexOf('Response_JSON');
+  const failureIndex = h.headers.indexOf('Failure_Message');
+  assert.equal(invalidated, 1);
+  assert.equal(h.rows[1][statusIndex], 'RESET_INVALIDATED');
+  assert.equal(h.rows[1][responseIndex], '');
+  assert.match(h.rows[1][failureIndex], /Start Fresh/);
+  assert.equal(h.rows[2][statusIndex], 'IN_PROGRESS');
+  assert.equal(h.rows[3][statusIndex], 'INDETERMINATE');
+});
+
+test('reset-invalidated idempotency keys block stale replay until their original retention expires', () => {
+  const h = createHarness();
+  const args = [{ Project_ID: 'P-1', Module_Name: 'Civil' }];
+  h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key);
+  const statusIndex = h.headers.indexOf('Status');
+  const responseIndex = h.headers.indexOf('Response_JSON');
+  const expiryIndex = h.headers.indexOf('Expires_At');
+  h.rows[1][statusIndex] = 'RESET_INVALIDATED';
+  h.rows[1][responseIndex] = '';
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key), /IDEMPOTENCY_RESET_INVALIDATED/);
+  assert.equal(h.calls, 1, 'stale successful mutation must not be replayed');
+  h.rows[1][expiryIndex] = '2020-01-01T00:00:00Z';
+  h.context.dispatchIdempotentMutationV2_(endpoint, args, 'token', key);
+  assert.equal(h.calls, 2, 'the key may be reused after the original 90-day retention window');
+  assert.equal(h.rows[1][statusIndex], 'COMPLETED');
+});
