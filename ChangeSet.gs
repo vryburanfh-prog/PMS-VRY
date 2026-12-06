@@ -334,7 +334,13 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
 function changeSetDomainRecord_(domain, recordId, projectId) {
   const cfg = changeSetDomainConfig_(domain);
   if (!cfg) throw new Error('Unsupported change-set domain: ' + domain);
-  const record = findRecordRowById_(cfg.tab, cfg.id, recordId);
+  const matches = (getTableRecords_(cfg.tab) || []).filter(function (row) {
+    return String(row[cfg.id] || '').trim() === String(recordId || '').trim();
+  });
+  if (matches.length > 1) {
+    throw new Error('Change target ID is duplicated in ' + cfg.tab + '; Administrator reconciliation is required: ' + recordId);
+  }
+  const record = matches[0] || null;
   if (!record) return null;
   const owner = String(record[cfg.project] || '').trim();
   if (owner !== String(projectId).trim()) throw new Error('Change target belongs to another project: ' + recordId);
@@ -584,7 +590,13 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       if (snapshotId !== String(recordId || '').trim() || snapshotOwner !== pid) {
         throw new Error('Change-set rollback snapshot identity or project ownership is invalid.');
       }
-      const current = findRecordRowById_(cfg.tab, cfg.id, recordId);
+      const currentMatches = (getTableRecords_(cfg.tab) || []).filter(function (row) {
+        return String(row[cfg.id] || '').trim() === String(recordId || '').trim();
+      });
+      if (currentMatches.length > 1) {
+        throw new Error('Change-set rollback target ID is duplicated; restoration was blocked for Administrator reconciliation.');
+      }
+      const current = currentMatches[0] || null;
       if (current) {
         const currentOwner = String(current[cfg.project] || current.Project_ID || '').trim();
         if (currentOwner !== pid) {
