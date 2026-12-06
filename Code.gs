@@ -1756,6 +1756,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
     const ctx = assertPrivilegedWbsRole_(projectId, 'edit');
+    assertExecutionProjectActive_(projectId);
     const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
     const type = String(recordType || '').toLowerCase();
     if (!types[type]) throw new Error('Invalid WBS record type.');
@@ -1791,7 +1792,6 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
       }
     }
     if (!archiveFlag) {
-      assertExecutionProjectActive_(pid);
       // Re-resolve ancestry under the mutation lock so restored nodes cannot
       // become active beneath an archived or missing parent.
       if (type === 'main') {
