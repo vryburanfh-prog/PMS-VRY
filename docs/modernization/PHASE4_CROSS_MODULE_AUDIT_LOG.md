@@ -413,3 +413,22 @@ The EVM evidence-reference validator already rejected archived Activities, Sub-A
 - Total: **1,090 passed / 0 failed**.
 
 These are Node/VM/source-level checks only. They do not substitute for deployed Apps Script or live Sheets validation.
+
+
+## Governance and EVM transaction-path review — 2026-12-06
+
+A source-level pass reviewed the specialized Governance transitions and EVM lifecycle endpoints against their lock, persistence, audit, and compensation helpers.
+
+- Governance create/update/transition paths reviewed in this pass use the shared saveRecordAndAuditUnderLock_ transaction helper for the individual governed record and its audit event.
+- Quality acceptance is the notable multi-step Governance path: it persists the acceptance record and audit, recalculates the project progress hierarchy, and invokes rollbackExecutionMutationAndRecalculate_ if recalculation fails.
+- EVM baseline, earned-value evidence, actual-cost, period-control, and snapshot persistence paths use evmPersistNewRecordAndAuditUnderLock_ / evmPersistUpdateAndAuditUnderLock_. The helpers compensate the record and remove only audit rows created by the failed attempt. Existing EVM tests inject partial record writes, partial audit writes, and update failures.
+- The quality-acceptance compensation helper previously had source-contract coverage but lacked direct behavioral failure-injection coverage. Two tests were added: one verifies deletion of only the new acceptance row/audit while preserving pre-existing audit history and recalculating progress; the other verifies audit cleanup and progress recalculation are still attempted when record deletion itself fails, with the incomplete rollback surfaced as an error.
+- Reporting review cross-checked portfolio financial completeness/currency, workload active-status and empty-source handling, executive latest-progress selection, alert-threshold coverage states, and unified PMO digest propagation. No additional inconsistency was identified in this reviewed slice.
+
+Exact test head: 402a7e4e4de6afba8fac23c062a39ed375a4f8d5.
+- Project Controls: **671 passed / 0 failed** — [PR run #3596](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977451)
+- Project Health: **228 passed / 0 failed** — [PR run #2603](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977368)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [PR run #4263](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47665977445)
+- Total: **1,092 passed / 0 failed**.
+
+These remain Node/VM/mock/static tests. No deployed Apps Script, real Google Sheets, browser, or disposable-spreadsheet test is claimed. The wider Phase 4 audit and final release-gate reconciliation remain open.
