@@ -445,7 +445,7 @@ Added two behavioral tests for restoreDatabaseSheetSnapshot_: restoring a prior 
 Latest exact test head: f7081db1657fa2140e8220af559c43b516c3c169.
 - Project Controls: **673 passed / 0 failed** — [PR run #3599](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723163)
 - Project Health: **228 passed / 0 failed** — [PR run #2605](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723154)
-- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [PR run #4266](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723151)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [PR run #4273](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723151)
 - Total: **1,094 passed / 0 failed**.
 
 All three PR workflows and both push workflows completed successfully. Evidence remains Node/VM/mock/static only; no live Apps Script, Sheets, identity, browser, or migration/restore acceptance is claimed. Phase 4 remains open pending the remaining source audit and final release-gate reconciliation.
@@ -461,9 +461,9 @@ A lifecycle cross-check found that `apiCreateProjectBaseline` checked project-sc
 Added a VM behavioral regression test that injects both missing-project and archived-project failures and verifies that neither snapshot capture nor baseline insertion is attempted.
 
 Exact test head: `8c532f1b4c1f998e49658d07e5f91fe8d93e908e`.
-- Project Controls: **674 passed / 0 failed** — [PR run #3605](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940386)
-- Project Health: **228 passed / 0 failed** — [PR run #2607](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940270)
-- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [PR run #4266](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940334)
+- Project Controls: **674 passed / 0 failed** — [PR run #3606](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940386)
+- Project Health: **228 passed / 0 failed** — [PR run #2610](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940270)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [PR run #4273](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940334)
 - Total: **1,095 passed / 0 failed**.
 
 All three PR workflows passed; the Project Controls push workflow also passed. The PMO Snapshot push workflow passed. These are Node/VM/mock/static tests only, not deployed Apps Script or live Sheets acceptance. The broader Phase 4 endpoint/reference audit and final release-gate reconciliation remain open.
