@@ -1057,6 +1057,11 @@ function apiGetProjectOverviewData(projectId) {
   };
 }
 
+function isActiveTeamWorkloadAssignment_(record) {
+  const status = String((record && record.Assignment_Status) || 'Active').trim().toLowerCase();
+  return !['completed', 'cancelled', 'released', 'inactive'].includes(status);
+}
+
 function apiGetPortfolioData(filters) {
   const ctx = assertPermission_('Portfolio', 'view', null);
   filters = filters || {};
@@ -1207,7 +1212,7 @@ function apiGetPortfolioData(filters) {
   // Consolidate resource utilization only when the caller can view complete, valid workload data.
   const empAllocMap = {};
   let workloadCoverageComplete = canViewWorkload;
-  const activeWorkloadRows = workload.filter(w => visibleIds.has(String(w.Assigned_Project_ID).trim()) && String(w.Assignment_Status) !== 'Completed');
+  const activeWorkloadRows = workload.filter(w => visibleIds.has(String(w.Assigned_Project_ID).trim()) && isActiveTeamWorkloadAssignment_(w));
   activeWorkloadRows.forEach(w => {
     const empKey = String(w.Employee_ID || w.Employee_Name || '').trim().toLowerCase();
     const pct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
@@ -5357,8 +5362,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     const empId = String(w.Employee_ID || '').trim();
     const empName = String(w.Employee_Name || '').trim();
     const empKey = (empId || empName).toLowerCase();
-    const status = String(w.Assignment_Status || 'Active').trim();
-    const isActive = !['Completed', 'Cancelled', 'Released', 'Inactive'].includes(status);
+    const isActive = isActiveTeamWorkloadAssignment_(w);
     if (!isActive) return;
     const pct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
     const wPid = String(w.Assigned_Project_ID || '').trim();
