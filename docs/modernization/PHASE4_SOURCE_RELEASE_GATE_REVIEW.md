@@ -166,3 +166,35 @@ Exact test head `d28b9461ecbc245e9decc9fa08db46a459e86fcb` passed all required w
 - Total: **1,079 passed / 0 failed**.
 
 No Start Fresh or import was executed. These remain Node/VM/source-level tests, not live or disposable Sheets rehearsal. Phase 4 remains open at source level; the wider Governance/EVM/import-reset and reporting review plus final release-gate reconciliation continue. Phase 5 still has 18 required ordered header gaps. PR #108 remains draft/open/unmerged; no live data, production deployment, or paid service was used.
+
+
+## 12. Latest source-level continuation — 2026-12-06
+
+This section supersedes earlier remaining-work and exact-head statements where they differ.
+
+### Additional lifecycle and foreign-key corrections
+- WBS archive and restore now both require an active owning project before target-record reads. The guard is applied to the complete WBS archive endpoint, not only restoration.
+- Sub WBS archive and deletion reference preflights now include `Repository_Links.Related_Sub_WBS_ID`, preventing a dangling repository reference.
+- Existing Governance policy exceptions are preserved: controlled close-out of existing meetings, document transmittals/revisions, final Change Request approvals, and Unified Action completion/cancellation remain permitted after project archival. New governance work remains blocked. No blanket guard was added to those close-out transitions.
+
+### Additional reporting consistency corrections
+- Portfolio budget and actual totals require complete valid financial rows for every visible project; partial totals are unavailable when any visible project has missing/incomplete financial coverage.
+- Portfolio, Executive Dashboard, and threshold digest now share one case-insensitive active workload status rule; Completed, Cancelled, Released, and Inactive assignments are excluded consistently.
+- Empty Team_Workload data is reported as `no_records`, with unavailable over-allocation counts/lists, rather than implying zero overallocated people. Threshold digest text also discloses no workload records.
+
+### Import/reset source review
+- Start Fresh and Google Sheets import build their target snapshots before destructive writes, create a Drive backup before clearing/replacing target data, and restore the planned sheets plus target idempotency ledger on caught failures.
+- Import coverage rejects populated source/target tabs missing on the opposite side and requires matching ordered headers for tabs included in the plan. The source ledger is not imported; the target ledger is preserved and completed replay responses are invalidated.
+- Added regression coverage for the import plan snapshot/backup/write/rollback ordering. Neither Start Fresh nor import was executed; live/disposable spreadsheet rehearsal remains excluded.
+
+### Exact tested source head
+Application/test head: `6da1f431f0da17267bd19124878fe74d51541c33`. Subsequent commits update audit documentation and PR metadata only.
+- Project Controls: **669 passed / 0 failed** — [run #3579](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193237)
+- Project Health: **228 passed / 0 failed** — [run #2591](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193201)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4247](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664193135)
+- Total: **1,090 passed / 0 failed**.
+
+### Current disposition
+**Phase 4 remains in progress at source level.** The archived-project, registry/WBS foreign-key, transaction compensation/cache, import/reset/idempotency, and current reporting slices described above have been reviewed and regression-tested. Remaining work is the final wider endpoint-by-endpoint review of specialized Governance/EVM interactions, residual rollback/cache paths, and final dashboard/portfolio/digest consistency reconciliation. The fresh-database manifest remains `DRAFT_INCOMPLETE` with 18 unresolved required ordered legacy headers; no headers were inferred. PR #108 remains open, draft, and unmerged. No merge, clasp sync, deployment, migration, live database modification, or paid service was used.
+
+The excluded validations remain unverified: deployed Apps Script and real Sheets service behavior, real Google account identity/role authorization, browser acceptance, and disposable-spreadsheet migration/restore rehearsal.
