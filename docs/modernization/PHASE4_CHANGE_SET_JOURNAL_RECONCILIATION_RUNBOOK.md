@@ -57,3 +57,13 @@ A Rolled_Back row is only eligible for the existing same-ID/same-fingerprint ret
 ## Release limitation
 
 The Node/VM regression suite verifies source contracts and mocked transaction behavior. It does not verify ScriptLock behavior, partial Google Sheets writes, journal recovery, or before-image restoration in deployed Apps Script. A disposable-spreadsheet rehearsal and a controlled Administrator reconciliation design remain release gates.
+
+## Rollback compare-before-restore safeguard
+
+For a Change Set that is being compensated, the source now avoids blindly overwriting an existing same-project row:
+- If the current row already exactly matches the stored before-image, it is treated as already restored.
+- For an update, an existing row is restored only when its Change_Set_ID still identifies the transaction being reversed and its Record_Revision is exactly one greater than the before-image revision.
+- For a delete, if a row has reappeared but does not exactly match the before-image, restoration is blocked.
+- If the target row is absent, the validated before-image may be reinserted.
+
+A blocked restoration is a rollback failure requiring Administrator reconciliation. This guard is source-level and still needs a disposable-spreadsheet rehearsal; it does not make manual spreadsheet edits or external writers transactionally coordinated with ScriptLock.
