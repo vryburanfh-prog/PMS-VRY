@@ -201,3 +201,16 @@ These are source/VM/mock checks only. Deployed Apps Script and live Sheets behav
 - Total: **1,090 passed / 0 failed**.
 
 Checks remain Node/VM/mock/source-level only; deployed Apps Script and live Sheets behavior are unverified.
+
+
+## EVM archived execution-node flag regression — 2026-12-06
+
+- EVM evidence references now use the shared truthy-sheet-flag parser for Activity, Sub-Activity, Task, and parent Activity archive states. This closes the gap where YES/1 archive values were not treated like TRUE.
+- Regression coverage verifies archived Activity=YES, Sub-Activity=1, and Task=YES references are rejected.
+- Exact test head: `33c45cb46626ff3ea29446b7c357d50f489406b3`.
+- Project Controls: **669/669** — [run #3587](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512868).
+- Project Health: **228/228** — [run #2597](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512874).
+- PMO Snapshot Integrity: **193/193** — [run #4254](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512880).
+- Total: **1,090 passed / 0 failed**.
+
+Source/VM-level checks only; deployed Apps Script and live Sheets behavior remain unverified.
