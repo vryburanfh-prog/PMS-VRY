@@ -434,7 +434,8 @@ test('executive and threshold alerts gate workload and procurement data by permi
   assert.ok(execApi.includes("const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);"));
   assert.match(execApi, /const workloadAll = canViewWorkload[\s\S]*?: \[\]/);
   assert.match(execApi, /workloadData: \{/);
-  assert.match(execApi, /overallocatedCount: workloadCoverageComplete \?/);
+  assert.match(execApi, /overallocatedCount: workloadCoverageComplete && workloadHasRecords \?/);
+  assert.match(execApi, /status: !canViewWorkload \? 'restricted' : \(!workloadHasRecords \? 'no_records'/);
   assert.match(execApi, /Latest_Progress: canViewProgress && latestProgressRecord/);
   assert.match(execApi, /Procurement_Count: canViewProcurement \?/);
 
@@ -446,6 +447,9 @@ test('executive and threshold alerts gate workload and procurement data by permi
   assert.ok(alertApi.includes("const canViewProcurement = ctx.isAdmin === true || Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view === true);"));
   assert.match(alertApi, /nullableNonNegativeNumber_\(w\.Workload_Allocation_Pct\)/);
   assert.match(alertApi, /workloadCoverageComplete/);
+  assert.match(alertApi, /const workloadHasRecords = workloadRows\.length > 0/);
+  assert.match(alertApi, /status: !canViewWorkload \? 'restricted' : \(!workloadHasRecords \? 'no_records'/);
+  assert.match(alertApi, /isActiveTeamWorkloadAssignment_\(w\)/);
   assert.match(alertApi, /openProcurement: canViewProcurement \?/);
   assert.doesNotMatch(alertApi, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
   assert.match(codeGs, /Executive workload coverage:/);
