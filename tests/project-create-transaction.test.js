@@ -102,3 +102,48 @@ test('assignment failure after row append uses the generated ID to compensate th
   assert.equal(h.tables.Audit_Logs.length, 0);
   assert.equal(h.isLocked(), false);
 });
+
+
+test('user creation compensates a partially persisted user row when generated-ID insertion throws', () => {
+  const currentSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = currentSource.indexOf('function apiCreateUser(');
+  const open = currentSource.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < currentSource.length; i += 1) {
+    if (currentSource[i] === '{') depth += 1;
+    if (currentSource[i] === '}') { depth -= 1; if (depth === 0) { end = i + 1; break; } }
+  }
+  assert.ok(start >= 0 && end > start, 'apiCreateUser source must be extractable');
+  const tables = { Users: [], Projects: [], Project_Assignments: [], Auth_Credentials: [] };
+  let locked = false;
+  const context = {
+    LockService: { getScriptLock: () => ({ hasLock: () => locked, waitLock: () => { locked = true; }, releaseLock: () => { locked = false; } }) },
+    DB_CONFIG: { TABS: { USERS: 'Users', PROJECTS: 'Projects', PROJECT_ASSIGNMENTS: 'Project_Assignments', AUTH_CREDENTIALS: 'Auth_Credentials' } },
+    REQUIRED_SYSTEM_ROLES: ['Project Manager'],
+    assertPermission_: () => ({ isAdmin: false, email: 'admin@example.test', user: { email: 'admin@example.test', userId: 'ADMIN-1' } }),
+    normalizeRoleName_: value => String(value || '').trim(),
+    canonicalRoleIsAdmin_: () => false,
+    getNowTimestamp_: () => '2026-12-06T00:00:00.000Z',
+    getTableRecords_: tab => (tables[tab] || []).map(row => ({ ...row })),
+    getMasterSpreadsheet_: () => ({ getSheetByName: tab => tab === 'Project_Assignments' || tab === 'Auth_Credentials' ? {} : null }),
+    getTrustedAdminEmails_: () => [],
+    insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+      record[idField] = 'USR-001';
+      tables[tab].push({ ...record });
+      throw new Error('user row post-write failure');
+    },
+    deleteRecordsByIds_: (tab, idField, ids) => {
+      const wanted = new Set(ids.map(String));
+      tables[tab] = (tables[tab] || []).filter(row => !wanted.has(String(row[idField] || '')));
+    },
+    deleteRecordById_: (tab, idField, id) => {
+      tables[tab] = (tables[tab] || []).filter(row => String(row[idField] || '') !== String(id));
+    },
+    Logger: { log: () => {} }
+  };
+  vm.createContext(context);
+  vm.runInContext(currentSource.slice(start, end), context);
+  assert.throws(() => context.apiCreateUser({ email: 'new.user@example.test', fullName: 'New User', roleName: 'Project Manager' }), /user row post-write failure/);
+  assert.equal(tables.Users.length, 0, 'partially persisted user row must be removed');
+  assert.equal(locked, false, 'script lock must be released after compensation');
+});
