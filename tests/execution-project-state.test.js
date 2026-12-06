@@ -260,3 +260,28 @@ test('WBS archive and delete preflights protect every registry WBS reference', (
   }
 });
 
+
+
+test('execution record archive rejects archived projects before target lookup or write', () => {
+  const fn = extractFunction('apiArchiveExecutionRecord');
+  let targetReads = 0;
+  let writes = 0;
+  const context = {
+    DB_CONFIG: { TABS: { SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    assertPrivilegedWbsRole_: () => ({ email: 'pm@example.test' }),
+    assertExecutionProjectActive_: () => {
+      throw new Error('Archived projects cannot receive new or updated execution records; restore the project first.');
+    },
+    findRecordRowById_: () => { targetReads++; return { Task_ID: 'T-1', Project_ID: 'P-1' }; },
+    saveRecordAndAuditUnderLock_: () => { writes++; }
+  };
+  vm.createContext(context);
+  vm.runInContext(fn, context);
+  assert.throws(
+    () => context.apiArchiveExecutionRecord('TASK', 'T-1', 'P-1', true),
+    /Archived projects cannot receive new or updated execution records/
+  );
+  assert.equal(targetReads, 0, 'archived-project rejection must happen before target lookup');
+  assert.equal(writes, 0, 'archived-project rejection must happen before any write');
+});
