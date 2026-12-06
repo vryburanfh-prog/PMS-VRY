@@ -902,7 +902,10 @@ function apiGetProjectOverviewData(projectId) {
   const pid = String(projectId || '').trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
   if (!project || (isTruthySheetFlag_(project.Is_Archived) && !isPrivilegedProjectRole_(ctx.role))) throw new Error('Project not found or archived.');
-  const canViewModule = function (moduleName) { return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view)); };
+  const canViewModule = function (moduleName) {
+    return ctx.isAdmin === true ||
+      Boolean(ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true);
+  };
   const canViewSchedule = canViewModule('WBS_Schedule');
   const canViewMilestones = canViewModule('Milestones');
   const canViewRisks = canViewModule('Risks');
@@ -3179,10 +3182,10 @@ function apiGetGanttAndBaselines(projectId) {
   if (!projectId) throw new Error('Project_ID is required.');
 
   const pid = String(projectId).trim();
-  const canViewSchedule = Boolean(ctx.isAdmin ||
-    (ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
-  const canViewProjects = Boolean(ctx.isAdmin ||
-    (ctx.permissions && ctx.permissions['Projects'] && ctx.permissions['Projects'].view));
+  const canViewSchedule = ctx.isAdmin === true ||
+    Boolean(ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view === true);
+  const canViewProjects = ctx.isAdmin === true ||
+    Boolean(ctx.permissions && ctx.permissions['Projects'] && ctx.permissions['Projects'].view === true);
   const project = canViewProjects
     ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)
     : null;
@@ -3643,8 +3646,8 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
   const records = getTableRecords_(cfg.tab)
     .filter(r => String(r.Project_ID || '').trim() === pid);
 
-  const canViewSchedule = Boolean(ctx.isAdmin ||
-    (ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view));
+  const canViewSchedule = ctx.isAdmin === true ||
+    Boolean(ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view === true);
   const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
@@ -3929,7 +3932,8 @@ function apiGetProgressAndWeeklyReports(projectId) {
 
   const progCtx = assertPermission_('Progress', 'view', pid);
   const canViewModule = function (moduleName) {
-    return Boolean(progCtx.isAdmin || (progCtx.permissions && progCtx.permissions[moduleName] && progCtx.permissions[moduleName].view));
+    return progCtx.isAdmin === true ||
+      Boolean(progCtx.permissions && progCtx.permissions[moduleName] && progCtx.permissions[moduleName].view === true);
   };
   const canViewWeekly = canViewModule('Weekly_Reports');
   const canViewSchedule = canViewModule('WBS_Schedule');
@@ -6988,7 +6992,8 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
 
   var ctx = assertPermission_('Projects', 'view', pid || null);
   var canViewModule = function(moduleName) {
-    return Boolean(ctx.isAdmin || (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+    return ctx.isAdmin === true ||
+      Boolean(ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true);
   };
 
   var allProjs = (typeof safePhase11Records_ === 'function')
@@ -7001,7 +7006,7 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
     var k = String(p.Project_ID || '').trim();
     if (!k) return;
     projectMap[k] = p.Project_Name || k;
-    if (ctx.isGlobalViewer || ctx.assignedProjectIds.includes(k)) {
+    if (ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(k)) {
       visibleIds.add(k);
     }
   });
