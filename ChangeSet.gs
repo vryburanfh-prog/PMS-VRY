@@ -1141,7 +1141,8 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
     changeSetReconciliationVerifyOperations_(journal, prepared, outcome);
     const auditEvent = {
       Change_Set_ID: id, Project_ID: pid, Change_Request_ID: journal.Change_Request_ID,
-      Actor_ID: actor, Prior_Status: currentStatus, Disposition: outcome, Evidence_Hash: evidenceHash,
+      Actor_ID: actor, Prior_Status: isAlreadyReconciled ? String(journal.Reconciliation_Previous_Status || '') : currentStatus,
+      Disposition: outcome, Evidence_Hash: evidenceHash,
       Affected_Operation_Count: prepared.length
     };
     if (isAlreadyReconciled) {
