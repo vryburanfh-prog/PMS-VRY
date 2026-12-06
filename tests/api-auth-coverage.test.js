@@ -476,3 +476,16 @@ test('governance mutation object payloads are covered by nested V2 request schem
   assert.match(objectSchemas, /Delegated_From: \{ type: 'string', allowEmpty: true \}/);
   assert.match(objectSchemas, /Skip_Reason: \{ type: 'string', aliases: \['skipReason'\], allowEmpty: true \}/);
 });
+
+test('Administrator Change Set reconciliation is included in the authenticated API inventory', () => {
+  assert.ok(apiNames.has('apiReconcileChangeSetJournal'));
+  assert.ok(allowlist.has('apiReconcileChangeSetJournal'));
+  assert.match(security, /apiReconcileChangeSetJournal:\s*\{ args:/);
+  const start = changeSet.indexOf('function apiReconcileChangeSetJournal(');
+  const end = changeSet.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const endpoint = changeSet.slice(start, end);
+  assert.match(endpoint, /ctx\.isAdmin !== true/);
+  assert.match(endpoint, /lock\.waitLock\(15000\)/);
+});
+
