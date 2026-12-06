@@ -1112,3 +1112,13 @@ test('reconciliation idempotency is bound to the same Administrator, disposition
   endpoint.indexOf('if (isAlreadyReconciled)'));
 });
 
+test('initial Prepared journal write is inside the Change Set compensation boundary', () => {
+ const executeStart = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const journalWrite = source.indexOf('adapter.writeJournal(journal)', executeStart);
+ const tryStart = source.lastIndexOf('try {', journalWrite);
+ const preparedAudit = source.indexOf("Action: 'CHANGE_SET_PREPARED'", journalWrite);
+ const firstBusinessWrite = source.indexOf('adapter.createRecord(', preparedAudit);
+ assert.ok(executeStart >= 0 && tryStart > executeStart && journalWrite > tryStart);
+ assert.ok(preparedAudit > journalWrite && firstBusinessWrite > preparedAudit);
+});
+
