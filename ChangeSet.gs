@@ -627,8 +627,11 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       }
     },
     writeAudit: function (event) {
-      writeAuditLog_(lockedContext, 'CHANGE_SET_APPLY_ATTEMPT', 'Change_Management', event.Change_Set_ID,
-        null, event, 'Recorded an approved change-set apply attempt; consult Change_Set_Journal for the authoritative committed or rollback outcome.');
+      const action = String(event && event.Action || 'CHANGE_SET_APPLY_ATTEMPT');
+      writeAuditLog_(lockedContext, action, 'Change_Management', event.Change_Set_ID,
+        null, event, action === 'CHANGE_SET_PREPARED'
+          ? 'Recorded the immutable Change Set before-image attestation before business writes.'
+          : 'Recorded an approved change-set apply attempt; consult Change_Set_Journal for the authoritative committed or rollback outcome.');
     }
   };
 }
@@ -728,12 +731,21 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
       Change_Set_ID: changeSet.changeSetId, Project_ID: changeSet.projectId,
       Change_Request_ID: changeSet.changeRequestId, Actor_ID: actor,
       Status: 'Prepared', Request_Fingerprint: requestFingerprint, Operations_JSON: JSON.stringify(prepared),
-      Created_At: now, Updated_At: now, Failure_Message: '', Rollback_Errors_JSON: '[]'
+      Created_At: now, Updated_At: now, Failure_Message: '', Rollback_Errors_JSON: '[]',
+      Before_Images_Hash: changeSetFingerprint_(prepared)
     };
     adapter.writeJournal(journal);
     const applied = [];
     let commitJournalWriteStarted = false;
     try {
+      adapter.writeAudit({
+        Action: 'CHANGE_SET_PREPARED', Project_ID: changeSet.projectId, Actor_ID: actor,
+        Change_Set_ID: changeSet.changeSetId, Change_Request_ID: changeSet.changeRequestId,
+        Before_Images_Hash: journal.Before_Images_Hash,
+        Affected_Records_JSON: JSON.stringify(prepared.map(function (item) {
+          return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action };
+        }))
+      });
       prepared.forEach(function (item) {
         const operation = item.operation;
         const envelope = {
@@ -841,6 +853,30 @@ function changeSetReconciliationAuditExists_(journal, operations) {
         String(event.Change_Set_ID || '') !== String(journal.Change_Set_ID || '') ||
         String(event.Change_Request_ID || '') !== String(journal.Change_Request_ID || '') ||
         String(event.Actor_ID || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) return false;
+    let affected;
+    try { affected = JSON.parse(String(event.Affected_Records_JSON || '')); } catch (_) { return false; }
+    return Array.isArray(affected) &&
+      changeSetCanonicalJson_(affected) === changeSetCanonicalJson_(expectedAffected);
+  });
+}
+
+function changeSetReconciliationPreparedAuditExists_(journal, prepared) {
+  const rows = getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [];
+  const expectedAffected = prepared.map(function (item) {
+    return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action };
+  });
+  return rows.some(function (row) {
+    if (String(row.Action || '') !== 'CHANGE_SET_PREPARED' ||
+        String(row.Module_Name || '') !== 'Change_Management' ||
+        String(row.Record_ID || '') !== String(journal.Change_Set_ID || '') ||
+        String(row.User_Email || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) return false;
+    let event;
+    try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
+    if (!event || String(event.Project_ID || '') !== String(journal.Project_ID || '') ||
+        String(event.Change_Set_ID || '') !== String(journal.Change_Set_ID || '') ||
+        String(event.Change_Request_ID || '') !== String(journal.Change_Request_ID || '') ||
+        String(event.Actor_ID || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase() ||
+        String(event.Before_Images_Hash || '') !== String(journal.Before_Images_Hash || '')) return false;
     let affected;
     try { affected = JSON.parse(String(event.Affected_Records_JSON || '')); } catch (_) { return false; }
     return Array.isArray(affected) &&
@@ -994,6 +1030,11 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
     let prepared;
     try { prepared = JSON.parse(String(journal.Operations_JSON || '')); } catch (_) {}
     if (!Array.isArray(prepared)) throw new Error('Change Set journal Operations_JSON is malformed; no disposition change was made.');
+    if (!String(journal.Before_Images_Hash || '') ||
+        changeSetFingerprint_(prepared) !== String(journal.Before_Images_Hash) ||
+        !changeSetReconciliationPreparedAuditExists_(journal, prepared)) {
+      throw new Error('Change Set before-image attestation is missing or inconsistent; automatic reconciliation is blocked.');
+    }
     const reconstructedChangeSet = {
       schema: 'pms-vry.change-set', schemaVersion: 1,
       changeSetId: id, projectId: pid, changeRequestId: String(journal.Change_Request_ID || ''),
