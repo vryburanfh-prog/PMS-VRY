@@ -76,3 +76,11 @@ The first validation attempt exposed two stale source-test selectors after the a
 - Portfolio financial KPI aggregation now uses `Budget_Amount` and `Actual_Spend`, matching the actual record contract. Nullable aggregation remains in place so empty or incomplete financial coverage is not converted to zero.
 - Regression coverage checks parity between the portfolio aggregation and Financial Monitoring write fields, and the related executive portfolio contract assertion was updated.
 - Exact-head validation at `fa9e1cfbb307260b58a791828fb7d9302286e6e4`: Project Controls 636/636, Project Health 217/217, PMO Snapshot Integrity 190/190; total 1,043 passed, 0 failed.
+
+## Portfolio currency comparability guard
+
+- Executive dashboard, executive report text, PMO digest, and Project Register portfolio financial KPIs now require every visible project to declare the same non-empty currency before presenting a summed portfolio financial total.
+- Mixed or missing project currencies cause portfolio-level budget, committed, actual, and variance totals to remain unavailable rather than summing unlike currencies without an exchange-rate policy. Per-project financial values remain visible in their own project context.
+- The executive dashboard labels the portfolio currency; the PMO digest states when currency is mixed or missing.
+- Added regression coverage for mixed-currency totals and updated source-level test harnesses to include the shared currency helper.
+- Exact-head validation at `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0`: Project Controls 638/638, Project Health 219/219, PMO Snapshot Integrity 191/191; total 1,048 passed, 0 failed.
