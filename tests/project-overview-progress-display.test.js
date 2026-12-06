@@ -231,8 +231,8 @@ test('executive portfolio API preserves nullable legacy financial totals and com
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(api, /const canViewFinancial = canViewModule\('Financial_Monitoring'\)/);
-  assert.match(api, /const totalBudget = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Approved_Budget'\) : null/);
-  assert.match(api, /const totalActualSpend = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Actual_Expenditure'\) : null/);
+  assert.match(api, /const totalBudget = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Budget_Amount'\) : null/);
+  assert.match(api, /const totalActualSpend = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Actual_Spend'\) : null/);
   assert.doesNotMatch(api, /totalBudget \+= parseFloat/);
 });
 
