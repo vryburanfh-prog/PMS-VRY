@@ -733,6 +733,21 @@ test('generic Project Controls deletion maps supported Unified Action source rec
 });
 
 
+test('Change Set target reads fail closed when a domain record ID is duplicated', () => {
+ const start = source.indexOf('function changeSetDomainRecord_(');
+ const end = source.indexOf('\nfunction ', start + 10);
+ assert.ok(start >= 0 && end > start);
+ const helper = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  changeSetDomainConfig_: domain => domain === 'risk'
+   ? { tab: 'Risks', id: 'Risk_ID', project: 'Project_ID' } : null,
+  getTableRecords_: () => [
+   { Risk_ID: 'R-1', Project_ID: 'P-1' },
+   { Risk_ID: 'R-1', Project_ID: 'P-1' }
+  ]
+ });
+ assert.throws(() => helper('risk', 'R-1', 'P-1'), /ID is duplicated/);
+});
+
 test('Change Set rollback restoration validates snapshot identity and project ownership', () => {
  const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot)');
  const end = source.indexOf('writeAudit: function (event)', start);
