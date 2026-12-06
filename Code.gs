@@ -8416,7 +8416,9 @@ function apiCreateDatabaseTemplateCopy() {
   }
 }
 function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
-  const requiredTabs = Object.keys(DB_CONFIG.TABS).map(function(key) {
+  const requiredTabs = Object.keys(DB_CONFIG.TABS).filter(function(key) {
+    return key !== 'API_REQUEST_LEDGER';
+  }).map(function(key) {
     return DB_CONFIG.TABS[key];
   }).concat([
     resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_
@@ -8460,6 +8462,27 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   try {
     ctx = assertDatabaseTransferAdmin_();
     assertDatabaseImportCoverage_(source, target);
+    var ledgerSnapshot = null;
+    var ledgerSheet = target.getSheetByName(DB_CONFIG.TABS.API_REQUEST_LEDGER);
+    if (ledgerSheet) {
+      var ledgerLastCol = ledgerSheet.getLastColumn();
+      var ledgerHeaders = ledgerLastCol > 0
+        ? ledgerSheet.getRange(1, 1, 1, ledgerLastCol).getValues()[0].map(function (value) { return String(value || '').trim(); })
+        : [];
+      var requiredLedgerHeaders = ['Request_ID','Scope_Key','Endpoint','Actor_ID','Project_ID','Idempotency_Key',
+        'Payload_Fingerprint','Status','Response_JSON','Created_At','Updated_At','Expires_At','Failure_Message'];
+      if (ledgerHeaders.length !== requiredLedgerHeaders.length ||
+          requiredLedgerHeaders.some(function (header, index) { return ledgerHeaders[index] !== header; })) {
+        throw new Error('Target API_Request_Ledger schema mismatch. No import was applied.');
+      }
+      var ledgerLastRow = ledgerSheet.getLastRow();
+      ledgerSnapshot = {
+        name: DB_CONFIG.TABS.API_REQUEST_LEDGER, sheet: ledgerSheet, lastCol: ledgerLastCol,
+        lastRow: ledgerLastRow,
+        values: ledgerLastRow > 1 ? ledgerSheet.getRange(2, 1, ledgerLastRow - 1, ledgerLastCol).getValues() : [],
+        formulas: ledgerLastRow > 1 ? ledgerSheet.getRange(2, 1, ledgerLastRow - 1, ledgerLastCol).getFormulas() : []
+      };
+    }
     var plan = [];
     function addImportPlanForTab_(tabName) {
       var src = source.getSheetByName(tabName), dst = target.getSheetByName(tabName);
@@ -8479,7 +8502,9 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       plan.push({ tab: tabName, src: src, dst: dst, cols: srcCols, rows: rows,
         lastRow: dstLast, lastCol: dstCols, values: snapshotValues, formulas: snapshotFormulas });
     }
-    Object.keys(DB_CONFIG.TABS).forEach(function(key) {
+    Object.keys(DB_CONFIG.TABS).filter(function(key) {
+      return key !== 'API_REQUEST_LEDGER';
+    }).forEach(function(key) {
       addImportPlanForTab_(DB_CONFIG.TABS[key]);
     });
     [resolvePhase18TabName_(), resolvePhase19TabName_(), CLIENT_DECKS_SHEET_].forEach(function(tabName) {
@@ -8504,7 +8529,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
         updated.push({ tab: item.tab, rows: item.rows.length });
         if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(item.tab);
       });
-      if (plan.some(function (item) { return item.tab === DB_CONFIG.TABS.API_REQUEST_LEDGER; })) {
+      if (ledgerSnapshot) {
         invalidatedIdempotencyRows = invalidateCompletedIdempotencyReplays_(
           'Completed response invalidated by database import; submit a new intent against the imported data.', new Date().toISOString());
       }
@@ -8515,6 +8540,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       var rollbackErrors = [];
       function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
       plan.forEach(function(item) { attempt('restore ' + item.tab, function() { restoreDatabaseSheetSnapshot_(item); }); });
+      if (ledgerSnapshot) attempt('restore API request ledger', function() { restoreDatabaseSheetSnapshot_(ledgerSnapshot); });
       attempt('failed import audit', function() {
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
         var prior = {};
