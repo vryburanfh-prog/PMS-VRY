@@ -42,10 +42,11 @@ No new source-level test failure was found in the latest exact-code-head workflo
 ## 4. Remaining test gaps and explicit exclusions
 
 1. The broader cross-module audit may identify additional transaction paths requiring tests; this matrix must be extended when that happens.
-2. The proposed protected Administrator Change Set reconciliation endpoint is not implemented, so its authorization, compare-and-set, committed/rolled-back verification, mixed-state refusal, and audit-failure tests do not yet exist.
-3. Node/VM mocks do not reproduce Apps Script ScriptLock scheduling, Google Sheets partial-write behavior, spreadsheet quotas, or external writers. Live/disposable-sheet failure injection and lock-contention tests remain unverified and are excluded by the current constraint.
-4. Browser acceptance, real Google account identity/role behavior, and production deployment are not covered by these tests.
+2. The protected Administrator Change Set reconciliation endpoint is implemented at source level. Its exact-head CI is pending; live Apps Script authorization, ScriptLock scheduling, Google Sheets partial-write behavior, and disposable-spreadsheet rehearsal remain unverified.
+3. Older Prepared/Rollback_Failed journal entries created before `Before_Images_Hash` and `CHANGE_SET_PREPARED` audit attestation was introduced cannot be automatically reconciled by this endpoint. They remain fail-closed and require separate evidence-based repair.
+4. Node/VM mocks do not reproduce Apps Script ScriptLock scheduling, Google Sheets partial-write behavior, spreadsheet quotas, or external writers. Live/disposable-sheet failure injection and lock-contention tests remain unverified and are excluded by the current constraint.
+5. Browser acceptance, real Google account identity/role behavior, and production deployment are not covered by these tests.
 
 ## 5. Release interpretation
 
-**Regression consolidation is complete for the currently identified transaction families and their existing tests.** It does not close the broader cross-module audit or the future Administrator reconciliation endpoint. Re-run all three required workflows after any subsequent application-code change and update this matrix with the exact new code head and results.
+**Regression consolidation is complete for the currently identified transaction families and their existing tests.** It does not close the broader cross-module audit or exact-head verification of the new Administrator reconciliation endpoint. Re-run all three required workflows after any subsequent application-code change and update this matrix with the exact new code head and results.
