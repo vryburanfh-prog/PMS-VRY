@@ -84,3 +84,35 @@ The first validation attempt exposed two stale source-test selectors after the a
 - The executive dashboard labels the portfolio currency; the PMO digest states when currency is mixed or missing.
 - Added regression coverage for mixed-currency totals and updated source-level test harnesses to include the shared currency helper.
 - Exact-head validation at `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0`: Project Controls 638/638, Project Health 219/219, PMO Snapshot Integrity 191/191; total 1,048 passed, 0 failed.
+
+
+## 2026-12-06 continuation — WBS lifecycle and legacy-schema evidence disposition
+
+### Cross-module reference audit slice
+
+Reviewed the current branch implementations of `assertExecutionReparentSafe_`, `apiSaveSubActivity`, `apiSaveTask`, `assertWbsArchiveReferenceSafe_`, `apiSetWbsRecordArchived`, `apiDeleteWbsRecord`, and `changeSetValidateDeleteSafety_`, together with the current record writers for Quality Inspections/NCRs, Weekly Reports, Procurement, and Financial Monitoring.
+
+- Re-parenting of Sub-Activities and Tasks re-resolves the proposed parent/ancestry under the mutation lock and blocks when child, progress, quality, EVM, or Unified Action references still depend on the old node.
+- WBS restore validates active project state and re-resolves parent ancestry before restoring a descendant.
+- Main WBS and Activity deletion use the dedicated WBS workflow and its progress recalculation/compensation boundary; generic Change Set deletion is blocked for those domains.
+- Current Weekly Report and Procurement writers persist Main_WBS_ID (not Sub_WBS_ID). Current Quality Inspection and NCR writers persist WBS_ID and Activity_ID; the archive checks cover those fields and ownership. No new confirmed reference mismatch was found in this reviewed slice.
+- Existing regression suites include WBS delete preflight, archive/restore ancestry, legacy Sub WBS references, quality/EVM/CPM references, and execution re-parent protection.
+
+This closes only the reviewed slice. The broader audit remains open for the remaining registry, project/user lifecycle, import/reset, and cross-module restore/rollback paths. No live Sheets operation was performed.
+
+### Historical schema search — disposition
+
+The historical source search was extended to the original upload commit `80d887c56da5e2333b60d50bc61a4f0aa7095e0b` and branch `pms-modernization/fresh-phase1-3-database-initialization`.
+
+- The original upload tree contains source files (`Database.gs.txt`, `Code.gs.txt`, `Security.gs.txt`, `InitialSetup.gs.txt`, and HTML files) plus the historical source ZIP, but no spreadsheet/database workbook.
+- The historical `Database.gs.txt` defines tab names and record access helpers; it does not supply the 18 missing authoritative ordered header rows.
+- The later fresh-initialization branch exposes 29 source-defined header arrays/record shapes, but still leaves the same 18 required legacy headers unresolved.
+- The Library QA audit of the uploaded source package also records that no database file was included in the uploaded ZIP.
+
+Accordingly, the 18-table header gap cannot be resolved from the currently available repository history or source-package evidence. Keep the manifest `DRAFT_INCOMPLETE`; do not infer headers. The fresh-database specification explicitly defers final schema inventory and initializer acceptance until Phase 5 schema work is complete and stable. This is therefore a Phase 5 fresh-database gate, not a reason to hold otherwise-complete Phase 4 source integration work open. If a verified historical database workbook or approved schema export becomes available, reconcile it then.
+
+The 18 unresolved required tables remain enumerated in `PHASE1_5_DATABASE_SCHEMA_MANIFEST.json`; `SUB_WBS` remains retired/optional and is not a fresh-initialization blocker.
+
+### Current exact-head validation reference
+
+The code head `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0` remains the latest verified code state: Project Controls 638/638, Project Health 219/219, and PMO Snapshot Integrity 191/191 (1,048 passed / 0 failed). The PR head `84b4852c68b23350ff013de4ee2eb0dc191f0f68` is two documentation-only commits ahead of that code head; no source code changed in those commits. The PR remains open, draft, and unmerged.
