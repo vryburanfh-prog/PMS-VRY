@@ -1658,7 +1658,7 @@ function runPMSecurityMigration_() {
     ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, [
       'Change_Set_ID', 'Project_ID', 'Change_Request_ID', 'Actor_ID', 'Status',
       'Operations_JSON', 'Request_Fingerprint', 'Failure_Message', 'Rollback_Errors_JSON',
-      'Created_At', 'Updated_At', 'Reconciliation_Outcome', 'Reconciliation_Evidence_Hash',
+      'Created_At', 'Updated_At', 'Before_Images_Hash', 'Reconciliation_Outcome', 'Reconciliation_Evidence_Hash',
       'Reconciliation_Previous_Status', 'Reconciled_By', 'Reconciled_At'
     ], true);
 
