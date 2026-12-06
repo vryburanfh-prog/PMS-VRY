@@ -141,3 +141,17 @@ Reviewed `apiCreateEvmActualCost` and `apiReviewEvmActualCost`:
 - Create/review persistence uses the shared compensating write-and-audit helpers. The EVM regression suite includes partial-row, partial-audit, before-image, rollback-failure, and helper-wiring cases.
 
 This remains Node/VM/mock source-level evidence. No live Apps Script or Sheets failure injection was performed.
+
+
+## 2026-12-06 — Administrator Change Set reconciliation implementation
+
+The source now includes `apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, expectedFingerprint, disposition, evidence)`.
+
+- API inventory, authentication allowlist, and V2 request schema include the new endpoint.
+- It acquires ScriptLock, refreshes authenticated context, requires `ctx.isAdmin === true`, verifies active project, unique journal identity, unique Change Request transaction binding, approved request/baseline provenance, expected prior status, and request fingerprint.
+- The endpoint independently verifies the full operation list and current post-state or before-image state. It never creates, updates, deletes, or restores business records; it changes only journal disposition and reconciliation metadata after verification.
+- The journal now records `Before_Images_Hash`; execution writes a matching `CHANGE_SET_PREPARED` audit attestation before the first business write. Reconciliation requires both and recomputes the original Change Set request fingerprint from the journal operations and approved request provenance.
+- The initial Prepared journal write and prepared-audit write are inside the compensation boundary. An uncertain final commit journal write continues to avoid automatic rollback.
+- Regression coverage now includes trusted-admin/API registration, snapshot comparison, committed update verification, restored before-image verification, mismatched-field refusal, before-image audit attestation, duplicate operation refusal, and initial journal-write ordering.
+
+**Important compatibility limitation:** Prepared/Rollback_Failed journal rows created before `Before_Images_Hash` and the `CHANGE_SET_PREPARED` audit attestation existed cannot pass automated reconciliation. They remain blocked for separate evidence-based repair; the endpoint does not manufacture missing historical proof. The new endpoint is source-level only until exact-head CI completes and remains unverified in deployed Apps Script/Sheets.
