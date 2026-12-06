@@ -199,3 +199,22 @@ test('database import invalidates completed replay responses after importing the
     'import rollback must restore the target ledger snapshot');
   assert.match(fn, /idempotencyReplayResponsesInvalidated: invalidatedIdempotencyRows/);
 });
+
+
+test('database import snapshots every target tab and creates a backup before destructive replacement', () => {
+  const fn = extractFunction('apiImportDatabaseFromGoogleSheet');
+  const snapshotValues = fn.indexOf('snapshotValues =');
+  const snapshotFormulas = fn.indexOf('snapshotFormulas =');
+  const planPush = fn.indexOf('plan.push({ tab:');
+  const backup = fn.indexOf('makeCopy(');
+  const clear = fn.indexOf('clearContent()');
+  const write = fn.indexOf('.setValues(item.rows)');
+  const rollback = fn.indexOf('plan.forEach(function(item) { attempt(\'restore \' + item.tab');
+  assert.ok(snapshotValues >= 0 && snapshotFormulas > snapshotValues && planPush > snapshotFormulas);
+  assert.ok(backup > planPush && clear > backup && write > clear,
+    'the full import plan and backup must exist before any target data is cleared or replaced');
+  assert.ok(rollback > fn.indexOf('} catch (error) {'),
+    'a failed import must restore every planned target tab before reporting failure');
+  assert.match(fn, /restoreDatabaseSheetSnapshot_\(ledgerSnapshot\)/,
+    'the target-instance idempotency ledger must be restored on import failure');
+});
