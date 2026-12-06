@@ -400,3 +400,21 @@ test('executive dashboard latest progress uses the newest dated progress log and
   assert.ok(endpoint.includes('latestProgressRecord.Reported_Progress_Pct ??'));
   assert.ok(!endpoint.includes('pProg[pProg.length - 1]'));
 });
+
+
+test('portfolio and executive workload roll-ups share the same active-assignment status rule', () => {
+ const helperStart = appsScriptSource.indexOf('function isActiveTeamWorkloadAssignment_(');
+ const helperEnd = appsScriptSource.indexOf('\nfunction ', helperStart + 10);
+ const helper = appsScriptSource.slice(helperStart, helperEnd);
+ assert.ok(helperStart >= 0 && helperEnd > helperStart);
+ assert.match(helper, /\['completed', 'cancelled', 'released', 'inactive'\]/);
+ const portfolioStart = appsScriptSource.indexOf('function apiGetPortfolioData(');
+ const portfolioEnd = appsScriptSource.indexOf('\nfunction ', portfolioStart + 10);
+ const portfolioEndpoint = appsScriptSource.slice(portfolioStart, portfolioEnd);
+ const executiveStart = appsScriptSource.indexOf('function apiGetExecutiveDashboardData(');
+ const executiveEnd = appsScriptSource.indexOf('\nfunction ', executiveStart + 10);
+ const executiveEndpoint = appsScriptSource.slice(executiveStart, executiveEnd);
+ assert.match(portfolioEndpoint, /activeWorkloadRows = workload\.filter\([\s\S]*?isActiveTeamWorkloadAssignment_\(w\)/);
+ assert.match(executiveEndpoint, /isActive = isActiveTeamWorkloadAssignment_\(w\)/);
+ assert.doesNotMatch(portfolioEndpoint, /String\(w\.Assignment_Status\) !== 'Completed'/);
+});
