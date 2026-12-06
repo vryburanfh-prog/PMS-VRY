@@ -218,3 +218,90 @@ test('database import snapshots every target tab and creates a backup before des
   assert.match(fn, /restoreDatabaseSheetSnapshot_\(ledgerSnapshot\)/,
     'the target-instance idempotency ledger must be restored on import failure');
 });
+
+
+test('database snapshot restoration restores values, formulas, expanded rows, and invalidates the restored table cache', () => {
+  const helper = extractFunction('restoreDatabaseSheetSnapshot_');
+  const grid = [
+    ['ID', 'Value'],
+    ['NEW-1', 'replacement'],
+    ['NEW-2', 'replacement'],
+    ['NEW-3', 'replacement']
+  ];
+  const formulas = [
+    ['', ''],
+    ['', ''],
+    ['', ''],
+    ['', '']
+  ];
+  let maxRows = 4;
+  const writes = [];
+  const sheet = {
+    getLastRow: () => grid.length,
+    getMaxRows: () => maxRows,
+    insertRowsAfter: (after, count) => {
+      for (let i = 0; i < count; i++) { grid.push(Array(2).fill('')); formulas.push(Array(2).fill('')); }
+      maxRows += count;
+    },
+    getRange: (row, col, rows, cols) => ({
+      clearContent: () => {
+        for (let r = row - 1; r < row - 1 + rows; r++) {
+          for (let c = col - 1; c < col - 1 + cols; c++) { grid[r][c] = ''; formulas[r][c] = ''; }
+        }
+      },
+      setValues: values => {
+        writes.push({ row, col, values });
+        values.forEach((valuesRow, ri) => valuesRow.forEach((value, ci) => { grid[row - 1 + ri][col - 1 + ci] = value; }));
+      },
+      setFormula: formula => { formulas[row - 1][col - 1] = formula; }
+    })
+  };
+  let invalidated = null;
+  const context = { invalidateTableCache_: name => { invalidated = name; } };
+  vm.createContext(context);
+  vm.runInContext(helper, context);
+  context.restoreDatabaseSheetSnapshot_({
+    name: 'Projects', sheet, lastCol: 2,
+    values: [['P-OLD-1', 'Original'], ['P-OLD-2', 'Formula result'], ['P-OLD-3', 'Tail']],
+    formulas: [['', ''], ['', '=SUM(1,1)'], ['', '']]
+  });
+  assert.deepEqual(grid.slice(1, 4), [
+    ['P-OLD-1', 'Original'],
+    ['P-OLD-2', 'Formula result'],
+    ['P-OLD-3', 'Tail']
+  ]);
+  assert.equal(formulas[2][1], '=SUM(1,1)');
+  assert.equal(invalidated, 'Projects');
+  assert.equal(writes.length, 1);
+});
+
+test('database snapshot restoration expands a shortened target before restoring its original row count', () => {
+  const helper = extractFunction('restoreDatabaseSheetSnapshot_');
+  const grid = [['ID', 'Value'], ['P-NEW', 'New']];
+  let maxRows = 2;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getMaxRows: () => maxRows,
+    insertRowsAfter: (after, count) => {
+      for (let i = 0; i < count; i++) grid.push(['', '']);
+      maxRows += count;
+    },
+    getRange: (row, col, rows, cols) => ({
+      clearContent: () => {
+        for (let r = row - 1; r < row - 1 + rows; r++) for (let c = col - 1; c < col - 1 + cols; c++) grid[r][c] = '';
+      },
+      setValues: values => values.forEach((valuesRow, ri) => valuesRow.forEach((value, ci) => { grid[row - 1 + ri][col - 1 + ci] = value; })),
+      setFormula: () => {}
+    })
+  };
+  const context = { invalidateTableCache_: () => {} };
+  vm.createContext(context);
+  vm.runInContext(helper, context);
+  context.restoreDatabaseSheetSnapshot_({
+    name: 'Projects', sheet, lastCol: 2,
+    values: [['P-1', 'One'], ['P-2', 'Two'], ['P-3', 'Three']],
+    formulas: [['', ''], ['', ''], ['', '']]
+  });
+  assert.equal(grid.length, 4);
+  assert.deepEqual(grid.slice(1), [['P-1', 'One'], ['P-2', 'Two'], ['P-3', 'Three']]);
+});
