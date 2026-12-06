@@ -395,6 +395,12 @@ test('database reset invalidates completed responses but preserves unresolved le
   assert.match(h.rows[1][failureIndex], /Start Fresh/);
   assert.equal(h.rows[2][statusIndex], 'IN_PROGRESS');
   assert.equal(h.rows[3][statusIndex], 'INDETERMINATE');
+
+  const duplicate = createHarness();
+  duplicate.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  duplicate.rows.push(duplicate.rows[1].slice());
+  assert.throws(() => duplicate.context.invalidateCompletedIdempotencyReplays_('reset', '2026-12-06T00:00:00.000Z'), /duplicate Request_ID/);
+  assert.equal(duplicate.rows[1][statusIndex], 'COMPLETED', 'ledger identity preflight must finish before the first update');
 });
 
 test('reset-invalidated idempotency keys block stale replay until their original retention expires', () => {
