@@ -733,6 +733,20 @@ test('generic Project Controls deletion maps supported Unified Action source rec
 });
 
 
+test('Change Set rollback restoration validates snapshot identity and project ownership', () => {
+ const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot)');
+ const end = source.indexOf('writeAudit: function (event)', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ assert.match(body, /snapshot\[cfg\.id\]/);
+ assert.match(body, /snapshot\[cfg\.project\] \|\| snapshot\.Project_ID/);
+ assert.match(body, /snapshotId !== String\(recordId/);
+ assert.match(body, /snapshotOwner !== pid/);
+ assert.match(body, /currentOwner !== pid/);
+ assert.ok(body.indexOf('snapshotOwner !== pid') < body.indexOf('insertRecordWithProvidedId_'));
+ assert.ok(body.indexOf('currentOwner !== pid') < body.indexOf('updateRecordById_'));
+});
+
 test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up and compensation', () => {
  const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)');
  const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot)', start);
