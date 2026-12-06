@@ -93,7 +93,7 @@ test('governance read and approval authorization require strict boolean permissi
  assert.match(read, /ctx\.permissions\[moduleName\]\.view === true/);
  assert.doesNotMatch(read, /Boolean\(ctx\.isAdmin \|\|/);
 
- const approvalStart = source.indexOf('function apiRecordChangeApprovalStage(');
+ const approvalStart = source.indexOf('function apiRecordChangeApproval(');
  assert.ok(approvalStart >= 0);
  const approvalEnd = source.indexOf('\nfunction ', approvalStart + 10);
  assert.ok(approvalEnd > approvalStart);
