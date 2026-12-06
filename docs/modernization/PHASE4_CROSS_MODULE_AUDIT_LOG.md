@@ -396,3 +396,20 @@ The Executive Dashboard and threshold digest previously treated an empty Team_Wo
 - Total: **1,090 passed / 0 failed**.
 
 These remain Node/VM/mock/source-level checks. No live Sheets data or deployed Apps Script was changed or tested.
+
+
+## 2026-12-06 — EVM archived execution-node flag normalization
+
+The EVM evidence-reference validator already rejected archived Activities, Sub-Activities, Tasks, and Main/legacy Sub WBS records, but its Activity/Sub-Activity/Task checks recognized only the literal `TRUE` flag. The shared project/WBS helpers accept the spreadsheet's supported truthy representations (`TRUE`, `YES`, and `1`), so an archived execution node represented as `YES` or `1` could otherwise pass the EVM reference preflight.
+
+**Correction:** `evmValidateEvidenceReferences_` now uses `isTruthySheetFlag_` consistently for Activity, Sub-Activity, Task, and parent Activity archive flags. Existing Main WBS and explicit WBS reference checks remain unchanged. Regression coverage now exercises `YES` and `1` values for Activity, Sub-Activity, and Task references, in addition to the existing boolean/TRUE cases.
+
+**Application commit:** `0b05b0e8b342b0fbd5d753e44f828316802f165d`; **test head:** `33c45cb46626ff3ea29446b7c357d50f489406b3`.
+
+**Exact test-head CI:**
+- Project Controls: **669 passed / 0 failed** — [run #3587](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512868)
+- Project Health: **228 passed / 0 failed** — [run #2597](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512874)
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4254](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47664512880)
+- Total: **1,090 passed / 0 failed**.
+
+These are Node/VM/source-level checks only. They do not substitute for deployed Apps Script or live Sheets validation.
