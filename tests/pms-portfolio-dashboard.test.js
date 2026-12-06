@@ -418,3 +418,17 @@ test('portfolio and executive workload roll-ups share the same active-assignment
  assert.match(executiveEndpoint, /isActive = isActiveTeamWorkloadAssignment_\(w\)/);
  assert.doesNotMatch(portfolioEndpoint, /String\(w\.Assignment_Status\) !== 'Completed'/);
 });
+
+
+test('portfolio financial totals are unavailable when any visible project lacks complete financial rows', () => {
+ const start = appsScriptSource.indexOf('function apiGetPortfolioData(');
+ const end = appsScriptSource.indexOf('\nfunction ', start + 10);
+ const endpoint = appsScriptSource.slice(start, end);
+ assert.match(endpoint, /financialRowsByProject = new Map\(\)/);
+ assert.match(endpoint, /visibleProjects\.every\(function \(project\)/);
+ assert.match(endpoint, /sumNullableNonNegativeField_\(rows, 'Budget_Amount'\) !== null/);
+ assert.match(endpoint, /sumNullableNonNegativeField_\(rows, 'Actual_Spend'\) !== null/);
+ assert.match(endpoint, /const totalBudget = financialCoverageComplete \?/);
+ assert.match(endpoint, /const totalActualSpend = financialCoverageComplete \?/);
+ assert.ok(endpoint.indexOf('financialCoverageComplete') < endpoint.indexOf('const totalBudget ='));
+});
