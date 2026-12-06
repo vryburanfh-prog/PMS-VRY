@@ -51,3 +51,11 @@ At commit bdf92380fdc5e50f6031cb8e0f7052839536685f, the latest push and pull-req
 2. Design and test controlled Administrator reconciliation for uncertain Change Set journal states.
 3. Recover authoritative ordered headers for the 18 required legacy tables or formally retain the schema evidence gap.
 4. Real Apps Script runtime, real identity/role authorization, browser acceptance, and disposable Google Sheets migration/restore rehearsal remain unverified and are excluded from this source-only work.
+
+## Rollback compare-before-restore guard
+
+- Change Set rollback now carries the originating Change_Set_ID and operation type into the adapter restore path.
+- An existing row is treated as already restored only when its complete stored record matches the before-image. A delete rollback will not overwrite a replacement row that appeared after deletion.
+- An update rollback restores an existing row only when its Change_Set_ID still identifies the transaction being reversed and its Record_Revision is exactly the expected post-update revision. A changed or foreign replacement row is blocked for Administrator reconciliation instead of being overwritten.
+- Missing rows are still restored from the validated before-image, preserving compensation for a partially persisted delete.
+- Added regression coverage for the compare-before-restore contract. Exact-head CI is pending; no runtime or live-sheet recovery test is claimed.
