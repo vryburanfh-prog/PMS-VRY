@@ -1654,3 +1654,47 @@ test('financial drill-down never aggregates amounts across missing or mixed curr
  assert.ok(indexSource.includes('if (!financeRows.length || !financeCurrency) return null'));
  assert.ok(indexSource.includes('Budget: Not available · Committed: Not available · Spent: Not available'));
 });
+
+
+test('project-control registry validates every supplied WBS reference before saving all registry families', () => {
+  const configs = {
+    Milestones: { idCol: 'Milestone_ID', module: 'Milestones', tab: 'Milestones', prefix: 'MIL', pad: 4 },
+    Deliverables: { idCol: 'Deliverable_ID', module: 'Deliverables', tab: 'Deliverables', prefix: 'DEL', pad: 4 },
+    Permits: { idCol: 'Permit_ID', module: 'Permits', tab: 'Permits', prefix: 'PER', pad: 4 },
+    Risks: { idCol: 'Risk_ID', module: 'Risks', tab: 'Risks', prefix: 'RSK', pad: 4 },
+    Issues: { idCol: 'Issue_ID', module: 'Issues', tab: 'Issues', prefix: 'ISS', pad: 4 },
+    Repository: { idCol: 'Repository_ID', module: 'Repository', tab: 'Repository', prefix: 'REP', pad: 4 },
+    Approvals: { idCol: 'Approval_ID', module: 'Approvals', tab: 'Approvals', prefix: 'APR', pad: 4 }
+  };
+  const validations = [];
+  let locked = false;
+  const context = {
+    CONTROLS_REGISTRY_CONFIG: configs,
+    LockService: { getScriptLock: () => ({ hasLock: () => locked, waitLock: () => { locked = true; }, releaseLock: () => { locked = false; } }) },
+    assertPermission_: () => ({ email: 'pm@example.test' }),
+    assertExecutionProjectActive_: projectId => assert.equal(projectId, 'P-1'),
+    findRecordRowById_: () => null,
+    changeSetValidateProjectReferences_: (domain, projectId, record) => validations.push({ domain, projectId, record: { ...record } }),
+    computeRiskRatingLabel_: () => ({ label: '3 - Medium' }),
+    saveRecordAndAuditUnderLock_: (tab, idCol, record) => { record[idCol] = 'NEW-1'; return 'NEW-1'; }
+  };
+  const save = vm.runInNewContext('(' + extractFunction('apiSaveProjectControlRecord') + ')', context);
+  const cases = [
+    ['Milestones', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }],
+    ['Deliverables', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }],
+    ['Permits', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }],
+    ['Risks', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }],
+    ['Issues', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }],
+    ['Repository', { Related_Main_WBS_ID: 'MW-1' }],
+    ['Approvals', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }]
+  ];
+  for (const [key, references] of cases) {
+    save('P-1', key, { ...references, Description: 'Reference test' });
+  }
+  assert.equal(validations.length, cases.length, 'every registry module carrying WBS fields must validate them');
+  for (const validation of validations) {
+    assert.equal(validation.domain, 'risk');
+    assert.equal(validation.projectId, 'P-1');
+  }
+  assert.equal(locked, false, 'registry mutation lock must be released');
+});
