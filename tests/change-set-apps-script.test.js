@@ -1126,3 +1126,93 @@ test('initial Prepared journal write is inside the Change Set compensation bound
  assert.ok(preparedAudit > journalWrite && firstBusinessWrite > preparedAudit);
 });
 
+test('Administrator reconciliation endpoint commits only after locked identity, baseline, fingerprint and record verification', () => {
+ const start = source.indexOf('function apiReconcileChangeSetJournal(');
+ assert.ok(start >= 0);
+ const endpointSource = source.slice(start);
+ function harness(isAdmin = true, status = 'Prepared', withAttestation = true) {
+  const journal = {
+   Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
+   Actor_ID: 'requester@example.com', Status: status, Request_Fingerprint: 'request-hash',
+   Before_Images_Hash: withAttestation ? 'before-hash' : '',
+   Operations_JSON: JSON.stringify([{
+    operation: { operationId: 'OP-1', domain: 'schedule', action: 'update', recordId: 'A-1',
+     expectedRevision: 1, payload: { Activity_Name: 'After' } },
+    before: { Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 1, Activity_Name: 'Before' }
+   }])
+  };
+  let auditWrites = 0, journalWrites = 0, verificationCalls = 0, lockReleases = 0;
+  const ctx = { isAdmin, email: 'admin@example.com', user: { email: 'admin@example.com' } };
+  const sandbox = {
+   AUTH_CONTEXT_CACHE_: null,
+   LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => { lockReleases++; } }) },
+   assertPermission_: () => ctx,
+   changeSetText_: (value, label) => {
+    const text = String(value == null ? '' : value).trim();
+    if (!text) throw new Error(label + ' is required.');
+    return text;
+   },
+   isTruthySheetFlag_: () => false,
+   findRecordRowById_: (tab, idColumn, id) => {
+    if (tab === 'Projects') return { Project_ID: 'P-1', Project_Status: 'Active' };
+    if (tab === 'Change_Requests') return {
+     Change_Request_ID: 'CR-1', Project_ID: 'P-1', Status: 'Approved',
+     Source_Baseline_ID: 'B-1', Source_Baseline_Revision: 1,
+     Approved_Baseline_ID: 'B-2', Approved_Baseline_Revision: 2
+    };
+    if (tab === 'Project_Baselines') return {
+     Baseline_ID: id, Project_ID: 'P-1', Revision_Number: id === 'B-1' ? 1 : 2,
+     Approved_By: 'approver@example.com', Approved_Date: '2026-12-01'
+    };
+    return null;
+   },
+   getTableRecords_: tab => tab === 'Change_Set_Journal' ? [journal] : [],
+   governanceApprovalSummary_: () => ({ complete: true, rejected: false }),
+   assertChangeApprovalBaselineSnapshot_: () => true,
+   changeSetFingerprint_: value => Array.isArray(value) ? 'before-hash' :
+    value.schema === 'pms-vry.change-set-reconciliation' ? 'evidence-hash' : 'request-hash',
+   changeSetReconciliationPreparedAuditExists_: () => withAttestation,
+   changeSetReconciliationVerifyOperations_: (_journal, _prepared, outcome) => {
+    verificationCalls++;
+    assert.ok(['CONFIRM_COMMITTED', 'CONFIRM_ROLLED_BACK'].includes(outcome));
+    return true;
+   },
+   getNowTimestamp_: () => '2026-12-06T00:00:00.000Z',
+   writeAuditLog_: () => { auditWrites++; },
+   updateRecordById_: (_tab, _idColumn, _id, updates) => {
+    journalWrites++;
+    Object.assign(journal, updates);
+   }
+  };
+  const fn = vm.runInNewContext('(' + endpointSource + ')', sandbox);
+  return { fn, journal, counts: () => ({ auditWrites, journalWrites, verificationCalls, lockReleases }) };
+ }
+ const committed = harness(true, 'Prepared', true);
+ const args = ['P-1', 'CS-1', 'Prepared', 'request-hash', 'CONFIRM_COMMITTED',
+  'Administrator reviewed all affected records and confirmed the committed state.'];
+ assert.deepEqual(JSON.parse(JSON.stringify(committed.fn(...args))), {
+  success: true, reconciled: true, idempotent: false, changeSetId: 'CS-1', status: 'Committed'
+ });
+ assert.equal(committed.journal.Status, 'Committed');
+ assert.equal(committed.counts().journalWrites, 1);
+ assert.equal(committed.counts().auditWrites, 1);
+ const repeat = committed.fn(...args);
+ assert.equal(repeat.idempotent, true);
+ assert.equal(committed.counts().journalWrites, 1, 'idempotent repeat must not rewrite the journal');
+ assert.equal(committed.counts().auditWrites, 1, 'idempotent repeat must not duplicate the audit event');
+ assert.equal(committed.counts().lockReleases, 2);
+
+ const rolledBack = harness(true, 'Rollback_Failed', true);
+ const rollbackResult = rolledBack.fn('P-1', 'CS-1', 'Rollback_Failed', 'request-hash',
+  'CONFIRM_ROLLED_BACK', 'Administrator verified every original before-image and no created rows remain.');
+ assert.equal(rollbackResult.status, 'Rolled_Back');
+
+ const denied = harness(false, 'Prepared', true);
+ assert.throws(() => denied.fn(...args), /Only a trusted Administrator/);
+ assert.equal(denied.counts().journalWrites, 0);
+
+ const unattested = harness(true, 'Prepared', false);
+ assert.throws(() => unattested.fn(...args), /before-image attestation is missing or inconsistent/);
+ assert.equal(unattested.counts().journalWrites, 0);
+});
+
