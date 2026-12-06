@@ -121,3 +121,20 @@ A follow-on scan inspected the current branch versions of `Database.gs`, `Code.g
 ### Result
 
 The field-use scan improves the map of which current application paths depend on the 18 tables, and it identifies several compatibility seams that a schema recovery must preserve. **It closes zero of the 18 authoritative header gaps.** No headers were inferred, no manifest status was promoted, no test database was created, and no live data was changed.
+
+
+## Current-branch artifact inventory and prior-phase specification review (2026-12-06)
+
+A recursive Git tree inspection at the updated PR #108 head (83ba02785d57c7c98465ea9ab825c4c34be80905) returned 123 tracked files and was not truncated. No tracked .xlsx, .xls, .csv, .ods, or .zip file exists in that current branch tree. The schema-oriented tracked artifacts are the draft manifest, this evidence inventory, the fresh-database initialization specification, the Phase 3 migration runbook, and Phase 1/2 acceptance documentation.
+
+The related specifications reinforce the evidence boundary:
+
+- FRESH_DATABASE_INITIALIZATION_SPEC.md explicitly says the manifest is DRAFT_INCOMPLETE, that some Phase 1/2 legacy tabs lack complete ordered base-header declarations, and that headers must be recovered from approved Phase 1/2 schema evidence rather than inferred. It also notes that the existing template-copy function only copies headers from tabs already present in the source spreadsheet and is not a complete schema generator.
+- PHASE3_SCHEMA_MIGRATION_RUNBOOK.md documents Phase 3 as an additive migration that expects pre-existing legacy tabs and appends missing columns. It does not establish the original ordered headers for the 18 unresolved tables.
+- Phase 1/2 acceptance records describe source/mock testing and explicitly leave isolated Google Sheets staging validation unperformed; they do not supply an authoritative workbook or a complete legacy header export.
+
+This search is bounded to the currently tracked branch tree and the inspected documentation. It does not rule out an authoritative workbook in Google Drive, a local computer, an older external archive, or another repository/branch not represented in this tree. The deleted duplicate ZIP is not treated as a recovery candidate.
+
+### Updated recovery decision
+
+The repository itself does not currently contain a tracked spreadsheet/CSV schema artifact that can close the 18 gaps. The next authoritative evidence would need to come from the user's original Phase 1/2 database template or a verified header-only export from the historical authoritative database. Until then, keep the manifest incomplete and the fresh-database initializer blocked.
