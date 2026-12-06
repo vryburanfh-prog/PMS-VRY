@@ -73,7 +73,7 @@ A blocked restoration is a rollback failure requiring Administrator reconciliati
 
 ### Purpose and boundary
 
-Administrator reconciliation is a **decision and journal-disposition process**, not permission to edit business rows manually or bypass the transaction adapter. The current source has fail-closed journal handling and compare-before-restore safeguards, but it does not yet contain an automated reconciliation endpoint. The following is the required source design for that capability; it is not a claim that the endpoint is implemented or runtime-tested.
+Administrator reconciliation is a **decision and journal-disposition process**, not permission to edit business rows manually or bypass the transaction adapter. The source now includes a protected reconciliation endpoint with fail-closed journal handling and compare-before-restore safeguards. It is source-level implemented and regression-tested; it is not deployed or runtime-tested.
 
 ### Who may reconcile
 
@@ -90,14 +90,16 @@ Administrator reconciliation is a **decision and journal-disposition process**, 
 
 ### Proposed protected endpoint contract
 
-A future `apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, expectedFingerprint, disposition, evidence)` should:
+The implemented `apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, expectedFingerprint, disposition, evidence)`:
 
 - Accept only `CONFIRM_COMMITTED` or `CONFIRM_ROLLED_BACK`; an indeterminate result is a refusal, not a writable journal status.
 - Verify the full operation list using the existing domain allowlist and compare-before-restore identity/revision rules before changing the journal.
 - Be idempotent for the same already-recorded disposition and evidence fingerprint; reject conflicting or stale decisions.
 - Write a reconciliation audit event containing the Administrator identity, project/change-set identity, prior status, disposition, timestamp, and a non-sensitive evidence digest. Never store credentials, tokens, or raw sensitive records in the evidence field.
 - Update only journal status/reconciliation metadata after all checks pass. It must never write, delete, or restore domain records.
-- Add explicit journal metadata fields (for example, Reconciliation_Outcome, Reconciliation_Evidence_Hash, Reconciled_By, Reconciled_At) through an additive schema migration; preserve existing rows and fail closed if the required columns are absent.
+- Uses additive journal metadata fields (`Before_Images_Hash`, `Reconciliation_Outcome`, `Reconciliation_Evidence_Hash`, `Reconciliation_Previous_Status`, `Reconciled_By`, `Reconciled_At`) and preserves existing rows.
+- Attests the serialized before-images in a `Before_Images_Hash` and writes a `CHANGE_SET_PREPARED` audit event before the first business write. Reconciliation requires both the journal hash and matching audit attestation, then recomputes the immutable request fingerprint from the stored operation list and approved Change Request provenance.
+- Older Prepared/Rollback_Failed journal rows created before this attestation was introduced have no `Before_Images_Hash` or prepared audit event. They remain blocked from automated reconciliation and require a separately reviewed/manual controlled repair; the endpoint must not infer their before-image integrity.
 - Treat an uncertain audit or journal write as another reconciliation-required state; never guess whether the decision persisted and never auto-retry a business operation.
 
 ### Implementation and acceptance gate
