@@ -762,6 +762,21 @@ test('Change Set rollback restoration validates snapshot identity and project ow
  assert.ok(body.indexOf('currentOwner !== pid') < body.indexOf('updateRecordById_'));
 });
 
+test('Change Set rollback refuses to overwrite a row changed after this transaction', () => {
+ const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)');
+ const end = source.indexOf('writeAudit: function (event)', start);
+ assert.ok(start >= 0 && end > start);
+ const body = source.slice(start, end);
+ assert.match(body, /isAlreadyRestored/);
+ assert.match(body, /operationAction === 'delete'/);
+ assert.match(body, /current\.Change_Set_ID/);
+ assert.match(body, /current\.Record_Revision/);
+ assert.match(body, /rollbackChangeSetId/);
+ assert.match(body, /restoration was blocked for Administrator reconciliation/);
+ assert.ok(body.indexOf('isAlreadyRestored') < body.indexOf('updateRecordById_'));
+ assert.match(source, /adapter\.restoreRecord\(operation\.domain, operation\.recordId, item\.before, changeSet\.changeSetId, operation\.action\)/);
+});
+
 test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up and compensation', () => {
  const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)');
  const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot)', start);
