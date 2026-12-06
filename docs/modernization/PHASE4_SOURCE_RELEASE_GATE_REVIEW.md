@@ -228,3 +228,18 @@ Latest exact PR test head: 402a7e4e4de6afba8fac23c062a39ed375a4f8d5 (test-only c
 - Total: **1,092 passed / 0 failed**.
 
 This remains source-level validation. The wider Phase 4 endpoint/reference audit and final exact-head release-gate reconciliation are still pending. The 18 required legacy header gaps remain unresolved; the fresh-database manifest remains DRAFT_INCOMPLETE. PR #108 remains draft/open/unmerged. Live Apps Script/Sheets, real identity, browser, disposable-sheet migration/restore, merge, and deployment remain excluded.
+
+
+## 15. Database transfer/reset and execution hierarchy follow-up — 2026-12-06
+
+Reviewed database import coverage and ordering, target sheet value/formula snapshots, pre-import backup, idempotency-ledger preservation/invalidation, rollback across planned tabs, audit cleanup, and Start Fresh regression contracts. Added two VM behavioral tests for snapshot restore values/formulas/cache invalidation and sheet row expansion.
+
+Also reviewed Change Set adapter compensation and journal-state controls, Administrator reconciliation verification, execution re-parent reference guards, and archive/restore ancestry and dependency preflights. No additional source-level defect was identified in this reviewed slice.
+
+Latest exact test head f7081db1657fa2140e8220af559c43b516c3c169:
+- Project Controls **673 passed / 0 failed** — [run #3599](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723163)
+- Project Health **228 passed / 0 failed** — [run #2605](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723154)
+- PMO Snapshot Integrity **193 passed / 0 failed** — [run #4266](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47666723151)
+- Total **1,094 passed / 0 failed**.
+
+All three PR workflows passed. This is still source-level validation only. Phase 4 is not closed: remaining endpoint/reference-family review and final release-gate reconciliation are open; 18 legacy header definitions remain unrecovered and the fresh-database manifest remains DRAFT_INCOMPLETE. PR #108 remains draft/open/unmerged; no production deployment or live database change was made.
