@@ -734,10 +734,13 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
       Created_At: now, Updated_At: now, Failure_Message: '', Rollback_Errors_JSON: '[]',
       Before_Images_Hash: changeSetFingerprint_(prepared)
     };
-    adapter.writeJournal(journal);
     const applied = [];
     let commitJournalWriteStarted = false;
     try {
+      // Include the initial Prepared journal write in the same failure boundary.
+      // If it partially persists and then throws, no business write has started;
+      // compensation records a Rolled_Back disposition when the journal is writable.
+      adapter.writeJournal(journal);
       adapter.writeAudit({
         Action: 'CHANGE_SET_PREPARED', Project_ID: changeSet.projectId, Actor_ID: actor,
         Change_Set_ID: changeSet.changeSetId, Change_Request_ID: changeSet.changeRequestId,
