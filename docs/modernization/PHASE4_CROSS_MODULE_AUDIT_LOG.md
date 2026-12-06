@@ -467,3 +467,19 @@ Exact test head: `8c532f1b4c1f998e49658d07e5f91fe8d93e908e`.
 - Total: **1,095 passed / 0 failed**.
 
 All three PR workflows passed; the Project Controls push workflow also passed. The PMO Snapshot push workflow passed. These are Node/VM/mock/static tests only, not deployed Apps Script or live Sheets acceptance. The broader Phase 4 endpoint/reference audit and final release-gate reconciliation remain open.
+
+
+
+## 2026-12-06 continuation — Project calendar assignment lifecycle guard
+
+The project-calendar assignment adapter already refreshed permission and assignment scope under ScriptLock and validated the immutable calendar catalog and compare-and-set assignment revision. It checked only that the project record existed, however, and did not reject an archived project.
+
+**Correction:** `assignProjectCalendarToProject_` now invokes `assertExecutionProjectActive_(projectId)` under the lock before validating or writing a calendar assignment. The existing compare-and-set behavior and assignment history are unchanged. Added a regression case for archived-project rejection; the existing active-project compare-and-set fixture was updated to provide the active-project guard.
+
+Application-code head: `30eeed60ad92f0d4edb043ea9ce107154532c689`. Latest test head: `ca6782a0f1de1f199badc8cb1317605b0bdb7b53`.
+- Project Controls: **675 passed / 0 failed** — [run #3614](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668258040).
+- Project Health: **228 passed / 0 failed** — [run #2614](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668204105); this run includes the same application-code head, with only a subsequent test-fixture correction after it.
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4281](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47668258055).
+- Total across the three suites: **1,096 passed / 0 failed**.
+
+These are Node/VM/mock/static checks. No deployed Apps Script, real Google Sheets, or live identity/authorization test is claimed. Phase 4 remains open for further endpoint/reference review and final release-gate reconciliation.
