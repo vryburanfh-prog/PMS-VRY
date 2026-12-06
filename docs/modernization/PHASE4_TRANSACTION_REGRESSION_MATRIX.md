@@ -153,3 +153,10 @@ Exact test head `d9f9bbc144b2412ef69569feddd5ee0813ff9cf7` CI:
 - Total: **1,073 passed / 0 failed**.
 
 These remain source-level VM tests; live Apps Script/Sheets failure injection remains unverified.
+
+
+### Idempotent reconciliation must retain its decision audit — 2026-12-06
+
+The final-state idempotent path now verifies that a matching `CHANGE_SET_RECONCILIATION` audit exists for the same trusted Administrator, recorded prior status, disposition, evidence hash, and operation count. A final journal row without its matching decision audit is refused. Regression coverage includes missing-audit refusal.
+
+Exact test head `fda38bfef0403ce8ef5f7acaf218c97766a2320b` CI: Project Controls **658/658** ([run #3495](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192325)), Project Health **222/222** ([run #2523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192313)), PMO Snapshot Integrity **193/193** ([run #4169](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47661192322)); **1,073 passed / 0 failed**.
