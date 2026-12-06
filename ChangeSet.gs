@@ -790,3 +790,257 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
     }
   });
 }
+
+/**
+ * Strict comparison helpers used only by the Administrator reconciliation
+ * path. Empty spreadsheet cells and null are equivalent; numeric sheet values
+ * may be represented as either numbers or numeric strings.
+ */
+function changeSetReconciliationValueEqual_(left, right) {
+  if (left === null || typeof left === 'undefined' || left === '') {
+    return right === null || typeof right === 'undefined' || right === '';
+  }
+  if (right === null || typeof right === 'undefined' || right === '') return false;
+  if (typeof left === 'boolean' || typeof right === 'boolean') return String(left) === String(right);
+  const leftNumber = Number(left), rightNumber = Number(right);
+  if (String(left).trim() !== '' && String(right).trim() !== '' &&
+      Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) return leftNumber === rightNumber;
+  return String(left) === String(right);
+}
+
+function changeSetReconciliationSnapshotMatches_(current, snapshot) {
+  if (!current || typeof current !== 'object' || Array.isArray(current) ||
+      !snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return false;
+  const keys = Object.keys(snapshot).filter(function (key) { return key !== '_rowIndex'; });
+  for (let i = 0; i < keys.length; i++) {
+    if (!changeSetReconciliationValueEqual_(current[keys[i]], snapshot[keys[i]])) return false;
+  }
+  const snapshotKeys = {};
+  keys.forEach(function (key) { snapshotKeys[key] = true; });
+  const currentKeys = Object.keys(current).filter(function (key) { return key !== '_rowIndex'; });
+  for (let i = 0; i < currentKeys.length; i++) {
+    const key = currentKeys[i];
+    if (!snapshotKeys[key] && current[key] !== '' && current[key] !== null && typeof current[key] !== 'undefined') return false;
+  }
+  return true;
+}
+
+function changeSetReconciliationAuditExists_(journal, operations) {
+  const rows = getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [];
+  const expectedAffected = operations.map(function (item) {
+    return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action };
+  });
+  return rows.some(function (row) {
+    if (String(row.Action || '') !== 'CHANGE_SET_APPLY_ATTEMPT' ||
+        String(row.Module_Name || '') !== 'Change_Management' ||
+        String(row.Record_ID || '') !== String(journal.Change_Set_ID || '') ||
+        String(row.User_Email || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) return false;
+    let event;
+    try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
+    if (!event || String(event.Project_ID || '') !== String(journal.Project_ID || '') ||
+        String(event.Change_Set_ID || '') !== String(journal.Change_Set_ID || '') ||
+        String(event.Change_Request_ID || '') !== String(journal.Change_Request_ID || '') ||
+        String(event.Actor_ID || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) return false;
+    let affected;
+    try { affected = JSON.parse(String(event.Affected_Records_JSON || '')); } catch (_) { return false; }
+    return Array.isArray(affected) &&
+      changeSetCanonicalJson_(affected) === changeSetCanonicalJson_(expectedAffected);
+  });
+}
+
+function changeSetReconciliationVerifyOperations_(journal, prepared, disposition) {
+  if (!Array.isArray(prepared) || !prepared.length || prepared.length > 100) {
+    throw new Error('Change Set journal operation evidence is missing or invalid.');
+  }
+  prepared.forEach(function (item, index) {
+    if (!item || typeof item !== 'object' || !item.operation || typeof item.operation !== 'object') {
+      throw new Error('Change Set journal operation evidence is malformed at index ' + index + '.');
+    }
+    const operation = item.operation;
+    const cfg = changeSetDomainConfig_(operation.domain);
+    if (!cfg || !String(operation.recordId || '').trim() ||
+        ['create', 'update', 'delete'].indexOf(String(operation.action || '')) === -1) {
+      throw new Error('Change Set journal contains an unsupported operation at index ' + index + '.');
+    }
+    if (operation.action === 'create' && disposition === 'CONFIRM_ROLLED_BACK') {
+      if (changeSetDomainRecord_(operation.domain, operation.recordId, journal.Project_ID)) {
+        throw new Error('Rollback verification failed: created record still exists (' + operation.recordId + ').');
+      }
+      return;
+    }
+    const current = changeSetDomainRecord_(operation.domain, operation.recordId, journal.Project_ID);
+    if (disposition === 'CONFIRM_COMMITTED') {
+      if (operation.action === 'delete') {
+        if (current) throw new Error('Commit verification failed: deleted record still exists (' + operation.recordId + ').');
+        changeSetValidateDeleteSafety_(operation.domain, operation.recordId, journal.Project_ID, {}, null);
+        return;
+      }
+      if (!current) throw new Error('Commit verification failed: created or updated record is missing (' + operation.recordId + ').');
+      const expectedRevision = operation.action === 'create' ? 1 : Number(operation.expectedRevision) + 1;
+      if (String(current.Project_ID || '') !== String(journal.Project_ID || '') ||
+          Number(current.Record_Revision) !== expectedRevision ||
+          String(current.Change_Set_ID || '') !== String(journal.Change_Set_ID || '') ||
+          String(current.Change_Request_ID || '') !== String(journal.Change_Request_ID || '') ||
+          String(current.Updated_By || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) {
+        throw new Error('Commit verification failed: record transaction provenance or revision does not match (' + operation.recordId + ').');
+      }
+      Object.keys(operation.payload || {}).forEach(function (key) {
+        if (!changeSetReconciliationValueEqual_(current[key], operation.payload[key])) {
+          throw new Error('Commit verification failed: record field does not match the approved operation (' + operation.recordId + '.' + key + ').');
+        }
+      });
+      changeSetValidateProjectReferences_(operation.domain, journal.Project_ID, current);
+      return;
+    }
+    if (operation.action === 'create') {
+      if (current) throw new Error('Rollback verification failed: created record still exists (' + operation.recordId + ').');
+      return;
+    }
+    if (!item.before || !current ||
+        !changeSetReconciliationSnapshotMatches_(current, item.before)) {
+      throw new Error('Rollback verification failed: before-image is not fully restored (' + operation.recordId + ').');
+    }
+    changeSetValidateProjectReferences_(operation.domain, journal.Project_ID, current);
+  });
+  if (disposition === 'CONFIRM_COMMITTED' && !changeSetReconciliationAuditExists_(journal, prepared)) {
+    throw new Error('Commit verification failed: matching Change Set apply audit evidence is missing or inconsistent.');
+  }
+  return true;
+}
+
+/**
+ * Resolve only a Prepared or Rollback_Failed journal after a trusted
+ * Administrator independently verifies every business record. This endpoint
+ * never applies, restores, or deletes business records.
+ */
+function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, expectedFingerprint, disposition, evidence) {
+  const pid = changeSetText_(projectId, 'projectId');
+  const id = changeSetText_(changeSetId, 'changeSetId');
+  const priorStatusExpected = changeSetText_(expectedStatus, 'expectedStatus');
+  const fingerprintExpected = changeSetText_(expectedFingerprint, 'expectedFingerprint');
+  const outcome = changeSetText_(disposition, 'disposition').toUpperCase();
+  const reviewNote = changeSetText_(evidence, 'evidence');
+  if (reviewNote.length < 20 || reviewNote.length > 2000) throw new Error('Administrator reconciliation evidence must contain 20 to 2,000 characters.');
+  if (['CONFIRM_COMMITTED', 'CONFIRM_ROLLED_BACK'].indexOf(outcome) === -1) {
+    throw new Error('Only CONFIRM_COMMITTED or CONFIRM_ROLLED_BACK are valid reconciliation dispositions.');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (typeof AUTH_CONTEXT_CACHE_ !== 'undefined') AUTH_CONTEXT_CACHE_ = null;
+    const ctx = assertPermission_('Approvals', 'approve', pid);
+    if (!ctx || ctx.isAdmin !== true) throw new Error('Only a trusted Administrator may reconcile a Change Set journal.');
+    const actor = String(ctx.email || '').trim().toLowerCase();
+    if (!actor) throw new Error('A verified Administrator identity is required.');
+    const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+    if (!project || isTruthySheetFlag_(project.Is_Archived) ||
+        String(project.Project_Status || '').trim().toLowerCase() === 'archived') {
+      throw new Error('Project not found or archived.');
+    }
+    const matches = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
+      return String(row.Change_Set_ID || '').trim() === id;
+    });
+    if (matches.length !== 1) throw new Error('Change Set journal must contain exactly one matching row; duplicate or missing rows require separate controlled repair.');
+    const journal = matches[0];
+    if (String(journal.Project_ID || '').trim() !== pid ||
+        !String(journal.Change_Request_ID || '').trim() ||
+        !String(journal.Actor_ID || '').trim() ||
+        String(journal.Request_Fingerprint || '') !== fingerprintExpected) {
+      throw new Error('Change Set journal identity or request fingerprint does not match the Administrator review.');
+    }
+    const evidenceHash = changeSetFingerprint_({
+      schema: 'pms-vry.change-set-reconciliation', projectId: pid, changeSetId: id,
+      disposition: outcome, evidence: reviewNote
+    });
+    const expectedFinalStatus = outcome === 'CONFIRM_COMMITTED' ? 'Committed' : 'Rolled_Back';
+    const existingOutcome = String(journal.Reconciliation_Outcome || '');
+    if (String(journal.Status || '') === expectedFinalStatus &&
+        existingOutcome === outcome &&
+        String(journal.Reconciliation_Evidence_Hash || '') === evidenceHash &&
+        String(journal.Reconciled_By || '').trim().toLowerCase() === actor) {
+      return { success: true, reconciled: true, idempotent: true, changeSetId: id, status: expectedFinalStatus };
+    }
+    const currentStatus = String(journal.Status || '').trim();
+    if (currentStatus !== priorStatusExpected ||
+        ['Prepared', 'Rollback_Failed'].indexOf(currentStatus) === -1) {
+      throw new Error('Change Set journal status changed or is not eligible for reconciliation; refresh the review and do not overwrite it.');
+    }
+    const request = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', journal.Change_Request_ID);
+    if (!request || String(request.Project_ID || '').trim() !== pid || String(request.Status || '') !== 'Approved') {
+      throw new Error('The journal Change Request is missing, foreign-owned, or no longer approved.');
+    }
+    const approvals = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(function (row) {
+      return String(row.Project_ID || '').trim() === pid &&
+        String(row.Change_Request_ID || '').trim() === String(journal.Change_Request_ID || '').trim();
+    });
+    const approvalSummary = governanceApprovalSummary_(approvals);
+    if (!approvalSummary || approvalSummary.complete !== true || approvalSummary.rejected === true) {
+      throw new Error('The Change Request approval evidence is incomplete or rejected.');
+    }
+    const baselinePairs = [
+      [request.Source_Baseline_ID, request.Source_Baseline_Revision],
+      [request.Approved_Baseline_ID, request.Approved_Baseline_Revision]
+    ];
+    baselinePairs.forEach(function (pair) {
+      const baseline = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', pair[0]);
+      if (!baseline || String(baseline.Project_ID || '').trim() !== pid ||
+          Number(baseline.Revision_Number) !== Number(pair[1]) ||
+          !String(baseline.Approved_By || '').trim() || !String(baseline.Approved_Date || '').trim()) {
+        throw new Error('Change Request baseline provenance is missing, foreign-owned, or no longer verifiably approved.');
+      }
+      assertChangeApprovalBaselineSnapshot_(baseline);
+    });
+    let prepared;
+    try { prepared = JSON.parse(String(journal.Operations_JSON || '')); } catch (_) {}
+    if (!Array.isArray(prepared)) throw new Error('Change Set journal Operations_JSON is malformed; no disposition change was made.');
+    changeSetReconciliationVerifyOperations_(journal, prepared, outcome);
+    const now = getNowTimestamp_();
+    const auditEvent = {
+      Change_Set_ID: id, Project_ID: pid, Change_Request_ID: journal.Change_Request_ID,
+      Prior_Status: currentStatus, Disposition: outcome, Evidence_Hash: evidenceHash,
+      Affected_Operation_Count: prepared.length
+    };
+    writeAuditLog_(ctx, 'CHANGE_SET_RECONCILIATION', 'Change_Management', id, {
+      Status: currentStatus, Request_Fingerprint: fingerprintExpected
+    }, auditEvent, 'Trusted Administrator reconciled journal after independent record verification; evidence hash: ' + evidenceHash);
+    const update = {
+      Status: expectedFinalStatus,
+      Failure_Message: outcome === 'CONFIRM_ROLLED_BACK' ? ('Administrator-confirmed rollback. Evidence hash: ' + evidenceHash) : '',
+      Rollback_Errors_JSON: '[]',
+      Reconciliation_Outcome: outcome,
+      Reconciliation_Evidence_Hash: evidenceHash,
+      Reconciliation_Previous_Status: currentStatus,
+      Reconciled_By: actor,
+      Reconciled_At: now,
+      Updated_At: now
+    };
+    try {
+      updateRecordById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', id, update);
+    } catch (writeError) {
+      const reread = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
+        return String(row.Change_Set_ID || '').trim() === id;
+      });
+      if (reread.length === 1 &&
+          String(reread[0].Status || '') === expectedFinalStatus &&
+          String(reread[0].Reconciliation_Evidence_Hash || '') === evidenceHash &&
+          String(reread[0].Reconciled_By || '').trim().toLowerCase() === actor) {
+        return { success: true, reconciled: true, idempotent: true, changeSetId: id, status: expectedFinalStatus };
+      }
+      throw new Error('Administrator reconciliation journal write is uncertain; do not retry business operations. Re-read the journal and audit record. Details: ' +
+        String(writeError && writeError.message || writeError));
+    }
+    const verified = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
+      return String(row.Change_Set_ID || '').trim() === id;
+    });
+    if (verified.length !== 1 ||
+        String(verified[0].Status || '') !== expectedFinalStatus ||
+        String(verified[0].Reconciliation_Evidence_Hash || '') !== evidenceHash ||
+        String(verified[0].Reconciled_By || '').trim().toLowerCase() !== actor) {
+      throw new Error('Administrator reconciliation write could not be independently confirmed; keep the transaction blocked and inspect the journal.');
+    }
+    return { success: true, reconciled: true, idempotent: false, changeSetId: id, status: expectedFinalStatus };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
