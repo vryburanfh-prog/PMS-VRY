@@ -53,3 +53,69 @@ test('recording accepted quality quantity immediately recalculates progress and 
   assert.match(body, /DB_CONFIG\.TABS\.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, String\(projectId\)/);
   assert.match(body, /'RECORD_QUALITY_ACCEPTANCE', \[\], progressError, 'Quality_Management'/);
 });
+
+
+test('quality acceptance compensation removes only its new record and audit before recalculating progress', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function rollbackExecutionMutationAndRecalculate_(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'progress compensation helper must exist');
+  const helper = code.slice(start, end);
+  const tables = {
+    Quality_Acceptance: [{ Acceptance_ID: 'QACC-1', Project_ID: 'P-1' }],
+    Audit_Logs: [
+      { Audit_ID: 'AUD-OLD', Action: 'RECORD_QUALITY_ACCEPTANCE', Module_Name: 'Quality_Management', Record_ID: 'QACC-1' },
+      { Audit_ID: 'AUD-NEW', Action: 'RECORD_QUALITY_ACCEPTANCE', Module_Name: 'Quality_Management', Record_ID: 'QACC-1' },
+      { Audit_ID: 'AUD-OTHER', Action: 'OTHER', Module_Name: 'Quality_Management', Record_ID: 'QACC-1' }
+    ]
+  };
+  let recalculations = 0;
+  const rollback = vm.runInNewContext('(' + helper + ')', {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+    invalidateTableCache_: () => {},
+    getTableRecords_: tab => tables[tab] || [],
+    deleteRecordsByIds_: (tab, field, ids) => {
+      tables[tab] = (tables[tab] || []).filter(row => !ids.includes(row[field]));
+    },
+    recalculateProjectProgressEngine_: projectId => {
+      assert.equal(projectId, 'P-1');
+      recalculations++;
+      return { projectId };
+    }
+  });
+  rollback('Quality_Acceptance', 'Acceptance_ID', 'QACC-1', 'P-1', null,
+    'RECORD_QUALITY_ACCEPTANCE', ['AUD-OLD'], new Error('injected progress recalculation failure'),
+    'Quality_Management');
+  assert.deepEqual(tables.Quality_Acceptance, []);
+  assert.deepEqual(tables.Audit_Logs.map(row => row.Audit_ID), ['AUD-OLD', 'AUD-OTHER']);
+  assert.equal(recalculations, 1);
+});
+
+test('quality acceptance compensation continues audit cleanup and recalculation when record deletion fails', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function rollbackExecutionMutationAndRecalculate_(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'progress compensation helper must exist');
+  const helper = code.slice(start, end);
+  const tables = {
+    Quality_Acceptance: [{ Acceptance_ID: 'QACC-1', Project_ID: 'P-1' }],
+    Audit_Logs: [{ Audit_ID: 'AUD-NEW', Action: 'RECORD_QUALITY_ACCEPTANCE', Module_Name: 'Quality_Management', Record_ID: 'QACC-1' }]
+  };
+  let recalculations = 0;
+  const rollback = vm.runInNewContext('(' + helper + ')', {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+    invalidateTableCache_: () => {},
+    getTableRecords_: tab => tables[tab] || [],
+    deleteRecordsByIds_: (tab, field, ids) => {
+      if (tab === 'Quality_Acceptance') throw new Error('injected acceptance deletion failure');
+      tables[tab] = (tables[tab] || []).filter(row => !ids.includes(row[field]));
+    },
+    recalculateProjectProgressEngine_: () => { recalculations++; }
+  });
+  assert.throws(() => rollback('Quality_Acceptance', 'Acceptance_ID', 'QACC-1', 'P-1', null,
+    'RECORD_QUALITY_ACCEPTANCE', [], new Error('injected progress recalculation failure'),
+    'Quality_Management'), /automatic rollback was incomplete.*injected acceptance deletion failure/);
+  assert.equal(tables.Quality_Acceptance.length, 1);
+  assert.deepEqual(tables.Audit_Logs, []);
+  assert.equal(recalculations, 1);
+});
