@@ -4921,7 +4921,7 @@ function resolvePhase10TabName_(kind) {
   if (kind === 'procurement') {
     return tabs.PROCUREMENT || tabs.PROCUREMENT_LOGISTICS || 'Procurement_Logistics';
   }
-  return tabs.FINANCIALS || tabs.FINANCIAL_MONITORING || 'Financial_Monitoring';
+  return tabs.FINANCIAL || 'Financial_Monitoring';
 }
 
 function safeGetRecordsBySheetName_(sheetName) {
@@ -5265,7 +5265,7 @@ function resolvePhase11TabName_(kind) {
   if (kind === 'progress') return tabs.PROGRESS_UPDATES || 'Progress_Updates';
   if (kind === 'workload') return tabs.TEAM_WORKLOAD || 'Team_Workload';
   if (kind === 'procurement') return tabs.PROCUREMENT || tabs.PROCUREMENT_LOGISTICS || 'Procurement_Logistics';
-  if (kind === 'financials') return tabs.FINANCIALS || tabs.FINANCIAL_MONITORING || 'Financial_Monitoring';
+  if (kind === 'financials') return tabs.FINANCIAL || 'Financial_Monitoring';
   return tabs.PROJECTS || 'Projects';
 }
 
@@ -5520,7 +5520,7 @@ function resolvePhase12TabName_(kind) {
   if (kind === 'users') return tabs.USERS || tabs.USER_ACCESS || 'Users';
   if (kind === 'workload') return tabs.TEAM_WORKLOAD || 'Team_Workload';
   if (kind === 'procurement') return tabs.PROCUREMENT || tabs.PROCUREMENT_LOGISTICS || 'Procurement_Logistics';
-  if (kind === 'financials') return tabs.FINANCIALS || tabs.FINANCIAL_MONITORING || 'Financial_Monitoring';
+  if (kind === 'financials') return tabs.FINANCIAL || 'Financial_Monitoring';
   if (kind === 'projects') return tabs.PROJECTS || 'Projects';
   return kind;
 }
@@ -5704,7 +5704,7 @@ function resolvePhase14TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   if (kind === 'projects') return tabs.PROJECTS || 'Projects';
   if (kind === 'workload') return tabs.TEAM_WORKLOAD || 'Team_Workload';
-  if (kind === 'financials') return tabs.FINANCIALS || tabs.FINANCIAL_MONITORING || 'Financial_Monitoring';
+  if (kind === 'financials') return tabs.FINANCIAL || 'Financial_Monitoring';
   if (kind === 'procurement') return tabs.PROCUREMENT || tabs.PROCUREMENT_LOGISTICS || 'Procurement_Logistics';
   return kind;
 }
@@ -7228,8 +7228,8 @@ function apiGetSystemReadinessStatus(activeProjectId) {
       if (item.key === 'Procurement_Logistics' && (DB_CONFIG.TABS.PROCUREMENT || DB_CONFIG.TABS.PROCUREMENT_LOGISTICS)) {
         resolved = DB_CONFIG.TABS.PROCUREMENT || DB_CONFIG.TABS.PROCUREMENT_LOGISTICS;
       }
-      if (item.key === 'Financial_Monitoring' && (DB_CONFIG.TABS.FINANCIALS || DB_CONFIG.TABS.FINANCIAL_MONITORING)) {
-        resolved = DB_CONFIG.TABS.FINANCIALS || DB_CONFIG.TABS.FINANCIAL_MONITORING;
+      if (item.key === 'Financial_Monitoring' && DB_CONFIG.TABS.FINANCIAL) {
+        resolved = DB_CONFIG.TABS.FINANCIAL;
       }
       if (item.key === 'Audit_Logs' && DB_CONFIG.TABS.AUDIT_LOGS) resolved = DB_CONFIG.TABS.AUDIT_LOGS;
       if (item.key === 'Escalations' && (DB_CONFIG.TABS.ESCALATIONS || DB_CONFIG.TABS.EXCEPTION_ESCALATIONS)) {
