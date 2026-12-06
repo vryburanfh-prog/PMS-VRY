@@ -10,6 +10,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'ChangeSet.gs'), 'utf8
 const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
+const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 
 test('Apps Script change-set adapter parses and exposes the approved-application RPC', () => {
  assert.doesNotThrow(() => new vm.Script(source));
@@ -936,3 +937,113 @@ test('Change Set blocks unknown and incompletely evidenced prior journal states'
   assert.throws(() => execute({ changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1' }, 'actor@example.com', adapter), /Administrator reconciliation is required/);
  }
 });
+
+test('Administrator reconciliation API is trusted-admin-only, locked, compare-and-set, and journal-only', () => {
+ assert.ok(source.includes('function apiReconcileChangeSetJournal('));
+ assert.ok(security.includes('"apiReconcileChangeSetJournal"'));
+ assert.match(security, /apiReconcileChangeSetJournal:\s*\{ args: \[\{ type: 'string' \}, \{ type: 'string' \}, \{ type: 'string' \}, \{ type: 'string' \}, \{ type: 'string' \}, \{ type: 'string' \}\] \}/);
+ assert.match(database, /'Reconciliation_Outcome', 'Reconciliation_Evidence_Hash'/);
+ assert.match(database, /'Reconciliation_Previous_Status', 'Reconciled_By', 'Reconciled_At'/);
+ const start = source.indexOf('function apiReconcileChangeSetJournal(');
+ const end = source.indexOf('\nfunction ', start + 1);
+ assert.ok(start >= 0 && end > start);
+ const endpoint = source.slice(start, end);
+ assert.ok(endpoint.indexOf('lock.waitLock(15000)') < endpoint.indexOf("assertPermission_('Approvals', 'approve', pid)"));
+ assert.match(endpoint, /ctx\.isAdmin !== true/);
+ assert.match(endpoint, /currentStatus !== priorStatusExpected/);
+ assert.match(endpoint, /\['Prepared', 'Rollback_Failed'\]/);
+ assert.match(endpoint, /changeSetReconciliationVerifyOperations_\(journal, prepared, outcome\)/);
+ assert.match(endpoint, /writeAuditLog_\(ctx, 'CHANGE_SET_RECONCILIATION'/);
+ assert.match(endpoint, /updateRecordById_\(DB_CONFIG\.TABS\.CHANGE_SET_JOURNAL/);
+ assert.doesNotMatch(endpoint, /adapter\.(?:createRecord|updateRecord|deleteRecord|restoreRecord)\(/,
+  'reconciliation must never mutate business records');
+});
+
+test('reconciliation before-image comparison ignores row indexes but rejects changed values', () => {
+ const start = source.indexOf('function changeSetReconciliationValueEqual_(');
+ const end = source.indexOf('\nfunction changeSetReconciliationAuditExists_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helpers = source.slice(start, end);
+ const result = vm.runInNewContext(helpers + `
+  JSON.stringify({
+   numericString: changeSetReconciliationValueEqual_(1, '1'),
+   exactSnapshot: changeSetReconciliationSnapshotMatches_(
+    { Project_ID: 'P-1', Record_Revision: 1, Name: 'before', _rowIndex: 8, New_Empty_Column: '' },
+    { Project_ID: 'P-1', Record_Revision: '1', Name: 'before', _rowIndex: 2 }
+   ),
+   changedSnapshot: changeSetReconciliationSnapshotMatches_(
+    { Project_ID: 'P-1', Record_Revision: 2, Name: 'after' },
+    { Project_ID: 'P-1', Record_Revision: 1, Name: 'before' }
+   )
+  })
+ `);
+ const values = JSON.parse(result);
+ assert.equal(values.numericString, true);
+ assert.equal(values.exactSnapshot, true);
+ assert.equal(values.changedSnapshot, false);
+});
+
+test('reconciliation verifies committed update provenance and refuses mismatched fields', () => {
+ const start = source.indexOf('function changeSetReconciliationVerifyOperations_(');
+ const end = source.indexOf('\n/**\n * Resolve only a Prepared', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const harness = `
+  function changeSetDomainConfig_() { return { tab: 'Activities', id: 'Activity_ID', project: 'Project_ID' }; }
+  function changeSetDomainRecord_(_domain, _id, _project) { return currentRecord; }
+  function changeSetValidateProjectReferences_() { return true; }
+  function changeSetValidateDeleteSafety_() { return true; }
+  function changeSetReconciliationAuditExists_() { return true; }
+  function changeSetCanonicalJson_(value) { return JSON.stringify(value); }
+ `;
+ const context = { currentRecord: {
+  Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 2,
+  Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Updated_By: 'admin@example.com',
+  Activity_Name: 'Updated name'
+ }};
+ vm.runInNewContext(harness + helper + `
+  changeSetReconciliationVerifyOperations_({
+   Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'admin@example.com'
+  }, [{
+   operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1, payload: { Activity_Name: 'Updated name' } },
+   before: { Activity_ID: 'A-1' }
+  }], 'CONFIRM_COMMITTED');
+ `, context);
+ context.currentRecord.Activity_Name = 'Different value';
+ assert.throws(() => vm.runInNewContext(harness + helper + `
+  changeSetReconciliationVerifyOperations_({
+   Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'admin@example.com'
+  }, [{
+   operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1, payload: { Activity_Name: 'Updated name' } },
+   before: { Activity_ID: 'A-1' }
+  }], 'CONFIRM_COMMITTED');
+ `, context), /record field does not match/);
+});
+
+test('reconciliation accepts a fully restored before-image and refuses mixed rollback state', () => {
+ const start = source.indexOf('function changeSetReconciliationVerifyOperations_(');
+ const end = source.indexOf('\n/**\n * Resolve only a Prepared', start);
+ const helper = source.slice(start, end);
+ const snapStart = source.indexOf('function changeSetReconciliationValueEqual_(');
+ const snapEnd = source.indexOf('\nfunction changeSetReconciliationAuditExists_(', snapStart);
+ const snapshotHelpers = source.slice(snapStart, snapEnd);
+ const harness = `
+  function changeSetDomainConfig_() { return { tab: 'Activities', id: 'Activity_ID', project: 'Project_ID' }; }
+  function changeSetDomainRecord_(_domain, _id, _project) { return currentRecord; }
+  function changeSetValidateProjectReferences_() { return true; }
+ `;
+ const context = { currentRecord: {
+  Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 1,
+  Activity_Name: 'Before', _rowIndex: 9
+ }};
+ const testBody = harness + snapshotHelpers + helper + `
+  changeSetReconciliationVerifyOperations_({ Project_ID: 'P-1' }, [{
+   operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1 },
+   before: { Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 1, Activity_Name: 'Before', _rowIndex: 2 }
+  }], 'CONFIRM_ROLLED_BACK');
+ `;
+ assert.doesNotThrow(() => vm.runInNewContext(testBody, context));
+ context.currentRecord.Activity_Name = 'Partially changed';
+ assert.throws(() => vm.runInNewContext(testBody, context), /before-image is not fully restored/);
+});
+
