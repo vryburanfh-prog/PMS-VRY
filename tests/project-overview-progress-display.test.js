@@ -225,6 +225,26 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   assert.doesNotMatch(api, /Number\([^\n]*(?:Budget_Amount|Actual_Spend|portfolioBudget|portfolioActual)[^\n]*\|\|\s*0/);
 });
 
+test('portfolio financial roll-ups suppress sums when project currencies are mixed or missing', () => {
+ const helperStart = codeGs.indexOf('function getConsistentProjectCurrency_(');
+ const helperEnd = codeGs.indexOf('\\nfunction ', helperStart + 10);
+ assert.ok(helperStart >= 0 && helperEnd > helperStart);
+ const helperSource = codeGs.slice(helperStart, helperEnd);
+ assert.match(helperSource, /currencies\.some/);
+ assert.match(helperSource, /unique\.length === 1/);
+ const executiveStart = codeGs.indexOf('function apiGetExecutiveDashboardData(');
+ const executiveEnd = codeGs.indexOf('function buildExecutiveReportText_', executiveStart);
+ const executive = codeGs.slice(executiveStart, executiveEnd);
+ assert.match(executive, /getConsistentProjectCurrency_\(projectRows\)/);
+ assert.match(executive, /portfolioCurrency \? sumNullableNonNegativeField_/);
+ const portfolioStart = codeGs.indexOf('function apiGetPortfolioData(filters)');
+ const portfolioEnd = codeGs.indexOf('Creates a new project in Projects', portfolioStart);
+ const portfolio = codeGs.slice(portfolioStart, portfolioEnd);
+ assert.match(portfolio, /getConsistentProjectCurrency_\(visibleProjects\)/);
+ assert.match(portfolio, /canViewFinancial && financialCurrency/);
+ assert.match(executive, /portfolioCurrency: portfolioCurrency/);
+});
+
 test('executive portfolio API preserves nullable legacy financial totals and commitments', () => {
   const start = codeGs.indexOf('function apiGetPortfolioData(filters)');
   const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
