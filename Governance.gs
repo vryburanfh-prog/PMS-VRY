@@ -204,8 +204,8 @@ function apiGetGovernanceData(projectId) {
   assertProjectAssignment_(ctx, projectId);
   const pid = String(projectId || '').trim();
   if (!pid) throw new Error('Project_ID is required.');
-  const canView = moduleName => Boolean(ctx.isAdmin ||
-    (ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view));
+  const canView = moduleName => ctx.isAdmin === true ||
+    Boolean(ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true);
   const ss = getMasterSpreadsheet_();
   const coverage = {};
   const read = (allowed, tab) => {
@@ -405,7 +405,7 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     if (assignedRole !== requiredRole) {
       throw new Error('Assigned approver role must match the approval stage Required_Role, including when configured by an Administrator.');
     }
-    if (decisionAction && !ctx.isAdmin && requiredRole !== String(ctx.role || '')) {
+    if (decisionAction && ctx.isAdmin !== true && requiredRole !== String(ctx.role || '')) {
       throw new Error('The current role is not authorized for this approval stage.');
     }
     if (['Approved', 'Rejected'].includes(status) && assignedTo !== String(ctx.email || '').trim().toLowerCase()) {
@@ -435,13 +435,13 @@ function apiRecordChangeApproval(projectId, changeRequestId, stagePayload) {
     const previousAssignee = String(existing && existing.Assigned_To || '').trim().toLowerCase();
     let delegatedFrom = String(existing && existing.Delegated_From || '').trim();
     if (existing && assignedTo !== previousAssignee) {
-      if (!ctx.isAdmin && String(ctx.email || '').trim().toLowerCase() !== previousAssignee) {
+      if (ctx.isAdmin !== true && String(ctx.email || '').trim().toLowerCase() !== previousAssignee) {
         throw new Error('Only the current assigned approver or an Administrator may delegate a pending approval stage.');
       }
       delegatedFrom = previousAssignee;
     } else if (!existing && String(input.Delegated_From || '').trim()) {
       delegatedFrom = String(input.Delegated_From || '').trim().toLowerCase();
-      if (!ctx.isAdmin && delegatedFrom !== String(ctx.email || '').trim().toLowerCase()) {
+      if (ctx.isAdmin !== true && delegatedFrom !== String(ctx.email || '').trim().toLowerCase()) {
         throw new Error('Delegated_From must identify the authenticated delegating user.');
       }
       if (delegatedFrom === assignedTo) throw new Error('A delegated approval stage must have a different assignee.');
