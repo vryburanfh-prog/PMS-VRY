@@ -285,3 +285,17 @@ Application-code head `629a353f62817ad9a556ccee353fa882db286c0a`; test head `d66
 - Total **1,097 passed / 0 failed**.
 
 The broader endpoint/reference audit and final release gate remain open. The 18 unresolved legacy header gaps remain a Phase 5 dependency. PR #108 remains draft/open/unmerged; no live database or production deployment was touched.
+
+
+
+## 19. Permanent user deletion reference coverage — 2026-12-07
+
+Reviewed `assertUserDeletionHasNoGovernedReferences_` and the `apiAdminDeleteUser` compensation path. The guard blocks deletion while Tasks, Unified Actions, Quality Actions, or pending Change Approvals retain assignee/owner references. Behavioral VM tests now cover ID/email matching and pending versus completed approvals.
+
+Latest test head `6ae2a243e269cd4c664ad231cfe362bea2df34fb`; application source unchanged from `629a353f62817ad9a556ccee353fa882db286c0a`.
+- Project Controls **677/677** — [run #3629](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673376).
+- Project Health **228/228** — [run #2626](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673357).
+- PMO Snapshot Integrity **194/194** — [run #4296](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673333).
+- Total **1,099 passed / 0 failed**.
+
+Phase 4 endpoint/reference review and final release gate remain open. The 18 unresolved legacy header gaps remain a Phase 5 dependency. PR #108 remains draft/open/unmerged; no live database or production deployment was touched.
