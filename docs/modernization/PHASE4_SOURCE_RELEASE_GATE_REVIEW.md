@@ -1,0 +1,93 @@
+# Phase 4 — Source-Level Security and Release-Gate Review
+
+**Review date:** 2026-12-06  
+**Pull request:** #108 — `pms-modernization/phase4-integration-workflow`  
+**Latest verified application-code commit:** `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0`  
+**Current PR head at this review:** documentation-only follow-up commits after the code commit  
+**Disposition:** Source-level review in progress; not a production release approval.
+
+## 1. Review boundary
+
+This review covers repository source, Node/VM/mock/static regression evidence, and GitHub Actions results. It does not claim deployed Apps Script runtime behavior, real Google account identity, browser acceptance, or live/disposable Google Sheets migration and restore behavior. No production deployment, live database mutation, paid API, or paid service was used.
+
+## 2. Exact-code-head automated evidence
+
+At application-code commit `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0`, the three required workflows completed successfully:
+
+| Workflow | Result | Run |
+|---|---:|---|
+| Project Controls Tests | 638 passed / 0 failed | [#47643773580](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47643773580) |
+| Project Health Tests | 219 passed / 0 failed | [#47643773581](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47643773581) |
+| PMO Snapshot Insert Integrity Tests | 191 passed / 0 failed | [#47643773582](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47643773582) |
+| **Total** | **1,048 passed / 0 failed** | |
+
+The later PR commits in this review period changed documentation only. The tested application-code commit is unchanged.
+
+## 3. Source-level security review
+
+| Control area | Source-level disposition | Evidence / limitation |
+|---|---|---|
+| Authentication context | Reviewed | Authenticated context normalizes role and Boolean Administrator/global-viewer flags; real identity-provider claims remain unverified. |
+| Module authorization | Reviewed | `assertPermission_` validates authentication/action, rejects writes to archived projects before the Administrator shortcut, checks explicit module permissions, and enforces project assignment for non-Administrators. |
+| API authentication allowlist | Covered by tests | Allowlist synchronization, intentional public/login exceptions, and wrapper installation are covered by `tests/api-auth-coverage.test.js`. |
+| V2 request/response validation | Covered by tests | Top-level/nested argument schemas, legacy delegation, error envelopes, response identities, and reserved metadata are covered by `tests/api-contract-dispatch.test.js` and related schema suites. |
+| Privileged Administrator operations | Covered by tests | Last-Administrator deletion/deactivation/role-change invariants and lock-held authorization refresh have regression coverage. |
+| Public client deck | Covered by tests | Token format and published-state checks are covered; deployed/public browser behavior remains unverified. |
+| Project and record scope | Reviewed in part | Authorization-before-target-read and archived-project protections are present across reviewed operational, governance, WBS, and EVM paths. The full endpoint-by-endpoint audit remains open. |
+| HTML/XSS and output encoding | CI-covered | Existing HTML/security regression checks run in the source workflows; this document does not claim browser execution or a fresh exhaustive manual taint review. |
+| EVM source provenance | Reviewed | Actual Cost submission/review revalidates baseline revision, financial source ownership/category, approved evidence, and submitter/approver separation. |
+| Change Set journal safety | Reviewed | Duplicate/identity/fingerprint checks, fail-closed uncertain states, reverse-order compensation, and compare-before-restore protections are present. Controlled Administrator reconciliation endpoint is not yet implemented. |
+
+No new confirmed authorization bypass was identified in the reviewed authorization and EVM slices. This is not a blanket certification of every endpoint or deployed identity behavior.
+
+## 4. Transaction and reference-integrity review
+
+Reviewed during the current audit continuation:
+
+- Execution-node re-parenting and ancestry validation.
+- Main WBS, legacy Sub WBS, and Activity archive/restore/delete paths.
+- Cross-module references from progress, weekly reports, deliverables, milestones, financial monitoring, procurement, workload, risks, quality, EVM, CPM dependencies, and Unified Actions.
+- Quality Inspection/NCR, Weekly Report, Procurement, and Financial Monitoring record writers against the corresponding WBS reference guards.
+- Change Set delete preflight and compare-before-restore behavior.
+- EVM Actual Cost create/review compensation and audit boundaries.
+
+No new confirmed defect was found in the reviewed WBS lifecycle slice. Existing regression suites cover the principal WBS archive/restore/delete and execution re-parent safeguards. The broader audit of registry, project/user lifecycle, import/reset, and remaining cross-module restore/rollback paths is still in progress.
+
+## 5. Change Set reconciliation
+
+The current adapter safely blocks uncertain, malformed, duplicate, or identity-mismatched journal states and avoids blind before-image overwrite. The reconciliation runbook now specifies:
+
+- Trusted-Administrator-only review.
+- Lock-held re-read and compare-and-set against expected status and request fingerprint.
+- Evidence-based confirmation of fully committed or fully rolled-back business state.
+- Refusal to change the journal when state is mixed or indeterminate.
+- Audit evidence and a proposed protected endpoint contract that changes journal disposition only, never business records.
+
+**Remaining gate:** implement and regression-test the protected reconciliation endpoint and additive journal metadata. The design is documented; implementation and runtime recovery are not claimed complete.
+
+## 6. Legacy schema disposition
+
+The manifest has 18 unresolved required fresh-initialization header gaps; the nineteenth partial definition, `Sub_WBS`, is retired/optional. Historical repository source and the fresh-initialization branch do not provide the missing ordered header rows, and the source-package QA audit records that no database workbook was included.
+
+Do not infer headers. Keep `PHASE1_5_DATABASE_SCHEMA_MANIFEST.json` as `DRAFT_INCOMPLETE`. The fresh-database specification defers final schema inventory and initializer acceptance until Phase 5 schema work is complete and stable. This is a Phase 5 fresh-database gate, not a Phase 4 source-integration release blocker.
+
+## 7. Remaining Phase 4 source gates
+
+1. Finish the broader cross-module deletion, restoration, re-parenting, and transaction-side-effect audit.
+2. Implement and test the controlled Administrator reconciliation endpoint described in the runbook.
+3. Consolidate regression coverage for any additional failure paths identified by the remaining audit.
+4. Complete the final exact-head CI verification after the last application-code change.
+
+## 8. Explicitly unverified / excluded
+
+- Deployed Apps Script runtime and Google Sheets service behavior.
+- Real Google account identity, role propagation, and authorization.
+- Browser acceptance of dashboards, Gantt, reports, exports, and public client decks.
+- Disposable spreadsheet migration, rollback, and restore rehearsal.
+- Production deployment and production release approval.
+
+These activities remain excluded under the current user constraint. They must be shown as unverified, not passed.
+
+## 9. Current release decision
+
+**Phase 4 is not yet closed. PR #108 remains draft, open, and unmerged.** The source-level security review has found no new confirmed defect in the slices reviewed, and the latest verified code head has 1,048 passing automated checks. The remaining source gates above must be closed before declaring Phase 4 source work complete. No merge or production deployment is authorized by this report.
