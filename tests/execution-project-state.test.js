@@ -256,3 +256,29 @@ test('WBS archive and delete preflights protect every registry WBS reference', (
       'Change Set Main WBS delete preflight must include ' + tab);
   }
 });
+
+
+test('governance meeting and document transitions reject archived projects before target reads', () => {
+  const names = [
+    'apiTransitionMeetingRecord',
+    'apiAcknowledgeDocumentTransmittal',
+    'apiRejectDocumentRevision',
+    'apiApproveDocumentRevision'
+  ];
+  for (const name of names) {
+    const start = governanceSource.indexOf('function ' + name + '(');
+    assert.notEqual(start, -1, name + ' must exist');
+    const open = governanceSource.indexOf('{', start);
+    let depth = 0, end = -1;
+    for (let i = open; i < governanceSource.length; i += 1) {
+      if (governanceSource[i] === '{') depth += 1;
+      if (governanceSource[i] === '}') { depth -= 1; if (depth === 0) { end = i + 1; break; } }
+    }
+    const body = governanceSource.slice(start, end);
+    const lockAt = body.indexOf('lock.waitLock(15000)');
+    const activeAt = body.indexOf('assertExecutionProjectActive_(projectId)', lockAt);
+    const targetReadAt = body.indexOf('findRecordRowById_(', lockAt);
+    assert.ok(lockAt >= 0 && activeAt > lockAt && targetReadAt > activeAt,
+      name + ' must lock, reject archived projects, then read the target');
+  }
+});
