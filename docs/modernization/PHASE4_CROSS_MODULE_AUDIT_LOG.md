@@ -184,3 +184,22 @@ The remaining source-level lifecycle sweep reviewed every top-level delete API d
 - **Import/reset:** source review confirms backup-before-write and compensation across the planned tables; actual Google Sheets partial-write behavior remains unverified.
 
 No new confirmed cross-module deletion, restoration, or re-parenting defect was found in this source-level sweep. Existing regression suites cover the critical WBS, execution, user-deletion, document, registry, and transaction rollback guards. **Source-level lifecycle audit item is closed for the reviewed API inventory.** Live Apps Script/Sheets behavior remains outside the verification boundary.
+
+
+## 2026-12-06 — Archived-project write-boundary follow-up
+
+A follow-up cross-module check compared the documented archived-project read-only invariant against the dedicated Team Workload, Procurement, and Financial Monitoring mutation endpoints. It found that the three save APIs and three delete APIs performed permission and record-ownership checks but did not consistently reject an archived project. This allowed authorized users to continue creating, updating, or deleting those records after project archival, despite the Phase 4 lifecycle contract.
+
+**Correction:** all six endpoints now call the shared `assertExecutionProjectActive_(pid)` guard after project-scoped permission authorization and before reading the supplied target record or performing a mutation. The guard rejects both `Is_Archived` and `Project_Status = Archived`, and fails closed when the project is missing. The lock remains held across the guard, target read, mutation, and audit path.
+
+A regression test now verifies the ordering for all six APIs: authorization → active-project check → target-record read. This is a source-boundary test; the helper's missing/archived-state behavior is covered by the existing VM test.
+
+**Commits:** application changes `18503464068fcb4ee9b151e0e1f2542816e92e17` and `b84aa3159978399fe7d10bb9c122cc7409ea4fec`; regression test `2bc3689908545eb267b28b8127adc7e228b1bfd6`.
+
+**Exact test-head CI (`2bc3689908545eb267b28b8127adc7e228b1bfd6`):**
+- Project Controls: **654 passed / 0 failed** — [run #3445](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47658067975)
+- Project Health: **221 passed / 0 failed** — [run #2487](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47658068000)
+- PMO Snapshot Insert Integrity: **192 passed / 0 failed** — [run #4123](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47658068014)
+- Total: **1,067 passed / 0 failed**.
+
+This closes the identified archived-project mutation gap for these six endpoints only. It does not establish that every project-scoped Governance/EVM/registry mutation is covered; those families remain part of the wider source audit. No live Sheets data was modified, no Apps Script deployment was performed, and no paid service was used.
