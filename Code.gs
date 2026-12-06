@@ -184,6 +184,7 @@ function apiCreateUser(userPayload) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   let createdUserId = '';
+  let newUser = null;
   let trustedAdminEmailsBefore = null;
   let createdTrustedAdminEmail = '';
   let originalEmailAssignments = [];
@@ -227,7 +228,7 @@ function apiCreateUser(userPayload) {
     if (pid && !knownProjectIds[pid]) throw new Error('Cannot assign user to unknown Project_ID: ' + pid);
   });
 
-  const newUser = {
+  newUser = {
     User_ID: '',
     Email: email,
     Full_Name: fullName,
@@ -266,6 +267,9 @@ function apiCreateUser(userPayload) {
 
   return { success: true, user: newUser, assignedProjectIds: assignedProjectIds };
   } catch (error) {
+    // The generated-ID helper mutates newUser before the sheet append. Recover
+    // that ID even when the append throws after partially persisting the row.
+    if (!createdUserId && newUser && newUser.User_ID) createdUserId = String(newUser.User_ID).trim();
     // User creation spans multiple sheets and Script Properties. If any later
     // step fails, compensate all records created for this new account while
     // the same script lock is still held.
