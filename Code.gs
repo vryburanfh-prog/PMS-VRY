@@ -3748,13 +3748,17 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
   cleanRecord[cfg.idCol] = recordId;
   cleanRecord.Project_ID = pid;
 
-  // Automatic Risk Matrix score calculation
+  // Automatic Risk Matrix score calculation remains Risk-specific.
   if (registryKey === 'Risks') {
     const ratingInfo = computeRiskRatingLabel_(cleanRecord.Probability, cleanRecord.Impact_Level);
     cleanRecord.Risk_Rating = ratingInfo.label;
-    // Risk/WBS links must be project-owned, active and ancestry-consistent.
-    changeSetValidateProjectReferences_('risk', pid, cleanRecord);
   }
+
+  // The shared registry form exposes WBS links on several modules, not only
+  // Risks. Validate every supplied WBS pair server-side before any record write.
+  const hasWbsReferences = ['Main_WBS_ID', 'Sub_WBS_ID', 'Related_Main_WBS_ID', 'Related_Sub_WBS_ID']
+    .some(function (field) { return String(cleanRecord[field] || '').trim() !== ''; });
+  if (hasWbsReferences) changeSetValidateProjectReferences_('risk', pid, cleanRecord);
 
   // Basic Repository URL validation
   if (registryKey === 'Repository' && cleanRecord.Repository_URL) {
