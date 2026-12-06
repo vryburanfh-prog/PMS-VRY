@@ -953,17 +953,18 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
       disposition: outcome, evidence: reviewNote
     });
     const expectedFinalStatus = outcome === 'CONFIRM_COMMITTED' ? 'Committed' : 'Rolled_Back';
-    const existingOutcome = String(journal.Reconciliation_Outcome || '');
-    if (String(journal.Status || '') === expectedFinalStatus &&
-        existingOutcome === outcome &&
-        String(journal.Reconciliation_Evidence_Hash || '') === evidenceHash &&
-        String(journal.Reconciled_By || '').trim().toLowerCase() === actor) {
-      return { success: true, reconciled: true, idempotent: true, changeSetId: id, status: expectedFinalStatus };
-    }
     const currentStatus = String(journal.Status || '').trim();
-    if (currentStatus !== priorStatusExpected ||
-        ['Prepared', 'Rollback_Failed'].indexOf(currentStatus) === -1) {
+    const isAlreadyReconciled = currentStatus === expectedFinalStatus &&
+      String(journal.Reconciliation_Outcome || '') === outcome &&
+      String(journal.Reconciliation_Evidence_Hash || '') === evidenceHash &&
+      String(journal.Reconciled_By || '').trim().toLowerCase() === actor;
+    if (!isAlreadyReconciled && (currentStatus !== priorStatusExpected ||
+        ['Prepared', 'Rollback_Failed'].indexOf(currentStatus) === -1)) {
       throw new Error('Change Set journal status changed or is not eligible for reconciliation; refresh the review and do not overwrite it.');
+    }
+    if (isAlreadyReconciled &&
+        [String(journal.Reconciliation_Previous_Status || ''), expectedFinalStatus].indexOf(priorStatusExpected) === -1) {
+      throw new Error('Idempotent reconciliation retry does not match the recorded prior status.');
     }
     const request = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', journal.Change_Request_ID);
     if (!request || String(request.Project_ID || '').trim() !== pid || String(request.Status || '') !== 'Approved') {
@@ -993,7 +994,22 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
     let prepared;
     try { prepared = JSON.parse(String(journal.Operations_JSON || '')); } catch (_) {}
     if (!Array.isArray(prepared)) throw new Error('Change Set journal Operations_JSON is malformed; no disposition change was made.');
+    const reconstructedChangeSet = {
+      schema: 'pms-vry.change-set', schemaVersion: 1,
+      changeSetId: id, projectId: pid, changeRequestId: String(journal.Change_Request_ID || ''),
+      sourceBaselineId: String(request.Source_Baseline_ID || ''),
+      sourceBaselineRevision: Number(request.Source_Baseline_Revision),
+      targetBaselineId: String(request.Approved_Baseline_ID || ''),
+      targetBaselineRevision: Number(request.Approved_Baseline_Revision),
+      operations: prepared.map(function (item) { return item && item.operation; })
+    };
+    if (changeSetFingerprint_(reconstructedChangeSet) !== fingerprintExpected) {
+      throw new Error('Change Set journal operation evidence does not match its immutable request fingerprint.');
+    }
     changeSetReconciliationVerifyOperations_(journal, prepared, outcome);
+    if (isAlreadyReconciled) {
+      return { success: true, reconciled: true, idempotent: true, changeSetId: id, status: expectedFinalStatus };
+    }
     const now = getNowTimestamp_();
     const auditEvent = {
       Change_Set_ID: id, Project_ID: pid, Change_Request_ID: journal.Change_Request_ID,
