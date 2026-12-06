@@ -483,3 +483,21 @@ Application-code head: `30eeed60ad92f0d4edb043ea9ce107154532c689`. Latest test h
 - Total across the three suites: **1,096 passed / 0 failed**.
 
 These are Node/VM/mock/static checks. No deployed Apps Script, real Google Sheets, or live identity/authorization test is claimed. Phase 4 remains open for further endpoint/reference review and final release-gate reconciliation.
+
+
+
+## 2026-12-07 continuation — Execution-record archive lifecycle guard
+
+The cross-module lifecycle audit found that `apiArchiveExecutionRecord` enforced the active-project guard only in its restore branch. Its archive branch could therefore proceed to reference preflights and archive writes while the owning project was already archived, contrary to the project-wide read-only lifecycle rule.
+
+**Correction:** the endpoint now calls `assertExecutionProjectActive_(projectIdValue)` immediately after project-scoped authorization and before target lookup. Both archive and restore operations now reject missing or archived projects consistently. The existing restore-branch check remains as a defensive revalidation before ancestry resolution.
+
+Added a behavioral VM test that injects an archived-project rejection and verifies no execution-record lookup or write occurs. The existing reference-ownership failure-injection harness now supplies the active-project guard.
+
+Application-code head: `629a353f62817ad9a556ccee353fa882db286c0a`. Latest test head: `d6656a28cc675caf7490dc9de8e5ed2cf69e1548`.
+- Project Controls: **676 passed / 0 failed** — [run #3625](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469136).
+- Project Health: **228 passed / 0 failed** — [run #2622](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469182).
+- PMO Snapshot Insert Integrity: **193 passed / 0 failed** — [run #4292](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715469125).
+- Total: **1,097 passed / 0 failed**.
+
+These are Node/VM/mock/static checks, not deployed Apps Script or live Sheets acceptance. Broader Phase 4 audit and final release-gate reconciliation remain open.
