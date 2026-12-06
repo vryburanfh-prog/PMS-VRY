@@ -255,6 +255,37 @@ test('schedule risk reporting requires explicit boolean module and global-viewer
  assert.ok(!endpoint.includes('if (ctx.isGlobalViewer ||'));
 });
 
+test('project overview, Gantt, progress and cross-module reporting require explicit boolean permissions', () => {
+ const getEndpoint = name => {
+  const start = appsScriptSource.indexOf('function ' + name + '(');
+  const end = appsScriptSource.indexOf('\nfunction ', start + 10);
+  assert.ok(start >= 0 && end > start, 'missing endpoint ' + name);
+  return appsScriptSource.slice(start, end);
+ };
+ const overview = getEndpoint('apiGetProjectOverviewData');
+ assert.ok(overview.includes('ctx.isAdmin === true'));
+ assert.ok(overview.includes('ctx.permissions[moduleName].view === true'));
+
+ const gantt = getEndpoint('apiGetGanttAndBaselines');
+ assert.ok(gantt.includes('ctx.isAdmin === true'));
+ assert.ok(gantt.includes("ctx.permissions['WBS_Schedule'].view === true"));
+ assert.ok(gantt.includes("ctx.permissions['Projects'].view === true"));
+
+ const registry = getEndpoint('apiGetProjectControlRegistry');
+ assert.ok(registry.includes('ctx.isAdmin === true'));
+ assert.ok(registry.includes("ctx.permissions['WBS_Schedule'].view === true"));
+
+ const progress = getEndpoint('apiGetProgressAndWeeklyReports');
+ assert.ok(progress.includes('progCtx.isAdmin === true'));
+ assert.ok(progress.includes('progCtx.permissions[moduleName].view === true'));
+
+ const crossModule = getEndpoint('apiGetCrossModuleWorkData');
+ assert.ok(crossModule.includes('ctx.isAdmin === true'));
+ assert.ok(crossModule.includes('ctx.permissions[moduleName].view === true'));
+ assert.ok(crossModule.includes('ctx.isGlobalViewer === true'));
+});
+
+
 test('executive dashboard and PMO threshold digest require explicit boolean module permissions', () => {
   function endpoint(name) {
     const start = appsScriptSource.indexOf('function ' + name + '(');
