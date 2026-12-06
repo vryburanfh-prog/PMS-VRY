@@ -54,7 +54,7 @@ If an administrator has confirmed that an operation had no business effect and a
 
 ## Database reset/import behavior — 2026-12-06
 
-`apiStartFreshDatabase` and `apiImportDatabaseFromGoogleSheet` preserve the durable ledger for audit/recovery, but they now invalidate every existing `COMPLETED` replay response after the database replacement/reset is applied. The row becomes `RESET_INVALIDATED`, its `Response_JSON` is cleared, and its failure message records why the old response cannot be replayed. This prevents a pre-reset success response from being returned for project data that has since been cleared or replaced.
+`apiStartFreshDatabase` and `apiImportDatabaseFromGoogleSheet` preserve the target instance's durable ledger for audit/recovery, but they now invalidate every existing `COMPLETED` replay response after the database replacement/reset is applied. Database import deliberately does **not** import the source spreadsheet's `API_Request_Ledger`; request history is instance-specific. The target row becomes `RESET_INVALIDATED`, its `Response_JSON` is cleared, and its failure message records why the old response cannot be replayed. This prevents a pre-reset success response from being returned for project data that has since been cleared or replaced.
 
 `IN_PROGRESS` and `INDETERMINATE` rows are deliberately retained unchanged. They are not converted into completed/failed outcomes and are not made executable again by reset/import. The reset/import operation snapshots the ledger and restores that snapshot if its wider operation fails.
 
