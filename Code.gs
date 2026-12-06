@@ -5471,10 +5471,12 @@ function buildExecutiveReportText_(projectRows, focusProject, overallocatedPeopl
   lines.push('==========================================');
   lines.push('Visible Projects: ' + projectRows.length);
 
-  const totBudget = sumNullableNonNegativeField_(projectRows, 'Budget_Amount');
-  const totActual = sumNullableNonNegativeField_(projectRows, 'Actual_Spend');
+  const portfolioCurrency = getConsistentProjectCurrency_(projectRows);
+  lines.push('Portfolio Currency: ' + (portfolioCurrency || 'Not available (mixed or missing project currencies)'));
+  const totBudget = portfolioCurrency ? sumNullableNonNegativeField_(projectRows, 'Budget_Amount') : null;
+  const totActual = portfolioCurrency ? sumNullableNonNegativeField_(projectRows, 'Actual_Spend') : null;
   if (totBudget === null || totActual === null) {
-    lines.push('Portfolio Budget vs. Actual: Not available (financial source data is missing or incomplete)');
+    lines.push('Portfolio Budget vs. Actual: Not available (financial source data is missing, incomplete, or currencies are mixed)');
   } else {
     const totVar = (totBudget - totActual).toFixed(2);
     lines.push('Portfolio Budget vs. Actual: ' + totBudget.toFixed(2) + ' / ' + totActual.toFixed(2) + ' (Variance: ' + totVar + ')');
