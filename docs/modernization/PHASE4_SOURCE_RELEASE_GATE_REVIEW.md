@@ -243,3 +243,17 @@ Latest exact test head f7081db1657fa2140e8220af559c43b516c3c169:
 - Total **1,094 passed / 0 failed**.
 
 All three PR workflows passed. This is still source-level validation only. Phase 4 is not closed: remaining endpoint/reference-family review and final release-gate reconciliation are open; 18 legacy header definitions remain unrecovered and the fresh-database manifest remains DRAFT_INCOMPLETE. PR #108 remains draft/open/unmerged; no production deployment or live database change was made.
+
+
+
+## 16. Project baseline lifecycle guard — 2026-12-06
+
+The source audit identified that `apiCreateProjectBaseline` lacked an explicit active-project preflight. It now calls `assertExecutionProjectActive_` while holding the existing ScriptLock and before snapshot or insert work. A VM regression test verifies missing and archived projects fail without snapshot or baseline side effects.
+
+Exact PR test head `8c532f1b4c1f998e49658d07e5f91fe8d93e908e` passed:
+- Project Controls: **674/674** — [run #3605](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940386).
+- Project Health: **228/228** — [run #2607](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940270).
+- PMO Snapshot Insert Integrity: **193/193** — [run #4266](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47667940334).
+- Total: **1,095 passed / 0 failed**.
+
+All are source-level CI checks. The broader endpoint/reference audit and final release-gate reconciliation remain open. The 18 legacy header gaps remain a Phase 5 dependency; PR #108 remains draft/open/unmerged. No live database or production deployment was touched.
