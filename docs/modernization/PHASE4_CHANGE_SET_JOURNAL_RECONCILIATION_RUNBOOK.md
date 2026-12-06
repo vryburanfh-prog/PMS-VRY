@@ -73,7 +73,7 @@ A blocked restoration is a rollback failure requiring Administrator reconciliati
 
 ### Purpose and boundary
 
-Administrator reconciliation is a **decision and journal-disposition process**, not permission to edit business rows manually or bypass the transaction adapter. The source now includes a protected reconciliation endpoint with fail-closed journal handling and compare-before-restore safeguards. It is source-level implemented and regression-tested; it is not deployed or runtime-tested.
+Administrator reconciliation is a **decision and journal-disposition process**, not permission to edit business rows manually or bypass the transaction adapter. The source now includes a protected reconciliation endpoint with fail-closed journal handling and compare-before-restore safeguards. It is source-level implemented and regression-tested; it is not deployed or runtime-tested. Both Change Set apply and reconciliation now run a Journal schema preflight and refuse to proceed if any required base or reconciliation columns are missing. The preflight does not mutate the live database.
 
 ### Who may reconcile
 
@@ -106,7 +106,7 @@ The implemented `apiReconcileChangeSetJournal(projectId, changeSetId, expectedSt
 
 ### Implementation and acceptance gate
 
-The endpoint is implemented at source level. Regression tests cover trusted-Administrator-only authorization, API inventory/schema registration, lock-held compare-and-set, duplicate/mismatched journal refusal, operation fingerprint verification, before-image hash and audit attestation, committed-state verification, rollback before-image verification, mixed-state refusal, idempotency, and journal-only disposition changes. Initial Prepared journal writes and audit writes are inside the compensation boundary; uncertain final journal writes remain fail-closed. Exact-head CI passed on the code state at `c4fbd4c6adddf10211f8d8c595e01fa1d81e79e7`: Project Controls 648/648, Project Health 219/219, and PMO Snapshot Integrity 192/192 (1,059/1,059 total). A disposable-spreadsheet rehearsal and deployed runtime behavior remain excluded and unverified.
+The endpoint is implemented at source level. Regression tests cover trusted-Administrator-only authorization, API inventory/schema registration, lock-held compare-and-set, duplicate/mismatched journal refusal, operation fingerprint verification, before-image hash and audit attestation, committed-state verification, rollback before-image verification, mixed-state refusal, idempotency, and journal-only disposition changes. Initial Prepared journal writes and audit writes are inside the compensation boundary; uncertain final journal writes remain fail-closed. Exact-head CI passed on the code state at `0eed4eaa85b8046a2af6ea5073f8068f69b3e91d`: Project Controls 651/651, Project Health 219/219, and PMO Snapshot Integrity 192/192 (1,062/1,062 total). A disposable-spreadsheet rehearsal and deployed runtime behavior remain excluded and unverified.
 
 
 ## Exact-head verification — 2026-12-06
@@ -117,3 +117,13 @@ The endpoint is implemented at source level. Regression tests cover trusted-Admi
 - PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4087](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651338659).
 - Total: **1,059 passed / 0 failed**.
 - The tested application-code commit is unchanged by the documentation/test-only commits at the PR head. This is source-level Node/VM/mock CI only; it does not verify deployed Apps Script or live Sheets behavior.
+
+
+## Exact-head verification — 2026-12-06 (schema preflight included)
+
+- Application-code commit: `0eed4eaa85b8046a2af6ea5073f8068f69b3e91d`; test-only PR head: `d0754f1f2df17bd9563af65876cf0662bd28952f`.
+- Project Controls Tests: **651 passed / 0 failed**, run [#3417](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773955).
+- Project Health Tests: **219 passed / 0 failed**, run [#2460](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773951).
+- PMO Snapshot Insert Integrity Tests: **192 passed / 0 failed**, run [#4095](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47651773971).
+- Total: **1,062 passed / 0 failed**.
+- Later PR commits are test/documentation-only. These are source-level Node/VM/mock checks, not deployed Apps Script or live Sheets tests.
