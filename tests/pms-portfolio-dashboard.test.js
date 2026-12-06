@@ -335,7 +335,7 @@ test('financial fallback and portfolio CSV export do not authorize truthy global
  assert.ok(fallback.includes('fallbackCtx.isGlobalViewer === true'));
  assert.ok(!fallback.includes('|| fallbackCtx.isGlobalViewer)'));
 
- const exportStart = appsScriptSource.indexOf('function apiExportProjectData(');
+ const exportStart = appsScriptSource.indexOf('function apiExportScopedDatasetCsv(');
  assert.ok(exportStart >= 0);
  const exportEnd = appsScriptSource.indexOf('\nfunction ', exportStart + 10);
  assert.ok(exportEnd > exportStart);
