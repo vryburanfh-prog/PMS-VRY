@@ -531,3 +531,27 @@ test('executive and threshold digest report no workload records consistently', (
  assert.match(endpoints[1], /!workloadHasRecords \|\| !workloadCoverageComplete/);
  assert.match(endpoints[1], /isActiveTeamWorkloadAssignment_\(w\)/);
 });
+
+test('portfolio, executive dashboard, and PMO threshold roll-ups reject duplicate visible Project_ID values', () => {
+  const helperStart = appsScriptSource.indexOf('function assertUniqueProjectIdsForRollup_(');
+  const helperEnd = appsScriptSource.indexOf('\nfunction ', helperStart + 10);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helperSource = appsScriptSource.slice(helperStart, helperEnd);
+  const helper = require('node:vm').runInNewContext('(' + helperSource + ')');
+  assert.equal(helper([
+    { Project_ID: 'P-1' }, { Project_ID: 'P-2' }
+  ], 'Test reporting'), true);
+  assert.throws(() => helper([
+    { Project_ID: 'P-1' }, { Project_ID: 'P-1' }
+  ], 'Test reporting'), /duplicate Project_ID "P-1"/);
+
+  function endpoint(name) {
+    const start = appsScriptSource.indexOf('function ' + name + '(');
+    const end = appsScriptSource.indexOf('\nfunction ', start + 10);
+    assert.ok(start >= 0 && end > start, name + ' must exist');
+    return appsScriptSource.slice(start, end);
+  }
+  assert.match(endpoint('apiGetPortfolioData'), /assertUniqueProjectIdsForRollup_\(visibleProjects, 'Portfolio reporting'\)/);
+  assert.match(endpoint('apiGetExecutiveDashboardData'), /assertUniqueProjectIdsForRollup_\(visibleProjects, 'Executive dashboard'\)/);
+  assert.match(endpoint('apiGetAlertThresholdsData'), /assertUniqueProjectIdsForRollup_\(visibleProjects, 'PMO threshold digest'\)/);
+});
