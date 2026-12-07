@@ -28,7 +28,7 @@ function harness(existingIds, failWrite, persistThenThrow, mutateThenThrow) {
         setValues(values) {
           events.push('write');
           if (failWrite) throw new Error('mock write failure');
-          rows.push(values[0]);
+          rows.push(values[0].slice());
           if (mutateThenThrow) { rows[rows.length - 1][0] = 'external edit'; throw new Error('mock append persisted then changed before transport failure'); }
           if (persistThenThrow) throw new Error('mock append persisted before transport failure');
         }
@@ -327,7 +327,7 @@ test('caller-ID insert preserves a changed same-ID row when append compensation 
           return rows.slice(row - 1, row - 1 + numRows).map(values => values.slice(col - 1, col - 1 + numCols));
         },
         setValues(values) {
-          rows.push(values[0]);
+          rows.push(values[0].slice());
           rows[rows.length - 1][0] = 'external edit';
           throw new Error('mock caller-ID append persisted then changed');
         }
