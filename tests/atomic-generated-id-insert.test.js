@@ -699,7 +699,9 @@ test('apiUpdateUser snapshots and compensates all related records when a post-wr
   assert.ok(fn.includes('assignments: oldAssignments'));
   assert.ok(fn.includes('trustedAdminEmails: oldTrustedAdminEmails'));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, rollbackSnapshots.user)"));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', session.Session_ID, session)"));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, session)"));
+  assert.ok(fn.includes("insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session])"));
+  assert.ok(fn.includes("Session restoration errors"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds)"));
   assert.ok(fn.includes('setTrustedAdminEmails_(rollbackSnapshots.trustedAdminEmails)'));
   assert.ok(fn.includes('automatic rollback was incomplete'));
