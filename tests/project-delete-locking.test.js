@@ -92,3 +92,13 @@ test('Administrator activation rollback independently cleans and restores every 
   assert.ok(section.includes('matches.length > 1'), 'duplicate session IDs must block unsafe restoration');
   assert.ok(section.includes('Session rollback errors'), 'session rollback failures must be aggregated');
 });
+
+
+test('WBS delete rollback refuses to accept a changed same-ID replacement row', () => {
+  const body = functionBody('rollbackDeletedWbsRecordAndRecalculate_');
+  assert.ok(body.includes('const current = findRecordRowById_(tabName, idField, recordId)'));
+  assert.ok(body.includes("if (!current)"));
+  assert.ok(body.includes("insertRecords_(tabName, [snapshot])"));
+  assert.ok(body.includes("current[key] !== snapshot[key]"));
+  assert.ok(body.includes('Administrator reconciliation'));
+});
