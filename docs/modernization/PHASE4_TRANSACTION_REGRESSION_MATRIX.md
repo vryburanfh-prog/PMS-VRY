@@ -325,3 +325,13 @@ Added EVM regression cases proving duplicate project record IDs fail closed and 
 The Change Set project-reference validator previously called the shared first-match lookup for Main WBS and legacy Sub WBS foreign keys. Duplicate IDs in either referenced table could therefore be accepted without surfacing the ambiguity. The validator now scans the complete referenced table and requires exactly one match before checking project ownership and archive state. Missing references still fail, foreign-project references still fail, and archived references remain blocked.
 
 Added regression cases for duplicate Main WBS IDs and duplicate legacy Sub WBS IDs. This correction is limited to the Change Set WBS foreign-key validation path; the wider cross-module reference audit remains open. CI was triggered on the exact branch head `18274cf2030395bb7e06ff489d6489fa8273c8eb` and results are pending. Validation is Node/VM/mock only; no live Sheets data was changed.
+
+
+### Exact-head validation — Change Set WBS reference uniqueness
+
+- Tested source/test commit: `64e8fd8c0b45069e436e1bcb4e13b6209a830d85`.
+- Project Controls: **688 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47745757013.
+- Project Health: **233 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47745756995.
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47745757043.
+- Total: **1,115 passed / 0 failed**. An initial run exposed two test-fixture issues after the helper changed from first-match lookup to full-table reads; the fixtures were corrected and the exact final source/test head passed all three workflows.
+- Node/VM/mock/static validation only. No deployed Apps Script execution, live Google Sheets mutation, migration, or deployment occurred.
