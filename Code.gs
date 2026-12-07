@@ -6941,6 +6941,9 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
       else insertRecordWithProvidedId_(tabName, 'Escalation_ID', escId, record);
       writeAuditLog_(ctx, action, 'Escalations', escId, previousRecord, record,
         (isUpdate ? 'Updated' : 'Created') + ' escalation ' + escId);
+      // Include response construction in the transaction boundary so a readback
+      // failure cannot be mistaken by callers for an uncommitted save.
+      return apiGetEscalationsData(activeProjectId);
     } catch (error) {
       var rollbackErrors = [];
       function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
@@ -6964,7 +6967,6 @@ function apiUpsertEscalationItem(payload, activeProjectId) {
         error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
       throw error;
     }
-    return apiGetEscalationsData(activeProjectId);
   } finally {
     if (ownsLock) lock.releaseLock();
   }
@@ -7177,6 +7179,10 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
       sheet.appendRow(headers.map(function(h) { var key = String(h).trim(); return record[key] !== undefined ? record[key] : ''; }));
       writeAuditLog_(ctx, action, moduleName, recordId, null, record,
         'Captured PMO snapshot ' + record.Snapshot_ID + ' (' + record.Label + ')');
+      // Treat the response read as part of the transaction. If it fails after
+      // persistence, compensate the snapshot and its audit rather than returning
+      // an error while leaving a committed snapshot that a caller may duplicate.
+      return apiGetSnapshotsAndTemplatesData(activeProjectId);
     } catch (error) {
       var rollbackErrors = [];
       function attempt(label, actionFn) { try { actionFn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
@@ -7195,7 +7201,6 @@ function apiCapturePmoSnapshot(payload, activeProjectId) {
         error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
       throw error;
     }
-    return apiGetSnapshotsAndTemplatesData(activeProjectId);
   } finally {
     if (ownsSnapshotLock) snapshotLock.releaseLock();
   }
