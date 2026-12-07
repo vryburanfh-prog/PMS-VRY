@@ -314,3 +314,7 @@ Added exhaustive regression coverage ensuring every configured DB_CONFIG table i
 The database import path intentionally excludes source API_Request_Ledger rows, checks populated-table coverage and exact header order, snapshots target data/formulas, creates a pre-import backup, and restores target tables plus the target ledger on failure. Backup/template creation has compensating cleanup for newly created Drive files and corresponding audit rows.
 
 Latest commit 1ef0b90c60df965ca29b0e18c5c4b6e3498df173 passed all three CI workflows; Project Controls ran 687 tests (687 passed, 0 failed). Node/VM/mock evidence only; deployed Apps Script and live Sheets failure behavior remains unverified.
+
+## EVM reference identity coverage — 2026-12-07
+
+Added EVM regression cases proving duplicate project record IDs fail closed and generic WBS references reject collisions between Main WBS and legacy Sub WBS. The production resolver now requires exactly one match rather than accepting the first matching row. Final passing workflow totals are recorded in the audit log.
