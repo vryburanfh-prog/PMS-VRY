@@ -1352,3 +1352,16 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47808330539](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808330539).
 - **Total: 1,177 passed / 0 failed.** Node/VM/mock/static validation only; live Apps Script/Sheets behavior remains untested.
 - Remaining work: complete the full Change Set state-transition audit and remaining cross-module transaction/release-gate checks. No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — Administrator reconciliation audit readback
+
+- Administrator reconciliation now verifies its decision audit immediately after the append and before updating the Change Set journal. The check forces a fresh audit-table read and requires exactly one complete matching decision envelope. Missing readback leaves the journal unchanged; duplicate/conflicting rows remain blocking.
+- If an audit append persists but its response throws, the journal remains in its prior state. A retry detects and reuses the exact existing audit event rather than appending a duplicate, then proceeds with the journal transition. This preserves immutable decision history and makes the append/journal boundary recoverable.
+- Added regression coverage for missing append readback and persist-then-throw retry reuse in `tests/change-set-apps-script.test.js`.
+- Exact tested source/test head: `1700805a188cbf97491d2489282ae06484880d97`.
+- Project Controls: **723 passed / 0 failed** — [run #47808635346](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808635346).
+- Project Health: **233 passed / 0 failed** — [run #47808635367](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808635367).
+- PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47808635360](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808635360).
+- **Total: 1,177 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets reconciliation was executed.
+- Remaining work: finish review of all Change Set states, uncertain commit handling, and cross-module transaction paths. No deployment, migration, or live database modification occurred.
