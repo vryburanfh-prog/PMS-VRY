@@ -335,3 +335,16 @@ Added regression cases for duplicate Main WBS IDs and duplicate legacy Sub WBS I
 - PMO Snapshot Insert Integrity: **194 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47745757043.
 - Total: **1,115 passed / 0 failed**. An initial run exposed two test-fixture issues after the helper changed from first-match lookup to full-table reads; the fixtures were corrected and the exact final source/test head passed all three workflows.
 - Node/VM/mock/static validation only. No deployed Apps Script execution, live Google Sheets mutation, migration, or deployment occurred.
+
+
+## 2026-12-07 continuation — Change Set identity uniqueness and journal reconciliation
+
+The Change Set adapter and Administrator reconciliation endpoint now use a shared full-table unique-identity lookup for Project, Change Request, and Baseline records. A duplicate identifier is rejected rather than silently resolving to the first matching row. This closes the ambiguity path in project authorization, approved request lookup, and source/target baseline provenance. Regression coverage verifies duplicate Project, Change Request, and Baseline IDs are rejected while a unique row resolves and a missing row remains a normal not-found result.
+
+Exact application/test head: `efac8d7df3fbb2702de10ad1885c1ba2bf31d76b`.
+- Project Controls: **690 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47749058267
+- Project Health: **233 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47749058264
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47749058330
+- Total: **1,117 passed / 0 failed**.
+
+Earlier intermediate CI attempts exposed test harness extraction/fixture issues; these were corrected, and the exact final source/test head above passed all three workflows. This is Node/VM/mock/static validation only. No deployed Apps Script, live Sheets, migration, or deployment validation is claimed.
