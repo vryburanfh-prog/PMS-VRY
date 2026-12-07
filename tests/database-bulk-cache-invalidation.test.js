@@ -375,3 +375,51 @@ test('bulk database insert removes an appended range when setValues persists the
   ], 'persisted bulk append must be removed without disturbing existing rows');
   assert.equal(invalidations, 1);
 });
+
+test('bulk update refuses to overwrite an intervening edit during compensation', () => {
+  const helper = databaseHelper('batchUpdateRecordsById_');
+  const original = [
+    ['Record_ID', 'Value'],
+    ['R-1', 'old-1'],
+    ['R-2', 'old-2']
+  ];
+  const grid = original.map(row => row.slice());
+  let injected = false;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues() {
+          return grid.slice(row - 1, row - 1 + numRows)
+            .map(values => values.slice(column - 1, column - 1 + numColumns));
+        },
+        setValues(values) {
+          values.forEach((valuesRow, r) => valuesRow.forEach((value, c) => {
+            grid[row - 1 + r][column - 1 + c] = value;
+          }));
+          if (row === 3 && !injected) {
+            injected = true;
+            grid[1][1] = 'external-edit';
+            throw new Error('simulated later-row write failure');
+          }
+        }
+      };
+    }
+  };
+  const lock = { hasLock: () => false, waitLock: () => {}, releaseLock: () => {} };
+  const context = {
+    LockService: { getScriptLock: () => lock },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {}
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.batchUpdateRecordsById_('Users', 'Record_ID', [
+    { id: 'R-1', updates: { Value: 'new-1' } },
+    { id: 'R-2', updates: { Value: 'new-2' } }
+  ]), /rollback was incomplete.*Target cells changed after the attempted write/);
+  assert.equal(grid[1][1], 'external-edit',
+    'compensation must preserve the intervening edit rather than overwrite it with the old snapshot');
+  assert.equal(grid[2][1], 'old-2',
+    'the failed write whose cells still match the transaction output must be compensated');
+});
