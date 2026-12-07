@@ -621,14 +621,95 @@ function deleteRecordsByIds_(tabName, idColumn, recordIds) {
       if (matchCounts[rowId] > 1) throw new Error('Duplicate ' + idColumn + ' "' + rowId + '" found in ' + tabName);
       rowNums.push(r + 1);
     }
+    if (!rowNums.length) return 0;
+
+    // Capture formulas as well as displayed values: deleted rows may contain
+    // calculated cells that must not be restored as static results.
+    const formulas = sheet.getRange(1, 1, lastRow, lastCol).getFormulas();
     rowNums.sort((a,b) => b-a);
-    let deleted = 0, i = 0;
+    const blocks = [];
+    let i = 0;
     while (i < rowNums.length) {
       let top = rowNums[i], bottom = top;
       while (i + 1 < rowNums.length && rowNums[i + 1] === top - 1) { i++; top = rowNums[i]; }
-      sheet.deleteRows(top, bottom - top + 1);
-      deleted += bottom - top + 1;
+      const snapshots = [];
+      for (let rowNumber = top; rowNumber <= bottom; rowNumber++) {
+        snapshots.push({
+          rowNumber: rowNumber,
+          values: values[rowNumber - 1].slice(),
+          formulas: formulas[rowNumber - 1].slice()
+        });
+      }
+      blocks.push({ top: top, count: bottom - top + 1, rows: snapshots });
       i++;
+    }
+
+    const attemptedBlocks = [];
+    let deleted = 0;
+    try {
+      blocks.forEach(function (block) {
+        attemptedBlocks.push(block);
+        sheet.deleteRows(block.top, block.count);
+        deleted += block.count;
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      function sameCell(a, b) {
+        if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+        return a === b;
+      }
+      function rowAlreadyPresent(snapshot) {
+        const currentLastRow = sheet.getLastRow();
+        if (currentLastRow < 2) return false;
+        const currentValues = sheet.getRange(1, 1, currentLastRow, lastCol).getValues();
+        const currentFormulas = sheet.getRange(1, 1, currentLastRow, lastCol).getFormulas();
+        const matches = [];
+        for (let row = 1; row < currentValues.length; row++) {
+          if (String(currentValues[row][idIndex] || '').trim() ===
+              String(snapshot.values[idIndex] || '').trim()) matches.push(row);
+        }
+        if (matches.length > 1) throw new Error('Cannot safely restore ambiguous ' + idColumn + ' "' +
+          snapshot.values[idIndex] + '" in ' + tabName);
+        if (!matches.length) return false;
+        const row = matches[0];
+        for (let col = 0; col < lastCol; col++) {
+          if (snapshot.formulas[col]) {
+            if (currentFormulas[row][col] !== snapshot.formulas[col]) {
+              throw new Error('Existing ' + idColumn + ' "' + snapshot.values[idIndex] +
+                '" differs from its deleted-row formula snapshot');
+            }
+          } else if (!sameCell(currentValues[row][col], snapshot.values[col])) {
+            throw new Error('Existing ' + idColumn + ' "' + snapshot.values[idIndex] +
+              '" differs from its deleted-row value snapshot');
+          }
+        }
+        return true;
+      }
+      function restoreRow(snapshot) {
+        if (rowAlreadyPresent(snapshot)) return;
+        const insertionRow = Math.min(snapshot.rowNumber, sheet.getMaxRows());
+        sheet.insertRowsBefore(insertionRow, 1);
+        sheet.getRange(insertionRow, 1, 1, lastCol).setValues([snapshot.values]);
+        snapshot.formulas.forEach(function (formula, col) {
+          if (formula) sheet.getRange(insertionRow, col + 1).setFormula(formula);
+        });
+      }
+      attemptedBlocks.slice().reverse().forEach(function (block) {
+        // Restore in ascending original row order so subsequent original row
+        // numbers remain valid as rows are reinserted.
+        block.rows.forEach(function (snapshot) {
+          try { restoreRow(snapshot); } catch (rollbackError) {
+            rollbackErrors.push(idColumn + ' "' + snapshot.values[idIndex] + '": ' +
+              String(rollbackError && rollbackError.message || rollbackError));
+          }
+        });
+      });
+      invalidateTableCache_(tabName);
+      if (rollbackErrors.length) {
+        throw new Error('Bulk deletion failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
     }
     if (deleted) invalidateTableCache_(tabName);
     return deleted;
