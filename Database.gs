@@ -1330,13 +1330,30 @@ function initializeExecutionProgressInputs_(tabName, idField, rows) {
  * Rolls up Planned_Progress and Actual_Progress from Activities -> Sub_WBS -> Main_WBS -> Projects
  * according to the project's Progress_Method.
  */
-function restoreProgressRowsIfUnchanged_(tabName, idField, snapshots, expectedById) {
+function restoreProgressRowsIfUnchanged_(tabName, idField, snapshots, expectedById, projectId) {
   const rollbackUpdates = [];
+  const expectedProjectId = String(projectId || '').trim();
+  if (!expectedProjectId) throw new Error('Project_ID is required for progress rollback ownership verification.');
+  // Re-read the table after cache invalidation. A first-match ID lookup is not
+  // sufficient for compensation because duplicate or re-owned IDs must fail closed.
+  invalidateTableCache_(tabName);
+  const tableRows = getTableRecords_(tabName) || [];
   (snapshots || []).forEach(function (before) {
     const id = String(before[idField] || '').trim();
+    if (!id || String(before.Project_ID || '').trim() !== expectedProjectId) {
+      throw new Error(tabName + ' before-image identity or project ownership is inconsistent during progress rollback.');
+    }
     const expected = expectedById && expectedById[id] || {};
-    const current = findRecordRowById_(tabName, idField, id);
-    if (!current) throw new Error(tabName + ' record ' + id + ' is missing during progress rollback.');
+    const matches = tableRows.filter(function (row) {
+      return String(row[idField] || '').trim() === id;
+    });
+    if (matches.length !== 1) {
+      throw new Error(tabName + ' record ' + id + ' is missing or duplicated during progress rollback.');
+    }
+    const current = matches[0];
+    if (String(current.Project_ID || '').trim() !== expectedProjectId) {
+      throw new Error(tabName + ' record ' + id + ' changed project ownership during progress rollback; automatic restoration was refused.');
+    }
     const restore = {};
     Object.keys(expected).forEach(function (field) {
       const beforeValue = before[field];
@@ -1579,17 +1596,8 @@ function recalculateProjectProgressEngine_(projectId) {
     }
 
     progressSnapshots = {
-      project: {
-        Project_ID: project.Project_ID,
-        Overall_Planned_Progress: project.Overall_Planned_Progress,
-        Overall_Actual_Progress: project.Overall_Actual_Progress,
-        Updated_At: project.Updated_At
-      },
-      mainWbs: mainWbsList.map(row => ({
-        Main_WBS_ID: row.Main_WBS_ID,
-        Planned_Progress: row.Planned_Progress,
-        Actual_Progress: row.Actual_Progress
-      })),
+      project: Object.assign({}, project),
+      mainWbs: mainWbsList.map(row => Object.assign({}, row)),
       // No legacy Sub_WBS progress snapshot: legacy rows are read-only references.
     };
 
@@ -1781,24 +1789,24 @@ function recalculateProjectProgressEngine_(projectId) {
     if (progressSnapshots) {
       attemptProgressRollback('Main WBS progress', function () {
         restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
-          progressSnapshots.mainWbs, progressExpectedAfter.mainWbs);
+          progressSnapshots.mainWbs, progressExpectedAfter.mainWbs, pid);
       });
       attemptProgressRollback('Activity progress and preserved inputs', function () {
         restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
-          progressSnapshots.activities, progressExpectedAfter.activities);
+          progressSnapshots.activities, progressExpectedAfter.activities, pid);
       });
       attemptProgressRollback('Sub-Activity progress and preserved inputs', function () {
         restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
-          progressSnapshots.subActivities, progressExpectedAfter.subActivities);
+          progressSnapshots.subActivities, progressExpectedAfter.subActivities, pid);
       });
       attemptProgressRollback('Task preserved inputs', function () {
         restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.TASKS, 'Task_ID',
-          progressSnapshots.tasks, progressExpectedAfter.tasks);
+          progressSnapshots.tasks, progressExpectedAfter.tasks, pid);
       });
       attemptProgressRollback('Project progress', function () {
         const before = [progressSnapshots.project];
         restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.PROJECTS, 'Project_ID',
-          before, progressExpectedAfter.project);
+          before, progressExpectedAfter.project, pid);
       });
     }
     if (rollbackErrors.length) {
