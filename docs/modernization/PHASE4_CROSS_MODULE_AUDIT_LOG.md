@@ -562,3 +562,16 @@ Exact tested PR head: `d81fbc279ccc05e37844569dd8c3cdb733b1a9d2`.
 - Total: **1,110 passed / 0 failed**.
 
 Source-level Node/VM/mock/static evidence only. Deployed Apps Script and real Google Sheets behavior remain unverified. Phase 4 remains open pending the remaining cross-module source audit and final release-gate reconciliation.
+
+
+## 2026-12-07 verification update — Project creation archive-status failure case
+
+Added an endpoint-level behavioral regression test to the project-creation transaction harness. It verifies that a create request with `Project_Status = Archived` is rejected before any project, creator-assignment, or audit row is written, and that the ScriptLock is released. The harness now loads the shared status normalizer alongside `apiCreateProject`.
+
+Latest exact test head: `6184db70f447313f9f51fce781050f408d3413b2` (application-code behavior unchanged from `d81fbc279ccc05e37844569dd8c3cdb733b1a9d2`). All three PR workflows passed:
+- Project Controls: **684 passed / 0 failed** — [run #47722841112](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722841112).
+- Project Health: **233 passed / 0 failed** — [run #47722840956](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722840956).
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — [run #47722841088](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722841088).
+- Total: **1,111 passed / 0 failed**.
+
+Source-level Node/VM/mock/static evidence only; no deployed Apps Script or live Sheets test is claimed.
