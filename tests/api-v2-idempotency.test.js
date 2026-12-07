@@ -225,6 +225,31 @@ test('duplicate scope rows in the durable ledger fail closed before mutation', (
   assert.equal(h.calls, 1);
 });
 
+
+test('duplicate Request_ID values anywhere in the ledger fail closed before mutation', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  const duplicate = h.rows[1].slice();
+  duplicate[h.headers.indexOf('Scope_Key')] = 'unrelated-scope-key';
+  h.rows.push(duplicate);
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-2' }], 'token', 'intent-2026-12-07-save-0002'),
+    /duplicate Request_ID/);
+  assert.equal(h.calls, 1);
+});
+
+test('duplicate Scope_Key values in another project scope fail closed before mutation', () => {
+  const h = createHarness();
+  h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+  const duplicate = h.rows[1].slice();
+  duplicate[h.headers.indexOf('Request_ID')] = 'REQ-UNIQUE-2';
+  h.rows.push(duplicate);
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-2' }], 'token', 'intent-2026-12-07-save-0003'),
+    /duplicate Scope_Key/);
+  assert.equal(h.calls, 1);
+});
+
 test('different project scopes do not collide when the same actor reuses a key', () => {
   const h = createHarness();
   h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
