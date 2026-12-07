@@ -1137,3 +1137,14 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head 8049d464da0ff6f3add917b40c86d653be61f733: Project Controls 734/734; Project Health 235/235; PMO Snapshot Integrity 221/221; total **1,190/1,190**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803491) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803575) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803527).
 
 **Limit:** source-level evidence only. Live Sheets duplicate-identity detection and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
+
+
+## 2026-12-08 — financial identity reporting release-gate evidence
+
+- [x] Portfolio reporting rejects visible Financial_Monitoring rows with missing or duplicate Financial_ID values before financial aggregation.
+- [x] Executive dashboard rejects visible Financial_Monitoring rows with missing or duplicate Financial_ID values before financial aggregation.
+- [x] PMO threshold digest rejects visible Financial_Monitoring rows with missing or duplicate Financial_ID values before financial alert generation.
+- [x] Checks are applied only after caller project scoping and only when Financial_Monitoring view permission is granted.
+- [x] All three free GitHub Actions workflows passed on exact source/test head 5850078652e0fb3db1a41b2a039832bf3c7131d0: Project Controls 735/735; Project Health 236/236; PMO Snapshot Integrity 221/221; total **1,192/1,192**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339180) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339210) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864338943).
+
+**Limit:** source-level evidence only. Live Sheets duplicate-ID detection and deployed Apps Script/browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification was performed.
