@@ -287,6 +287,34 @@ test('cumulative EV evidence is scoped to the approved baseline revision', () =>
  assert.ok(calc.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
 });
 
+test('EVM evidence and Actual Cost reviews reject transactions submitted before period closure but reviewed after closure', () => {
+ const helperStart = source.indexOf('function evmAssertPeriodOpenForReview_(');
+ const helperEnd = source.indexOf('function evmWriteAudit_(', helperStart);
+ assert.ok(helperStart >= 0 && helperEnd > helperStart);
+ const context = {
+  DB_CONFIG: { TABS: { EVM_PERIOD_CONTROLS: 'Controls' } },
+  getTableRecords_: () => [
+   { Project_ID: 'P-1', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 2, Control_Period: '2026-12', Status: 'Approved' },
+   { Project_ID: 'P-2', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 2, Control_Period: '2026-12', Status: 'Approved' },
+   { Project_ID: 'P-1', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 1, Control_Period: '2026-12', Status: 'Approved' },
+   { Project_ID: 'P-1', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 2, Control_Period: '2027-01', Status: 'Approved' }
+  ]
+ };
+ vm.runInNewContext(source.slice(helperStart, helperEnd), context);
+ const baseline = { Cost_Baseline_ID: 'CB-1', Baseline_Revision: 2 };
+ assert.throws(() => context.evmAssertPeriodOpenForReview_('P-1', baseline, '2026-12', 'Actual Cost transaction'), /period is already closed/);
+ assert.equal(context.evmAssertPeriodOpenForReview_('P-1', baseline, '2027-01', 'Actual Cost transaction'), true);
+ assert.equal(context.evmAssertPeriodOpenForReview_('P-2', baseline, '2026-12', 'Earned Value evidence'), true);
+ const acStart = source.indexOf('function apiReviewEvmActualCost(');
+ const acEnd = source.indexOf('function apiSubmitEvmPeriodControl(', acStart);
+ const acReview = source.slice(acStart, acEnd);
+ const evStart = source.indexOf('function apiReviewEvmEarnedValueEvidence(');
+ const evEnd = source.indexOf('function apiCreateEvmActualCost(', evStart);
+ const evReview = source.slice(evStart, evEnd);
+ assert.ok(acReview.includes("evmAssertPeriodOpenForReview_(auth.projectId, currentBaseline, record.Control_Period, 'Actual Cost transaction')"));
+ assert.ok(evReview.includes("evmAssertPeriodOpenForReview_(auth.projectId, currentBaseline, record.Control_Period, 'Earned Value evidence')"));
+});
+
 test('period close accepts reviewed rejected rows but excludes them from reconciled totals', () => {
  const start = source.indexOf('function apiApproveEvmPeriodControl(');
  const end = source.indexOf('function apiCalculateEvmPeriod(', start);
