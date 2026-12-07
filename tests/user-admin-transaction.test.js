@@ -28,7 +28,7 @@ test('apiUpdateUser captures fresh before-images for every table it may mutate',
   const credentialRead = body.indexOf('const credentialMatches =');
   const assignmentRead = body.indexOf('const oldAssignments =');
   const sessionRead = body.indexOf('const oldSessions =');
-  const auditRead = body.indexOf('priorUpdateAuditIds =');
+  const auditRead = body.indexOf('priorUpdateAuditIds = (getTableRecords_');
   for (const [label, read, table] of [
     ['user', targetRead, 'USERS'],
     ['credential', credentialRead, 'AUTH_CREDENTIALS'],
