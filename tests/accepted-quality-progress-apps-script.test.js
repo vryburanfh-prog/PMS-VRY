@@ -74,6 +74,7 @@ test('quality acceptance compensation removes only its new record and audit befo
   const rollback = vm.runInNewContext('(' + helper + ')', {
     DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
     invalidateTableCache_: () => {},
+    findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
     getTableRecords_: tab => tables[tab] || [],
     deleteRecordsByIds_: (tab, field, ids) => {
       tables[tab] = (tables[tab] || []).filter(row => !ids.includes(row[field]));
@@ -86,7 +87,7 @@ test('quality acceptance compensation removes only its new record and audit befo
   });
   rollback('Quality_Acceptance', 'Acceptance_ID', 'QACC-1', 'P-1', null,
     'RECORD_QUALITY_ACCEPTANCE', ['AUD-OLD'], new Error('injected progress recalculation failure'),
-    'Quality_Management');
+    'Quality_Management', { Acceptance_ID: 'QACC-1', Project_ID: 'P-1' });
   assert.deepEqual(tables.Quality_Acceptance, []);
   assert.deepEqual(tables.Audit_Logs.map(row => row.Audit_ID), ['AUD-OLD', 'AUD-OTHER']);
   assert.equal(recalculations, 1);
@@ -106,6 +107,7 @@ test('quality acceptance compensation continues audit cleanup and recalculation 
   const rollback = vm.runInNewContext('(' + helper + ')', {
     DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
     invalidateTableCache_: () => {},
+    findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
     getTableRecords_: tab => tables[tab] || [],
     deleteRecordsByIds_: (tab, field, ids) => {
       if (tab === 'Quality_Acceptance') throw new Error('injected acceptance deletion failure');
@@ -115,7 +117,7 @@ test('quality acceptance compensation continues audit cleanup and recalculation 
   });
   assert.throws(() => rollback('Quality_Acceptance', 'Acceptance_ID', 'QACC-1', 'P-1', null,
     'RECORD_QUALITY_ACCEPTANCE', [], new Error('injected progress recalculation failure'),
-    'Quality_Management'), /automatic rollback was incomplete.*injected acceptance deletion failure/);
+    'Quality_Management', { Acceptance_ID: 'QACC-1', Project_ID: 'P-1' }), /automatic rollback was incomplete.*injected acceptance deletion failure/);
   assert.equal(tables.Quality_Acceptance.length, 1);
   assert.deepEqual(tables.Audit_Logs, []);
   assert.equal(recalculations, 1);
