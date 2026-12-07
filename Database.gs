@@ -553,16 +553,44 @@ function updateRecordById_(tabName, idColumn, recordId, updatesObj) {
       updated[header] = next;
       if (updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header)) changed.push({ index:c, value:next });
     });
-    // Write contiguous changed-column runs only; preserve formulas and avoid one RPC per cell.
+    // Build contiguous changed-column runs so formulas and untouched cells remain intact.
     changed.sort((a,b) => a.index-b.index);
+    const runs = [];
     let i = 0;
     while (i < changed.length) {
       let j = i;
       while (j + 1 < changed.length && changed[j + 1].index === changed[j].index + 1) j++;
-      sheet.getRange(r + 1, changed[i].index + 1, 1, j - i + 1).setValues([changed.slice(i,j+1).map(x => x.value)]);
+      runs.push(changed.slice(i, j + 1));
       i = j + 1;
     }
-    invalidateTableCache_(tabName);
+
+    // A Sheets write can persist and still throw. Mark each run attempted before
+    // calling setValues, then restore every attempted run in reverse order.
+    const attemptedRuns = [];
+    try {
+      runs.forEach(function (run) {
+        attemptedRuns.push(run);
+        sheet.getRange(r + 1, run[0].index + 1, 1, run.length)
+          .setValues([run.map(function (item) { return item.value; })]);
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      attemptedRuns.slice().reverse().forEach(function (run) {
+        try {
+          sheet.getRange(r + 1, run[0].index + 1, 1, run.length)
+            .setValues([run.map(function (item) { return values[r][item.index]; })]);
+        } catch (rollbackError) {
+          rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
+        }
+      });
+      if (attemptedRuns.length) invalidateTableCache_(tabName);
+      if (rollbackErrors.length) {
+        throw new Error('Record update failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+    if (attemptedRuns.length) invalidateTableCache_(tabName);
     return { previous:previous, updated:updated };
   } finally { if (ownsLock) lock.releaseLock(); }
 }
