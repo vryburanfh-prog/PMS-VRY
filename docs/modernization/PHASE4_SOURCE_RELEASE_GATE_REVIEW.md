@@ -969,3 +969,11 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Source correction:** Change Set create/update rollback now verifies the exact transaction after-image before deleting or restoring a record. Unexpected same-ID replacement edits are preserved and surfaced as incomplete rollback for Administrator reconciliation. Successful operations carry their expected after-image into reverse-order compensation.
 - **Regression/CI:** exact source/test head `9a64835346ec888d721415810ebb4b075484c64a`; Project Controls 719/719, Project Health 233/233, PMO Snapshot Insert Integrity 218/218. Total 1,170 passed, 0 failed.
 - **Release-gate status:** Node/VM/mock/static validation only. Remaining Change Set journal/audit state-machine review is open. No live Change Set execution, deployment, migration, or live database change is claimed.
+
+
+## 2026-12-07 continuation — journal state compare-and-set
+
+- **Source correction:** Change Set journal writes now compare the current journal with an exact expected before-image for each state transition. An uncertain initial Prepared write is reread; only an exact intended Prepared image may be transitioned to Rolled_Back. An unchanged prior or absent journal is preserved; unexpected partial state is not overwritten.
+- **Shared helper correction:** `updateRecordById_` compensation now verifies attempted cell ranges against expected after-images before restoration and preserves intervening edits. This applies to Change Set journal updates and other single-record transactions.
+- **Regression/CI:** exact source/test head `562b95c91ba8a0bf56feceeb4a26dd2f4f2b51ce`; Project Controls 720/720, Project Health 233/233, PMO Snapshot Insert Integrity 219/219. Total 1,172 passed, 0 failed.
+- **Release-gate status:** source-level Node/VM/mock/static checks only. Remaining audit append/response uncertainty and reconciliation state transitions remain open. No live transaction, deployment, migration, or live database change is claimed.
