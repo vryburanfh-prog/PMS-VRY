@@ -1604,6 +1604,8 @@ function idempotencyDigest_(value) {
 }
 function idempotencyProjectScope_(endpoint, args) {
   const projectFirstArgument = [
+    'apiUpdateProject', 'apiArchiveProject', 'apiSaveExecutionDependency',
+    'apiAssignProjectCalendar', 'apiCreateProjectBaseline',
     'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord',
     'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport',
     'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
@@ -1622,7 +1624,10 @@ function idempotencyProjectScope_(endpoint, args) {
     'apiReviewEvmEarnedValueEvidence', 'apiCreateEvmActualCost', 'apiReviewEvmActualCost',
     'apiSubmitEvmPeriodControl', 'apiApproveEvmPeriodControl', 'apiCalculateEvmPeriod'
   ];
-  const positionalProjectIndex = { apiSetWbsRecordArchived: 2, apiDeleteWbsRecord: 2 }[endpoint];
+  const positionalProjectIndex = {
+    apiSetWbsRecordArchived: 2, apiDeleteWbsRecord: 2,
+    apiSaveDigestTriggerConfig: 1, apiUpsertEscalationItem: 1, apiCapturePmoSnapshot: 1
+  }[endpoint];
   if (positionalProjectIndex !== undefined && args && args.length > positionalProjectIndex &&
       typeof args[positionalProjectIndex] === 'string') return String(args[positionalProjectIndex]).trim();
   if (projectFirstArgument.indexOf(endpoint) !== -1 && args && args.length &&
