@@ -1391,3 +1391,16 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47809600399](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47809600399).
 - **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; live Apps Script/Sheets acceptance remains unperformed.
 - Remaining work: continue the full Change Set state-machine audit and remaining cross-module transaction checks. No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — full reconciliation journal after-image verification
+
+- Administrator reconciliation now constructs the complete expected journal after-image from the previously read journal plus the requested disposition fields. Both the persist-then-throw readback path and the normal post-write verification compare the full snapshot, not merely the fields being updated.
+- An unexpected change to an otherwise untouched journal field prevents the endpoint from reporting reconciliation success. The unexpected value remains visible for controlled review; it is not silently overwritten or accepted as part of the expected state.
+- Regression coverage includes an intervening unrelated journal-field change during reconciliation readback.
+- Exact tested source/test head: `eb999266b19b57906dcfd6a2d5190b178c8c8c4e`.
+- Project Controls: **722 passed / 0 failed** — [run #47809895131](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47809895131).
+- Project Health: **233 passed / 0 failed** — [run #47809895030](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47809895030).
+- PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47809895038](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47809895038).
+- **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets reconciliation was executed.
+- Remaining work: complete review of Change Set transition states and remaining cross-module transaction paths. No deployment, migration, or live database modification occurred.
