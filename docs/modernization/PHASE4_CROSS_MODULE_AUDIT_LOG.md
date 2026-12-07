@@ -1404,3 +1404,16 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47809895038](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47809895038).
 - **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets reconciliation was executed.
 - Remaining work: complete review of Change Set transition states and remaining cross-module transaction paths. No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — audit identity, retry history, and full journal verification
+
+- `writeAuditLog_` now returns the generated `Audit_ID` without imposing a global cleanup policy on all callers. The Change Set adapter uses that exact ID for its own fresh append readback, preventing previous audit rows from another compensated attempt from making the new append ambiguous.
+- Prepared/apply reconciliation requires at least one exact audit envelope and rejects any malformed or conflicting candidate. Multiple identical complete entries are permitted as separate fully compensated retries; the reconciliation decision event remains unique.
+- Administrator reconciliation verifies the complete expected journal after-image, including unchanged fields, both on normal readback and after a persist-then-throw journal response.
+- Exact tested source/test head: `1c0494bcd2c744b8957e1b99d8896bf5a18b183a`.
+- Project Controls: **722 passed / 0 failed** — [run #47810539959](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47810539959).
+- Project Health: **233 passed / 0 failed** — [run #47810539878](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47810539878).
+- PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47810539882](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47810539882).
+- **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets acceptance was performed.
+- Remaining work: complete the broader Change Set state-transition and cross-module transaction review. No deployment, migration, or live database modification occurred.
