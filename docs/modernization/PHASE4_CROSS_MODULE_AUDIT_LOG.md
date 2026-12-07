@@ -1029,3 +1029,32 @@ This is source-level Node/VM/mock/static evidence only. No live Apps Script or S
 ### Remaining Phase 4 scope
 
 Continue the remaining endpoint-by-endpoint cross-module transaction/cache audit and final source-level release-gate reconciliation. These corrections do not close Phase 4 or authorize merging PR #108.
+
+
+## 2026-12-07 continuation — EVM ledger and period-control uniqueness
+
+The EVM calculation and period-approval review found that a calculation could select the first matching approved period-control row, and that duplicate source-ledger IDs could be counted as separate EV/AC evidence rows.
+
+### Corrections
+
+- Added `evmAssertUniqueLedgerIdentities_` to reject blank or duplicate EVM record IDs.
+- EVM period approval now validates all matching-period Actual Cost and Earned Value Evidence identities before changing the control to Approved. Rejected source rows are included in identity validation even though they are excluded from EV/AC totals.
+- EVM period calculation validates EVM Control, Actual Cost, and Earned Value Evidence IDs before aggregation.
+- Cumulative period calculation now requires exactly one non-rejected control for each baseline period/status date. Multiple controls fail closed for Administrator review; missing or mismatched controls also fail.
+- Rejected historical controls remain excluded from the active-control count, allowing a replacement control after a prior rejection.
+
+### Regression evidence
+
+Added tests for blank/duplicate EVM source identities, duplicate period-control ambiguity, and pre-approval identity checks.
+
+At tested application/test head `8a94330af94883a989fd611bf12e0b51feb1f48d`:
+- Project Controls: **714 passed / 0 failed** — [run #47770331883](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47770331883).
+- Project Health: **233 passed / 0 failed** — [run #47770331923](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47770331923).
+- PMO Snapshot Insert Integrity: **204 passed / 0 failed** — [run #47770331971](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47770331971).
+- **Total: 1,151 passed / 0 failed.**
+
+These are source-level Node/VM/mock/static checks. No EVM calculation or approval was executed against a live spreadsheet. No deployment, migration, or live database modification occurred.
+
+### Remaining Phase 4 scope
+
+Continue the broader endpoint-by-endpoint transaction/cache review and final source-level release-gate reconciliation. PR #108 remains Draft/Open/Unmerged.
