@@ -632,3 +632,53 @@ test('EVM create transaction reports incomplete rollback when a partially persis
     /EVM record write failed and automatic rollback was incomplete.*injected EVM create compensation failure/);
   assert.equal(rows.length, 1);
 });
+
+
+test('EVM reference lookups fail closed on duplicate IDs and cross-table WBS ambiguity', () => {
+  function extractFunction(name) {
+    const start = source.indexOf('function ' + name + '(');
+    assert.ok(start >= 0, name + ' must exist');
+    const open = source.indexOf('{', start);
+    let depth = 0;
+    for (let i = open; i < source.length; i += 1) {
+      if (source[i] === '{') depth += 1;
+      if (source[i] === '}') {
+        depth -= 1;
+        if (depth === 0) return source.slice(start, i + 1);
+      }
+    }
+    throw new Error(name + ' has an unterminated body');
+  }
+  const implementation = [
+    extractFunction('evmFindOwnedRecord_'),
+    extractFunction('evmValidateEvidenceReferences_')
+  ].join('\\n');
+  const tables = {
+    Activities: [
+      { Activity_ID: 'ACT-DUP', Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
+      { Activity_ID: 'ACT-DUP', Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }
+    ],
+    Main: [{ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: false }],
+    Sub: [{ Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false }]
+  };
+  const context = {
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
+    getTableRecords_: tab => (tables[tab] || []).map(row => Object.assign({}, row)),
+    getOptionalTableRecords_: tab => (tables[tab] || []).map(row => Object.assign({}, row)),
+    isTruthySheetFlag_: value => value === true || value === 1 ||
+      ['TRUE', 'YES', '1'].includes(String(value || '').trim().toUpperCase()),
+    findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null
+  };
+  vm.createContext(context);
+  vm.runInContext(implementation, context);
+  assert.throws(
+    () => context.evmValidateEvidenceReferences_('P-1', 'ACT-DUP', ''),
+    /ID is duplicated; the reference is ambiguous/
+  );
+  tables.Activities = [];
+  tables.Main.push({ Main_WBS_ID: 'SW-1', Project_ID: 'P-1', Is_Archived: false });
+  assert.throws(
+    () => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'),
+    /duplicated across Main WBS and legacy Sub WBS/
+  );
+});
