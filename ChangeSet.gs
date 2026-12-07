@@ -46,6 +46,18 @@ function changeSetCanonicalJson_(value) {
     return JSON.stringify(key) + ':' + changeSetCanonicalJson_(value[key]);
   }).join(',') + '}';
 }
+function changeSetFindUniqueRecord_(tab, idField, recordId, label) {
+  const id = String(recordId || '').trim();
+  if (!id) return null;
+  const matches = (getTableRecords_(tab) || []).filter(function (row) {
+    return String(row[idField] || '').trim() === id;
+  });
+  if (matches.length > 1) {
+    throw new Error((label || idField) + ' ID is duplicated in ' + tab + '; Administrator reconciliation is required: ' + id);
+  }
+  return matches[0] || null;
+}
+
 function changeSetFingerprint_(changeSet) {
   const canonical = changeSetCanonicalJson_(changeSet);
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, canonical, Utilities.Charset.UTF_8);
@@ -445,7 +457,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         lockedContext = assertPermission_('Approvals', 'approve', pid);
         changeSetAssertJournalSchema_();
         assertProjectAssignment_(lockedContext, pid);
-        const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+        const project = changeSetFindUniqueRecord_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, 'Project');
         if (!project || isTruthySheetFlag_(project.Is_Archived) || String(project.Project_Status || '').trim().toLowerCase() === 'archived') throw new Error('Project not found or archived.');
         if (String(lockedContext.email || '').trim().toLowerCase() !== actor) throw new Error('Authenticated actor changed before change-set execution.');
         return callback();
@@ -473,7 +485,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       });
     },
     getChangeRequest: function (changeRequestId) {
-      return findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId);
+      return changeSetFindUniqueRecord_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId, 'Change Request');
     },
     getApprovalSummary: function (changeRequestId, projectIdValue) {
       const rows = getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS).filter(function (row) {
@@ -483,7 +495,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       return governanceApprovalSummary_(rows);
     },
     getBaseline: function (baselineId, projectIdValue) {
-      const row = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', baselineId);
+      const row = changeSetFindUniqueRecord_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', baselineId, 'Baseline');
       if (!row || String(row.Project_ID || '').trim() !== String(projectIdValue)) return null;
       let validSnapshot = false;
       try {
@@ -1099,7 +1111,7 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
         [String(journal.Reconciliation_Previous_Status || ''), expectedFinalStatus].indexOf(priorStatusExpected) === -1) {
       throw new Error('Idempotent reconciliation retry does not match the recorded prior status.');
     }
-    const request = findRecordRowById_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', journal.Change_Request_ID);
+    const request = changeSetFindUniqueRecord_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', journal.Change_Request_ID, 'Change Request');
     if (!request || String(request.Project_ID || '').trim() !== pid || String(request.Status || '') !== 'Approved') {
       throw new Error('The journal Change Request is missing, foreign-owned, or no longer approved.');
     }
@@ -1116,7 +1128,7 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
       [request.Approved_Baseline_ID, request.Approved_Baseline_Revision]
     ];
     baselinePairs.forEach(function (pair) {
-      const baseline = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', pair[0]);
+      const baseline = changeSetFindUniqueRecord_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', pair[0], 'Baseline');
       if (!baseline || String(baseline.Project_ID || '').trim() !== pid ||
           Number(baseline.Revision_Number) !== Number(pair[1]) ||
           !String(baseline.Approved_By || '').trim() || !String(baseline.Approved_Date || '').trim()) {
