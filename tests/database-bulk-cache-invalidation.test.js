@@ -423,3 +423,44 @@ test('bulk update refuses to overwrite an intervening edit during compensation',
   assert.equal(grid[2][1], 'old-2',
     'the failed write whose cells still match the transaction output must be compensated');
 });
+
+test('progress snapshot compensation restores only fields still matching the expected recalculation image', () => {
+  const helper = databaseHelper('restoreProgressRowsIfUnchanged_');
+  const rows = {
+    'P-1': { Project_ID: 'P-1', Overall_Actual_Progress: 10, Updated_At: 'before', Description: 'keep' }
+  };
+  const context = {
+    findRecordRowById_: (tab, field, id) => rows[id] ? { ...rows[id] } : null,
+    batchUpdateRecordsById_: (tab, field, updates) => {
+      updates.forEach(item => Object.assign(rows[item.id], item.updates));
+      return updates.length;
+    }
+  };
+  vm.runInNewContext(helper, context);
+  const before = [{ Project_ID: 'P-1', Overall_Actual_Progress: 10, Updated_At: 'before', Description: 'keep' }];
+  rows['P-1'].Overall_Actual_Progress = 65;
+  rows['P-1'].Updated_At = 'after';
+  rows['P-1'].Description = 'external description edit';
+  const restored = context.restoreProgressRowsIfUnchanged_('Projects', 'Project_ID', before, {
+    'P-1': { Overall_Actual_Progress: 65, Updated_At: 'after' }
+  });
+  assert.equal(restored, 1);
+  assert.equal(rows['P-1'].Overall_Actual_Progress, 10);
+  assert.equal(rows['P-1'].Updated_At, 'before');
+  assert.equal(rows['P-1'].Description, 'external description edit',
+    'rollback must not touch fields outside the progress transaction');
+});
+
+test('progress snapshot compensation refuses to overwrite an intervening same-field edit', () => {
+  const helper = databaseHelper('restoreProgressRowsIfUnchanged_');
+  const rows = { 'P-1': { Project_ID: 'P-1', Overall_Actual_Progress: 72 } };
+  const context = {
+    findRecordRowById_: (tab, field, id) => rows[id] ? { ...rows[id] } : null,
+    batchUpdateRecordsById_: () => { throw new Error('must not write after conflict'); }
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.restoreProgressRowsIfUnchanged_('Projects', 'Project_ID',
+    [{ Project_ID: 'P-1', Overall_Actual_Progress: 10 }],
+    { 'P-1': { Overall_Actual_Progress: 65 } }),
+  /changed outside the recalculation; automatic restoration was refused/);
+});
