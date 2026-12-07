@@ -984,3 +984,11 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Source correction:** Prepared and apply-attempt audit verification now invalidates the audit cache and requires exactly one parseable, complete envelope for the Change Set. Duplicate, malformed, conflicting, or cross-project audit entries block reconciliation/commit verification. Audit rows remain immutable; no cleanup or rewriting is performed.
 - **Regression/CI:** exact source/test head `e282aef71a0c16cc10d26f73ad87b4ab7eff1416`; Project Controls 722/722, Project Health 233/233, PMO Snapshot Insert Integrity 219/219. Total 1,174 passed, 0 failed.
 - **Release-gate status:** source-level Node/VM/mock/static checks only. Full Change Set audit/response state-machine review remains open, and live Apps Script/Sheets acceptance has not been performed. No deployment, migration, or live database change is claimed.
+
+
+## 2026-12-07 continuation — insert compensation ownership and rollback status
+
+- **Source correction:** generated-ID and caller-ID append compensation now compare the full persisted row with the exact attempted row before deleting. Changed or ambiguous same-ID rows are preserved for controlled review.
+- **Transaction signal:** incomplete insert compensation now sets `rollbackFailed = true`, allowing the Change Set coordinator to record `Rollback_Failed` rather than `Rolled_Back` when cleanup is not confirmed.
+- **Regression/CI:** exact source/test head `65b0d9d386edbf766a271e84f18fae2b195c6509`; Project Controls 722/722, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,176 passed, 0 failed.
+- **Release-gate status:** Node/VM/mock/static checks only. Full cross-module transaction review remains open; live Apps Script/Sheets acceptance has not been performed. No deployment, migration, or live database change is claimed.
