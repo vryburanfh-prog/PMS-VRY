@@ -159,8 +159,14 @@ function validateAppsScriptChangeSet_(raw) {
 function changeSetAssertProjectReference_(tab, idField, referenceId, projectId, label) {
   const id = String(referenceId || '').trim();
   if (!id) return null;
-  const record = findRecordRowById_(tab, idField, id);
-  if (!record) throw new Error(label + ' reference was not found: ' + id);
+  const matches = (getTableRecords_(tab) || []).filter(function (row) {
+    return String(row[idField] || '').trim() === id;
+  });
+  if (!matches.length) throw new Error(label + ' reference was not found: ' + id);
+  if (matches.length > 1) {
+    throw new Error(label + ' reference ID is duplicated in ' + tab + '; Administrator reconciliation is required: ' + id);
+  }
+  const record = matches[0];
   const owner = String(record.Project_ID || record.Assigned_Project_ID || '').trim();
   if (owner !== String(projectId || '').trim()) throw new Error(label + ' reference belongs to another project.');
   if (record.Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(record.Is_Archived || '').trim().toUpperCase()) !== -1) {
