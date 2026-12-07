@@ -366,7 +366,9 @@ function apiUpdateUser(userId, payload) {
     const roleName = normalizeRoleName_(payload.roleName !== undefined ? payload.roleName : existing.Role_Name);
     const department = String(payload.department !== undefined ? payload.department : existing.Department || existing.Department_Or_Team || '').trim();
     const position = String(payload.position !== undefined ? payload.position : existing.Position || '').trim();
-    const existingCredential = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).find(r => String(r.User_ID) === String(userId));
+    const credentialMatches = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(r => String(r.User_ID || '').trim() === String(userId).trim());
+    if (credentialMatches.length > 1) throw new Error('Multiple password credentials are linked to this user; Administrator review is required.');
+    const existingCredential = credentialMatches.length === 1 ? credentialMatches[0] : null;
     const hasPasswordCredential = Boolean(existingCredential && isTruthySheetFlag_(existingCredential.Is_Active));
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid Google email address.');
     if (!email && (!hasPasswordCredential || roleName === 'Administrator')) throw new Error('A valid Google email is required unless this non-administrator has an active password login.');
@@ -383,6 +385,7 @@ function apiUpdateUser(userId, payload) {
 
     const oldRole = normalizeRoleName_(existing.Role_Name || existing.Role_ID);
     const oldEmail = String(existing.Email || '').trim().toLowerCase();
+    if (roleName !== oldRole || email !== oldEmail) assertUserAuthSessionIdentitiesUnique_(userId);
     const targetIsActiveTrustedAdmin = oldRole === 'Administrator' &&
       isTruthySheetFlag_(existing.Is_Active) && isTrustedAdministratorEmail_(oldEmail);
     const removesTrustedAdmin = targetIsActiveTrustedAdmin &&
@@ -514,8 +517,11 @@ function apiAdminResetPassword(userId, newPassword) {
     if (normalizeRoleName_(user.Role_Name || user.Role_ID) === 'Administrator') throw new Error('Administrator accounts must use Google authentication.');
     if (String(newPassword || '').length < 12) throw new Error('Password must be at least 12 characters.');
     const creds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-    const credential = creds.find(r => String(r.User_ID) === String(userId));
-    if (!credential) throw new Error('This user does not have a password login.');
+    const credentialMatches = creds.filter(r => String(r.User_ID || '').trim() === String(userId || '').trim());
+    if (credentialMatches.length === 0) throw new Error('This user does not have a password login.');
+    if (credentialMatches.length !== 1) throw new Error('Multiple password credentials are linked to this user; Administrator review is required.');
+    const credential = credentialMatches[0];
+    assertUserAuthSessionIdentitiesUnique_(userId);
     const oldCredential = Object.assign({}, credential);
     const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function(row) {
       return String(row.User_ID || '') === String(userId);
@@ -656,9 +662,11 @@ function apiAdminDeleteUser(userId, confirmationText) {
     const credentialSnapshots = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (r) {
       return String(r.User_ID || '') === id;
     }).map(function (r) { return Object.assign({}, r); });
+    if (credentialSnapshots.length > 1) throw new Error('Multiple password credentials are linked to this user; Administrator review is required before deletion.');
     const sessionSnapshots = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
       return String(r.User_ID || '') === id;
     }).map(function (r) { return Object.assign({}, r); });
+    assertUserAuthSessionIdentitiesUnique_(id);
     const assignmentSnapshots = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (r) {
       return String(r.User_ID || '').trim() === id ||
         (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
@@ -789,6 +797,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
     const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
       return String(r.User_ID || '') === id;
     }).map(function (r) { return Object.assign({}, r); });
+    if (!setActive) assertUserAuthSessionIdentitiesUnique_(id);
     const oldTrustedAdminEmails = getTrustedAdminEmails_().slice();
     const auditAction = setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER';
     const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
