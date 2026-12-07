@@ -613,3 +613,39 @@ The current PR head is a documentation-only continuation after this tested sourc
 - Phase 4 remains open for the remaining endpoint-by-endpoint transaction/cache audit and final source-level release-gate reconciliation.
 - No merge, deployment, clasp synchronization, migration, live database modification, or paid service was used.
 - Deployed Apps Script/Google Sheets behavior, real identity propagation, browser acceptance, and disposable-sheet migration/restore rehearsal remain explicitly unverified.
+
+
+## 2026-12-07 continuation — Quality Acceptance and digest-trigger rollback boundaries
+
+### Quality Acceptance audit-before-image correction
+
+The downstream progress-recalculation rollback path previously passed an empty prior-audit-ID set after a successful Quality Acceptance save. If an Acceptance_ID had historical audit rows from legacy ID reuse, compensation could remove those older audit rows along with the new one.
+
+- The shared `saveRecordAndAuditUnderLock_` helper now optionally returns its exact captured `priorAuditIds` through a caller-supplied transaction metadata object.
+- `apiRecordQualityAcceptance` passes this metadata object and supplies the captured IDs to downstream progress compensation.
+- This avoids an additional full Audit_Logs read and preserves pre-existing audit history.
+- Regression coverage verifies the helper's metadata output, Quality Acceptance wiring, and the existing rollback behavior.
+- A test harness was updated to provide the newly required audit-table reader.
+
+### Scheduled PMO digest trigger recovery correction
+
+The digest configuration workflow previously deleted existing installable triggers before creating replacements. If saved trigger configuration was missing or malformed and a later step failed, the catch path could not reconstruct the original schedule and could leave the digest trigger disabled.
+
+- Before changing the Script Property or any trigger, the workflow now validates the persisted schedule whenever existing digest triggers are present.
+- If the saved configuration is missing, disabled/inconsistent, has an unsupported frequency, or has an invalid hour, the operation fails closed and preserves the existing triggers and property.
+- Added `tests/digest-trigger-transaction.test.js` and included it in the Project Controls workflow.
+
+### Exact-head CI evidence
+
+At tested application/test head `07d58476d1cd896ca75b3642c26eba8a313012e1`, all three required workflows passed:
+
+- Project Controls: **710 passed / 0 failed** — [run #47769474251](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47769474251).
+- Project Health: **233 passed / 0 failed** — [run #47769474254](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47769474254).
+- PMO Snapshot Insert Integrity: **203 passed / 0 failed** — [run #47769474303](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47769474303).
+- **Total: 1,146 passed / 0 failed.**
+
+These remain source-level Node/VM/mock/static checks. No deployed Apps Script trigger mutation, live spreadsheet operation, deployment, migration, or live database modification was performed.
+
+### Remaining Phase 4 scope
+
+Continue the endpoint-by-endpoint transaction/cache review and final source-level release-gate reconciliation. The reviewed Governance single-record transitions and EVM audited persistence paths are covered by the shared/ EVM compensation helpers; broader source review is not yet closed. PR #108 remains Draft/Open/Unmerged.
