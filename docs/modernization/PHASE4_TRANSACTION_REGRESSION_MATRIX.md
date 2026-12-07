@@ -935,3 +935,13 @@ Project Health run #47788792873: 233 passed. PMO Snapshot Insert Integrity run #
 | `updateRecordById_` | A write persists and throws after an intervening edit changes the same cells | Restore only exact transaction output; preserve third-party values; report incomplete rollback | `tests/database-bulk-cache-invalidation.test.js`; Project Controls run #47789389858 | Implemented; 720 tests passed |
 
 Project Health run #47789389885: 233 passed. PMO Snapshot Insert Integrity run #47789389879: 219 passed. Total: 1,172 passed / 0 failed on source/test head `562b95c91ba8a0bf56feceeb4a26dd2f4f2b51ce`.
+
+
+## 2026-12-07 — Change Set audit provenance and uniqueness
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| Prepared before-image audit | A valid attestation exists alongside malformed, conflicting, or duplicate Prepared audit rows | Require exactly one complete matching envelope; block ambiguity without altering immutable history | `tests/change-set-apps-script.test.js`; Project Controls run #47807161748 | Implemented; 722 tests passed |
+| Apply-attempt audit | A valid apply audit could previously mask an additional malformed or conflicting row during committed-state verification | Fresh-read Audit_Logs; require exactly one matching project/request/actor/affected-operation envelope | `tests/change-set-apps-script.test.js`; Project Controls run #47807161748 | Implemented; 722 tests passed |
+
+Project Health run #47807161819: 233 passed. PMO Snapshot Integrity run #47807161688: 219 passed. Total: 1,174 passed / 0 failed on source/test head `e282aef71a0c16cc10d26f73ad87b4ab7eff1416`.
