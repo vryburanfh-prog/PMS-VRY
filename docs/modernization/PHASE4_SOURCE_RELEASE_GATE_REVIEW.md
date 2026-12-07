@@ -882,3 +882,17 @@ Both single-record and bulk-update compensation tests are mocked Node tests, not
 - Project Controls Tests: **pending** at last check — [run #47781925495](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47781925495).
 
 These are mocked Node tests, not live Google Sheets acceptance tests. No live data, deployment, or migration was changed.
+
+
+## 2026-12-07 continuation — deletion and bulk-append compensation
+
+- `deleteRecordsByIds_` now snapshots each targeted row's values and formulas before deletion, tracks attempted contiguous row groups, restores missing rows in original order after a partial/persist-then-throw failure, invalidates cache, and reports ambiguous or incomplete compensation rather than overwriting a changed record.
+- `deleteRecordById_` now compensates a persisted single-row deletion failure and restores formulas. The prior post-delete blank-row compaction was removed from this helper because it introduced additional destructive writes outside the record deletion's recovery boundary; blank rows do not affect logical record removal.
+- `insertRecords_` now verifies an attempted bulk append against the exact intended row values and removes the appended block if the append persisted before throwing. It refuses cleanup if the observed range is partial or differs from the intended rows.
+- Added mocked Node failure-injection tests for bulk row-group deletion, single-row deletion, formula restoration, and bulk append compensation.
+- Latest tested source revision: `d465790d110afd13311ee8bd6e5810f4ac9df10a`.
+- Project Controls Tests: **passed** — [run #47782921460](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47782921460).
+- Project Health Tests: **passed** — [run #47782921539](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47782921539).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47782921473](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47782921473).
+
+These are mocked Node tests and source-level CI checks, not live Google Sheets acceptance. Row values and formulas are restored in the test harness; spreadsheet formatting, protections, and external/manual edits are not certified by these tests. No live data, deployment, or migration was changed.
