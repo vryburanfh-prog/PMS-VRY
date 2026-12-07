@@ -54,7 +54,7 @@ test('Additive migration declares every Phase 3 calendar and governance sheet wi
     QUALITY_ACCEPTANCE: ['Acceptance_ID', 'Project_ID', 'Activity_ID']
   };
   for (const [tab, headers] of Object.entries(schemas)) {
-    assert.match(fn, new RegExp('DB_CONFIG\\.TABS\\.' + tab));
+    assert.match(fn, new RegExp('DB_CONFIG\.TABS\\.' + tab));
     for (const header of headers) assert.ok(fn.includes("'" + header + "'"), tab + ' missing header ' + header);
   }
 });
@@ -68,7 +68,7 @@ test('Start Fresh includes Phase 3 project-scoped records when their additive sh
     'EVM_EARNED_VALUE_EVIDENCE', 'EVM_ACTUAL_COSTS', 'EVM_PERIOD_SNAPSHOTS',
     'EVM_PERIOD_CONTROLS', 'CHANGE_SET_JOURNAL'
   ]) {
-    assert.match(fn, new RegExp('DB_CONFIG\\.TABS\\.' + tab));
+    assert.match(fn, new RegExp('DB_CONFIG\.TABS\\.' + tab));
   }
   assert.match(fn, /phase3ResetTabs\.filter\(function\(name\) \{/);
   assert.match(fn, /resolvePhase18TabName_\(\)/);
@@ -335,17 +335,17 @@ test('project baseline creation rejects archived or missing projects before snap
 
 test('Start Fresh explicitly classifies every configured database table as reset, preserved, or immutable', () => {
   const configStart = databaseSource.indexOf('const DB_CONFIG = {');
-  const configEnd = databaseSource.indexOf('\\n};', configStart);
+  const configEnd = databaseSource.indexOf('\n};', configStart);
   assert.ok(configStart >= 0 && configEnd > configStart, 'database table registry must exist');
   const registry = databaseSource.slice(configStart, configEnd);
-  const configuredKeys = [...registry.matchAll(/^\\s{4}([A-Z0-9_]+):\\s*'[^']+'/gm)].map(match => match[1]);
+  const configuredKeys = [...registry.matchAll(/^\s{4}([A-Z0-9_]+):\s*'[^']+'/gm)].map(match => match[1]);
   assert.ok(configuredKeys.length > 0, 'configured database table registry must be readable');
 
   const fn = extractFunction('apiStartFreshDatabase');
   const arraysEnd = fn.indexOf('var lock = LockService.getScriptLock()');
   assert.ok(arraysEnd > 0, 'Start Fresh reset and optional table lists must precede lock acquisition');
   const resetLists = fn.slice(0, arraysEnd);
-  const resetKeys = new Set([...resetLists.matchAll(/DB_CONFIG\\.TABS\\.([A-Z0-9_]+)/g)].map(match => match[1]));
+  const resetKeys = new Set([...resetLists.matchAll(/DB_CONFIG\.TABS\\.([A-Z0-9_]+)/g)].map(match => match[1]));
   const preservedKeys = new Set([
     'USERS', 'AUTH_CREDENTIALS', 'AUTH_SESSIONS', 'ROLE_PERMISSIONS',
     'SYSTEM_SETTINGS', 'AUDIT_LOGS', 'API_REQUEST_LEDGER'
