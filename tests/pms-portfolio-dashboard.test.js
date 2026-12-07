@@ -51,14 +51,82 @@ test('Apps Script portfolio API requires explicit boolean module view permission
  assert.ok(!endpoint.includes('Boolean(ctx.isAdmin || (ctx.permissions'));
 });
 
-test('PMO threshold digest distinguishes no financial records from complete financial coverage', () => {
+test('PMO threshold digest distinguishes no records, partial project coverage and complete financial coverage', () => {
  const start = appsScriptSource.indexOf('function apiGetAlertThresholdsData(');
  const end = appsScriptSource.indexOf('\nfunction ', start + 10);
  const endpoint = appsScriptSource.slice(start, end);
  assert.ok(endpoint.includes('financialRows.length === 0'));
+ assert.ok(endpoint.includes('projectsWithoutFinancialRows'));
+ assert.ok(endpoint.includes('financialCoverageComplete'));
  assert.ok(endpoint.includes('Financial coverage: no Financial_Monitoring records available.'));
- assert.ok(endpoint.includes('!canViewFinancial || financialRows.length === 0 || unavailableFinancialRows > 0'));
- assert.ok(endpoint.includes("status: !canViewFinancial ? 'restricted' : (unavailableFinancialRows > 0 ? 'incomplete' : (financialRows.length ? 'available' : 'no_records'))"));
+ assert.ok(endpoint.includes('accessible project(s) without Financial_Monitoring records'));
+ assert.ok(endpoint.includes('|| !financialCoverageComplete'),
+  'an incomplete financial source must not be described as having no threshold exceptions');
+ assert.ok(endpoint.includes("status: !canViewFinancial ? 'restricted' : (!financialRows.length ? 'no_records' : (financialCoverageComplete ? 'available' : 'incomplete'))"));
+});
+
+test('PMO threshold financial coverage is incomplete when any visible project has no Financial Monitoring rows', () => {
+ const start = appsScriptSource.indexOf('function apiGetAlertThresholdsData(');
+ const open = appsScriptSource.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < appsScriptSource.length; i++) {
+  if (appsScriptSource[i] === '{') depth++;
+  if (appsScriptSource[i] === '}') {
+   depth--;
+   if (depth === 0) { end = i + 1; break; }
+  }
+ }
+ assert.ok(start >= 0 && end > start);
+ const endpoint = vm.runInNewContext('(' + appsScriptSource.slice(start, end) + ')', {
+  assertPrivilegedManagementRole_: () => true,
+  assertPermission_: () => ({ isAdmin: true, isGlobalViewer: true, assignedProjectIds: [], permissions: {} }),
+  resolvePhase14TabName_: key => key,
+  safePhase14Rows_: key => ({
+   projects: [{ Project_ID: 'P-1' }, { Project_ID: 'P-2' }],
+   workload: [], financials: [{ Project_ID: 'P-1', Budget_Amount: 100, Actual_Spend: 50 }],
+   procurement: []
+  }[key] || []),
+  isActiveTeamWorkloadAssignment_: () => true,
+  nullableNonNegativeNumber_: value => {
+   if (value == null || String(value).trim() === '') return null;
+   const number = Number(value);
+   return Number.isFinite(number) && number >= 0 ? number : null;
+  }
+ });
+ const partial = endpoint('', {});
+ assert.equal(partial.financialData.status, 'incomplete');
+ assert.equal(partial.financialData.projectsWithoutRecords, 1);
+ assert.match(partial.digestText, /1 accessible project\(s\) without Financial_Monitoring records/);
+
+ const completeEndpoint = vm.runInNewContext('(' + appsScriptSource.slice(start, end) + ')', {
+  assertPrivilegedManagementRole_: () => true,
+  assertPermission_: () => ({ isAdmin: true, isGlobalViewer: true, assignedProjectIds: [], permissions: {} }),
+  resolvePhase14TabName_: key => key,
+  safePhase14Rows_: key => ({
+   projects: [{ Project_ID: 'P-1' }, { Project_ID: 'P-2' }],
+   workload: [], financials: [
+    { Project_ID: 'P-1', Budget_Amount: 100, Actual_Spend: 50 },
+    { Project_ID: 'P-2', Budget_Amount: 200, Actual_Spend: 100 }
+   ], procurement: []
+  }[key] || []),
+  isActiveTeamWorkloadAssignment_: () => true,
+  nullableNonNegativeNumber_: value => {
+   if (value == null || String(value).trim() === '') return null;
+   const number = Number(value);
+   return Number.isFinite(number) && number >= 0 ? number : null;
+  }
+ });
+ assert.equal(completeEndpoint('', {}).financialData.status, 'available');
+
+ const noRecordsEndpoint = vm.runInNewContext('(' + appsScriptSource.slice(start, end) + ')', {
+  assertPrivilegedManagementRole_: () => true,
+  assertPermission_: () => ({ isAdmin: true, isGlobalViewer: true, assignedProjectIds: [], permissions: {} }),
+  resolvePhase14TabName_: key => key,
+  safePhase14Rows_: key => ({ projects: [{ Project_ID: 'P-1' }, { Project_ID: 'P-2' }], workload: [], financials: [], procurement: [] }[key] || []),
+  isActiveTeamWorkloadAssignment_: () => true,
+  nullableNonNegativeNumber_: value => value == null || String(value).trim() === '' ? null : Number(value)
+ });
+ assert.equal(noRecordsEndpoint('', {}).financialData.status, 'no_records');
 });
 
 test('combines existing portfolio KPIs with project controls and warnings', () => {
