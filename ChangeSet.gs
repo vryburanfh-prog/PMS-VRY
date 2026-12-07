@@ -512,7 +512,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
     readRecord: function (domain, recordId, projectIdValue) {
       return changeSetDomainRecord_(domain, recordId, projectIdValue);
     },
-    writeJournal: function (journal) {
+    writeJournal: function (journal, expectedCurrent) {
       const record = Object.assign({}, journal);
       const matches = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
         return String(row.Change_Set_ID || '').trim() === String(record.Change_Set_ID || '').trim();
@@ -526,6 +526,13 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         String(existing.Change_Request_ID || '').trim() !== String(record.Change_Request_ID || '').trim()
       )) {
         throw new Error('Change Set Journal ownership does not match the transaction being written; Administrator reconciliation is required.');
+      }
+      if (expectedCurrent) {
+        if (!existing || !changeSetReconciliationSnapshotMatches_(existing, expectedCurrent)) {
+          throw new Error('Change Set Journal changed since the expected transaction state; journal write was refused for Administrator reconciliation.');
+        }
+      } else if (existing) {
+        throw new Error('Change Set Journal already exists but no expected before-image was supplied; journal insert was refused.');
       }
       if (existing) {
         updateRecordById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', record.Change_Set_ID, record);
@@ -820,11 +827,13 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
     };
     const applied = [];
     let commitJournalWriteStarted = false;
+    let preparedJournalWriteSucceeded = false;
     try {
       // Include the initial Prepared journal write in the same failure boundary.
       // If it partially persists and then throws, no business write has started;
       // compensation records a Rolled_Back disposition when the journal is writable.
-      adapter.writeJournal(journal);
+      adapter.writeJournal(journal, prior);
+      preparedJournalWriteSucceeded = true;
       adapter.writeAudit({
         Action: 'CHANGE_SET_PREPARED', Project_ID: changeSet.projectId, Actor_ID: actor,
         Change_Set_ID: changeSet.changeSetId, Change_Request_ID: changeSet.changeRequestId,
@@ -856,7 +865,7 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
         }))
       });
       commitJournalWriteStarted = true;
-      adapter.writeJournal(Object.assign({}, journal, { Status: 'Committed', Updated_At: getNowTimestamp_() }));
+      adapter.writeJournal(Object.assign({}, journal, { Status: 'Committed', Updated_At: getNowTimestamp_() }), journal);
       return { success: true, replayed: false, changeSetId: changeSet.changeSetId, affectedCount: applied.length };
     } catch (error) {
       if (commitJournalWriteStarted) {
@@ -881,10 +890,27 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
       }
       let journalStatus = rollbackErrors.length ? 'Rollback_Failed' : 'Rolled_Back';
       try {
-        adapter.writeJournal(Object.assign({}, journal, {
+        const rollbackJournal = Object.assign({}, journal, {
           Status: journalStatus, Failure_Message: String(error && error.message || error),
           Rollback_Errors_JSON: JSON.stringify(rollbackErrors), Updated_At: getNowTimestamp_()
-        }));
+        });
+        if (preparedJournalWriteSucceeded) {
+          adapter.writeJournal(rollbackJournal, journal);
+        } else {
+          // The initial Prepared write itself may have persisted and thrown.
+          // Reconcile only if the durable row is exactly the intended Prepared
+          // image; preserve an unchanged prior row or absent journal otherwise.
+          const observed = adapter.getTransaction(changeSet.changeSetId);
+          if (observed && changeSetReconciliationSnapshotMatches_(observed, journal)) {
+            adapter.writeJournal(rollbackJournal, journal);
+          } else if (prior && observed && changeSetReconciliationSnapshotMatches_(observed, prior)) {
+            // The failed insert/update did not persist; leave the prior journal intact.
+          } else if (!observed && !prior) {
+            // No durable journal row was created, so there is nothing to mark.
+          } else {
+            throw new Error('Initial Prepared journal write left an uncertain state; no journal overwrite was attempted.');
+          }
+        }
       } catch (journalError) {
         rollbackErrors.push('Unable to persist rollback result: ' + String(journalError && journalError.message || journalError));
         journalStatus = 'Rollback_Failed';
