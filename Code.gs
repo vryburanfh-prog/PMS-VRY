@@ -2989,8 +2989,36 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
     try { action(); } catch (error) { rollbackErrors.push(label + ': ' + error.message); }
   }
   attempt('execution record', function () {
-    if (existing) updateRecordById_(tabName, idField, recordId, existing);
-    else deleteRecordsByIds_(tabName, idField, [recordId]);
+    if (!existing) {
+      deleteRecordsByIds_(tabName, idField, [recordId]);
+      return;
+    }
+    // Refresh before inspecting the target. A same-ID row is not necessarily
+    // the record captured before the transaction (external edits can occur
+    // outside the ScriptLock boundary).
+    invalidateTableCache_(tabName);
+    const current = findRecordRowById_(tabName, idField, recordId);
+    const snapshot = Object.assign({}, existing);
+    delete snapshot._rowIndex;
+    if (!current) {
+      insertRecords_(tabName, [snapshot]);
+      return;
+    }
+    const keys = Array.from(new Set(Object.keys(snapshot).concat(Object.keys(current))))
+      .filter(key => key !== '_rowIndex' && key !== 'Is_Archived');
+    keys.forEach(key => {
+      if (current[key] !== snapshot[key]) {
+        throw new Error('A replacement execution row no longer matches the captured before-image; restoration requires Administrator reconciliation.');
+      }
+    });
+    const priorArchived = isTruthySheetFlag_(snapshot.Is_Archived);
+    const currentArchived = isTruthySheetFlag_(current.Is_Archived);
+    if (currentArchived !== priorArchived && currentArchived !== !priorArchived) {
+      throw new Error('The current archive state is ambiguous; restoration requires Administrator reconciliation.');
+    }
+    if (currentArchived !== priorArchived || current.Is_Archived !== snapshot.Is_Archived) {
+      updateRecordById_(tabName, idField, recordId, snapshot);
+    }
   });
   attempt('execution audit entry', function () {
     invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
