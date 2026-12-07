@@ -1227,3 +1227,16 @@ The restoration test is source-contract coverage; it does not simulate the full 
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47784273469](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784273469).
 
 These checks are Node/source-contract tests; they do not constitute live Apps Script or Google Sheets acceptance. No production data, deployment, or migration was changed.
+
+
+## 2026-12-07 continuation — WBS and Change Set delete compensation identity checks
+
+- `rollbackDeletedWbsRecordAndRecalculate_` no longer treats any same-ID row as proof that a deleted WBS record has been restored. If the row exists, its captured before-image fields are compared; a changed replacement is left untouched and reported for Administrator reconciliation. If absent, the original snapshot is reinserted.
+- The Change Set adapter's immediate delete compensation now applies the same same-ID replacement check before deciding restoration is already complete. A mismatched replacement is not overwritten or accepted as restored.
+- Added regression assertions for both paths.
+- Latest tested revision: `0a16c9c073e31545069088c3c65af7090078fa5c`.
+- Project Controls Tests: **passed** — [run #47784790224](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784790224).
+- Project Health Tests: **passed** — [run #47784790223](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784790223).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47784790308](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784790308).
+
+These are source-contract and Node CI checks, not live Apps Script or Google Sheets acceptance. No production data, deployment, or migration was changed.
