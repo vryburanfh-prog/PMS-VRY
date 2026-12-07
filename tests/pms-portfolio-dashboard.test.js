@@ -80,6 +80,7 @@ test('PMO threshold financial coverage is incomplete when any visible project ha
  assert.ok(start >= 0 && end > start);
  const endpoint = vm.runInNewContext('(' + appsScriptSource.slice(start, end) + ')', {
   assertPrivilegedManagementRole_: () => true,
+  assertUniqueProjectIdsForRollup_: () => true,
   assertPermission_: () => ({ isAdmin: true, isGlobalViewer: true, assignedProjectIds: [], permissions: {} }),
   resolvePhase14TabName_: key => key,
   safePhase14Rows_: key => ({
@@ -101,6 +102,7 @@ test('PMO threshold financial coverage is incomplete when any visible project ha
 
  const completeEndpoint = vm.runInNewContext('(' + appsScriptSource.slice(start, end) + ')', {
   assertPrivilegedManagementRole_: () => true,
+  assertUniqueProjectIdsForRollup_: () => true,
   assertPermission_: () => ({ isAdmin: true, isGlobalViewer: true, assignedProjectIds: [], permissions: {} }),
   resolvePhase14TabName_: key => key,
   safePhase14Rows_: key => ({
@@ -121,6 +123,7 @@ test('PMO threshold financial coverage is incomplete when any visible project ha
 
  const noRecordsEndpoint = vm.runInNewContext('(' + appsScriptSource.slice(start, end) + ')', {
   assertPrivilegedManagementRole_: () => true,
+  assertUniqueProjectIdsForRollup_: () => true,
   assertPermission_: () => ({ isAdmin: true, isGlobalViewer: true, assignedProjectIds: [], permissions: {} }),
   resolvePhase14TabName_: key => key,
   safePhase14Rows_: key => ({ projects: [{ Project_ID: 'P-1' }, { Project_ID: 'P-2' }], workload: [], financials: [], procurement: [] }[key] || []),
