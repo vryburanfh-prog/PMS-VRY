@@ -668,3 +668,21 @@ test('user creation preflights legacy assignment identities before inserting the
   assert.ok(preflight >= 0 && userInsert > preflight,
     'legacy assignment IDs must be validated before creating a user row');
 });
+
+
+test('Management permission policy changes preflight IDs and compensate partial multi-row writes', () => {
+  const start = security.indexOf('function applyManagementViewAllPagesPolicy_(');
+  const end = security.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'applyManagementViewAllPagesPolicy_ must exist');
+  const body = security.slice(start, end);
+  const preflight = body.indexOf('assertUniqueRecordIdsForMutation_(');
+  const firstMutation = Math.min(
+    body.indexOf('updateRecordById_(') < 0 ? Infinity : body.indexOf('updateRecordById_('),
+    body.indexOf('insertRecordWithGeneratedId_(') < 0 ? Infinity : body.indexOf('insertRecordWithGeneratedId_(')
+  );
+  assert.ok(preflight >= 0 && firstMutation > preflight,
+    'permission row identities must be preflighted before the first write');
+  assert.match(body, /appliedUpdates/);
+  assert.match(body, /attemptedInserts/);
+  assert.match(body, /automatic rollback was incomplete/);
+});
