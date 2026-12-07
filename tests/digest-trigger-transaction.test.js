@@ -62,3 +62,39 @@ test('digest trigger preflight accepts a valid persisted schedule for controlled
   assert.match(fn, /oldConfig\.frequency === 'DAILY' \|\| oldConfig\.frequency === 'WEEKLY'/);
   assert.match(fn, /Number\.isInteger\(oldHour\) && oldHour >= 0 && oldHour <= 23/);
 });
+
+test('digest trigger preflight rejects null, blank, string, and missing persisted hours', () => {
+  const fn = extractFunction('apiSaveDigestTriggerConfig');
+  const preflight = fn.slice(fn.indexOf('if (oldTriggerCount > 0)'), fn.indexOf("var auditAction"));
+  assert.match(preflight, /typeof oldHour === 'number'/,
+    'persisted hour must be a JSON number, not a coercible value');
+  assert.match(preflight, /Number\.isInteger\(oldHour\) && oldHour >= 0 && oldHour <= 23/);
+  for (const raw of [
+    '{"enabled":true,"frequency":"DAILY","hourOfDay":null}',
+    '{"enabled":true,"frequency":"DAILY","hourOfDay":""}',
+    '{"enabled":true,"frequency":"DAILY","hourOfDay":"8"}',
+    '{"enabled":true,"frequency":"DAILY"}'
+  ]) {
+    const context = {
+      PHASE17_PROP_KEY_: 'PMO_DIGEST_CONFIG',
+      PHASE17_TRIGGER_HANDLER_: 'runPmoDigestTrigger',
+      LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+      assertPermission_: () => ({ role: 'Administrator' }),
+      isPhase17Admin_: () => true,
+      PropertiesService: { getScriptProperties: () => ({
+        getProperty: () => raw,
+        setProperty: () => { throw new Error('must not change saved configuration'); },
+        deleteProperty: () => { throw new Error('must not change saved configuration'); }
+      }) },
+      ScriptApp: {
+        getProjectTriggers: () => [{ getHandlerFunction: () => 'runPmoDigestTrigger' }],
+        deleteTrigger: () => { throw new Error('must preserve existing trigger'); },
+        newTrigger: () => { throw new Error('must not create replacement trigger'); }
+      }
+    };
+    const run = vm.runInNewContext('(' + extractFunction('apiSaveDigestTriggerConfig') + ')', context);
+    assert.throws(() => run({ enabled: false, frequency: 'WEEKLY', hourOfDay: 8 }, ''),
+      /Existing digest triggers are present but their saved schedule is missing or invalid/,
+      'invalid persisted hour must fail closed: ' + raw);
+  }
+});
