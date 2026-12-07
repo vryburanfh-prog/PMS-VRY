@@ -2070,7 +2070,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
       try { rollSummary = recalculateProjectProgressEngine_(pid); }
       catch (error) {
         rollbackExecutionMutationAndRecalculate_(cfg[0], cfg[1], String(recordId), pid,
-          existing, action, priorAuditIds, error, 'WBS_Structure');
+          existing, action, priorAuditIds, error, 'WBS_Structure', Object.assign({}, existing, updates));
         throw error;
       }
     }
@@ -2983,7 +2983,7 @@ function preserveExecutionFields_(record, normalized, existing, fieldPairs) {
   return record;
 }
 
-function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, projectId, existing, auditAction, priorAuditIds, originalError, moduleName) {
+function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, projectId, existing, auditAction, priorAuditIds, originalError, moduleName, expectedAfterImage) {
   const rollbackErrors = [];
   function attempt(label, action) {
     try { action(); } catch (error) { rollbackErrors.push(label + ': ' + error.message); }
@@ -2993,9 +2993,9 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
       deleteRecordsByIds_(tabName, idField, [recordId]);
       return;
     }
-    // Refresh before inspecting the target. A same-ID row is not necessarily
-    // the record captured before the transaction (external edits can occur
-    // outside the ScriptLock boundary).
+    // Refresh before inspecting the target. Restore only when the current row
+    // is either already the captured before-image or exactly the after-image
+    // produced by this transaction; never overwrite an unrelated same-ID row.
     invalidateTableCache_(tabName);
     const current = findRecordRowById_(tabName, idField, recordId);
     const snapshot = Object.assign({}, existing);
@@ -3004,21 +3004,17 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
       insertRecords_(tabName, [snapshot]);
       return;
     }
-    const keys = Array.from(new Set(Object.keys(snapshot).concat(Object.keys(current))))
-      .filter(key => key !== '_rowIndex' && key !== 'Is_Archived');
-    keys.forEach(key => {
-      if (current[key] !== snapshot[key]) {
-        throw new Error('A replacement execution row no longer matches the captured before-image; restoration requires Administrator reconciliation.');
-      }
-    });
-    const priorArchived = isTruthySheetFlag_(snapshot.Is_Archived);
-    const currentArchived = isTruthySheetFlag_(current.Is_Archived);
-    if (currentArchived !== priorArchived && currentArchived !== !priorArchived) {
-      throw new Error('The current archive state is ambiguous; restoration requires Administrator reconciliation.');
+    function matchesImage(row, image) {
+      if (!image) return false;
+      const keys = Array.from(new Set(Object.keys(image).concat(Object.keys(row))))
+        .filter(key => key !== '_rowIndex');
+      return keys.every(key => row[key] === image[key]);
     }
-    if (currentArchived !== priorArchived || current.Is_Archived !== snapshot.Is_Archived) {
-      updateRecordById_(tabName, idField, recordId, snapshot);
+    if (matchesImage(current, snapshot)) return;
+    if (!matchesImage(current, expectedAfterImage)) {
+      throw new Error('A same-ID execution row matches neither the captured before-image nor this transaction after-image; restoration requires Administrator reconciliation.');
     }
+    updateRecordById_(tabName, idField, recordId, snapshot);
   });
   attempt('execution audit entry', function () {
     invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
@@ -3030,7 +3026,7 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
       String(row.Record_ID || '') === String(recordId) &&
       !prior[String(row.Audit_ID || '').trim()]
     ).map(row => row.Audit_ID);
-    deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+    deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, newIds);
   });
   attempt('restored hierarchy progress', function () {
     recalculateProjectProgressEngine_(String(projectId || (existing && existing.Project_ID) || ''));
@@ -3287,7 +3283,7 @@ function apiSaveSubActivity(payload) {
     try { rollSummary = recalculateProjectProgressEngine_(projectId); }
     catch (error) {
       rollbackExecutionMutationAndRecalculate_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', id,
-        projectId, existing, auditAction, priorAuditIds, error);
+        projectId, existing, auditAction, priorAuditIds, error, 'WBS_Schedule', existing ? Object.assign({}, existing, record) : null);
       throw error;
     }
     return { success: true, subActivity: Object.assign({}, record, { Sub_Activity_ID: id }), rollSummary };
@@ -3532,7 +3528,7 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
     try { recalculateProjectProgressEngine_(String(projectIdValue)); }
     catch (error) {
       rollbackExecutionMutationAndRecalculate_(config[0], config[1], String(recordIdValue),
-        String(projectIdValue), existing, auditAction, priorAuditIds, error);
+        String(projectIdValue), existing, auditAction, priorAuditIds, error, 'WBS_Schedule', Object.assign({}, existing, updates));
       throw error;
     }
     return { success: true, recordType: type, recordId: String(recordIdValue), isArchived: Boolean(archiveFlag) };
