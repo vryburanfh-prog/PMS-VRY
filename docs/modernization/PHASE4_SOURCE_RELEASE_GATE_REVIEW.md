@@ -1107,3 +1107,12 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head 70f4676027e13ab49cf593dd6d99a72dcc0b92a4: Project Controls 729/729; Project Health 234/234; PMO Snapshot Integrity 221/221; total **1,184/1,184**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040222) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040205) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040021).
 
 **Limit:** source-level validation only. Live Apps Script/Sheets rollback behavior and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
+
+## 2026-12-07 — scheduled digest trigger audit rollback evidence
+
+- [x] The trigger configuration flow invalidates Audit_Logs before capturing the prior audit-ID before-image.
+- [x] Persist-then-throw audit failure restores the previous Script Property and trigger schedule while preserving prior audit history.
+- [x] Only audit rows absent from the fresh before-image are considered failed-transaction entries for cleanup.
+- [x] All three free GitHub Actions workflows passed on exact source/test head 3701a9d83a6e96e838b23da5bce9e5eb125901de: Project Controls 730/730; Project Health 234/234; PMO Snapshot Integrity 221/221; total **1,185/1,185**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622653) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622657) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622658).
+
+**Limit:** source-level evidence only. Real Apps Script PropertiesService, ScriptApp trigger restoration, and MailApp behavior remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
