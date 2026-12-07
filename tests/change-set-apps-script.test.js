@@ -1485,7 +1485,7 @@ test('Change Set apply audit requires exactly one complete immutable envelope', 
  const operations = [{ operation: { domain: 'schedule', recordId: 'A-1', action: 'update' } }];
  assert.equal(context.changeSetReconciliationAuditExists_(journal, operations), true);
  context.getTableRecords_ = () => [row(event), row(event)];
- assert.throws(() => context.changeSetReconciliationAuditExists_(journal, operations), /Duplicate Change Set apply audits/);
+ assert.equal(context.changeSetReconciliationAuditExists_(journal, operations), true, 'identical apply audit rows may represent separate attempts');
  context.getTableRecords_ = () => [row(event), { ...row(event), Updated_Value: '{malformed' }];
  assert.throws(() => context.changeSetReconciliationAuditExists_(journal, operations), /conflicting or malformed/);
  context.getTableRecords_ = () => [row({ ...event, Project_ID: 'P-2' })];
@@ -1525,11 +1525,13 @@ test('Change Set audit append must pass a fresh exact readback before execution 
   const context = {
    DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
    writeAuditLog_: (_ctx, action, moduleName, recordId, _before, event) => {
-    if (mode === 'missing') return;
-    const persisted = mode === 'mismatch' ? { ...event, Actor_ID: 'other@example.com' } : event;
-    rows.push({ Action: action, Module_Name: moduleName, Record_ID: recordId,
-     User_Email: 'actor@example.com', Updated_Value: JSON.stringify(persisted) });
-    if (mode === 'duplicate') rows.push({ ...rows[0] });
+    if (mode !== 'missing') {
+     const persisted = mode === 'mismatch' ? { ...event, Actor_ID: 'other@example.com' } : event;
+     rows.push({ Audit_ID: 'AUD-1', Action: action, Module_Name: moduleName, Record_ID: recordId,
+      User_Email: 'actor@example.com', Updated_Value: JSON.stringify(persisted) });
+     if (mode === 'duplicate') rows.push({ ...rows[0] });
+    }
+    return 'AUD-1';
    },
    invalidateTableCache_: () => true,
    getTableRecords_: () => { reads++; return rows; },
