@@ -299,3 +299,18 @@ Latest test head `6ae2a243e269cd4c664ad231cfe362bea2df34fb`; application source 
 - Total **1,099 passed / 0 failed**.
 
 Phase 4 endpoint/reference review and final release gate remain open. The 18 unresolved legacy header gaps remain a Phase 5 dependency. PR #108 remains draft/open/unmerged; no live database or production deployment was touched.
+
+
+## 2026-12-07 continuation — Idempotency scope and ledger uniqueness hardening
+
+The complete idempotent-mutation allowlist was compared with endpoint signatures. The project-scope resolver now covers project update/archive, execution-dependency save, calendar assignment, baseline creation, and PMO operations that receive activeProjectId as a fallback argument. Where a PMO payload itself names the target Project_ID/projectId, that payload ownership is preferred over the fallback active project so the ledger scope matches the server mutation target.
+
+A second integrity review found that the gateway detected duplicate Scope_Key rows only when the duplicate matched the current request. It now preflights the entire ledger for missing/duplicate Request_ID and Scope_Key values before pruning, reservation, or business mutation. Regression tests cover duplicate identities in unrelated project scopes and payload-versus-fallback project ownership precedence.
+
+Exact tested PR head: `f52db4760ad91f779fdf077473c26e5709d21ac6`. All three source-level CI workflows passed:
+- Project Controls: **682 passed / 0 failed** — [run #47722356939](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722356939).
+- Project Health: **233 passed / 0 failed** — [run #47722357045](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722357045).
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — [run #47722357082](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722357082).
+- Total: **1,109 passed / 0 failed**.
+
+These are Node/VM/mock/static checks only. No live Apps Script or Google Sheets behavior is claimed. Phase 4 remains open for the wider cross-module source audit and final release-gate reconciliation.
