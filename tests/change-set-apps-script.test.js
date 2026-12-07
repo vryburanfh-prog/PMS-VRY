@@ -1344,3 +1344,35 @@ test('Change Set adapter and Administrator reconciliation use unique request, ba
  assert.match(source, /changeSetFindUniqueRecord_\(DB_CONFIG\.TABS\.CHANGE_REQUESTS, 'Change_Request_ID', journal\.Change_Request_ID, 'Change Request'\)/);
  assert.match(source, /changeSetFindUniqueRecord_\(DB_CONFIG\.TABS\.BASELINES, 'Baseline_ID', pair\[0\], 'Baseline'\)/);
 });
+
+
+test('Change Set reconciliation rejects any conflicting decision audit for the same transaction', () => {
+ const start = source.indexOf('function changeSetReconciliationDecisionAuditExists_(');
+ const end = source.indexOf('function changeSetReconciliationJournalMatches_', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const expected = {
+  Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
+  Actor_ID: 'admin@example.com', Prior_Status: 'Prepared',
+  Disposition: 'CONFIRM_COMMITTED', Evidence_Hash: 'evidence-1',
+  Affected_Operation_Count: 2
+ };
+ const exactEvent = {
+  Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1',
+  Actor_ID: 'admin@example.com', Prior_Status: 'Prepared',
+  Disposition: 'CONFIRM_COMMITTED', Evidence_Hash: 'evidence-1',
+  Affected_Operation_Count: 2
+ };
+ const row = event => ({ Action: 'CHANGE_SET_RECONCILIATION', Module_Name: 'Change_Management',
+  Record_ID: 'CS-1', Updated_Value: JSON.stringify(event) });
+ const context = {
+  DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+  invalidateTableCache_: () => true,
+  getTableRecords_: () => [row(exactEvent)],
+  changeSetCanonicalJson_: value => JSON.stringify(value)
+ };
+ vm.runInNewContext(helper, context);
+ assert.equal(context.changeSetReconciliationDecisionAuditExists_(expected), true);
+ context.getTableRecords_ = () => [row(exactEvent), row({ ...exactEvent, Evidence_Hash: 'conflicting-evidence' })];
+ assert.throws(() => context.changeSetReconciliationDecisionAuditExists_(expected), /conflicting reconciliation audit decision/);
+});
