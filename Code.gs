@@ -6633,10 +6633,10 @@ function apiSaveDigestTriggerConfig(payload, activeProjectId) {
     // Trigger objects alone. If their persisted schedule is absent or invalid,
     // refuse to replace them rather than deleting the only recoverable state.
     if (oldTriggerCount > 0) {
-      var oldHour = oldConfig && Number(oldConfig.hourOfDay);
+      var oldHour = oldConfig && oldConfig.hourOfDay;
       var oldScheduleIsValid = Boolean(oldConfig && oldConfig.enabled === true &&
         (oldConfig.frequency === 'DAILY' || oldConfig.frequency === 'WEEKLY') &&
-        Number.isInteger(oldHour) && oldHour >= 0 && oldHour <= 23);
+        typeof oldHour === 'number' && Number.isInteger(oldHour) && oldHour >= 0 && oldHour <= 23);
       if (!oldScheduleIsValid) {
         throw new Error('Existing digest triggers are present but their saved schedule is missing or invalid. No trigger or property was changed; Administrator reconciliation is required.');
       }
