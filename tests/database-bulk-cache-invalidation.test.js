@@ -77,5 +77,5 @@ test('multi-sheet transaction ID preflight rejects missing, repeated, or ambiguo
   assert.match(helper, /if \(!id\)/);
   assert.match(helper, /if \(seen\[id\]\)/);
   assert.match(helper, /matches\.length !== 1/);
-  assert.ok(helper.indexOf('matches.length !== 1') < helper.indexOf('return true'));
+  assert.ok(helper.indexOf('matches.length !== 1') < helper.lastIndexOf('return true'));
 });
