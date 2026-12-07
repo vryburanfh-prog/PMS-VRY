@@ -1142,3 +1142,17 @@ Scope remains source-level Node/VM/mock validation; no live Apps Script or live 
 Exact tested source/test head: 8049d464da0ff6f3add917b40c86d653be61f733. CI: Project Controls **734/734**, Project Health **235/235**, PMO Snapshot Integrity **221/221**; **1,190 passed / 0 failed**. Runs: [47832803491](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803491), [47832803575](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803575), [47832803527](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803527).
 
 Scope remains source-level Node/VM/mock validation; no live Sheets corruption scenario or production report run was performed.
+
+
+## 2026-12-08 — financial record identity regression matrix
+
+| Reporting endpoint | Required behavior | Regression evidence |
+|---|---|---|
+| Portfolio KPI aggregation | Reject missing or duplicate visible Financial_ID rows before calculating portfolio budget/actual totals | Direct shared-helper tests + endpoint contract |
+| Executive dashboard | Reject missing or duplicate visible Financial_ID rows before per-project financial roll-up | Direct shared-helper tests + endpoint contract |
+| PMO threshold digest | Reject missing or duplicate visible Financial_ID rows before financial alert generation | Direct shared-helper tests + endpoint contract |
+| Access boundary | Validate only visible project rows and only when financial view permission is granted | Endpoint placement after project scoping and permission gate |
+
+Exact tested source/test head: 5850078652e0fb3db1a41b2a039832bf3c7131d0. CI: Project Controls **735/735**, Project Health **236/236**, PMO Snapshot Integrity **221/221**; **1,192 passed / 0 failed**. Runs: [47864339180](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339180), [47864339210](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339210), [47864338943](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864338943).
+
+Scope remains source-level Node/VM/mock/static validation; no live Sheets duplicate-ID corruption scenario or production report run was performed.
