@@ -339,7 +339,9 @@ test('caller-ID insert preserves a changed same-ID row when append compensation 
   const lock = { hasLock: () => lockHeld, waitLock: () => { lockHeld = true; }, releaseLock: () => { lockHeld = false; events.push('unlock'); } };
   const context = { LockService: { getScriptLock: () => lock }, getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }), invalidateTableCache_: tab => events.push('invalidate:' + tab), String, Error };
   const insert = vm.runInNewContext('(' + helper + ')', context);
-  const failure = assert.throws(() => insert('Project_Baselines', 'Baseline_ID', 'BL-900', { Name: 'Caller ID partial row', Project_ID: 'P-1' }), /automatic rollback was incomplete.*Caller-ID row changed/);
+  let failure;
+  try { insert('Project_Baselines', 'Baseline_ID', 'BL-900', { Name: 'Caller ID partial row', Project_ID: 'P-1' }); } catch (error) { failure = error; }
+  assert.match(String(failure && failure.message), /automatic rollback was incomplete.*Caller-ID row changed/);
   assert.equal(failure.rollbackFailed, true, 'outer transactions must be told that insert compensation was incomplete');
   assert.equal(rows.length, 2, 'unexpected same-ID row must remain for controlled review');
   assert.equal(rows[1][0], 'external edit');
@@ -1194,7 +1196,9 @@ test('Main WBS and Activity deletion refresh progress and restore record plus au
 test('generated-ID insert preserves a changed same-ID row when append compensation runs', () => {
   const h = harness([], false, false, true);
   const record = { Name: 'Expected row', Project_ID: 'P-1' };
-  const failure = assert.throws(() => h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, record), /automatic rollback was incomplete.*Generated-ID row changed/);
+  let failure;
+  try { h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, record); } catch (error) { failure = error; }
+  assert.match(String(failure && failure.message), /automatic rollback was incomplete.*Generated-ID row changed/);
   assert.equal(failure.rollbackFailed, true, 'outer transactions must be told that insert compensation was incomplete');
   assert.equal(h.rows.length, 2, 'unexpected same-ID row must remain for controlled review');
   assert.equal(h.rows[1][0], 'external edit');
