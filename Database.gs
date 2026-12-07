@@ -1628,15 +1628,25 @@ function recalculateProjectProgressEngine_(projectId) {
           Planned_Progress: main.Planned_Progress, Actual_Progress: main.Actual_Progress
         }});
       });
-      if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
+      mainUpdates.forEach(function (item) {
+        progressExpectedAfter.mainWbs[String(item.id || '').trim()] = Object.assign(
+          {}, progressExpectedAfter.mainWbs[String(item.id || '').trim()] || {}, item.updates || {});
+      });
+      mainUpdates.forEach(function (item) {
+      progressExpectedAfter.mainWbs[String(item.id || '').trim()] = Object.assign(
+        {}, progressExpectedAfter.mainWbs[String(item.id || '').trim()] || {}, item.updates || {});
+    });
+    if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
 
       const overallPlanned = weightedMetric(mainWbsList, 'WBS_Weight', 'Planned_Progress');
       const overallActual = weightedMetric(mainWbsList, 'WBS_Weight', 'Actual_Progress');
-      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+      const projectProgressPatch = {
         Overall_Planned_Progress: overallPlanned,
         Overall_Actual_Progress: overallActual,
         Updated_At: getNowTimestamp_()
-      });
+      };
+      progressExpectedAfter.project[pid] = projectProgressPatch;
+      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, projectProgressPatch);
       return {
         projectId: pid, method: method,
         overallPlanned: overallPlanned, overallActual: overallActual,
@@ -1707,11 +1717,13 @@ function recalculateProjectProgressEngine_(projectId) {
     if (!mainWbsList.length && activities.length) projectRoll = computeWeightedAvg(activities, true);
     const finalPlanned = projectRoll ? projectRoll.planned : null;
     const finalActual = projectRoll ? projectRoll.actual : null;
-    updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+    const projectProgressPatch = {
       Overall_Planned_Progress: finalPlanned,
       Overall_Actual_Progress: finalActual,
       Updated_At: getNowTimestamp_()
-    });
+    };
+    progressExpectedAfter.project[pid] = projectProgressPatch;
+    updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, projectProgressPatch);
     return {
       projectId: pid, method: method,
       overallPlanned: finalPlanned, overallActual: finalActual,
