@@ -297,3 +297,12 @@ The behavioral tests exercise the snapshot restoration helper in a Node VM harne
 - PMO Snapshot Integrity **194/194** — [run #4296](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47715673333).
 - Total **1,099 passed / 0 failed**.
 - Node/VM source-level checks only; live identity and Sheets behavior remains unverified.
+
+
+## Shared save/audit helper partial-write coverage — 2026-12-07
+
+Added direct behavioral regression coverage for saveRecordAndAuditUnderLock_:
+- A generated-ID business-row append that partially persists before throwing is compensated using the ID assigned to the mutable record before the Sheets write.
+- An audit-row append that partially persists before throwing removes only the new matching audit entry and the associated newly created business row; pre-existing audit history is preserved.
+
+Latest PR head 188dbe89b853186ccbb33372da9cad2532904ecb. All three source-level workflows passed: Project Controls https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723318159, Project Health https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723318115, and PMO Snapshot Insert Integrity https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723314246. No deployed Apps Script or live Google Sheets test is claimed.
