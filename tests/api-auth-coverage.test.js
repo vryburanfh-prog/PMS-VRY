@@ -660,6 +660,13 @@ test('user creation and update remove only newly appended audit rows when the au
   assert.ok(update.indexOf('updateAuditAttempted = true') < update.indexOf('writeAuditLog_(ctx, \'UPDATE_USER\''));
   assert.match(update, /failed user update audit entry/);
   assert.match(update, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS, 'Audit_ID', newAuditIds\)/);
+
+  const deletion = codeEndpoint('apiAdminDeleteUser');
+  const failedAuditCleanup = deletion.indexOf("attemptRollback('failed deletion audit entry'");
+  const invalidate = deletion.indexOf('invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS)', failedAuditCleanup);
+  const auditRead = deletion.indexOf('getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS)', failedAuditCleanup);
+  assert.ok(failedAuditCleanup >= 0 && invalidate > failedAuditCleanup && auditRead > invalidate,
+    'deletion rollback must invalidate the audit cache before locating a partially persisted audit append');
 });
 
 
