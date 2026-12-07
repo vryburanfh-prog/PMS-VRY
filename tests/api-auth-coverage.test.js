@@ -597,3 +597,41 @@ test('session lookup rejects duplicate token hashes and duplicate session IDs', 
   assert.match(body, /sessionIdMatches\.length !== 1/);
   assert.match(body, /Session identity is duplicated/);
 });
+
+
+test('user credential and session lifecycle operations preflight unique identities before mutation', () => {
+  const createStart = security.indexOf('function createPasswordCredential_(');
+  const createEnd = security.indexOf('\nfunction ', createStart + 1);
+  const create = security.slice(createStart, createEnd);
+  assert.match(create, /userIdIndex = headers\.indexOf\('User_ID'\)/);
+  assert.match(create, /rows\.some\(row => String\(row\[userIdIndex\]/);
+
+  const loginStart = security.indexOf('function apiLoginWithPassword(');
+  const loginEnd = security.indexOf('\nfunction ', loginStart + 1);
+  const login = security.slice(loginStart, loginEnd);
+  assert.match(login, /userCredentialMatches\.length !== 1/);
+
+  const revokeStart = security.indexOf('function revokeUserAuthSessions_(');
+  const revokeEnd = security.indexOf('\nfunction ', revokeStart + 1);
+  const revoke = security.slice(revokeStart, revokeEnd);
+  assert.ok(revoke.indexOf('assertUserAuthSessionIdentitiesUnique_(') < revoke.indexOf('updateRecordById_('));
+
+  const codeSource = code;
+  const resetStart = codeSource.indexOf('function apiAdminResetPassword(');
+  const resetEnd = codeSource.indexOf('\nfunction ', resetStart + 1);
+  const reset = codeSource.slice(resetStart, resetEnd);
+  assert.match(reset, /credentialMatches\.length !== 1/);
+  assert.ok(reset.indexOf('assertUniqueRecordIdsForMutation_') < reset.indexOf('updateRecordById_('));
+
+  const updateStart = codeSource.indexOf('function apiUpdateUser(');
+  const updateEnd = codeSource.indexOf('\nfunction ', updateStart + 1);
+  const update = codeSource.slice(updateStart, updateEnd);
+  assert.match(update, /credentialMatches\.length > 1/);
+  assert.ok(update.indexOf('assertUniqueRecordIdsForMutation_') < update.indexOf('updateRecordById_('));
+
+  const deleteStart = codeSource.indexOf('function apiAdminDeleteUser(');
+  const deleteEnd = codeSource.indexOf('\nfunction ', deleteStart + 1);
+  const remove = codeSource.slice(deleteStart, deleteEnd);
+  assert.ok(remove.indexOf('assertUniqueRecordIdsForMutation_') < remove.indexOf('writeAuditLog_('),
+    'all related IDs must be preflighted before the deletion audit or destructive writes');
+});
