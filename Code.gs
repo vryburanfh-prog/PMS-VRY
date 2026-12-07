@@ -4415,11 +4415,16 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const activitySnapshot = mayApplyToSchedule && progressActivity
     ? Object.assign({}, progressActivity) : null;
   const auditAction = isUpdate ? 'UPDATE_PROGRESS_LOG' : 'CREATE_PROGRESS_LOG';
-  const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-    return String(row.Action || '') === auditAction &&
-      String(row.Module_Name || '') === 'Progress' &&
-      String(row.Record_ID || '') === String(logId || '');
-  }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+  let priorAuditIds = [];
+  let progressAuditSnapshotCaptured = false;
+  if (isUpdate) {
+    priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === 'Progress' &&
+        String(row.Record_ID || '') === String(logId || '');
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    progressAuditSnapshotCaptured = true;
+  }
 
   let rollupSummary = null;
   try {
@@ -4428,6 +4433,12 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
       writeAuditLog_(ctx, 'UPDATE_PROGRESS_LOG', 'Progress', logId, prevClean, record, 'Updated daily progress log');
     } else {
       logId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', 'LOG', 4, record);
+      priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === auditAction &&
+          String(row.Module_Name || '') === 'Progress' &&
+          String(row.Record_ID || '') === String(logId || '');
+      }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+      progressAuditSnapshotCaptured = true;
       writeAuditLog_(ctx, 'CREATE_PROGRESS_LOG', 'Progress', logId, null, record, 'Submitted daily progress log');
     }
 
@@ -4456,6 +4467,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
         rollbackErrors.push(label + ': ' + rollbackError.message);
       }
     }
+    if (!isUpdate) logId = logId || String(record.Log_ID || '').trim();
     if (isUpdate) {
       attemptRollback('progress log', function () {
         updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, existing);
@@ -4479,6 +4491,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
       });
     }
     attemptRollback('progress audit entry', function () {
+      if (!progressAuditSnapshotCaptured) return;
       invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
       const priorIds = {};
       priorAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
