@@ -99,6 +99,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
       'Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '', Is_Archived: true }
     })[tab + ':' + id] || null,
     getOptionalTableRecords_: tab => executionRows[tab] || [],
+    getTableRecords_: () => [],
     findRecordRowById_: (tab, field, id) => ({
       'Projects:P-1': { Project_ID: 'P-1', Progress_Method: 'Accepted Quantity-Based Accomplishment' },
       'Activities:ACT-1': { Project_ID: 'P-1' },
