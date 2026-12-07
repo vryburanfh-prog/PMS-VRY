@@ -1148,3 +1148,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head 5850078652e0fb3db1a41b2a039832bf3c7131d0: Project Controls 735/735; Project Health 236/236; PMO Snapshot Integrity 221/221; total **1,192/1,192**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339180) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339210) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864338943).
 
 **Limit:** source-level evidence only. Live Sheets duplicate-ID detection and deployed Apps Script/browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification was performed.
+
+
+## 2026-12-08 — project-level procurement/financial identity release-gate evidence
+
+- [x] Procurement and financial project view rejects visible Procurement_Logistics rows with missing or duplicate Procurement_ID values.
+- [x] Procurement and financial project view rejects visible Financial_Monitoring rows with missing or duplicate Financial_ID values.
+- [x] Checks run after both module view permissions are validated and after records are scoped to the requested Project_ID.
+- [x] All three free GitHub Actions workflows passed on exact source/test head 765bf00e207dfb085be2ce3b410d8dccb5e1b162: Project Controls 736/736; Project Health 237/237; PMO Snapshot Integrity 221/221; total **1,194/1,194**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554597) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554553) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554583).
+
+**Limit:** source-level evidence only. Live Sheets duplicate-ID detection and deployed Apps Script/browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification was performed.
