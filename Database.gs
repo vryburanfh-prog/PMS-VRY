@@ -931,9 +931,11 @@ function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, reco
         invalidateTableCache_(tabName);
       }
       if (rollbackError) {
-        throw new Error('Generated-ID insert failed and automatic rollback was incomplete. Original error: ' +
+        const failure = new Error('Generated-ID insert failed and automatic rollback was incomplete. Original error: ' +
           String(error && error.message || error) + '; rollback error: ' +
           String(rollbackError && rollbackError.message || rollbackError));
+        failure.rollbackFailed = true;
+        throw failure;
       }
       throw error;
     }
@@ -1006,9 +1008,11 @@ function insertRecordWithProvidedId_(tabName, idColumn, providedId, recordObj) {
         invalidateTableCache_(tabName);
       }
       if (rollbackError) {
-        throw new Error('Caller-ID insert failed and automatic rollback was incomplete. Original error: ' +
+        const failure = new Error('Caller-ID insert failed and automatic rollback was incomplete. Original error: ' +
           String(error && error.message || error) + '; rollback error: ' +
           String(rollbackError && rollbackError.message || rollbackError));
+        failure.rollbackFailed = true;
+        throw failure;
       }
       throw error;
     }
