@@ -8665,6 +8665,10 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   try {
     ctx = assertDatabaseTransferAdmin_();
     assertDatabaseImportCoverage_(source, target);
+    // The script lock cannot lock an independently edited source spreadsheet.
+    // Reject a mixed-version plan if the source changes while its tabs are read.
+    var sourceFile = DriveApp.getFileById(source.getId());
+    var sourceLastUpdatedBeforePlan = sourceFile.getLastUpdated().getTime();
     var ledgerSnapshot = null;
     var ledgerSheet = target.getSheetByName(DB_CONFIG.TABS.API_REQUEST_LEDGER);
     if (ledgerSheet) {
@@ -8714,6 +8718,10 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       addImportPlanForTab_(tabName);
     });
     if (!plan.length) throw new Error('No matching database tabs were found in the source spreadsheet.');
+    var sourceLastUpdatedAfterPlan = sourceFile.getLastUpdated().getTime();
+    if (sourceLastUpdatedAfterPlan !== sourceLastUpdatedBeforePlan) {
+      throw new Error('Source spreadsheet changed while the import plan was being captured. No target data was changed; retry using a stable source copy.');
+    }
     var action = 'DATABASE_IMPORT', moduleName = 'Database', recordId = sourceId[0];
     var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
       return String(row.Action || '') === action && String(row.Module_Name || '') === moduleName && String(row.Record_ID || '') === String(recordId);
