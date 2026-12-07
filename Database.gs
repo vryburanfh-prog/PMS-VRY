@@ -1288,11 +1288,41 @@ function initializeExecutionProgressInputs_(tabName, idField, rows) {
  * Rolls up Planned_Progress and Actual_Progress from Activities -> Sub_WBS -> Main_WBS -> Projects
  * according to the project's Progress_Method.
  */
+function restoreProgressRowsIfUnchanged_(tabName, idField, snapshots, expectedById) {
+  const rollbackUpdates = [];
+  (snapshots || []).forEach(function (before) {
+    const id = String(before[idField] || '').trim();
+    const expected = expectedById && expectedById[id] || {};
+    const current = findRecordRowById_(tabName, idField, id);
+    if (!current) throw new Error(tabName + ' record ' + id + ' is missing during progress rollback.');
+    const restore = {};
+    Object.keys(expected).forEach(function (field) {
+      const beforeValue = before[field];
+      const currentValue = current[field];
+      const expectedValue = expected[field];
+      const equal = function (left, right) {
+        if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+        return left === right || (left == null && right == null);
+      };
+      if (equal(currentValue, beforeValue)) return;
+      if (!equal(currentValue, expectedValue)) {
+        throw new Error(tabName + ' record ' + id + ' field ' + field +
+          ' changed outside the recalculation; automatic restoration was refused.');
+      }
+      restore[field] = beforeValue == null ? '' : beforeValue;
+    });
+    if (Object.keys(restore).length) rollbackUpdates.push({ id: id, updates: restore });
+  });
+  if (rollbackUpdates.length) batchUpdateRecordsById_(tabName, idField, rollbackUpdates);
+  return rollbackUpdates.length;
+}
+
 function recalculateProjectProgressEngine_(projectId) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   let progressSnapshots = null;
+  let progressExpectedAfter = { project: {}, mainWbs: {}, activities: {}, subActivities: {}, tasks: {} };
   let acceptedQuantityByExecutionNode = {};
   try {
     const pid = String(projectId || '').trim();
@@ -1459,27 +1489,45 @@ function recalculateProjectProgressEngine_(projectId) {
         subActivities: executionSubActivities.map(row => Object.assign({}, row)),
         tasks: executionTasks.map(row => Object.assign({}, row))
       };
-      initializeExecutionProgressInputs_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activities);
-      initializeExecutionProgressInputs_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', executionSubActivities);
-      initializeExecutionProgressInputs_(DB_CONFIG.TABS.TASKS, 'Task_ID', executionTasks);
+      [
+        [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activities, progressExpectedAfter.activities],
+        [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', executionSubActivities, progressExpectedAfter.subActivities],
+        [DB_CONFIG.TABS.TASKS, 'Task_ID', executionTasks, progressExpectedAfter.tasks]
+      ].forEach(function (entry) {
+        entry[2].forEach(function (row) {
+          if (row.Progress_Input_Initialized === true || String(row.Progress_Input_Initialized || '').toUpperCase() === 'TRUE') return;
+          entry[3][String(row[entry[1])] ] = {
+            Reported_Planned_Progress: row.Planned_Progress == null ? '' : row.Planned_Progress,
+            Reported_Actual_Progress: row.Actual_Progress == null ? '' : row.Actual_Progress,
+            Progress_Input_Initialized: true
+          };
+        });
+        initializeExecutionProgressInputs_(entry[0], entry[1], entry[2]);
+      });
 
       const hierarchyResult = calculateExecutionHierarchyProgress_(
         pid, method, mainWbsList, activities, executionSubActivities, executionTasks, acceptedQuantityByExecutionNode
       );
-      if (hierarchyResult.activityUpdates.length) {
-        batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', hierarchyResult.activityUpdates);
-      }
-      if (hierarchyResult.subActivityUpdates.length) {
-        batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', hierarchyResult.subActivityUpdates);
-      }
-      if (hierarchyResult.mainUpdates.length) {
-        batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', hierarchyResult.mainUpdates);
-      }
-      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+      [
+        [hierarchyResult.activityUpdates, progressExpectedAfter.activities],
+        [hierarchyResult.subActivityUpdates, progressExpectedAfter.subActivities],
+        [hierarchyResult.mainUpdates, progressExpectedAfter.mainWbs]
+      ].forEach(function (entry) {
+        entry[0].forEach(function (item) {
+          const id = String(item.id || '').trim();
+          entry[1][id] = Object.assign({}, entry[1][id] || {}, item.updates || {});
+        });
+      });
+      if (hierarchyResult.activityUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', hierarchyResult.activityUpdates);
+      if (hierarchyResult.subActivityUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', hierarchyResult.subActivityUpdates);
+      if (hierarchyResult.mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', hierarchyResult.mainUpdates);
+      const projectProgressPatch = {
         Overall_Planned_Progress: hierarchyResult.overallPlanned,
         Overall_Actual_Progress: hierarchyResult.overallActual,
         Updated_At: getNowTimestamp_()
-      });
+      };
+      progressExpectedAfter.project[pid] = projectProgressPatch;
+      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, projectProgressPatch);
       return {
         projectId: pid, method: method,
         overallPlanned: hierarchyResult.overallPlanned, overallActual: hierarchyResult.overallActual,
@@ -1678,41 +1726,25 @@ function recalculateProjectProgressEngine_(projectId) {
     }
     if (progressSnapshots) {
       attemptProgressRollback('Main WBS progress', function () {
-        if (progressSnapshots.mainWbs.length) {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
-            progressSnapshots.mainWbs.map(function (row) { return { id: row.Main_WBS_ID, updates: row }; }));
-        }
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
+          progressSnapshots.mainWbs, progressExpectedAfter.mainWbs);
       });
       attemptProgressRollback('Activity progress and preserved inputs', function () {
-        if (progressSnapshots.activities && progressSnapshots.activities.length) {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
-            progressSnapshots.activities.map(row => {
-              const snapshot = Object.assign({}, row); delete snapshot._rowIndex;
-              return { id: row.Activity_ID, updates: snapshot };
-            }));
-        }
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
+          progressSnapshots.activities, progressExpectedAfter.activities);
       });
       attemptProgressRollback('Sub-Activity progress and preserved inputs', function () {
-        if (progressSnapshots.subActivities && progressSnapshots.subActivities.length) {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
-            progressSnapshots.subActivities.map(row => {
-              const snapshot = Object.assign({}, row); delete snapshot._rowIndex;
-              return { id: row.Sub_Activity_ID, updates: snapshot };
-            }));
-        }
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
+          progressSnapshots.subActivities, progressExpectedAfter.subActivities);
       });
       attemptProgressRollback('Task preserved inputs', function () {
-        if (progressSnapshots.tasks && progressSnapshots.tasks.length) {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.TASKS, 'Task_ID',
-            progressSnapshots.tasks.map(row => {
-              const snapshot = Object.assign({}, row); delete snapshot._rowIndex;
-              return { id: row.Task_ID, updates: snapshot };
-            }));
-        }
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.TASKS, 'Task_ID',
+          progressSnapshots.tasks, progressExpectedAfter.tasks);
       });
       attemptProgressRollback('Project progress', function () {
-        updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID',
-          progressSnapshots.project.Project_ID, progressSnapshots.project);
+        const before = [progressSnapshots.project];
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.PROJECTS, 'Project_ID',
+          before, progressExpectedAfter.project);
       });
     }
     if (rollbackErrors.length) {
