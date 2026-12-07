@@ -580,12 +580,14 @@ function apiAdminResetPassword(userId, newPassword) {
         String(row.Module_Name || '') === 'Users_Admin' &&
         String(row.Record_ID || '') === String(userId);
     }).map(function(row) { return String(row.Audit_ID || '').trim(); });
+    let resetAuditAttempted = false;
     try {
       const salt = authRandomToken_();
       updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, {
         Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_()
       });
       revokeUserAuthSessions_(userId);
+      resetAuditAttempted = true;
       writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password');
       return { success: true };
     } catch (error) {
@@ -609,6 +611,7 @@ function apiAdminResetPassword(userId, newPassword) {
         });
       });
       attempt('failed reset audit', function() {
+        if (!resetAuditAttempted) return;
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
         const prior = {};
         priorAuditIds.forEach(function(id) { prior[id] = true; });
@@ -860,6 +863,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
         String(r.Module_Name || '') === 'Users_Admin' &&
         String(r.Record_ID || '') === id;
     }).map(function (r) { return String(r.Audit_ID || '').trim(); });
+    let auditAttempted = false;
     let result = null;
     try {
       if (setActive && targetRole === 'Administrator') addTrustedAdminEmail_(targetUser.Email);
@@ -869,6 +873,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
         Updated_At: getNowTimestamp_()
       });
       if (!setActive) revokeUserAuthSessions_(id);
+      auditAttempted = true;
       writeAuditLog_(
         ctx,
         auditAction,
@@ -910,6 +915,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
         setTrustedAdminEmails_(oldTrustedAdminEmails);
       });
       attemptRollback('activation audit entry', function () {
+        if (!auditAttempted) return;
         // A failed audit append may have reached Sheets before throwing.
         // Refresh before locating the row to compensate.
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
