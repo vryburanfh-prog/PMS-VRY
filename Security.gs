@@ -1624,12 +1624,6 @@ function idempotencyProjectScope_(endpoint, args) {
     'apiReviewEvmEarnedValueEvidence', 'apiCreateEvmActualCost', 'apiReviewEvmActualCost',
     'apiSubmitEvmPeriodControl', 'apiApproveEvmPeriodControl', 'apiCalculateEvmPeriod'
   ];
-  const positionalProjectIndex = {
-    apiSetWbsRecordArchived: 2, apiDeleteWbsRecord: 2,
-    apiSaveDigestTriggerConfig: 1, apiUpsertEscalationItem: 1, apiCapturePmoSnapshot: 1
-  }[endpoint];
-  if (positionalProjectIndex !== undefined && args && args.length > positionalProjectIndex &&
-      typeof args[positionalProjectIndex] === 'string') return String(args[positionalProjectIndex]).trim();
   if (projectFirstArgument.indexOf(endpoint) !== -1 && args && args.length &&
       typeof args[0] === 'string') return String(args[0]).trim();
   let found = '';
@@ -1645,7 +1639,14 @@ function idempotencyProjectScope_(endpoint, args) {
     });
   }
   (args || []).forEach(function (arg) { if (!found) visit(arg, 0); });
-  return found;
+  if (found) return found;
+  const positionalProjectIndex = {
+    apiSetWbsRecordArchived: 2, apiDeleteWbsRecord: 2,
+    apiSaveDigestTriggerConfig: 1, apiUpsertEscalationItem: 1, apiCapturePmoSnapshot: 1
+  }[endpoint];
+  if (positionalProjectIndex !== undefined && args && args.length > positionalProjectIndex &&
+      typeof args[positionalProjectIndex] === 'string') return String(args[positionalProjectIndex]).trim();
+  return '';
 }
 function getIdempotencyLedgerSheet_() {
   const ss = getMasterSpreadsheet_();
