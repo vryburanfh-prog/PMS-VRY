@@ -977,3 +977,10 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Shared helper correction:** `updateRecordById_` compensation now verifies attempted cell ranges against expected after-images before restoration and preserves intervening edits. This applies to Change Set journal updates and other single-record transactions.
 - **Regression/CI:** exact source/test head `562b95c91ba8a0bf56feceeb4a26dd2f4f2b51ce`; Project Controls 720/720, Project Health 233/233, PMO Snapshot Insert Integrity 219/219. Total 1,172 passed, 0 failed.
 - **Release-gate status:** source-level Node/VM/mock/static checks only. Remaining audit append/response uncertainty and reconciliation state transitions remain open. No live transaction, deployment, migration, or live database change is claimed.
+
+
+## 2026-12-07 continuation — strict Change Set audit provenance
+
+- **Source correction:** Prepared and apply-attempt audit verification now invalidates the audit cache and requires exactly one parseable, complete envelope for the Change Set. Duplicate, malformed, conflicting, or cross-project audit entries block reconciliation/commit verification. Audit rows remain immutable; no cleanup or rewriting is performed.
+- **Regression/CI:** exact source/test head `e282aef71a0c16cc10d26f73ad87b4ab7eff1416`; Project Controls 722/722, Project Health 233/233, PMO Snapshot Insert Integrity 219/219. Total 1,174 passed, 0 failed.
+- **Release-gate status:** source-level Node/VM/mock/static checks only. Full Change Set audit/response state-machine review remains open, and live Apps Script/Sheets acceptance has not been performed. No deployment, migration, or live database change is claimed.
