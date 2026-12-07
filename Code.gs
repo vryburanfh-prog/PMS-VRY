@@ -793,6 +793,9 @@ function apiAdminDeleteUser(userId, confirmationText) {
         setTrustedAdminEmails_(deletionSnapshots.trustedAdminEmails);
       });
       attemptRollback('failed deletion audit entry', function () {
+        // The audit append may have persisted before its Sheets call threw.
+        // Bypass any pre-append cache so compensation sees the actual rows.
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
         const priorIds = {};
         deletionSnapshots.priorDeleteAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
         const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
