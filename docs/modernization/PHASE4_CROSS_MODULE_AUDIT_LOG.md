@@ -1240,3 +1240,18 @@ These checks are Node/source-contract tests; they do not constitute live Apps Sc
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47784790308](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784790308).
 
 These are source-contract and Node CI checks, not live Apps Script or Google Sheets acceptance. No production data, deployment, or migration was changed.
+
+
+## 2026-12-07 continuation — WBS and execution rollback identity verification
+
+- The shared `rollbackExecutionMutationAndRecalculate_` path now refreshes the affected table before inspecting a target and compares the current row against the captured before-image or the exact after-image produced by the failed transaction.
+- Existing rows are restored only when the current row matches that transaction's after-image; already-restored rows are left untouched. Newly created rows are deleted only when they still match the captured transaction output. Changed same-ID replacements are left untouched and reported for Administrator reconciliation.
+- The guard now covers WBS archive/restore, Activity/Sub-Activity/Task progress rollback, and Quality Acceptance progress rollback. Regression harnesses were updated to supply and verify transaction after-images.
+- Exact tested source/test head: `846c56bb9e4773f4f3349530ee964c6efe9900c2`.
+- Project Controls: **718 passed / 0 failed** — [run #47785991893](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47785991893).
+- Project Health: **233 passed / 0 failed** — [run #47785991940](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47785991940).
+- PMO Snapshot Insert Integrity: **215 passed / 0 failed** — [run #47785991906](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47785991906).
+- **Total: 1,166 passed / 0 failed.**
+- These are source-level Node/VM/mock/static checks only. No live Apps Script/Sheets acceptance, deployment, migration, or live database modification occurred.
+
+Phase 4 remains open for the remaining cross-module transaction/cache audit and final source-level release-gate reconciliation.
