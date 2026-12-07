@@ -126,7 +126,7 @@ test('single-record update compensates all attempted column runs when a later wr
   assert.throws(() => context.updateRecordById_('Users', 'Record_ID', 'R-1', { A: 'new-A', C: 'new-C' }),
     /simulated write persisted before transport failure/);
   assert.deepEqual(grid, original, 'both the successful first run and persist-then-throw run must be restored');
-  assert.deepEqual(writes.map(write => [write.row, write.column, write.values[0]]), [
+  assert.deepEqual(JSON.parse(JSON.stringify(writes.map(write => [write.row, write.column, write.values[0]]))), [
     [2, 2, ['new-A']],
     [2, 4, ['new-C']],
     [2, 4, ['old-C']],
