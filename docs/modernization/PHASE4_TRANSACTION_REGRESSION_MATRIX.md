@@ -1102,3 +1102,15 @@ Scope remains source-level Node/VM/mock validation; no live Apps Script or live 
 Exact tested source/test head: 70f4676027e13ab49cf593dd6d99a72dcc0b92a4. CI: Project Controls **729/729**, Project Health **234/234**, PMO Snapshot Integrity **221/221**; **1,184 passed / 0 failed**. Runs: [47820040222](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040222), [47820040205](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040205), [47820040021](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040021).
 
 Scope remains source-level Node/VM/mock validation; no live Apps Script or live Sheets rollback test is claimed.
+
+## 2026-12-07 — scheduled digest trigger audit rollback matrix
+
+| Failure point | Required compensation | Regression evidence |
+|---|---|---|
+| Audit cache is stale before trigger mutation | Invalidate and capture all prior matching Audit_ID values before writes | Stale-cache setup |
+| Audit append persists then throws | Restore prior Script Property and trigger schedule; remove only the newly appended audit ID | Persist-then-throw test |
+| Older audit rows exist for the same action/module/record | Preserve every ID in the fresh before-image | Prior audit preservation assertion |
+
+Exact tested source/test head: 3701a9d83a6e96e838b23da5bce9e5eb125901de. CI: Project Controls **730/730**, Project Health **234/234**, PMO Snapshot Integrity **221/221**; **1,185 passed / 0 failed**. Runs: [47820622653](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622653), [47820622657](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622657), [47820622658](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622658).
+
+Scope remains source-level Node/VM/mock validation; no live Apps Script trigger, PropertiesService, or email dispatch was performed.
