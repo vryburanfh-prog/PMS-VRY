@@ -925,3 +925,44 @@ These are Node/VM/mock/static checks. No live Apps Script/Google Sheets reconcil
 ### Remaining scope
 
 Continue the final cross-module transaction review, recover legacy schema evidence where possible, and complete source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
+
+
+## Current Phase 4 continuation summary — 2026-12-07
+
+This is the current checkpoint and supersedes earlier remaining-work and test-count statements where they differ.
+
+### Source-level transaction/integrity work completed in this continuation
+
+- Duplicate identity rejection was added to shared database row lookup, update, delete, bulk delete, and batch update helpers.
+- Authentication now rejects ambiguous usernames, credential IDs, User_IDs, email identities, Token_Hash values, and Session_ID values. Session/audit creation uses the compensating save helper.
+- User/credential lifecycle operations preflight credential, session, and assignment identities before multi-sheet mutations. CREATE_USER and UPDATE_USER audit appends now have targeted compensation.
+- Management permission policy updates now preflight and compensate multi-row updates/inserts.
+- Activity and execution dependency workflows preflight duplicate active dependency identities; Activity create audit snapshots are captured after Activity_ID generation.
+- Progress Log and Project Baseline creation recover generated IDs from their record objects after partial insert failures and compensate the inserted row. Their audit cleanup is limited to newly appended entries after a successful prior-audit snapshot.
+- Project progress recalculation was inspected and already has internal snapshots/compensation for Project, Main WBS, Activity, Sub-Activity, and Task derived progress.
+- Change Set validation rejects duplicate domain-record targets; reconciliation fails closed on duplicate, malformed, cross-project, cross-request, or conflicting decision audit evidence. Exactly one matching decision audit is required.
+
+### Latest exact-head CI
+
+At tested source/test head `8fa4dc74a6c106a4ad36d7abca6397b67dcab20d`:
+- Project Controls: **707 passed / 0 failed** — [run #47752333774](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47752333774).
+- Project Health: **233 passed / 0 failed** — [run #47752333760](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47752333760).
+- PMO Snapshot Insert Integrity: **203 passed / 0 failed** — [run #47752333696](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47752333696).
+- Total: **1,143 passed / 0 failed**.
+
+The current PR head is a documentation-only continuation after this tested source/test head. All evidence remains Node/VM/mock/static CI; no live Apps Script/Sheets runtime or recovery acceptance is claimed.
+
+### Legacy schema evidence — targeted history search
+
+- The original repository import tree at `80d887c56da5e2333b60d50bc61a4f0aa7095e0b` contains eight tracked entries: source text files, `PMS_Source Code.zip`, and HTML; it contains no spreadsheet/database workbook.
+- The fresh Phase 1–3 initialization branch tree at `4d4a7181706a20e5a9e87466cb9bb61217614504` contains 118 entries, including `Database.gs`, the fresh initialization specification, and migration runbook, but no XLSX/CSV/ODS/SQLite/database workbook artifact.
+- Targeted `main`, Phase 2 staging, and Phase 3 scheduling branch trees likewise contain no workbook or authoritative schema export.
+- The manifest remains `DRAFT_INCOMPLETE`: 18 required legacy ordered-header gaps remain, with `Sub_WBS` separately classified as retired/optional compatibility. Do not infer missing headers or initialize a fresh database from this draft.
+- This is a Phase 5 fresh-database dependency, not a reason to invent schema evidence or mutate a live database during Phase 4.
+
+### Current disposition
+
+- PR #108 remains **Draft / Open / Unmerged** and mergeable.
+- Phase 4 remains open for the remaining endpoint-by-endpoint transaction/cache audit and final source-level release-gate reconciliation.
+- No merge, deployment, clasp synchronization, migration, live database modification, or paid service was used.
+- Deployed Apps Script/Google Sheets behavior, real identity propagation, browser acceptance, and disposable-sheet migration/restore rehearsal remain explicitly unverified.
