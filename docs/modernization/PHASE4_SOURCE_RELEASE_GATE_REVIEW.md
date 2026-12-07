@@ -1034,3 +1034,9 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Source correction:** Change Set audit append readback is bound to the generated Audit_ID. Retry-compatible Prepared/apply audit history permits repeated identical complete envelopes but still rejects malformed or conflicting evidence. Administrator reconciliation compares the full journal after-image.
 - **Regression/CI:** exact source/test head `1c0494bcd2c744b8957e1b99d8896bf5a18b183a`; Project Controls 722/722, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,176 passed, 0 failed.
 - **Release-gate status:** source-level Node/VM/mock/static checks only. The Phase 4 cross-module and full state-machine audit remains open; no live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
+
+## 2026-12-07 continuation — Reconciliation decision audit actor binding
+
+- **Source correction:** `changeSetReconciliationDecisionAuditExists_()` now requires the immutable audit row's `User_Email` to match the authenticated Administrator in the event's `Actor_ID`. A forged or inconsistent row-level actor cannot be accepted merely because the serialized event claims the correct actor.
+- **Regression/CI:** tested source/test head `0abbeb6b5512673d10214e4bf62708b03598ffb2`; Project Controls 722/722, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,176 passed, 0 failed. [Project Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811216718) · [Project Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811216545) · [PMO Snapshot Integrity](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811216552).
+- **Release-gate status:** source-level Node/VM/mock/static checks only. Phase 4 remains open pending the remaining Change Set state-machine and cross-module audit; no live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
