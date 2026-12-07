@@ -139,6 +139,8 @@ function runProcurementFinancialData(options) {
     return total;
   };
   const context = {
+    assertUniqueProcurementIdsForRollup_: () => true,
+    assertUniqueFinancialIdsForRollup_: () => true,
     DB_CONFIG: { TABS: { MAIN_WBS: 'MainWbs' } },
     assertPermission_: (moduleName, action, projectId) => {
       assert.equal(action, 'view');
