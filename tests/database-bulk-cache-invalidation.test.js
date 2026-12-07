@@ -134,3 +134,60 @@ test('single-record update compensates all attempted column runs when a later wr
   ], 'compensation must include the throwing run and restore runs in reverse order');
   assert.equal(invalidations, 1, 'cache must be invalidated after the compensated write failure');
 });
+
+
+test('bulk record update compensates earlier rows when a later row write persists then throws', () => {
+  const helper = databaseHelper('batchUpdateRecordsById_');
+  const original = [
+    ['Record_ID', 'Value'],
+    ['R-1', 'old-1'],
+    ['R-2', 'old-2']
+  ];
+  const grid = original.map(row => row.slice());
+  const writes = [];
+  let injected = false;
+  let invalidations = 0;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues() {
+          return grid.slice(row - 1, row - 1 + numRows)
+            .map(values => values.slice(column - 1, column - 1 + numColumns));
+        },
+        setValues(values) {
+          writes.push({ row, column, values: values.map(value => value.slice()) });
+          for (let r = 0; r < values.length; r++) {
+            for (let c = 0; c < values[r].length; c++) {
+              grid[row - 1 + r][column - 1 + c] = values[r][c];
+            }
+          }
+          if (row === 3 && !injected) {
+            injected = true;
+            throw new Error('simulated second-row write persisted before failure');
+          }
+        }
+      };
+    }
+  };
+  const lock = { hasLock: () => false, waitLock: () => {}, releaseLock: () => {} };
+  const context = {
+    LockService: { getScriptLock: () => lock },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => { invalidations++; }
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.batchUpdateRecordsById_('Users', 'Record_ID', [
+    { id: 'R-1', updates: { Value: 'new-1' } },
+    { id: 'R-2', updates: { Value: 'new-2' } }
+  ]), /simulated second-row write persisted before failure/);
+  assert.deepEqual(grid, original, 'all rows written before or during the failed batch must be restored');
+  assert.deepEqual(JSON.parse(JSON.stringify(writes.map(write => [write.row, write.column, write.values[0]]))), [
+    [2, 2, ['new-1']],
+    [3, 2, ['new-2']],
+    [3, 2, ['old-2']],
+    [2, 2, ['old-1']]
+  ], 'bulk compensation must restore the throwing row and earlier rows in reverse order');
+  assert.equal(invalidations, 1, 'cache must be invalidated after the compensated bulk failure');
+});
