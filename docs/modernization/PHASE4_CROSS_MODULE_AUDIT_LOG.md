@@ -748,3 +748,35 @@ These are Node/VM/mock/static checks. No deployed Apps Script or live Google She
 ### Remaining scope
 
 This closes only the reviewed authentication identity/session-audit slice. Continue the remaining endpoint/reference-family review, including user/credential lifecycle consistency, session-revocation compensation, residual transaction/cache paths, and final source-level release-gate reconciliation. Phase 4 remains open and PR #108 remains Draft/Open/Unmerged.
+
+
+## 2026-12-07 continuation — duplicate-ID rejection in shared database row operations
+
+A wider database utility review found that several shared row helpers still selected or mutated the first matching row when a requested primary-key value existed more than once. This could bypass the duplicate-identity protections already added to Change Sets, project-owned references, and authentication.
+
+### Corrections
+
+- `findRecordRowById_` now returns a row only when exactly one requested identity exists; duplicate IDs throw an explicit integrity error.
+- `updateRecordById_` scans for all matching rows and rejects missing or duplicate matches before any write.
+- `deleteRecordById_` rejects missing or duplicate matches before deleting or compacting rows.
+- `deleteRecordsByIds_` preflights every requested ID and rejects any duplicate match before the first deletion.
+- `batchUpdateRecordsById_` rejects duplicate IDs in the update request and duplicate table matches for any requested ID before the first write. Unrelated rows are not rewritten, and cache invalidation remains after successful writes only.
+
+The helpers retain their existing lock ownership behavior, row snapshots, contiguous-column writes, and cache invalidation behavior. The change applies to callers across modules because these are shared database primitives.
+
+### Regression coverage and exact-head CI
+
+Added regression assertions in `tests/database-bulk-cache-invalidation.test.js` to verify duplicate checks occur before row writes/deletes.
+
+Latest exact source/test head: `26df611c99913a38b74da23b4c9091eb80bb414c`.
+
+- Project Controls: **694 passed / 0 failed** — [run #47750333762](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47750333762).
+- Project Health: **233 passed / 0 failed** — [run #47750333713](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47750333713).
+- PMO Snapshot Insert Integrity: **198 passed / 0 failed** — [run #47750328453](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47750328453).
+- Total: **1,125 passed / 0 failed**.
+
+These are Node/VM/mock/static tests. They do not establish live Google Sheets behavior, deployed Apps Script runtime acceptance, or production data integrity. No deployment, migration, or live database modification occurred.
+
+### Remaining scope
+
+Continue the user/credential lifecycle review, session-revocation compensation checks, remaining transaction/cache paths, and final source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
