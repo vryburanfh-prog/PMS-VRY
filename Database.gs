@@ -759,6 +759,24 @@ function getNowTimestamp_() {
   return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
 }
 
+function assertUniqueRecordIdsForMutation_(tabName, idColumn, records) {
+  const requested = records || [];
+  if (!requested.length) return true;
+  const allRecords = getTableRecords_(tabName) || [];
+  const seen = Object.create(null);
+  requested.forEach(function (record) {
+    const id = String(record && record[idColumn] || '').trim();
+    if (!id) throw new Error('A record is missing ' + idColumn + ' in ' + tabName + '; Administrator review is required.');
+    if (seen[id]) throw new Error('Duplicate ' + idColumn + ' in the requested ' + tabName + ' mutation: "' + id + '".');
+    seen[id] = true;
+    const matches = allRecords.filter(function (row) {
+      return String(row[idColumn] || '').trim() === id;
+    });
+    if (matches.length !== 1) throw new Error('The requested ' + idColumn + ' "' + id + '" is missing or duplicated in ' + tabName + '.');
+  });
+  return true;
+}
+
 function findRecordRowById_(tabName, idColumn, recordId) {
   const ss = getMasterSpreadsheet_();
   const sheet = ss.getSheetByName(tabName);
