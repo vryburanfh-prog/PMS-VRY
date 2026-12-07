@@ -1110,7 +1110,7 @@ test('prepared audit attestation binds the exact before-image hash and affected 
   Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1',
   User_Email: 'actor@example.com', Updated_Value: JSON.stringify({ ...event, Before_Images_Hash: 'tampered' })
  }];
- assert.equal(vm.runInNewContext(body, context), false);
+ assert.throws(() => vm.runInNewContext(body, context), /conflicting or malformed/);
  context.getTableRecords_ = () => [
   { Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1', User_Email: 'actor@example.com', Updated_Value: JSON.stringify(event) },
   { Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1', User_Email: 'actor@example.com', Updated_Value: '{malformed' }
