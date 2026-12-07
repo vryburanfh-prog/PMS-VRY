@@ -660,6 +660,7 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(record.Cost_Baseline_ID) &&
         Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period);
     });
+    evmAssertUniqueLedgerIdentities_(earnedValues, 'EV_Evidence_ID', 'EVM earned-value evidence ledger');
     earnedValues.forEach(function (r) {
       const evidenceDate = evmDate_(r.Evidence_Date, 'Earned Value Evidence_Date');
       if (evidenceDate < controlStart || evidenceDate > controlAsOf) {
@@ -680,6 +681,7 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(record.Cost_Baseline_ID) &&
         Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period);
     });
+    evmAssertUniqueLedgerIdentities_(actuals, 'Actual_Cost_ID', 'EVM Actual Cost ledger');
     actuals.forEach(function (r) {
       const costDate = evmDate_(r.Cost_Date, 'Actual Cost Cost_Date');
       if (costDate < controlStart || costDate > controlAsOf) {
