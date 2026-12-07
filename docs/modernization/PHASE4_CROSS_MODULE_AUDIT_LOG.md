@@ -869,3 +869,31 @@ These are Node/VM/mock/static checks. No live Apps Script/Google Sheets partial-
 ### Remaining scope
 
 Continue the remaining cross-module write/rollback review and final source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
+
+
+## 2026-12-07 continuation — Project Baseline partial-insert compensation
+
+A second generated-ID create path had the same failure window as Progress Log creation. Baseline creation previously assigned the returned Baseline_ID only after the insert helper completed, and the audit snapshot read was outside the rollback boundary.
+
+### Corrections
+
+- `apiCreateProjectBaseline` now recovers `Baseline_ID` from the mutated record object when the generated-ID insert throws after assigning the ID.
+- The baseline row is compensated if insertion partially persists, if the subsequent audit snapshot read fails, or if the audit append fails.
+- Prior audit IDs are captured after the generated Baseline_ID is known. Audit cleanup is attempted only when the snapshot was captured and the audit append was attempted, preserving historical audit entries.
+- Rollback failures remain explicit and are not reported as successful compensation.
+- Added `tests/baseline-transaction-compensation.test.js` and wired it into the Project Controls workflow alongside the Progress Log compensation tests.
+
+### Exact-head CI evidence
+
+At workflow head `7669dd421584875d4772e587ebe21e76d78817fd`, all three required workflows passed:
+
+- Project Controls: **705 passed / 0 failed** — [run #47751909966](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47751909966).
+- Project Health: **233 passed / 0 failed** — [run #47751910045](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47751910045).
+- PMO Snapshot Insert Integrity: **203 passed / 0 failed** — [run #47751910095](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47751910095).
+- Total: **1,141 passed / 0 failed**.
+
+These are Node/VM/mock/static checks. No live Apps Script/Google Sheets partial-write or rollback acceptance is claimed. No deployment, migration, or live database modification occurred.
+
+### Remaining scope
+
+Continue the remaining cross-module write/rollback review and final source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
