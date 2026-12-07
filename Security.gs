@@ -524,9 +524,12 @@ function updatePasswordLoginState_(credentialId, mode) {
     const lastRow = sheet.getLastRow();
     if (lastRow < 2) throw new Error('Credential not found.');
     const ids = sheet.getRange(2, idCol, lastRow - 1, 1).getValues();
-    let rowNumber = -1;
-    for (let i = 0; i < ids.length; i++) if (String(ids[i][0] || '').trim() === id) { rowNumber = i + 2; break; }
-    if (rowNumber < 0) throw new Error('Credential not found.');
+    const matchingRows = [];
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0] || '').trim() === id) matchingRows.push(i + 2);
+    }
+    if (matchingRows.length !== 1) throw new Error(matchingRows.length ? 'Credential identity is duplicated.' : 'Credential not found.');
+    const rowNumber = matchingRows[0];
     const attempts = Number(sheet.getRange(rowNumber, attemptsCol).getValue()) || 0;
     const lockedUntil = String(sheet.getRange(rowNumber, lockedCol).getValue() || '');
     const locked = lockedUntil && new Date(lockedUntil).getTime() > Date.now();
@@ -558,11 +561,13 @@ function apiLoginWithPassword(username, password) {
   if (!name || !pass) return { success:false, error:'Enter your username and password.' };
 
   const initialCreds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  const initialCred = initialCreds.find(r => String(r.Username || '').trim().toLowerCase() === name);
-  if (!initialCred || !isTruthySheetFlag_(initialCred.Is_Active)) {
+  const initialMatches = initialCreds.filter(r => String(r.Username || '').trim().toLowerCase() === name);
+  // A username is an authentication identity: never choose an arbitrary row if legacy data is ambiguous.
+  if (initialMatches.length !== 1 || !isTruthySheetFlag_(initialMatches[0].Is_Active)) {
     Utilities.sleep(500);
     return { success:false, error:'Invalid username or password.' };
   }
+  const initialCred = initialMatches[0];
   if (initialCred.Locked_Until && new Date(initialCred.Locked_Until).getTime() > Date.now()) {
     return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
   }
@@ -581,9 +586,15 @@ function apiLoginWithPassword(username, password) {
     invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
     invalidateTableCache_(DB_CONFIG.TABS.USERS);
     const latestCreds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-    const current = latestCreds.find(r => String(r.Username || '').trim().toLowerCase() === name);
+    const currentMatches = latestCreds.filter(r => String(r.Username || '').trim().toLowerCase() === name);
+    const current = currentMatches.length === 1 ? currentMatches[0] : null;
+    const credentialId = current ? String(current.Credential_ID || '').trim() : '';
+    const credentialIdMatches = credentialId
+      ? latestCreds.filter(r => String(r.Credential_ID || '').trim() === credentialId)
+      : [];
 
-    if (!current || !isTruthySheetFlag_(current.Is_Active)) {
+    if (currentMatches.length !== 1 || !current || !credentialId || credentialIdMatches.length !== 1 ||
+        !isTruthySheetFlag_(current.Is_Active)) {
       outcome = 'invalid';
     } else if (current.Locked_Until && new Date(current.Locked_Until).getTime() > Date.now()) {
       outcome = 'locked';
