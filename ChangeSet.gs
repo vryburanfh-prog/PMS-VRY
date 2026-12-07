@@ -1256,6 +1256,11 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
       writeAuditLog_(ctx, 'CHANGE_SET_RECONCILIATION', 'Change_Management', id, {
         Status: currentStatus, Request_Fingerprint: fingerprintExpected
       }, auditEvent, 'Trusted Administrator reconciled journal after independent record verification; evidence hash: ' + evidenceHash);
+      // Do not advance the journal on an unconfirmed audit append. A retry can
+      // reuse the exact durable decision event without duplicating history.
+      if (!changeSetReconciliationDecisionAuditExists_(auditEvent)) {
+        throw new Error('Administrator reconciliation audit append readback is missing; journal status was not changed.');
+      }
     }
     const update = {
       Status: expectedFinalStatus,
