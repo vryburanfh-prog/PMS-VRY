@@ -1727,11 +1727,23 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
     const values = sheet.getDataRange().getValues();
     const headers = values[0].map(function (v) { return String(v || '').trim(); });
     const ix = {}; headers.forEach(function (h, i) { ix[h] = i; });
+    // The durable ledger is a uniqueness boundary, not merely a lookup table.
+    // Detect corruption anywhere in the ledger before pruning or writing a row.
+    const seenRequestIds = Object.create(null);
+    const seenScopeKeys = Object.create(null);
     let match = null;
     for (let r = 1; r < values.length; r++) {
-      if (String(values[r][ix.Scope_Key] || '') !== scopeKey) continue;
-      if (match) throw new Error('IDEMPOTENCY_LEDGER_INTEGRITY: duplicate scope keys exist; no mutation was executed.');
-      match = { row: r + 1, values: values[r] };
+      const storedRequestId = String(values[r][ix.Request_ID] || '').trim();
+      const storedScopeKey = String(values[r][ix.Scope_Key] || '').trim();
+      if (!storedRequestId || seenRequestIds[storedRequestId]) {
+        throw new Error('IDEMPOTENCY_LEDGER_INTEGRITY: missing or duplicate Request_ID values exist; no mutation was executed.');
+      }
+      if (!storedScopeKey || seenScopeKeys[storedScopeKey]) {
+        throw new Error('IDEMPOTENCY_LEDGER_INTEGRITY: missing or duplicate Scope_Key values exist; no mutation was executed.');
+      }
+      seenRequestIds[storedRequestId] = true;
+      seenScopeKeys[storedScopeKey] = true;
+      if (storedScopeKey === scopeKey) match = { row: r + 1, values: values[r] };
     }
     const now = new Date();
     pruneExpiredIdempotencyLedgerRows_(sheet, values, ix, now, scopeKey);
