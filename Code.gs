@@ -3030,7 +3030,7 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
       String(row.Record_ID || '') === String(recordId) &&
       !prior[String(row.Audit_ID || '').trim()]
     ).map(row => row.Audit_ID);
-    deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, newIds);
+    deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
   });
   attempt('restored hierarchy progress', function () {
     recalculateProjectProgressEngine_(String(projectId || (existing && existing.Project_ID) || ''));
