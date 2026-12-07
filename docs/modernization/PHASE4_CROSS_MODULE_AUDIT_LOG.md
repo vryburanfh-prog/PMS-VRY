@@ -653,3 +653,13 @@ Latest tested head: `89b4afa816ad3deb973dc3ba53fe15e54b180a95`.
 - PMO Snapshot Insert Integrity: **194 passed / 0 failed** — [run #47739285222](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47739285222).
 
 This is source-level Node/VM/mock validation. No live Apps Script deployment, live Sheets mutation, or migration occurred. Phase 4 remains open for the remaining cross-module transaction/reference audit and final release-gate reconciliation.
+
+## 2026-12-07 continuation — EVM reference uniqueness and WBS identity
+
+The EVM reference resolver previously used first-match lookups for project-owned Activity, Sub-Activity, Task, and other referenced records. Since the shared `findRecordRowById_` helper returns the first match, duplicate IDs could be silently accepted. The generic EVM WBS resolver also preferred Main WBS over legacy Sub WBS when the same ID existed in both tables.
+
+**Correction:** `evmFindOwnedRecord_` now requires exactly one matching row in the target table and fails closed on duplicate IDs. Generic EVM WBS references now require exactly one match across Main WBS and the optional legacy Sub WBS table; cross-table collisions are rejected as ambiguous rather than silently choosing one.
+
+Added VM regression tests for duplicate IDs within a referenced table and collisions across Main WBS/legacy Sub WBS. Existing EVM tests were adapted to provide table-row fixtures for the stricter resolver.
+
+Latest tested commit: `c280d3a3cdbafa48cdd1a136976bf07838666b66` is superseded by test-harness corrections; final validation is recorded below once all workflows pass.
