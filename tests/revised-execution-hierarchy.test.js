@@ -1132,6 +1132,10 @@ test('execution dependency update restores a before-image when the Sheets write 
     invalidateTableCache_: () => {},
     writeAuditLog_: () => {}
   };
+  const helperStart = database.indexOf('function assertUniqueRecordIdsForMutation_(');
+  const helperEnd = database.indexOf('\nfunction ', helperStart + 1);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'shared unique-ID preflight helper must be present');
+  vm.runInNewContext(database.slice(helperStart, helperEnd), context);
   const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
   assert.throws(() => fn('P-1', { Predecessor_ID: 'T-1', Successor_ID: 'T-2', Dependency_Type: 'SS', Lag_Or_Lead_Days: 2 }), /partial dependency write/);
   assert.deepEqual(tables.Dependencies, [original]);
