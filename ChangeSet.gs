@@ -723,6 +723,26 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         null, event, action === 'CHANGE_SET_PREPARED'
           ? 'Recorded the immutable Change Set before-image attestation before business writes.'
           : 'Recorded an approved change-set apply attempt; consult Change_Set_Journal for the authoritative committed or rollback outcome.');
+      // A successful append response is not treated as proof of durable audit
+      // persistence. Force a fresh read and verify the exact event before the
+      // transaction may proceed to business writes or commit its journal.
+      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+      const candidates = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === action &&
+          String(row.Module_Name || '') === 'Change_Management' &&
+          String(row.Record_ID || '') === String(event.Change_Set_ID || '');
+      });
+      if (candidates.length !== 1) {
+        throw new Error('Change Set audit append readback is missing or ambiguous; transaction cannot proceed.');
+      }
+      let persisted;
+      try { persisted = JSON.parse(String(candidates[0].Updated_Value || '')); } catch (_) {}
+      if (!persisted ||
+          String(candidates[0].User_Email || '').trim().toLowerCase() !== actor ||
+          changeSetCanonicalJson_(persisted) !== changeSetCanonicalJson_(event)) {
+        throw new Error('Change Set audit append readback does not match the exact event envelope; transaction cannot proceed.');
+      }
+      return true;
     }
   };
 }
