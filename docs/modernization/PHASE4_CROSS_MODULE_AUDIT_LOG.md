@@ -1365,3 +1365,16 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47808635360](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808635360).
 - **Total: 1,177 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets reconciliation was executed.
 - Remaining work: finish review of all Change Set states, uncertain commit handling, and cross-module transaction paths. No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — Change Set journal transition readback
+
+- `writeJournal` now performs compare-and-set against the expected prior image, writes the requested journal state, invalidates the journal cache, and rereads the exact Change_Set_ID. It requires one matching row whose full expected after-image is present before returning success.
+- Missing, duplicate, or mismatched readback throws an uncertainty error. The transaction coordinator therefore does not treat an unconfirmed Committed/Rolled_Back transition as complete; existing uncertain-commit handling keeps business operations blocked for Administrator reconciliation.
+- Regression coverage verifies successful exact readback and failure on missing or duplicate post-write rows in `tests/change-set-apps-script.test.js`.
+- Exact tested source/test head: `d7502f2b9ffc2ff1b0eb322dc35694707213ac1d`.
+- Project Controls: **724 passed / 0 failed** — [run #47808914914](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808914914).
+- Project Health: **233 passed / 0 failed** — [run #47808914913](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808914913).
+- PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47808915006](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808915006).
+- **Total: 1,178 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets transaction was executed.
+- Remaining work: continue auditing the complete Change Set state machine and remaining cross-module write/rollback paths. No deployment, migration, or live database modification occurred.
