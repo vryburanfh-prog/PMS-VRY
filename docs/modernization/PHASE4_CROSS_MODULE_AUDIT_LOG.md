@@ -663,3 +663,11 @@ The EVM reference resolver previously used first-match lookups for project-owned
 Added VM regression tests for duplicate IDs within a referenced table and collisions across Main WBS/legacy Sub WBS. Existing EVM tests were adapted to provide table-row fixtures for the stricter resolver.
 
 Latest tested commit: `c280d3a3cdbafa48cdd1a136976bf07838666b66` is superseded by test-harness corrections; final validation is recorded below once all workflows pass.
+
+
+Final EVM reference-uniqueness validation:
+- Tested application/test commit: `c280d3a3cdbafa48cdd1a136976bf07838666b66`.
+- Project Controls: **688 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47743962009.
+- Project Health: **233 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47743962072.
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47743961996.
+- The subsequent commits update only Phase 4 documentation; no application source changed after the tested commit.
