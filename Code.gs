@@ -378,6 +378,7 @@ function apiUpdateUser(userId, payload) {
     payload = payload || {};
 
     // Re-read the target while locked; all administrator mutations share this lock.
+    invalidateTableCache_(DB_CONFIG.TABS.USERS);
     const existing = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId);
     if (!existing) throw new Error('User not found.');
     const email = String(payload.email !== undefined ? payload.email : existing.Email).trim().toLowerCase();
@@ -391,6 +392,7 @@ function apiUpdateUser(userId, payload) {
     const roleName = normalizeRoleName_(payload.roleName !== undefined ? payload.roleName : existing.Role_Name);
     const department = String(payload.department !== undefined ? payload.department : existing.Department || existing.Department_Or_Team || '').trim();
     const position = String(payload.position !== undefined ? payload.position : existing.Position || '').trim();
+    invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
     const credentialMatches = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(r => String(r.User_ID || '').trim() === String(userId).trim());
     if (credentialMatches.length > 1) throw new Error('Multiple password credentials are linked to this user; Administrator review is required.');
     const existingCredential = credentialMatches.length === 1 ? credentialMatches[0] : null;
@@ -427,11 +429,13 @@ function apiUpdateUser(userId, payload) {
 
     // Snapshot every related record that this operation can mutate before the
     // first write. The same ScriptLock remains held through mutation and rollback.
+    invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
     const oldAssignments = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (a) {
       const assignmentUserId = String(a.User_ID || '').trim();
       const assignmentEmail = String(a.User_Email || '').trim().toLowerCase();
       return assignmentUserId === String(userId) || assignmentEmail === oldEmail || (email && assignmentEmail === email);
     }).map(function (a) { return Object.assign({}, a); });
+    invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
     const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
       return String(r.User_ID || '') === String(userId);
     }).map(function (r) { return Object.assign({}, r); });
@@ -448,6 +452,7 @@ function apiUpdateUser(userId, payload) {
       assignments: oldAssignments,
       trustedAdminEmails: oldTrustedAdminEmails
     };
+    invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
     priorUpdateAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
       return String(row.Action || '') === 'UPDATE_USER' &&
         String(row.Module_Name || '') === 'Users_Admin' &&
@@ -533,10 +538,28 @@ function apiUpdateUser(userId, payload) {
             const rowEmail = String(row.User_Email || '').trim().toLowerCase();
             return rowId === String(userId) || rowEmail === oldEmail || (email && rowEmail === email);
           });
-          const createdIds = currentRelated.map(function (row) {
+          const createdRows = currentRelated.filter(function (row) {
+            return !originalById[String(row.Assignment_ID || '').trim()];
+          });
+          const createdWithoutIds = createdRows.filter(function (row) {
+            return !String(row.Assignment_ID || '').trim();
+          });
+          if (createdWithoutIds.length) {
+            throw new Error('New related assignment rows have missing Assignment_ID values; cleanup cannot safely identify them.');
+          }
+          const createdIds = createdRows.map(function (row) {
             return String(row.Assignment_ID || '').trim();
-          }).filter(function (id) { return id && !originalById[id]; });
-          if (createdIds.length) deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds);
+          });
+          if (createdIds.length) {
+            deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds);
+            invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+            const remainingCreated = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (row) {
+              return createdIds.indexOf(String(row.Assignment_ID || '').trim()) !== -1;
+            });
+            if (remainingCreated.length) {
+              throw new Error('Created assignment cleanup readback found ' + remainingCreated.length + ' row(s) that remain after deletion.');
+            }
+          }
         } catch (cleanupError) {
           rowErrors.push('Created assignment cleanup: ' + String(cleanupError && cleanupError.message || cleanupError));
         }
