@@ -1114,3 +1114,18 @@ Scope remains source-level Node/VM/mock validation; no live Apps Script or live 
 Exact tested source/test head: 3701a9d83a6e96e838b23da5bce9e5eb125901de. CI: Project Controls **730/730**, Project Health **234/234**, PMO Snapshot Integrity **221/221**; **1,185 passed / 0 failed**. Runs: [47820622653](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622653), [47820622657](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622657), [47820622658](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622658).
 
 Scope remains source-level Node/VM/mock validation; no live Apps Script trigger, PropertiesService, or email dispatch was performed.
+
+## 2026-12-07 — Administrator user-update rollback matrix
+
+| Transaction concern | Required behavior | Regression evidence |
+|---|---|---|
+| User, credential, assignment, session, and audit before-images | Invalidate each table before snapshot reads | Snapshot-order test |
+| Newly created assignment cleanup | Reject missing IDs, delete by known IDs, then fresh-read and confirm absence | Cleanup readback contract |
+| Cleanup fails or leaves created rows | Record rollback error but still attempt every original assignment restoration | Ordering/independent restoration test |
+| Same-ID session exists during restoration | Require current User_ID to match target user | Session ownership guard |
+| Same-ID assignment exists during restoration | Require target-user association and original Project_ID | Assignment ownership guard |
+| Duplicate session or assignment ID | Refuse ambiguous restoration | Existing duplicate-ID checks |
+
+Exact tested source/test head: 77b7d77ed9f6ce14a16e50fe9609e9000ae88068. CI: Project Controls **733/733**, Project Health **234/234**, PMO Snapshot Integrity **221/221**; **1,188 passed / 0 failed**. Runs: [47821884439](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884439), [47821884117](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884117), [47821884136](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884136).
+
+Scope remains source-level Node/VM/mock validation; no live Apps Script or live Sheets rollback acceptance is claimed.
