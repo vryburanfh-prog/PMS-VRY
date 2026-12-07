@@ -916,3 +916,12 @@ Project Health run #47786960865: 233 passed. PMO Snapshot Integrity run #4778696
 | `recalculateProjectProgressEngine_` | A multi-table progress write fails while another edit may have changed a progress field | Restore only fields still at the captured before-image or this recalculation's expected after-image; preserve unexpected values and unrelated fields; fail closed for missing/duplicate IDs | `tests/database-bulk-cache-invalidation.test.js`, `tests/progress-rollup-engine.test.js`, `tests/execution-hierarchy-progress.test.js`; Project Controls run #47788075686 | Implemented; 718 tests passed |
 
 Project Health run #47788075624: 233 passed. PMO Snapshot Insert Integrity run #47788075511: 218 passed. Total: 1,169 passed / 0 failed on source/test head `30f972008e5d915b6e00a341bddb89ced8359fce`.
+
+
+## 2026-12-07 — Change Set after-image rollback guard
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| Change Set create/update compensation | A business write partially persists, then a same-ID record is externally changed before compensation | Compare current record with exact transaction after-image; delete/restore only on a match; preserve unexpected replacements and require Administrator review | `tests/change-set-apps-script.test.js`; Project Controls run #47788793052 | Implemented; 719 tests passed |
+
+Project Health run #47788792873: 233 passed. PMO Snapshot Insert Integrity run #47788792856: 218 passed. Total: 1,170 passed / 0 failed on source/test head `9a64835346ec888d721415810ebb4b075484c64a`.
