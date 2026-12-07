@@ -1153,7 +1153,7 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  const verifyOperationsStart = source.indexOf('function changeSetReconciliationVerifyOperations_(', auditHelperStart);
  assert.ok(verifyOperationsStart > auditHelperStart && verifyOperationsStart < start);
  const reconciliationHelpers = source.slice(auditHelperStart, verifyOperationsStart);
- function harness(isAdmin = true, status = 'Prepared', withAttestation = true, failJournalWriteOnce = false, partialJournalWriteOnce = false) {
+ function harness(isAdmin = true, status = 'Prepared', withAttestation = true, failJournalWriteOnce = false, partialJournalWriteOnce = false, suppressAuditAppend = false, throwAfterAuditAppend = false) {
   const journal = {
    Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
    Actor_ID: 'requester@example.com', Status: status, Request_Fingerprint: 'request-hash',
@@ -1167,6 +1167,7 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
   let auditWrites = 0, journalWrites = 0, verificationCalls = 0, lockReleases = 0;
   let failNextJournalWrite = failJournalWriteOnce;
   let failNextPartialJournalWrite = partialJournalWriteOnce;
+  let failAuditAppendOnce = throwAfterAuditAppend;
   const auditRows = [];
   const ctx = { isAdmin, email: 'admin@example.com', user: { email: 'admin@example.com' } };
   const sandbox = {
@@ -1213,8 +1214,9 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
    getNowTimestamp_: () => '2026-12-06T00:00:00.000Z',
    writeAuditLog_: (auditCtx, action, moduleName, recordId, _before, after) => {
     auditWrites++;
-    auditRows.push({ Action: action, Module_Name: moduleName, Record_ID: recordId,
+    if (!suppressAuditAppend) auditRows.push({ Action: action, Module_Name: moduleName, Record_ID: recordId,
      User_Email: auditCtx.email, Updated_Value: JSON.stringify(after) });
+    if (failAuditAppendOnce) { failAuditAppendOnce = false; throw new Error('audit append response lost after persistence'); }
    },
    updateRecordById_: (_tab, _idColumn, _id, updates) => {
     journalWrites++;
@@ -1258,6 +1260,20 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  const unattested = harness(true, 'Prepared', false);
  assert.throws(() => unattested.fn(...args), /before-image attestation is missing or inconsistent/);
  assert.equal(unattested.counts().journalWrites, 0);
+
+ const missingAppendReadback = harness(true, 'Prepared', true, false, false, true);
+ assert.throws(() => missingAppendReadback.fn(...args), /audit append readback is missing/);
+ assert.equal(missingAppendReadback.counts().journalWrites, 0, 'journal must not advance without durable decision audit readback');
+ assert.equal(missingAppendReadback.counts().auditWrites, 1);
+
+ const retryAfterAppendThrow = harness(true, 'Prepared', true, false, false, false, true);
+ assert.throws(() => retryAfterAppendThrow.fn(...args), /audit append response lost after persistence/);
+ assert.equal(retryAfterAppendThrow.journal.Status, 'Prepared');
+ assert.equal(retryAfterAppendThrow.counts().journalWrites, 0);
+ const appendRetry = retryAfterAppendThrow.fn(...args);
+ assert.equal(appendRetry.status, 'Committed');
+ assert.equal(retryAfterAppendThrow.counts().auditWrites, 1, 'retry must reuse the exact persisted decision audit');
+ assert.equal(retryAfterAppendThrow.counts().journalWrites, 1);
 
  const retryAfterAudit = harness(true, 'Prepared', true, true);
  assert.throws(() => retryAfterAudit.fn(...args), /journal write is uncertain/);
