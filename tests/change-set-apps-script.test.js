@@ -1591,3 +1591,31 @@ test('Change Set approval verification rejects foreign-project rows sharing the 
  assert.equal(context.changeSetGetProjectApprovals_('CR-1', 'P-1').length, 1);
  assert.throws(() => context.changeSetGetProjectApprovals_('CR-1', 'P-2'), /foreign or inconsistent project owner/);
 });
+
+
+test('Change Set reconciliation rejects before-images with mismatched record or project identity', () => {
+ const start = source.indexOf('function changeSetReconciliationVerifyOperations_(');
+ const end = source.indexOf('\nfunction apiReconcileChangeSetJournal(', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const context = {
+  changeSetDomainConfig_: () => ({ tab: 'Activities', id: 'Activity_ID', project: 'Project_ID' }),
+  changeSetDomainRecord_: () => { throw new Error('record read should not occur for invalid before-image identity'); },
+  changeSetReconciliationSnapshotMatches_: () => false,
+  changeSetValidateDeleteSafety_: () => true,
+  changeSetValidateProjectReferences_: () => true,
+  changeSetReconciliationAuditExists_: () => true
+ };
+ vm.runInNewContext(helper, context);
+ const journal = { Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'admin@example.com' };
+ const make = before => [{ operation: {
+  operationId: 'OP-1', domain: 'schedule', action: 'update', recordId: 'A-1',
+  expectedRevision: 1, payload: { Activity_Name: 'After' }
+ }, before }];
+ assert.throws(() => context.changeSetReconciliationVerifyOperations_(journal,
+  make({ Activity_ID: 'A-OTHER', Project_ID: 'P-1', Record_Revision: 1 }), 'CONFIRM_COMMITTED'),
+  /before-image identity or project ownership is inconsistent/);
+ assert.throws(() => context.changeSetReconciliationVerifyOperations_(journal,
+  make({ Activity_ID: 'A-1', Project_ID: 'P-2', Record_Revision: 1 }), 'CONFIRM_COMMITTED'),
+  /before-image identity or project ownership is inconsistent/);
+});
