@@ -1112,11 +1112,26 @@ function changeSetReconciliationVerifyOperations_(journal, prepared, disposition
           String(current.Updated_By || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) {
         throw new Error('Commit verification failed: record transaction provenance or revision does not match (' + operation.recordId + ').');
       }
-      Object.keys(operation.payload || {}).forEach(function (key) {
-        if (!changeSetReconciliationValueEqual_(current[key], operation.payload[key])) {
-          throw new Error('Commit verification failed: record field does not match the approved operation (' + operation.recordId + '.' + key + ').');
-        }
-      });
+      // Reconstruct the complete committed row from its immutable before-image
+      // plus the approved patch and transaction-owned envelope. This prevents an
+      // unrelated field edit from being silently accepted during reconciliation.
+      const expectedAfterImage = Object.assign({}, item.before, operation.payload || {});
+      expectedAfterImage[cfg.id] = operation.recordId;
+      expectedAfterImage[cfg.project] = journal.Project_ID;
+      expectedAfterImage.Record_Revision = expectedRevision;
+      expectedAfterImage.Change_Set_ID = journal.Change_Set_ID;
+      expectedAfterImage.Change_Request_ID = journal.Change_Request_ID;
+      expectedAfterImage.Updated_By = journal.Actor_ID;
+      // Updated_At is generated inside the write adapter and is not separately
+      // persisted in the Prepared journal; require it to exist, then bind it to
+      // the observed value while comparing every other before/after field.
+      if (!String(current.Updated_At || '').trim()) {
+        throw new Error('Commit verification failed: transaction Updated_At metadata is missing (' + operation.recordId + ').');
+      }
+      expectedAfterImage.Updated_At = current.Updated_At;
+      if (!changeSetReconciliationSnapshotMatches_(current, expectedAfterImage)) {
+        throw new Error('Commit verification failed: full after-image differs from the approved operation or captured before-image (' + operation.recordId + ').');
+      }
       changeSetValidateProjectReferences_(operation.domain, journal.Project_ID, current);
       return;
     }
