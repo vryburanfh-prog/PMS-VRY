@@ -52,7 +52,7 @@ test('recording accepted quality quantity immediately recalculates progress and 
   assert.match(body, /rollSummary:\s*rollSummary/);
   assert.match(body, /rollbackExecutionMutationAndRecalculate_\(/);
   assert.match(body, /DB_CONFIG\.TABS\.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, String\(projectId\)/);
-  assert.match(body, /'RECORD_QUALITY_ACCEPTANCE', priorAcceptanceAuditIds, progressError, 'Quality_Management'/);
+  assert.match(body, /'RECORD_QUALITY_ACCEPTANCE', acceptanceTransaction.priorAuditIds || [], progressError, 'Quality_Management'/);
 });
 
 
@@ -128,11 +128,12 @@ test('quality acceptance snapshots pre-existing audit IDs before its save for sa
   const end = governance.indexOf('\nfunction ', start + 1);
   assert.ok(start >= 0 && end > start, 'quality acceptance API must exist');
   const body = governance.slice(start, end);
-  const snapshot = body.indexOf('const priorAcceptanceAuditIds =');
+  const snapshot = body.indexOf('const acceptanceTransaction = {}');
   const save = body.indexOf('saveRecordAndAuditUnderLock_(');
-  const rollback = body.indexOf("'RECORD_QUALITY_ACCEPTANCE', priorAcceptanceAuditIds, progressError");
+  const rollback = body.indexOf("'RECORD_QUALITY_ACCEPTANCE', acceptanceTransaction.priorAuditIds || [], progressError");
   assert.ok(snapshot >= 0 && save > snapshot,
     'pre-existing audit IDs must be captured before the acceptance record/audit transaction');
+  assert.ok(body.includes('undefined, undefined, undefined, acceptanceTransaction'), 'shared save helper must return its captured audit before-image');
   assert.ok(rollback > save,
     'downstream progress rollback must preserve the pre-existing audit ID snapshot');
   assert.doesNotMatch(body, /'RECORD_QUALITY_ACCEPTANCE',\s*\[\],\s*progressError/,
