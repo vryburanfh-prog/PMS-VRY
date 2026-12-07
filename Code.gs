@@ -1142,6 +1142,25 @@ function assertUniqueFinancialIdsForRollup_(financialRows, contextName) {
   return true;
 }
 
+function assertUniqueProcurementIdsForRollup_(procurementRows, contextName) {
+  const seen = new Set();
+  const rows = Array.isArray(procurementRows) ? procurementRows : [];
+  rows.forEach(function (row, index) {
+    const procurementId = String(row && row.Procurement_ID || '').trim();
+    if (!procurementId) {
+      throw new Error((contextName || 'Procurement reporting') +
+        ' cannot continue: a visible Procurement_Logistics row is missing Procurement_ID (row index ' + index + ').');
+    }
+    if (seen.has(procurementId)) {
+      throw new Error((contextName || 'Procurement reporting') +
+        ' cannot continue: duplicate Procurement_ID "' + procurementId +
+        '" found in visible Procurement_Logistics records (row index ' + index + ').');
+    }
+    seen.add(procurementId);
+  });
+  return true;
+}
+
 function assertUniqueProjectIdsForRollup_(projects, contextName) {
   const seen = new Set();
   const rows = Array.isArray(projects) ? projects : [];
@@ -5446,6 +5465,9 @@ function apiGetProcurementFinancialData(projectId) {
 
   const financialItems = safeGetRecordsBySheetName_(finTab)
     .filter(item => String(item.Project_ID || '').trim() === pid);
+
+  assertUniqueProcurementIdsForRollup_(procurementItems, 'Procurement and financial project view');
+  assertUniqueFinancialIdsForRollup_(financialItems, 'Procurement and financial project view');
 
   const enrichedFinancials = financialItems.map(f => {
     const budget = nullableNonNegativeNumber_(f.Budget_Amount);
