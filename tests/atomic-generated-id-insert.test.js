@@ -782,10 +782,12 @@ test('project progress recalculation snapshots and restores project and active h
   const end = db.indexOf('function runPMSecurityMigration_()', start + 1);
   const fn = db.slice(start, end < 0 ? db.length : end);
   assert.ok(fn.includes('progressSnapshots = {'));
-  assert.ok(fn.includes('Project_ID: project.Project_ID'));
-  assert.ok(fn.includes('Overall_Planned_Progress: project.Overall_Planned_Progress'));
-  assert.match(fn, /Planned_Progress:\s*row\.Planned_Progress,\s*Actual_Progress:\s*row\.Actual_Progress/);
-  assert.ok(fn.includes('mainWbs: mainWbsList.map'));
+  assert.ok(fn.includes('project: Object.assign({}, project)'),
+    'the project rollback snapshot must retain its full ownership and before-image fields');
+  assert.ok(fn.includes('mainWbs: mainWbsList.map(row => Object.assign({}, row))'),
+    'Main WBS rollback snapshots must retain full rows, including Project_ID');
+  assert.ok(fn.includes('progressExpectedAfter.mainWbs, pid)'),
+    'progress rollback must bind each restore to the project being recalculated');
   assert.ok(!fn.includes('subWbs: subWbsList.map'), 'legacy Sub WBS must not be included in active progress snapshots');
   assert.ok(!fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"), 'legacy Sub WBS rows must never receive progress writes');
   assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'"));
