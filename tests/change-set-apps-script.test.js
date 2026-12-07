@@ -1744,7 +1744,8 @@ test('a safely retried Administrator-confirmed Rolled_Back Change Set clears pri
  const prior = {
   Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
   Actor_ID: 'admin@example.com', Status: 'Rolled_Back',
-  Request_Fingerprint: 'fingerprint-1', Failure_Message: 'Administrator-confirmed rollback',
+  Request_Fingerprint: 'fingerprint-1', Created_At: '2026-12-06T08:00:00.000Z',
+  Failure_Message: 'Administrator-confirmed rollback',
   Rollback_Errors_JSON: '[]', Reconciliation_Outcome: 'CONFIRM_ROLLED_BACK',
   Reconciliation_Evidence_Hash: 'old-evidence-hash',
   Reconciliation_Previous_Status: 'Rollback_Failed',
@@ -1797,6 +1798,8 @@ test('a safely retried Administrator-confirmed Rolled_Back Change Set clears pri
  }, 'admin@example.com', adapter);
  assert.equal(result.success, true);
  assert.equal(journalState.Status, 'Committed');
+ assert.equal(journalState.Created_At, '2026-12-06T08:00:00.000Z',
+  'a retry must preserve the journal entry original creation timestamp');
  for (const field of ['Reconciliation_Outcome','Reconciliation_Evidence_Hash','Reconciliation_Previous_Status','Reconciled_By','Reconciled_At']) {
   assert.equal(journalState[field], '');
  }
