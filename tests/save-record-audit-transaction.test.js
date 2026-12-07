@@ -234,3 +234,31 @@ test('shared delete/audit helper reports incomplete rollback when a partially de
     /automatic rollback was incomplete.*injected restore insert failure/);
   assert.equal(rows.length, 0);
 });
+
+
+test('shared save/audit helper exposes its exact prior audit IDs to compound transaction callers', () => {
+  const rows = [];
+  const audits = [
+    { Audit_ID: 'AUD-OLD', Action: 'CREATE', Module_Name: 'Quality_Management', Record_ID: 'QACC-1' }
+  ];
+  const metadata = {};
+  const context = Object.assign(lockContext(), {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'QACC-1';
+      rows.push(Object.assign({}, record));
+      return 'QACC-1';
+    },
+    getTableRecords_: () => audits,
+    writeAuditLog_: (_ctx, action, module, id) => {
+      audits.push({ Audit_ID: 'AUD-NEW', Action: action, Module_Name: module, Record_ID: id });
+    },
+    invalidateTableCache_: () => {}
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  const id = save('QualityAcceptance', 'Acceptance_ID', { Acceptance_ID: '' }, false, null,
+    'QACC', 6, {}, 'CREATE', 'UPDATE', 'Quality_Management', 'created', 'updated',
+    undefined, undefined, undefined, metadata);
+  assert.equal(id, 'QACC-1');
+  assert.deepEqual(Array.from(metadata.priorAuditIds), ['AUD-OLD']);
+  assert.deepEqual(audits.map(row => row.Audit_ID), ['AUD-OLD', 'AUD-NEW']);
+});
