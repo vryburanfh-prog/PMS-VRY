@@ -820,3 +820,16 @@ All three source-level workflows completed successfully. These tests validate so
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47778440179](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778440179).
 
 All three source-level workflows passed. The regression is a source-contract check; it does not simulate a live Google Sheets append that persists and then throws. No live data, deployment, or migration was changed. Phase 4 remains open.
+
+
+## 2026-12-07 continuation — user activation/deactivation audit rollback cache consistency
+
+- `apiToggleUserStatus` now invalidates the Audit_Logs cache before reading rows to compensate a failed activation/deactivation audit append.
+- This aligns status-change rollback with the user create/update/reset/delete audit cleanup paths and avoids missing an audit row that persisted before the append call threw.
+- Extended `tests/api-auth-coverage.test.js` to assert that invalidation occurs before the compensating audit read.
+- Application change: `71bfa5215374f223a2a66f0f9bb1e3afd2153f72`; exact tested source/test head: `345ceaec1ce5a7a66620c2bdbf24d3aaafcc6a40`.
+- Project Controls Tests: **passed** — [run #47778602704](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778602704).
+- Project Health Tests: **passed** — [run #47778602832](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778602832).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47778602711](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778602711).
+
+All three source-level workflows passed. This regression uses source-contract assertions rather than live Sheets failure injection. No live data, deployment, or migration was changed. Phase 4 remains open.
