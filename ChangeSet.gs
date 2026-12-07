@@ -956,52 +956,41 @@ function changeSetReconciliationSnapshotMatches_(current, snapshot) {
 }
 
 function changeSetReconciliationAuditExists_(journal, operations) {
+  // Require exactly one complete apply envelope; ambiguous immutable history blocks reconciliation.
+  invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
   const rows = getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [];
-  const expectedAffected = operations.map(function (item) {
-    return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action };
-  });
-  return rows.some(function (row) {
-    if (String(row.Action || '') !== 'CHANGE_SET_APPLY_ATTEMPT' ||
-        String(row.Module_Name || '') !== 'Change_Management' ||
-        String(row.Record_ID || '') !== String(journal.Change_Set_ID || '') ||
-        String(row.User_Email || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) return false;
-    let event;
+  const expectedAffected = operations.map(function (item) { return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action }; });
+  const candidates = rows.filter(function (row) { return String(row.Action || '') === 'CHANGE_SET_APPLY_ATTEMPT' && String(row.Module_Name || '') === 'Change_Management' && String(row.Record_ID || '') === String(journal.Change_Set_ID || ''); });
+  if (!candidates.length) return false;
+  const exact = candidates.every(function (row) {
+    let event, affected;
     try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
-    if (!event || String(event.Project_ID || '') !== String(journal.Project_ID || '') ||
-        String(event.Change_Set_ID || '') !== String(journal.Change_Set_ID || '') ||
-        String(event.Change_Request_ID || '') !== String(journal.Change_Request_ID || '') ||
-        String(event.Actor_ID || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) return false;
-    let affected;
+    if (!event || String(row.User_Email || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase() || String(event.Project_ID || '') !== String(journal.Project_ID || '') || String(event.Change_Set_ID || '') !== String(journal.Change_Set_ID || '') || String(event.Change_Request_ID || '') !== String(journal.Change_Request_ID || '') || String(event.Actor_ID || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) return false;
     try { affected = JSON.parse(String(event.Affected_Records_JSON || '')); } catch (_) { return false; }
-    return Array.isArray(affected) &&
-      changeSetCanonicalJson_(affected) === changeSetCanonicalJson_(expectedAffected);
+    return Array.isArray(affected) && changeSetCanonicalJson_(affected) === changeSetCanonicalJson_(expectedAffected);
   });
+  if (!exact) throw new Error('A conflicting or malformed Change Set apply audit exists; Administrator review is required.');
+  if (candidates.length !== 1) throw new Error('Duplicate Change Set apply audits exist; Administrator review is required.');
+  return true;
 }
-
 function changeSetReconciliationPreparedAuditExists_(journal, prepared) {
+  // The before-image attestation must be unique and exact; preserve immutable audit history.
+  invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
   const rows = getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [];
-  const expectedAffected = prepared.map(function (item) {
-    return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action };
-  });
-  return rows.some(function (row) {
-    if (String(row.Action || '') !== 'CHANGE_SET_PREPARED' ||
-        String(row.Module_Name || '') !== 'Change_Management' ||
-        String(row.Record_ID || '') !== String(journal.Change_Set_ID || '') ||
-        String(row.User_Email || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase()) return false;
-    let event;
+  const expectedAffected = prepared.map(function (item) { return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action }; });
+  const candidates = rows.filter(function (row) { return String(row.Action || '') === 'CHANGE_SET_PREPARED' && String(row.Module_Name || '') === 'Change_Management' && String(row.Record_ID || '') === String(journal.Change_Set_ID || ''); });
+  if (!candidates.length) return false;
+  const exact = candidates.every(function (row) {
+    let event, affected;
     try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
-    if (!event || String(event.Project_ID || '') !== String(journal.Project_ID || '') ||
-        String(event.Change_Set_ID || '') !== String(journal.Change_Set_ID || '') ||
-        String(event.Change_Request_ID || '') !== String(journal.Change_Request_ID || '') ||
-        String(event.Actor_ID || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase() ||
-        String(event.Before_Images_Hash || '') !== String(journal.Before_Images_Hash || '')) return false;
-    let affected;
+    if (!event || String(row.User_Email || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase() || String(event.Project_ID || '') !== String(journal.Project_ID || '') || String(event.Change_Set_ID || '') !== String(journal.Change_Set_ID || '') || String(event.Change_Request_ID || '') !== String(journal.Change_Request_ID || '') || String(event.Actor_ID || '').trim().toLowerCase() !== String(journal.Actor_ID || '').trim().toLowerCase() || String(event.Before_Images_Hash || '') !== String(journal.Before_Images_Hash || '')) return false;
     try { affected = JSON.parse(String(event.Affected_Records_JSON || '')); } catch (_) { return false; }
-    return Array.isArray(affected) &&
-      changeSetCanonicalJson_(affected) === changeSetCanonicalJson_(expectedAffected);
+    return Array.isArray(affected) && changeSetCanonicalJson_(affected) === changeSetCanonicalJson_(expectedAffected);
   });
+  if (!exact) throw new Error('A conflicting or malformed Change Set Prepared audit exists; Administrator review is required.');
+  if (candidates.length !== 1) throw new Error('Duplicate Change Set Prepared audits exist; Administrator review is required.');
+  return true;
 }
-
 function changeSetReconciliationDecisionAuditExists_(expected) {
   // A Sheets append can persist an audit row and still throw before the journal
   // write begins. Force a fresh read so a retry reuses that exact decision audit.
