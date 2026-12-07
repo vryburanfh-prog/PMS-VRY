@@ -1211,7 +1211,8 @@ test('generated-ID insert preserves a changed same-ID row when append compensati
 test('shared audit writer verifies exact persisted Audit_ID and full row before returning', () => {
   const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
   const start = security.indexOf('function writeAuditLog_(');
-  const end = security.indexOf('\nfunction ', start + 1);
+  const nextFunction = security.indexOf('\nfunction ', start + 1);
+  const end = nextFunction < 0 ? security.length : nextFunction;
   assert.ok(start >= 0 && end > start);
   const helper = security.slice(start, end);
   function harness(mode) {
