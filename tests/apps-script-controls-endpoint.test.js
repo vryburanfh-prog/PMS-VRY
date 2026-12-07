@@ -43,6 +43,7 @@ function runPortfolioData(options) {
   const context = {
     DB_CONFIG: { TABS: tabs },
     assertUniqueProjectIdsForRollup_: () => true,
+    assertUniqueFinancialIdsForRollup_: () => true,
     assertPermission_: () => ctx,
     isPrivilegedProjectRole_: () => false,
     getTableRecords_: tab => (opts.datasets || {})[tab] || [],
@@ -185,6 +186,7 @@ function runExecutiveDashboardData(options) {
   };
   const context = {
     assertUniqueProjectIdsForRollup_: () => true,
+    assertUniqueFinancialIdsForRollup_: () => true,
     assertPermission_: () => ctx,
     resolvePhase11TabName_: kind => ({
       projects: 'Projects', workload: 'Workload', financials: 'Financial',
