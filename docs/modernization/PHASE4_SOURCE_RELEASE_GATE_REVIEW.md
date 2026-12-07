@@ -1087,3 +1087,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head 7cff18a071d12279d05c3c8ff39ad48ee3c69e48: Project Controls 727/727; Project Health 233/233; PMO Snapshot Integrity 221/221; total **1,181/1,181**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438378) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438323) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438765).
 
 **Limit:** source-level evidence only. Live Apps Script/Sheets journal persistence, deployment, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
+
+## 2026-12-07 — PMO digest financial coverage release-gate evidence
+
+- [x] Threshold digest identifies accessible projects without Financial Monitoring rows instead of treating any non-empty partial row set as complete.
+- [x] Financial status distinguishes restricted, no_records, incomplete, and available for complete accessible-project coverage.
+- [x] Digest text reports missing project coverage and does not claim no threshold exceptions when financial sources are incomplete.
+- [x] Regression tests cover partial (one of two projects), complete, and zero-record cases.
+- [x] All three free GitHub Actions workflows passed on exact source/test head 1cdb970b48a8b8c0af027ba31624f2aaad149022: Project Controls 728/728; Project Health 234/234; PMO Snapshot Integrity 221/221; total **1,183/1,183**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566591) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566845) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566606).
+
+**Limit:** source-level validation only. Live Apps Script/Sheets reporting, deployment, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
