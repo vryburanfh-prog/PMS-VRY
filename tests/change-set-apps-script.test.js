@@ -373,7 +373,7 @@ test('change-set validates Main/Sub WBS foreign keys against project ownership a
  };
  const context = {
   DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
-  findRecordRowById_: (tab, field, id) => (rows[tab] || []).find(row => String(row[field]) === String(id)) || null
+  getTableRecords_: tab => rows[tab] || []
  };
  vm.createContext(context);
  vm.runInContext(source.slice(startA, endA), context);
@@ -381,6 +381,12 @@ test('change-set validates Main/Sub WBS foreign keys against project ownership a
  assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-2' }), /another project/);
  assert.throws(() => context.changeSetValidateProjectReferences_('resources', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-2' }), /does not belong/);
  assert.throws(() => context.changeSetValidateProjectReferences_('resources', 'P-1', { Sub_WBS_ID: 'SW-1' }), /requires a Main WBS/);
+
+ rows.Main_WBS.push({ Main_WBS_ID: 'MW-1', Project_ID: 'P-1' });
+ assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1' }), /ID is duplicated/);
+ rows.Main_WBS.pop();
+ rows.Sub_WBS.push({ Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' });
+ assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }), /ID is duplicated/);
  assert.throws(() => context.changeSetValidateProjectReferences_('cost', 'P-1', { Main_WBS_ID: 'MISSING' }), /not found/);
  assert.equal(context.changeSetValidateProjectReferences_('risk', 'P-1', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }), true);
  assert.throws(() => context.changeSetValidateProjectReferences_('risk', 'P-1', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-2' }), /does not belong/);
