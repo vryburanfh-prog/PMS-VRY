@@ -1006,3 +1006,10 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Source correction:** the reconciliation endpoint now performs fresh exact decision-audit readback before changing the journal. If the append is absent or ambiguous, the journal remains unchanged. If the append persisted but the response failed, retry reuses the exact event and avoids a duplicate.
 - **Regression/CI:** exact source/test head `1700805a188cbf97491d2489282ae06484880d97`; Project Controls 723/723, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,177 passed, 0 failed.
 - **Release-gate status:** Node/VM/mock/static validation only. The full Change Set state-machine review remains open; no live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
+
+
+## 2026-12-07 continuation — Change Set journal durability verification
+
+- **Source correction:** Change Set journal writes now use compare-and-set and then perform a fresh exact after-image readback. Missing, duplicate, or mismatched journal rows are reported as uncertain; the transaction is not treated as committed or rolled back without confirmation.
+- **Regression/CI:** exact source/test head `d7502f2b9ffc2ff1b0eb322dc35694707213ac1d`; Project Controls 724/724, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,178 passed, 0 failed.
+- **Release-gate status:** Node/VM/mock/static checks only. Full state-machine and cross-module audit remains open; no live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
