@@ -339,7 +339,8 @@ test('caller-ID insert preserves a changed same-ID row when append compensation 
   const lock = { hasLock: () => lockHeld, waitLock: () => { lockHeld = true; }, releaseLock: () => { lockHeld = false; events.push('unlock'); } };
   const context = { LockService: { getScriptLock: () => lock }, getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }), invalidateTableCache_: tab => events.push('invalidate:' + tab), String, Error };
   const insert = vm.runInNewContext('(' + helper + ')', context);
-  assert.throws(() => insert('Project_Baselines', 'Baseline_ID', 'BL-900', { Name: 'Caller ID partial row', Project_ID: 'P-1' }), /automatic rollback was incomplete.*Caller-ID row changed/);
+  const failure = assert.throws(() => insert('Project_Baselines', 'Baseline_ID', 'BL-900', { Name: 'Caller ID partial row', Project_ID: 'P-1' }), /automatic rollback was incomplete.*Caller-ID row changed/);
+  assert.equal(failure.rollbackFailed, true, 'outer transactions must be told that insert compensation was incomplete');
   assert.equal(rows.length, 2, 'unexpected same-ID row must remain for controlled review');
   assert.equal(rows[1][0], 'external edit');
   assert.ok(!events.some(event => event.startsWith('deleteRow:')));
@@ -1193,7 +1194,8 @@ test('Main WBS and Activity deletion refresh progress and restore record plus au
 test('generated-ID insert preserves a changed same-ID row when append compensation runs', () => {
   const h = harness([], false, false, true);
   const record = { Name: 'Expected row', Project_ID: 'P-1' };
-  assert.throws(() => h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, record), /automatic rollback was incomplete.*Generated-ID row changed/);
+  const failure = assert.throws(() => h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, record), /automatic rollback was incomplete.*Generated-ID row changed/);
+  assert.equal(failure.rollbackFailed, true, 'outer transactions must be told that insert compensation was incomplete');
   assert.equal(h.rows.length, 2, 'unexpected same-ID row must remain for controlled review');
   assert.equal(h.rows[1][0], 'external edit');
   assert.ok(!h.events.some(event => event.startsWith('deleteRow:')), 'compensation must not delete an externally changed row');
