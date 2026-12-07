@@ -701,3 +701,16 @@ Exact application/test head: `efac8d7df3fbb2702de10ad1885c1ba2bf31d76b`.
 - Total: **1,117 passed / 0 failed**.
 
 Earlier intermediate CI attempts exposed test harness extraction/fixture issues; these were corrected, and the exact final source/test head above passed all three workflows. This is Node/VM/mock/static validation only. No deployed Apps Script, live Sheets, migration, or deployment validation is claimed.
+
+
+### Change Set reconciliation audit conflict protection — 2026-12-07
+
+The reconciliation decision-audit lookup now requires every existing audit row for the same transaction to match the expected Administrator, prior status, disposition, evidence hash, and affected-operation count. It no longer accepts one matching audit row while silently ignoring another conflicting decision for that transaction. A regression test covers both an exact retry and an exact-plus-conflicting audit pair.
+
+Exact application/test head: `277207e218f2d1b4869b801d9c77226aeab8615f`.
+- Project Controls: **691 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47749210804
+- Project Health: **233 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47749210675
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47749210716
+- Total: **1,118 passed / 0 failed**.
+
+This is Node/VM/mock/static validation only; live Apps Script/Sheets reconciliation remains untested.
