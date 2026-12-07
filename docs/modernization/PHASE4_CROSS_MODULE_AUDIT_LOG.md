@@ -1417,3 +1417,14 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47810539882](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47810539882).
 - **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets acceptance was performed.
 - Remaining work: complete the broader Change Set state-transition and cross-module transaction review. No deployment, migration, or live database modification occurred.
+
+## 2026-12-07 continuation — Change Set reconciliation audit actor provenance
+
+- **Finding closed:** the reconciliation decision-audit verifier now checks the audit row's `User_Email` against the authenticated Administrator recorded in the decision event's `Actor_ID`. Event-body actor identity alone is insufficient; a mismatched row-level actor is treated as conflicting immutable history and blocks reconciliation.
+- **Regression:** `tests/change-set-apps-script.test.js` now covers row-level actor mismatch in addition to exact, duplicate, malformed, and cross-project decision audit records.
+- **Exact tested source/test head:** `0abbeb6b5512673d10214e4bf62708b03598ffb2`.
+- Project Controls: **722 passed / 0 failed** — [run #47811216718](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811216718).
+- Project Health: **233 passed / 0 failed** — [run #47811216545](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811216545).
+- PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47811216552](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811216552).
+- **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets acceptance was performed.
+- **Remaining:** full Change Set state-transition audit and wider cross-module transaction review. No deployment, migration, or live database modification occurred.
