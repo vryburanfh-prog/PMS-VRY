@@ -743,12 +743,13 @@ function apiCalculateEvmPeriod(projectId, input) {
         Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision);
     });
     evmAssertUniqueLedgerIdentities_(controls, 'EVM_Control_ID', 'EVM period-control ledger');
-    const allActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
+    const actualCostRows = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
-        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && String(r.Approval_Status) !== 'Rejected' &&
+        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) &&
         Boolean(periodMap[String(r.Control_Period || '').trim()]);
     });
-    evmAssertUniqueLedgerIdentities_(allActualCosts, 'Actual_Cost_ID', 'EVM Actual Cost ledger');
+    evmAssertUniqueLedgerIdentities_(actualCostRows, 'Actual_Cost_ID', 'EVM Actual Cost ledger');
+    const allActualCosts = actualCostRows.filter(function (r) { return String(r.Approval_Status) !== 'Rejected'; });
     const actualCostsByPeriod = {};
     allActualCosts.forEach(function (r) {
       const key = String(r.Control_Period || '').trim();
@@ -763,12 +764,13 @@ function apiCalculateEvmPeriod(projectId, input) {
       if (!actualCostsByPeriod[key]) actualCostsByPeriod[key] = [];
       actualCostsByPeriod[key].push(r);
     });
-    const allEvidence = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
+    const evidenceRows = getTableRecords_(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
-        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && String(r.Approval_Status) !== 'Rejected' &&
+        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) &&
         Boolean(periodMap[String(r.Control_Period || '').trim()]);
     });
-    evmAssertUniqueLedgerIdentities_(allEvidence, 'EV_Evidence_ID', 'EVM earned-value evidence ledger');
+    evmAssertUniqueLedgerIdentities_(evidenceRows, 'EV_Evidence_ID', 'EVM earned-value evidence ledger');
+    const allEvidence = evidenceRows.filter(function (r) { return String(r.Approval_Status) !== 'Rejected'; });
     const evidenceByPeriod = {};
     allEvidence.forEach(function (r) {
       const key = String(r.Control_Period || '').trim();
