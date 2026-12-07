@@ -1456,6 +1456,9 @@ test('Change Set journal transitions use compare-and-set and never overwrite an 
  const writer = source.slice(writerStart, writerEnd);
  assert.match(writer, /changeSetReconciliationSnapshotMatches_\(existing, expectedCurrent\)/);
  assert.match(writer, /no expected before-image was supplied/);
+ assert.match(writer, /invalidateTableCache_\(DB_CONFIG\.TABS\.CHANGE_SET_JOURNAL\)/);
+ assert.match(writer, /changeSetReconciliationSnapshotMatches_\(verified\[0\], record\)/);
+ assert.match(writer, /verified\.length !== 1/);
  const executorStart = source.indexOf('function executeApprovedChangeSetAppsScript_(');
  const executorEnd = source.indexOf('function changeSetReconciliationValueEqual_', executorStart);
  assert.ok(executorStart >= 0 && executorEnd > executorStart);
@@ -1546,4 +1549,41 @@ test('Change Set audit append must pass a fresh exact readback before execution 
  assert.throws(() => mismatch.adapter.writeAudit(event), /does not match the exact event envelope/);
  const duplicate = harness('duplicate');
  assert.throws(() => duplicate.adapter.writeAudit(event), /readback is missing or ambiguous/);
+});
+
+
+test('Change Set journal write requires exact fresh after-image readback', () => {
+ const start = source.indexOf('function createAppsScriptChangeSetAdapter_(');
+ const end = source.indexOf('\nfunction ', start + 1);
+ assert.ok(start >= 0 && end > start);
+ const adapterSource = source.slice(start, end);
+ const before = { Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1', Actor_ID: 'actor@example.com', Status: 'Prepared', Failure_Message: '' };
+ const after = { ...before, Status: 'Committed' };
+ function harness(mode) {
+  const rows = [{ ...before }];
+  const context = {
+   DB_CONFIG: { TABS: { CHANGE_SET_JOURNAL: 'Change_Set_Journal' } },
+   getTableRecords_: () => rows,
+   changeSetReconciliationSnapshotMatches_: (actual, expected) => Boolean(actual && Object.keys(expected).every(key => String(actual[key] == null ? '' : actual[key]) === String(expected[key] == null ? '' : expected[key]))),
+   updateRecordById_: (_tab, _field, _id, updates) => {
+    if (mode === 'missing') return;
+    Object.assign(rows[0], updates);
+    if (mode === 'duplicate') rows.push({ ...rows[0] });
+   },
+   insertRecordWithProvidedId_: () => {},
+   invalidateTableCache_: () => true
+  };
+  const factory = vm.runInNewContext('(' + adapterSource + ')', context);
+  return { adapter: factory('P-1', 'actor@example.com'), rows };
+ }
+ const valid = harness('valid');
+ assert.equal(valid.adapter.writeJournal(after, before), true);
+ assert.equal(valid.rows.length, 1);
+ assert.equal(valid.rows[0].Status, 'Committed');
+ const missing = harness('missing');
+ assert.throws(() => missing.adapter.writeJournal(after, before), /journal write readback is missing/);
+ assert.equal(missing.rows[0].Status, 'Prepared');
+ const duplicate = harness('duplicate');
+ assert.throws(() => duplicate.adapter.writeJournal(after, before), /journal write readback is missing/);
+ assert.equal(duplicate.rows.length, 2);
 });
