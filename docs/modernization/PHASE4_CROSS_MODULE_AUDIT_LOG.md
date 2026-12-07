@@ -1284,3 +1284,18 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Total: 1,169 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets acceptance was performed.
 - This closes the identified outer progress-engine snapshot overwrite gap at source level. Further audit remains for Change Set before-image/recovery consistency and other independent transaction paths.
 - No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — Change Set after-image compensation
+
+- Change Set adapter updates now capture the full expected after-image (before-image plus normalized transaction patch). If a write throws, immediate compensation rereads the target and restores only when it still matches the before-image or the exact expected after-image; unexpected same-ID edits are preserved and compensation fails closed.
+- Successful create/update operations return their expected after-image to the transaction coordinator. Reverse-order rollback now requires that after-image before deleting a created row or restoring an updated row. Create cleanup is idempotent when an earlier local compensation already removed the partial row.
+- Partial create compensation also refuses to delete a changed same-ID replacement that no longer matches the transaction's inserted output.
+- Added source-contract regressions for expected-after-image validation and updated prior Change Set rollback assertions.
+- Exact tested source/test head: `9a64835346ec888d721415810ebb4b075484c64a`.
+- Project Controls: **719 passed / 0 failed** — [run #47788793052](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47788793052).
+- Project Health: **233 passed / 0 failed** — [run #47788792873](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47788792873).
+- PMO Snapshot Insert Integrity: **218 passed / 0 failed** — [run #47788792856](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47788792856).
+- **Total: 1,170 passed / 0 failed.** These are Node/VM/mock/static checks only.
+- Remaining Change Set review: verify transaction journal/audit partial-write boundaries and reconciliation provenance as one complete end-to-end state machine; no live Change Set transaction was executed.
+- No deployment, migration, or live database modification occurred.
