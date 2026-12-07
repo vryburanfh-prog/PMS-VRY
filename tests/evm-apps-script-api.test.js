@@ -304,7 +304,7 @@ test('EVM evidence and Actual Cost reviews reject transactions submitted before 
  const baseline = { Cost_Baseline_ID: 'CB-1', Baseline_Revision: 2 };
  assert.throws(() => context.evmAssertPeriodOpenForReview_('P-1', baseline, '2026-12', 'Actual Cost transaction'), /period is already closed/);
  assert.equal(context.evmAssertPeriodOpenForReview_('P-1', baseline, '2027-01', 'Actual Cost transaction'), true);
- assert.equal(context.evmAssertPeriodOpenForReview_('P-2', baseline, '2026-12', 'Earned Value evidence'), true);
+ assert.equal(context.evmAssertPeriodOpenForReview_('P-3', baseline, '2026-12', 'Earned Value evidence'), true);
  const acStart = source.indexOf('function apiReviewEvmActualCost(');
  const acEnd = source.indexOf('function apiSubmitEvmPeriodControl(', acStart);
  const acReview = source.slice(acStart, acEnd);
