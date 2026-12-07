@@ -195,6 +195,7 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
     extract(database, 'assertExecutionChildOwnership_'),
     extract(database, 'initializeExecutionProgressInputs_'),
     extract(progressSource, 'calculateExecutionHierarchyProgress_'),
+    extract(database, 'restoreProgressRowsIfUnchanged_'),
     extract(database, 'recalculateProjectProgressEngine_'),
     'this.runEngine = recalculateProjectProgressEngine_;'
   ].join('\n'), sandbox);
