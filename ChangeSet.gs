@@ -885,7 +885,8 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
       Change_Set_ID: changeSet.changeSetId, Project_ID: changeSet.projectId,
       Change_Request_ID: changeSet.changeRequestId, Actor_ID: actor,
       Status: 'Prepared', Request_Fingerprint: requestFingerprint, Operations_JSON: JSON.stringify(prepared),
-      Created_At: now, Updated_At: now, Failure_Message: '', Rollback_Errors_JSON: '[]',
+      Created_At: prior && String(prior.Created_At || '').trim() ? prior.Created_At : now,
+      Updated_At: now, Failure_Message: '', Rollback_Errors_JSON: '[]',
       // A safely retried Rolled_Back journal may carry prior Administrator
       // reconciliation metadata. Clear that prior decision before recording a
       // new Prepared attempt so stale disposition evidence cannot leak forward.
