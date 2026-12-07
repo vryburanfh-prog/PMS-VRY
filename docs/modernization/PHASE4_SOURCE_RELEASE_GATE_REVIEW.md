@@ -753,3 +753,17 @@ These are source-level Node/VM/mock/static checks. No EVM calculation or approva
 ### Remaining Phase 4 scope
 
 Continue the broader endpoint-by-endpoint transaction/cache review and final source-level release-gate reconciliation. PR #108 remains Draft/Open/Unmerged.
+
+
+## 2026-12-07 continuation — strict persisted digest-trigger schedule validation
+
+The scheduled digest trigger recovery review found a coercion edge case in the saved-hour validation. JavaScript converts JSON `null` and an empty string to numeric zero, so a corrupted persisted schedule could incorrectly pass the existing range/integer checks and be reconstructed at midnight during compensation.
+
+- Persisted `hourOfDay` must now be an actual JSON number as well as an integer from 0 through 23. Null, blank, numeric-string, and missing values fail closed before the saved property or existing triggers are changed.
+- Added regression coverage for null, blank, string, and missing persisted hours while asserting the existing trigger and saved configuration remain untouched.
+- Exact tested source/test head: `e75f93f1a913ac4984916b8e8b35a06968aaf278`.
+- Project Controls Tests: **passed** — [run #47772046332](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47772046332).
+- Project Health Tests: **passed** — [run #47772046305](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47772046305).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47772046426](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47772046426).
+
+All three source-level workflows completed successfully. This does not constitute live Apps Script trigger recovery testing. No live trigger, spreadsheet, deployment, migration, or production data was modified. Phase 4 remains open.
