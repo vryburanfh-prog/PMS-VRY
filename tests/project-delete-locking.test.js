@@ -77,3 +77,18 @@ test('Administrator user-update rollback attempts every session and assignment r
     'original assignments must still be restored after cleanup failure');
   assert.ok(assignments.includes('Assignment restoration errors'), 'assignment rollback failures must be surfaced');
 });
+
+
+test('Administrator activation rollback independently cleans and restores every session', () => {
+  const body = functionBody('apiToggleUserStatus');
+  const start = body.indexOf("attemptRollback('authentication sessions'");
+  const end = body.indexOf("attemptRollback('trusted Administrator allowlist'", start);
+  assert.ok(start >= 0 && end > start);
+  const section = body.slice(start, end);
+  assert.ok(section.includes('oldSessions.forEach(function (session)'), 'every original session must be considered');
+  assert.ok(section.includes('catch (deleteError)'), 'new session cleanup failures must be isolated');
+  assert.ok(section.includes('catch (restoreError)'), 'prior session restoration failures must be isolated');
+  assert.ok(section.includes('invalidateTableCache_'), 'session identity must be checked against fresh data');
+  assert.ok(section.includes('matches.length > 1'), 'duplicate session IDs must block unsafe restoration');
+  assert.ok(section.includes('Session rollback errors'), 'session rollback failures must be aggregated');
+});
