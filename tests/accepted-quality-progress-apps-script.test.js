@@ -52,7 +52,7 @@ test('recording accepted quality quantity immediately recalculates progress and 
   assert.match(body, /rollSummary:\s*rollSummary/);
   assert.match(body, /rollbackExecutionMutationAndRecalculate_\(/);
   assert.match(body, /DB_CONFIG\.TABS\.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, String\(projectId\)/);
-  assert.match(body, /'RECORD_QUALITY_ACCEPTANCE', \[\], progressError, 'Quality_Management'/);
+  assert.match(body, /'RECORD_QUALITY_ACCEPTANCE', priorAcceptanceAuditIds, progressError, 'Quality_Management'/);
 });
 
 
