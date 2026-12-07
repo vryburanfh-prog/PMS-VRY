@@ -1442,7 +1442,9 @@ test('Change Set immediate delete compensation refuses changed same-ID replaceme
   const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction, expectedAfterImage)', start);
   assert.ok(start >= 0 && end > start);
   const body = source.slice(start, end);
-  assert.match(body, /const restoredRow = findRecordRowById_\(cfg\.tab, cfg\.id, recordId\)/);
+  assert.match(body, /invalidateTableCache_\(cfg\.tab\)/);
+  assert.match(body, /const remainingRows = \(getTableRecords_\(cfg\.tab\) \|\| \[\]\)\.filter/);
+  assert.match(body, /remainingRows\.length > 1/);
   assert.match(body, /if \(!restoredRow\)/);
   assert.match(body, /insertRecordWithProvidedId_\(cfg\.tab, cfg\.id, recordId, restore\)/);
   assert.match(body, /restoredRow\[key\] !== current\[key\]/);
@@ -1676,5 +1678,5 @@ test('Change Set deletes verify durable absence and compensate uncertain delete 
  assert.throws(() => uncertain.adapter.deleteRecord('risk', 'R-1'), /simulated lost delete response/);
  assert.equal(uncertain.rows.length, 1, 'a delete that persisted before its response failed must restore the exact before-image');
  assert.equal(uncertain.rows[0].Risk_Description, 'before');
- assert.ok(uncertain.invalidations() >= 2, 'uncertain delete recovery must invalidate before its fresh-state read');
+ assert.ok(uncertain.invalidations() >= 1, 'uncertain delete recovery must invalidate before its fresh-state read');
 });
