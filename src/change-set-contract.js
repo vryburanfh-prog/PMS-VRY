@@ -83,6 +83,7 @@ function validateStructuredChangeSet(value) {
     throw new TypeError('Change set must contain at least one operation');
   }
   const seen = new Set();
+  const seenTargets = new Set();
   const operations = input.operations.map((raw, index) => {
     const item = object(raw, 'operations[' + index + ']');
     const operationId = text(item.operationId, 'operationId');
@@ -93,6 +94,9 @@ function validateStructuredChangeSet(value) {
     const action = text(item.action, 'action');
     if (!OPERATIONS.includes(action)) throw new TypeError('Unsupported change-set action: ' + action);
     const recordId = text(item.recordId, 'recordId');
+    const targetKey = domain + ':' + recordId;
+    if (seenTargets.has(targetKey)) throw new Error('Each domain record may appear only once in a change set');
+    seenTargets.add(targetKey);
     const result = { operationId, domain, action, recordId };
     if (action === 'create') {
       if (item.expectedRevision != null) throw new Error('Create operations must not claim an existing record revision');
