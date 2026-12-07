@@ -1493,3 +1493,41 @@ test('Change Set apply audit requires exactly one complete immutable envelope', 
  context.getTableRecords_ = () => [row({ ...event, Project_ID: 'P-2' })];
  assert.throws(() => context.changeSetReconciliationAuditExists_(journal, operations), /conflicting or malformed/);
 });
+
+
+test('Change Set audit append must pass a fresh exact readback before execution proceeds', () => {
+ const start = source.indexOf('function createAppsScriptChangeSetAdapter_(');
+ const end = source.indexOf('\nfunction ', start + 1);
+ assert.ok(start >= 0 && end > start);
+ const adapterSource = source.slice(start, end);
+ function harness(mode) {
+  const rows = [];
+  let reads = 0;
+  const context = {
+   DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+   writeAuditLog_: (_ctx, action, moduleName, recordId, _before, event) => {
+    if (mode === 'missing') return;
+    const persisted = mode === 'mismatch' ? { ...event, Actor_ID: 'other@example.com' } : event;
+    rows.push({ Action: action, Module_Name: moduleName, Record_ID: recordId,
+     User_Email: 'actor@example.com', Updated_Value: JSON.stringify(persisted) });
+    if (mode === 'duplicate') rows.push({ ...rows[0] });
+   },
+   invalidateTableCache_: () => true,
+   getTableRecords_: () => { reads++; return rows; },
+   changeSetCanonicalJson_: value => JSON.stringify(value)
+  };
+  const create = vm.runInNewContext('(' + adapterSource + ')', context);
+  return { adapter: create('P-1', 'actor@example.com'), rows, reads: () => reads };
+ }
+ const event = { Action: 'CHANGE_SET_PREPARED', Project_ID: 'P-1', Change_Set_ID: 'CS-1',
+  Change_Request_ID: 'CR-1', Actor_ID: 'actor@example.com', Before_Images_Hash: 'hash', Affected_Records_JSON: '[]' };
+ const valid = harness('valid');
+ assert.equal(valid.adapter.writeAudit(event), true);
+ assert.equal(valid.reads(), 1, 'audit append must be followed by a fresh readback');
+ const missing = harness('missing');
+ assert.throws(() => missing.adapter.writeAudit(event), /readback is missing or ambiguous/);
+ const mismatch = harness('mismatch');
+ assert.throws(() => mismatch.adapter.writeAudit(event), /does not match the exact event envelope/);
+ const duplicate = harness('duplicate');
+ assert.throws(() => duplicate.adapter.writeAudit(event), /readback is missing or ambiguous/);
+});
