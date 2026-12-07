@@ -1075,3 +1075,16 @@ Scope remains source-level Node/VM/mock validation; no live Apps Script or live 
 Exact tested source/test head: 7cff18a071d12279d05c3c8ff39ad48ee3c69e48. CI: Project Controls **727/727**, Project Health **233/233**, PMO Snapshot Integrity **221/221**; **1,181 passed / 0 failed**. Runs: [47817438378](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438378), [47817438323](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438323), [47817438765](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438765).
 
 Scope remains source-level Node/VM/mock validation; no deployed Apps Script or live Sheets acceptance is claimed.
+
+## 2026-12-07 — PMO digest financial coverage matrix
+
+| Accessible portfolio condition | Threshold digest financial status | Expected coverage note |
+|---|---|---|
+| No Financial Monitoring rows anywhere | no_records | No records available |
+| Some projects have rows; at least one accessible project has none | incomplete | Names the number of projects without records |
+| Every accessible project has rows and all amounts are valid | available | Complete for all accessible projects |
+| Any financial row has missing, invalid, or out-of-range amounts | incomplete | Reports unavailable row count |
+
+The digest's no-exception wording is suppressed whenever financial coverage is incomplete. Exact tested source/test head: 1cdb970b48a8b8c0af027ba31624f2aaad149022. CI: Project Controls **728/728**, Project Health **234/234**, PMO Snapshot Integrity **221/221**; **1,183 passed / 0 failed**. Runs: [47818566591](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566591), [47818566845](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566845), [47818566606](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566606).
+
+Scope remains source-level Node/VM/mock validation; no live Apps Script or live Sheets acceptance is claimed.
