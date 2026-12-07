@@ -1060,3 +1060,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Source correction:** Administrator reconciliation now verifies that every update/delete before-image carries the exact operation primary ID and the journal's project ownership in both the record's Project_ID and domain-specific owner field. This prevents committed after-image reconstruction from masking a corrupted or mismatched before-image.
 - **Regression/CI:** exact tested source/test head `79402dfb52b0de9db3403488985e0ac29903b519`; Project Controls **724/724**, Project Health **233/233**, PMO Snapshot Insert Integrity **221/221**. **Total: 1,178 passed / 0 failed.** [Project Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814722458) · [Project Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814722515) · [PMO Snapshot Integrity](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814722547).
 - **Release-gate status:** source-level Node/VM/mock/static checks only. No live Apps Script/Sheets reconciliation, deployment, migration, or live database modification is claimed. Phase 4 remains open.
+
+## 2026-12-07 — Change Set delete-state release-gate evidence
+
+- [x] Normal Change Set delete now invalidates the relevant table cache and confirms zero rows remain for the target primary ID before the transaction proceeds.
+- [x] Uncertain delete responses are re-read from fresh table data; the exact before-image is restored only when the target is absent.
+- [x] Duplicate IDs and changed same-ID replacements remain fail-closed during recovery.
+- [x] Runtime regression tests cover confirmed deletion, no-op deletion, and persisted-delete/failed-response compensation.
+- [x] All three free GitHub Actions workflows passed on exact source/test head e6193798ea327615dd2c4c87632b23e263eeb164: Project Controls 725/725; Project Health 233/233; PMO Snapshot Integrity 221/221; total **1,179/1,179**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947053) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947007) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947080).
+
+**Limit:** this is source-level evidence only. Live Apps Script execution, real Google Sheets write/readback behavior, and browser acceptance remain unverified. This correction does not close Phase 4 or authorize merge/deployment. No migration or production data modification occurred.
