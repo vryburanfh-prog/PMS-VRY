@@ -912,7 +912,18 @@ function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, reco
               if (String(item[0] || '').trim() === candidate) matches.push(index + 2);
             });
             if (matches.length > 1) throw new Error('Generated ID became ambiguous during failed insert: ' + candidate);
-            if (matches.length === 1) sheet.deleteRow(matches[0]);
+            if (matches.length === 1) {
+              const persistedValues = sheet.getRange(matches[0], 1, 1, headers.length).getValues()[0];
+              const sameCell = function (left, right) {
+                if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+                return left === right;
+              };
+              if (!persistedValues || persistedValues.length !== row.length ||
+                  !persistedValues.every(function (value, index) { return sameCell(value, row[index]); })) {
+                throw new Error('Generated-ID row changed after failed insert; automatic deletion was refused: ' + candidate);
+              }
+              sheet.deleteRow(matches[0]);
+            }
           }
         } catch (compensationError) {
           rollbackError = compensationError;
