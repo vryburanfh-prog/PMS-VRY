@@ -592,3 +592,31 @@ These are Node/VM/mock/static checks. No live Apps Script/Google Sheets partial-
 ### Remaining scope
 
 Continue the remaining cross-module write/rollback review and final source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
+
+
+## 2026-12-07 continuation — Change Set target and reconciliation decision uniqueness
+
+The remaining Change Set lifecycle review found two additional ambiguity cases: a single plan could schedule multiple operations against the same domain record, and reconciliation could ignore malformed or cross-project audit rows sharing the same Change_Set_ID.
+
+### Corrections
+
+- Both the Apps Script validator and the structured Change Set contract now reject duplicate `(domain, recordId)` targets within one Change Set. A record can be changed only once per plan, avoiding stale-revision sequences that would otherwise fail during application and require rollback.
+- Operation-ID uniqueness now uses Set-based identity checks rather than an object-key lookup.
+- Reconciliation decision verification now evaluates every reconciliation audit candidate for the Change_Set_ID. Malformed JSON, mismatched project/change-request identity, or any conflicting decision fails closed.
+- Exactly one matching reconciliation decision audit is accepted. Multiple identical matching entries are also rejected and require Administrator review rather than being treated as an idempotent success.
+- Added regression coverage for duplicate domain targets, duplicate identical decisions, malformed audit evidence, and cross-project audit evidence.
+
+### Exact-head CI evidence
+
+At tested head `8fa4dc74a6c106a4ad36d7abca6397b67dcab20d`, all three workflows passed:
+
+- Project Controls: **707 passed / 0 failed** — [run #47752333774](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47752333774).
+- Project Health: **233 passed / 0 failed** — [run #47752333760](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47752333760).
+- PMO Snapshot Insert Integrity: **203 passed / 0 failed** — [run #47752333696](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47752333696).
+- Total: **1,143 passed / 0 failed**.
+
+These are Node/VM/mock/static checks. No live Apps Script/Google Sheets reconciliation or Change Set acceptance is claimed. No deployment, migration, or live database modification occurred.
+
+### Remaining scope
+
+Continue the final cross-module transaction review, recover legacy schema evidence where possible, and complete source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
