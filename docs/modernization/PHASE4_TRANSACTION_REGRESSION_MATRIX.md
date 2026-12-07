@@ -1033,3 +1033,17 @@ Exact tested source/test head: `367965e716f1e983f74303550b8c6aec859a16d4`. Proje
 - **Source correction:** Administrator reconciliation now verifies that every update/delete before-image carries the exact operation primary ID and the journal's project ownership in both the record's Project_ID and domain-specific owner field. This prevents committed after-image reconstruction from masking a corrupted or mismatched before-image.
 - **Regression/CI:** exact tested source/test head `79402dfb52b0de9db3403488985e0ac29903b519`; Project Controls **724/724**, Project Health **233/233**, PMO Snapshot Insert Integrity **221/221**. **Total: 1,178 passed / 0 failed.** [Project Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814722458) · [Project Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814722515) · [PMO Snapshot Integrity](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814722547).
 - **Release-gate status:** source-level Node/VM/mock/static checks only. No live Apps Script/Sheets reconciliation, deployment, migration, or live database modification is claimed. Phase 4 remains open.
+
+## 2026-12-07 — Change Set delete confirmation and uncertain response
+
+| Scenario | Expected behavior | Regression evidence |
+|---|---|---|
+| Delete helper returns and target is absent on fresh read | Confirm delete and allow the transaction to continue | Adapter runtime test |
+| Delete helper returns but target remains | Treat delete as unconfirmed; attempt safe compensation and surface failure | No-op delete test |
+| Delete persists but helper response throws | Fresh-read absence, restore captured before-image, and report the original failure | Uncertain-response test |
+| Multiple same-ID rows appear during recovery | Refuse ambiguous automatic restoration | Duplicate-count guard |
+| Same-ID replacement differs from captured before-image | Preserve replacement and require Administrator reconciliation | Existing replacement-protection test |
+
+Tested source/test head: e6193798ea327615dd2c4c87632b23e263eeb164. CI: Project Controls **725/725**, Project Health **233/233**, PMO Snapshot Integrity **221/221**; **1,179 passed / 0 failed**. Runs: [47815947053](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947053), [47815947007](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947007), [47815947080](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947080).
+
+Scope remains source-level Node/VM/mock validation; no deployed Apps Script or live Sheets acceptance is claimed.
