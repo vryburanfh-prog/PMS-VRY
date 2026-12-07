@@ -635,3 +635,24 @@ test('user credential and session lifecycle operations preflight unique identiti
   assert.ok(remove.indexOf('assertUniqueRecordIdsForMutation_') < remove.indexOf('writeAuditLog_('),
     'all related IDs must be preflighted before the deletion audit or destructive writes');
 });
+
+
+test('user creation and update remove only newly appended audit rows when the audit write fails', () => {
+  function codeEndpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must exist');
+    return code.slice(start, end);
+  }
+  const create = codeEndpoint('apiCreateUser');
+  assert.ok(create.indexOf('priorCreateAuditIds =') < create.indexOf('writeAuditLog_(ctx, \'CREATE_USER\''));
+  assert.ok(create.indexOf('createAuditAttempted = true') < create.indexOf('writeAuditLog_(ctx, \'CREATE_USER\''));
+  assert.match(create, /failed user creation audit entry/);
+  assert.match(create, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS, 'Audit_ID', newAuditIds\)/);
+
+  const update = codeEndpoint('apiUpdateUser');
+  assert.ok(update.indexOf('priorUpdateAuditIds =') < update.indexOf('writeAuditLog_(ctx, \'UPDATE_USER\''));
+  assert.ok(update.indexOf('updateAuditAttempted = true') < update.indexOf('writeAuditLog_(ctx, \'UPDATE_USER\''));
+  assert.match(update, /failed user update audit entry/);
+  assert.match(update, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS, 'Audit_ID', newAuditIds\)/);
+});
