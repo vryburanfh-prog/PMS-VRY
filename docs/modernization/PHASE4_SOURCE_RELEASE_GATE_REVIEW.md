@@ -999,3 +999,10 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Source correction:** the Change Set audit adapter now performs a fresh Audit_Logs read after each append and requires exactly one exact event envelope for the expected action, module, Change Set, and authenticated actor before proceeding. Missing, duplicate, or mismatched readback blocks the transaction.
 - **Regression/CI:** exact source/test head `95f3d8c50a65e564e0013777e7cb2964f57f83f5`; Project Controls 723/723, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,177 passed, 0 failed.
 - **Release-gate status:** Node/VM/mock/static checks only. Full state-machine and cross-module review remains open; no live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
+
+
+## 2026-12-07 continuation — Administrator reconciliation audit durability
+
+- **Source correction:** the reconciliation endpoint now performs fresh exact decision-audit readback before changing the journal. If the append is absent or ambiguous, the journal remains unchanged. If the append persisted but the response failed, retry reuses the exact event and avoids a duplicate.
+- **Regression/CI:** exact source/test head `1700805a188cbf97491d2489282ae06484880d97`; Project Controls 723/723, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,177 passed, 0 failed.
+- **Release-gate status:** Node/VM/mock/static validation only. The full Change Set state-machine review remains open; no live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
