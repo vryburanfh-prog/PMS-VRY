@@ -991,3 +991,12 @@ Project Health run #47808914913: 233 passed. PMO Snapshot Integrity run #4780891
 | Prepared/apply audit history | A Change Set is retried after a fully compensated `Rolled_Back` attempt, leaving prior immutable audit rows | Bind each new append readback to its returned `Audit_ID`; during reconciliation require at least one exact envelope and reject any malformed/conflicting candidate, while permitting multiple identical retry events | `tests/change-set-apps-script.test.js`; Project Controls run #47809600260 | Implemented; 722 tests passed |
 
 Project Health run #47809600436: 233 passed. PMO Snapshot Integrity run #47809600399: 221 passed. Total: 1,176 passed / 0 failed on source/test head `95861dbd3124ea1fbd300017016d25587da2286c`.
+
+
+## 2026-12-07 — full Administrator reconciliation journal after-image
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| Administrator reconciliation journal | A journal write changes requested disposition fields but an unrelated field is changed or corrupted before readback | Compare the complete expected after-image; do not report success if any untouched non-empty field differs | `tests/change-set-apps-script.test.js`; Project Controls run #47809895131 | Implemented; 722 tests passed |
+
+Project Health run #47809895030: 233 passed. PMO Snapshot Integrity run #47809895038: 221 passed. Total: 1,176 passed / 0 failed on source/test head `eb999266b19b57906dcfd6a2d5190b178c8c8c4e`.
