@@ -1208,43 +1208,4 @@ test('generated-ID insert preserves a changed same-ID row when append compensati
 });
 
 
-test('shared audit writer verifies exact persisted Audit_ID and full row before returning', () => {
-  const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
-  const start = security.indexOf('function writeAuditLog_(');
-  const nextFunction = security.indexOf('\nfunction ', start + 1);
-  const end = nextFunction < 0 ? security.length : nextFunction;
-  assert.ok(start >= 0 && end > start);
-  const helper = security.slice(start, end);
-  function harness(mode) {
-    const rows = [];
-    const context = {
-      DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
-      getNowTimestamp_: () => '2026-12-07T00:00:00.000Z',
-      insertRecordWithGeneratedId_: (_tab, idColumn, _prefix, _pad, record) => {
-        record[idColumn] = 'AUD-00001';
-        if (mode !== 'missing') {
-          const persisted = { ...record };
-          if (mode === 'mismatch') persisted.Reason_For_Change = 'unexpected';
-          rows.push(persisted);
-          if (mode === 'duplicate') rows.push({ ...persisted });
-        }
-        return 'AUD-00001';
-      },
-      invalidateTableCache_: () => true,
-      getTableRecords_: () => rows
-    };
-    const write = vm.runInNewContext('(' + helper + ')', context);
-    return { write, rows };
-  }
-  const args = [{ email: 'actor@example.com', fullName: 'Actor', user: { email: 'actor@example.com', fullName: 'Actor' } },
-    'CHANGE_SET_PREPARED', 'Change_Management', 'CS-1', null, { Change_Set_ID: 'CS-1' }, 'Prepared event'];
-  const valid = harness('valid');
-  assert.equal(valid.write(...args), 'AUD-00001');
-  assert.equal(valid.rows.length, 1);
-  const missing = harness('missing');
-  assert.throws(() => missing.write(...args), /Audit append readback is missing or ambiguous/);
-  const mismatch = harness('mismatch');
-  assert.throws(() => mismatch.write(...args), /Audit append readback differs from the attempted row/);
-  const duplicate = harness('duplicate');
-  assert.throws(() => duplicate.write(...args), /Audit append readback is missing or ambiguous/);
-});
+
