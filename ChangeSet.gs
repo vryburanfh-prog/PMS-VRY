@@ -951,7 +951,7 @@ function changeSetReconciliationDecisionAuditExists_(expected) {
       String(event.Change_Request_ID || '') === String(expected.Change_Request_ID || '');
   });
   if (!sameTransaction.length) return false;
-  const exact = sameTransaction.some(function (row) {
+  const exact = sameTransaction.every(function (row) {
     let event;
     try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
     return event && String(event.Actor_ID || '').trim().toLowerCase() === String(expected.Actor_ID || '').trim().toLowerCase() &&
@@ -963,7 +963,6 @@ function changeSetReconciliationDecisionAuditExists_(expected) {
   if (exact) return true;
   throw new Error('A conflicting reconciliation audit decision already exists for this Change Set; Administrator review is required.');
 }
-
 function changeSetReconciliationJournalMatches_(row, expected) {
   if (!row || !expected) return false;
   return Object.keys(expected).every(function (field) {
