@@ -24,13 +24,13 @@ test('bulk database update invalidates table cache after successful writes', () 
   const end = database.indexOf('\nfunction ', start + 1);
   assert.notEqual(start, -1, 'batchUpdateRecordsById_ helper must exist');
   const helper = database.slice(start, end === -1 ? database.length : end);
-  const writeIndex = helper.indexOf('.setValues([run.map');
+  const writeIndex = helper.indexOf('.setValues([planned.run.map');
   const invalidateIndex = helper.indexOf('invalidateTableCache_(tabName)');
   const returnIndex = helper.indexOf('return updatedCount;');
   assert.notEqual(writeIndex, -1, 'bulk update must write changed columns');
   assert.ok(invalidateIndex > writeIndex && returnIndex > invalidateIndex,
     'cache invalidation must follow successful writes and precede the return');
-  assert.match(helper, /if \(updatedCount\) invalidateTableCache_\(tabName\)/);
+  assert.match(helper, /if \(attemptedWrites\.length\) invalidateTableCache_\(tabName\)/);
 });
 
 
@@ -65,7 +65,7 @@ test('shared database lookup and row mutation helpers reject duplicate IDs befor
   const bulkUpdate = databaseHelper('batchUpdateRecordsById_');
   assert.match(bulkUpdate, /Duplicate .* in bulk update request/);
   assert.match(bulkUpdate, /matchCounts\[rowId\] > 1/);
-  assert.ok(bulkUpdate.indexOf('matchCounts[rowId] > 1') < bulkUpdate.indexOf('.setValues([run.map'),
+  assert.ok(bulkUpdate.indexOf('matchCounts[rowId] > 1') < bulkUpdate.indexOf('.setValues([planned.run.map'),
     'bulk updates must reject duplicate table identities before writing');
 });
 
