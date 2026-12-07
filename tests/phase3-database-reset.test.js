@@ -345,7 +345,7 @@ test('Start Fresh explicitly classifies every configured database table as reset
   const arraysEnd = fn.indexOf('var lock = LockService.getScriptLock()');
   assert.ok(arraysEnd > 0, 'Start Fresh reset and optional table lists must precede lock acquisition');
   const resetLists = fn.slice(0, arraysEnd);
-  const resetKeys = new Set([...resetLists.matchAll(/DB_CONFIG\.TABS\\.([A-Z0-9_]+)/g)].map(match => match[1]));
+  const resetKeys = new Set([...resetLists.matchAll(/DB_CONFIG\.TABS\.([A-Z0-9_]+)/g)].map(match => match[1]));
   const preservedKeys = new Set([
     'USERS', 'AUTH_CREDENTIALS', 'AUTH_SESSIONS', 'ROLE_PERMISSIONS',
     'SYSTEM_SETTINGS', 'AUDIT_LOGS', 'API_REQUEST_LEDGER'
