@@ -584,3 +584,16 @@ test('password and Google login compensate session creation when the authenticat
   assert.match(helper, /writeAuditLog_\(ctx, action, moduleName, auditRecordId/);
   assert.match(helper, /String\(row\.Record_ID \|\| ''\) === String\(auditRecordId\)/);
 });
+
+
+test('session lookup rejects duplicate token hashes and duplicate session IDs', () => {
+  const start = security.indexOf('function findValidAuthSession_(');
+  const end = security.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'findValidAuthSession_ must be present');
+  const body = security.slice(start, end);
+  assert.match(body, /matchingRows\.length === 0/);
+  assert.match(body, /matchingRows\.length !== 1/);
+  assert.match(body, /Session token identity is duplicated/);
+  assert.match(body, /sessionIdMatches\.length !== 1/);
+  assert.match(body, /Session identity is duplicated/);
+});
