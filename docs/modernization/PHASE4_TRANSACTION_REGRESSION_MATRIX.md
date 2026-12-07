@@ -1169,3 +1169,16 @@ Scope remains source-level Node/VM/mock/static validation; no live Sheets duplic
 Exact tested source/test head: 765bf00e207dfb085be2ce3b410d8dccb5e1b162. CI: Project Controls **736/736**, Project Health **237/237**, PMO Snapshot Integrity **221/221**; **1,194 passed / 0 failed**. Runs: [47865554597](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554597), [47865554553](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554553), [47865554583](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554583).
 
 Scope remains source-level Node/VM/mock/static validation; no live Sheets duplicate-ID corruption scenario or production report run was performed.
+
+
+## 2026-12-08 — EVM post-submission period-closure matrix
+
+| Workflow | Required behavior | Regression evidence |
+|---|---|---|
+| EVM Actual Cost review | Reject a Submitted Actual Cost record if its exact project, approved baseline ID/revision, and control period already have an Approved period-control record | Direct helper fixture + review-endpoint contract |
+| EVM Earned Value evidence review | Apply the same post-submission closure check before approval | Direct helper fixture + review-endpoint contract |
+| Scope isolation | A closure for another project, baseline revision, or control period must not block the current transaction | Direct helper assertions |
+
+Exact tested source/test head: a295d3c213d5abc008914a5bb55915a66807c175. CI: Project Controls **737/737**, Project Health **237/237**, PMO Snapshot Insert Integrity **221/221**; **1,195 passed / 0 failed**. Runs: [47868456628](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868456628), [47868455875](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455875), [47868455814](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455814).
+
+Scope remains source-level Node/VM/mock/static validation. No live period close or EVM approval was performed.
