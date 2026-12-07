@@ -629,18 +629,55 @@ function apiAdminResetPassword(userId, newPassword) {
         updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, oldCredential);
       });
       attempt('auth sessions', function() {
-        const current = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
-        const oldIds = {};
-        oldSessions.forEach(function(row) { oldIds[String(row.Session_ID || '').trim()] = row; });
-        current.filter(function(row) { return String(row.User_ID || '') === String(userId) && !oldIds[String(row.Session_ID || '').trim()]; })
-          .forEach(function(row) { deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [row.Session_ID]); });
+        const sessionErrors = [];
+        const oldIds = Object.create(null);
         oldSessions.forEach(function(row) {
-          const present = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).some(function(currentRow) {
-            return String(currentRow.Session_ID || '').trim() === String(row.Session_ID || '').trim();
-          });
-          if (present) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', row.Session_ID, row);
-          else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [row]);
+          const id = String(row.Session_ID || '').trim();
+          if (!id || oldIds[id]) sessionErrors.push('Invalid or duplicate Session_ID in rollback snapshot: ' + (id || '[missing]'));
+          else oldIds[id] = true;
         });
+
+        // Remove only newly created sessions, attempting each independently.
+        try {
+          invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+          const current = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+          const created = current.filter(function(row) {
+            return String(row.User_ID || '') === String(userId) &&
+              !oldIds[String(row.Session_ID || '').trim()];
+          });
+          created.forEach(function(row) {
+            const id = String(row.Session_ID || '').trim();
+            try {
+              if (!id) throw new Error('Session_ID is missing');
+              deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [id]);
+            } catch (deleteError) {
+              sessionErrors.push('New session ' + (id || '[missing]') + ' cleanup: ' +
+                String(deleteError && deleteError.message || deleteError));
+            }
+          });
+        } catch (scanError) {
+          sessionErrors.push('New session scan: ' + String(scanError && scanError.message || scanError));
+        }
+
+        // Continue restoring all prior sessions even if cleanup or another
+        // restoration failed; every identity is re-read under fresh cache.
+        oldSessions.forEach(function(row) {
+          const id = String(row.Session_ID || '').trim();
+          try {
+            if (!id) throw new Error('Session_ID is missing from rollback snapshot');
+            invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+            const matches = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function(currentRow) {
+              return String(currentRow.Session_ID || '').trim() === id;
+            });
+            if (matches.length > 1) throw new Error('Duplicate Session_ID; restoration is unsafe');
+            if (matches.length === 1) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', id, row);
+            else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [row]);
+          } catch (restoreError) {
+            sessionErrors.push('Prior session ' + (id || '[missing]') + ' restoration: ' +
+              String(restoreError && restoreError.message || restoreError));
+          }
+        });
+        if (sessionErrors.length) throw new Error('Session rollback errors: ' + sessionErrors.join(' | '));
       });
       attempt('failed reset audit', function() {
         if (!resetAuditAttempted) return;
