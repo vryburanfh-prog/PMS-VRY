@@ -1680,3 +1680,51 @@ test('Change Set deletes verify durable absence and compensate uncertain delete 
  assert.equal(uncertain.rows[0].Risk_Description, 'before');
  assert.ok(uncertain.invalidations() >= 1, 'uncertain delete recovery must invalidate before its fresh-state read');
 });
+
+test('Change Set audit append readback verifies top-level action, module, record and actor metadata', () => {
+ const factoryStart = source.indexOf('function createAppsScriptChangeSetAdapter_(');
+ const factoryOpen = source.indexOf('{', factoryStart);
+ let depth = 0, factoryEnd = -1;
+ for (let i = factoryOpen; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') {
+   depth--;
+   if (depth === 0) { factoryEnd = i + 1; break; }
+  }
+ }
+ assert.ok(factoryStart >= 0 && factoryEnd > factoryStart);
+ const factory = source.slice(factoryStart, factoryEnd);
+ const event = {
+  Action: 'CHANGE_SET_PREPARED', Project_ID: 'P-1', Actor_ID: 'admin@example.com',
+  Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Before_Images_Hash: 'hash'
+ };
+ function invoke(overrides) {
+  const rows = [];
+  const context = {
+   DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+   writeAuditLog_: (_ctx, action, moduleName, recordId, _before, payload) => {
+    rows.push({
+     Audit_ID: 'AUD-1', Action: action, Module_Name: moduleName, Record_ID: recordId,
+     User_Email: 'admin@example.com', Updated_Value: JSON.stringify(payload),
+     ...(overrides || {})
+    });
+    return 'AUD-1';
+   },
+   invalidateTableCache_: () => true,
+   getTableRecords_: () => rows,
+   changeSetCanonicalJson_: value => JSON.stringify(value)
+  };
+  vm.createContext(context);
+  const create = vm.runInContext('(' + factory + ')', context);
+  return create('P-1', 'admin@example.com').writeAudit(event);
+ }
+ assert.equal(invoke(null), true);
+ for (const overrides of [
+  { Action: 'CHANGE_SET_APPLY_ATTEMPT' },
+  { Module_Name: 'Other_Module' },
+  { Record_ID: 'OTHER-CS' },
+  { User_Email: 'other@example.com' }
+ ]) {
+  assert.throws(() => invoke(overrides), /exact audit row metadata and event envelope/);
+ }
+});
