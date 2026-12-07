@@ -833,3 +833,16 @@ All three source-level workflows passed. The regression is a source-contract che
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47778602711](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778602711).
 
 All three source-level workflows passed. This regression uses source-contract assertions rather than live Sheets failure injection. No live data, deployment, or migration was changed. Phase 4 remains open.
+
+
+## 2026-12-07 continuation — audit compensation attempt guards
+
+- `apiToggleUserStatus` and `apiAdminResetPassword` now track whether their audit append was actually attempted and skip audit cleanup when an earlier mutation failed before the audit step.
+- This prevents rollback from searching for and potentially deleting an unrelated matching audit row when no audit append was initiated. Both paths still invalidate the audit cache before searching after a potentially partial append.
+- Added regression assertions for the attempted-write flags, guard ordering, and cache-refresh ordering.
+- Application change: `acb827bf3743f2502d00f3971fb4fdb0da914b63`; exact tested source/test head: `cd0c7cf500f5ee0a4c46713e4cb039cf31027a0d`.
+- Project Controls Tests: **passed** — [run #47778782118](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778782118).
+- Project Health Tests: **passed** — [run #47778782040](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778782040).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47778781914](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778781914).
+
+All three source-level workflows passed. These assertions do not replace live Sheets failure-injection acceptance. No live data, deployment, or migration was changed. Phase 4 remains open.
