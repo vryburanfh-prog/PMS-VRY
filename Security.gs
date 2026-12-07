@@ -608,8 +608,9 @@ function apiLoginWithPassword(username, password) {
       outcome = 'invalid';
     } else {
       const users = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
-      const currentUser = users.find(u => String(u.User_ID) === String(current.User_ID));
-      if (!currentUser || !isTruthySheetFlag_(currentUser.Is_Active) ||
+      const userMatches = users.filter(u => String(u.User_ID || '').trim() === String(current.User_ID || '').trim());
+      const currentUser = userMatches.length === 1 ? userMatches[0] : null;
+      if (userMatches.length !== 1 || !currentUser || !isTruthySheetFlag_(currentUser.Is_Active) ||
           normalizeRoleName_(currentUser.Role_Name || currentUser.Role_ID) === 'Administrator') {
         outcome = 'ineligible';
       } else {
@@ -700,8 +701,13 @@ function apiLoginWithGoogleCredential(idToken) {
   let authError = '';
   try {
     invalidateTableCache_(DB_CONFIG.TABS.USERS);
-    user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.Email || '').trim().toLowerCase() === email);
-    if (!user || !isTruthySheetFlag_(user.Is_Active)) {
+    const users = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
+    const emailMatches = users.filter(u => String(u.Email || '').trim().toLowerCase() === email);
+    user = emailMatches.length === 1 ? emailMatches[0] : null;
+    const userId = user ? String(user.User_ID || '').trim() : '';
+    const userIdMatches = userId ? users.filter(u => String(u.User_ID || '').trim() === userId) : [];
+    if (emailMatches.length !== 1 || !user || !userId || userIdMatches.length !== 1 ||
+        !isTruthySheetFlag_(user.Is_Active)) {
       authError = 'This Google account is not registered or is inactive.';
     } else {
       role = normalizeRoleName_(user.Role_Name || user.Role_ID);
