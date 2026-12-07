@@ -1027,3 +1027,10 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Source correction:** Administrator reconciliation now verifies the full journal after-image, including fields that the disposition update was not intended to change. Missing, duplicate, partial, or externally altered journal state cannot be reported as a successful reconciliation.
 - **Regression/CI:** exact source/test head `eb999266b19b57906dcfd6a2d5190b178c8c8c4e`; Project Controls 722/722, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,176 passed, 0 failed.
 - **Release-gate status:** Node/VM/mock/static checks only. Phase 4 remains open pending the remaining state-machine and cross-module audit; no live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
+
+
+## 2026-12-07 continuation — Change Set audit and journal retry safety
+
+- **Source correction:** Change Set audit append readback is bound to the generated Audit_ID. Retry-compatible Prepared/apply audit history permits repeated identical complete envelopes but still rejects malformed or conflicting evidence. Administrator reconciliation compares the full journal after-image.
+- **Regression/CI:** exact source/test head `1c0494bcd2c744b8957e1b99d8896bf5a18b183a`; Project Controls 722/722, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,176 passed, 0 failed.
+- **Release-gate status:** source-level Node/VM/mock/static checks only. The Phase 4 cross-module and full state-machine audit remains open; no live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
