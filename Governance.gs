@@ -1339,7 +1339,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
     } catch (progressError) {
       rollbackExecutionMutationAndRecalculate_(
         DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, String(projectId),
-        null, 'RECORD_QUALITY_ACCEPTANCE', acceptanceTransaction.priorAuditIds || [], progressError, 'Quality_Management'
+        null, 'RECORD_QUALITY_ACCEPTANCE', acceptanceTransaction.priorAuditIds || [], progressError, 'Quality_Management', Object.assign({}, record, { Acceptance_ID: id })
       );
       throw progressError;
     }
