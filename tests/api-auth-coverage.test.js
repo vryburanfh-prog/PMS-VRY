@@ -540,6 +540,8 @@ test('password authentication rejects duplicate usernames and credential IDs ins
   assert.match(login, /currentMatches = latestCreds\.filter\(/);
   assert.match(login, /currentMatches\.length !== 1/);
   assert.match(login, /credentialIdMatches\.length !== 1/);
+  assert.match(login, /userMatches = users\.filter\(/);
+  assert.match(login, /userMatches\.length !== 1/);
   assert.ok(login.indexOf('credentialIdMatches.length !== 1') < login.indexOf('updateRecordById_('),
     'ambiguous credential identities must be rejected before credential state is updated');
 
@@ -570,6 +572,9 @@ test('password and Google login compensate session creation when the authenticat
   assert.match(google, /saveRecordAndAuditUnderLock_\(/);
   assert.match(google, /user\.User_ID, null, \{ Auth_Method: 'GOOGLE_OAUTH' \}/);
   assert.doesNotMatch(google, /writeAuditLog_\(/);
+  assert.match(google, /emailMatches = users\.filter\(/);
+  assert.match(google, /emailMatches\.length !== 1/);
+  assert.match(google, /userIdMatches\.length !== 1/);
 
   const helperStart = code.indexOf('function saveRecordAndAuditUnderLock_(');
   const helperEnd = code.indexOf('\nfunction ', helperStart + 1);
