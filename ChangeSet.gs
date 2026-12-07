@@ -615,10 +615,18 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         deleteRecordById_(cfg.tab, cfg.id, recordId);
       } catch (deleteError) {
         try {
-          if (!findRecordRowById_(cfg.tab, cfg.id, recordId)) {
+          const restoredRow = findRecordRowById_(cfg.tab, cfg.id, recordId);
+          if (!restoredRow) {
             const restore = Object.assign({}, current);
             delete restore._rowIndex;
             insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, restore);
+          } else {
+            const snapshotKeys = Object.keys(current).filter(function (key) { return key !== '_rowIndex'; });
+            snapshotKeys.forEach(function (key) {
+              if (restoredRow[key] !== current[key]) {
+                throw new Error('A same-ID replacement row no longer matches the deleted before-image; restoration requires Administrator reconciliation.');
+              }
+            });
           }
         } catch (restoreError) {
           const failure = new Error('Change-set delete failed and its immediate compensation also failed: ' +
