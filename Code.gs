@@ -1123,6 +1123,22 @@ function nullableProgressPercent_(value) {
   return numeric !== null && numeric <= 100 ? numeric : null;
 }
 
+function assertUniqueProjectIdsForRollup_(projects, contextName) {
+  const seen = new Set();
+  const rows = Array.isArray(projects) ? projects : [];
+  rows.forEach(function (project, index) {
+    const projectId = String(project && project.Project_ID || '').trim();
+    if (!projectId) return;
+    if (seen.has(projectId)) {
+      throw new Error((contextName || 'Portfolio reporting') +
+        ' cannot continue: duplicate Project_ID "' + projectId +
+        '" found in the visible Projects records (row index ' + index + ').');
+    }
+    seen.add(projectId);
+  });
+  return true;
+}
+
 function getConsistentProjectCurrency_(projects) {
   if (!Array.isArray(projects) || !projects.length) return null;
   const currencies = projects.map(function (project) {
@@ -1334,6 +1350,7 @@ function apiGetPortfolioData(filters) {
     if (ctx.isGlobalViewer === true) return true;
     return ctx.assignedProjectIds.includes(pid);
   });
+  assertUniqueProjectIdsForRollup_(visibleProjects, 'Portfolio reporting');
 
   // Optional archive filter (by default hide archived unless includeArchived = true)
   if (!filters.includeArchived) {
@@ -5724,6 +5741,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     if (!pKey) return false;
     return ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(pKey);
   });
+  assertUniqueProjectIdsForRollup_(visibleProjects, 'Executive dashboard');
 
   const visibleIdSet = new Set(visibleProjects.map(p => String(p.Project_ID || '').trim()));
 
@@ -6166,14 +6184,16 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   const projectsAll = safePhase14Rows_(resolvePhase14TabName_('projects'));
   const projectMap = {};
   const visibleIds = new Set();
+  const visibleProjects = projectsAll.filter(function (project) {
+    const projectId = String(project.Project_ID || '').trim();
+    return projectId && (ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(projectId));
+  });
+  assertUniqueProjectIdsForRollup_(visibleProjects, 'PMO threshold digest');
 
-  projectsAll.forEach(p => {
+  visibleProjects.forEach(p => {
     const pKey = String(p.Project_ID || '').trim();
-    if (!pKey) return;
     projectMap[pKey] = p.Project_Name || pKey;
-    if (ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(pKey)) {
-      visibleIds.add(pKey);
-    }
+    visibleIds.add(pKey);
   });
 
   const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);
