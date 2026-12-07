@@ -544,16 +544,24 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       } catch (writeError) {
         try {
           const partial = changeSetDomainRecord_(domain, recordId, pid);
-          if (partial) deleteRecordById_(cfg.tab, cfg.id, recordId);
+          if (partial) {
+            if (!changeSetReconciliationSnapshotMatches_(partial, clean)) {
+              throw new Error('A partially inserted same-ID record no longer matches this transaction output; deletion was refused.');
+            }
+            deleteRecordById_(cfg.tab, cfg.id, recordId);
+          }
         } catch (restoreError) {
           const failure = new Error('Change-set create failed and its immediate compensation also failed: ' +
             String(writeError && writeError.message || writeError) + '; ' +
             String(restoreError && restoreError.message || restoreError));
           failure.rollbackFailed = true;
+          failure.expectedAfterImage = clean;
           throw failure;
         }
+        writeError.expectedAfterImage = clean;
         throw writeError;
       }
+      return clean;
     },
     updateRecord: function (domain, recordId, payload) {
       const cfg = changeSetDomainConfig_(domain);
@@ -582,30 +590,46 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         }
       }
       changeSetValidateProjectReferences_(domain, pid, Object.assign({}, current, clean));
+      const expectedAfterImage = Object.assign({}, current, clean);
       try {
         updateRecordById_(cfg.tab, cfg.id, recordId, clean);
       } catch (writeError) {
         try {
-          const restore = Object.assign({}, current);
-          delete restore._rowIndex;
-          updateRecordById_(cfg.tab, cfg.id, recordId, restore);
+          const reread = changeSetDomainRecord_(domain, recordId, pid);
+          if (reread && changeSetReconciliationSnapshotMatches_(reread, current)) {
+            // The failed write was already compensated by the shared row helper.
+          } else if (!reread || !changeSetReconciliationSnapshotMatches_(reread, expectedAfterImage)) {
+            throw new Error('The update target changed after the attempted write; automatic compensation was refused.');
+          } else {
+            const restore = Object.assign({}, current);
+            delete restore._rowIndex;
+            updateRecordById_(cfg.tab, cfg.id, recordId, restore);
+          }
         } catch (restoreError) {
           const failure = new Error('Change-set update failed and its immediate compensation also failed: ' +
             String(writeError && writeError.message || writeError) + '; ' +
             String(restoreError && restoreError.message || restoreError));
           failure.rollbackFailed = true;
+          failure.expectedAfterImage = expectedAfterImage;
           throw failure;
         }
+        writeError.expectedAfterImage = expectedAfterImage;
         throw writeError;
       }
+      return expectedAfterImage;
     },
-    deleteRecord: function (domain, recordId, rollbackChangeSetId) {
+    deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage) {
       if (domain === 'scope' || domain === 'schedule') {
         throw new Error('Main WBS and Activity deletions must use the dedicated WBS workflow so project progress is recalculated and compensated.');
       }
       const cfg = changeSetDomainConfig_(domain);
       const current = changeSetDomainRecord_(domain, recordId, pid);
+      if (!current && rollbackChangeSetId) return; // Idempotent cleanup after an earlier create compensation.
       if (!current) throw new Error('Delete target not found: ' + recordId);
+      if (rollbackChangeSetId && (!expectedAfterImage ||
+          !changeSetReconciliationSnapshotMatches_(current, expectedAfterImage))) {
+        throw new Error('Change-set create rollback target no longer matches its expected after-image; deletion was refused for Administrator reconciliation.');
+      }
       if (domain === 'documents' && String(current.Status || '') === 'Approved') throw new Error('Approved document revisions cannot be deleted.');
       if (domain === 'quality' && !rollbackChangeSetId) throw new Error('Quality inspection records cannot be deleted through a change set; use the controlled quality workflow.');
       if (rollbackChangeSetId && String(current.Change_Set_ID || '') !== String(rollbackChangeSetId)) throw new Error('Rollback target is not owned by this change set: ' + recordId);
@@ -638,7 +662,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         throw deleteError;
       }
     },
-    restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction) {
+    restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction, expectedAfterImage) {
       const cfg = changeSetDomainConfig_(domain);
       if (!cfg || !snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
         throw new Error('Change-set rollback snapshot is missing or invalid.');
@@ -674,10 +698,12 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         }
         const expectedRevision = Number(snapshot.Record_Revision) + 1;
         if (!rollbackChangeSetId ||
+            !expectedAfterImage ||
+            !changeSetReconciliationSnapshotMatches_(current, expectedAfterImage) ||
             String(current.Change_Set_ID || '') !== String(rollbackChangeSetId) ||
             !Number.isInteger(expectedRevision) ||
             Number(current.Record_Revision) !== expectedRevision) {
-          throw new Error('Change-set rollback target no longer matches this transaction revision; restoration was blocked for Administrator reconciliation.');
+          throw new Error('Change-set rollback target no longer matches this transaction after-image/revision; restoration was blocked for Administrator reconciliation.');
         }
         updateRecordById_(cfg.tab, cfg.id, recordId, restored);
       } else {
@@ -818,8 +844,8 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
         // partially persist and then throw, so the attempted operation must also
         // be included in reverse-order compensation.
         applied.push(item);
-        if (operation.action === 'create') adapter.createRecord(operation.domain, operation.recordId, payload);
-        else if (operation.action === 'update') adapter.updateRecord(operation.domain, operation.recordId, payload);
+        if (operation.action === 'create') item.after = adapter.createRecord(operation.domain, operation.recordId, payload);
+        else if (operation.action === 'update') item.after = adapter.updateRecord(operation.domain, operation.recordId, payload);
         else adapter.deleteRecord(operation.domain, operation.recordId);
       });
       adapter.writeAudit({
@@ -842,8 +868,13 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
       for (let i = applied.length - 1; i >= 0; i--) {
         const item = applied[i], operation = item.operation;
         try {
-          if (operation.action === 'create') adapter.deleteRecord(operation.domain, operation.recordId, changeSet.changeSetId);
-          else adapter.restoreRecord(operation.domain, operation.recordId, item.before, changeSet.changeSetId, operation.action);
+          const expectedAfterImage = item.after || (error && error.expectedAfterImage) || null;
+          if (operation.action === 'create') {
+            adapter.deleteRecord(operation.domain, operation.recordId, changeSet.changeSetId, expectedAfterImage);
+          } else {
+            adapter.restoreRecord(operation.domain, operation.recordId, item.before,
+              changeSet.changeSetId, operation.action, expectedAfterImage);
+          }
         } catch (rollbackError) {
           rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
         }
