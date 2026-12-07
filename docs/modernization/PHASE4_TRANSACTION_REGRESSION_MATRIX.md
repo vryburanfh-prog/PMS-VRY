@@ -907,3 +907,12 @@ These are source-contract and Node CI checks, not live Apps Script or Google She
 Project Health run #47786960865: 233 passed. PMO Snapshot Integrity run #47786960923: 216 passed. Total: 1,167 passed / 0 failed on source/test head `341eda76cfe6cc2c48fafb2e6d14aa676a47095e`.
 
 **Open follow-up:** outer multi-table rollback in `recalculateProjectProgressEngine_` still needs per-table/per-record expected-after-image guards. This shared-helper correction does not close that separate recovery boundary.
+
+
+## 2026-12-07 — progress-engine compare-before-restore
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| `recalculateProjectProgressEngine_` | A multi-table progress write fails while another edit may have changed a progress field | Restore only fields still at the captured before-image or this recalculation's expected after-image; preserve unexpected values and unrelated fields; fail closed for missing/duplicate IDs | `tests/database-bulk-cache-invalidation.test.js`, `tests/progress-rollup-engine.test.js`, `tests/execution-hierarchy-progress.test.js`; Project Controls run #47788075686 | Implemented; 718 tests passed |
+
+Project Health run #47788075624: 233 passed. PMO Snapshot Insert Integrity run #47788075511: 218 passed. Total: 1,169 passed / 0 failed on source/test head `30f972008e5d915b6e00a341bddb89ced8359fce`.
