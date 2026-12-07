@@ -640,7 +640,8 @@ function apiLoginWithPassword(username, password) {
         };
         saveRecordAndAuditUnderLock_(
           DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionRecord, false, null, 'SES', 6,
-          loginAuditCtx, 'LOGIN', 'LOGIN', 'Authentication', 'Password login', 'Password login'
+          loginAuditCtx, 'LOGIN', 'LOGIN', 'Authentication', 'Password login', 'Password login',
+          currentUser.User_ID, null, { Auth_Method: 'PASSWORD' }
         );
         authenticatedUser = currentUser;
         outcome = 'success';
@@ -725,7 +726,8 @@ function apiLoginWithGoogleCredential(idToken) {
         const loginAuditCtx = { email: email, fullName: user.Full_Name, user: { email: email, fullName: user.Full_Name } };
         saveRecordAndAuditUnderLock_(
           DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionRecord, false, null, 'SES', 6,
-          loginAuditCtx, 'LOGIN', 'LOGIN', 'Authentication', 'Google OAuth login', 'Google OAuth login'
+          loginAuditCtx, 'LOGIN', 'LOGIN', 'Authentication', 'Google OAuth login', 'Google OAuth login',
+          user.User_ID, null, { Auth_Method: 'GOOGLE_OAUTH' }
         );
       }
     }
