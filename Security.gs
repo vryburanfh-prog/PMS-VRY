@@ -287,74 +287,115 @@ function applyManagementViewAllPagesPolicy_() {
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  const tabName = DB_CONFIG.TABS.ROLE_PERMISSIONS;
-  const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
-  if (!sheet) throw new Error('Sheet not found: ' + tabName + '. Run the database migration first.');
+    const tabName = DB_CONFIG.TABS.ROLE_PERMISSIONS;
+    const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
+    if (!sheet) throw new Error('Sheet not found: ' + tabName + '. Run the database migration first.');
 
-  const viewModules = [
-    'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
-    'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
-    'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
-    'Repository', 'Weekly_Reports', 'Team_Workload', 'Approvals',
-    'Procurement_Logistics', 'Financial_Monitoring'
-  ];
-  const rows = getTableRecords_(tabName) || [];
-  const byModule = {};
-  rows.forEach(function (row) {
-    if (normalizeRoleName_(row.Role_Name) === 'Management') {
-      const key = String(row.Module_Name || '').trim();
-      if (!byModule[key]) byModule[key] = [];
-      byModule[key].push(row);
-    }
-  });
-
-  let updated = 0;
-  let added = 0;
-  viewModules.forEach(function (moduleName) {
-    const matchingRows = byModule[moduleName] || [];
-    const values = {
-      Role_Name: 'Management', Module_Name: moduleName,
-      Can_View: true, Can_Create: false, Can_Edit: false,
-      Can_Delete: false, Can_Approve: false, Can_Import: false,
-      Can_Export: false
-    };
-    if (matchingRows.length) {
-      matchingRows.forEach(function (row) {
-        if (row.Permission_ID) {
-          updateRecordById_(tabName, 'Permission_ID', row.Permission_ID, values);
-          updated++;
-        }
-      });
-    } else {
-      values.Permission_ID = '';
-      insertRecordWithGeneratedId_(tabName, 'Permission_ID', 'PRM', 4, values);
-      added++;
-    }
-  });
-
-  // Explicitly keep administration and data-transfer modules unavailable.
-  ['Users_Admin', 'Audit_Logs', 'Excel_Import_Export'].forEach(function (moduleName) {
-    (byModule[moduleName] || []).forEach(function (row) {
-      if (row.Permission_ID) {
-        updateRecordById_(tabName, 'Permission_ID', row.Permission_ID, {
-          Role_Name: 'Management', Module_Name: moduleName,
-          Can_View: false, Can_Create: false, Can_Edit: false,
-          Can_Delete: false, Can_Approve: false, Can_Import: false,
-          Can_Export: false
-        });
-        updated++;
+    const viewModules = [
+      'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
+      'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
+      'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
+      'Repository', 'Weekly_Reports', 'Team_Workload', 'Approvals',
+      'Procurement_Logistics', 'Financial_Monitoring'
+    ];
+    const rows = getTableRecords_(tabName) || [];
+    const byModule = {};
+    rows.forEach(function (row) {
+      if (normalizeRoleName_(row.Role_Name) === 'Management') {
+        const key = String(row.Module_Name || '').trim();
+        if (!byModule[key]) byModule[key] = [];
+        byModule[key].push(row);
       }
     });
-  });
 
-  return {
-    success: true,
-    role: 'Management',
-    policy: 'Read-only access to all 15 project workspace pages',
-    updatedRows: updated,
-    addedRows: added,
-    note: 'Project assignment restrictions remain in force. Project Register, Users & Permissions, Audit Logs and Excel Import/Export remain unavailable.'
-  };
+    const updatePlans = [];
+    const insertPlans = [];
+    function planUpdate(moduleName, patch) {
+      const matchingRows = byModule[moduleName] || [];
+      if (matchingRows.length > 1) {
+        throw new Error('Management permission identity is duplicated for module ' + moduleName + '; Administrator review is required.');
+      }
+      if (matchingRows.length === 1) updatePlans.push({ before: Object.assign({}, matchingRows[0]), patch: patch });
+    }
+    viewModules.forEach(function (moduleName) {
+      const values = {
+        Role_Name: 'Management', Module_Name: moduleName,
+        Can_View: true, Can_Create: false, Can_Edit: false,
+        Can_Delete: false, Can_Approve: false, Can_Import: false,
+        Can_Export: false
+      };
+      const matchingRows = byModule[moduleName] || [];
+      if (matchingRows.length > 1) {
+        throw new Error('Management permission identity is duplicated for module ' + moduleName + '; Administrator review is required.');
+      }
+      if (matchingRows.length === 1) updatePlans.push({ before: Object.assign({}, matchingRows[0]), patch: values });
+      else {
+        values.Permission_ID = '';
+        insertPlans.push(values);
+      }
+    });
+
+    // Explicitly keep administration and data-transfer modules unavailable.
+    ['Users_Admin', 'Audit_Logs', 'Excel_Import_Export'].forEach(function (moduleName) {
+      const matchingRows = byModule[moduleName] || [];
+      if (matchingRows.length > 1) {
+        throw new Error('Management permission identity is duplicated for module ' + moduleName + '; Administrator review is required.');
+      }
+      if (matchingRows.length === 1) {
+        updatePlans.push({
+          before: Object.assign({}, matchingRows[0]),
+          patch: {
+            Role_Name: 'Management', Module_Name: moduleName,
+            Can_View: false, Can_Create: false, Can_Edit: false,
+            Can_Delete: false, Can_Approve: false, Can_Import: false,
+            Can_Export: false
+          }
+        });
+      }
+    });
+
+    assertUniqueRecordIdsForMutation_(tabName, 'Permission_ID', updatePlans.map(function (plan) { return plan.before; }));
+    const appliedUpdates = [];
+    const attemptedInserts = [];
+    try {
+      updatePlans.forEach(function (plan) {
+        appliedUpdates.push(plan);
+        updateRecordById_(tabName, 'Permission_ID', plan.before.Permission_ID, plan.patch);
+      });
+      insertPlans.forEach(function (values) {
+        attemptedInserts.push(values);
+        insertRecordWithGeneratedId_(tabName, 'Permission_ID', 'PRM', 4, values);
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + rollbackError.message); } }
+      for (let i = appliedUpdates.length - 1; i >= 0; i--) {
+        const plan = appliedUpdates[i];
+        attempt('permission row ' + plan.before.Permission_ID, function () {
+          updateRecordById_(tabName, 'Permission_ID', plan.before.Permission_ID, plan.before);
+        });
+      }
+      for (let i = attemptedInserts.length - 1; i >= 0; i--) {
+        const permissionId = String(attemptedInserts[i].Permission_ID || '').trim();
+        if (permissionId) attempt('new permission row ' + permissionId, function () {
+          deleteRecordsByIds_(tabName, 'Permission_ID', [permissionId]);
+        });
+      }
+      if (rollbackErrors.length) {
+        throw new Error('Management permission policy update failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+
+    return {
+      success: true,
+      role: 'Management',
+      policy: 'Read-only access to all 15 project workspace pages',
+      updatedRows: updatePlans.length,
+      addedRows: insertPlans.length,
+      note: 'Project assignment restrictions remain in force. Project Register, Users & Permissions, Audit Logs and Excel Import/Export remain unavailable.'
+    };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
