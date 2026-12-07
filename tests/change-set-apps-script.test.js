@@ -1216,7 +1216,8 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
     Object.assign(journal, updates);
    }
   };
-  sandbox.changeSetFindUniqueRecord_ = (tab, field, id) => sandbox.findRecordRowById_(tab, field, id);\n  const fn = vm.runInNewContext(reconciliationHelpers + '\n(' + endpointSource + ')', sandbox);
+  sandbox.changeSetFindUniqueRecord_ = (tab, field, id) => sandbox.findRecordRowById_(tab, field, id);
+  const fn = vm.runInNewContext(reconciliationHelpers + '\n(' + endpointSource + ')', sandbox);
   return { fn, journal, counts: () => ({ auditWrites, journalWrites, verificationCalls, lockReleases }) };
  }
  const committed = harness(true, 'Prepared', true);
