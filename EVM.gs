@@ -257,6 +257,27 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
   return true;
 }
 
+function evmAssertPeriodOpenForReview_(projectId, baseline, controlPeriod, label) {
+  const pid = String(projectId || '').trim();
+  const baselineId = String(baseline && baseline.Cost_Baseline_ID || '').trim();
+  const revision = Number(baseline && baseline.Baseline_Revision);
+  const period = String(controlPeriod || '').trim();
+  if (!pid || !baselineId || !Number.isInteger(revision) || !period) {
+    throw new Error((label || 'EVM evidence') + ' cannot be reviewed without a valid project, baseline revision, and control period.');
+  }
+  const approvedControls = (getTableRecords_(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS) || []).filter(function (row) {
+    return String(row.Project_ID || '').trim() === pid &&
+      String(row.Cost_Baseline_ID || '').trim() === baselineId &&
+      Number(row.Baseline_Revision) === revision &&
+      String(row.Control_Period || '').trim() === period &&
+      String(row.Status || '').trim() === 'Approved';
+  });
+  if (approvedControls.length) {
+    throw new Error((label || 'EVM evidence') + ' cannot be approved because its control period is already closed; use the controlled adjustment process.');
+  }
+  return true;
+}
+
 function evmWriteAudit_(ctx, action, id, previous, next, reason) {
   writeAuditLog_(ctx, action, 'EVM', id, previous || null, next || null, reason || '');
 }
@@ -491,6 +512,8 @@ function apiReviewEvmEarnedValueEvidence(projectId, evidenceId, decision, reason
       throw new Error('Earned Value evidence must be reviewed against the current approved cost-baseline revision.');
     }
 
+    // A submitted record cannot be approved after its independently reconciled period closes.
+    evmAssertPeriodOpenForReview_(auth.projectId, currentBaseline, record.Control_Period, 'Earned Value evidence');
     // Recheck mutable cross-module references at approval, not only at submission.
     evmValidateEvidenceReferences_(auth.projectId, record.Activity_ID, record.WBS_ID, record.Sub_Activity_ID, record.Task_ID);
     if (record.Source_Acceptance_ID) evmValidateQualityAcceptance_(auth.projectId, record.Source_Acceptance_ID,
@@ -559,6 +582,7 @@ function apiReviewEvmActualCost(projectId, actualCostId, decision, reason) {
     if (String(record.Submitted_By || '').trim().toLowerCase() === actor) throw new Error('The cost submitter cannot approve their own transaction.');
     const currentBaseline = evmGetLatestApprovedBaseline_(auth.projectId);
     if (!currentBaseline || String(record.Cost_Baseline_ID) !== String(currentBaseline.Cost_Baseline_ID) || Number(record.Baseline_Revision) !== Number(currentBaseline.Baseline_Revision)) throw new Error('Actual Cost must be reviewed against the current approved cost-baseline revision.');
+    evmAssertPeriodOpenForReview_(auth.projectId, currentBaseline, record.Control_Period, 'Actual Cost transaction');
     if (record.Source_Financial_ID) {
       const financial = evmFindOwnedRecord_(resolvePhase11TabName_('financials'), 'Financial_ID', record.Source_Financial_ID, auth.projectId, 'Financial monitoring item');
       if (String(financial.Cost_Category || '').trim() !== String(record.Cost_Category || '').trim()) {
