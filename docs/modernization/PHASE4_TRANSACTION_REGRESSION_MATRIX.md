@@ -964,3 +964,12 @@ Project Health run #47808046079: 233 passed. Total: 1,176 passed / 0 failed on s
 | Change Set `writeAudit` adapter | Audit append returns but the row is absent, duplicated, malformed, or does not match the event envelope | Force fresh readback and require exactly one exact actor/action/module/transaction/event match before continuing | `tests/change-set-apps-script.test.js`; Project Controls run #47808330432 | Implemented; 723 tests passed |
 
 Project Health run #47808330371: 233 passed. PMO Snapshot Integrity run #47808330539: 221 passed. Total: 1,177 passed / 0 failed on source/test head `95f3d8c50a65e564e0013777e7cb2964f57f83f5`.
+
+
+## 2026-12-07 — Administrator reconciliation audit readback and retry
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| Administrator reconciliation | Decision audit append is missing, duplicated, mismatched, or persists while the append response throws | Require fresh exact audit readback before journal update; leave journal unchanged on missing readback; retry reuses an exact persisted audit instead of duplicating it | `tests/change-set-apps-script.test.js`; Project Controls run #47808635346 | Implemented; 723 tests passed |
+
+Project Health run #47808635367: 233 passed. PMO Snapshot Integrity run #47808635360: 221 passed. Total: 1,177 passed / 0 failed on source/test head `1700805a188cbf97491d2489282ae06484880d97`.
