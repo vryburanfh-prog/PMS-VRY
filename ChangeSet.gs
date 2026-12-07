@@ -666,9 +666,28 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       changeSetValidateDeleteSafety_(domain, recordId, pid, current, rollbackChangeSetId);
       try {
         deleteRecordById_(cfg.tab, cfg.id, recordId);
+        // A successful helper return is not proof that the row is durably gone.
+        // Invalidate cached data and verify the exact target ID before allowing
+        // the transaction coordinator to continue to its next operation.
+        invalidateTableCache_(cfg.tab);
+        const remainingAfterDelete = (getTableRecords_(cfg.tab) || []).filter(function (row) {
+          return String(row[cfg.id] || '').trim() === String(recordId || '').trim();
+        });
+        if (remainingAfterDelete.length !== 0) {
+          throw new Error('Change-set delete readback did not confirm that the target record was removed.');
+        }
       } catch (deleteError) {
         try {
-          const restoredRow = findRecordRowById_(cfg.tab, cfg.id, recordId);
+          // The delete may have persisted before its response failed. Re-read
+          // after cache invalidation so compensation acts on durable state.
+          invalidateTableCache_(cfg.tab);
+          const remainingRows = (getTableRecords_(cfg.tab) || []).filter(function (row) {
+            return String(row[cfg.id] || '').trim() === String(recordId || '').trim();
+          });
+          if (remainingRows.length > 1) {
+            throw new Error('The delete target ID is duplicated after the attempted delete; restoration requires Administrator reconciliation.');
+          }
+          const restoredRow = remainingRows[0] || null;
           if (!restoredRow) {
             const restore = Object.assign({}, current);
             delete restore._rowIndex;
