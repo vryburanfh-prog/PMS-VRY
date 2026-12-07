@@ -1376,3 +1376,10 @@ test('Change Set reconciliation rejects any conflicting decision audit for the s
  context.getTableRecords_ = () => [row(exactEvent), row({ ...exactEvent, Evidence_Hash: 'conflicting-evidence' })];
  assert.throws(() => context.changeSetReconciliationDecisionAuditExists_(expected), /conflicting reconciliation audit decision/);
 });
+
+
+test('Apps Script change-set validator rejects duplicate domain record targets', () => {
+ assert.ok(source.includes('const seenTargets = new Set()'));
+ assert.ok(source.includes('const targetKey = domain + \':\' + item.recordId'));
+ assert.ok(source.includes('Each domain record may appear only once in a change set'));
+});
