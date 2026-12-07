@@ -8,7 +8,9 @@ const vm = require('node:vm');
 
 const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8').replace(/\r\n/g, '\n');
 const engineMatch = databaseSource.match(/function recalculateProjectProgressEngine_\(projectId\) \{[\s\S]*?\n\}\n/);
+const rollbackHelperMatch = databaseSource.match(/function restoreProgressRowsIfUnchanged_\(tabName, idField, snapshots, expectedById\) \{[\s\S]*?\n\}\n/);
 assert.ok(engineMatch, 'expected the Apps Script project progress roll-up engine');
+assert.ok(rollbackHelperMatch, 'expected guarded progress snapshot compensation helper');
 
 function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], activities = [], failMainWriteOnce = false } = {}) {
   const tables = {
@@ -47,7 +49,7 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], 
     getNowTimestamp_: () => '2026-12-03T00:00:00Z'
   };
   vm.createContext(sandbox);
-  vm.runInContext(engineMatch[0] + '\nthis.runEngine = recalculateProjectProgressEngine_;', sandbox);
+  vm.runInContext(rollbackHelperMatch[0] + '\n' + engineMatch[0] + '\nthis.runEngine = recalculateProjectProgressEngine_;', sandbox);
   let result = null;
   let error = null;
   try {
