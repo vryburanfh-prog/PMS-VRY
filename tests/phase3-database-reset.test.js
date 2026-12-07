@@ -282,6 +282,28 @@ test('database snapshot restoration restores values, formulas, expanded rows, an
   assert.equal(writes.length, 1);
 });
 
+test('database snapshot restoration invalidates cache even when a restore write fails', () => {
+  let invalidated = null;
+  const sheet = {
+    getLastRow: () => 2,
+    getMaxRows: () => 2,
+    getRange: () => ({
+      clearContent: () => {},
+      setValues: () => { throw new Error('simulated Sheets write failure'); },
+      setFormula: () => {}
+    })
+  };
+  const context = { invalidateTableCache_: name => { invalidated = name; } };
+  vm.createContext(context);
+  vm.runInContext(extractFunction('restoreDatabaseSheetSnapshot_'), context);
+  assert.throws(() => context.restoreDatabaseSheetSnapshot_({
+    name: 'System_Settings', sheet, lastCol: 2,
+    values: [['setting', 'value']], formulas: [['', '']]
+  }), /simulated Sheets write failure/);
+  assert.equal(invalidated, 'System_Settings',
+    'cache invalidation must be attempted even when snapshot restoration is incomplete');
+});
+
 test('database snapshot restoration expands a shortened target before restoring its original row count', () => {
   const helper = extractFunction('restoreDatabaseSheetSnapshot_');
   const grid = [['ID', 'Value'], ['P-NEW', 'New']];
