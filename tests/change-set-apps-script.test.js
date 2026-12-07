@@ -1403,8 +1403,8 @@ test('Change Set reconciliation rejects any conflicting decision audit for the s
   Disposition: 'CONFIRM_COMMITTED', Evidence_Hash: 'evidence-1',
   Affected_Operation_Count: 2
  };
- const row = event => ({ Action: 'CHANGE_SET_RECONCILIATION', Module_Name: 'Change_Management',
-  Record_ID: 'CS-1', Updated_Value: JSON.stringify(event) });
+ const row = (event, userEmail = 'admin@example.com') => ({ Action: 'CHANGE_SET_RECONCILIATION', Module_Name: 'Change_Management',
+  Record_ID: 'CS-1', User_Email: userEmail, Updated_Value: JSON.stringify(event) });
  const context = {
   DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
   invalidateTableCache_: () => true,
@@ -1421,6 +1421,9 @@ test('Change Set reconciliation rejects any conflicting decision audit for the s
  assert.throws(() => context.changeSetReconciliationDecisionAuditExists_(expected), /conflicting reconciliation audit decision/);
  context.getTableRecords_ = () => [row({ ...exactEvent, Project_ID: 'P-2' })];
  assert.throws(() => context.changeSetReconciliationDecisionAuditExists_(expected), /conflicting reconciliation audit decision/);
+ context.getTableRecords_ = () => [row(exactEvent, 'different-admin@example.com')];
+ assert.throws(() => context.changeSetReconciliationDecisionAuditExists_(expected), /conflicting reconciliation audit decision/,
+  'audit-row actor provenance must match the actor attested inside the decision event');
 });
 
 
