@@ -1422,3 +1422,21 @@ test('Change Set rollback verifies exact expected after-images before deleting o
  assert.match(source, /adapter\.deleteRecord\(operation\.domain, operation\.recordId, changeSet\.changeSetId, expectedAfterImage\)/);
 });
 
+test('Change Set journal transitions use compare-and-set and never overwrite an uncertain initial write', () => {
+ const writerStart = source.indexOf('writeJournal: function (journal, expectedCurrent)');
+ const writerEnd = source.indexOf('createRecord: function', writerStart);
+ assert.ok(writerStart >= 0 && writerEnd > writerStart);
+ const writer = source.slice(writerStart, writerEnd);
+ assert.match(writer, /changeSetReconciliationSnapshotMatches_\(existing, expectedCurrent\)/);
+ assert.match(writer, /no expected before-image was supplied/);
+ const executorStart = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const executorEnd = source.indexOf('function changeSetReconciliationValueEqual_', executorStart);
+ assert.ok(executorStart >= 0 && executorEnd > executorStart);
+ const executor = source.slice(executorStart, executorEnd);
+ assert.match(executor, /adapter\.writeJournal\(journal, prior\)/);
+ assert.match(executor, /adapter\.writeJournal\(Object\.assign\(\{\}, journal, \{ Status: 'Committed'/);
+ assert.match(executor, /adapter\.writeJournal\(rollbackJournal, journal\)/);
+ assert.match(executor, /Initial Prepared journal write left an uncertain state/);
+ assert.match(executor, /preparedJournalWriteSucceeded/);
+});
+
