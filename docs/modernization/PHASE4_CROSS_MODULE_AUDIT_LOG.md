@@ -1462,3 +1462,12 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact tested source/test head:** e6193798ea327615dd2c4c87632b23e263eeb164.
 - **CI:** Project Controls **725/725**, Project Health **233/233**, PMO Snapshot Integrity **221/221** — **1,179 passed / 0 failed**. [Project Controls run #47815947053](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947053) · [Project Health run #47815947007](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947007) · [PMO Snapshot Integrity run #47815947080](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947080).
 - **Disposition:** this closes the source-level Change Set delete confirmation gap only. It does not establish live Apps Script/Google Sheets acceptance. No deployment, migration, production data change, or paid service was used.
+
+## 2026-12-07 continuation — Change Set audit-row metadata binding
+
+- **Finding:** append readback verified the generated Audit_ID, actor email, and serialized event, but did not verify the persisted row's top-level Action, Module_Name, or Record_ID. Those columns are used by subsequent reconciliation searches.
+- **Correction:** Change Set audit append now requires the exact expected Action, Change_Management module, Change_Set_ID record key, authenticated User_Email, and canonical event envelope before the transaction may continue.
+- **Regression coverage:** runtime adapter tests exercise the valid row and mismatched Action, Module_Name, Record_ID, and User_Email cases. The existing mismatched-event assertion was updated to the stronger failure contract.
+- **Exact tested source/test head:** 7e9361cfba07ee8e98d235426bfef9ab9f8480f2.
+- **CI:** Project Controls **726/726**, Project Health **233/233**, PMO Snapshot Integrity **221/221** — **1,180 passed / 0 failed**. [Project Controls run #47816726949](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726949) · [Project Health run #47816726900](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726900) · [PMO Snapshot Integrity run #47816726998](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726998).
+- **Disposition:** this closes the source-level audit-row metadata verification gap only. Live Apps Script/Sheets acceptance remains unverified; no deployment, migration, production data change, or paid service was used.
