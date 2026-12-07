@@ -2145,5 +2145,25 @@ function writeAuditLog_(userCtx, action, moduleName, recordId, prevVal, newVal, 
     Updated_Value: newVal !== undefined && newVal !== null ? JSON.stringify(newVal) : '',
     Reason_For_Change: reason || ''
   };
-  return insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5, auditRecord);
+  const auditId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5, auditRecord);
+  invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+  const matches = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+    return String(row.Audit_ID || '').trim() === String(auditId || '').trim();
+  });
+  if (matches.length !== 1) {
+    throw new Error('Audit append readback is missing or ambiguous for Audit_ID ' + String(auditId || ''));
+  }
+  const persisted = matches[0];
+  const sameCell = function (left, right) {
+    if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+    return left === right;
+  };
+  const mismatchedFields = Object.keys(auditRecord).filter(function (key) {
+    return !sameCell(persisted[key], auditRecord[key]);
+  });
+  if (mismatchedFields.length) {
+    throw new Error('Audit append readback differs from the attempted row for Audit_ID ' +
+      auditId + ': ' + mismatchedFields.join(', '));
+  }
+  return auditId;
 }
