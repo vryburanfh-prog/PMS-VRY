@@ -3380,7 +3380,7 @@ function apiSaveTask(payload) {
     try { rollSummary = recalculateProjectProgressEngine_(projectId); }
     catch (error) {
       rollbackExecutionMutationAndRecalculate_(DB_CONFIG.TABS.TASKS, 'Task_ID', id,
-        projectId, existing, auditAction, priorAuditIds, error);
+        projectId, existing, auditAction, priorAuditIds, error, 'WBS_Schedule', existing ? Object.assign({}, existing, record) : null);
       throw error;
     }
     return { success: true, task: Object.assign({}, record, { Task_ID: id }), rollSummary };
