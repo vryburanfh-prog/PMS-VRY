@@ -616,8 +616,24 @@ function updateRecordById_(tabName, idColumn, recordId, updatesObj) {
       const rollbackErrors = [];
       attemptedRuns.slice().reverse().forEach(function (run) {
         try {
-          sheet.getRange(r + 1, run[0].index + 1, 1, run.length)
-            .setValues([run.map(function (item) { return values[r][item.index]; })]);
+          const targetRange = sheet.getRange(r + 1, run[0].index + 1, 1, run.length);
+          const currentValues = targetRange.getValues()[0];
+          const beforeValues = run.map(function (item) { return values[r][item.index]; });
+          const expectedValues = run.map(function (item) { return item.value; });
+          const sameCell = function (left, right) {
+            if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+            return left === right;
+          };
+          const matches = function (actual, expected) {
+            return actual.length === expected.length && actual.every(function (value, index) {
+              return sameCell(value, expected[index]);
+            });
+          };
+          if (matches(currentValues, beforeValues)) return;
+          if (!matches(currentValues, expectedValues)) {
+            throw new Error('Target cells changed after the attempted write; automatic compensation was refused.');
+          }
+          targetRange.setValues([beforeValues]);
         } catch (rollbackError) {
           rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
         }
