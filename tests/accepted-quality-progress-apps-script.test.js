@@ -122,7 +122,7 @@ test('quality acceptance compensation continues audit cleanup and recalculation 
 });
 
 
-test('quality acceptance snapshots pre-existing audit IDs before its save for safe downstream rollback', () => {
+test('quality acceptance reuses the shared save helper's exact audit before-image for safe downstream rollback', () => {
   const governance = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
   const start = governance.indexOf('function apiRecordQualityAcceptance(');
   const end = governance.indexOf('\nfunction ', start + 1);
@@ -132,7 +132,7 @@ test('quality acceptance snapshots pre-existing audit IDs before its save for sa
   const save = body.indexOf('saveRecordAndAuditUnderLock_(');
   const rollback = body.indexOf("'RECORD_QUALITY_ACCEPTANCE', acceptanceTransaction.priorAuditIds || [], progressError");
   assert.ok(snapshot >= 0 && save > snapshot,
-    'pre-existing audit IDs must be captured before the acceptance record/audit transaction');
+    'the shared save helper must capture prior audit IDs before the acceptance audit append');
   assert.ok(body.includes('undefined, undefined, undefined, acceptanceTransaction'), 'shared save helper must return its captured audit before-image');
   assert.ok(rollback > save,
     'downstream progress rollback must preserve the pre-existing audit ID snapshot');
