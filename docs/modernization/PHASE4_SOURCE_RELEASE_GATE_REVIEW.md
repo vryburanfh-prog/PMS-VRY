@@ -314,3 +314,18 @@ Exact tested PR head: `f52db4760ad91f779fdf077473c26e5709d21ac6`. All three sour
 - Total: **1,109 passed / 0 failed**.
 
 These are Node/VM/mock/static checks only. No live Apps Script or Google Sheets behavior is claimed. Phase 4 remains open for the wider cross-module source audit and final release-gate reconciliation.
+
+
+## 2026-12-07 continuation — Project status lifecycle integrity
+
+The project-register create/update path allowed a caller to set `Project_Status = Archived` directly, even though the dedicated archive/restore API is responsible for synchronizing `Project_Status` and `Is_Archived`. This could leave the two lifecycle fields inconsistent and bypass the controlled archive transition.
+
+**Correction:** added a shared project-status normalizer to both project creation and update. It accepts only the UI-supported operational values (`Planning`, `Active`, `On Hold`, `Delayed`, `Completed`) and rejects `Archived`; archive and restore remain exclusively controlled by `apiArchiveProject`. Regression coverage verifies allowed values and the rejected archive bypass. The project-creation transaction harness was updated to load the shared helper; after that fixture correction, all workflows passed.
+
+Exact tested PR head: `d81fbc279ccc05e37844569dd8c3cdb733b1a9d2`.
+- Project Controls: **683 passed / 0 failed** — [run #47722648545](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722648545).
+- Project Health: **233 passed / 0 failed** — [run #47722648589](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722648589).
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — [run #47722648524](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722648524).
+- Total: **1,110 passed / 0 failed**.
+
+Source-level Node/VM/mock/static evidence only. Deployed Apps Script and real Google Sheets behavior remain unverified. Phase 4 remains open pending the remaining cross-module source audit and final release-gate reconciliation.
