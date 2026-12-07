@@ -1158,3 +1158,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head 765bf00e207dfb085be2ce3b410d8dccb5e1b162: Project Controls 736/736; Project Health 237/237; PMO Snapshot Integrity 221/221; total **1,194/1,194**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554597) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554553) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554583).
 
 **Limit:** source-level evidence only. Live Sheets duplicate-ID detection and deployed Apps Script/browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification was performed.
+
+
+## 2026-12-08 — EVM post-submission period-closure release-gate evidence
+
+- [x] Actual Cost review rechecks whether the exact project/baseline revision/control period has already been approved/closed.
+- [x] Earned Value evidence review applies the same closure recheck.
+- [x] Closure matching is isolated by Project_ID, Cost_Baseline_ID, Baseline_Revision, and Control_Period; unrelated projects/revisions do not block review.
+- [x] All three free GitHub Actions workflows passed on exact source/test head a295d3c213d5abc008914a5bb55915a66807c175: Project Controls 737/737; Project Health 237/237; PMO Snapshot Insert Integrity 221/221; total **1,195/1,195**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868456628) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455875) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455814).
+
+**Limit:** source-level evidence only. Live EVM period close/review, deployed Apps Script, Sheets, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification was performed.
