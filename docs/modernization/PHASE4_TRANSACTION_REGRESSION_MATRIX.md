@@ -759,3 +759,16 @@ All three source-level workflows completed successfully. The failure injection u
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47776632768](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47776632768).
 
 All three source-level workflows completed successfully. These tests validate source contracts and do not simulate live Sheets partial-write failures. Rollback itself may fail under an actual service outage; the helper surfaces that as an incomplete rollback instead of silently claiming success. No live authentication sessions, spreadsheet data, deployment, or migration were modified. Phase 4 remains open.
+
+
+## 2026-12-07 continuation — deletion audit rollback cache consistency
+
+- `apiAdminDeleteUser` now invalidates the Audit_Logs table cache before searching for a deletion audit row to compensate after an audit append throws.
+- This covers the partial-persist case: the audit append may reach Sheets before the write call reports failure, while the pre-append cache still contains the earlier table state.
+- Added a regression assertion requiring cache invalidation to occur inside failed-audit cleanup and before the compensating audit-table read.
+- Application change: `6e401af685a62d29e6613a6a6bd1c48d4decc155`; exact tested source/test head: `74a36ea576fe5bf9d8a808d00f874724b2791d4f`.
+- Project Controls Tests: **passed** — [run #47778440334](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778440334).
+- Project Health Tests: **passed** — [run #47778440686](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778440686).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47778440179](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778440179).
+
+All three source-level workflows passed. The regression is a source-contract check; it does not simulate a live Google Sheets append that persists and then throws. No live data, deployment, or migration was changed. Phase 4 remains open.
