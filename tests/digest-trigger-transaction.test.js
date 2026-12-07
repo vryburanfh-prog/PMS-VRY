@@ -98,3 +98,80 @@ test('digest trigger preflight rejects null, blank, string, and missing persiste
       'invalid persisted hour must fail closed: ' + raw);
   }
 });
+
+test('digest trigger rollback preserves pre-existing audit history when the cache was stale', () => {
+  const fn = extractFunction('apiSaveDigestTriggerConfig');
+  const handler = 'runPmoDigestTrigger';
+  let raw = JSON.stringify({ enabled: true, frequency: 'DAILY', hourOfDay: 8, recipients: 'ops@example.com', projectId: '' });
+  const priorAudit = {
+    Audit_ID: 'AUD-OLD', Action: 'ENABLE_DIGEST_TRIGGER',
+    Module_Name: 'PMO_Digest_Trigger', Record_ID: 'PORTFOLIO',
+    User_Email: 'admin@example.com', Updated_Value: '{}'
+  };
+  const auditRows = [priorAudit];
+  let cacheFresh = false;
+  const triggers = [{ getHandlerFunction: () => handler }];
+  const properties = {
+    getProperty: () => raw,
+    setProperty: (_key, value) => { raw = value; },
+    deleteProperty: () => { raw = null; }
+  };
+  const context = {
+    PHASE17_PROP_KEY_: 'PMO_DIGEST_CONFIG',
+    PHASE17_TRIGGER_HANDLER_: handler,
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    assertPermission_: () => ({ role: 'Administrator', email: 'admin@example.com' }),
+    isPhase17Admin_: () => true,
+    PropertiesService: { getScriptProperties: () => properties },
+    ScriptApp: {
+      WeekDay: { MONDAY: 'MONDAY' },
+      getProjectTriggers: () => triggers.slice(),
+      deleteTrigger: trigger => {
+        const index = triggers.indexOf(trigger);
+        if (index >= 0) triggers.splice(index, 1);
+      },
+      newTrigger: name => {
+        const builder = {
+          timeBased: () => builder,
+          everyDays: () => builder,
+          everyWeeks: () => builder,
+          onWeekDay: () => builder,
+          atHour: () => builder,
+          create: () => {
+            const trigger = { getHandlerFunction: () => name };
+            triggers.push(trigger);
+            return trigger;
+          }
+        };
+        return builder;
+      }
+    },
+    invalidateTableCache_: () => { cacheFresh = true; },
+    getTableRecords_: () => cacheFresh ? auditRows.slice() : [],
+    writeAuditLog_: (_ctx, action, moduleName, recordId, _before, event) => {
+      auditRows.push({
+        Audit_ID: 'AUD-NEW', Action: action, Module_Name: moduleName, Record_ID: recordId,
+        User_Email: 'admin@example.com', Updated_Value: JSON.stringify(event)
+      });
+      throw new Error('simulated audit append response loss');
+    },
+    deleteRecordsByIds_: (_tab, _field, ids) => {
+      for (let i = auditRows.length - 1; i >= 0; i--) {
+        if (ids.includes(auditRows[i].Audit_ID)) auditRows.splice(i, 1);
+      }
+    }
+  };
+  const run = vm.runInNewContext('(' + fn + ')', context);
+  assert.throws(() => run({
+    enabled: false, frequency: 'WEEKLY', hourOfDay: 9, recipients: 'new@example.com'
+  }, ''), /simulated audit append response loss/);
+  assert.equal(raw, JSON.stringify({
+    enabled: true, frequency: 'DAILY', hourOfDay: 8,
+    recipients: 'ops@example.com', projectId: ''
+  }), 'failed configuration must restore the original property');
+  assert.equal(auditRows.length, 1);
+  assert.equal(auditRows[0].Audit_ID, 'AUD-OLD',
+    'rollback must preserve the pre-existing audit row captured before mutation');
+  assert.equal(triggers.length, 1, 'rollback must restore the prior trigger schedule');
+});
