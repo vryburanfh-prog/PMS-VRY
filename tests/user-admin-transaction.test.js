@@ -59,3 +59,17 @@ test('apiUpdateUser verifies newly-created assignment deletion and still attempt
   assert.match(body, /New related assignment rows have missing Assignment_ID values/);
   assert.match(body, /Duplicate Assignment_ID; restoration is unsafe/);
 });
+
+test('apiUpdateUser refuses to restore session or assignment IDs that changed ownership', () => {
+  const body = extractFunction('apiUpdateUser');
+  const sessionGuard = body.indexOf("String(matches[0].User_ID || '').trim() !== String(userId).trim()");
+  const sessionWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, session)");
+  assert.ok(sessionGuard >= 0 && sessionWrite > sessionGuard,
+    'a same-ID session must still belong to the target user before restoration');
+
+  const assignmentGuard = body.indexOf('const belongsToTarget =');
+  const assignmentProjectGuard = body.indexOf("String(current.Project_ID || '').trim() !== String(row.Project_ID || '').trim()");
+  const assignmentWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row)");
+  assert.ok(assignmentGuard >= 0 && assignmentProjectGuard > assignmentGuard && assignmentWrite > assignmentProjectGuard,
+    'a same-ID assignment must still belong to the original user and project before restoration');
+});
