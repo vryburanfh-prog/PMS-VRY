@@ -74,6 +74,16 @@ const payload = {
   Overall_Actual_Progress: 0
 };
 
+test('project creation rejects an Archived status before writing project or assignment rows', () => {
+  const h = createHarness();
+  assert.throws(() => h.context.apiCreateProject({ ...payload, Project_Status: 'Archived' }),
+    /dedicated project lifecycle action/);
+  assert.equal(h.tables.Projects.length, 0);
+  assert.equal(h.tables.Project_Assignments.length, 0);
+  assert.equal(h.tables.Audit_Logs.length, 0);
+  assert.equal(h.isLocked(), false);
+});
+
 test('project creation commits project, creator assignment and audit together on success', () => {
   const h = createHarness();
   const result = h.context.apiCreateProject({ ...payload });
