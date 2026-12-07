@@ -695,3 +695,45 @@ test('EVM reference lookups fail closed on duplicate IDs and cross-table WBS amb
     /duplicated across Main WBS and legacy Sub WBS/
   );
 });
+
+
+test('EVM calculation source ledgers reject blank and duplicate record identities', () => {
+  const start = source.indexOf('function evmAssertUniqueLedgerIdentities_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(start >= 0 && end > start, 'EVM ledger identity guard must exist');
+  const guard = vm.runInNewContext('(' + source.slice(start, end) + ')', {});
+  assert.equal(guard([{ EVM_Control_ID: 'CTRL-1' }, { EVM_Control_ID: 'CTRL-2' }],
+    'EVM_Control_ID', 'controls'), true);
+  assert.throws(() => guard([{ Actual_Cost_ID: 'AC-1' }, { Actual_Cost_ID: 'AC-1' }],
+    'Actual_Cost_ID', 'actual costs'), /missing or duplicate Actual_Cost_ID/);
+  assert.throws(() => guard([{ EV_Evidence_ID: '' }],
+    'EV_Evidence_ID', 'evidence'), /missing or duplicate EV_Evidence_ID/);
+});
+
+test('EVM period calculation rejects ambiguous controls and duplicate cumulative source-ledger identities', () => {
+  const start = source.indexOf('function apiCalculateEvmPeriod(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(start >= 0 && end > start, 'EVM period calculator must exist');
+  const body = source.slice(start, end);
+  assert.match(body, /evmAssertUniqueLedgerIdentities_\(controls, 'EVM_Control_ID'/);
+  assert.match(body, /evmAssertUniqueLedgerIdentities_\(allActualCosts, 'Actual_Cost_ID'/);
+  assert.match(body, /evmAssertUniqueLedgerIdentities_\(allEvidence, 'EV_Evidence_ID'/);
+  assert.match(body, /periodControls\.length > 1/);
+  assert.doesNotMatch(body, /const control = controls\.find\(/);
+});
