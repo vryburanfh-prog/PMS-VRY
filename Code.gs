@@ -6827,6 +6827,9 @@ function apiSaveDigestTriggerConfig(payload, activeProjectId) {
       }
     }
     var auditAction = enabled ? 'ENABLE_DIGEST_TRIGGER' : 'DISABLE_DIGEST_TRIGGER';
+    // Capture a fresh audit before-image before the trigger transaction starts;
+    // stale cached IDs could otherwise cause rollback to delete older history.
+    invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
     var priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function(row) {
       return String(row.Action || '') === auditAction &&
         String(row.Module_Name || '') === 'PMO_Digest_Trigger' &&
