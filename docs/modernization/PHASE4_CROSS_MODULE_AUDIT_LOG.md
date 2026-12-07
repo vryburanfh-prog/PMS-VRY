@@ -1269,3 +1269,18 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Total: 1,167 passed / 0 failed.** These are Node/VM/mock/static checks only.
 - Remaining limitation: the outer `recalculateProjectProgressEngine_` catch still restores multi-table snapshots by ID without exact full-row after-image verification. The new guard protects compensation inside the shared batch-write helper; it does not yet close that outer transaction recovery gap.
 - No live Apps Script/Sheets testing, deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — progress-engine guarded compensation
+
+- Updated `recalculateProjectProgressEngine_` to maintain an expected-after-image ledger for each progress field written during input initialization and hierarchy roll-up (Activities, Sub-Activities, Tasks, Main WBS, and Project).
+- Outer recovery now rereads each target by unique ID and restores only fields that still equal either the captured before-image (already restored/no-op) or this recalculation's expected after-image. Unexpected intervening values, missing rows, and duplicate IDs fail closed and are surfaced as incomplete rollback rather than overwritten.
+- Compensation writes only fields owned by the progress transaction; it no longer replays whole snapshot rows and therefore avoids rewriting unrelated fields/formulas during recovery.
+- Added regressions for same-field intervening edits and preserving unrelated fields; updated progress-engine harnesses to load the guarded restoration helper.
+- Exact source/test head: `30f972008e5d915b6e00a341bddb89ced8359fce`.
+- Project Controls: **718 passed / 0 failed** — [run #47788075686](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47788075686).
+- Project Health: **233 passed / 0 failed** — [run #47788075624](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47788075624).
+- PMO Snapshot Insert Integrity: **218 passed / 0 failed** — [run #47788075511](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47788075511).
+- **Total: 1,169 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets acceptance was performed.
+- This closes the identified outer progress-engine snapshot overwrite gap at source level. Further audit remains for Change Set before-image/recovery consistency and other independent transaction paths.
+- No deployment, migration, or live database modification occurred.
