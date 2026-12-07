@@ -1326,3 +1326,16 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **219 passed / 0 failed** — [run #47807161688](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47807161688).
 - **Total: 1,174 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets transaction was executed.
 - Remaining work: continue checking audit writer response uncertainty and the complete Prepared → apply → Committed/Rolled_Back/Rollback_Failed/reconciliation state machine. No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — generated-ID audit append compensation
+
+- Shared `insertRecordWithGeneratedId_` and `insertRecordWithProvidedId_` compensation now reread the persisted row and compare every cell against the exact attempted row before deleting it after a failed append. A same-ID row whose contents changed is preserved; ambiguous or changed rows produce an explicit incomplete-rollback error.
+- Both helpers now set `rollbackFailed = true` on incomplete compensation. The Change Set transaction coordinator consumes that signal and records `Rollback_Failed` rather than incorrectly claiming a clean `Rolled_Back` outcome when an audit append could not be safely compensated.
+- Regression coverage: `tests/atomic-generated-id-insert.test.js` verifies exact-row cleanup, preservation of changed generated/caller-ID rows, and propagation of the incomplete-rollback flag.
+- Exact tested source/test head: `65b0d9d386edbf766a271e84f18fae2b195c6509`.
+- Project Controls: **722 passed / 0 failed** — [run #47808046147](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808046147).
+- Project Health: **233 passed / 0 failed** — [run #47808046079](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808046079).
+- PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47808046124](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808046124).
+- **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets transaction was executed.
+- Remaining work: finish the broader Change Set state-machine and cross-module response-readback review. No deployment, migration, or live database modification occurred.
