@@ -490,3 +490,29 @@ These are Node/VM/mock/static checks, not live Apps Script acceptance. No deploy
 ### Remaining scope
 
 Continue the broader audit of remaining cross-module writes and derived-record rollback paths, then complete final source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
+
+
+## 2026-12-07 continuation — Progress Log partial-insert rollback
+
+A focused review of the progress reporting transaction found that a failed generated-ID insert could leave a partially inserted Progress Log behind: the insert helper mutates the record's `Log_ID` before writing, but a thrown write prevents the return-value assignment that the old rollback path relied on.
+
+### Corrections
+
+- The Progress Log catch path now recovers `Log_ID` from the mutated record object when the generated-ID insert throws after assigning the ID, then attempts to delete that partially inserted row.
+- Update audit IDs are snapshotted before the first write. Create audit IDs are snapshotted only after the generated `Log_ID` is known and before the audit append.
+- Audit cleanup is gated on successful prior-audit snapshot capture, so a snapshot-read failure does not trigger speculative deletion of historical audit rows.
+- The existing project progress recalculation engine was inspected: it already snapshots and compensates Project, Main WBS, Activity, Sub-Activity, and Task progress/derived inputs when recalculation fails. The Progress Log transaction therefore relies on the engine's own rollback for derived progress and restores the linked Activity and Progress Log in its outer compensation path.
+- Added `tests/progress-log-transaction-compensation.test.js` and wired it into the Project Controls workflow so the partial-insert and audit-identity checks actually execute in CI.
+
+### Regression coverage and CI evidence
+
+- Project Controls: **703 passed / 0 failed** — [run #47751731108](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47751731108), workflow head `17033a3c83e8788eb84b12511ae6ca24ee2043dd`.
+- Project Health: **233 passed / 0 failed** — [run #47751655318](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47751655318), source/test head `bcc2600400ea60b89b8c05f49ba5b5a9b103960a`.
+- PMO Snapshot Insert Integrity: **203 passed / 0 failed** — [run #47751655240](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47751655240), source/test head `bcc2600400ea60b89b8c05f49ba5b5a9b103960a`.
+- Combined: **1,139 passed / 0 failed**. The only difference between the Project Controls workflow head and the other two validated heads is the workflow configuration that adds the new Progress Log test file; application source and test content are the same.
+
+These are Node/VM/mock/static checks. No live Apps Script/Google Sheets partial-write or rollback acceptance is claimed. No deployment, migration, or live database modification occurred.
+
+### Remaining scope
+
+Continue the remaining cross-module write/rollback review and final source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
