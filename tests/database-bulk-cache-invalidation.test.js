@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
 
@@ -78,4 +79,58 @@ test('multi-sheet transaction ID preflight rejects missing, repeated, or ambiguo
   assert.match(helper, /if \(seen\[id\]\)/);
   assert.match(helper, /matches\.length !== 1/);
   assert.ok(helper.indexOf('matches.length !== 1') < helper.lastIndexOf('return true'));
+});
+
+
+test('single-record update compensates all attempted column runs when a later write persists then throws', () => {
+  const helper = databaseHelper('updateRecordById_');
+  const original = [
+    ['Record_ID', 'A', 'B', 'C'],
+    ['R-1', 'old-A', 'keep-B', 'old-C']
+  ];
+  const grid = original.map(row => row.slice());
+  const writes = [];
+  let injected = false;
+  let invalidations = 0;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues() {
+          return grid.slice(row - 1, row - 1 + numRows)
+            .map(values => values.slice(column - 1, column - 1 + numColumns));
+        },
+        setValues(values) {
+          writes.push({ row, column, values: values.map(value => value.slice()) });
+          for (let r = 0; r < values.length; r++) {
+            for (let c = 0; c < values[r].length; c++) {
+              grid[row - 1 + r][column - 1 + c] = values[r][c];
+            }
+          }
+          if (column === 4 && !injected) {
+            injected = true;
+            throw new Error('simulated write persisted before transport failure');
+          }
+        }
+      };
+    }
+  };
+  const lock = { hasLock: () => false, waitLock: () => {}, releaseLock: () => {} };
+  const context = {
+    LockService: { getScriptLock: () => lock },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => { invalidations++; }
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.updateRecordById_('Users', 'Record_ID', 'R-1', { A: 'new-A', C: 'new-C' }),
+    /simulated write persisted before transport failure/);
+  assert.deepEqual(grid, original, 'both the successful first run and persist-then-throw run must be restored');
+  assert.deepEqual(writes.map(write => [write.row, write.column, write.values[0]]), [
+    [2, 2, ['new-A']],
+    [2, 4, ['new-C']],
+    [2, 4, ['old-C']],
+    [2, 2, ['old-A']]
+  ], 'compensation must include the throwing run and restore runs in reverse order');
+  assert.equal(invalidations, 1, 'cache must be invalidated after the compensated write failure');
 });
