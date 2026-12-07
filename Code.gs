@@ -1946,7 +1946,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
 }
 function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, existing, prefix, padLength,
     ctx, createAction, updateAction, moduleName, createDescription, updateDescription,
-    auditRecordIdOverride, auditPreviousValue, auditNewValue) {
+    auditRecordIdOverride, auditPreviousValue, auditNewValue, transactionMetadata) {
   const lock = LockService.getScriptLock();
   if (!lock.hasLock()) throw new Error('Save/audit transaction requires the ScriptLock.');
   let recordId = isUpdate ? String(existing[idColumn] || '').trim() : '';
@@ -1978,6 +1978,9 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
           String(row.Module_Name || '') === String(moduleName) &&
           String(row.Record_ID || '') === String(auditRecordId);
       }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    }
+    if (transactionMetadata && typeof transactionMetadata === 'object') {
+      transactionMetadata.priorAuditIds = (priorAuditIds || []).slice();
     }
     auditAttempted = true;
     writeAuditLog_(ctx, action, moduleName, auditRecordId,
