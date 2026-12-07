@@ -151,6 +151,17 @@ test('project context supplied as the second PMO mutation argument is retained',
 });
 
 
+test('payload project ownership takes precedence over a fallback active project argument', () => {
+  const h = createHarness();
+  assert.equal(h.context.idempotencyProjectScope_('apiUpsertEscalationItem',
+    [{ Project_ID: 'P-PAYLOAD' }, 'P-ACTIVE']), 'P-PAYLOAD');
+  assert.equal(h.context.idempotencyProjectScope_('apiCapturePmoSnapshot',
+    [{ Project_ID: 'P-PAYLOAD' }, 'P-ACTIVE']), 'P-PAYLOAD');
+  assert.equal(h.context.idempotencyProjectScope_('apiSaveDigestTriggerConfig',
+    [{ projectId: 'P-TARGET' }, 'P-ACTIVE']), 'P-TARGET');
+});
+
+
 test('completed keys may be reused only after their 90-day expiry and reuse the ledger row', () => {
   const h = createHarness();
   const args = [{ Project_ID: 'P-1', Module_Name: 'Civil' }];
