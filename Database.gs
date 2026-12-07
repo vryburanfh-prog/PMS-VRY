@@ -787,9 +787,39 @@ function insertRecordWithProvidedId_(tabName, idColumn, providedId, recordObj) {
     if (existingIds.indexOf(id) !== -1) throw new Error('Duplicate ID "' + id + '" in ' + tabName);
     recordObj[idColumn] = id;
     const row = headers.map(header => recordObj[header] !== undefined ? recordObj[header] : '');
-    sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length).setValues([row]);
-    invalidateTableCache_(tabName);
-    return id;
+    const targetRow = sheet.getLastRow() + 1;
+    let writeAttempted = false;
+    try {
+      writeAttempted = true;
+      sheet.getRange(targetRow, 1, 1, headers.length).setValues([row]);
+      invalidateTableCache_(tabName);
+      return id;
+    } catch (error) {
+      let rollbackError = null;
+      if (writeAttempted) {
+        try {
+          const currentLastRow = sheet.getLastRow();
+          if (currentLastRow > 1) {
+            const currentIds = sheet.getRange(2, idIndex + 1, currentLastRow - 1, 1).getValues();
+            const matches = [];
+            currentIds.forEach(function (item, index) {
+              if (String(item[0] || '').trim() === id) matches.push(index + 2);
+            });
+            if (matches.length > 1) throw new Error('Caller-supplied ID became ambiguous during failed insert: ' + id);
+            if (matches.length === 1) sheet.deleteRow(matches[0]);
+          }
+        } catch (compensationError) {
+          rollbackError = compensationError;
+        }
+        invalidateTableCache_(tabName);
+      }
+      if (rollbackError) {
+        throw new Error('Caller-ID insert failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback error: ' +
+          String(rollbackError && rollbackError.message || rollbackError));
+      }
+      throw error;
+    }
   } finally {
     if (ownsLock) lock.releaseLock();
   }
