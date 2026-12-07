@@ -813,3 +813,33 @@ These are Node/VM/mock/static checks. No deployed Apps Script or live Google She
 ### Remaining scope
 
 Continue auditing the remaining multi-module transaction paths and audit/cache side effects, then reconcile the final source-level release gate. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
+
+
+## 2026-12-07 continuation — schedule dependency and permission-policy transaction integrity
+
+The next cross-module review covered Activity saves, execution-hierarchy dependency edits, and the Management read-only permission policy.
+
+### Corrections
+
+- Activity updates now preflight active dependency IDs and reject duplicate active predecessor relationships before writing the Activity row.
+- Activity create audit identity snapshots are captured only after the generated Activity_ID is known; update snapshots remain captured before the first write. This prevents rollback from mistaking earlier audit history for a newly appended event when a generated ID is involved.
+- Activity audit-write failure still compensates the Activity, dependency rows, derived progress roll-up, and only newly appended matching audit rows.
+- Execution-hierarchy dependency updates now preflight all managed Dependency_ID values before the first update and reject multiple active records for the same predecessor/successor pair. Historical inactive dependency rows remain permitted.
+- `applyManagementViewAllPagesPolicy_` now plans all row changes before writing, rejects duplicate Management permission identities and duplicate Permission_ID values, snapshots each updated row, and compensates both updates and newly inserted permission rows if a later write fails. Rollback failures are reported explicitly.
+
+### Regression coverage and exact-head CI
+
+Added coverage for Activity dependency identity preflight, generated Activity audit-ID timing, execution dependency duplicate-pair checks, the shared preflight helper in runtime harnesses, and Management permission policy rollback.
+
+Latest exact source/test head: `30bcd3affb8579f83cb2fc90eb29570d0e102ca4`.
+
+- Project Controls: **701 passed / 0 failed** — [run #47751435017](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47751435017).
+- Project Health: **233 passed / 0 failed** — [run #47751435024](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47751435024).
+- PMO Snapshot Insert Integrity: **203 passed / 0 failed** — [run #47751431324](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47751431324).
+- Total: **1,137 passed / 0 failed**.
+
+These are Node/VM/mock/static checks, not live Apps Script acceptance. No deployment, migration, or live Google Sheets modification occurred.
+
+### Remaining scope
+
+Continue the broader audit of remaining cross-module writes and derived-record rollback paths, then complete final source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
