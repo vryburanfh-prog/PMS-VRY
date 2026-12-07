@@ -1378,3 +1378,16 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47808915006](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808915006).
 - **Total: 1,178 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets transaction was executed.
 - Remaining work: continue auditing the complete Change Set state machine and remaining cross-module write/rollback paths. No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — retry-compatible audit history and Audit_ID readback
+
+- The audit writer now returns the generated `Audit_ID`. Change Set append readback verifies the new row by that exact ID, so previous audit entries for a fully compensated retry do not make the current append ambiguous.
+- Prepared and apply-attempt reconciliation now requires at least one complete matching envelope and rejects every malformed, cross-project, or conflicting candidate. Multiple identical complete entries are accepted as separate fully compensated attempts using the same Change_Set_ID; immutable audit history is retained. Reconciliation-decision audits remain unique and idempotent.
+- This preserves the retry behavior for a journal already marked `Rolled_Back` while still preventing a valid row from masking malformed or contradictory audit history.
+- Exact tested source/test head: `95861dbd3124ea1fbd300017016d25587da2286c`.
+- Project Controls: **722 passed / 0 failed** — [run #47809600260](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47809600260).
+- Project Health: **233 passed / 0 failed** — [run #47809600436](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47809600436).
+- PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47809600399](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47809600399).
+- **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; live Apps Script/Sheets acceptance remains unperformed.
+- Remaining work: continue the full Change Set state-machine audit and remaining cross-module transaction checks. No deployment, migration, or live database modification occurred.
