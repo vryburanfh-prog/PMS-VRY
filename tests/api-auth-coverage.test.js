@@ -552,3 +552,30 @@ test('password authentication rejects duplicate usernames and credential IDs ins
   assert.ok(stateUpdater.indexOf('matchingRows.length !== 1') < stateUpdater.indexOf("sheet.getRange(rowNumber, attemptsCol).setValue"),
     'duplicate credential IDs must be rejected before failed-login state writes');
 });
+
+
+test('password and Google login compensate session creation when the authentication audit write fails', () => {
+  function endpoint(name) {
+    const start = security.indexOf('function ' + name + '(');
+    const end = security.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must be present');
+    return security.slice(start, end);
+  }
+  const password = endpoint('apiLoginWithPassword');
+  assert.match(password, /saveRecordAndAuditUnderLock_\(/);
+  assert.match(password, /currentUser\.User_ID, null, \{ Auth_Method: 'PASSWORD' \}/);
+  assert.doesNotMatch(password, /writeAuditLog_\(/);
+
+  const google = endpoint('apiLoginWithGoogleCredential');
+  assert.match(google, /saveRecordAndAuditUnderLock_\(/);
+  assert.match(google, /user\.User_ID, null, \{ Auth_Method: 'GOOGLE_OAUTH' \}/);
+  assert.doesNotMatch(google, /writeAuditLog_\(/);
+
+  const helperStart = code.indexOf('function saveRecordAndAuditUnderLock_(');
+  const helperEnd = code.indexOf('\nfunction ', helperStart + 1);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'shared save/audit helper must be present');
+  const helper = code.slice(helperStart, helperEnd);
+  assert.match(helper, /auditRecordIdOverride/);
+  assert.match(helper, /writeAuditLog_\(ctx, action, moduleName, auditRecordId/);
+  assert.match(helper, /String\(row\.Record_ID \|\| ''\) === String\(auditRecordId\)/);
+});
