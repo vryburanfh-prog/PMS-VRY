@@ -1373,6 +1373,8 @@ test('Change Set reconciliation rejects any conflicting decision audit for the s
  };
  vm.runInNewContext(helper, context);
  assert.equal(context.changeSetReconciliationDecisionAuditExists_(expected), true);
+ context.getTableRecords_ = () => [row(exactEvent), row(exactEvent)];
+ assert.throws(() => context.changeSetReconciliationDecisionAuditExists_(expected), /Duplicate matching reconciliation audit decisions/);
  context.getTableRecords_ = () => [row(exactEvent), row({ ...exactEvent, Evidence_Hash: 'conflicting-evidence' })];
  assert.throws(() => context.changeSetReconciliationDecisionAuditExists_(expected), /conflicting reconciliation audit decision/);
 });
