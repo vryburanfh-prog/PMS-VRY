@@ -1255,3 +1255,17 @@ These are source-contract and Node CI checks, not live Apps Script or Google She
 - These are source-level Node/VM/mock/static checks only. No live Apps Script/Sheets acceptance, deployment, migration, or live database modification occurred.
 
 Phase 4 remains open for the remaining cross-module transaction/cache audit and final source-level release-gate reconciliation.
+
+
+## 2026-12-07 continuation — guarded bulk-write compensation
+
+- The progress-engine audit identified that the shared `batchUpdateRecordsById_` compensation path restored attempted cell ranges without checking whether an intervening edit had changed those cells after the write.
+- Compensation now rereads each attempted range. It restores only when the current cells exactly match the transaction's intended values, skips cells already at the before-image, and refuses to overwrite a third-party/intervening value. Refusal is surfaced as incomplete automatic rollback for controlled Administrator reconciliation.
+- Added a failure-injection regression proving a concurrent/intervening cell edit is preserved while unaffected attempted writes are still compensated.
+- Exact source/test head: `341eda76cfe6cc2c48fafb2e6d14aa676a47095e`.
+- Project Controls: **718 passed / 0 failed** — [run #47786960905](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47786960905).
+- Project Health: **233 passed / 0 failed** — [run #47786960865](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47786960865).
+- PMO Snapshot Insert Integrity: **216 passed / 0 failed** — [run #47786960923](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47786960923).
+- **Total: 1,167 passed / 0 failed.** These are Node/VM/mock/static checks only.
+- Remaining limitation: the outer `recalculateProjectProgressEngine_` catch still restores multi-table snapshots by ID without exact full-row after-image verification. The new guard protects compensation inside the shared batch-write helper; it does not yet close that outer transaction recovery gap.
+- No live Apps Script/Sheets testing, deployment, migration, or live database modification occurred.
