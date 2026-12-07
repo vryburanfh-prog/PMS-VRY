@@ -70,7 +70,8 @@ test('Administrator user-update rollback attempts every session and assignment r
     assert.ok(section.includes('matches.length > 1'), label + ' must reject duplicate current identities');
   }
   assert.ok(assignments.includes('Created assignment cleanup'), 'assignment cleanup failure must be recorded');
-  assert.ok(assignments.indexOf('Created assignment cleanup') < assignments.indexOf('rollbackSnapshots.assignments.forEach'),
+  assert.ok(assignments.includes('catch (cleanupError)'), 'created assignment cleanup must have its own failure boundary');
+  assert.ok(assignments.indexOf('catch (cleanupError)') < assignments.indexOf('rollbackSnapshots.assignments.forEach'),
     'original assignments must still be restored after cleanup failure');
   assert.ok(assignments.includes('Assignment restoration errors'), 'assignment rollback failures must be surfaced');
 });
