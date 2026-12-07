@@ -49,7 +49,7 @@ test('period completeness is independently approved and reconciled to actual-cos
   assert.ok(source.includes('apiApproveEvmPeriodControl'));
   assert.ok(source.includes('Actual Cost ledger count or total does not match'));
   assert.ok(source.includes('EVM_PERIOD_CONTROLS'));
-  assert.ok(source.includes('Every cumulative control period requires an independently approved EV/AC completeness control'));
+  assert.ok(source.includes('Every cumulative control period requires exactly one matching, independently approved EV/AC completeness control'));
 });
 
 test('EVM calculation persists provenance, variances, indices and forecasts', () => {
@@ -216,7 +216,7 @@ test('Apps Script period controls and snapshots require the approved period-end 
 
 test('EVM snapshots use cumulative-to-date sources and require every prior period reconciliation', () => {
  assert.ok(source.includes('const cumulativePeriods = periods.slice(0, currentIndex + 1)'));
- assert.ok(source.includes('Every cumulative control period requires an independently approved EV/AC completeness control'));
+ assert.ok(source.includes('Every cumulative control period requires exactly one matching, independently approved EV/AC completeness control'));
  assert.ok(source.includes("Metric_Basis: 'Cumulative-to-date at approved period-end status date'"));
  assert.ok(source.includes("Forecast_Method: cpi !== null && cpi > 0 ? 'BAC / cumulative CPI'"));
  assert.ok(source.includes('Cumulative Earned Value cannot exceed the approved Budget at Completion.'));
