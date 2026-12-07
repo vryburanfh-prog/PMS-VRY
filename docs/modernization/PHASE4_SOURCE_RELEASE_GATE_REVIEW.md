@@ -1078,3 +1078,12 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head 7e9361cfba07ee8e98d235426bfef9ab9f8480f2: Project Controls 726/726; Project Health 233/233; PMO Snapshot Integrity 221/221; total **1,180/1,180**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726949) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726900) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726998).
 
 **Limit:** source-level validation only. Live Apps Script/Sheets audit persistence, deployment, and browser acceptance remain unverified. Phase 4 remains open and no merge, deployment, migration, or production data modification is authorized.
+
+## 2026-12-07 — Safe Change Set retry release-gate evidence
+
+- [x] Retrying a verified Rolled_Back journal clears all prior Administrator reconciliation decision metadata before writing the new Prepared state.
+- [x] The original journal Created_At value is preserved across retries; Updated_At advances for the new attempt.
+- [x] Regression coverage confirms an Administrator-confirmed rollback can be retried with the same fingerprint and reach Committed without stale reconciliation fields.
+- [x] All three free GitHub Actions workflows passed on exact source/test head 7cff18a071d12279d05c3c8ff39ad48ee3c69e48: Project Controls 727/727; Project Health 233/233; PMO Snapshot Integrity 221/221; total **1,181/1,181**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438378) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438323) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438765).
+
+**Limit:** source-level evidence only. Live Apps Script/Sheets journal persistence, deployment, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
