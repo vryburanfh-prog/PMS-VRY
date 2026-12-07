@@ -354,3 +354,11 @@ Latest PR head 188dbe89b853186ccbb33372da9cad2532904ecb; application source unch
 - PMO Snapshot Insert Integrity — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723314246
 
 This is source-level Node/VM/mock validation only. Apps Script and live Sheets runtime failure behavior remains unverified. Phase 4 remains open pending the remaining endpoint/reference-family audit and final release-gate reconciliation.
+
+## 2026-12-07 database transfer lifecycle review
+
+Reviewed Start Fresh, backup-copy, header-template, import-coverage, import, and snapshot-restore paths. The current reset policy covers every configured database table exactly once as reset/preserved/immutable; Project_Calendars remains immutable catalog data, project calendar assignments reset with project data, and identity/authentication/permissions/settings/audit history plus target API idempotency history are preserved. Import excludes source API request history, validates coverage and ordered headers, snapshots target rows/formulas, backs up before replacement, and attempts rollback of the target tables and target ledger. No standalone in-place restore endpoint was found; administrator import is the controlled import/restore path.
+
+Added exhaustive table-lifecycle classification regression coverage. Latest tested commit 1ef0b90c60df965ca29b0e18c5c4b6e3498df173 passed Project Controls, Project Health, and PMO Snapshot Integrity workflows. Project Controls: 687 passed, 0 failed.
+
+Release limitation: this evidence is source-level Node/VM/mock validation only. It does not establish successful live Apps Script execution, Drive backup permissions, or real Google Sheets rollback under partial failures. No deployment, migration, or live database modification occurred.
