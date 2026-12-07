@@ -547,6 +547,7 @@ function findValidAuthSession_(token) {
   if (sessionIdMatches.length !== 1) throw new Error('Session identity is duplicated.');
   const expiry = new Date(record.Expires_At).getTime();
   if (record.Revoked_At || !expiry || expiry <= Date.now()) return null;
+  record._rowIndex = rowNumber;
   return record;
 }
 
@@ -835,9 +836,44 @@ function revokeUserAuthSessions_(userId) {
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
     const sessions = assertUserAuthSessionIdentitiesUnique_(userId);
-    sessions.filter(r => !r.Revoked_At).forEach(r =>
-      updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', r.Session_ID, { Revoked_At:getNowTimestamp_() })
-    );
+    const activeSessions = sessions.filter(r => !r.Revoked_At);
+    if (!activeSessions.length) return;
+    const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.AUTH_SESSIONS);
+    if (!sheet) throw new Error('Database table not found: ' + DB_CONFIG.TABS.AUTH_SESSIONS);
+    const lastCol = sheet.getLastColumn();
+    const snapshots = activeSessions.map(function (record) {
+      const rowIndex = Number(record._rowIndex);
+      if (!Number.isInteger(rowIndex) || rowIndex < 2 || rowIndex > sheet.getLastRow()) {
+        throw new Error('A target authentication session has an invalid row reference; Administrator review is required.');
+      }
+      return { rowIndex:rowIndex, values:sheet.getRange(rowIndex, 1, 1, lastCol).getValues() };
+    });
+    const attempted = [];
+    const revokedAt = getNowTimestamp_();
+    try {
+      activeSessions.forEach(function (record, index) {
+        // Include the current row before writing: a Sheets call may persist and then throw.
+        attempted.push(index);
+        updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', record.Session_ID, { Revoked_At:revokedAt });
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      attempted.slice().reverse().forEach(function (index) {
+        try {
+          const snapshot = snapshots[index];
+          sheet.getRange(snapshot.rowIndex, 1, 1, lastCol).setValues(snapshot.values);
+        } catch (rollbackError) {
+          rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
+        }
+      });
+      invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+      if (rollbackErrors.length) {
+        throw new Error('Session revocation failed and rollback was incomplete: ' +
+          String(error && error.message || error) + '; rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+    invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
