@@ -131,8 +131,12 @@ function evmGetLatestApprovedBaseline_(projectId) {
 }
 
 function evmFindOwnedRecord_(tab, idField, id, projectId, label) {
-  const record = findRecordRowById_(tab, idField, id);
-  if (!record) throw new Error(label + ' not found: ' + id);
+  const matches = (getTableRecords_(tab) || []).filter(function (row) {
+    return String(row[idField] || '').trim() === String(id || '').trim();
+  });
+  if (!matches.length) throw new Error(label + ' not found: ' + id);
+  if (matches.length !== 1) throw new Error(label + ' ID is duplicated; the reference is ambiguous.');
+  const record = matches[0];
   if (String(record.Project_ID || '').trim() !== String(projectId)) throw new Error(label + ' belongs to another project.');
   return record;
 }
@@ -205,10 +209,20 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
     }
   }
   if (wbs) {
-    const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', wbs);
-    const legacy = main ? null : (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs) : null) || findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', wbs);
-    const record = main || legacy;
-    if (!record) throw new Error('Earned Value WBS not found: ' + wbs);
+    const mainMatches = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(function (row) {
+      return String(row.Main_WBS_ID || '').trim() === wbs;
+    });
+    const legacyRows = typeof getOptionalTableRecords_ === 'function'
+      ? (getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])
+      : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []);
+    const legacyMatches = legacyRows.filter(function (row) {
+      return String(row.Sub_WBS_ID || '').trim() === wbs;
+    });
+    const matches = mainMatches.concat(legacyMatches);
+    if (!matches.length) throw new Error('Earned Value WBS not found: ' + wbs);
+    if (matches.length !== 1) throw new Error('Earned Value WBS ID is duplicated across Main WBS and legacy Sub WBS; the reference is ambiguous.');
+    const main = mainMatches[0] || null;
+    const record = matches[0];
     if (String(record.Project_ID || '').trim() !== pid) throw new Error('Earned Value WBS belongs to another project.');
     if (String(record.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
         ['YES', '1'].indexOf(String(record.Is_Archived || '').trim().toUpperCase()) !== -1) {
