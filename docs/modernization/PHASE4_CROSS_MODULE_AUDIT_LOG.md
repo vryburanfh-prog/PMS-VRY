@@ -1085,3 +1085,16 @@ All three source-level workflows completed successfully. This does not constitut
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47772827433](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47772827433).
 
 All three source-level workflows completed successfully. The timestamp check is a best-effort concurrent-edit detector, not a source-side lock or an atomic cross-sheet snapshot; edits after the recheck remain outside the script lock's control. No live spreadsheet import, deployment, migration, or production data change was performed. Phase 4 remains open.
+
+
+## 2026-12-07 continuation — failed database restore cache invalidation
+
+- `restoreDatabaseSheetSnapshot_` now attempts table-cache invalidation in a `finally` block, including when clearing values, restoring values, expanding rows, or reapplying formulas throws.
+- This closes the path where a partial failed restore of a cacheable table (notably `System_Settings` or `Role_Permissions` during import compensation) could leave stale cached records available after the rollback had already reported an error.
+- Added failure-injection regression coverage: a simulated snapshot `setValues` failure must still invoke cache invalidation for the restored table.
+- Exact tested source/test head: `9004a6bafab5ab0749bb3edec0cfaf8aceb6976b` (application change: `4883db472fc40240462d5ff2dfb91f978f95a032`).
+- Project Controls Tests: **passed** — [run #47773006254](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47773006254).
+- Project Health Tests: **passed** — [run #47773006140](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47773006140).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47773006106](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47773006106).
+
+All three source-level workflows completed successfully. The failure injection uses Node/VM mocks and does not prove live Google Sheets cache or service-failure behavior. No live spreadsheet, deployment, migration, or production data was modified. Phase 4 remains open.
