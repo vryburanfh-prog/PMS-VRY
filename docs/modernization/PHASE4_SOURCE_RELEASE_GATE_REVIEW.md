@@ -409,3 +409,37 @@ Exact application/test head: `277207e218f2d1b4869b801d9c77226aeab8615f`.
 - Total: **1,118 passed / 0 failed**.
 
 This is Node/VM/mock/static validation only; live Apps Script/Sheets reconciliation remains untested.
+
+
+## 2026-12-07 continuation — authentication identity and session/audit integrity
+
+The hybrid authentication source review found several first-match lookups where legacy duplicate identities could cause the application to select an arbitrary credential, user, or session row.
+
+### Corrections
+
+- Password login now requires exactly one normalized Username match both before hashing and after the fresh locked re-read. It also requires exactly one matching Credential_ID and exactly one linked User_ID before updating failed-login state or creating a session.
+- Google login now requires exactly one normalized email match and exactly one matching User_ID while holding the shared mutation lock. Ambiguous account rows fail closed.
+- The password-login state updater rejects missing or duplicate Credential_ID rows before changing failed-attempt, lockout, or timestamp fields.
+- Session resolution rejects duplicate Token_Hash matches and missing/duplicate Session_ID values rather than selecting the first row.
+- Password and Google login now persist the authentication session and its LOGIN audit event through the shared compensating save/audit helper while the same ScriptLock remains held.
+- The shared helper now accepts optional audit-target and audit-payload overrides. This preserves the existing authentication audit contract (User_ID as Record_ID, with the original Auth_Method payload) while still identifying the generated Session_ID for rollback.
+- If the audit append fails after a session row is inserted, the helper removes only the newly created session and any newly appended matching audit event. Existing audit history is retained. If compensation itself fails, the helper reports incomplete rollback rather than implying success.
+
+### Regression coverage
+
+Added source-level contract tests for duplicate username, Credential_ID, User_ID, Token_Hash, and Session_ID handling; both login paths' use of the shared compensating helper; and preservation of the audit target and authentication-method payload. Updated the generated-ID test contract to verify that authentication sessions use the shared transaction helper.
+
+### Exact-head CI evidence
+
+Latest tested source/test head: `7ee5cbca3e50084e5a5b00b78f033c227e6b5015`.
+
+- Project Controls: **694 passed / 0 failed** — [run #47750113676](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47750113676).
+- Project Health: **233 passed / 0 failed** — [run #47750113714](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47750113714).
+- PMO Snapshot Insert Integrity: **197 passed / 0 failed** — [run #47750111815](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47750111815).
+- Total: **1,124 passed / 0 failed**.
+
+These are Node/VM/mock/static checks. No deployed Apps Script or live Google Sheets authentication, audit, or rollback behavior is claimed. No production deployment or live database modification occurred.
+
+### Remaining scope
+
+This closes only the reviewed authentication identity/session-audit slice. Continue the remaining endpoint/reference-family review, including user/credential lifecycle consistency, session-revocation compensation, residual transaction/cache paths, and final source-level release-gate reconciliation. Phase 4 remains open and PR #108 remains Draft/Open/Unmerged.
