@@ -1299,3 +1299,17 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Total: 1,170 passed / 0 failed.** These are Node/VM/mock/static checks only.
 - Remaining Change Set review: verify transaction journal/audit partial-write boundaries and reconciliation provenance as one complete end-to-end state machine; no live Change Set transaction was executed.
 - No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — Change Set journal CAS and shared row compensation
+
+- Change Set journal transitions now use compare-and-set against the exact expected prior journal image. Initial Prepared writes require the prior row (or absence); Committed and rollback transitions require the Prepared image. If the initial write itself throws, recovery rereads and updates only an exact Prepared image, preserves an unchanged prior/absent state, and refuses to overwrite an uncertain partial journal.
+- The shared `updateRecordById_` helper now rereads every attempted cell range during compensation. It restores only ranges still equal to the transaction output, skips ranges already at their before-image, and preserves any intervening edit while reporting incomplete rollback. This also protects Change Set journal writes that use the shared helper.
+- Added regression coverage for single-record compensation with an intervening same-field edit and Change Set journal CAS transition contracts.
+- Exact tested source/test head: `562b95c91ba8a0bf56feceeb4a26dd2f4f2b51ce`.
+- Project Controls: **720 passed / 0 failed** — [run #47789389858](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47789389858).
+- Project Health: **233 passed / 0 failed** — [run #47789389885](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47789389885).
+- PMO Snapshot Insert Integrity: **219 passed / 0 failed** — [run #47789389879](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47789389879).
+- **Total: 1,172 passed / 0 failed.** Node/VM/mock/static checks only.
+- Remaining review: Change Set audit append/response uncertainty and complete reconciliation state transitions still require source-level review; no live Change Set transaction was executed.
+- No deployment, migration, or live database modification occurred.
