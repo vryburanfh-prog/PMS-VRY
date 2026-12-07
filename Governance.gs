@@ -1320,6 +1320,11 @@ function apiRecordQualityAcceptance(projectId, payload) {
       Accepted_By: String(ctx.email || ''), Accepted_At: getNowTimestamp_(),
       Evidence_Document_IDs_JSON: JSON.stringify(evidenceIds), Status: 'Accepted'
     };
+    // Preserve historical audit identities if a generated Acceptance_ID is
+    // ever reused after legacy cleanup. Recalculation compensation must remove
+    // only the audit row created by this acceptance transaction.
+    const priorAcceptanceAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [])
+      .map(row => String(row.Audit_ID || '').trim()).filter(Boolean);
     const id = saveRecordAndAuditUnderLock_(
       DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', record, false, null, 'QACC', 6, ctx,
       'RECORD_QUALITY_ACCEPTANCE', '', 'Quality_Management', 'Recorded accepted quality quantity', ''
@@ -1334,7 +1339,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
     } catch (progressError) {
       rollbackExecutionMutationAndRecalculate_(
         DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID', id, String(projectId),
-        null, 'RECORD_QUALITY_ACCEPTANCE', [], progressError, 'Quality_Management'
+        null, 'RECORD_QUALITY_ACCEPTANCE', priorAcceptanceAuditIds, progressError, 'Quality_Management'
       );
       throw progressError;
     }
