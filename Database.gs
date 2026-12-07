@@ -924,6 +924,8 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
       if (matchCounts[rowId] > 1) throw new Error('Duplicate ' + idColumn + ' "' + rowId + '" found in ' + tabName);
     }
 
+    // Prebuild all row/range writes so a later failure can compensate earlier rows too.
+    const plannedWrites = [];
     let updatedCount = 0;
     for (let r = 1; r < values.length; r++) {
       const rowId = String(values[r][idColIndex]).trim();
@@ -938,8 +940,8 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
       changedColumns.sort((a, b) => a.index - b.index);
       if (!changedColumns.length) continue;
 
-      // Write only patched columns. Rewriting the entire row/table with getValues()
-      // and setValues() would replace any existing formulas with their calculated values.
+      // Write only patched columns. Rewriting entire rows would replace formulas
+      // with calculated values, so compensation also restores only touched ranges.
       let runStart = 0;
       while (runStart < changedColumns.length) {
         let runEnd = runStart;
@@ -947,14 +949,37 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
           changedColumns[runEnd + 1].index === changedColumns[runEnd].index + 1) {
           runEnd++;
         }
-        const run = changedColumns.slice(runStart, runEnd + 1);
-        sheet.getRange(r + 1, run[0].index + 1, 1, run.length)
-          .setValues([run.map(item => item.value)]);
+        plannedWrites.push({ rowIndex:r, run:changedColumns.slice(runStart, runEnd + 1) });
         runStart = runEnd + 1;
       }
       updatedCount++;
     }
-    if (updatedCount) invalidateTableCache_(tabName);
+
+    const attemptedWrites = [];
+    try {
+      plannedWrites.forEach(function (planned) {
+        attemptedWrites.push(planned);
+        sheet.getRange(planned.rowIndex + 1, planned.run[0].index + 1, 1, planned.run.length)
+          .setValues([planned.run.map(function (item) { return item.value; })]);
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      attemptedWrites.slice().reverse().forEach(function (planned) {
+        try {
+          sheet.getRange(planned.rowIndex + 1, planned.run[0].index + 1, 1, planned.run.length)
+            .setValues([planned.run.map(function (item) { return values[planned.rowIndex][item.index]; })]);
+        } catch (rollbackError) {
+          rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
+        }
+      });
+      if (attemptedWrites.length) invalidateTableCache_(tabName);
+      if (rollbackErrors.length) {
+        throw new Error('Bulk record update failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+    if (attemptedWrites.length) invalidateTableCache_(tabName);
     return updatedCount;
   } finally {
     if (ownsLock) lock.releaseLock();
