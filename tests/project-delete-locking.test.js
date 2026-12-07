@@ -52,3 +52,25 @@ test('Administrator user-deletion rollback continues restoring independent rows 
   assert.ok(restore.indexOf('snapshots.forEach') < restore.indexOf('if (rowErrors.length)'),
     'one failed row must not stop attempts to restore later snapshots');
 });
+
+
+test('Administrator user-update rollback attempts every session and assignment restoration independently', () => {
+  const body = functionBody('apiUpdateUser');
+  const sessionStart = body.indexOf("attemptRollback('authentication sessions'");
+  const assignmentStart = body.indexOf("attemptRollback('project assignments'");
+  const allowlistStart = body.indexOf("attemptRollback('trusted Administrator allowlist'");
+  assert.ok(sessionStart >= 0 && assignmentStart > sessionStart && allowlistStart > assignmentStart);
+  const sessions = body.slice(sessionStart, assignmentStart);
+  const assignments = body.slice(assignmentStart, allowlistStart);
+  for (const [label, section] of [['sessions', sessions], ['assignments', assignments]]) {
+    assert.ok(section.includes('forEach(function'), label + ' must iterate every snapshot');
+    assert.ok(section.includes('catch (rowError)'), label + ' must isolate each row failure');
+    assert.ok(section.includes('rowErrors.push'), label + ' must accumulate row failures');
+    assert.ok(section.includes('invalidateTableCache_'), label + ' must re-read fresh table state');
+    assert.ok(section.includes('matches.length > 1'), label + ' must reject duplicate current identities');
+  }
+  assert.ok(assignments.includes('Created assignment cleanup'), 'assignment cleanup failure must be recorded');
+  assert.ok(assignments.indexOf('Created assignment cleanup') < assignments.indexOf('rollbackSnapshots.assignments.forEach'),
+    'original assignments must still be restored after cleanup failure');
+  assert.ok(assignments.includes('Assignment restoration errors'), 'assignment rollback failures must be surfaced');
+});
