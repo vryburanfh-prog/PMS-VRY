@@ -656,3 +656,15 @@ test('user creation and update remove only newly appended audit rows when the au
   assert.match(update, /failed user update audit entry/);
   assert.match(update, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS, 'Audit_ID', newAuditIds\)/);
 });
+
+
+test('user creation preflights legacy assignment identities before inserting the account', () => {
+  const start = code.indexOf('function apiCreateUser(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'apiCreateUser must exist');
+  const body = code.slice(start, end);
+  const preflight = body.indexOf("assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', originalEmailAssignments)");
+  const userInsert = body.indexOf("insertRecordWithGeneratedId_(DB_CONFIG.TABS.USERS, 'User_ID'");
+  assert.ok(preflight >= 0 && userInsert > preflight,
+    'legacy assignment IDs must be validated before creating a user row');
+});
