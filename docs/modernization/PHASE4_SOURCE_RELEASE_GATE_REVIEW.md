@@ -342,3 +342,15 @@ Latest exact test head: `6184db70f447313f9f51fce781050f408d3413b2` (application-
 - Total: **1,111 passed / 0 failed**.
 
 Source-level Node/VM/mock/static evidence only; no deployed Apps Script or live Sheets test is claimed.
+
+
+## 2026-12-07 verification update — shared save/audit partial-write compensation
+
+Added two behavioral tests to tests/governance-apps-script.test.js for the shared saveRecordAndAuditUnderLock_ helper. They cover partial persistence followed by an exception during (1) generated-ID business-row insertion and (2) audit-row insertion, asserting that only the new business/audit rows are removed and pre-existing audit history remains intact.
+
+Latest PR head 188dbe89b853186ccbb33372da9cad2532904ecb; application source unchanged. All three PR workflows passed:
+- Project Controls — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723318159
+- Project Health — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723318115
+- PMO Snapshot Insert Integrity — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723314246
+
+This is source-level Node/VM/mock validation only. Apps Script and live Sheets runtime failure behavior remains unverified. Phase 4 remains open pending the remaining endpoint/reference-family audit and final release-gate reconciliation.
