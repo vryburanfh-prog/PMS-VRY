@@ -637,3 +637,19 @@ Latest PR head: `e74c89aed0f00e96686d35be6f57ebcd97648650`. The three workflows 
 - PMO Snapshot Insert Integrity — [run #47725765516](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47725765516); this run includes `tests/api-auth-coverage.test.js`.
 
 No live Apps Script deployment, live Sheets mutation, migration, or paid service was used.
+
+
+## 2026-12-07 continuation — project archive/restore status preservation
+
+The project archive endpoint wrote `Project_Status = Archived` as expected, but restore unconditionally changed the project to `Active`. That discarded valid pre-archive lifecycle states such as `Planning`, `On Hold`, `Delayed`, or `Completed`.
+
+**Correction:** added `getProjectStatusBeforeArchive_`, which scans the project's `ARCHIVE_PROJECT` audit history from newest to oldest and restores the most recent valid operational status recorded in `Previous_Value`. This uses the existing audit schema and requires no new spreadsheet columns or migration. For legacy archived projects with no usable archive audit evidence, restore retains the prior fallback behavior of `Active`.
+
+Added endpoint-level VM regression coverage for Planning, On Hold, Delayed, and Completed restoration, malformed/non-operational audit snapshots, legacy fallback, and ScriptLock release.
+
+Latest tested head: `89b4afa816ad3deb973dc3ba53fe15e54b180a95`.
+- Project Controls: **687 passed / 0 failed** — [run #47739285292](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47739285292).
+- Project Health: **233 passed / 0 failed** — [run #47739285340](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47739285340).
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — [run #47739285222](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47739285222).
+
+This is source-level Node/VM/mock validation. No live Apps Script deployment, live Sheets mutation, or migration occurred. Phase 4 remains open for the remaining cross-module transaction/reference audit and final release-gate reconciliation.
