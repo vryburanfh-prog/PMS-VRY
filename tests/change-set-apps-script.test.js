@@ -1314,3 +1314,31 @@ test('Change Set adapter performs journal schema preflight while holding the tra
  assert.ok(schemaCheck < transactionRead);
 });
 
+
+
+test('Change Set request, baseline and project identities fail closed on duplicate IDs', () => {
+ const start = source.indexOf('function changeSetFindUniqueRecord_(');
+ const end = source.indexOf('function changeSetFingerprint_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const context = { getTableRecords_: tab => ({
+  Projects: [{ Project_ID: 'P-1' }, { Project_ID: 'P-1' }],
+  Change_Requests: [{ Change_Request_ID: 'CR-1' }, { Change_Request_ID: 'CR-1' }],
+  Project_Baselines: [{ Baseline_ID: 'B-1' }, { Baseline_ID: 'B-1' }]
+ }[tab] || []) };
+ const fn = vm.runInNewContext('(' + helper.slice(helper.indexOf('function'), helper.lastIndexOf('}') + 1) + ')', context);
+ assert.throws(() => fn('Projects', 'Project_ID', 'P-1', 'Project'), /ID is duplicated/);
+ assert.throws(() => fn('Change_Requests', 'Change_Request_ID', 'CR-1', 'Change Request'), /ID is duplicated/);
+ assert.throws(() => fn('Project_Baselines', 'Baseline_ID', 'B-1', 'Baseline'), /ID is duplicated/);
+ context.getTableRecords_ = tab => ({ Projects: [{ Project_ID: 'P-1' }] }[tab] || []);
+ assert.equal(fn('Projects', 'Project_ID', 'P-1', 'Project').Project_ID, 'P-1');
+ assert.equal(fn('Projects', 'Project_ID', 'missing', 'Project'), null);
+});
+
+test('Change Set adapter and Administrator reconciliation use unique request, baseline and project lookups', () => {
+ assert.match(source, /changeSetFindUniqueRecord_\(DB_CONFIG\.TABS\.PROJECTS, 'Project_ID', pid, 'Project'\)/);
+ assert.match(source, /changeSetFindUniqueRecord_\(DB_CONFIG\.TABS\.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId, 'Change Request'\)/);
+ assert.match(source, /changeSetFindUniqueRecord_\(DB_CONFIG\.TABS\.BASELINES, 'Baseline_ID', baselineId, 'Baseline'\)/);
+ assert.match(source, /changeSetFindUniqueRecord_\(DB_CONFIG\.TABS\.CHANGE_REQUESTS, 'Change_Request_ID', journal\.Change_Request_ID, 'Change Request'\)/);
+ assert.match(source, /changeSetFindUniqueRecord_\(DB_CONFIG\.TABS\.BASELINES, 'Baseline_ID', pair\[0\], 'Baseline'\)/);
+});
