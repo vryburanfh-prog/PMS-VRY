@@ -973,3 +973,12 @@ Project Health run #47808330371: 233 passed. PMO Snapshot Integrity run #4780833
 | Administrator reconciliation | Decision audit append is missing, duplicated, mismatched, or persists while the append response throws | Require fresh exact audit readback before journal update; leave journal unchanged on missing readback; retry reuses an exact persisted audit instead of duplicating it | `tests/change-set-apps-script.test.js`; Project Controls run #47808635346 | Implemented; 723 tests passed |
 
 Project Health run #47808635367: 233 passed. PMO Snapshot Integrity run #47808635360: 221 passed. Total: 1,177 passed / 0 failed on source/test head `1700805a188cbf97491d2489282ae06484880d97`.
+
+
+## 2026-12-07 — Change Set journal post-write readback
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| Change Set journal transition | A journal write returns but the durable row is missing, duplicated, or does not match the requested after-image | Invalidate cache and require exactly one exact journal after-image before treating the transition as successful | `tests/change-set-apps-script.test.js`; Project Controls run #47808914914 | Implemented; 724 tests passed |
+
+Project Health run #47808914913: 233 passed. PMO Snapshot Integrity run #47808915006: 221 passed. Total: 1,178 passed / 0 failed on source/test head `d7502f2b9ffc2ff1b0eb322dc35694707213ac1d`.
