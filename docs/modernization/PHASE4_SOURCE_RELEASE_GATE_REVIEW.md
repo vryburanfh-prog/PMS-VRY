@@ -935,3 +935,16 @@ These checks are Node/source-contract tests; they do not constitute live Apps Sc
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47784790308](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784790308).
 
 These are source-contract and Node CI checks, not live Apps Script or Google Sheets acceptance. No production data, deployment, or migration was changed.
+
+
+## 2026-12-07 — WBS/execution rollback identity release-gate update
+
+The shared execution rollback now verifies the current row against the exact transaction after-image before restoring an existing record. It refreshes cached data first, treats an already-restored before-image as complete, and refuses to overwrite changed same-ID replacements. Created execution rows are removed only when they still match the captured transaction output. WBS archive/restore, Activity/Sub-Activity/Task progress rollback, and Quality Acceptance compensation use this contract.
+
+Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee964c6efe9900c2`:
+- Project Controls: **718 passed / 0 failed** — [run #47785991893](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47785991893).
+- Project Health: **233 passed / 0 failed** — [run #47785991940](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47785991940).
+- PMO Snapshot Insert Integrity: **215 passed / 0 failed** — [run #47785991906](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47785991906).
+- **Total: 1,166 passed / 0 failed.**
+
+**Disposition remains unchanged:** this is source-level Node/VM/mock/static evidence. Phase 4 is not closed; PR #108 remains Draft/Open/Unmerged. No deployment, migration, or live database operation is authorized by these checks. The 18 unrecovered authoritative legacy-header definitions remain a Phase 5 fresh-database dependency.
