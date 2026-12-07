@@ -539,28 +539,31 @@ function updateRecordById_(tabName, idColumn, recordId, updatesObj) {
     const headers = values[0].map(h => String(h).trim());
     const idIndex = headers.indexOf(idColumn);
     if (idIndex < 0) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
+    const matchingRows = [];
     for (let r = 1; r < values.length; r++) {
-      if (String(values[r][idIndex]).trim() !== String(recordId).trim()) continue;
-      const previous = {}, updated = {}, changed = [];
-      headers.forEach((header, c) => {
-        previous[header] = values[r][c];
-        const next = updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header) ? updatesObj[header] : values[r][c];
-        updated[header] = next;
-        if (updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header)) changed.push({ index:c, value:next });
-      });
-      // Write contiguous changed-column runs only; preserve formulas and avoid one RPC per cell.
-      changed.sort((a,b) => a.index-b.index);
-      let i = 0;
-      while (i < changed.length) {
-        let j = i;
-        while (j + 1 < changed.length && changed[j + 1].index === changed[j].index + 1) j++;
-        sheet.getRange(r + 1, changed[i].index + 1, 1, j - i + 1).setValues([changed.slice(i,j+1).map(x => x.value)]);
-        i = j + 1;
-      }
-      invalidateTableCache_(tabName);
-      return { previous:previous, updated:updated };
+      if (String(values[r][idIndex]).trim() === String(recordId).trim()) matchingRows.push(r);
     }
-    throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
+    if (matchingRows.length === 0) throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
+    if (matchingRows.length !== 1) throw new Error('Duplicate ' + idColumn + ' "' + recordId + '" found in ' + tabName);
+    const r = matchingRows[0];
+    const previous = {}, updated = {}, changed = [];
+    headers.forEach((header, c) => {
+      previous[header] = values[r][c];
+      const next = updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header) ? updatesObj[header] : values[r][c];
+      updated[header] = next;
+      if (updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header)) changed.push({ index:c, value:next });
+    });
+    // Write contiguous changed-column runs only; preserve formulas and avoid one RPC per cell.
+    changed.sort((a,b) => a.index-b.index);
+    let i = 0;
+    while (i < changed.length) {
+      let j = i;
+      while (j + 1 < changed.length && changed[j + 1].index === changed[j].index + 1) j++;
+      sheet.getRange(r + 1, changed[i].index + 1, 1, j - i + 1).setValues([changed.slice(i,j+1).map(x => x.value)]);
+      i = j + 1;
+    }
+    invalidateTableCache_(tabName);
+    return { previous:previous, updated:updated };
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
@@ -582,7 +585,14 @@ function deleteRecordsByIds_(tabName, idColumn, recordIds) {
     const idIndex = headers.indexOf(idColumn);
     if (idIndex < 0) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
     const rowNums = [];
-    for (let r = 1; r < values.length; r++) if (wanted.has(String(values[r][idIndex]).trim())) rowNums.push(r + 1);
+    const matchCounts = Object.create(null);
+    for (let r = 1; r < values.length; r++) {
+      const rowId = String(values[r][idIndex]).trim();
+      if (!wanted.has(rowId)) continue;
+      matchCounts[rowId] = (matchCounts[rowId] || 0) + 1;
+      if (matchCounts[rowId] > 1) throw new Error('Duplicate ' + idColumn + ' "' + rowId + '" found in ' + tabName);
+      rowNums.push(r + 1);
+    }
     rowNums.sort((a,b) => b-a);
     let deleted = 0, i = 0;
     while (i < rowNums.length) {
@@ -613,29 +623,31 @@ function deleteRecordById_(tabName, idColumn, recordId) {
     const headers = values[0].map(h => String(h).trim());
     const idIndex = headers.indexOf(idColumn);
     if (idIndex < 0) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
+    const matchingRows = [];
     for (let r = 1; r < values.length; r++) {
-      if (String(values[r][idIndex]).trim() === String(recordId).trim()) {
-        const previous = {};
-        headers.forEach((h, c) => previous[h] = values[r][c]);
-        sheet.deleteRow(r + 1);
-        // Compact fully empty rows below the header after a physical deletion.
-        // A row is considered blank only when every cell has neither a value nor a formula.
-        const compactLastRow = sheet.getLastRow();
-        const compactLastCol = sheet.getLastColumn();
-        if (compactLastRow >= 2 && compactLastCol >= 1) {
-          const compactRange = sheet.getRange(2, 1, compactLastRow - 1, compactLastCol);
-          const compactValues = compactRange.getValues();
-          const compactFormulas = compactRange.getFormulas();
-          for (let i = compactValues.length - 1; i >= 0; i--) {
-            const hasContent = compactValues[i].some(v => v !== '' && v !== null) || compactFormulas[i].some(f => !!f);
-            if (!hasContent) sheet.deleteRow(i + 2);
-          }
-        }
-        invalidateTableCache_(tabName);
-        return previous;
+      if (String(values[r][idIndex]).trim() === String(recordId).trim()) matchingRows.push(r);
+    }
+    if (matchingRows.length === 0) throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
+    if (matchingRows.length !== 1) throw new Error('Duplicate ' + idColumn + ' "' + recordId + '" found in ' + tabName);
+    const r = matchingRows[0];
+    const previous = {};
+    headers.forEach((h, c) => previous[h] = values[r][c]);
+    sheet.deleteRow(r + 1);
+    // Compact fully empty rows below the header after a physical deletion.
+    // A row is considered blank only when every cell has neither a value nor a formula.
+    const compactLastRow = sheet.getLastRow();
+    const compactLastCol = sheet.getLastColumn();
+    if (compactLastRow >= 2 && compactLastCol >= 1) {
+      const compactRange = sheet.getRange(2, 1, compactLastRow - 1, compactLastCol);
+      const compactValues = compactRange.getValues();
+      const compactFormulas = compactRange.getFormulas();
+      for (let i = compactValues.length - 1; i >= 0; i--) {
+        const hasContent = compactValues[i].some(v => v !== '' && v !== null) || compactFormulas[i].some(f => !!f);
+        if (!hasContent) sheet.deleteRow(i + 2);
       }
     }
-    throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
+    invalidateTableCache_(tabName);
+    return previous;
   } finally {
     if (ownsLock) lock.releaseLock();
   }
@@ -761,20 +773,23 @@ function findRecordRowById_(tabName, idColumn, recordId) {
   const idColIndex = headers.indexOf(idColumn);
   if (idColIndex === -1) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
 
+  const matchingRows = [];
   for (let r = 1; r < values.length; r++) {
-    if (String(values[r][idColIndex]).trim() === String(recordId).trim()) {
-      const record = { _rowIndex: r + 1 };
-      for (let c = 0; c < headers.length; c++) {
-        let val = values[r][c];
-        if (val instanceof Date) {
-          val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-        }
-        record[headers[c]] = val;
-      }
-      return record;
-    }
+    if (String(values[r][idColIndex]).trim() === String(recordId).trim()) matchingRows.push(r);
   }
-  return null;
+  if (matchingRows.length > 1) throw new Error('Duplicate ' + idColumn + ' "' + recordId + '" found in ' + tabName);
+  if (matchingRows.length === 0) return null;
+
+  const r = matchingRows[0];
+  const record = { _rowIndex: r + 1 };
+  for (let c = 0; c < headers.length; c++) {
+    let val = values[r][c];
+    if (val instanceof Date) {
+      val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    }
+    record[headers[c]] = val;
+  }
+  return record;
 }
 
 /**
@@ -847,11 +862,21 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
     const idColIndex = headers.indexOf(idColumn);
     if (idColIndex === -1) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
 
-    const updateMap = {};
+    const updateMap = Object.create(null);
     updatesList.forEach(item => {
       if (!item || item.id === undefined || item.id === null || !item.updates) return;
-      updateMap[String(item.id).trim()] = item.updates;
+      const id = String(item.id).trim();
+      if (Object.prototype.hasOwnProperty.call(updateMap, id)) throw new Error('Duplicate ' + idColumn + ' in bulk update request: "' + id + '".');
+      updateMap[id] = item.updates;
     });
+
+    const matchCounts = Object.create(null);
+    for (let r = 1; r < values.length; r++) {
+      const rowId = String(values[r][idColIndex]).trim();
+      if (!Object.prototype.hasOwnProperty.call(updateMap, rowId)) continue;
+      matchCounts[rowId] = (matchCounts[rowId] || 0) + 1;
+      if (matchCounts[rowId] > 1) throw new Error('Duplicate ' + idColumn + ' "' + rowId + '" found in ' + tabName);
+    }
 
     let updatedCount = 0;
     for (let r = 1; r < values.length; r++) {
