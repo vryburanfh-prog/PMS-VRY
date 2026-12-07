@@ -2502,6 +2502,15 @@ function apiSaveActivity(payload) {
     }
     if (isUpdate && currentActivityDependencies.length) {
       assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', currentActivityDependencies);
+      const activePredecessorCounts = Object.create(null);
+      currentActivityDependencies.forEach(function (dependency) {
+        const predecessorId = String(dependency.Predecessor_ID || '').trim();
+        if (!predecessorId) throw new Error('An active dependency is missing Predecessor_ID; Administrator review is required.');
+        activePredecessorCounts[predecessorId] = (activePredecessorCounts[predecessorId] || 0) + 1;
+        if (activePredecessorCounts[predecessorId] > 1) {
+          throw new Error('Multiple active dependency records exist for the same Activity predecessor; Administrator review is required.');
+        }
+      });
     }
     let activityAuditPrevious = null;
     let activityAuditUpdated = record;
