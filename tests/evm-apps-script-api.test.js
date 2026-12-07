@@ -665,7 +665,7 @@ test('EVM reference lookups fail closed on duplicate IDs and cross-table WBS amb
   const implementation = [
     extractFunction('evmFindOwnedRecord_'),
     extractFunction('evmValidateEvidenceReferences_')
-  ].join('\\n');
+  ].join('\n');
   const tables = {
     Activities: [
       { Activity_ID: 'ACT-DUP', Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
