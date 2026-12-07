@@ -325,7 +325,8 @@ test('execution rollback restores only the captured before-image and rejects cha
     vm.runInNewContext('(' + helper + ')', context)(
       'Activities', 'Activity_ID', 'A-1', 'P-1',
       { Activity_ID: 'A-1', Project_ID: 'P-1', Activity_Name: 'Original', Is_Archived: 'FALSE' },
-      'ARCHIVE_WBS_RECORD', [], new Error('injected recalculation failure'), 'WBS_Structure'
+      'ARCHIVE_WBS_RECORD', [], new Error('injected recalculation failure'), 'WBS_Structure',
+      { Activity_ID: 'A-1', Project_ID: 'P-1', Activity_Name: 'Original', Is_Archived: 'TRUE' }
     );
     return updateCalls;
   };
