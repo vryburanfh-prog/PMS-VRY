@@ -1545,3 +1545,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact tested source/test head:** 765bf00e207dfb085be2ce3b410d8dccb5e1b162.
 - **CI:** Project Controls **736/736**, Project Health **237/237**, PMO Snapshot Integrity **221/221** — **1,194 passed / 0 failed**. [Project Controls run #47865554597](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554597) · [Project Health run #47865554553](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554553) · [PMO Snapshot Integrity run #47865554583](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554583).
 - **Disposition:** project-level procurement and financial reporting now fails closed on ambiguous visible source-row identities. Live Sheets corruption scenarios and deployed Apps Script behavior remain unverified; no deployment, migration, production data change, or paid service was used.
+
+
+## 2026-12-08 — EVM period closure revalidation at review
+
+- **Finding:** EVM Actual Cost and Earned Value records were checked for an open period at submission, but their review endpoints did not recheck period closure. A Submitted transaction could therefore be approved after an independent period-control reconciliation had already been approved, changing the governed ledger after close.
+- **Correction:** added evmAssertPeriodOpenForReview_ to verify the exact Project_ID, Cost_Baseline_ID, Baseline_Revision, and Control_Period against approved period controls. Both Actual Cost review and Earned Value evidence review now fail closed when that period is already Approved/closed. Rejected or submitted controls do not close the period; other projects and baseline revisions do not block review.
+- **Regression coverage:** helper tests verify closure is scoped to the exact project/baseline revision/period, and endpoint contract tests verify both review workflows call the guard.
+- **Exact tested source/test head:** a295d3c213d5abc008914a5bb55915a66807c175.
+- **CI:** Project Controls **737/737**, Project Health **237/237**, PMO Snapshot Insert Integrity **221/221** — **1,195 passed / 0 failed**. [Project Controls run #47868456628](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868456628) · [Project Health run #47868455875](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455875) · [PMO Snapshot Integrity run #47868455814](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455814).
+- **Disposition:** late approvals after period closure are blocked for both EVM cost and earned-value submissions. Live Apps Script/Sheets behavior remains unverified; no deployment, migration, production data change, or paid service was used.
