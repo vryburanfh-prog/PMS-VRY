@@ -591,3 +591,24 @@ Latest PR head 188dbe89b853186ccbb33372da9cad2532904ecb; application source unch
 - PMO Snapshot Insert Integrity — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723314246
 
 These remain Node/VM/mock/static tests. They do not replace Apps Script runtime or live Sheets failure-injection testing.
+
+## 2026-12-07 continuation — database reset/import/backup lifecycle audit
+
+Reviewed the current database transfer paths (apiStartFreshDatabase, apiCreateDatabaseBackupCopy, apiCreateDatabaseTemplateCopy, assertDatabaseImportCoverage_, apiImportDatabaseFromGoogleSheet) and snapshot compensation (restoreDatabaseSheetSnapshot_).
+
+Findings:
+- Start Fresh validates its target tabs and captures values/formulas before creating the backup and clearing operational rows. Its reset plan includes all project-scoped operational DB_CONFIG tables and the Phase 1.8/1.9/client-presentation auxiliary sheets when present.
+- Explicitly preserved: Users, Auth_Credentials, Auth_Sessions, Role_Permissions, System_Settings, Audit_Logs, and the target-instance API_Request_Ledger. Completed idempotency replay responses are invalidated selectively after reset/import; in-flight/non-completed entries are not intentionally discarded.
+- Project_Calendars is organization-level immutable catalog data and is intentionally not reset; Project_Calendar_Assignments is project-scoped and is reset.
+- Import excludes the source API_Request_Ledger to avoid overwriting target-instance idempotency history; it validates populated-table coverage and ordered header equality, snapshots target rows/formulas, creates a full spreadsheet backup before replacement, and attempts restoration of each target table and the target ledger on failure.
+- Backup-copy and header-template creation attempt to trash the newly created file and remove only their own audit entry if the operation fails after file creation.
+- No direct destructive restore-in-place endpoint was found in the reviewed transfer API set. The existing import-from-Sheets operation can be used as a controlled restore/import path by an Administrator; it preserves the target's idempotency ledger rather than cloning the backup's ledger.
+
+Added a regression test that exhaustively classifies every DB_CONFIG table as reset, preserved, or immutable, preventing silent omissions when new tables are added. The first test attempt exposed a matcher defect in the new test itself; it was corrected, and the latest commit passed all three CI workflows. The Project Controls run executed 687 tests: 687 passed, 0 failed.
+
+Latest tested source/test commit: 1ef0b90c60df965ca29b0e18c5c4b6e3498df173.
+- Project Health — run #47725638022 (passed)
+- PMO Snapshot Insert Integrity — run #47725638000 (passed)
+- Project Controls — run #47725638074 (passed)
+
+This is source-level Node/VM/mock validation. It does not prove live Drive copy permissions, Google Sheets partial-write behavior, or restore success in the deployed Apps Script runtime. No live database was changed.
