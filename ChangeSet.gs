@@ -1038,6 +1038,7 @@ function changeSetReconciliationDecisionAuditExists_(expected) {
     let event;
     try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
     return event &&
+      String(row.User_Email || '').trim().toLowerCase() === String(expected.Actor_ID || '').trim().toLowerCase() &&
       String(event.Project_ID || '') === String(expected.Project_ID || '') &&
       String(event.Change_Set_ID || '') === String(expected.Change_Set_ID || '') &&
       String(event.Change_Request_ID || '') === String(expected.Change_Request_ID || '') &&
