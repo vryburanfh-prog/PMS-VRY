@@ -6152,6 +6152,8 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     : [];
   let unavailableFinancialRows = 0;
   let unavailableWorkloadRows = 0;
+  const financialProjectIds = new Set(financialRows.map(row => String(row.Project_ID || '').trim()).filter(Boolean));
+  const projectsWithoutFinancialRows = Array.from(visibleIds).filter(projectId => !financialProjectIds.has(projectId));
   const workloadHasRecords = workloadRows.length > 0;
   let workloadCoverageComplete = canViewWorkload;
 
@@ -6262,11 +6264,17 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
     }
   });
 
+  const financialCoverageComplete = canViewFinancial && visibleIds.size > 0 &&
+    financialRows.length > 0 && projectsWithoutFinancialRows.length === 0 && unavailableFinancialRows === 0;
   const financialCoverageText = !canViewFinancial
     ? 'Financial coverage: restricted (Financial_Monitoring.view permission required).'
     : (!financialRows.length
       ? 'Financial coverage: no Financial_Monitoring records available.'
-      : 'Financial coverage: ' + unavailableFinancialRows + ' row(s) unavailable due to missing, invalid, or out-of-range amounts.');
+      : (!financialCoverageComplete
+        ? 'Financial coverage: incomplete (' + projectsWithoutFinancialRows.length +
+          ' accessible project(s) without Financial_Monitoring records; ' + unavailableFinancialRows +
+          ' row(s) with missing, invalid, or out-of-range amounts).'
+        : 'Financial coverage: complete for all accessible projects.'));
   const digestLines = [
     'PMO ALERTS & THRESHOLD DIGEST',
     '==============================',
@@ -6302,8 +6310,9 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
       unavailableRows: canViewWorkload ? unavailableWorkloadRows : null
     },
     financialData: {
-      status: !canViewFinancial ? 'restricted' : (unavailableFinancialRows > 0 ? 'incomplete' : (financialRows.length ? 'available' : 'no_records')),
-      unavailableRows: canViewFinancial ? unavailableFinancialRows : null
+      status: !canViewFinancial ? 'restricted' : (!financialRows.length ? 'no_records' : (financialCoverageComplete ? 'available' : 'incomplete')),
+      unavailableRows: canViewFinancial ? unavailableFinancialRows : null,
+      projectsWithoutRecords: canViewFinancial ? projectsWithoutFinancialRows.length : null
     },
     procurementData: { status: canViewProcurement ? 'available' : 'restricted' },
     alerts: alerts,
