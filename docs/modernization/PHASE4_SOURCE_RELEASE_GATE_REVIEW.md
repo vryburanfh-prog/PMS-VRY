@@ -1070,3 +1070,11 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head e6193798ea327615dd2c4c87632b23e263eeb164: Project Controls 725/725; Project Health 233/233; PMO Snapshot Integrity 221/221; total **1,179/1,179**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947053) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947007) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947080).
 
 **Limit:** this is source-level evidence only. Live Apps Script execution, real Google Sheets write/readback behavior, and browser acceptance remain unverified. This correction does not close Phase 4 or authorize merge/deployment. No migration or production data modification occurred.
+
+## 2026-12-07 — Change Set audit-row metadata release-gate evidence
+
+- [x] Change Set audit append readback binds the generated Audit_ID to the exact top-level Action, Module_Name, Record_ID, User_Email, and serialized event.
+- [x] Regression cases reject mismatched action, module, Change_Set_ID record key, and actor metadata.
+- [x] All three free GitHub Actions workflows passed on exact source/test head 7e9361cfba07ee8e98d235426bfef9ab9f8480f2: Project Controls 726/726; Project Health 233/233; PMO Snapshot Integrity 221/221; total **1,180/1,180**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726949) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726900) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726998).
+
+**Limit:** source-level validation only. Live Apps Script/Sheets audit persistence, deployment, and browser acceptance remain unverified. Phase 4 remains open and no merge, deployment, migration, or production data modification is authorized.
