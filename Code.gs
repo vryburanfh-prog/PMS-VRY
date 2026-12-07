@@ -1417,6 +1417,8 @@ function apiCreateProject(payload) {
   let assignmentRecord = null;
   let priorAuditIds = null;
   let auditAttempted = false;
+  let auditRecordId = auditRecordIdOverride !== undefined && auditRecordIdOverride !== null
+    ? String(auditRecordIdOverride) : '';
   try {
     if (newId) {
       insertRecordWithProvidedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId, record);
@@ -1884,7 +1886,8 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
   }
 }
 function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, existing, prefix, padLength,
-    ctx, createAction, updateAction, moduleName, createDescription, updateDescription) {
+    ctx, createAction, updateAction, moduleName, createDescription, updateDescription,
+    auditRecordIdOverride, auditPreviousValue, auditNewValue) {
   const lock = LockService.getScriptLock();
   if (!lock.hasLock()) throw new Error('Save/audit transaction requires the ScriptLock.');
   let recordId = isUpdate ? String(existing[idColumn] || '').trim() : '';
@@ -1895,16 +1898,18 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
   let auditAttempted = false;
   try {
     if (isUpdate) {
+      if (!auditRecordId) auditRecordId = recordId;
       // Capture the before-audit set before changing the record so a read failure
       // cannot turn existing audit history into a cleanup target.
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
         return String(row.Action || '') === String(action) &&
           String(row.Module_Name || '') === String(moduleName) &&
-          String(row.Record_ID || '') === String(recordId);
+          String(row.Record_ID || '') === String(auditRecordId);
       }).map(function (row) { return String(row.Audit_ID || '').trim(); });
       updateRecordById_(tabName, idColumn, recordId, record);
     } else {
       recordId = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record);
+      if (!auditRecordId) auditRecordId = recordId;
       // The ID is now known and no audit write has started yet. If this read
       // fails, rollback the created row but leave all prior audit history alone.
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
@@ -1914,7 +1919,10 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
       }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     }
     auditAttempted = true;
-    writeAuditLog_(ctx, action, moduleName, recordId, snapshot, record, isUpdate ? updateDescription : createDescription);
+    writeAuditLog_(ctx, action, moduleName, auditRecordId,
+      auditPreviousValue !== undefined ? auditPreviousValue : snapshot,
+      auditNewValue !== undefined ? auditNewValue : record,
+      isUpdate ? updateDescription : createDescription);
     return recordId;
   } catch (error) {
     const rollbackErrors = [];
@@ -1932,7 +1940,7 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
         const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
           return String(row.Action || '') === String(action) &&
             String(row.Module_Name || '') === String(moduleName) &&
-            String(row.Record_ID || '') === String(attemptedRecordId) &&
+            String(row.Record_ID || '') === String(auditRecordId) &&
             !prior[String(row.Audit_ID || '').trim()];
         }).map(function (row) { return row.Audit_ID; });
         deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
