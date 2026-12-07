@@ -3591,43 +3591,55 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
       Snapshot_JSON: '',
       Remarks: String(remarks || '').trim()
     };
-    const baselineId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', 'BL', 3, record, function(recordObj, headers, rows) {
-      const projectIndex = headers.indexOf('Project_ID');
-      const revisionIndex = headers.indexOf('Revision_Number');
-      if (projectIndex < 0 || revisionIndex < 0) throw new Error('Baseline project/revision columns are missing.');
-      nextRev = rows.reduce((max, row) => String(row[projectIndex] || '').trim() === pid ? Math.max(max, Number(row[revisionIndex]) || 0) : max, 0) + 1;
-      recordObj.Revision_Number = nextRev;
-      recordObj.Baseline_Name = String(baselineName || ('Baseline Rev ' + nextRev)).trim();
-      recordObj.Snapshot_JSON = JSON.stringify(buildProjectBaselineSnapshotUnderLock_(pid));
-    });
     const auditAction = 'CREATE_BASELINE';
     const auditModule = 'WBS_Schedule';
-    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-      return String(row.Action || '') === auditAction &&
-        String(row.Module_Name || '') === auditModule &&
-        String(row.Record_ID || '') === String(baselineId);
-    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    let baselineId = '';
+    let priorAuditIds = null;
+    let auditSnapshotCaptured = false;
+    let auditAttempted = false;
     try {
+      baselineId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', 'BL', 3, record, function(recordObj, headers, rows) {
+        const projectIndex = headers.indexOf('Project_ID');
+        const revisionIndex = headers.indexOf('Revision_Number');
+        if (projectIndex < 0 || revisionIndex < 0) throw new Error('Baseline project/revision columns are missing.');
+        nextRev = rows.reduce((max, row) => String(row[projectIndex] || '').trim() === pid ? Math.max(max, Number(row[revisionIndex]) || 0) : max, 0) + 1;
+        recordObj.Revision_Number = nextRev;
+        recordObj.Baseline_Name = String(baselineName || ('Baseline Rev ' + nextRev)).trim();
+        recordObj.Snapshot_JSON = JSON.stringify(buildProjectBaselineSnapshotUnderLock_(pid));
+      });
+      baselineId = baselineId || String(record.Baseline_ID || '').trim();
+      priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === auditAction &&
+          String(row.Module_Name || '') === auditModule &&
+          String(row.Record_ID || '') === String(baselineId);
+      }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+      auditSnapshotCaptured = true;
+      auditAttempted = true;
       writeAuditLog_(ctx, auditAction, auditModule, baselineId, null,
         { Baseline_ID: baselineId, Project_ID: pid, Revision_Number: nextRev }, record.Baseline_Name);
     } catch (error) {
+      baselineId = baselineId || String(record.Baseline_ID || '').trim();
       const rollbackErrors = [];
       function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
-      attempt('baseline row', function () {
-        deleteRecordsByIds_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', [baselineId]);
-      });
-      attempt('failed baseline audit', function () {
-        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
-        const prior = {};
-        priorAuditIds.forEach(function (id) { prior[id] = true; });
-        const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-          return String(row.Action || '') === auditAction &&
-            String(row.Module_Name || '') === auditModule &&
-            String(row.Record_ID || '') === String(baselineId) &&
-            !prior[String(row.Audit_ID || '').trim()];
-        }).map(function (row) { return row.Audit_ID; });
-        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
-      });
+      if (baselineId) {
+        attempt('baseline row', function () {
+          deleteRecordsByIds_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', [baselineId]);
+        });
+      }
+      if (auditAttempted && auditSnapshotCaptured) {
+        attempt('failed baseline audit', function () {
+          invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+          const prior = {};
+          (priorAuditIds || []).forEach(function (id) { prior[id] = true; });
+          const newIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+            return String(row.Action || '') === auditAction &&
+              String(row.Module_Name || '') === auditModule &&
+              String(row.Record_ID || '') === String(baselineId) &&
+              !prior[String(row.Audit_ID || '').trim()];
+          }).map(function (row) { return row.Audit_ID; });
+          deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds);
+        });
+      }
       if (rollbackErrors.length) throw new Error('Baseline creation failed and automatic rollback was incomplete. Original error: ' +
         error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
       throw error;
