@@ -1417,10 +1417,6 @@ function apiCreateProject(payload) {
   let assignmentRecord = null;
   let priorAuditIds = null;
   let auditAttempted = false;
-  let auditRecordId = auditRecordIdOverride !== undefined && auditRecordIdOverride !== null
-    ? String(auditRecordIdOverride) : '';
-  let auditRecordId = auditRecordIdOverride !== undefined && auditRecordIdOverride !== null
-    ? String(auditRecordIdOverride) : '';
   try {
     if (newId) {
       insertRecordWithProvidedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId, record);
@@ -1898,6 +1894,8 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
   if (snapshot) delete snapshot._rowIndex;
   let priorAuditIds = null;
   let auditAttempted = false;
+  let auditRecordId = auditRecordIdOverride !== undefined && auditRecordIdOverride !== null
+    ? String(auditRecordIdOverride) : '';
   try {
     if (isUpdate) {
       if (!auditRecordId) auditRecordId = recordId;
