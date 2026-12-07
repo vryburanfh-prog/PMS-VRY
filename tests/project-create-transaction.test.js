@@ -153,6 +153,12 @@ test('user creation compensates a partially persisted user row when generated-ID
     Logger: { log: () => {} }
   };
   vm.createContext(context);
+  const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const uniqueIdHelperStart = databaseSource.indexOf('function assertUniqueRecordIdsForMutation_(');
+  const uniqueIdHelperEnd = databaseSource.indexOf('\nfunction ', uniqueIdHelperStart + 1);
+  assert.ok(uniqueIdHelperStart >= 0 && uniqueIdHelperEnd > uniqueIdHelperStart,
+    'shared unique-ID preflight helper must be extractable');
+  vm.runInContext(databaseSource.slice(uniqueIdHelperStart, uniqueIdHelperEnd), context);
   vm.runInContext(currentSource.slice(start, end), context);
   assert.throws(() => context.apiCreateUser({ email: 'new.user@example.test', fullName: 'New User', roleName: 'Project Manager' }), /user row post-write failure/);
   assert.equal(tables.Users.length, 0, 'partially persisted user row must be removed');
