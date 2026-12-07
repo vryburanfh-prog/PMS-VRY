@@ -308,6 +308,45 @@ test('caller-ID insert removes a row when append persists and then throws', () =
   assert.ok(events.includes('unlock'));
 });
 
+
+test('caller-ID insert preserves a changed same-ID row when append compensation runs', () => {
+  const dbSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const start = dbSource.indexOf('function insertRecordWithProvidedId_(');
+  const end = dbSource.indexOf('\nfunction ', start + 1);
+  const helper = dbSource.slice(start, end < 0 ? dbSource.length : end);
+  const headers = ['Name', 'Project_ID', 'Baseline_ID', 'Remarks'];
+  const rows = [headers];
+  const events = [];
+  const sheet = {
+    getLastColumn: () => headers.length,
+    getLastRow: () => rows.length,
+    getRange(row, col, numRows, numCols) {
+      return {
+        getValues() {
+          if (row === 1) return [headers.slice(col - 1, col - 1 + numCols)];
+          return rows.slice(row - 1, row - 1 + numRows).map(values => values.slice(col - 1, col - 1 + numCols));
+        },
+        setValues(values) {
+          rows.push(values[0]);
+          rows[rows.length - 1][0] = 'external edit';
+          throw new Error('mock caller-ID append persisted then changed');
+        }
+      };
+    },
+    deleteRow(rowNumber) { events.push('deleteRow:' + rowNumber); rows.splice(rowNumber - 1, 1); }
+  };
+  let lockHeld = false;
+  const lock = { hasLock: () => lockHeld, waitLock: () => { lockHeld = true; }, releaseLock: () => { lockHeld = false; events.push('unlock'); } };
+  const context = { LockService: { getScriptLock: () => lock }, getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }), invalidateTableCache_: tab => events.push('invalidate:' + tab), String, Error };
+  const insert = vm.runInNewContext('(' + helper + ')', context);
+  assert.throws(() => insert('Project_Baselines', 'Baseline_ID', 'BL-900', { Name: 'Caller ID partial row', Project_ID: 'P-1' }), /automatic rollback was incomplete.*Caller-ID row changed/);
+  assert.equal(rows.length, 2, 'unexpected same-ID row must remain for controlled review');
+  assert.equal(rows[1][0], 'external edit');
+  assert.ok(!events.some(event => event.startsWith('deleteRow:')));
+  assert.ok(events.includes('invalidate:Project_Baselines'));
+  assert.ok(events.includes('unlock'));
+});
+
 test('project creation uses atomic insert for generated IDs and locked duplicate-check insert for caller IDs', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiCreateProject(');
