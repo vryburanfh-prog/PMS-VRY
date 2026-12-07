@@ -1728,3 +1728,76 @@ test('Change Set audit append readback verifies top-level action, module, record
   assert.throws(() => invoke(overrides), /exact audit row metadata and event envelope/);
  }
 });
+
+test('a safely retried Administrator-confirmed Rolled_Back Change Set clears prior reconciliation metadata', () => {
+ const start = source.indexOf('function executeApprovedChangeSetAppsScript_(');
+ const open = source.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') {
+   depth--;
+   if (depth === 0) { end = i + 1; break; }
+  }
+ }
+ assert.ok(start >= 0 && end > start);
+ const prior = {
+  Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
+  Actor_ID: 'admin@example.com', Status: 'Rolled_Back',
+  Request_Fingerprint: 'fingerprint-1', Failure_Message: 'Administrator-confirmed rollback',
+  Rollback_Errors_JSON: '[]', Reconciliation_Outcome: 'CONFIRM_ROLLED_BACK',
+  Reconciliation_Evidence_Hash: 'old-evidence-hash',
+  Reconciliation_Previous_Status: 'Rollback_Failed',
+  Reconciled_By: 'admin@example.com', Reconciled_At: '2026-12-07T10:00:00.000Z'
+ };
+ let journalState = { ...prior };
+ let record = { Project_ID: 'P-1', Record_Revision: 1, Risk_Description: 'Before' };
+ const execute = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  changeSetFingerprint_: () => 'fingerprint-1',
+  assertNoUnappliedApprovedChangeRequest_: () => true,
+  getApprovedProjectBaselines_: () => [{ Baseline_ID: 'B-1' }, { Baseline_ID: 'B-2' }],
+  getNowTimestamp_: () => '2026-12-07T12:00:00.000Z'
+ });
+ const adapter = {
+  withLock: callback => callback(),
+  getTransactionsForRequest: () => [prior],
+  getTransaction: () => journalState,
+  getChangeRequest: () => ({
+   Project_ID: 'P-1', Status: 'Approved',
+   Source_Baseline_ID: 'B-1', Source_Baseline_Revision: 1,
+   Approved_Baseline_ID: 'B-2', Approved_Baseline_Revision: 2
+  }),
+  getApprovalSummary: () => ({ complete: true, rejected: false }),
+  getBaseline: id => ({ Baseline_ID: id, Status: 'Approved', Revision_Number: id === 'B-1' ? 1 : 2 }),
+  readRecord: () => ({ ...record }),
+  writeJournal: (value, expectedCurrent) => {
+   assert.equal(JSON.stringify(journalState), JSON.stringify(expectedCurrent));
+   if (value.Status === 'Prepared') {
+    for (const field of ['Reconciliation_Outcome','Reconciliation_Evidence_Hash','Reconciliation_Previous_Status','Reconciled_By','Reconciled_At']) {
+     assert.equal(value[field], '', field + ' must be cleared before a new Prepared attempt');
+    }
+   }
+   journalState = { ...value };
+  },
+  updateRecord: (_domain, _id, payload) => {
+   record = { ...record, ...payload };
+   return { ...record };
+  },
+  restoreRecord: () => { throw new Error('unexpected rollback'); },
+  deleteRecord: () => { throw new Error('unexpected delete'); },
+  createRecord: () => { throw new Error('unexpected create'); },
+  writeAudit: () => true
+ };
+ const result = execute({
+  changeSetId: 'CS-1', projectId: 'P-1', changeRequestId: 'CR-1',
+  sourceBaselineId: 'B-1', sourceBaselineRevision: 1,
+  targetBaselineId: 'B-2', targetBaselineRevision: 2,
+  operations: [{ operationId: 'OP-1', domain: 'risk', action: 'update',
+   recordId: 'R-1', expectedRevision: 1, payload: { Risk_Description: 'After' } }]
+ }, 'admin@example.com', adapter);
+ assert.equal(result.success, true);
+ assert.equal(journalState.Status, 'Committed');
+ for (const field of ['Reconciliation_Outcome','Reconciliation_Evidence_Hash','Reconciliation_Previous_Status','Reconciled_By','Reconciled_At']) {
+  assert.equal(journalState[field], '');
+ }
+});
