@@ -485,15 +485,23 @@ function findValidAuthSession_(token) {
   if (lastRow < 2 || lastCol < 1) return null;
   const headers = sheet.getRange(1,1,1,lastCol).getValues()[0].map(v => String(v || '').trim());
   const hashCol = headers.indexOf('Token_Hash') + 1;
-  if (!hashCol) throw new Error('Token_Hash column is missing from Auth_Sessions.');
+  const sessionIdCol = headers.indexOf('Session_ID') + 1;
+  if (!hashCol || !sessionIdCol) throw new Error('Session identity columns are missing from Auth_Sessions.');
   const digest = hashToken_(raw);
   const hashes = sheet.getRange(2,hashCol,lastRow-1,1).getValues();
-  let rowNumber = -1;
-  for (let i=0; i<hashes.length; i++) if (String(hashes[i][0] || '') === digest) { rowNumber=i+2; break; }
-  if (rowNumber < 0) return null;
+  const matchingRows = [];
+  for (let i=0; i<hashes.length; i++) if (String(hashes[i][0] || '') === digest) matchingRows.push(i+2);
+  if (matchingRows.length === 0) return null;
+  if (matchingRows.length !== 1) throw new Error('Session token identity is duplicated.');
+  const rowNumber = matchingRows[0];
   const row = sheet.getRange(rowNumber,1,1,lastCol).getValues()[0];
   const record = {};
   headers.forEach((h,i) => record[h] = row[i]);
+  const sessionId = String(record.Session_ID || '').trim();
+  if (!sessionId) throw new Error('Session identity is missing.');
+  const sessionIds = sheet.getRange(2,sessionIdCol,lastRow-1,1).getValues();
+  const sessionIdMatches = sessionIds.filter(r => String(r[0] || '').trim() === sessionId);
+  if (sessionIdMatches.length !== 1) throw new Error('Session identity is duplicated.');
   const expiry = new Date(record.Expires_At).getTime();
   if (record.Revoked_At || !expiry || expiry <= Date.now()) return null;
   return record;
