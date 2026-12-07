@@ -2989,26 +2989,30 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
     try { action(); } catch (error) { rollbackErrors.push(label + ': ' + error.message); }
   }
   attempt('execution record', function () {
+    // Refresh before inspecting the target. Restore/delete only when the current
+    // row is either the captured before-image or the exact after-image produced
+    // by this transaction; never overwrite an unrelated same-ID row.
+    invalidateTableCache_(tabName);
+    const current = findRecordRowById_(tabName, idField, recordId);
+    function matchesImage(row, image) {
+      if (!row || !image) return false;
+      const keys = Array.from(new Set(Object.keys(image).concat(Object.keys(row))))
+        .filter(key => key !== '_rowIndex');
+      return keys.every(key => row[key] === image[key]);
+    }
     if (!existing) {
+      if (!current) return;
+      if (!matchesImage(current, expectedAfterImage)) {
+        throw new Error('A same-ID execution row does not match the created transaction record; cleanup requires Administrator reconciliation.');
+      }
       deleteRecordsByIds_(tabName, idField, [recordId]);
       return;
     }
-    // Refresh before inspecting the target. Restore only when the current row
-    // is either already the captured before-image or exactly the after-image
-    // produced by this transaction; never overwrite an unrelated same-ID row.
-    invalidateTableCache_(tabName);
-    const current = findRecordRowById_(tabName, idField, recordId);
     const snapshot = Object.assign({}, existing);
     delete snapshot._rowIndex;
     if (!current) {
       insertRecords_(tabName, [snapshot]);
       return;
-    }
-    function matchesImage(row, image) {
-      if (!image) return false;
-      const keys = Array.from(new Set(Object.keys(image).concat(Object.keys(row))))
-        .filter(key => key !== '_rowIndex');
-      return keys.every(key => row[key] === image[key]);
     }
     if (matchesImage(current, snapshot)) return;
     if (!matchesImage(current, expectedAfterImage)) {
@@ -3283,7 +3287,7 @@ function apiSaveSubActivity(payload) {
     try { rollSummary = recalculateProjectProgressEngine_(projectId); }
     catch (error) {
       rollbackExecutionMutationAndRecalculate_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', id,
-        projectId, existing, auditAction, priorAuditIds, error, 'WBS_Schedule', existing ? Object.assign({}, existing, record) : null);
+        projectId, existing, auditAction, priorAuditIds, error, 'WBS_Schedule', Object.assign({}, existing || {}, record, { Sub_Activity_ID: id }));
       throw error;
     }
     return { success: true, subActivity: Object.assign({}, record, { Sub_Activity_ID: id }), rollSummary };
