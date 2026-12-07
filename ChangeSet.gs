@@ -539,6 +539,16 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       } else {
         insertRecordWithProvidedId_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', record.Change_Set_ID, record);
       }
+      // Confirm the durable journal after-image before the coordinator treats
+      // this state transition as complete.
+      invalidateTableCache_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL);
+      const verified = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
+        return String(row.Change_Set_ID || '').trim() === String(record.Change_Set_ID || '').trim();
+      });
+      if (verified.length !== 1 || !changeSetReconciliationSnapshotMatches_(verified[0], record)) {
+        throw new Error('Change Set journal write readback is missing, ambiguous, or does not match the expected state; Administrator reconciliation is required.');
+      }
+      return true;
     },
     createRecord: function (domain, recordId, payload) {
       const cfg = changeSetDomainConfig_(domain);
