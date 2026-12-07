@@ -810,3 +810,15 @@ All three source-level workflows passed. These assertions do not replace live Sh
 - Project Controls Tests: pending at last check — [run #47781403758](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47781403758). Do not treat this item as fully CI-cleared until this workflow completes.
 
 The regression is a mocked Node test, not a live Google Sheets acceptance test. No live data, deployment, or migration was changed.
+
+
+## 2026-12-07 continuation — bulk multi-record update compensation
+
+- The same partial-write exposure existed in `batchUpdateRecordsById_`: an earlier row or range could remain changed if a later write failed after persisting.
+- The helper now prebuilds all targeted row/range writes, tracks each attempted write before calling Sheets, compensates every attempted range in reverse order using the original values, invalidates cache, and surfaces incomplete compensation explicitly.
+- Added a second Node VM failure-injection test: the second row write persists and then throws; both the throwing row and the earlier row are verified restored.
+- Application commit: `a990e83e50a9b2fca2deb345fd05b72b37f4bed6`; test revision: `6134e32f6260098fa351a996e7fe60f75872d665`.
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47781635773](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47781635773).
+- Project Controls Tests: **pending** at last check — [run #47781635785](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47781635785).
+
+Both single-record and bulk-update compensation tests are mocked Node tests, not live Google Sheets acceptance tests. No live data, deployment, or migration was changed.
