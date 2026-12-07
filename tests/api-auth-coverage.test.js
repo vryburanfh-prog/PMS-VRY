@@ -674,6 +674,14 @@ test('user creation and update remove only newly appended audit rows when the au
   const activationRead = toggle.indexOf('getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS)', activationCleanup);
   assert.ok(activationCleanup >= 0 && activationInvalidate > activationCleanup && activationRead > activationInvalidate,
     'activation/deactivation rollback must invalidate the audit cache before locating a partially persisted audit append');
+  assert.ok(toggle.indexOf('auditAttempted = true') < toggle.indexOf('writeAuditLog_('));
+  assert.ok(toggle.indexOf('if (!auditAttempted) return;') < activationInvalidate,
+    'status rollback must not search/delete audit rows when the audit append was never attempted');
+
+  const reset = codeEndpoint('apiAdminResetPassword');
+  assert.ok(reset.indexOf('resetAuditAttempted = true') < reset.indexOf("writeAuditLog_(ctx, 'RESET_PASSWORD'"));
+  assert.ok(reset.indexOf('if (!resetAuditAttempted) return;') < reset.indexOf('invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS)'),
+    'password reset rollback must only search for an audit row if its append was attempted');
 });
 
 
