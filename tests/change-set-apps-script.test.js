@@ -1203,6 +1203,7 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
    getTableRecords_: tab => tab === 'Change_Set_Journal' ? [journal] : tab === 'Audit_Logs' ? auditRows : [],
    invalidateTableCache_: () => true,
    governanceApprovalSummary_: () => ({ complete: true, rejected: false }),
+   changeSetGetProjectApprovals_: () => [],
    assertChangeApprovalBaselineSnapshot_: () => true,
    changeSetFingerprint_: value => Array.isArray(value) ? 'before-hash' :
     value.schema === 'pms-vry.change-set-reconciliation' ? 'evidence-hash' : 'request-hash',
