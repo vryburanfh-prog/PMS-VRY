@@ -1282,6 +1282,7 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
       Reconciled_At: now,
       Updated_At: now
     };
+    const expectedJournalAfterImage = Object.assign({}, journal, update);
     try {
       updateRecordById_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, 'Change_Set_ID', id, update);
     } catch (writeError) {
@@ -1289,7 +1290,7 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
       const reread = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
         return String(row.Change_Set_ID || '').trim() === id;
       });
-      if (reread.length === 1 && changeSetReconciliationJournalMatches_(reread[0], update)) {
+      if (reread.length === 1 && changeSetReconciliationSnapshotMatches_(reread[0], expectedJournalAfterImage)) {
         return { success: true, reconciled: true, idempotent: true, changeSetId: id, status: expectedFinalStatus };
       }
       throw new Error('Administrator reconciliation journal write is uncertain; do not retry business operations. Re-read the journal and audit record. Details: ' +
@@ -1299,7 +1300,7 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
     const verified = (getTableRecords_(DB_CONFIG.TABS.CHANGE_SET_JOURNAL) || []).filter(function (row) {
       return String(row.Change_Set_ID || '').trim() === id;
     });
-    if (verified.length !== 1 || !changeSetReconciliationJournalMatches_(verified[0], update)) {
+    if (verified.length !== 1 || !changeSetReconciliationSnapshotMatches_(verified[0], expectedJournalAfterImage)) {
       throw new Error('Administrator reconciliation write could not be independently confirmed; keep the transaction blocked and inspect the journal.');
     }
     return { success: true, reconciled: true, idempotent: false, changeSetId: id, status: expectedFinalStatus };
