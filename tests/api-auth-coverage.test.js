@@ -619,7 +619,7 @@ test('user credential and session lifecycle operations preflight unique identiti
   assert.match(revoke, /attempted\.push\(index\)/);
   assert.match(revoke, /catch \(error\)\s*\{[\s\S]*?setValues\(snapshot\.values\)/);
   assert.match(revoke, /invalidateTableCache_\(DB_CONFIG\.TABS\.AUTH_SESSIONS\)/);
-  assert.match(security.slice(security.indexOf('function findValidAuthSession_('), security.indexOf('\\nfunction ', security.indexOf('function findValidAuthSession_('))), /record\._rowIndex = rowNumber/);
+  assert.match(security.slice(security.indexOf('function findValidAuthSession_('), security.indexOf('\nfunction ', security.indexOf('function findValidAuthSession_('))), /record\._rowIndex = rowNumber/);
 
   const codeSource = code;
   const resetStart = codeSource.indexOf('function apiAdminResetPassword(');
