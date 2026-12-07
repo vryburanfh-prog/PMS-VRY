@@ -910,6 +910,9 @@ function apiToggleUserStatus(userId, setActive, reason) {
         setTrustedAdminEmails_(oldTrustedAdminEmails);
       });
       attemptRollback('activation audit entry', function () {
+        // A failed audit append may have reached Sheets before throwing.
+        // Refresh before locating the row to compensate.
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
         const priorIds = {};
         priorAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
         const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
