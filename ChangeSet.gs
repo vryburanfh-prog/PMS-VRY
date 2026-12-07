@@ -425,6 +425,21 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
   return clean;
 }
 
+function changeSetGetProjectApprovals_(changeRequestId, projectId) {
+  const requestId = String(changeRequestId || '').trim();
+  const pid = String(projectId || '').trim();
+  if (!requestId || !pid) throw new Error('Change Request and Project identities are required for approval verification.');
+  const matching = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(function (row) {
+    return String(row.Change_Request_ID || '').trim() === requestId;
+  });
+  if (matching.some(function (row) {
+    return String(row.Project_ID || '').trim() !== pid;
+  })) {
+    throw new Error('Change Approval evidence contains a foreign or inconsistent project owner; Administrator reconciliation is required.');
+  }
+  return matching;
+}
+
 function changeSetAssertJournalSchema_() {
   const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.CHANGE_SET_JOURNAL);
   if (!sheet) throw new Error('Change Set Journal is missing; run the approved database schema migration before applying or reconciling Change Sets.');
@@ -492,10 +507,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       return changeSetFindUniqueRecord_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', changeRequestId, 'Change Request');
     },
     getApprovalSummary: function (changeRequestId, projectIdValue) {
-      const rows = getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS).filter(function (row) {
-        return String(row.Project_ID || '').trim() === String(projectIdValue) &&
-          String(row.Change_Request_ID || '').trim() === String(changeRequestId);
-      });
+      const rows = changeSetGetProjectApprovals_(changeRequestId, projectIdValue);
       return governanceApprovalSummary_(rows);
     },
     getBaseline: function (baselineId, projectIdValue) {
@@ -1222,10 +1234,7 @@ function apiReconcileChangeSetJournal(projectId, changeSetId, expectedStatus, ex
     if (!request || String(request.Project_ID || '').trim() !== pid || String(request.Status || '') !== 'Approved') {
       throw new Error('The journal Change Request is missing, foreign-owned, or no longer approved.');
     }
-    const approvals = (getTableRecords_(DB_CONFIG.TABS.CHANGE_APPROVALS) || []).filter(function (row) {
-      return String(row.Project_ID || '').trim() === pid &&
-        String(row.Change_Request_ID || '').trim() === String(journal.Change_Request_ID || '').trim();
-    });
+    const approvals = changeSetGetProjectApprovals_(journal.Change_Request_ID, pid);
     const approvalSummary = governanceApprovalSummary_(approvals);
     if (!approvalSummary || approvalSummary.complete !== true || approvalSummary.rejected === true) {
       throw new Error('The Change Request approval evidence is incomplete or rejected.');
