@@ -139,18 +139,22 @@ function validateAppsScriptChangeSet_(raw) {
   if (!Array.isArray(input.operations) || !input.operations.length || input.operations.length > 100) {
     throw new Error('Change set must contain between 1 and 100 operations.');
   }
-  const seen = {};
+  const seen = new Set();
+  const seenTargets = new Set();
   result.operations = input.operations.map(function (rawOperation, index) {
     const operation = changeSetObject_(rawOperation, 'operations[' + index + ']');
     const operationId = changeSetText_(operation.operationId, 'operationId');
-    if (seen[operationId]) throw new Error('Change-set operation IDs must be unique.');
-    seen[operationId] = true;
+    if (seen.has(operationId)) throw new Error('Change-set operation IDs must be unique.');
+    seen.add(operationId);
     const domain = changeSetText_(operation.domain, 'domain');
     if (!changeSetDomainConfig_(domain)) throw new Error('Unsupported change-set domain: ' + domain);
     const action = changeSetText_(operation.action, 'action');
     if (['create', 'update', 'delete'].indexOf(action) === -1) throw new Error('Unsupported change-set action: ' + action);
     if (action === 'create') throw new Error('Generic change-set create operations are disabled until domain-specific creation validation and side effects are complete.');
     const item = { operationId: operationId, domain: domain, action: action, recordId: changeSetText_(operation.recordId, 'recordId') };
+    const targetKey = domain + ':' + item.recordId;
+    if (seenTargets.has(targetKey)) throw new Error('Each domain record may appear only once in a change set.');
+    seenTargets.add(targetKey);
     if (action === 'create') {
       if (operation.expectedRevision != null) throw new Error('Create operations must not claim an existing record revision.');
       item.payload = changeSetObject_(operation.payload, 'create payload');
