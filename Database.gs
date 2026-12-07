@@ -520,9 +520,48 @@ function insertRecords_(tabName, records) {
     if (lastCol < 1) throw new Error('Database table has no header row: ' + tabName);
     const headers = sheet.getRange(1,1,1,lastCol).getValues()[0].map(h => String(h).trim());
     const rows = list.map(record => headers.map(header => record[header] !== undefined ? record[header] : ''));
-    sheet.getRange(sheet.getLastRow()+1,1,rows.length,headers.length).setValues(rows);
-    invalidateTableCache_(tabName);
-    return rows.length;
+    const startRow = sheet.getLastRow() + 1;
+    let writeAttempted = false;
+    try {
+      writeAttempted = true;
+      sheet.getRange(startRow, 1, rows.length, headers.length).setValues(rows);
+      invalidateTableCache_(tabName);
+      return rows.length;
+    } catch (error) {
+      let rollbackError = null;
+      if (writeAttempted) {
+        try {
+          const currentLastRow = sheet.getLastRow();
+          if (currentLastRow >= startRow + rows.length - 1) {
+            const currentRows = sheet.getRange(startRow, 1, rows.length, headers.length).getValues();
+            const sameCell = function (a, b) {
+              if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+              return a === b;
+            };
+            const exactAppend = rows.every(function (expected, rowIndex) {
+              return expected.every(function (value, colIndex) {
+                return sameCell(value, currentRows[rowIndex][colIndex]);
+              });
+            });
+            if (!exactAppend) {
+              throw new Error('Appended rows no longer match the attempted insert; refusing to delete potentially unrelated data');
+            }
+            sheet.deleteRows(startRow, rows.length);
+          } else if (currentLastRow >= startRow) {
+            throw new Error('Only part of the attempted bulk append is visible; Administrator review is required');
+          }
+        } catch (compensationError) {
+          rollbackError = compensationError;
+        }
+        invalidateTableCache_(tabName);
+      }
+      if (rollbackError) {
+        throw new Error('Bulk insert failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback error: ' +
+          String(rollbackError && rollbackError.message || rollbackError));
+      }
+      throw error;
+    }
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
