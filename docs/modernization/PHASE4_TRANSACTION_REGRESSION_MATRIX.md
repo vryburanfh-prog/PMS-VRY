@@ -1019,3 +1019,10 @@ Exact tested source/test head: `0abbeb6b5512673d10214e4bf62708b03598ffb2`. Proje
 | Administrator committed-state verification | Unrelated field changes after the captured before-image | Reconstruct full after-image from before-image, approved patch and transaction envelope; reject any unexpected field difference | `tests/change-set-apps-script.test.js`; Project Controls run #47811979981 | Implemented |
 
 Exact tested source/test head: `367965e716f1e983f74303550b8c6aec859a16d4`. Project Controls: 722/722; Project Health: 233/233; PMO Snapshot Insert Integrity: 221/221. Total: 1,176 passed / 0 failed. Node/VM/mock/static checks only.
+
+
+## 2026-12-07 continuation — Change Set approval ownership integrity
+
+- **Source correction:** Change Set approval verification now examines every approval row sharing the Change_Request_ID and fails closed if any row has a foreign or inconsistent Project_ID. Both approved execution and Administrator reconciliation use the same ownership-checked helper.
+- **Regression/CI:** exact tested source/test head `034643d95acea039df08993ccccf7fd4e603782a`; Project Controls **723/723**, Project Health **233/233**, PMO Snapshot Insert Integrity **221/221**. **Total: 1,177 passed / 0 failed.** [Project Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814438173) · [Project Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814438185) · [PMO Snapshot Integrity](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814438169).
+- **Release-gate status:** source-level Node/VM/mock/static checks only. No live Apps Script/Sheets approval workflow, deployment, migration, or live database modification is claimed. Phase 4 remains open.
