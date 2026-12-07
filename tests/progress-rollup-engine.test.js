@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8').replace(/\r\n/g, '\n');
 const engineMatch = databaseSource.match(/function recalculateProjectProgressEngine_\(projectId\) \{[\s\S]*?\n\}\n/);
-const rollbackHelperMatch = databaseSource.match(/function restoreProgressRowsIfUnchanged_\(tabName, idField, snapshots, expectedById\) \{[\s\S]*?\n\}\n/);
+const rollbackHelperMatch = databaseSource.match(/function restoreProgressRowsIfUnchanged_\(tabName, idField, snapshots, expectedById, projectId\) \{[\s\S]*?\n\}\n/);
 assert.ok(engineMatch, 'expected the Apps Script project progress roll-up engine');
 assert.ok(rollbackHelperMatch, 'expected guarded progress snapshot compensation helper');
 
@@ -27,6 +27,7 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, sub = [], 
     getMasterSpreadsheet_: () => ({ getSheetByName: () => true }),
     getOptionalTableRecords_: name => tables[name] || [],
     getTableRecords_: name => tables[name] || [],
+    invalidateTableCache_: () => true,
     findRecordRowById_: (name, key, id) => (tables[name] || []).find(row => String(row[key]) === String(id)) || null,
     batchUpdateRecordsById_: (name, key, updates) => {
       (updates || []).forEach(change => {
