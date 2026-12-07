@@ -23,7 +23,7 @@ test('change-set operations are project-scoped, revision-checked, locked and jou
  assert.ok(source.includes('function changeSetRequireProject_('));
  assert.ok(!source.includes('evmRequireProject_(projectId'));
  assert.ok(source.includes("lock.waitLock(15000)"));
- assert.ok(source.includes('adapter.writeJournal(journal)'));
+ assert.ok(source.includes('adapter.writeJournal(journal, prior)'));
  assert.ok(source.includes('Request_Fingerprint: requestFingerprint'));
  assert.ok(source.includes('different or unverifiable request fingerprint'));
  assert.ok(source.includes('Number(current.Record_Revision) !== operation.expectedRevision'));
@@ -222,7 +222,7 @@ test('Change Set journal reads and writes reject duplicate IDs and cross-owner r
  assert.ok(getter.includes('existing.Project_ID'));
  assert.ok(getter.includes('Administrator reconciliation is required'));
 
- const writerStart = source.indexOf('writeJournal: function (journal) {');
+ const writerStart = source.indexOf('writeJournal: function (journal, expectedCurrent) {');
  const writerEnd = source.indexOf('createRecord: function', writerStart);
  assert.ok(writerStart >= 0 && writerEnd > writerStart);
  const writer = source.slice(writerStart, writerEnd);
@@ -1061,7 +1061,7 @@ test('reconciliation accepts a fully restored before-image and refuses mixed rol
 test('Change Set execution attests immutable before-images before the first business write', () => {
  assert.match(database, /'Before_Images_Hash'/);
  const preparedHash = source.indexOf('Before_Images_Hash: changeSetFingerprint_(prepared)');
- const journalWrite = source.indexOf('adapter.writeJournal(journal)', preparedHash);
+ const journalWrite = source.indexOf('adapter.writeJournal(journal, prior)', preparedHash);
  const preparedAudit = source.indexOf("Action: 'CHANGE_SET_PREPARED'", journalWrite);
  const firstOperation = source.indexOf('prepared.forEach(function (item)', preparedAudit);
  assert.ok(preparedHash >= 0 && journalWrite > preparedHash && preparedAudit > journalWrite && firstOperation > preparedAudit);
@@ -1125,7 +1125,7 @@ test('reconciliation idempotency is bound to the same Administrator, disposition
 
 test('initial Prepared journal write is inside the Change Set compensation boundary', () => {
  const executeStart = source.indexOf('function executeApprovedChangeSetAppsScript_(');
- const journalWrite = source.indexOf('adapter.writeJournal(journal)', executeStart);
+ const journalWrite = source.indexOf('adapter.writeJournal(journal, prior)', executeStart);
  const tryStart = source.lastIndexOf('try {', journalWrite);
  const preparedAudit = source.indexOf("Action: 'CHANGE_SET_PREPARED'", journalWrite);
  const firstBusinessWrite = source.indexOf('adapter.createRecord(', preparedAudit);
