@@ -667,6 +667,13 @@ test('user creation and update remove only newly appended audit rows when the au
   const auditRead = deletion.indexOf('getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS)', failedAuditCleanup);
   assert.ok(failedAuditCleanup >= 0 && invalidate > failedAuditCleanup && auditRead > invalidate,
     'deletion rollback must invalidate the audit cache before locating a partially persisted audit append');
+
+  const toggle = codeEndpoint('apiToggleUserStatus');
+  const activationCleanup = toggle.indexOf("attemptRollback('activation audit entry'");
+  const activationInvalidate = toggle.indexOf('invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS)', activationCleanup);
+  const activationRead = toggle.indexOf('getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS)', activationCleanup);
+  assert.ok(activationCleanup >= 0 && activationInvalidate > activationCleanup && activationRead > activationInvalidate,
+    'activation/deactivation rollback must invalidate the audit cache before locating a partially persisted audit append');
 });
 
 
