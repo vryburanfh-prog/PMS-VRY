@@ -135,6 +135,13 @@ test('database import rejects populated source/target tables missing on the othe
     makeSpreadsheet({ API_REQUEST_LEDGER: 5 })
   ), true, 'target idempotency history is preserved independently of the source database');
   const importer = extractFunction('apiImportDatabaseFromGoogleSheet');
+  const sourceVersionCheck = importer.indexOf('sourceLastUpdatedBeforePlan');
+  const sourceVersionRecheck = importer.indexOf('sourceLastUpdatedAfterPlan');
+  assert.ok(sourceVersionCheck > importer.indexOf('assertDatabaseImportCoverage_(source, target)'));
+  assert.ok(sourceVersionRecheck > importer.indexOf('if (!plan.length)'));
+  assert.ok(sourceVersionRecheck < importer.indexOf('makeCopy('),
+    'source modifications during multi-tab plan capture must be detected before backup or target writes');
+  assert.match(importer, /Source spreadsheet changed while the import plan was being captured/);
   assert.ok(importer.indexOf('assertDatabaseImportCoverage_(source, target)') <
     importer.indexOf('var plan = []'));
   assert.ok(importer.indexOf('assertDatabaseImportCoverage_(source, target)') <
