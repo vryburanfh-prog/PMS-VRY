@@ -1168,3 +1168,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head a295d3c213d5abc008914a5bb55915a66807c175: Project Controls 737/737; Project Health 237/237; PMO Snapshot Insert Integrity 221/221; total **1,195/1,195**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868456628) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455875) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455814).
 
 **Limit:** source-level evidence only. Live EVM period close/review, deployed Apps Script, Sheets, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification was performed.
+
+
+## 2026-12-08 — EVM Financial Monitoring source-link release-gate evidence
+
+- [x] Period-control approval validates active Financial_ID source links across the full project/baseline revision before approval.
+- [x] EVM calculation revalidates each active source Financial_ID for uniqueness, existence, project ownership, and Cost_Category consistency before including Actual Cost totals.
+- [x] Duplicate source links across control periods are rejected; rejected historical transactions do not reserve the active source link.
+- [x] All three free GitHub Actions workflows passed on exact source/test head ae2de743a6f4320b7074fab0fad1d01cb6e0f4c0: Project Controls 738/738; Project Health 237/237; PMO Snapshot Insert Integrity 221/221; total **1,196/1,196**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552703) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552536) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552635).
+
+**Limit:** source-level evidence only. Live EVM/Financial Monitoring reconciliation, deployed Apps Script, Sheets, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification was performed.
