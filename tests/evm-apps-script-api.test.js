@@ -682,15 +682,6 @@ test('EVM reference lookups fail closed on duplicate IDs and cross-table WBS amb
       ['TRUE', 'YES', '1'].includes(String(value || '').trim().toUpperCase()),
     findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null
   };
-  context.getTableRecords_ = tab => {
-   const fields = { Activities: ['ACT-1','ACT-ARCH','ACT-ARCH-YES','ACT-X'], SubActivities: ['SA-1','SA-2','SA-ARCH','SA-ARCH-1','SA-UNDER-ARCH','SA-WRONG'], Tasks: ['T-1','T-ARCH-YES','T-2','T-UNDER-ARCH','T-WRONG'], Main: ['MW-1','MW-OTHER','MW-2'], Sub: ['SW-1'] };
-   const idFields = { Activities: 'Activity_ID', SubActivities: 'Sub_Activity_ID', Tasks: 'Task_ID', Main: 'Main_WBS_ID', Sub: 'Sub_WBS_ID' };
-   return (fields[tab] || []).map(id => {
-    const row = context.findRecordRowById_(tab, idFields[tab], id);
-    return row ? Object.assign({ [idFields[tab]]: id }, row) : null;
-   }).filter(Boolean);
-  };
-  context.getOptionalTableRecords_ = context.getTableRecords_;
   vm.createContext(context);
   vm.runInContext(implementation, context);
   assert.throws(
