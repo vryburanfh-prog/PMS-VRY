@@ -728,7 +728,9 @@ function deleteRecordById_(tabName, idColumn, recordId) {
     const lastRow = sheet.getLastRow();
     const lastCol = sheet.getLastColumn();
     if (lastRow < 2 || lastCol < 1) throw new Error('No records found in ' + tabName);
-    const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+    const range = sheet.getRange(1, 1, lastRow, lastCol);
+    const values = range.getValues();
+    const formulas = range.getFormulas();
     const headers = values[0].map(h => String(h).trim());
     const idIndex = headers.indexOf(idColumn);
     if (idIndex < 0) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
@@ -738,22 +740,57 @@ function deleteRecordById_(tabName, idColumn, recordId) {
     }
     if (matchingRows.length === 0) throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
     if (matchingRows.length !== 1) throw new Error('Duplicate ' + idColumn + ' "' + recordId + '" found in ' + tabName);
-    const r = matchingRows[0];
+    const rowIndex = matchingRows[0];
+    const rowNumber = rowIndex + 1;
+    const rowValues = values[rowIndex].slice();
+    const rowFormulas = formulas[rowIndex].slice();
     const previous = {};
-    headers.forEach((h, c) => previous[h] = values[r][c]);
-    sheet.deleteRow(r + 1);
-    // Compact fully empty rows below the header after a physical deletion.
-    // A row is considered blank only when every cell has neither a value nor a formula.
-    const compactLastRow = sheet.getLastRow();
-    const compactLastCol = sheet.getLastColumn();
-    if (compactLastRow >= 2 && compactLastCol >= 1) {
-      const compactRange = sheet.getRange(2, 1, compactLastRow - 1, compactLastCol);
-      const compactValues = compactRange.getValues();
-      const compactFormulas = compactRange.getFormulas();
-      for (let i = compactValues.length - 1; i >= 0; i--) {
-        const hasContent = compactValues[i].some(v => v !== '' && v !== null) || compactFormulas[i].some(f => !!f);
-        if (!hasContent) sheet.deleteRow(i + 2);
+    headers.forEach((h, c) => previous[h] = rowValues[c]);
+
+    try {
+      // A physical row deletion may persist before the Sheets call reports failure.
+      sheet.deleteRow(rowNumber);
+    } catch (error) {
+      let rollbackError = null;
+      try {
+        const currentLastRow = sheet.getLastRow();
+        let matches = [];
+        if (currentLastRow >= 2) {
+          const currentValues = sheet.getRange(1, 1, currentLastRow, lastCol).getValues();
+          const currentFormulas = sheet.getRange(1, 1, currentLastRow, lastCol).getFormulas();
+          for (let r = 1; r < currentValues.length; r++) {
+            if (String(currentValues[r][idIndex] || '').trim() === String(rowValues[idIndex] || '').trim()) {
+              matches.push({ values: currentValues[r], formulas: currentFormulas[r] });
+            }
+          }
+        }
+        if (matches.length > 1) throw new Error('Cannot safely restore ambiguous ' + idColumn + ' "' + recordId + '"');
+        if (matches.length === 1) {
+          for (let c = 0; c < lastCol; c++) {
+            if (rowFormulas[c]) {
+              if (matches[0].formulas[c] !== rowFormulas[c]) throw new Error('Existing record formula differs from deletion snapshot');
+            } else if (matches[0].values[c] !== rowValues[c]) {
+              throw new Error('Existing record value differs from deletion snapshot');
+            }
+          }
+        } else {
+          const insertionRow = Math.min(rowNumber, sheet.getMaxRows());
+          sheet.insertRowsBefore(insertionRow, 1);
+          sheet.getRange(insertionRow, 1, 1, lastCol).setValues([rowValues]);
+          rowFormulas.forEach(function (formula, col) {
+            if (formula) sheet.getRange(insertionRow, col + 1).setFormula(formula);
+          });
+        }
+      } catch (compensationError) {
+        rollbackError = compensationError;
       }
+      invalidateTableCache_(tabName);
+      if (rollbackError) {
+        throw new Error('Record deletion failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback error: ' +
+          String(rollbackError && rollbackError.message || rollbackError));
+      }
+      throw error;
     }
     invalidateTableCache_(tabName);
     return previous;
@@ -761,12 +798,6 @@ function deleteRecordById_(tabName, idColumn, recordId) {
     if (ownsLock) lock.releaseLock();
   }
 }
-
-/**
- * Allocates a generated ID and appends the record while holding one script lock.
- * This prevents concurrent create requests from choosing the same ID.
- * The record object is updated with the generated ID and returned.
- */
 function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, recordObj, prepareRecordFn) {
   if (!recordObj || typeof recordObj !== 'object') throw new Error('A record object is required.');
   const lock = LockService.getScriptLock();
