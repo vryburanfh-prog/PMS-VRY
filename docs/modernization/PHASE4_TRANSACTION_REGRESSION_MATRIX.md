@@ -1182,3 +1182,17 @@ Scope remains source-level Node/VM/mock/static validation; no live Sheets duplic
 Exact tested source/test head: a295d3c213d5abc008914a5bb55915a66807c175. CI: Project Controls **737/737**, Project Health **237/237**, PMO Snapshot Insert Integrity **221/221**; **1,195 passed / 0 failed**. Runs: [47868456628](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868456628), [47868455875](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455875), [47868455814](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47868455814).
 
 Scope remains source-level Node/VM/mock/static validation. No live period close or EVM approval was performed.
+
+
+## 2026-12-08 — EVM Financial Monitoring source-link matrix
+
+| Workflow | Required behavior | Regression evidence |
+|---|---|---|
+| EVM period-control approval | Validate active Financial_ID links across the exact project/baseline revision before approving period completeness | Direct helper tests + approval-endpoint contract |
+| EVM period calculation | Revalidate source-link uniqueness, existence, project ownership, and Cost_Category before using Actual Cost totals | Direct helper tests + calculation-endpoint contract |
+| Duplicate provenance | Reject repeated active Source_Financial_ID values even when records fall in different control periods | Cross-period duplicate fixture |
+| Historical rejected records | Exclude Rejected rows from active source-link uniqueness so a corrected replacement transaction can be linked | Rejected-row fixture |
+
+Exact tested source/test head: ae2de743a6f4320b7074fab0fad1d01cb6e0f4c0. CI: Project Controls **738/738**, Project Health **237/237**, PMO Snapshot Insert Integrity **221/221**; **1,196 passed / 0 failed**. Runs: [47888552703](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552703), [47888552536](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552536), [47888552635](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552635).
+
+Scope remains source-level Node/VM/mock/static validation. No live Financial Monitoring or EVM ledger reconciliation was performed.
