@@ -1525,3 +1525,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact tested source/test head:** 8049d464da0ff6f3add917b40c86d653be61f733.
 - **CI:** Project Controls **734/734**, Project Health **235/235**, PMO Snapshot Integrity **221/221** — **1,190 passed / 0 failed**. [Project Controls run #47832803491](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803491) · [Project Health run #47832803575](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803575) · [PMO Snapshot Integrity run #47832803527](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803527).
 - **Disposition:** duplicate visible project identities now fail closed across the three reporting endpoints at source level. Live Sheets data integrity and deployed Apps Script behavior remain unverified; no deployment, migration, production data change, or paid service was used.
+
+
+## 2026-12-08 — financial record identity in reporting roll-ups
+
+- **Finding:** portfolio, executive dashboard, and PMO threshold digest paths grouped or iterated visible Financial_Monitoring rows without verifying Financial_ID uniqueness. Duplicate identities could be counted twice, inflating budget/actual totals or generating duplicate threshold alerts; blank IDs also made source-row identity ambiguous.
+- **Correction:** added assertUniqueFinancialIdsForRollup_. It rejects missing or duplicate IDs after project access scoping in apiGetPortfolioData, apiGetExecutiveDashboardData, and apiGetAlertThresholdsData. When financial permission is absent, the financial table is not read or validated.
+- **Regression coverage:** direct helper tests cover valid unique IDs, duplicate IDs, and missing IDs; endpoint contract assertions cover all three reporting paths. Isolated portfolio/executive and PMO digest VM harnesses were updated for the new shared dependency.
+- **Exact tested source/test head:** 5850078652e0fb3db1a41b2a039832bf3c7131d0.
+- **CI:** Project Controls **735/735**, Project Health **236/236**, PMO Snapshot Integrity **221/221** — **1,192 passed / 0 failed**. [Project Controls run #47864339180](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339180) · [Project Health run #47864339210](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339210) · [PMO Snapshot Integrity run #47864338943](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864338943).
+- **Disposition:** ambiguous visible financial row identities now stop these reporting roll-ups at source level. Live Sheets corruption scenarios and deployed Apps Script behavior remain unverified; no deployment, migration, production data change, or paid service was used.
