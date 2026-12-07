@@ -115,6 +115,15 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
    return Object.prototype.hasOwnProperty.call(rows, tab + ':' + id) ? rows[tab + ':' + id] : null;
   }
  };
+ context.getTableRecords_ = tab => {
+  const fields = { Activities: ['ACT-1','ACT-ARCH','ACT-ARCH-YES','ACT-X'], SubActivities: ['SA-1','SA-2','SA-ARCH','SA-ARCH-1','SA-UNDER-ARCH','SA-WRONG'], Tasks: ['T-1','T-ARCH-YES','T-2','T-UNDER-ARCH','T-WRONG'], Main: ['MW-1','MW-OTHER','MW-2'], Sub: ['SW-1'] };
+  const idFields = { Activities: 'Activity_ID', SubActivities: 'Sub_Activity_ID', Tasks: 'Task_ID', Main: 'Main_WBS_ID', Sub: 'Sub_WBS_ID' };
+  return (fields[tab] || []).map(id => {
+   const row = context.findRecordRowById_(tab, idFields[tab], id);
+   return row ? Object.assign({ [idFields[tab]]: id }, row) : null;
+  }).filter(Boolean);
+ };
+ context.getOptionalTableRecords_ = context.getTableRecords_;
  vm.createContext(context);
  vm.runInContext(owned + '\n' + helper, context);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'SW-1'), true);
