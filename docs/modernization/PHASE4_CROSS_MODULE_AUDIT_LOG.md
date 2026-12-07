@@ -575,3 +575,19 @@ Latest exact test head: `6184db70f447313f9f51fce781050f408d3413b2` (application-
 - Total: **1,111 passed / 0 failed**.
 
 Source-level Node/VM/mock/static evidence only; no deployed Apps Script or live Sheets test is claimed.
+
+
+## 2026-12-07 continuation — Governance save/audit partial-write compensation
+
+Reviewed the Governance and Quality write endpoints in Governance.gs. The write endpoints acquire the shared ScriptLock, refresh module permission and project assignment under lock, and persist through saveRecordAndAuditUnderLock_. The document transmittal receipt and final review/meeting close-out transitions intentionally remain available as governance close-out actions after project archival; ordinary new governance work is guarded by the active-project check. Quality acceptance remains the specialized cross-module path: it writes the acceptance/audit record, recalculates hierarchy progress, and compensates the acceptance and audit record if recalculation fails.
+
+Added two direct behavioral tests for the shared save/audit helper:
+- Generated-ID record append partially persists and then throws: the helper uses the ID already placed on the mutable record to remove the partial business row, and does not touch pre-existing audit history.
+- Audit append partially persists and then throws: the helper removes the newly created business row and only the newly created matching audit entry, preserving older audit history.
+
+Latest PR head 188dbe89b853186ccbb33372da9cad2532904ecb; application source unchanged. All three source-level workflows passed:
+- Project Controls — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723318159
+- Project Health — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723318115
+- PMO Snapshot Insert Integrity — https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723314246
+
+These remain Node/VM/mock/static tests. They do not replace Apps Script runtime or live Sheets failure-injection testing.
