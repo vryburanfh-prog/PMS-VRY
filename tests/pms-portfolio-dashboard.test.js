@@ -566,7 +566,7 @@ test('portfolio, executive dashboard, and PMO threshold roll-ups reject duplicat
 test('financial roll-ups reject missing and duplicate visible Financial_ID values', () => {
  const vm = require('node:vm');
  const helperStart = appsScriptSource.indexOf('function assertUniqueFinancialIdsForRollup_(');
- const helperEnd = appsScriptSource.indexOf('\\nfunction ', helperStart + 10);
+ const helperEnd = appsScriptSource.indexOf('\nfunction ', helperStart + 10);
  assert.ok(helperStart >= 0 && helperEnd > helperStart);
  const helper = vm.runInNewContext('(' + appsScriptSource.slice(helperStart, helperEnd) + ')');
  assert.equal(helper([
