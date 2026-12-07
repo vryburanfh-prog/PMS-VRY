@@ -475,3 +475,36 @@ These are Node/VM/mock/static tests. They do not establish live Google Sheets be
 ### Remaining scope
 
 Continue the user/credential lifecycle review, session-revocation compensation checks, remaining transaction/cache paths, and final source-level release-gate reconciliation. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
+
+
+## 2026-12-07 continuation — user/credential lifecycle and audit rollback
+
+The user-account lifecycle review found additional first-match credential lookups and rollback paths where a partially appended audit event could survive a compensated account mutation.
+
+### Corrections
+
+- Password credential creation now rejects a second credential for the same User_ID, in addition to duplicate usernames.
+- Password login requires exactly one credential row for the linked User_ID.
+- Administrator password reset and user-profile update reject multiple credentials linked to the same user; credential primary-key uniqueness is checked before mutation.
+- Session revocation now preflights every target session ID against the complete Auth_Sessions table before the first revocation write. Administrator reset, update, delete, and deactivation paths run the session identity check before their first mutation.
+- A reusable `assertUniqueRecordIdsForMutation_` preflight checks nonblank requested IDs, duplicate IDs in the snapshot, and exactly one corresponding row in the source table before multi-sheet user lifecycle mutations.
+- Administrator user update preflights the credential and project-assignment snapshots before changing the user profile, credential, sessions, trusted-admin allowlist, or assignments.
+- Administrator user deletion preflights credential, session, and project-assignment IDs before writing the deletion audit event or deleting any records.
+- `apiCreateUser` and `apiUpdateUser` now capture prior audit IDs and remove only newly appended matching audit rows if the audit write fails after the multi-sheet mutation. Existing audit history is preserved, and rollback failures remain explicit.
+
+### Regression coverage and exact-head CI
+
+Added regression checks for one-credential-per-user enforcement, unique session revocation preflight, multi-sheet ID preflight, and compensation of partial CREATE_USER / UPDATE_USER audit writes.
+
+Latest exact source/test head: `bc1d98f30f27814a67b601facbaf259122000762`.
+
+- Project Controls: **696 passed / 0 failed** — [run #47750731639](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47750731639).
+- Project Health: **233 passed / 0 failed** — [run #47750731610](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47750731610).
+- PMO Snapshot Insert Integrity: **201 passed / 0 failed** — [run #47750731635](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47750731635).
+- Total: **1,130 passed / 0 failed**.
+
+These are Node/VM/mock/static checks. No deployed Apps Script or live Google Sheets identity, credential, session-revocation, or rollback acceptance is claimed. No production deployment, migration, or live database modification occurred.
+
+### Remaining scope
+
+Continue auditing the remaining multi-module transaction paths and audit/cache side effects, then reconcile the final source-level release gate. Phase 4 remains open; PR #108 remains Draft/Open/Unmerged.
