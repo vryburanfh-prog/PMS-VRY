@@ -896,3 +896,15 @@ These are mocked Node tests, not live Google Sheets acceptance tests. No live da
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47782921473](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47782921473).
 
 These are mocked Node tests and source-level CI checks, not live Google Sheets acceptance. Row values and formulas are restored in the test harness; spreadsheet formatting, protections, and external/manual edits are not certified by these tests. No live data, deployment, or migration was changed.
+
+
+## 2026-12-07 continuation — multi-row Administrator deletion rollback
+
+- The `apiAdminDeleteUser` rollback helper previously stopped restoring a table's remaining snapshots when one row restoration failed. This could leave later independent sessions or project assignments unrestored even though they were already captured before deletion.
+- Restoration now attempts each snapshot independently, invalidates cache and re-reads current identity before each attempt, rejects duplicate current identities, and aggregates row-level failures after all snapshots have been attempted.
+- Added a source-contract regression test asserting independent row-level failure boundaries, fresh reads, duplicate protection, and aggregate reporting.
+- Latest tested revision: `bb4c75a5bad83bc698be428d2b82ed3b6298289b`.
+- Project Controls Tests: **passed** — [run #47783522264](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47783522264).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47783522250](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47783522250).
+
+The restoration test is source-contract coverage; it does not simulate the full multi-sheet Apps Script runtime. No live data, deployment, or migration was changed.
