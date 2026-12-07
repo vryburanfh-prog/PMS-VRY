@@ -120,3 +120,21 @@ test('quality acceptance compensation continues audit cleanup and recalculation 
   assert.deepEqual(tables.Audit_Logs, []);
   assert.equal(recalculations, 1);
 });
+
+
+test('quality acceptance snapshots pre-existing audit IDs before its save for safe downstream rollback', () => {
+  const governance = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
+  const start = governance.indexOf('function apiRecordQualityAcceptance(');
+  const end = governance.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'quality acceptance API must exist');
+  const body = governance.slice(start, end);
+  const snapshot = body.indexOf('const priorAcceptanceAuditIds =');
+  const save = body.indexOf('saveRecordAndAuditUnderLock_(');
+  const rollback = body.indexOf("'RECORD_QUALITY_ACCEPTANCE', priorAcceptanceAuditIds, progressError");
+  assert.ok(snapshot >= 0 && save > snapshot,
+    'pre-existing audit IDs must be captured before the acceptance record/audit transaction');
+  assert.ok(rollback > save,
+    'downstream progress rollback must preserve the pre-existing audit ID snapshot');
+  assert.doesNotMatch(body, /'RECORD_QUALITY_ACCEPTANCE',\s*\[\],\s*progressError/,
+    'quality acceptance rollback must not assume the audit history was empty');
+});
