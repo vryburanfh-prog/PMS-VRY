@@ -2199,7 +2199,20 @@ function rollbackDeletedWbsRecordAndRecalculate_(tabName, idField, recordId, pro
   const snapshot = Object.assign({}, existing || {});
   delete snapshot._rowIndex;
   attempt('deleted WBS record', function () {
-    if (!findRecordRowById_(tabName, idField, recordId)) insertRecords_(tabName, [snapshot]);
+    const current = findRecordRowById_(tabName, idField, recordId);
+    if (!current) {
+      insertRecords_(tabName, [snapshot]);
+      return;
+    }
+    // Do not treat a same-ID replacement as proof that the deleted before-image
+    // was restored. External edits can occur outside the ScriptLock boundary.
+    const keys = Object.keys(snapshot).filter(function (key) { return key !== '_rowIndex'; });
+    keys.forEach(function (key) {
+      if (current[key] !== snapshot[key]) {
+        throw new Error('A replacement row with the deleted ' + idField +
+          ' no longer matches the captured before-image; restoration requires Administrator reconciliation.');
+      }
+    });
   });
   attempt('failed WBS delete audit entry', function () {
     invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
