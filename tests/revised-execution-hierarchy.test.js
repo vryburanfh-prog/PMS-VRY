@@ -607,13 +607,15 @@ test('execution mutation rollback removes only the new record and audit entry, t
         tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field])));
       },
       invalidateTableCache_: () => {},
+      findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
       getTableRecords_: tab => tables[tab] || [],
       recalculateProjectProgressEngine_: () => { recalculated++; },
     };
     const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
     return { tables, get recalculated() { return recalculated; }, invoke: () => rollback(
       'SubActivities', 'Sub_Activity_ID', 'SA-NEW', 'P-1', null,
-      'CREATE_SUB_ACTIVITY', ['AUD-OLD'], new Error('injected progress write failure')
+      'CREATE_SUB_ACTIVITY', ['AUD-OLD'], new Error('injected progress write failure'), 'WBS_Schedule',
+      { Sub_Activity_ID: 'SA-NEW', Project_ID: 'P-1' }
     ) };
   }
   const successful = run(false);
@@ -659,12 +661,13 @@ test('execution mutation rollback restores the prior parent and fields after a f
       tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field])));
     },
     invalidateTableCache_: () => {},
+    findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
     getTableRecords_: tab => tables[tab] || [],
     recalculateProjectProgressEngine_: () => { recalculated++; }
   };
   const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
   rollback('Tasks', 'Task_ID', 'T-1', 'P-1', before, 'UPDATE_TASK', ['AUD-OLD'],
-    new Error('injected re-parent recalculation failure'), 'WBS_Schedule');
+    new Error('injected re-parent recalculation failure'), 'WBS_Schedule', tables.Tasks[0]);
   assert.deepEqual(tables.Tasks[0], before);
   assert.deepEqual(tables.AuditLogs.map(row => row.Audit_ID), ['AUD-OLD']);
   assert.equal(recalculated, 1);
