@@ -1545,6 +1545,27 @@ function apiUpdateProject(projectId, updates, reason) {
 }
 
 /**
+ * Recover the operational status captured immediately before project archival.
+ * Older projects without a usable archive audit entry retain the historical
+ * restore-to-Active behavior for backward compatibility.
+ */
+function getProjectStatusBeforeArchive_(projectId) {
+  const rows = getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [];
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const row = rows[i];
+    if (String(row.Action || '') !== 'ARCHIVE_PROJECT' ||
+        String(row.Module_Name || '') !== 'Projects' ||
+        String(row.Record_ID || '') !== String(projectId || '')) continue;
+    let previous;
+    try { previous = JSON.parse(String(row.Previous_Value || '')); } catch (_) { continue; }
+    const status = String(previous && previous.Project_Status || '').trim();
+    if (!status || status === 'Archived') continue;
+    try { return normalizeProjectStatus_(status, ''); } catch (_) {}
+  }
+  return 'Active';
+}
+
+/**
  * Archives or restores a project (soft-delete protection).
  */
 function apiArchiveProject(projectId, archiveFlag, reason) {
@@ -1559,7 +1580,7 @@ function apiArchiveProject(projectId, archiveFlag, reason) {
   if (!existing) throw new Error('Project not found.');
   const updates = {
     Is_Archived: archiveFlag ? 'TRUE' : 'FALSE',
-    Project_Status: archiveFlag ? 'Archived' : 'Active',
+    Project_Status: archiveFlag ? 'Archived' : getProjectStatusBeforeArchive_(projectId),
     Updated_At: getNowTimestamp_()
   };
   saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', updates, true, existing,
