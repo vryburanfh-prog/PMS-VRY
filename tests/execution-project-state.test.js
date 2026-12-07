@@ -336,7 +336,7 @@ test('execution rollback restores only the captured before-image and rejects cha
   assert.equal(archived.Is_Archived, 'FALSE');
 
   const replacement = { Activity_ID: 'A-1', Project_ID: 'P-1', Activity_Name: 'Independently changed', Is_Archived: 'TRUE' };
-  assert.throws(() => runRollback(replacement), /automatic rollback was incomplete.*replacement execution row/i);
+  assert.throws(() => runRollback(replacement), /automatic rollback was incomplete.*same-ID execution row matches neither/i);
   assert.equal(replacement.Activity_Name, 'Independently changed');
   assert.equal(replacement.Is_Archived, 'TRUE');
 });
