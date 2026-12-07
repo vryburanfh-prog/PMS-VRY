@@ -233,7 +233,7 @@ test('bulk deletion restores earlier and persist-then-throw row groups with form
       events.push('delete:' + start + ':' + count);
       grid.splice(start - 1, count);
       formulas.splice(start - 1, count);
-      if (start === 2 && !injected) {
+      if (start === 3 && !injected) {
         injected = true;
         throw new Error('simulated delete persisted before transport failure');
       }
@@ -260,6 +260,6 @@ test('bulk deletion restores earlier and persist-then-throw row groups with form
     typeof value === 'string' && value.startsWith('=') ? value : '')),
     'formula cells must be restored as formulas, not calculated values');
   assert.equal(invalidations, 1, 'cache must be invalidated after compensated deletion failure');
-  assert.ok(events.includes('insert:2:1'));
+  assert.ok(events.includes('insert:3:1'));
   assert.ok(events.includes('insert:5:1'));
 });
