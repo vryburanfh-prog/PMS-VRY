@@ -1098,3 +1098,17 @@ All three source-level workflows completed successfully. The timestamp check is 
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47773006106](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47773006106).
 
 All three source-level workflows completed successfully. The failure injection uses Node/VM mocks and does not prove live Google Sheets cache or service-failure behavior. No live spreadsheet, deployment, migration, or production data was modified. Phase 4 remains open.
+
+
+## 2026-12-07 continuation — multi-session revocation compensation
+
+- `findValidAuthSession_` now retains the resolved sheet row index for controlled rollback.
+- `revokeUserAuthSessions_` continues to preflight all target session identities, then snapshots each active session row before the first revocation write.
+- If any revocation write throws (including a write that may have partially persisted), the helper restores every attempted row in reverse order, invalidates the Auth_Sessions table cache, and reports explicitly if rollback itself was incomplete.
+- Added source-level regression assertions for row snapshot capture, attempted-write tracking, compensation, and cache invalidation.
+- Exact tested source/test head: `4da2703f7ee826eb9d562f17f2ebaa82f76f3901` (Security implementation commit: `544dc079825c55b09458e2fa240f7651d9ef0f25`).
+- Project Controls Tests: **passed** — [run #47776632726](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47776632726).
+- Project Health Tests: **passed** — [run #47776632715](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47776632715).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47776632768](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47776632768).
+
+All three source-level workflows completed successfully. These tests validate source contracts and do not simulate live Sheets partial-write failures. Rollback itself may fail under an actual service outage; the helper surfaces that as an incomplete rollback instead of silently claiming success. No live authentication sessions, spreadsheet data, deployment, or migration were modified. Phase 4 remains open.
