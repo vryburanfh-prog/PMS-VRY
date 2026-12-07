@@ -1181,8 +1181,26 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
       const rollbackErrors = [];
       attemptedWrites.slice().reverse().forEach(function (planned) {
         try {
-          sheet.getRange(planned.rowIndex + 1, planned.run[0].index + 1, 1, planned.run.length)
-            .setValues([planned.run.map(function (item) { return values[planned.rowIndex][item.index]; })]);
+          const targetRange = sheet.getRange(planned.rowIndex + 1, planned.run[0].index + 1, 1, planned.run.length);
+          const currentValues = targetRange.getValues()[0];
+          const beforeValues = planned.run.map(function (item) { return values[planned.rowIndex][item.index]; });
+          const expectedValues = planned.run.map(function (item) { return item.value; });
+          const sameCell = function (left, right) {
+            if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+            return left === right;
+          };
+          const matches = function (actual, expected) {
+            return actual.length === expected.length && actual.every(function (value, index) {
+              return sameCell(value, expected[index]);
+            });
+          };
+          // Do not compensate over an intervening manual/external edit. A write
+          // that is already back at its before-image needs no further action.
+          if (matches(currentValues, beforeValues)) return;
+          if (!matches(currentValues, expectedValues)) {
+            throw new Error('Target cells changed after the attempted write; automatic compensation was refused.');
+          }
+          targetRange.setValues([beforeValues]);
         } catch (rollbackError) {
           rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
         }
