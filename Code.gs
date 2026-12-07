@@ -509,8 +509,12 @@ function apiUpdateUser(userId, payload) {
               return String(row.Session_ID || '').trim() === sessionId;
             });
             if (matches.length > 1) throw new Error('Duplicate Session_ID; restoration is unsafe');
-            if (matches.length === 1) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, session);
-            else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session]);
+            if (matches.length === 1) {
+              if (String(matches[0].User_ID || '').trim() !== String(userId).trim()) {
+                throw new Error('Session_ID now belongs to another user; restoration is unsafe');
+              }
+              updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, session);
+            } else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session]);
           } catch (rowError) {
             rowErrors.push((sessionId || '[missing Session_ID]') + ': ' +
               String(rowError && rowError.message || rowError));
@@ -573,8 +577,19 @@ function apiUpdateUser(userId, payload) {
               return String(candidate.Assignment_ID || '').trim() === id;
             });
             if (matches.length > 1) throw new Error('Duplicate Assignment_ID; restoration is unsafe');
-            if (matches.length === 1) updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row);
-            else insertRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [row]);
+            if (matches.length === 1) {
+              const current = matches[0];
+              const currentUserId = String(current.User_ID || '').trim();
+              const currentEmail = String(current.User_Email || '').trim().toLowerCase();
+              const belongsToTarget = currentUserId
+                ? currentUserId === String(userId).trim()
+                : (currentEmail === oldEmail || (email && currentEmail === email));
+              if (!belongsToTarget ||
+                  String(current.Project_ID || '').trim() !== String(row.Project_ID || '').trim()) {
+                throw new Error('Assignment_ID now belongs to another user or project; restoration is unsafe');
+              }
+              updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row);
+            } else insertRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [row]);
           } catch (rowError) {
             rowErrors.push((id || '[missing Assignment_ID]') + ': ' +
               String(rowError && rowError.message || rowError));
