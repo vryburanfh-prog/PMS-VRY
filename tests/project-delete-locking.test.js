@@ -36,3 +36,19 @@ test('project delete APIs serialize mutation and use audited rollback helper', (
   assert.ok(helper.includes('automatic rollback was incomplete'));
   assert.ok(helper.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID'"));
 });
+
+
+test('Administrator user-deletion rollback continues restoring independent rows after one row fails', () => {
+  const body = functionBody('apiAdminDeleteUser');
+  const start = body.indexOf('function restoreRows(');
+  const end = body.indexOf('\n      }', start) + 8;
+  const restore = body.slice(start, end);
+  assert.ok(restore.includes('snapshots.forEach(function (row)'), 'each snapshot must be attempted independently');
+  assert.ok(restore.includes('try {'), 'each row restoration must have its own failure boundary');
+  assert.ok(restore.includes('rowErrors.push'), 'row failures must be accumulated');
+  assert.ok(restore.includes('invalidateTableCache_(tabName)'), 'each row must be checked against fresh table state');
+  assert.ok(restore.includes('currentRows.length > 1'), 'ambiguous duplicate identities must block restoration');
+  assert.ok(restore.includes('One or more records could not be restored'), 'aggregate failures must be surfaced');
+  assert.ok(restore.indexOf('snapshots.forEach') < restore.indexOf('if (rowErrors.length)'),
+    'one failed row must not stop attempts to restore later snapshots');
+});
