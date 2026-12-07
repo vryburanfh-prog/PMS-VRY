@@ -992,3 +992,10 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Transaction signal:** incomplete insert compensation now sets `rollbackFailed = true`, allowing the Change Set coordinator to record `Rollback_Failed` rather than `Rolled_Back` when cleanup is not confirmed.
 - **Regression/CI:** exact source/test head `65b0d9d386edbf766a271e84f18fae2b195c6509`; Project Controls 722/722, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,176 passed, 0 failed.
 - **Release-gate status:** Node/VM/mock/static checks only. Full cross-module transaction review remains open; live Apps Script/Sheets acceptance has not been performed. No deployment, migration, or live database change is claimed.
+
+
+## 2026-12-07 continuation — Change Set audit append response verification
+
+- **Source correction:** the Change Set audit adapter now performs a fresh Audit_Logs read after each append and requires exactly one exact event envelope for the expected action, module, Change Set, and authenticated actor before proceeding. Missing, duplicate, or mismatched readback blocks the transaction.
+- **Regression/CI:** exact source/test head `95f3d8c50a65e564e0013777e7cb2964f57f83f5`; Project Controls 723/723, Project Health 233/233, PMO Snapshot Insert Integrity 221/221. Total 1,177 passed, 0 failed.
+- **Release-gate status:** Node/VM/mock/static checks only. Full state-machine and cross-module review remains open; no live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
