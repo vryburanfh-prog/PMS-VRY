@@ -2490,11 +2490,19 @@ function apiSaveActivity(payload) {
     // Read the pre-existing audit identity set before the first record or
     // dependency write. A read failure must not strand a partially saved
     // Activity with changed dependencies and a recalculated project roll-up.
-    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-      return String(row.Action || '') === auditAction &&
-        String(row.Module_Name || '') === 'WBS_Schedule' &&
-        String(row.Record_ID || '') === String(actId);
-    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    let priorAuditIds = [];
+    let activityAuditSnapshotCaptured = false;
+    if (isUpdate) {
+      priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+        return String(row.Action || '') === auditAction &&
+          String(row.Module_Name || '') === 'WBS_Schedule' &&
+          String(row.Record_ID || '') === String(actId);
+      }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+      activityAuditSnapshotCaptured = true;
+    }
+    if (isUpdate && currentActivityDependencies.length) {
+      assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', currentActivityDependencies);
+    }
     let activityAuditPrevious = null;
     let activityAuditUpdated = record;
     let dependencyRows = [];
@@ -2608,6 +2616,14 @@ function apiSaveActivity(payload) {
       throw dependencyError;
     }
     try {
+      if (!isUpdate) {
+        priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === 'WBS_Schedule' &&
+            String(row.Record_ID || '') === String(actId);
+        }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+        activityAuditSnapshotCaptured = true;
+      }
       writeAuditLog_(ctx, auditAction, 'WBS_Schedule', actId, activityAuditPrevious, activityAuditUpdated,
         (isUpdate ? 'Updated' : 'Created') + ' schedule activity');
     } catch (auditError) {
@@ -2629,6 +2645,7 @@ function apiSaveActivity(payload) {
         });
       });
       attemptActivityRollback('failed activity audit', function () {
+        if (!activityAuditSnapshotCaptured) return;
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
         const prior = {};
         priorAuditIds.forEach(function (id) { prior[id] = true; });
