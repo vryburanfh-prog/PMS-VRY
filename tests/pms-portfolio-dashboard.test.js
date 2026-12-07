@@ -585,3 +585,26 @@ test('financial roll-ups reject missing and duplicate visible Financial_ID value
   assert.ok(appsScriptSource.includes(invocation));
  }
 });
+
+
+test('project procurement and financial view rejects missing or duplicate source row IDs', () => {
+ const vm = require('node:vm');
+ const helperStart = appsScriptSource.indexOf('function assertUniqueProcurementIdsForRollup_(');
+ const helperEnd = appsScriptSource.indexOf('\nfunction ', helperStart + 10);
+ assert.ok(helperStart >= 0 && helperEnd > helperStart);
+ const helper = vm.runInNewContext('(' + appsScriptSource.slice(helperStart, helperEnd) + ')');
+ assert.equal(helper([
+  { Procurement_ID: 'PR-001', Project_ID: 'P-1' },
+  { Procurement_ID: 'PR-002', Project_ID: 'P-1' }
+ ], 'Project view'), true);
+ assert.throws(() => helper([
+  { Procurement_ID: 'PR-001' }, { Procurement_ID: 'PR-001' }
+ ], 'Project view'), /duplicate Procurement_ID "PR-001"/);
+ assert.throws(() => helper([{ Project_ID: 'P-1' }], 'Project view'), /missing Procurement_ID/);
+ const start = appsScriptSource.indexOf('function apiGetProcurementFinancialData(');
+ const end = appsScriptSource.indexOf('\nfunction ', start + 10);
+ assert.ok(start >= 0 && end > start);
+ const endpoint = appsScriptSource.slice(start, end);
+ assert.match(endpoint, /assertUniqueProcurementIdsForRollup_\(procurementItems, 'Procurement and financial project view'\)/);
+ assert.match(endpoint, /assertUniqueFinancialIdsForRollup_\(financialItems, 'Procurement and financial project view'\)/);
+});
