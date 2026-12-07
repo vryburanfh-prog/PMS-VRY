@@ -1568,3 +1568,25 @@ test('Change Set journal write requires exact fresh after-image readback', () =>
  assert.throws(() => duplicate.adapter.writeJournal(after, before), /journal write readback is missing/);
  assert.equal(duplicate.rows.length, 2);
 });
+
+
+test('Change Set approval verification rejects foreign-project rows sharing the request ID', () => {
+ const start = source.indexOf('function changeSetGetProjectApprovals_(');
+ const end = source.indexOf('function changeSetAssertJournalSchema_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const context = {
+  DB_CONFIG: { TABS: { CHANGE_APPROVALS: 'Change_Approvals' } },
+  getTableRecords_: () => [
+   { Change_Request_ID: 'CR-1', Project_ID: 'P-1', Stage_Key: 'PM', Stage_Order: 1, Assigned_To: 'pm@example.com', Status: 'Approved', Decision_By: 'pm@example.com' },
+   { Change_Request_ID: 'CR-1', Project_ID: 'P-2', Stage_Key: 'QA', Stage_Order: 2, Assigned_To: 'qa@example.com', Status: 'Approved', Decision_By: 'qa@example.com' }
+  ]
+ };
+ vm.runInNewContext(helper, context);
+ assert.throws(() => context.changeSetGetProjectApprovals_('CR-1', 'P-1'), /foreign or inconsistent project owner/);
+ context.getTableRecords_ = () => [
+  { Change_Request_ID: 'CR-1', Project_ID: 'P-1', Stage_Key: 'PM', Stage_Order: 1, Assigned_To: 'pm@example.com', Status: 'Approved', Decision_By: 'pm@example.com' }
+ ];
+ assert.equal(context.changeSetGetProjectApprovals_('CR-1', 'P-1').length, 1);
+ assert.throws(() => context.changeSetGetProjectApprovals_('CR-1', 'P-2'), /foreign or inconsistent project owner/);
+});
