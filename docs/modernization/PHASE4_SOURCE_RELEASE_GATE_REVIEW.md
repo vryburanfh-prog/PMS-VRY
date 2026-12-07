@@ -697,3 +697,30 @@ These remain source-level Node/VM/mock/static checks. No deployed Apps Script tr
 ### Remaining Phase 4 scope
 
 Continue the endpoint-by-endpoint transaction/cache review and final source-level release-gate reconciliation. The reviewed Governance single-record transitions and EVM audited persistence paths are covered by the shared/ EVM compensation helpers; broader source review is not yet closed. PR #108 remains Draft/Open/Unmerged.
+
+
+## 2026-12-07 continuation — post-write response construction and rollback boundary
+
+The cross-module side-effect review identified two create/update endpoints that could persist their record and audit successfully, then fail while constructing the response returned to the caller. Because the readback occurred after the compensation catch block, the caller could receive an error even though the mutation remained committed.
+
+### Corrections
+
+- `apiCapturePmoSnapshot` now performs `apiGetSnapshotsAndTemplatesData` inside the record/audit transaction try block. A response-readback failure now enters the existing compensation path, removing the newly created snapshot and its new audit evidence while preserving prior audit rows.
+- `apiUpsertEscalationItem` now performs `apiGetEscalationsData` inside the record/audit transaction try block. A readback failure now restores the previous escalation state (or removes a newly created escalation) and cleans only the new audit entry.
+- Added a runtime mock that injects a PMO snapshot response-readback failure and verifies record/audit compensation and lock release.
+- Added a source-level regression test confirming escalation response construction remains inside the compensation boundary.
+
+### Exact-head CI evidence
+
+At tested application/test head `e273d85cd7e0ba02d0d3d7ff06d760d439ff5be3`, all three required workflows passed:
+
+- Project Controls: **711 passed / 0 failed** — [run #47769746615](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47769746615).
+- Project Health: **233 passed / 0 failed** — [run #47769746604](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47769746604).
+- PMO Snapshot Insert Integrity: **204 passed / 0 failed** — [run #47769746617](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47769746617).
+- **Total: 1,148 passed / 0 failed.**
+
+This is source-level Node/VM/mock/static evidence only. No live Apps Script or Sheets readback failure was injected, and no production/live database change or deployment was performed.
+
+### Remaining Phase 4 scope
+
+Continue the remaining endpoint-by-endpoint cross-module transaction/cache audit and final source-level release-gate reconciliation. These corrections do not close Phase 4 or authorize merging PR #108.
