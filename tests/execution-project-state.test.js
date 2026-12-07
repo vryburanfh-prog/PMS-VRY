@@ -297,3 +297,45 @@ test('execution record archive rejects archived projects before target lookup or
   assert.equal(targetReads, 0, 'archived-project rejection must happen before target lookup');
   assert.equal(writes, 0, 'archived-project rejection must happen before any write');
 });
+
+
+test('execution rollback restores only the captured before-image and rejects changed same-ID replacements', () => {
+  const helper = extractFunction('rollbackExecutionMutationAndRecalculate_');
+  const runRollback = current => {
+    let cacheFresh = false;
+    let updateCalls = 0;
+    const context = {
+      DB_CONFIG: { TABS: { AUDIT_LOGS: 'AuditLogs' } },
+      invalidateTableCache_: tab => { if (tab === 'Activities') cacheFresh = true; },
+      findRecordRowById_: (tab, field, id) => {
+        assert.equal(cacheFresh, true, 'target table cache must be refreshed before identity verification');
+        assert.equal(tab, 'Activities');
+        return current && String(current[field]) === String(id) ? current : null;
+      },
+      insertRecords_: () => { throw new Error('unexpected insert'); },
+      updateRecordById_: (tab, field, id, snapshot) => {
+        updateCalls += 1;
+        Object.assign(current, snapshot);
+      },
+      deleteRecordsByIds_: () => {},
+      getTableRecords_: () => [],
+      isTruthySheetFlag_: value => value === true || String(value || '').toUpperCase() === 'TRUE',
+      recalculateProjectProgressEngine_: () => ({ projectId: 'P-1' })
+    };
+    vm.runInNewContext('(' + helper + ')', context)(
+      'Activities', 'Activity_ID', 'A-1', 'P-1',
+      { Activity_ID: 'A-1', Project_ID: 'P-1', Activity_Name: 'Original', Is_Archived: 'FALSE' },
+      'ARCHIVE_WBS_RECORD', [], new Error('injected recalculation failure'), 'WBS_Structure'
+    );
+    return updateCalls;
+  };
+
+  const archived = { Activity_ID: 'A-1', Project_ID: 'P-1', Activity_Name: 'Original', Is_Archived: 'TRUE' };
+  assert.equal(runRollback(archived), 1);
+  assert.equal(archived.Is_Archived, 'FALSE');
+
+  const replacement = { Activity_ID: 'A-1', Project_ID: 'P-1', Activity_Name: 'Independently changed', Is_Archived: 'TRUE' };
+  assert.throws(() => runRollback(replacement), /automatic rollback was incomplete.*replacement execution row/i);
+  assert.equal(replacement.Activity_Name, 'Independently changed');
+  assert.equal(replacement.Is_Archived, 'TRUE');
+});
