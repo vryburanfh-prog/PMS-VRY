@@ -1632,11 +1632,7 @@ function recalculateProjectProgressEngine_(projectId) {
         progressExpectedAfter.mainWbs[String(item.id || '').trim()] = Object.assign(
           {}, progressExpectedAfter.mainWbs[String(item.id || '').trim()] || {}, item.updates || {});
       });
-      mainUpdates.forEach(function (item) {
-      progressExpectedAfter.mainWbs[String(item.id || '').trim()] = Object.assign(
-        {}, progressExpectedAfter.mainWbs[String(item.id || '').trim()] || {}, item.updates || {});
-    });
-    if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
+      if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
 
       const overallPlanned = weightedMetric(mainWbsList, 'WBS_Weight', 'Planned_Progress');
       const overallActual = weightedMetric(mainWbsList, 'WBS_Weight', 'Actual_Progress');
