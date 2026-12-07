@@ -432,6 +432,10 @@ test('execution dependency creation and update roll back partial writes and audi
         throw new Error('injected dependency audit failure');
       }
     };
+    const helperStart = database.indexOf('function assertUniqueRecordIdsForMutation_(');
+    const helperEnd = database.indexOf('\nfunction ', helperStart + 1);
+    assert.ok(helperStart >= 0 && helperEnd > helperStart, 'shared unique-ID preflight helper must be present');
+    vm.runInNewContext(database.slice(helperStart, helperEnd), context);
     const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
     assert.throws(() => fn('P-1', payload), /injected dependency audit failure/);
     assert.deepEqual(tables.Dependencies, expectedRows);
@@ -1015,22 +1019,19 @@ test('ordinary Sub-Activity and Task saves cannot implicitly restore archived re
   assert.ok(taskSource.indexOf('Archived Tasks cannot be edited') < taskSource.indexOf("Is_Archived: 'FALSE'"));
 });
 
-test('Activity save captures prior audit IDs before the first Activity or dependency mutation', () => {
+test('Activity update captures audit IDs before writes and Activity create captures them after ID generation', () => {
   const source = codeSource();
   const start = source.indexOf('function apiSaveActivity(payload)');
   const end = source.indexOf('function assertExecutionReparentSafe_(', start);
   const fn = source.slice(start, end);
-  const auditSnapshot = fn.indexOf('const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS)');
+  const updateAuditSnapshot = fn.indexOf('if (isUpdate) {\n      priorAuditIds =');
+  const createAuditSnapshot = fn.indexOf('if (!isUpdate) {\n        priorAuditIds =');
   const activityWrite = fn.indexOf('updateRecordById_(DB_CONFIG.TABS.ACTIVITIES');
   const activityInsert = fn.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.ACTIVITIES');
-  assert.ok(auditSnapshot >= 0, 'Activity audit identity snapshot must be captured');
-  const firstMutation = Math.min(
-    activityWrite < 0 ? Infinity : activityWrite,
-    activityInsert < 0 ? Infinity : activityInsert
-  );
-  assert.ok(firstMutation >= 0, 'Activity save must contain a record write');
-  assert.ok(auditSnapshot < firstMutation,
-    'Audit snapshot read failures must occur before Activity or dependency writes begin');
+  assert.ok(updateAuditSnapshot >= 0 && activityWrite > updateAuditSnapshot,
+    'Activity update audit IDs must be captured before its first write');
+  assert.ok(activityInsert >= 0 && createAuditSnapshot > activityInsert,
+    'Activity create audit IDs must be captured after the generated Activity_ID is known');
 });
 
 test('Presentation Gantt stays aligned with the main client calendar and earned-weight controls', () => {
