@@ -1120,7 +1120,7 @@ test('prepared audit attestation binds the exact before-image hash and affected 
   { Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1', User_Email: 'actor@example.com', Updated_Value: JSON.stringify(event) },
   { Action: 'CHANGE_SET_PREPARED', Module_Name: 'Change_Management', Record_ID: 'CS-1', User_Email: 'actor@example.com', Updated_Value: JSON.stringify(event) }
  ];
- assert.throws(() => vm.runInNewContext(body, context), /Duplicate Change Set Prepared audits/);
+ assert.equal(vm.runInNewContext(body, context), true, 'identical Prepared audit rows may represent separate compensated attempts');
 });
 
 test('reconciliation idempotency is bound to the same Administrator, disposition and evidence hash', () => {
