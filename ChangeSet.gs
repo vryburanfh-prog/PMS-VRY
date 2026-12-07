@@ -886,6 +886,11 @@ function executeApprovedChangeSetAppsScript_(changeSet, actor, adapter) {
       Change_Request_ID: changeSet.changeRequestId, Actor_ID: actor,
       Status: 'Prepared', Request_Fingerprint: requestFingerprint, Operations_JSON: JSON.stringify(prepared),
       Created_At: now, Updated_At: now, Failure_Message: '', Rollback_Errors_JSON: '[]',
+      // A safely retried Rolled_Back journal may carry prior Administrator
+      // reconciliation metadata. Clear that prior decision before recording a
+      // new Prepared attempt so stale disposition evidence cannot leak forward.
+      Reconciliation_Outcome: '', Reconciliation_Evidence_Hash: '',
+      Reconciliation_Previous_Status: '', Reconciled_By: '', Reconciled_At: '',
       Before_Images_Hash: changeSetFingerprint_(prepared)
     };
     const applied = [];
