@@ -964,8 +964,13 @@ function changeSetReconciliationDecisionAuditExists_(expected) {
       String(event.Evidence_Hash || '') === String(expected.Evidence_Hash || '') &&
       Number(event.Affected_Operation_Count) === Number(expected.Affected_Operation_Count);
   });
-  if (exact) return true;
-  throw new Error('A conflicting reconciliation audit decision already exists for this Change Set; Administrator review is required.');
+  if (!exact) {
+    throw new Error('A conflicting reconciliation audit decision already exists for this Change Set; Administrator review is required.');
+  }
+  if (sameTransaction.length !== 1) {
+    throw new Error('Duplicate matching reconciliation audit decisions exist for this Change Set; Administrator review is required.');
+  }
+  return true;
 }
 function changeSetReconciliationJournalMatches_(row, expected) {
   if (!row || !expected) return false;
