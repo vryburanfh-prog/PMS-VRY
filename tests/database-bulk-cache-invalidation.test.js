@@ -191,3 +191,75 @@ test('bulk record update compensates earlier rows when a later row write persist
   ], 'bulk compensation must restore the throwing row and earlier rows in reverse order');
   assert.equal(invalidations, 1, 'cache must be invalidated after the compensated bulk failure');
 });
+
+
+test('bulk deletion restores earlier and persist-then-throw row groups with formulas intact', () => {
+  const helper = databaseHelper('deleteRecordsByIds_');
+  const original = [
+    ['Record_ID', 'Value', 'Calculated'],
+    ['R-1', 'keep-1', ''],
+    ['D-1', 'delete-1', '=1+1'],
+    ['R-2', 'keep-2', ''],
+    ['D-2', 'delete-2', '=2+2']
+  ];
+  const grid = original.map(row => row.slice());
+  const formulas = original.map(row => row.map(value => typeof value === 'string' && value.startsWith('=') ? value : ''));
+  const events = [];
+  let injected = false;
+  let invalidations = 0;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getMaxRows: () => 30,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues() {
+          return grid.slice(row - 1, row - 1 + numRows)
+            .map(values => values.slice(column - 1, column - 1 + numColumns));
+        },
+        getFormulas() {
+          return formulas.slice(row - 1, row - 1 + numRows)
+            .map(values => values.slice(column - 1, column - 1 + numColumns));
+        },
+        setValues(values) {
+          values.forEach((valuesRow, r) => valuesRow.forEach((value, c) => {
+            grid[row - 1 + r][column - 1 + c] = value;
+          }));
+        },
+        setFormula(formula) { formulas[row - 1][column - 1] = formula; }
+      };
+    },
+    deleteRows(start, count) {
+      events.push('delete:' + start + ':' + count);
+      grid.splice(start - 1, count);
+      formulas.splice(start - 1, count);
+      if (start === 2 && !injected) {
+        injected = true;
+        throw new Error('simulated delete persisted before transport failure');
+      }
+    },
+    insertRowsBefore(start, count) {
+      events.push('insert:' + start + ':' + count);
+      for (let i = 0; i < count; i++) {
+        grid.splice(start - 1, 0, Array(original[0].length).fill(''));
+        formulas.splice(start - 1, 0, Array(original[0].length).fill(''));
+      }
+    }
+  };
+  const lock = { hasLock: () => false, waitLock: () => {}, releaseLock: () => {} };
+  const context = {
+    LockService: { getScriptLock: () => lock },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => { invalidations++; }
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.deleteRecordsByIds_('Users', 'Record_ID', ['D-1', 'D-2']),
+    /simulated delete persisted before transport failure/);
+  assert.deepEqual(grid, original, 'all deleted rows must be restored at their original positions');
+  assert.deepEqual(formulas, original.map(row => row.map(value =>
+    typeof value === 'string' && value.startsWith('=') ? value : '')),
+    'formula cells must be restored as formulas, not calculated values');
+  assert.equal(invalidations, 1, 'cache must be invalidated after compensated deletion failure');
+  assert.ok(events.includes('insert:2:1'));
+  assert.ok(events.includes('insert:5:1'));
+});
