@@ -896,3 +896,14 @@ These are source-contract and Node CI checks, not live Apps Script or Google She
 - Exact tested source/test head: `846c56bb9e4773f4f3349530ee964c6efe9900c2`.
 - Project Controls **718/718**, Project Health **233/233**, PMO Snapshot Integrity **215/215**; **1,166 passed / 0 failed** across the three PR workflows.
 - Node/VM/mock/static validation only; deployed Apps Script and live Sheets failure-injection remain unverified.
+
+
+## 2026-12-07 — shared batch-update compensation guard
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| `batchUpdateRecordsById_` | A later range write fails after an earlier range was written, and an intervening edit changes one attempted range before compensation | Restore only ranges still equal to this transaction's expected output; skip already-restored ranges; preserve third-party values and report incomplete rollback | `tests/database-bulk-cache-invalidation.test.js`; Project Controls run #47786960905 | Implemented; 718 tests passed |
+
+Project Health run #47786960865: 233 passed. PMO Snapshot Integrity run #47786960923: 216 passed. Total: 1,167 passed / 0 failed on source/test head `341eda76cfe6cc2c48fafb2e6d14aa676a47095e`.
+
+**Open follow-up:** outer multi-table rollback in `recalculateProjectProgressEngine_` still needs per-table/per-record expected-after-image guards. This shared-helper correction does not close that separate recovery boundary.
