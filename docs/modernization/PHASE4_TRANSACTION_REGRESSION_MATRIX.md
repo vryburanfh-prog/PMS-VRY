@@ -1129,3 +1129,16 @@ Scope remains source-level Node/VM/mock validation; no live Apps Script trigger,
 Exact tested source/test head: 77b7d77ed9f6ce14a16e50fe9609e9000ae88068. CI: Project Controls **733/733**, Project Health **234/234**, PMO Snapshot Integrity **221/221**; **1,188 passed / 0 failed**. Runs: [47821884439](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884439), [47821884117](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884117), [47821884136](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884136).
 
 Scope remains source-level Node/VM/mock validation; no live Apps Script or live Sheets rollback acceptance is claimed.
+
+## 2026-12-07 — duplicate Project_ID reporting matrix
+
+| Reporting endpoint | Required behavior | Regression evidence |
+|---|---|---|
+| Portfolio KPI aggregation | Reject duplicate visible Project_ID rows before calculating KPIs | Shared helper + endpoint contract |
+| Executive dashboard portfolio rows | Reject duplicate visible Project_ID rows before project/portfolio roll-up | Shared helper + endpoint contract |
+| PMO threshold digest | Reject duplicate visible Project_ID rows before project scoping and alert roll-up | Shared helper + endpoint contract |
+| Access boundary | Validate only rows visible to the caller | Endpoint placement after access filtering |
+
+Exact tested source/test head: 8049d464da0ff6f3add917b40c86d653be61f733. CI: Project Controls **734/734**, Project Health **235/235**, PMO Snapshot Integrity **221/221**; **1,190 passed / 0 failed**. Runs: [47832803491](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803491), [47832803575](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803575), [47832803527](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803527).
+
+Scope remains source-level Node/VM/mock validation; no live Sheets corruption scenario or production report run was performed.
