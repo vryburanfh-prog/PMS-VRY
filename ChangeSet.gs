@@ -34,18 +34,6 @@ function changeSetRevision_(value, label) {
   return revision;
 }
 
-function changeSetCanonicalJson_(value) {
-  if (typeof value === 'undefined') return 'null';
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) {
-    return '[' + value.map(function (item) { return changeSetCanonicalJson_(item); }).join(',') + ']';
-  }
-  return '{' + Object.keys(value).filter(function (key) {
-    return typeof value[key] !== 'undefined';
-  }).sort().map(function (key) {
-    return JSON.stringify(key) + ':' + changeSetCanonicalJson_(value[key]);
-  }).join(',') + '}';
-}
 function changeSetFindUniqueRecord_(tab, idField, recordId, label) {
   const id = String(recordId || '').trim();
   if (!id) return null;
@@ -58,6 +46,18 @@ function changeSetFindUniqueRecord_(tab, idField, recordId, label) {
   return matches[0] || null;
 }
 
+function changeSetCanonicalJson_(value) {
+  if (typeof value === 'undefined') return 'null';
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return '[' + value.map(function (item) { return changeSetCanonicalJson_(item); }).join(',') + ']';
+  }
+  return '{' + Object.keys(value).filter(function (key) {
+    return typeof value[key] !== 'undefined';
+  }).sort().map(function (key) {
+    return JSON.stringify(key) + ':' + changeSetCanonicalJson_(value[key]);
+  }).join(',') + '}';
+}
 function changeSetFingerprint_(changeSet) {
   const canonical = changeSetCanonicalJson_(changeSet);
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, canonical, Utilities.Charset.UTF_8);
