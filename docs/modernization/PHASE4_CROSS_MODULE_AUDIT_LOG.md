@@ -1175,3 +1175,15 @@ The regression is a mocked Node test, not a live Google Sheets acceptance test. 
 - Project Controls Tests: **pending** at last check — [run #47781635785](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47781635785).
 
 Both single-record and bulk-update compensation tests are mocked Node tests, not live Google Sheets acceptance tests. No live data, deployment, or migration was changed.
+
+
+## 2026-12-07 continuation — generated and caller-supplied ID append compensation
+
+- Both `insertRecordWithGeneratedId_` and `insertRecordWithProvidedId_` could leave a newly appended row behind if the Sheets append persisted and then threw before the helper returned.
+- Both helpers now mark the append attempt before the call, re-scan the target ID column after failure, remove the row only when exactly one matching generated/caller-supplied ID is found, invalidate the table cache, and surface ambiguous or failed compensation explicitly.
+- Added runtime-style Node mock tests for both generated and caller-supplied IDs where the append persists and then throws; the tests verify cleanup and lock release.
+- Generated-ID helper commit: `c1130bafd0a36118da5c2779d61e3bb2e0bddc53`; caller-ID helper commit: `91b6faea2aaf5734cfb032708db6120ba986b23b`; exact test revision: `640e17815ec6123ea725904471c0913442af2558`.
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47781925354](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47781925354).
+- Project Controls Tests: **pending** at last check — [run #47781925495](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47781925495).
+
+These are mocked Node tests, not live Google Sheets acceptance tests. No live data, deployment, or migration was changed.
