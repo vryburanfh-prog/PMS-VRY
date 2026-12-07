@@ -782,7 +782,7 @@ test('Change Set rollback refuses to overwrite a row changed after this transact
  assert.match(body, /rollbackChangeSetId/);
  assert.match(body, /restoration was blocked for Administrator reconciliation/);
  assert.ok(body.indexOf('isAlreadyRestored') < body.indexOf('updateRecordById_'));
- assert.match(source, /adapter\.restoreRecord\(operation\.domain, operation\.recordId, item\.before, changeSet\.changeSetId, operation\.action\)/);
+ assert.match(source, /adapter\.restoreRecord\(operation\.domain, operation\.recordId, item\.before,[\s\S]*?operation\.action, expectedAfterImage\)/);
 });
 
 test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up and compensation', () => {
