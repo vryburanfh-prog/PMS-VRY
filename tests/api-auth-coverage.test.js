@@ -365,7 +365,7 @@ test('password login revalidates credential hash and user eligibility under the 
   const rereadAt = body.indexOf('const latestCreds =');
   const compareAt = body.indexOf("candidate !== String(current.Password_Hash || '')");
   const userCheckAt = body.indexOf('const currentUser =');
-  const sessionAt = body.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS');
+  const sessionAt = body.indexOf('saveRecordAndAuditUnderLock_(');
   const releaseAt = body.indexOf('lock.releaseLock()');
   assert.ok(lockAt >= 0 && rereadAt > lockAt && compareAt > rereadAt && userCheckAt > compareAt,
     'credential hash and user eligibility must be revalidated after acquiring the lock');
@@ -384,8 +384,8 @@ test('Google login revalidates account status and trusted-admin role under lock 
   const claimCheckAt = body.indexOf("claims.aud");
   const lockAt = body.indexOf('lock.waitLock(10000)');
   const invalidateAt = body.indexOf('invalidateTableCache_(DB_CONFIG.TABS.USERS)');
-  const userReadAt = body.indexOf('user = (getTableRecords_(DB_CONFIG.TABS.USERS)');
-  const sessionAt = body.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS');
+  const userReadAt = body.indexOf('const users = getTableRecords_(DB_CONFIG.TABS.USERS)');
+  const sessionAt = body.indexOf('saveRecordAndAuditUnderLock_(');
   const releaseAt = body.indexOf('lock.releaseLock()');
   assert.ok(claimCheckAt >= 0 && lockAt > claimCheckAt && invalidateAt > lockAt && userReadAt > invalidateAt,
     'verified token claims must be followed by a fresh locked user read');
