@@ -778,9 +778,12 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       let persisted;
       try { persisted = JSON.parse(String(candidates[0].Updated_Value || '')); } catch (_) {}
       if (!persisted ||
+          String(candidates[0].Action || '') !== action ||
+          String(candidates[0].Module_Name || '') !== 'Change_Management' ||
+          String(candidates[0].Record_ID || '').trim() !== String(event.Change_Set_ID || '').trim() ||
           String(candidates[0].User_Email || '').trim().toLowerCase() !== actor ||
           changeSetCanonicalJson_(persisted) !== changeSetCanonicalJson_(event)) {
-        throw new Error('Change Set audit append readback does not match the exact event envelope; transaction cannot proceed.');
+        throw new Error('Change Set audit append readback does not match the exact audit row metadata and event envelope; transaction cannot proceed.');
       }
       return true;
     }
