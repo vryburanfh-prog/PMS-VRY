@@ -1383,8 +1383,9 @@ function recalculateProjectProgressEngine_(projectId) {
   let progressSnapshots = null;
   let progressExpectedAfter = { project: {}, mainWbs: {}, activities: {}, subActivities: {}, tasks: {} };
   let acceptedQuantityByExecutionNode = {};
+  let pid = '';
   try {
-    const pid = String(projectId || '').trim();
+    pid = String(projectId || '').trim();
     if (!pid) throw new Error('Project_ID is required.');
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
     if (!project) throw new Error('Project not found: ' + pid);
