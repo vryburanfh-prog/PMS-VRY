@@ -1153,7 +1153,7 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  const verifyOperationsStart = source.indexOf('function changeSetReconciliationVerifyOperations_(', auditHelperStart);
  assert.ok(verifyOperationsStart > auditHelperStart && verifyOperationsStart < start);
  const reconciliationHelpers = source.slice(auditHelperStart, verifyOperationsStart);
- function harness(isAdmin = true, status = 'Prepared', withAttestation = true, failJournalWriteOnce = false, partialJournalWriteOnce = false, suppressAuditAppend = false, throwAfterAuditAppend = false) {
+ function harness(isAdmin = true, status = 'Prepared', withAttestation = true, failJournalWriteOnce = false, partialJournalWriteOnce = false, suppressAuditAppend = false, throwAfterAuditAppend = false, mutateUnchangedJournalField = false) {
   const journal = {
    Change_Set_ID: 'CS-1', Project_ID: 'P-1', Change_Request_ID: 'CR-1',
    Actor_ID: 'requester@example.com', Status: status, Request_Fingerprint: 'request-hash',
@@ -1206,6 +1206,13 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
     value.schema === 'pms-vry.change-set-reconciliation' ? 'evidence-hash' : 'request-hash',
    changeSetAssertJournalSchema_: () => true,
    changeSetReconciliationPreparedAuditExists_: () => withAttestation,
+   changeSetReconciliationSnapshotMatches_: (actual, expected) => {
+    if (!actual || !expected) return false;
+    const keys = Object.keys(expected).filter(key => key !== '_rowIndex');
+    if (!keys.every(key => String(actual[key] == null ? '' : actual[key]) === String(expected[key] == null ? '' : expected[key]))) return false;
+    const allowed = new Set(keys);
+    return Object.keys(actual).filter(key => key !== '_rowIndex').every(key => allowed.has(key) || actual[key] === '' || actual[key] === null || typeof actual[key] === 'undefined');
+   },
    changeSetReconciliationVerifyOperations_: (_journal, _prepared, outcome) => {
     verificationCalls++;
     assert.ok(['CONFIRM_COMMITTED', 'CONFIRM_ROLLED_BACK'].includes(outcome));
@@ -1227,6 +1234,7 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
      throw new Error('partial journal post-audit write failure');
     }
     Object.assign(journal, updates);
+    if (mutateUnchangedJournalField) journal.External_Unexpected_Field = 'changed';
    }
   };
   sandbox.changeSetFindUniqueRecord_ = (tab, field, id) => sandbox.findRecordRowById_(tab, field, id);
@@ -1293,6 +1301,11 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
  assert.throws(() => partialJournal.fn(...args), /status changed or is not eligible/,
   'a partially committed journal must remain blocked for controlled Administrator review');
  assert.equal(partialJournal.counts().auditWrites, 1);
+
+ const changedUnmodifiedJournal = harness(true, 'Prepared', true, false, false, false, false, true);
+ assert.throws(() => changedUnmodifiedJournal.fn(...args), /could not be independently confirmed/);
+ assert.equal(changedUnmodifiedJournal.journal.Status, 'Committed');
+ assert.equal(changedUnmodifiedJournal.journal.External_Unexpected_Field, 'changed', 'unexpected unrelated journal values must remain visible rather than being accepted as the intended after-image');
 
  const missingDecisionAudit = harness(true, 'Committed', true);
  Object.assign(missingDecisionAudit.journal, {
