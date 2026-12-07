@@ -1127,3 +1127,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three workflows passed on exact source/test head 77b7d77ed9f6ce14a16e50fe9609e9000ae88068: Project Controls 733/733; Project Health 234/234; PMO Snapshot Integrity 221/221; total **1,188/1,188**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884439) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884117) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884136).
 
 **Limit:** source-level evidence only. Live Apps Script session/assignment writes, trigger execution, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
+
+## 2026-12-07 — duplicate project identity reporting release-gate evidence
+
+- [x] Portfolio reporting validates unique visible Project_ID values before filtering/aggregating project rows.
+- [x] Executive dashboard validates unique visible Project_ID values before deriving per-project and portfolio totals.
+- [x] PMO threshold digest validates unique visible Project_ID values before building project maps and financial/workload alerts.
+- [x] Validation is scoped to caller-visible projects and does not inspect unauthorized project identities.
+- [x] All three free GitHub Actions workflows passed on exact source/test head 8049d464da0ff6f3add917b40c86d653be61f733: Project Controls 734/734; Project Health 235/235; PMO Snapshot Integrity 221/221; total **1,190/1,190**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803491) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803575) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47832803527).
+
+**Limit:** source-level evidence only. Live Sheets duplicate-identity detection and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
