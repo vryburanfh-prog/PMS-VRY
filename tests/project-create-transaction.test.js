@@ -6,10 +6,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const helperStart = source.indexOf('function normalizeProjectStatus_(');
 const start = source.indexOf('function apiCreateProject(');
 const end = source.indexOf('\nfunction ', start + 10);
-assert.ok(start >= 0 && end > start, 'apiCreateProject source must be extractable');
-const projectCreateSource = source.slice(start, end);
+assert.ok(helperStart >= 0 && start > helperStart && end > start, 'project status helper and apiCreateProject source must be extractable');
+const projectCreateSource = source.slice(helperStart, end);
 
 function createHarness(options = {}) {
   const tables = {
