@@ -1156,3 +1156,16 @@ Scope remains source-level Node/VM/mock validation; no live Sheets corruption sc
 Exact tested source/test head: 5850078652e0fb3db1a41b2a039832bf3c7131d0. CI: Project Controls **735/735**, Project Health **236/236**, PMO Snapshot Integrity **221/221**; **1,192 passed / 0 failed**. Runs: [47864339180](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339180), [47864339210](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864339210), [47864338943](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47864338943).
 
 Scope remains source-level Node/VM/mock/static validation; no live Sheets duplicate-ID corruption scenario or production report run was performed.
+
+
+## 2026-12-08 — project-level procurement/financial identity matrix
+
+| Endpoint | Required behavior | Regression evidence |
+|---|---|---|
+| Procurement and financial project view — Procurement_Logistics | Reject missing or duplicate Procurement_ID values before returning rows or calculating procurement value/counts | Direct helper tests + endpoint contract |
+| Procurement and financial project view — Financial_Monitoring | Reject missing or duplicate Financial_ID values before returning rows or calculating financial totals | Existing financial helper tests + endpoint contract |
+| Access boundary | Validate only requested-project records after both module view permission checks | Endpoint placement after permission checks and Project_ID filtering |
+
+Exact tested source/test head: 765bf00e207dfb085be2ce3b410d8dccb5e1b162. CI: Project Controls **736/736**, Project Health **237/237**, PMO Snapshot Integrity **221/221**; **1,194 passed / 0 failed**. Runs: [47865554597](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554597), [47865554553](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554553), [47865554583](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47865554583).
+
+Scope remains source-level Node/VM/mock/static validation; no live Sheets duplicate-ID corruption scenario or production report run was performed.
