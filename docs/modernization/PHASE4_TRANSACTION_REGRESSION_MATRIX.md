@@ -860,3 +860,17 @@ These are mocked Node tests and source-level CI checks, not live Google Sheets a
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47783522250](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47783522250).
 
 The restoration test is source-contract coverage; it does not simulate the full multi-sheet Apps Script runtime. No live data, deployment, or migration was changed.
+
+
+## 2026-12-07 continuation — Administrator session rollback completeness
+
+- `apiUpdateUser` rollback now attempts every captured authentication session and every original project assignment independently. Newly created assignment cleanup has its own failure boundary and no longer prevents attempts to restore original assignment snapshots.
+- `apiAdminResetPassword` rollback now isolates cleanup of each newly created session and restoration of each prior session, re-reads current identities after cache invalidation, rejects duplicate session IDs, and aggregates errors after all attempts.
+- `apiToggleUserStatus` rollback now uses the same independent cleanup/restoration pattern for authentication sessions, avoiding stop-on-first-error behavior.
+- Added source-contract regression coverage for user-update, password-reset, and activation/deactivation rollback loops.
+- Latest tested revision: `e29d01249878d6c440fda500514a449d4b4a3687`.
+- Project Controls Tests: **passed** — [run #47784273409](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784273409).
+- Project Health Tests: **passed** — [run #47784273392](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784273392).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47784273469](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784273469).
+
+These checks are Node/source-contract tests; they do not constitute live Apps Script or Google Sheets acceptance. No production data, deployment, or migration was changed.
