@@ -241,7 +241,7 @@ test('change-set adapter rechecks project permission, assignment and active proj
  const lock = body.indexOf('lock.waitLock(15000)');
  const permission = body.indexOf("assertPermission_('Approvals', 'approve', pid)");
  const assignment = body.indexOf('assertProjectAssignment_(lockedContext, pid)');
- const project = body.indexOf("findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid)");
+ const project = body.indexOf("changeSetFindUniqueRecord_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, 'Project')");
  assert.ok(lock >= 0 && permission > lock && assignment > permission && project > assignment);
 });
 
@@ -1216,7 +1216,7 @@ test('Administrator reconciliation endpoint commits only after locked identity, 
     Object.assign(journal, updates);
    }
   };
-  const fn = vm.runInNewContext(reconciliationHelpers + '\n(' + endpointSource + ')', sandbox);
+  sandbox.changeSetFindUniqueRecord_ = (tab, field, id) => sandbox.findRecordRowById_(tab, field, id);\n  const fn = vm.runInNewContext(reconciliationHelpers + '\n(' + endpointSource + ')', sandbox);
   return { fn, journal, counts: () => ({ auditWrites, journalWrites, verificationCalls, lockReleases }) };
  }
  const committed = harness(true, 'Prepared', true);
