@@ -945,3 +945,13 @@ Project Health run #47789389885: 233 passed. PMO Snapshot Insert Integrity run #
 | Apply-attempt audit | A valid apply audit could previously mask an additional malformed or conflicting row during committed-state verification | Fresh-read Audit_Logs; require exactly one matching project/request/actor/affected-operation envelope | `tests/change-set-apps-script.test.js`; Project Controls run #47807161748 | Implemented; 722 tests passed |
 
 Project Health run #47807161819: 233 passed. PMO Snapshot Integrity run #47807161688: 219 passed. Total: 1,174 passed / 0 failed on source/test head `e282aef71a0c16cc10d26f73ad87b4ab7eff1416`.
+
+
+## 2026-12-07 — generated-ID append compensation compare-before-delete
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| `insertRecordWithGeneratedId_` | Append persists then throws; same-ID row is changed before compensation | Delete only when the complete persisted row equals the exact attempted row; preserve changed row and surface incomplete rollback | `tests/atomic-generated-id-insert.test.js`; Project Controls run #47808046147 | Implemented; 722 tests passed |
+| `insertRecordWithProvidedId_` | Caller-ID append persists then throws; row changes before compensation | Apply the same full-row comparison; preserve unexpected row; set `rollbackFailed` so outer transactions cannot claim clean rollback | `tests/atomic-generated-id-insert.test.js`; PMO Snapshot Integrity run #47808046124 | Implemented; 221 tests passed |
+
+Project Health run #47808046079: 233 passed. Total: 1,176 passed / 0 failed on source/test head `65b0d9d386edbf766a271e84f18fae2b195c6509`.
