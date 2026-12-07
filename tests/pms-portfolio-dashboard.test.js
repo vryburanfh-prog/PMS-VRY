@@ -66,6 +66,7 @@ test('PMO threshold digest distinguishes no records, partial project coverage an
 });
 
 test('PMO threshold financial coverage is incomplete when any visible project has no Financial Monitoring rows', () => {
+ const vm = require('node:vm');
  const start = appsScriptSource.indexOf('function apiGetAlertThresholdsData(');
  const open = appsScriptSource.indexOf('{', start);
  let depth = 0, end = -1;
