@@ -846,3 +846,15 @@ All three source-level workflows passed. This regression uses source-contract as
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47778781914](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47778781914).
 
 All three source-level workflows passed. These assertions do not replace live Sheets failure-injection acceptance. No live data, deployment, or migration was changed. Phase 4 remains open.
+
+
+## 2026-12-07 continuation — single-record multi-range update compensation
+
+- Review of `updateRecordById_` found that non-adjacent changed columns are written in separate Sheets calls. If a later call persisted and then threw, earlier and current ranges could remain partially applied.
+- The helper now records each attempted range before writing, restores attempted ranges in reverse order using the captured before-values, invalidates the table cache after failure, and reports when compensation is incomplete. Untouched columns and formulas are not rewritten.
+- Added a Node VM regression test with a mocked sheet where the second range write persists and then throws; the test verifies both ranges are restored in reverse order.
+- Application commit: `c09fa368b503eac033ecc7bb5b8ec458da0de4b2`; exact source/test revision: `4f9f055ec9c641660367e4c3927d69036c3582e3`.
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47781403765](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47781403765).
+- Project Controls Tests: pending at last check — [run #47781403758](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47781403758). Do not treat this item as fully CI-cleared until this workflow completes.
+
+The regression is a mocked Node test, not a live Google Sheets acceptance test. No live data, deployment, or migration was changed.
