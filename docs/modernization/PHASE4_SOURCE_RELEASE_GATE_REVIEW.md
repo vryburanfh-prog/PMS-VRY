@@ -767,3 +767,16 @@ The scheduled digest trigger recovery review found a coercion edge case in the s
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47772046426](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47772046426).
 
 All three source-level workflows completed successfully. This does not constitute live Apps Script trigger recovery testing. No live trigger, spreadsheet, deployment, migration, or production data was modified. Phase 4 remains open.
+
+
+## 2026-12-07 continuation — database import source consistency
+
+- Database import now records the source spreadsheet's Drive last-modified timestamp immediately before capturing the multi-tab import plan and rechecks it after the plan is built.
+- If the source timestamp changes during plan capture, the importer aborts before creating the target backup or changing target data, avoiding a mixed-version import assembled from tabs read across a detected source edit.
+- Added a regression assertion that the source-version recheck occurs after plan capture and before backup/target writes.
+- Exact tested source/test head: `1d2766cadaad731247d47d46e95c21e1de623068` (application change: `e2da0dbdc0efb5a8625b68cba6a9d4cd08b628fc`).
+- Project Controls Tests: **passed** — [run #47772827455](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47772827455).
+- Project Health Tests: **passed** — [run #47772827367](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47772827367).
+- PMO Snapshot Insert Integrity Tests: **passed** — [run #47772827433](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47772827433).
+
+All three source-level workflows completed successfully. The timestamp check is a best-effort concurrent-edit detector, not a source-side lock or an atomic cross-sheet snapshot; edits after the recheck remain outside the script lock's control. No live spreadsheet import, deployment, migration, or production data change was performed. Phase 4 remains open.
