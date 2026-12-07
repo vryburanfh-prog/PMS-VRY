@@ -362,3 +362,7 @@ Reviewed Start Fresh, backup-copy, header-template, import-coverage, import, and
 Added exhaustive table-lifecycle classification regression coverage. Latest tested commit 1ef0b90c60df965ca29b0e18c5c4b6e3498df173 passed Project Controls, Project Health, and PMO Snapshot Integrity workflows. Project Controls: 687 passed, 0 failed.
 
 Release limitation: this evidence is source-level Node/VM/mock validation only. It does not establish successful live Apps Script execution, Drive backup permissions, or real Google Sheets rollback under partial failures. No deployment, migration, or live database modification occurred.
+
+## 2026-12-07 EVM reference uniqueness correction
+
+EVM project-owned reference resolution now rejects duplicate IDs within a table, and generic WBS references reject an ID that resolves in both Main WBS and legacy Sub WBS. Added VM regression tests for both collision classes. This closes a source-level ambiguity in financial/earned-value evidence linkage; live spreadsheet duplicate-data behavior remains unverified and must be checked before production release.
