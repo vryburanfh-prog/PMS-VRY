@@ -306,3 +306,11 @@ Added direct behavioral regression coverage for saveRecordAndAuditUnderLock_:
 - An audit-row append that partially persists before throwing removes only the new matching audit entry and the associated newly created business row; pre-existing audit history is preserved.
 
 Latest PR head 188dbe89b853186ccbb33372da9cad2532904ecb. All three source-level workflows passed: Project Controls https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723318159, Project Health https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723318115, and PMO Snapshot Insert Integrity https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47723314246. No deployed Apps Script or live Google Sheets test is claimed.
+
+## Database reset/import lifecycle classification — 2026-12-07
+
+Added exhaustive regression coverage ensuring every configured DB_CONFIG table is assigned exactly one Start Fresh lifecycle category: reset, preserved, or immutable. Current explicit policy preserves identity/authentication/permissions/settings/audit history and the target-instance API request ledger; the immutable organization-level Project_Calendars catalog is retained while project-specific calendar assignments are cleared.
+
+The database import path intentionally excludes source API_Request_Ledger rows, checks populated-table coverage and exact header order, snapshots target data/formulas, creates a pre-import backup, and restores target tables plus the target ledger on failure. Backup/template creation has compensating cleanup for newly created Drive files and corresponding audit rows.
+
+Latest commit 1ef0b90c60df965ca29b0e18c5c4b6e3498df173 passed all three CI workflows; Project Controls ran 687 tests (687 passed, 0 failed). Node/VM/mock evidence only; deployed Apps Script and live Sheets failure behavior remains unverified.
