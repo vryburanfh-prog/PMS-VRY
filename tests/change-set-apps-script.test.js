@@ -48,7 +48,7 @@ test('change-set migration creates the durable journal and backfills optimistic 
 test('change-set validator enforces schema, sequential baselines, unique operations and allowlisted domains', () => {
  assert.ok(source.includes("input.schema !== 'pms-vry.change-set'"));
  assert.ok(source.includes('targetBaselineRevision !== result.sourceBaselineRevision + 1'));
- assert.ok(source.includes('seen[operationId]'));
+ assert.ok(source.includes('seen.has(operationId)'));
  assert.ok(source.includes('changeSetDomainConfig_(domain)'));
  assert.ok(!source.includes('CHANGE_SET_DOMAIN_CONFIG_'));
  assert.ok(source.includes('operations.length > 100'));
