@@ -985,6 +985,12 @@ test('administrator password reset restores credential, sessions, and audit on p
   assert.ok(fn.includes('Password reset failed and automatic rollback was incomplete'));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, oldCredential)"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+  assert.ok(fn.includes('oldSessions.forEach(function(row)'));
+  assert.ok(fn.includes('catch (deleteError)'), 'each newly created session cleanup must be isolated');
+  assert.ok(fn.includes('catch (restoreError)'), 'each prior session restoration must be isolated');
+  assert.ok(fn.includes('invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS)'));
+  assert.ok(fn.includes('Duplicate Session_ID; restoration is unsafe'));
+  assert.ok(fn.includes('Session rollback errors'));
 });
 
 test('WBS archive/restore uses transactional audit helper', () => {
