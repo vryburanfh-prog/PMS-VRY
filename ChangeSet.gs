@@ -947,18 +947,18 @@ function changeSetReconciliationDecisionAuditExists_(expected) {
       String(row.Module_Name || '') === 'Change_Management' &&
       String(row.Record_ID || '') === String(expected.Change_Set_ID || '');
   });
-  const sameTransaction = candidates.filter(function (row) {
+  if (!candidates.length) return false;
+  // Every candidate for this Change_Set_ID must be parseable and match the
+  // complete decision envelope. Malformed or cross-project rows are conflicts,
+  // not entries that can be ignored during reconciliation.
+  const exact = candidates.every(function (row) {
     let event;
     try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
-    return event && String(event.Project_ID || '') === String(expected.Project_ID || '') &&
+    return event &&
+      String(event.Project_ID || '') === String(expected.Project_ID || '') &&
       String(event.Change_Set_ID || '') === String(expected.Change_Set_ID || '') &&
-      String(event.Change_Request_ID || '') === String(expected.Change_Request_ID || '');
-  });
-  if (!sameTransaction.length) return false;
-  const exact = sameTransaction.every(function (row) {
-    let event;
-    try { event = JSON.parse(String(row.Updated_Value || '')); } catch (_) { return false; }
-    return event && String(event.Actor_ID || '').trim().toLowerCase() === String(expected.Actor_ID || '').trim().toLowerCase() &&
+      String(event.Change_Request_ID || '') === String(expected.Change_Request_ID || '') &&
+      String(event.Actor_ID || '').trim().toLowerCase() === String(expected.Actor_ID || '').trim().toLowerCase() &&
       String(event.Prior_Status || '') === String(expected.Prior_Status || '') &&
       String(event.Disposition || '') === String(expected.Disposition || '') &&
       String(event.Evidence_Hash || '') === String(expected.Evidence_Hash || '') &&
@@ -967,7 +967,7 @@ function changeSetReconciliationDecisionAuditExists_(expected) {
   if (!exact) {
     throw new Error('A conflicting reconciliation audit decision already exists for this Change Set; Administrator review is required.');
   }
-  if (sameTransaction.length !== 1) {
+  if (candidates.length !== 1) {
     throw new Error('Duplicate matching reconciliation audit decisions exist for this Change Set; Administrator review is required.');
   }
   return true;
