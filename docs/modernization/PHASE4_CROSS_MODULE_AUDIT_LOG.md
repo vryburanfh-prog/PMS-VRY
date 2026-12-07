@@ -612,3 +612,28 @@ Latest tested source/test commit: 1ef0b90c60df965ca29b0e18c5c4b6e3498df173.
 - Project Controls — run #47725638074 (passed)
 
 This is source-level Node/VM/mock validation. It does not prove live Drive copy permissions, Google Sheets partial-write behavior, or restore success in the deployed Apps Script runtime. No live database was changed.
+
+
+## 2026-12-07 continuation — API authorization boundary review
+
+Reviewed the API inventory and authorization paths across Code.gs, Security.gs, Governance.gs, EVM.gs, ChangeSet.gs, Database.gs, and the project-calendar adapter/tests.
+
+Coverage confirmed in the current source:
+- The private API inventory is derived from API functions across the five gateway modules and compared against `PMS_API_ALLOWLIST_`; the only intentional exceptions are the tokenized published client-deck endpoint, login/logout entry points, and the two dispatch gateways.
+- The authentication wrapper is installed for every allowlisted private API. The current PMO Snapshot Integrity workflow explicitly runs `tests/api-auth-coverage.test.js`.
+- Bootstrap data requires an authenticated user context and redacts the Users payload to non-sensitive fields; user rows are only included when the caller has Users_Admin view permission.
+- Project reference-name reads independently verify authentication and project assignment, then read only module reference sheets the caller may view.
+- Portfolio controls summary delegates project scoping to the authorized portfolio-data endpoint and only reads each module when the returned permission context allows that module.
+- EVM create/review/approval/calculation endpoints use the shared Financials project permission resolver, refresh authorization inside the ScriptLock, and persist through compensating write/audit helpers. EVM read data is filtered to the authorized project.
+- Calendar version creation and assignment reauthorize under ScriptLock. Assignment also refreshes project assignment, rejects archived projects, validates immutable calendar hashes and assignment history, and appends a versioned assignment record.
+- Change Set apply uses the project approval resolver and the transaction executor; journal reconciliation independently requires a trusted Administrator, a project-scoped approval permission, locked journal verification, and immutable operation/audit evidence.
+- Legacy WBS save endpoints either use the privileged WBS role/project checks under lock or are explicitly retired; the compatibility hierarchy-depth endpoint is read-only and does not persist the requested depth.
+
+No authorization defect was confirmed in these reviewed paths. This is a source-level call-path review, not proof of deployed Apps Script runtime behavior. The audit still needs the remaining cross-module endpoint/reference families and a final release-gate reconciliation.
+
+Latest PR head: `e74c89aed0f00e96686d35be6f57ebcd97648650`. The three workflows at this exact head passed:
+- Project Controls — [run #47725765468](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47725765468)
+- Project Health — [run #47725765487](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47725765487)
+- PMO Snapshot Insert Integrity — [run #47725765516](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47725765516); this run includes `tests/api-auth-coverage.test.js`.
+
+No live Apps Script deployment, live Sheets mutation, migration, or paid service was used.
