@@ -987,7 +987,18 @@ function insertRecordWithProvidedId_(tabName, idColumn, providedId, recordObj) {
               if (String(item[0] || '').trim() === id) matches.push(index + 2);
             });
             if (matches.length > 1) throw new Error('Caller-supplied ID became ambiguous during failed insert: ' + id);
-            if (matches.length === 1) sheet.deleteRow(matches[0]);
+            if (matches.length === 1) {
+              const persistedValues = sheet.getRange(matches[0], 1, 1, headers.length).getValues()[0];
+              const sameCell = function (left, right) {
+                if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+                return left === right;
+              };
+              if (!persistedValues || persistedValues.length !== row.length ||
+                  !persistedValues.every(function (value, index) { return sameCell(value, row[index]); })) {
+                throw new Error('Caller-ID row changed after failed insert; automatic deletion was refused: ' + id);
+              }
+              sheet.deleteRow(matches[0]);
+            }
           }
         } catch (compensationError) {
           rollbackError = compensationError;
