@@ -154,6 +154,9 @@ test('EVM evidence rejects archived Main WBS and legacy Sub WBS ancestry', () =>
   'Main:MW-1': { Project_ID: 'P-1', Is_Archived: 'TRUE' },
   'Sub:SW-1': { Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false }
  };
+ context.getTableRecords_ = tab => Object.keys(records).filter(key => key.startsWith(tab + ':')).map(key => Object.assign(
+  { [({Activities:'Activity_ID',Main:'Main_WBS_ID',Sub:'Sub_WBS_ID'})[tab]]: key.slice(tab.length + 1) }, records[key]));
+ context.getOptionalTableRecords_ = context.getTableRecords_;
  const vm = require('node:vm');
  vm.createContext(context);
  vm.runInContext(source.slice(ownedStart, validateEnd), context);
@@ -409,6 +412,7 @@ test('EVM source acceptance must match the exact Activity, Sub-Activity or Task 
  let validatedAcceptanceRefs = null;
  const context = {
   DB_CONFIG: { TABS: { QUALITY_ACCEPTANCE: 'Acceptance' } },
+  getTableRecords_: tab => tab === 'Acceptance' ? [{ Project_ID: 'P-1', Status: 'Accepted', Activity_ID: 'ACT-1', Sub_Activity_ID: 'SA-1', Task_ID: '', WBS_ID: 'MW-1', Acceptance_ID: 'Q-1' }] : [],
   evmValidateEvidenceReferences_: (...args) => { validatedAcceptanceRefs = args; return true; },
   findRecordRowById_: () => ({
    Project_ID: 'P-1', Status: 'Accepted', Activity_ID: 'ACT-1',
@@ -669,6 +673,15 @@ test('EVM reference lookups fail closed on duplicate IDs and cross-table WBS amb
       ['TRUE', 'YES', '1'].includes(String(value || '').trim().toUpperCase()),
     findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null
   };
+  context.getTableRecords_ = tab => {
+   const fields = { Activities: ['ACT-1','ACT-ARCH','ACT-ARCH-YES','ACT-X'], SubActivities: ['SA-1','SA-2','SA-ARCH','SA-ARCH-1','SA-UNDER-ARCH','SA-WRONG'], Tasks: ['T-1','T-ARCH-YES','T-2','T-UNDER-ARCH','T-WRONG'], Main: ['MW-1','MW-OTHER','MW-2'], Sub: ['SW-1'] };
+   const idFields = { Activities: 'Activity_ID', SubActivities: 'Sub_Activity_ID', Tasks: 'Task_ID', Main: 'Main_WBS_ID', Sub: 'Sub_WBS_ID' };
+   return (fields[tab] || []).map(id => {
+    const row = context.findRecordRowById_(tab, idFields[tab], id);
+    return row ? Object.assign({ [idFields[tab]]: id }, row) : null;
+   }).filter(Boolean);
+  };
+  context.getOptionalTableRecords_ = context.getTableRecords_;
   vm.createContext(context);
   vm.runInContext(implementation, context);
   assert.throws(
