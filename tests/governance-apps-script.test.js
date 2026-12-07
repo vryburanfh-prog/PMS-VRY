@@ -999,3 +999,98 @@ test('approved change requests block new schedule baselines until a fingerprinte
  assert.ok(source.includes('latest approved source baseline'));
  assert.ok(source.includes('latest consecutive source and target baseline revisions'));
 });
+
+
+test('shared save/audit transaction removes a partially persisted generated-ID row when append throws', () => {
+ const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+ const start = code.indexOf('function saveRecordAndAuditUnderLock_(');
+ const open = code.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < code.length; i++) {
+  if (code[i] === '{') depth++;
+  if (code[i] === '}') {
+   depth--;
+   if (depth === 0) { end = i + 1; break; }
+  }
+ }
+ assert.ok(start >= 0 && end > start, 'shared save/audit helper must exist');
+ const tables = { Meetings: [], Audit_Logs: [
+  { Audit_ID: 'AUD-OLD', Action: 'CREATE_MEETING', Module_Name: 'Meeting_Management', Record_ID: 'MTG-OLD' }
+ ] };
+ let auditWrites = 0;
+ const context = {
+  LockService: { getScriptLock: () => ({ hasLock: () => true }) },
+  DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+  insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+   record[idField] = 'MTG-000001';
+   tables[tab].push({ ...record });
+   throw new Error('simulated partial Sheets append');
+  },
+  getTableRecords_: tab => tables[tab] || [],
+  deleteRecordsByIds_: (tab, field, ids) => {
+   tables[tab] = tables[tab].filter(row => !ids.includes(row[field]));
+  },
+  invalidateTableCache_: () => {},
+  writeAuditLog_: () => { auditWrites++; throw new Error('audit must not run after failed append'); }
+ };
+ const save = vm.runInNewContext('(' + code.slice(start, end) + ')', context);
+ assert.throws(() => save(
+  'Meetings', 'Meeting_ID', { Title: 'Test meeting' }, false, null,
+  'MTG', 6, { email: 'pm@example.com' }, 'CREATE_MEETING', '',
+  'Meeting_Management', 'Created meeting', ''
+ ), /simulated partial Sheets append/);
+ assert.deepEqual(tables.Meetings, []);
+ assert.equal(tables.Audit_Logs.length, 1);
+ assert.equal(tables.Audit_Logs[0].Audit_ID, 'AUD-OLD');
+ assert.equal(auditWrites, 0);
+});
+
+test('shared save/audit transaction removes only the new audit row when audit append partially persists then throws', () => {
+ const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+ const start = code.indexOf('function saveRecordAndAuditUnderLock_(');
+ const open = code.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < code.length; i++) {
+  if (code[i] === '{') depth++;
+  if (code[i] === '}') {
+   depth--;
+   if (depth === 0) { end = i + 1; break; }
+  }
+ }
+ assert.ok(start >= 0 && end > start, 'shared save/audit helper must exist');
+ const tables = { Meetings: [], Audit_Logs: [
+  { Audit_ID: 'AUD-OLD', Action: 'CREATE_MEETING', Module_Name: 'Meeting_Management', Record_ID: 'MTG-OLD' }
+ ] };
+ const context = {
+  LockService: { getScriptLock: () => ({ hasLock: () => true }) },
+  DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+  insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+   record[idField] = 'MTG-000002';
+   tables[tab].push({ ...record });
+   return record[idField];
+  },
+  getTableRecords_: tab => tables[tab] || [],
+  deleteRecordsByIds_: (tab, field, ids) => {
+   tables[tab] = tables[tab].filter(row => !ids.includes(row[field]));
+  },
+  invalidateTableCache_: () => {},
+  writeAuditLog_: () => {
+   tables.Audit_Logs.push({
+    Audit_ID: 'AUD-NEW', Action: 'CREATE_MEETING',
+    Module_Name: 'Meeting_Management', Record_ID: 'MTG-000002'
+   });
+   throw new Error('simulated partial audit append');
+  }
+ };
+ const save = vm.runInNewContext('(' + code.slice(start, end) + ')', context);
+ assert.throws(() => save(
+  'Meetings', 'Meeting_ID', { Title: 'Test meeting' }, false, null,
+  'MTG', 6, { email: 'pm@example.com' }, 'CREATE_MEETING', '',
+  'Meeting_Management', 'Created meeting', ''
+ ), /simulated partial audit append/);
+ assert.deepEqual(tables.Meetings, []);
+ assert.deepEqual(tables.Audit_Logs, [{
+  Audit_ID: 'AUD-OLD', Action: 'CREATE_MEETING',
+  Module_Name: 'Meeting_Management', Record_ID: 'MTG-OLD'
+ }]);
+});
