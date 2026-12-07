@@ -130,6 +130,18 @@ function evmGetLatestApprovedBaseline_(projectId) {
   return baseline;
 }
 
+function evmAssertUniqueLedgerIdentities_(rows, idColumn, label) {
+  const seen = new Set();
+  (rows || []).forEach(function (row) {
+    const id = String(row && row[idColumn] || '').trim();
+    if (!id || seen.has(id)) {
+      throw new Error(String(label || 'EVM ledger') + ' contains a missing or duplicate ' + idColumn + ': ' + (id || '(blank)'));
+    }
+    seen.add(id);
+  });
+  return true;
+}
+
 function evmFindOwnedRecord_(tab, idField, id, projectId, label) {
   const matches = (getTableRecords_(tab) || []).filter(function (row) {
     return String(row[idField] || '').trim() === String(id || '').trim();
@@ -730,11 +742,13 @@ function apiCalculateEvmPeriod(projectId, input) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
         Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision);
     });
+    evmAssertUniqueLedgerIdentities_(controls, 'EVM_Control_ID', 'EVM period-control ledger');
     const allActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
         Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && String(r.Approval_Status) !== 'Rejected' &&
         Boolean(periodMap[String(r.Control_Period || '').trim()]);
     });
+    evmAssertUniqueLedgerIdentities_(allActualCosts, 'Actual_Cost_ID', 'EVM Actual Cost ledger');
     const actualCostsByPeriod = {};
     allActualCosts.forEach(function (r) {
       const key = String(r.Control_Period || '').trim();
@@ -754,6 +768,7 @@ function apiCalculateEvmPeriod(projectId, input) {
         Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) && String(r.Approval_Status) !== 'Rejected' &&
         Boolean(periodMap[String(r.Control_Period || '').trim()]);
     });
+    evmAssertUniqueLedgerIdentities_(allEvidence, 'EV_Evidence_ID', 'EVM earned-value evidence ledger');
     const evidenceByPeriod = {};
     allEvidence.forEach(function (r) {
       const key = String(r.Control_Period || '').trim();
@@ -774,13 +789,20 @@ function apiCalculateEvmPeriod(projectId, input) {
     cumulativePeriods.forEach(function (p) {
       const key = String(p.controlPeriod);
       const definition = periodMap[key];
-      const control = controls.find(function (r) {
+      const periodControls = controls.filter(function (r) {
         return String(r.Control_Period) === key && String(r.As_Of_Date) === definition.endDate &&
-          String(r.Period_Start) === definition.startDate && String(r.Period_End) === definition.endDate &&
-          String(r.Currency_Code).toUpperCase() === currency && String(r.Measurement_Method) === method &&
-          String(r.Status) === 'Approved';
+          String(r.Status) !== 'Rejected';
       });
-      if (!control) throw new Error('Every cumulative control period requires an independently approved EV/AC completeness control: ' + key);
+      if (periodControls.length > 1) {
+        throw new Error('Duplicate EVM period controls exist for the same baseline period and status date; Administrator review is required: ' + key);
+      }
+      const control = periodControls[0] || null;
+      if (!control || String(control.Period_Start) !== definition.startDate ||
+          String(control.Period_End) !== definition.endDate ||
+          String(control.Currency_Code).toUpperCase() !== currency ||
+          String(control.Measurement_Method) !== method || String(control.Status) !== 'Approved') {
+        throw new Error('Every cumulative control period requires exactly one matching, independently approved EV/AC completeness control: ' + key);
+      }
       const rows = actualCostsByPeriod[key] || [];
       const total = rows.reduce(function (sum, r) { return sum + evmMoney_(r.Actual_Cost_Amount, 'Actual_Cost_Amount'); }, 0);
       if (rows.length !== Number(control.Declared_Actual_Cost_Count) || Math.abs(total - Number(control.Declared_Actual_Cost_Total)) > 0.01) {
