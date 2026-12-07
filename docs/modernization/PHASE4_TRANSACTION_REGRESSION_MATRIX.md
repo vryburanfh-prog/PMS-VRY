@@ -1088,3 +1088,17 @@ Scope remains source-level Node/VM/mock validation; no deployed Apps Script or l
 The digest's no-exception wording is suppressed whenever financial coverage is incomplete. Exact tested source/test head: 1cdb970b48a8b8c0af027ba31624f2aaad149022. CI: Project Controls **728/728**, Project Health **234/234**, PMO Snapshot Integrity **221/221**; **1,183 passed / 0 failed**. Runs: [47818566591](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566591), [47818566845](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566845), [47818566606](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566606).
 
 Scope remains source-level Node/VM/mock validation; no live Apps Script or live Sheets acceptance is claimed.
+
+## 2026-12-07 — progress recalculation rollback identity matrix
+
+| Rollback state | Required behavior | Regression evidence |
+|---|---|---|
+| One unique row remains under the expected Project_ID | Restore only fields still matching the recalculation after-image | Existing progress snapshot compensation test |
+| Same primary ID now belongs to another project | Refuse compensation before any write | Foreign-owner replacement test |
+| Primary ID is missing or duplicated | Refuse ambiguous compensation before any write | Duplicate/missing identity guard |
+| Cached table contents may be stale | Invalidate cache before reading rollback targets | Fresh-read assertion |
+| Simple progress-method snapshots | Retain full Project and Main WBS before-images including Project_ID | Snapshot contract test |
+
+Exact tested source/test head: 70f4676027e13ab49cf593dd6d99a72dcc0b92a4. CI: Project Controls **729/729**, Project Health **234/234**, PMO Snapshot Integrity **221/221**; **1,184 passed / 0 failed**. Runs: [47820040222](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040222), [47820040205](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040205), [47820040021](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040021).
+
+Scope remains source-level Node/VM/mock validation; no live Apps Script or live Sheets rollback test is claimed.
