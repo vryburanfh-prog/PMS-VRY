@@ -1000,3 +1000,14 @@ Project Health run #47809600436: 233 passed. PMO Snapshot Integrity run #4780960
 | Administrator reconciliation journal | A journal write changes requested disposition fields but an unrelated field is changed or corrupted before readback | Compare the complete expected after-image; do not report success if any untouched non-empty field differs | `tests/change-set-apps-script.test.js`; Project Controls run #47809895131 | Implemented; 722 tests passed |
 
 Project Health run #47809895030: 233 passed. PMO Snapshot Integrity run #47809895038: 221 passed. Total: 1,176 passed / 0 failed on source/test head `eb999266b19b57906dcfd6a2d5190b178c8c8c4e`.
+
+
+## 2026-12-07 — retry-aware Change Set audit and journal readback
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| Audit append readback | Prior attempt history shares a Change_Set_ID with the current retry | Return generated Audit_ID and verify the newly appended row by ID; keep prior history immutable | `tests/change-set-apps-script.test.js`; Project Controls run #47810539959 | Implemented |
+| Prepared/apply reconciliation audit | Repeated exact audit events from a fully compensated retry, or malformed/conflicting history | Permit multiple identical complete attempt envelopes; reject malformed/conflicting candidates | `tests/change-set-apps-script.test.js`; Project Controls run #47810539959 | Implemented |
+| Administrator reconciliation journal | Unchanged journal fields differ after the intended status update | Compare the full expected after-image before reporting success | `tests/change-set-apps-script.test.js`; Project Controls run #47810539959 | Implemented |
+
+Project Health run #47810539878: 233 passed. PMO Snapshot Integrity run #47810539882: 221 passed. Total: 1,176 passed / 0 failed on source/test head `1c0494bcd2c744b8957e1b99d8896bf5a18b183a`.
