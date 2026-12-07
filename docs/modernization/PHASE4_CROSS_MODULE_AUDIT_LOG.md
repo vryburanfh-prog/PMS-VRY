@@ -1339,3 +1339,16 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47808046124](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808046124).
 - **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets transaction was executed.
 - Remaining work: finish the broader Change Set state-machine and cross-module response-readback review. No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — Change Set audit append readback
+
+- The Change Set adapter now treats a successful audit-writer return as provisional until a fresh Audit_Logs read confirms exactly one row for the expected action/module/Change_Set_ID, the authenticated actor, and the exact canonical event envelope. Missing, duplicate, malformed, or mismatched readback blocks the transaction before business writes (Prepared audit) or before the Committed journal transition (apply audit).
+- This closes the append-response boundary: a transaction cannot proceed to its next stage solely because the append call returned without an exception. Reconciliation continues to require unique immutable Prepared/apply audit evidence.
+- Regression coverage added for successful exact readback, missing readback, mismatched envelope, and duplicate audit rows in `tests/change-set-apps-script.test.js`.
+- Exact tested source/test head: `95f3d8c50a65e564e0013777e7cb2964f57f83f5`.
+- Project Controls: **723 passed / 0 failed** — [run #47808330432](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808330432).
+- Project Health: **233 passed / 0 failed** — [run #47808330371](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808330371).
+- PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47808330539](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47808330539).
+- **Total: 1,177 passed / 0 failed.** Node/VM/mock/static validation only; live Apps Script/Sheets behavior remains untested.
+- Remaining work: complete the full Change Set state-transition audit and remaining cross-module transaction/release-gate checks. No deployment, migration, or live database modification occurred.
