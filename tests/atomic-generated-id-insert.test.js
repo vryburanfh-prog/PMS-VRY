@@ -10,7 +10,7 @@ const end = source.indexOf('\nfunction ', start + 1);
 assert.notEqual(start, -1, 'atomic generated-ID insert helper must exist');
 const helperSource = source.slice(start, end === -1 ? source.length : end);
 
-function harness(existingIds, failWrite, persistThenThrow) {
+function harness(existingIds, failWrite, persistThenThrow, mutateThenThrow) {
   const headers = ['Name', 'Project_ID', 'Baseline_ID', 'Remarks'];
   const rows = [headers, ...existingIds.map(id => ['existing', 'P-1', id, ''])];
   const events = [];
@@ -29,6 +29,7 @@ function harness(existingIds, failWrite, persistThenThrow) {
           events.push('write');
           if (failWrite) throw new Error('mock write failure');
           rows.push(values[0]);
+          if (mutateThenThrow) { rows[rows.length - 1][0] = 'external edit'; throw new Error('mock append persisted then changed before transport failure'); }
           if (persistThenThrow) throw new Error('mock append persisted before transport failure');
         }
       };
@@ -1147,4 +1148,16 @@ test('Main WBS and Activity deletion refresh progress and restore record plus au
   const restoreRollup = helper.indexOf('recalculateProjectProgressEngine_');
   assert.ok(restore > 0 && auditCleanup > restore && restoreRollup > auditCleanup,
     'failed recalculation must restore the hierarchy record, remove the new delete audit, then restore the prior roll-up');
+});
+
+
+test('generated-ID insert preserves a changed same-ID row when append compensation runs', () => {
+  const h = harness([], false, false, true);
+  const record = { Name: 'Expected row', Project_ID: 'P-1' };
+  assert.throws(() => h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, record), /automatic rollback was incomplete.*Generated-ID row changed/);
+  assert.equal(h.rows.length, 2, 'unexpected same-ID row must remain for controlled review');
+  assert.equal(h.rows[1][0], 'external edit');
+  assert.ok(!h.events.some(event => event.startsWith('deleteRow:')), 'compensation must not delete an externally changed row');
+  assert.ok(h.events.includes('invalidate:Project_Baselines'));
+  assert.ok(h.events.includes('unlock'));
 });
