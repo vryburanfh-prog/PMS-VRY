@@ -766,18 +766,42 @@ function apiAdminDeleteUser(userId, confirmationText) {
         }
       }
       function restoreRows(tabName, idColumn, snapshots) {
-        const rows = getTableRecords_(tabName) || [];
-        const currentById = {};
-        rows.forEach(function (row) { currentById[String(row[idColumn] || '').trim()] = true; });
+        const rowErrors = [];
+        const restoredIds = Object.create(null);
         snapshots.forEach(function (row) {
           const recordId = String(row[idColumn] || '').trim();
-          if (!recordId) throw new Error('Cannot restore a record without ' + idColumn + ' in ' + tabName);
-          if (currentById[recordId]) {
-            updateRecordById_(tabName, idColumn, recordId, row);
-          } else {
-            insertRecords_(tabName, [row]);
+          if (!recordId) {
+            rowErrors.push('Cannot restore a record without ' + idColumn + ' in ' + tabName);
+            return;
+          }
+          if (restoredIds[recordId]) {
+            rowErrors.push('Duplicate snapshot ' + idColumn + ' "' + recordId + '" in ' + tabName);
+            return;
+          }
+          restoredIds[recordId] = true;
+          try {
+            // Re-read after each attempted restoration; prior writes may have
+            // persisted even if their RPC surfaced an error.
+            invalidateTableCache_(tabName);
+            const currentRows = (getTableRecords_(tabName) || []).filter(function (candidate) {
+              return String(candidate[idColumn] || '').trim() === recordId;
+            });
+            if (currentRows.length > 1) {
+              throw new Error('Duplicate current ' + idColumn + ' "' + recordId + '"; restoration is unsafe');
+            }
+            if (currentRows.length === 1) {
+              updateRecordById_(tabName, idColumn, recordId, row);
+            } else {
+              insertRecords_(tabName, [row]);
+            }
+          } catch (rowError) {
+            rowErrors.push(idColumn + ' "' + recordId + '": ' +
+              String(rowError && rowError.message || rowError));
           }
         });
+        if (rowErrors.length) {
+          throw new Error('One or more records could not be restored in ' + tabName + ': ' + rowErrors.join(' | '));
+        }
       }
 
       attemptRollback('user profile', function () {
