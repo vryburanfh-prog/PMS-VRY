@@ -287,6 +287,55 @@ test('cumulative EV evidence is scoped to the approved baseline revision', () =>
  assert.ok(calc.includes('Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision)'));
 });
 
+test('EVM period approval and calculation reconcile active Financial Monitoring source links across the baseline revision', () => {
+ const helperStart = source.indexOf('function evmAssertFinancialSourceLinks_(');
+ const helperEnd = source.indexOf('function evmValidateEvidenceReferences_(', helperStart);
+ assert.ok(helperStart >= 0 && helperEnd > helperStart);
+ const financials = [
+  { Financial_ID: 'FIN-1', Project_ID: 'P-1', Cost_Category: 'Materials' },
+  { Financial_ID: 'FIN-2', Project_ID: 'P-1', Cost_Category: 'Labor' },
+  { Financial_ID: 'FIN-3', Project_ID: 'P-2', Cost_Category: 'Materials' }
+ ];
+ const context = {
+  resolvePhase11TabName_: () => 'Financials',
+  evmFindOwnedRecord_: (tab, field, id, pid, label) => {
+   const matches = financials.filter(row => String(row[field]) === String(id));
+   if (!matches.length) throw new Error(label + ' not found: ' + id);
+   if (matches.length !== 1) throw new Error(label + ' ID is duplicated; the reference is ambiguous.');
+   if (matches[0].Project_ID !== pid) throw new Error(label + ' belongs to another project.');
+   return matches[0];
+  }
+ };
+ vm.runInNewContext(source.slice(helperStart, helperEnd), context);
+ const base = { Project_ID: 'P-1', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 3, Approval_Status: 'Approved' };
+ assert.equal(context.evmAssertFinancialSourceLinks_([
+  { ...base, Source_Financial_ID: 'FIN-1', Cost_Category: 'Materials' },
+  { ...base, Source_Financial_ID: 'FIN-2', Cost_Category: 'Labor' },
+  { ...base, Approval_Status: 'Rejected', Source_Financial_ID: 'FIN-1', Cost_Category: 'Obsolete' }
+ ], 'P-1', 'CB-1', 3, 'test ledger'), true);
+ assert.throws(() => context.evmAssertFinancialSourceLinks_([
+  { ...base, Source_Financial_ID: 'FIN-1', Cost_Category: 'Materials' },
+  { ...base, Control_Period: '2027-01', Source_Financial_ID: 'FIN-1', Cost_Category: 'Materials' }
+ ], 'P-1', 'CB-1', 3, 'test ledger'), /duplicate active Financial Monitoring source links/);
+ assert.throws(() => context.evmAssertFinancialSourceLinks_([
+  { ...base, Source_Financial_ID: 'FIN-3', Cost_Category: 'Materials' }
+ ], 'P-1', 'CB-1', 3, 'test ledger'), /belongs to another project/);
+ assert.throws(() => context.evmAssertFinancialSourceLinks_([
+  { ...base, Source_Financial_ID: 'FIN-2', Cost_Category: 'Materials' }
+ ], 'P-1', 'CB-1', 3, 'test ledger'), /Cost_Category no longer matches/);
+ assert.throws(() => context.evmAssertFinancialSourceLinks_([
+  { ...base, Project_ID: 'P-2', Source_Financial_ID: 'FIN-1', Cost_Category: 'Materials' }
+ ], 'P-1', 'CB-1', 3, 'test ledger'), /inconsistent project or baseline ownership/);
+ const approveStart = source.indexOf('function apiApproveEvmPeriodControl(');
+ const approveEnd = source.indexOf('function apiCalculateEvmPeriod(', approveStart);
+ const approval = source.slice(approveStart, approveEnd);
+ const calcStart = approveEnd;
+ const calcEnd = source.indexOf('function apiGetEvmProjectData(', calcStart);
+ const calculation = source.slice(calcStart, calcEnd);
+ assert.ok(approval.includes('evmAssertFinancialSourceLinks_(baselineActuals'));
+ assert.ok(calculation.includes('evmAssertFinancialSourceLinks_(baselineActualCostRows'));
+});
+
 test('EVM evidence and Actual Cost reviews reject transactions submitted before period closure but reviewed after closure', () => {
  const helperStart = source.indexOf('function evmAssertPeriodOpenForReview_(');
  const helperEnd = source.indexOf('function evmWriteAudit_(', helperStart);
