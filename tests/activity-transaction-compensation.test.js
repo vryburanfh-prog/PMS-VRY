@@ -86,3 +86,15 @@ test('Execution dependency writes reject duplicate managed IDs and duplicate act
   assert.match(body, /activePairRows\.length > 1/);
   assert.ok(body.indexOf('activePairRows.length > 1') < body.indexOf('managed.forEach(row =>'));
 });
+
+
+test('Activity save rejects duplicate active predecessor relationships before the Activity write', () => {
+  const start = source.indexOf('function apiSaveActivity(');
+  const end = source.indexOf('function resolveExecutionParent_', start + 10);
+  const body = source.slice(start, end);
+  const pairCheck = body.indexOf('activePredecessorCounts[predecessorId] > 1');
+  const firstActivityWrite = body.indexOf('activityWriteStarted = true');
+  assert.ok(pairCheck >= 0 && firstActivityWrite > pairCheck,
+    'duplicate active predecessor pairs must be rejected before mutating the Activity');
+  assert.match(body, /Multiple active dependency records exist for the same Activity predecessor/);
+});
