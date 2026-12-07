@@ -73,7 +73,7 @@ test('accepted quality inspections are immutable through change-set updates', ()
 
 test('Change Set cost updates preserve Financial Monitoring to EVM source provenance', () => {
  const start = source.indexOf('updateRecord: function (domain, recordId, payload)');
- const end = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)', start);
+ const end = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage)', start);
  const update = source.slice(start, end);
  assert.ok(update.includes("domain === 'cost'"));
  assert.ok(update.includes("Object.prototype.hasOwnProperty.call(clean, 'Cost_Category')"));
@@ -95,7 +95,7 @@ test('partial update/delete writes attempt immediate local compensation', () => 
  assert.ok(source.includes('Change-set delete failed and its immediate compensation also failed'));
  assert.ok(source.includes('failure.rollbackFailed = true'));
  assert.ok(source.includes('if (error && error.rollbackFailed) rollbackErrors.push'));
- assert.ok(source.includes('adapter.deleteRecord(operation.domain, operation.recordId, changeSet.changeSetId)'));
+ assert.ok(source.includes('adapter.deleteRecord(operation.domain, operation.recordId, changeSet.changeSetId, expectedAfterImage)'));
  assert.ok(source.includes('Rollback target is not owned by this change set'));
 });
 
@@ -184,7 +184,7 @@ test('committed change-set replay is idempotent only when the fingerprint matche
 });
 
 test('quality record rollback is narrowly permitted only for the creating change set', () => {
- assert.ok(source.includes('deleteRecord: function (domain, recordId, rollbackChangeSetId)'));
+ assert.ok(source.includes('deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage)'));
  assert.ok(source.includes("domain === 'quality' && !rollbackChangeSetId"));
  assert.ok(source.includes("String(current.Change_Set_ID || '') !== String(rollbackChangeSetId)"));
  assert.ok(source.includes("domain === 'quality' && (String(current.Status || '') === 'Accepted'"));
@@ -757,7 +757,7 @@ test('Change Set target reads fail closed when a domain record ID is duplicated'
 });
 
 test('Change Set rollback restoration validates snapshot identity and project ownership', () => {
- const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)');
+ const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction, expectedAfterImage)');
  const end = source.indexOf('writeAudit: function (event)', start);
  assert.ok(start >= 0 && end > start);
  const body = source.slice(start, end);
@@ -771,7 +771,7 @@ test('Change Set rollback restoration validates snapshot identity and project ow
 });
 
 test('Change Set rollback refuses to overwrite a row changed after this transaction', () => {
- const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)');
+ const start = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction, expectedAfterImage)');
  const end = source.indexOf('writeAudit: function (event)', start);
  assert.ok(start >= 0 && end > start);
  const body = source.slice(start, end);
@@ -786,8 +786,8 @@ test('Change Set rollback refuses to overwrite a row changed after this transact
 });
 
 test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up and compensation', () => {
- const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)');
- const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)', start);
+ const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage)');
+ const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction, expectedAfterImage)', start);
  assert.ok(start >= 0 && end > start);
  const body = source.slice(start, end);
  assert.match(body, /domain === 'scope' \|\| domain === 'schedule'/);
@@ -799,7 +799,7 @@ test('generic change-set adapter cannot bypass dedicated WBS deletion roll-up an
 
 test('generic Change Set updates reject archived target records', () => {
  const start = source.indexOf('updateRecord: function (domain, recordId, payload)');
- const end = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)', start);
+ const end = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage)', start);
  assert.ok(start >= 0 && end > start);
  const body = source.slice(start, end);
  const archivedGuard = body.indexOf('isTruthySheetFlag_(current.Is_Archived)');
@@ -1392,8 +1392,8 @@ test('Apps Script change-set validator rejects duplicate domain record targets',
 
 
 test('Change Set immediate delete compensation refuses changed same-ID replacement rows', () => {
-  const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)');
-  const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)', start);
+  const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage)');
+  const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction, expectedAfterImage)', start);
   assert.ok(start >= 0 && end > start);
   const body = source.slice(start, end);
   assert.match(body, /const restoredRow = findRecordRowById_\(cfg\.tab, cfg\.id, recordId\)/);
@@ -1402,3 +1402,23 @@ test('Change Set immediate delete compensation refuses changed same-ID replaceme
   assert.match(body, /restoredRow\[key\] !== current\[key\]/);
   assert.match(body, /Administrator reconciliation/);
 });
+
+test('Change Set rollback verifies exact expected after-images before deleting or restoring records', () => {
+ const updateStart = source.indexOf('updateRecord: function (domain, recordId, payload)');
+ const deleteStart = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage)', updateStart);
+ const restoreStart = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction, expectedAfterImage)', deleteStart);
+ const auditStart = source.indexOf('writeAudit: function (event)', restoreStart);
+ assert.ok(updateStart >= 0 && deleteStart > updateStart && restoreStart > deleteStart && auditStart > restoreStart);
+ const update = source.slice(updateStart, deleteStart);
+ const deletion = source.slice(deleteStart, restoreStart);
+ const restore = source.slice(restoreStart, auditStart);
+ assert.match(update, /const expectedAfterImage = Object\.assign\(\{\}, current, clean\)/);
+ assert.match(update, /changeSetReconciliationSnapshotMatches_\(reread, expectedAfterImage\)/);
+ assert.match(update, /writeError\.expectedAfterImage = expectedAfterImage/);
+ assert.match(deletion, /changeSetReconciliationSnapshotMatches_\(current, expectedAfterImage\)/);
+ assert.match(restore, /!expectedAfterImage/);
+ assert.match(restore, /changeSetReconciliationSnapshotMatches_\(current, expectedAfterImage\)/);
+ assert.match(source, /adapter\.restoreRecord\(operation\.domain, operation\.recordId, item\.before,[\s\S]*?operation\.action, expectedAfterImage\)/);
+ assert.match(source, /adapter\.deleteRecord\(operation\.domain, operation\.recordId, changeSet\.changeSetId, expectedAfterImage\)/);
+});
+
