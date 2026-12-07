@@ -1327,7 +1327,8 @@ test('Change Set request, baseline and project identities fail closed on duplica
   Change_Requests: [{ Change_Request_ID: 'CR-1' }, { Change_Request_ID: 'CR-1' }],
   Project_Baselines: [{ Baseline_ID: 'B-1' }, { Baseline_ID: 'B-1' }]
  }[tab] || []) };
- const fn = vm.runInNewContext('(' + helper.slice(helper.indexOf('function'), helper.lastIndexOf('}') + 1) + ')', context);
+ vm.runInNewContext(helper, context);
+ const fn = context.changeSetFindUniqueRecord_;
  assert.throws(() => fn('Projects', 'Project_ID', 'P-1', 'Project'), /ID is duplicated/);
  assert.throws(() => fn('Change_Requests', 'Change_Request_ID', 'CR-1', 'Change Request'), /ID is duplicated/);
  assert.throws(() => fn('Project_Baselines', 'Baseline_ID', 'B-1', 'Baseline'), /ID is duplicated/);
