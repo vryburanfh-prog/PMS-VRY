@@ -1097,6 +1097,16 @@ function changeSetReconciliationVerifyOperations_(journal, prepared, disposition
         (operation.action !== 'create' && (!item.before || typeof item.before !== 'object' || Array.isArray(item.before)))) {
       throw new Error('Change Set journal before-image shape is invalid at index ' + index + '.');
     }
+    if (operation.action !== 'create') {
+      const beforeId = String(item.before[cfg.id] || '').trim();
+      const beforeProjectId = String(item.before.Project_ID || '').trim();
+      const beforeDomainOwner = String(item.before[cfg.project] || '').trim();
+      if (beforeId !== String(operation.recordId).trim() ||
+          beforeProjectId !== String(journal.Project_ID || '').trim() ||
+          beforeDomainOwner !== String(journal.Project_ID || '').trim()) {
+        throw new Error('Change Set journal before-image identity or project ownership is inconsistent at index ' + index + '.');
+      }
+    }
     if (operation.action === 'update' &&
         (!Number.isInteger(Number(operation.expectedRevision)) || Number(operation.expectedRevision) < 1 ||
          !operation.payload || typeof operation.payload !== 'object' || Array.isArray(operation.payload))) {
