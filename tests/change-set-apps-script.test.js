@@ -1440,3 +1440,24 @@ test('Change Set journal transitions use compare-and-set and never overwrite an 
  assert.match(executor, /preparedJournalWriteSucceeded/);
 });
 
+
+
+test('Change Set apply audit requires exactly one complete immutable envelope', () => {
+ const start = source.indexOf('function changeSetReconciliationAuditExists_(');
+ const end = source.indexOf('\nfunction changeSetReconciliationPreparedAuditExists_(', start);
+ assert.ok(start >= 0 && end > start);
+ const helper = source.slice(start, end);
+ const event = { Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'actor@example.com', Affected_Records_JSON: JSON.stringify([{ domain: 'schedule', recordId: 'A-1', action: 'update' }]) };
+ const row = value => ({ Action: 'CHANGE_SET_APPLY_ATTEMPT', Module_Name: 'Change_Management', Record_ID: 'CS-1', User_Email: 'actor@example.com', Updated_Value: JSON.stringify(value) });
+ const context = { DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } }, invalidateTableCache_: () => true, getTableRecords_: () => [row(event)], changeSetCanonicalJson_: value => JSON.stringify(value) };
+ vm.runInNewContext(helper, context);
+ const journal = { Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'actor@example.com' };
+ const operations = [{ operation: { domain: 'schedule', recordId: 'A-1', action: 'update' } }];
+ assert.equal(context.changeSetReconciliationAuditExists_(journal, operations), true);
+ context.getTableRecords_ = () => [row(event), row(event)];
+ assert.throws(() => context.changeSetReconciliationAuditExists_(journal, operations), /Duplicate Change Set apply audits/);
+ context.getTableRecords_ = () => [row(event), { ...row(event), Updated_Value: '{malformed' }];
+ assert.throws(() => context.changeSetReconciliationAuditExists_(journal, operations), /conflicting or malformed/);
+ context.getTableRecords_ = () => [row({ ...event, Project_ID: 'P-2' })];
+ assert.throws(() => context.changeSetReconciliationAuditExists_(journal, operations), /conflicting or malformed/);
+});
