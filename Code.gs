@@ -8352,23 +8352,27 @@ function assertDatabaseTransferAdmin_() {
  */
 function restoreDatabaseSheetSnapshot_(snapshot) {
   var sheet = snapshot.sheet;
-  var currentLast = sheet.getLastRow();
-  var lastCol = snapshot.lastCol;
-  if (currentLast > 1) sheet.getRange(2, 1, currentLast - 1, lastCol).clearContent();
-  var rowCount = snapshot.values.length;
-  if (rowCount) {
-    var requiredLast = rowCount + 1;
-    if (requiredLast > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), requiredLast - sheet.getMaxRows());
-    sheet.getRange(2, 1, rowCount, lastCol).setValues(snapshot.values);
-    snapshot.formulas.forEach(function(row, rowIndex) {
-      row.forEach(function(formula, colIndex) {
-        if (formula) sheet.getRange(rowIndex + 2, colIndex + 1).setFormula(formula);
+  try {
+    var currentLast = sheet.getLastRow();
+    var lastCol = snapshot.lastCol;
+    if (currentLast > 1) sheet.getRange(2, 1, currentLast - 1, lastCol).clearContent();
+    var rowCount = snapshot.values.length;
+    if (rowCount) {
+      var requiredLast = rowCount + 1;
+      if (requiredLast > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), requiredLast - sheet.getMaxRows());
+      sheet.getRange(2, 1, rowCount, lastCol).setValues(snapshot.values);
+      snapshot.formulas.forEach(function(row, rowIndex) {
+        row.forEach(function(formula, colIndex) {
+          if (formula) sheet.getRange(rowIndex + 2, colIndex + 1).setFormula(formula);
+        });
       });
-    });
+    }
+  } finally {
+    // A failed restore may still have partially changed a cacheable sheet.
+    // Always attempt invalidation, even when a Sheets write or formula restore throws.
+    if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(snapshot.name);
   }
-  if (typeof invalidateTableCache_ === 'function') invalidateTableCache_(snapshot.name);
 }
-
 function apiStartFreshDatabase(confirmationText) {
   if (String(confirmationText || '').trim() !== 'START FRESH') {
     throw new Error('Confirmation text must be exactly START FRESH. No data was changed.');
