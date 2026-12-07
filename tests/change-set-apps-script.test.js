@@ -991,7 +991,7 @@ test('reconciliation before-image comparison ignores row indexes but rejects cha
  assert.equal(values.changedSnapshot, false);
 });
 
-test('reconciliation verifies committed update provenance and refuses mismatched fields', () => {
+test('reconciliation verifies the complete committed after-image, including untouched fields', () => {
  const start = source.indexOf('function changeSetReconciliationVerifyOperations_(');
  const end = source.indexOf('\n/**\n * Resolve only a Prepared', start);
  assert.ok(start >= 0 && end > start);
@@ -1007,28 +1007,30 @@ test('reconciliation verifies committed update provenance and refuses mismatched
   function changeSetReconciliationAuditExists_() { return true; }
   function changeSetCanonicalJson_(value) { return JSON.stringify(value); }
  `;
+ const before = {
+  Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 1,
+  Activity_Name: 'Before name', Remarks: 'Preserve this unrelated value'
+ };
  const context = { currentRecord: {
-  Activity_ID: 'A-1', Project_ID: 'P-1', Record_Revision: 2,
-  Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Updated_By: 'admin@example.com',
+  ...before, Record_Revision: 2, Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1',
+  Updated_By: 'admin@example.com', Updated_At: '2026-12-07T00:00:00.000Z',
   Activity_Name: 'Updated name'
  }};
- vm.runInNewContext(harness + helper + `
+ const verify = () => vm.runInNewContext(harness + helper + `
   changeSetReconciliationVerifyOperations_({
    Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'admin@example.com'
   }, [{
    operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1, payload: { Activity_Name: 'Updated name' } },
-   before: { Activity_ID: 'A-1' }
+   before: ${JSON.stringify(before)}
   }], 'CONFIRM_COMMITTED');
  `, context);
+ assert.doesNotThrow(verify);
+ context.currentRecord.Remarks = 'Unexpected intervening edit';
+ assert.throws(verify, /full after-image differs/,
+  'commit reconciliation must reject changes to fields outside the approved patch');
+ context.currentRecord.Remarks = before.Remarks;
  context.currentRecord.Activity_Name = 'Different value';
- assert.throws(() => vm.runInNewContext(harness + helper + `
-  changeSetReconciliationVerifyOperations_({
-   Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'admin@example.com'
-  }, [{
-   operation: { domain: 'schedule', action: 'update', recordId: 'A-1', expectedRevision: 1, payload: { Activity_Name: 'Updated name' } },
-   before: { Activity_ID: 'A-1' }
-  }], 'CONFIRM_COMMITTED');
- `, context), /record field does not match/);
+ assert.throws(verify, /full after-image differs/);
 });
 
 test('reconciliation accepts a fully restored before-image and refuses mixed rollback state', () => {
