@@ -1619,3 +1619,62 @@ test('Change Set reconciliation rejects before-images with mismatched record or 
   make({ Activity_ID: 'A-1', Project_ID: 'P-2', Record_Revision: 1 }), 'CONFIRM_COMMITTED'),
   /before-image identity or project ownership is inconsistent/);
 });
+
+test('Change Set deletes verify durable absence and compensate uncertain delete responses', () => {
+ const factoryStart = source.indexOf('function createAppsScriptChangeSetAdapter_(');
+ const factoryOpen = source.indexOf('{', factoryStart);
+ let depth = 0, factoryEnd = -1;
+ for (let i = factoryOpen; i < source.length; i++) {
+  if (source[i] === '{') depth++;
+  if (source[i] === '}') {
+   depth--;
+   if (depth === 0) { factoryEnd = i + 1; break; }
+  }
+ }
+ assert.ok(factoryStart >= 0 && factoryEnd > factoryStart);
+ const factory = source.slice(factoryStart, factoryEnd);
+ function makeAdapter(mode) {
+  const rows = [{ Risk_ID: 'R-1', Project_ID: 'P-1', Risk_Description: 'before' }];
+  let invalidations = 0;
+  const context = {
+   DB_CONFIG: { TABS: { RISKS: 'Risks' } },
+   changeSetDomainConfig_: () => ({ tab: 'Risks', id: 'Risk_ID', project: 'Project_ID' }),
+   changeSetDomainRecord_: (_domain, id, project) => {
+    const found = rows.filter(row => row.Risk_ID === id);
+    if (found.length > 1) throw new Error('duplicate target');
+    if (!found[0]) return null;
+    if (found[0].Project_ID !== project) throw new Error('foreign owner');
+    return { ...found[0] };
+   },
+   changeSetValidateDeleteSafety_: () => true,
+   isTruthySheetFlag_: () => false,
+   deleteRecordById_: (_tab, _field, id) => {
+    if (mode === 'no-op') return;
+    const index = rows.findIndex(row => row.Risk_ID === id);
+    if (index >= 0) rows.splice(index, 1);
+    if (mode === 'delete-then-throw') throw new Error('simulated lost delete response');
+   },
+   invalidateTableCache_: () => { invalidations++; },
+   getTableRecords_: () => rows.map(row => ({ ...row })),
+   insertRecordWithProvidedId_: (_tab, _field, _id, record) => { rows.push({ ...record }); },
+   changeSetReconciliationSnapshotMatches_: (left, right) => JSON.stringify(left) === JSON.stringify(right)
+  };
+  vm.createContext(context);
+  const create = vm.runInContext('(' + factory + ')', context);
+  return { adapter: create('P-1', 'admin@example.com'), rows, invalidations: () => invalidations };
+ }
+ const successful = makeAdapter('success');
+ successful.adapter.deleteRecord('risk', 'R-1');
+ assert.equal(successful.rows.length, 0, 'successful delete must be confirmed absent by a fresh read');
+ assert.ok(successful.invalidations() >= 1, 'delete readback must invalidate cached table data');
+
+ const noOp = makeAdapter('no-op');
+ assert.throws(() => noOp.adapter.deleteRecord('risk', 'R-1'), /readback did not confirm/);
+ assert.equal(noOp.rows.length, 1, 'a no-op delete must not be reported as successful or erase the before-image');
+
+ const uncertain = makeAdapter('delete-then-throw');
+ assert.throws(() => uncertain.adapter.deleteRecord('risk', 'R-1'), /simulated lost delete response/);
+ assert.equal(uncertain.rows.length, 1, 'a delete that persisted before its response failed must restore the exact before-image');
+ assert.equal(uncertain.rows[0].Risk_Description, 'before');
+ assert.ok(uncertain.invalidations() >= 2, 'uncertain delete recovery must invalidate before its fresh-state read');
+});
