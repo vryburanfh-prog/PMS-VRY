@@ -31,3 +31,39 @@ test('bulk database update invalidates table cache after successful writes', () 
     'cache invalidation must follow successful writes and precede the return');
   assert.match(helper, /if \(updatedCount\) invalidateTableCache_\(tabName\)/);
 });
+
+
+function databaseHelper(name) {
+  const start = database.indexOf('function ' + name + '(');
+  const end = database.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0, name + ' must exist');
+  return database.slice(start, end < 0 ? database.length : end);
+}
+
+test('shared database lookup and row mutation helpers reject duplicate IDs before acting', () => {
+  const find = databaseHelper('findRecordRowById_');
+  assert.match(find, /matchingRows\.length > 1/);
+  assert.match(find, /Duplicate .* found in/);
+  assert.ok(find.indexOf('matchingRows.length > 1') < find.indexOf('return record'));
+
+  const update = databaseHelper('updateRecordById_');
+  assert.match(update, /matchingRows\.length !== 1/);
+  assert.ok(update.indexOf('matchingRows.length !== 1') < update.indexOf('.setValues('),
+    'single-row updates must reject duplicate IDs before writing');
+
+  const remove = databaseHelper('deleteRecordById_');
+  assert.match(remove, /matchingRows\.length !== 1/);
+  assert.ok(remove.indexOf('matchingRows.length !== 1') < remove.indexOf('sheet.deleteRow('),
+    'single-row deletion must reject duplicate IDs before deleting');
+
+  const bulkDelete = databaseHelper('deleteRecordsByIds_');
+  assert.match(bulkDelete, /matchCounts\[rowId\] > 1/);
+  assert.ok(bulkDelete.indexOf('matchCounts[rowId] > 1') < bulkDelete.indexOf('sheet.deleteRows('),
+    'bulk deletion must preflight every requested identity before deleting');
+
+  const bulkUpdate = databaseHelper('batchUpdateRecordsById_');
+  assert.match(bulkUpdate, /Duplicate .* in bulk update request/);
+  assert.match(bulkUpdate, /matchCounts\[rowId\] > 1/);
+  assert.ok(bulkUpdate.indexOf('matchCounts[rowId] > 1') < bulkUpdate.indexOf('.setValues([run.map'),
+    'bulk updates must reject duplicate table identities before writing');
+});
