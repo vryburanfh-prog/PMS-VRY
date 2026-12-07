@@ -1476,7 +1476,7 @@ test('Change Set apply audit requires exactly one complete immutable envelope', 
 
 test('Change Set apply audit requires exactly one complete immutable envelope', () => {
  const start = source.indexOf('function changeSetReconciliationAuditExists_(');
- const end = source.indexOf('\\nfunction changeSetReconciliationPreparedAuditExists_(', start);
+ const end = source.indexOf('\nfunction changeSetReconciliationPreparedAuditExists_(', start);
  assert.ok(start >= 0 && end > start);
  const helper = source.slice(start, end);
  const event = { Project_ID: 'P-1', Change_Set_ID: 'CS-1', Change_Request_ID: 'CR-1', Actor_ID: 'actor@example.com', Affected_Records_JSON: JSON.stringify([{ domain: 'schedule', recordId: 'A-1', action: 'update' }]) };
