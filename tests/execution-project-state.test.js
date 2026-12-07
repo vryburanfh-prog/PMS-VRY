@@ -36,6 +36,18 @@ test('weekly report create, update and delete reject archived projects', () => {
  assert.ok(remove.indexOf("assertPermission_('Weekly_Reports'") < remove.indexOf('archived projects are read-only'));
 });
 
+test('project status cannot bypass the dedicated archive and restore lifecycle', () => {
+  const normalize = vm.runInNewContext('(' + extractFunction('normalizeProjectStatus_') + ')', {});
+  for (const status of ['Planning', 'Active', 'On Hold', 'Delayed', 'Completed']) {
+    assert.equal(normalize(status, 'Planning'), status);
+  }
+  assert.equal(normalize('', 'Planning'), 'Planning');
+  assert.throws(() => normalize('Archived', 'Planning'), /dedicated project lifecycle action/);
+  assert.throws(() => normalize('archived', ''), /Project_Status must be one of/);
+  assert.match(extractFunction('apiCreateProject'), /Project_Status:\s*normalizeProjectStatus_\(payload\.Project_Status, 'Planning'\)/);
+  assert.match(extractFunction('apiUpdateProject'), /normalizeProjectStatus_\(cleanUpdates\.Project_Status, ''\)/);
+});
+
 test('execution project guard rejects missing and archived projects', () => {
   const projects = {
     ACTIVE: { Project_ID: 'ACTIVE', Project_Status: 'Active', Is_Archived: 'FALSE' },
