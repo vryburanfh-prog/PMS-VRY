@@ -332,3 +332,46 @@ test('single-record deletion restores a row when delete persists and then throws
   assert.ok(events.includes('insert:3:1'));
   assert.ok(events.includes('unlock'));
 });
+
+
+test('bulk database insert removes an appended range when setValues persists then throws', () => {
+  const helper = databaseHelper('insertRecords_');
+  const grid = [
+    ['Record_ID', 'Value'],
+    ['EXISTING', 'keep']
+  ];
+  let invalidations = 0;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues() {
+          return grid.slice(row - 1, row - 1 + numRows)
+            .map(values => values.slice(column - 1, column - 1 + numColumns));
+        },
+        setValues(values) {
+          values.forEach(valuesRow => grid.push(valuesRow.slice()));
+          throw new Error('simulated bulk append persisted before transport failure');
+        }
+      };
+    },
+    deleteRows(start, count) { grid.splice(start - 1, count); }
+  };
+  const lock = { hasLock: () => false, waitLock: () => {}, releaseLock: () => {} };
+  const context = {
+    LockService: { getScriptLock: () => lock },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => { invalidations++; }
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.insertRecords_('Users', [
+    { Record_ID: 'NEW-1', Value: 'one' },
+    { Record_ID: 'NEW-2', Value: 'two' }
+  ]), /simulated bulk append persisted before transport failure/);
+  assert.deepEqual(grid, [
+    ['Record_ID', 'Value'],
+    ['EXISTING', 'keep']
+  ], 'persisted bulk append must be removed without disturbing existing rows');
+  assert.equal(invalidations, 1);
+});
