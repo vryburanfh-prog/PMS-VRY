@@ -186,6 +186,8 @@ function apiCreateUser(userPayload) {
   let createdUserId = '';
   let newUser = null;
   let trustedAdminEmailsBefore = null;
+  let priorCreateAuditIds = null;
+  let createAuditAttempted = false;
   let createdTrustedAdminEmail = '';
   let originalEmailAssignments = [];
   try {
@@ -263,6 +265,12 @@ function apiCreateUser(userPayload) {
   }
   if (wantsPasswordLogin) createPasswordCredential_(newUser.User_ID, username, initialPassword);
   const assignedProjectIds = syncUserProjectAssignments_(newUser, userPayload.assignedProjectIds || [], ctx);
+  priorCreateAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+    return String(row.Action || '') === 'CREATE_USER' &&
+      String(row.Module_Name || '') === 'Users_Admin' &&
+      String(row.Record_ID || '') === String(newUser.User_ID);
+  }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+  createAuditAttempted = true;
   writeAuditLog_(ctx, 'CREATE_USER', 'Users_Admin', newUser.User_ID, null, newUser, 'Registered new system user');
 
   return { success: true, user: newUser, assignedProjectIds: assignedProjectIds };
@@ -318,6 +326,20 @@ function apiCreateUser(userPayload) {
         }).map(function (row) { return row.Credential_ID; }));
       });
 
+      attemptRollback('failed user creation audit entry', function () {
+        if (!createAuditAttempted || !priorCreateAuditIds) return;
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorCreateAuditIds.forEach(function (auditId) { prior[auditId] = true; });
+        const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === 'CREATE_USER' &&
+            String(row.Module_Name || '') === 'Users_Admin' &&
+            String(row.Record_ID || '') === createdUserId &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function (row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+      });
+
       attemptRollback('user profile', function () {
         deleteRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', createdUserId);
       });
@@ -344,6 +366,8 @@ function apiUpdateUser(userId, payload) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   let rollbackSnapshots = null;
+  let priorUpdateAuditIds = null;
+  let updateAuditAttempted = false;
   try {
     // Re-authenticate after acquiring the shared lock so a request authorized
     // before another administrator change cannot continue with stale privileges.
@@ -423,6 +447,11 @@ function apiUpdateUser(userId, payload) {
       assignments: oldAssignments,
       trustedAdminEmails: oldTrustedAdminEmails
     };
+    priorUpdateAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === 'UPDATE_USER' &&
+        String(row.Module_Name || '') === 'Users_Admin' &&
+        String(row.Record_ID || '') === String(userId);
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
 
     try {
       const patch = { Email: email, Full_Name: fullName, Role_Name: roleName, Role_ID: roleName, Department: department, Department_Or_Team: department, Position: position, Updated_At: getNowTimestamp_() };
@@ -441,6 +470,7 @@ function apiUpdateUser(userId, payload) {
         }
       });
       const assigned = syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx);
+      updateAuditAttempted = true;
       writeAuditLog_(ctx, 'UPDATE_USER', 'Users_Admin', userId, result.previous, result.updated, 'Updated user profile and project assignments');
       return { success: true, user: result.updated, assignedProjectIds: assigned };
     } catch (error) {
@@ -499,6 +529,19 @@ function apiUpdateUser(userId, payload) {
 
       attemptRollback('trusted Administrator allowlist', function () {
         setTrustedAdminEmails_(rollbackSnapshots.trustedAdminEmails);
+      });
+      attemptRollback('failed user update audit entry', function () {
+        if (!updateAuditAttempted || !priorUpdateAuditIds) return;
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const prior = {};
+        priorUpdateAuditIds.forEach(function (auditId) { prior[auditId] = true; });
+        const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === 'UPDATE_USER' &&
+            String(row.Module_Name || '') === 'Users_Admin' &&
+            String(row.Record_ID || '') === String(userId) &&
+            !prior[String(row.Audit_ID || '').trim()];
+        }).map(function (row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
       });
 
       if (rollbackErrors.length) {
