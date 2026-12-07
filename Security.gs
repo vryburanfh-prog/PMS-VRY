@@ -632,8 +632,16 @@ function apiLoginWithPassword(username, password) {
           Expires_At: expiry.toISOString(),
           Revoked_At: ''
         };
-        // Session creation remains in the same lock as credential revalidation.
-        insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
+        // Persist the session and its audit event as one compensating transaction under the same lock.
+        const loginAuditCtx = {
+          email: 'username:' + name,
+          fullName: currentUser.Full_Name,
+          user: { email: 'username:' + name, fullName: currentUser.Full_Name }
+        };
+        saveRecordAndAuditUnderLock_(
+          DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionRecord, false, null, 'SES', 6,
+          loginAuditCtx, 'LOGIN', 'LOGIN', 'Authentication', 'Password login', 'Password login'
+        );
         authenticatedUser = currentUser;
         outcome = 'success';
       }
@@ -649,12 +657,6 @@ function apiLoginWithPassword(username, password) {
     return { success:false, error:'Invalid username or password.' };
   }
 
-  writeAuditLog_(
-    {email:'username:' + name, fullName:authenticatedUser.Full_Name,
-      user:{email:'username:' + name, fullName:authenticatedUser.Full_Name}},
-    'LOGIN', 'Authentication', authenticatedUser.User_ID, null,
-    {Auth_Method:'PASSWORD'}, 'Password login'
-  );
   return {
     success:true,
     token:token,
@@ -719,8 +721,12 @@ function apiLoginWithGoogleCredential(idToken) {
           Expires_At: expiry.toISOString(),
           Revoked_At: ''
         };
-        // Revalidated user state and session insertion share one critical section.
-        insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
+        // Persist the session and its audit event as one compensating transaction under the same lock.
+        const loginAuditCtx = { email: email, fullName: user.Full_Name, user: { email: email, fullName: user.Full_Name } };
+        saveRecordAndAuditUnderLock_(
+          DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionRecord, false, null, 'SES', 6,
+          loginAuditCtx, 'LOGIN', 'LOGIN', 'Authentication', 'Google OAuth login', 'Google OAuth login'
+        );
       }
     }
   } finally {
@@ -728,7 +734,6 @@ function apiLoginWithGoogleCredential(idToken) {
   }
   if (authError) return { success:false, error:authError };
 
-  writeAuditLog_({email:email,fullName:user.Full_Name,user:{email:email,fullName:user.Full_Name}}, 'LOGIN', 'Authentication', user.User_ID, null, {Auth_Method:'GOOGLE_OAUTH'}, 'Google OAuth login');
   return { success:true, token:bearer, expiresAt:expiry.toISOString(), user:{fullName:user.Full_Name,role:role,isAdmin:isAdmin} };
 }
 
