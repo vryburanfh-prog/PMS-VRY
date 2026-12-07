@@ -470,8 +470,10 @@ function createPasswordCredential_(userId, username, password) {
   const credentialRecord = { Credential_ID: '', User_ID: userId, Username: normalized, Password_Salt: salt, Password_Hash: hashPassword_(password, salt), Is_Active: 'TRUE', Failed_Attempts: 0, Locked_Until: '', Created_At: getNowTimestamp_(), Updated_At: getNowTimestamp_() };
   insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows) {
     const usernameIndex = headers.indexOf('Username');
-    if (usernameIndex < 0) throw new Error('Credential Username column is missing.');
+    const userIdIndex = headers.indexOf('User_ID');
+    if (usernameIndex < 0 || userIdIndex < 0) throw new Error('Credential Username or User_ID column is missing.');
     if (rows.some(row => String(row[usernameIndex] || '').trim().toLowerCase() === normalized)) throw new Error('Username is already registered.');
+    if (rows.some(row => String(row[userIdIndex] || '').trim() === String(userId || '').trim())) throw new Error('A password credential is already linked to this user.');
     recordObj.Username = normalized;
   });
 }
@@ -597,12 +599,15 @@ function apiLoginWithPassword(username, password) {
     const currentMatches = latestCreds.filter(r => String(r.Username || '').trim().toLowerCase() === name);
     const current = currentMatches.length === 1 ? currentMatches[0] : null;
     const credentialId = current ? String(current.Credential_ID || '').trim() : '';
+    const userCredentialMatches = current
+      ? latestCreds.filter(r => String(r.User_ID || '').trim() === String(current.User_ID || '').trim())
+      : [];
     const credentialIdMatches = credentialId
       ? latestCreds.filter(r => String(r.Credential_ID || '').trim() === credentialId)
       : [];
 
     if (currentMatches.length !== 1 || !current || !credentialId || credentialIdMatches.length !== 1 ||
-        !isTruthySheetFlag_(current.Is_Active)) {
+        userCredentialMatches.length !== 1 || !isTruthySheetFlag_(current.Is_Active)) {
       outcome = 'invalid';
     } else if (current.Locked_Until && new Date(current.Locked_Until).getTime() > Date.now()) {
       outcome = 'locked';
@@ -768,13 +773,30 @@ function apiLogout() {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
 }
+function assertUserAuthSessionIdentitiesUnique_(userId) {
+  ensureHybridAuthTables_();
+  const sessions = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+  const targetSessions = sessions.filter(r => String(r.User_ID || '').trim() === String(userId || '').trim());
+  const seen = Object.create(null);
+  targetSessions.forEach(function (session) {
+    const id = String(session.Session_ID || '').trim();
+    if (!id) throw new Error('A user authentication session is missing Session_ID; Administrator review is required.');
+    if (seen[id]) throw new Error('A user authentication Session_ID is duplicated; Administrator review is required.');
+    seen[id] = true;
+    const globalMatches = sessions.filter(r => String(r.Session_ID || '').trim() === id);
+    if (globalMatches.length !== 1) throw new Error('A user authentication Session_ID is duplicated across accounts; Administrator review is required.');
+  });
+  return targetSessions;
+}
 function revokeUserAuthSessions_(userId) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  ensureHybridAuthTables_();
-  (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(r => String(r.User_ID) === String(userId) && !r.Revoked_At).forEach(r => updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', r.Session_ID, { Revoked_At:getNowTimestamp_() }));
+    const sessions = assertUserAuthSessionIdentitiesUnique_(userId);
+    sessions.filter(r => !r.Revoked_At).forEach(r =>
+      updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', r.Session_ID, { Revoked_At:getNowTimestamp_() })
+    );
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
