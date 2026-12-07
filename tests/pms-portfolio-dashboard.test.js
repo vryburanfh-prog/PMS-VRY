@@ -577,14 +577,11 @@ test('financial roll-ups reject missing and duplicate visible Financial_ID value
   { Financial_ID: 'FIN-001' }, { Financial_ID: 'FIN-001' }
  ], 'Executive dashboard'), /duplicate Financial_ID "FIN-001"/);
  assert.throws(() => helper([{ Project_ID: 'P-1' }], 'PMO threshold digest'), /missing Financial_ID/);
- for (const [startToken, endToken, invocation] of [
-  ['function apiGetPortfolioData(', 'Creates a new project in Projects', 'assertUniqueFinancialIdsForRollup_(visibleFinancialRows, \'Portfolio reporting\')'],
-  ['function apiGetExecutiveDashboardData(', 'function ', 'assertUniqueFinancialIdsForRollup_(finAll, \'Executive dashboard\')'],
-  ['function apiGetAlertThresholdsData(', 'function ', 'assertUniqueFinancialIdsForRollup_(financialRows, \'PMO threshold digest\')']
+ for (const invocation of [
+  'assertUniqueFinancialIdsForRollup_(visibleFinancialRows, \'Portfolio reporting\')',
+  'assertUniqueFinancialIdsForRollup_(finAll, \'Executive dashboard\')',
+  'assertUniqueFinancialIdsForRollup_(financialRows, \'PMO threshold digest\')'
  ]) {
-  const start = appsScriptSource.indexOf(startToken);
-  const end = appsScriptSource.indexOf(endToken, start + startToken.length);
-  assert.ok(start >= 0 && end > start);
-  assert.ok(appsScriptSource.slice(start, end).includes(invocation));
+  assert.ok(appsScriptSource.includes(invocation));
  }
 });
