@@ -1097,3 +1097,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head 1cdb970b48a8b8c0af027ba31624f2aaad149022: Project Controls 728/728; Project Health 234/234; PMO Snapshot Integrity 221/221; total **1,183/1,183**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566591) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566845) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47818566606).
 
 **Limit:** source-level validation only. Live Apps Script/Sheets reporting, deployment, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
+
+## 2026-12-07 — progress rollback ownership release-gate evidence
+
+- [x] Progress compensation invalidates table cache and re-reads each target before attempting restoration.
+- [x] Rollback requires exactly one matching primary ID and confirms both the captured before-image and current row belong to the recalculated Project_ID.
+- [x] Duplicate or foreign-owned same-ID rows block compensation without writes.
+- [x] Simple progress snapshots retain full ownership-bearing rows; catch-path project identity remains in scope for rollback.
+- [x] All three free GitHub Actions workflows passed on exact source/test head 70f4676027e13ab49cf593dd6d99a72dcc0b92a4: Project Controls 729/729; Project Health 234/234; PMO Snapshot Integrity 221/221; total **1,184/1,184**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040222) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040205) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820040021).
+
+**Limit:** source-level validation only. Live Apps Script/Sheets rollback behavior and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
