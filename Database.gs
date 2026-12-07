@@ -808,8 +808,11 @@ function deleteRecordById_(tabName, idColumn, recordId) {
           for (let c = 0; c < lastCol; c++) {
             if (rowFormulas[c]) {
               if (matches[0].formulas[c] !== rowFormulas[c]) throw new Error('Existing record formula differs from deletion snapshot');
-            } else if (matches[0].values[c] !== rowValues[c]) {
-              throw new Error('Existing record value differs from deletion snapshot');
+            } else {
+              const before = rowValues[c], current = matches[0].values[c];
+              const equal = before instanceof Date && current instanceof Date
+                ? before.getTime() === current.getTime() : before === current;
+              if (!equal) throw new Error('Existing record value differs from deletion snapshot');
             }
           }
         } else {
