@@ -729,18 +729,17 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
     },
     writeAudit: function (event) {
       const action = String(event && event.Action || 'CHANGE_SET_APPLY_ATTEMPT');
-      writeAuditLog_(lockedContext, action, 'Change_Management', event.Change_Set_ID,
+      const auditId = writeAuditLog_(lockedContext, action, 'Change_Management', event.Change_Set_ID,
         null, event, action === 'CHANGE_SET_PREPARED'
           ? 'Recorded the immutable Change Set before-image attestation before business writes.'
           : 'Recorded an approved change-set apply attempt; consult Change_Set_Journal for the authoritative committed or rollback outcome.');
       // A successful append response is not treated as proof of durable audit
-      // persistence. Force a fresh read and verify the exact event before the
-      // transaction may proceed to business writes or commit its journal.
+      // persistence. Verify the exact generated Audit_ID so prior retry history
+      // for the same Change_Set_ID does not make a new append ambiguous.
+      if (!auditId) throw new Error('Change Set audit writer did not return the generated Audit_ID.');
       invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
       const candidates = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-        return String(row.Action || '') === action &&
-          String(row.Module_Name || '') === 'Change_Management' &&
-          String(row.Record_ID || '') === String(event.Change_Set_ID || '');
+        return String(row.Audit_ID || '').trim() === String(auditId).trim();
       });
       if (candidates.length !== 1) {
         throw new Error('Change Set audit append readback is missing or ambiguous; transaction cannot proceed.');
