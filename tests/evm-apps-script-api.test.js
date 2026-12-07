@@ -737,3 +737,24 @@ test('EVM period calculation rejects ambiguous controls and duplicate cumulative
   assert.match(body, /periodControls\.length > 1/);
   assert.doesNotMatch(body, /const control = controls\.find\(/);
 });
+
+
+test('EVM period approval rejects duplicate actual-cost and earned-value source identities before approval', () => {
+  const start = source.indexOf('function apiApproveEvmPeriodControl(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(start >= 0 && end > start, 'EVM period approval API must exist');
+  const body = source.slice(start, end);
+  assert.match(body, /evmAssertUniqueLedgerIdentities_\(earnedValues, 'EV_Evidence_ID'/);
+  assert.match(body, /evmAssertUniqueLedgerIdentities_\(actuals, 'Actual_Cost_ID'/);
+  assert.ok(body.indexOf("evmAssertUniqueLedgerIdentities_(earnedValues") <
+    body.indexOf("const patch = { Status: 'Approved'"),
+    'identity preflight must occur before the period-control approval write');
+});
