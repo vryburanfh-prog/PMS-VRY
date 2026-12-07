@@ -411,6 +411,10 @@ function apiUpdateUser(userId, payload) {
       return String(r.User_ID || '') === String(userId);
     }).map(function (r) { return Object.assign({}, r); });
     const oldCredential = existingCredential ? Object.assign({}, existingCredential) : null;
+    if (existingCredential && roleName === 'Administrator' && isTruthySheetFlag_(existingCredential.Is_Active)) {
+      assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', [existingCredential]);
+    }
+    assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', oldAssignments);
     const oldTrustedAdminEmails = getTrustedAdminEmails_().slice();
     rollbackSnapshots = {
       user: Object.assign({}, existing),
@@ -521,6 +525,7 @@ function apiAdminResetPassword(userId, newPassword) {
     if (credentialMatches.length === 0) throw new Error('This user does not have a password login.');
     if (credentialMatches.length !== 1) throw new Error('Multiple password credentials are linked to this user; Administrator review is required.');
     const credential = credentialMatches[0];
+    assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', [credential]);
     assertUserAuthSessionIdentitiesUnique_(userId);
     const oldCredential = Object.assign({}, credential);
     const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function(row) {
@@ -671,6 +676,9 @@ function apiAdminDeleteUser(userId, confirmationText) {
       return String(r.User_ID || '').trim() === id ||
         (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
     }).map(function (r) { return Object.assign({}, r); });
+    assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentialSnapshots);
+    assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionSnapshots);
+    assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignmentSnapshots);
     const trustedAdminEmails = getTrustedAdminEmails_().slice();
     const priorDeleteAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
       return String(r.Action || '') === 'DELETE_USER' &&
