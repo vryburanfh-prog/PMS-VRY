@@ -67,3 +67,15 @@ test('shared database lookup and row mutation helpers reject duplicate IDs befor
   assert.ok(bulkUpdate.indexOf('matchCounts[rowId] > 1') < bulkUpdate.indexOf('.setValues([run.map'),
     'bulk updates must reject duplicate table identities before writing');
 });
+
+
+test('multi-sheet transaction ID preflight rejects missing, repeated, or ambiguous record IDs', () => {
+  const start = database.indexOf('function assertUniqueRecordIdsForMutation_(');
+  const end = database.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'assertUniqueRecordIdsForMutation_ must exist');
+  const helper = database.slice(start, end);
+  assert.match(helper, /if \(!id\)/);
+  assert.match(helper, /if \(seen\[id\]\)/);
+  assert.match(helper, /matches\.length !== 1/);
+  assert.ok(helper.indexOf('matches.length !== 1') < helper.indexOf('return true'));
+});
