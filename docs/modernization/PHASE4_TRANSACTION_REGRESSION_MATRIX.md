@@ -982,3 +982,12 @@ Project Health run #47808635367: 233 passed. PMO Snapshot Integrity run #4780863
 | Change Set journal transition | A journal write returns but the durable row is missing, duplicated, or does not match the requested after-image | Invalidate cache and require exactly one exact journal after-image before treating the transition as successful | `tests/change-set-apps-script.test.js`; Project Controls run #47808914914 | Implemented; 724 tests passed |
 
 Project Health run #47808914913: 233 passed. PMO Snapshot Integrity run #47808915006: 221 passed. Total: 1,178 passed / 0 failed on source/test head `d7502f2b9ffc2ff1b0eb322dc35694707213ac1d`.
+
+
+## 2026-12-07 — retry-compatible Change Set audit provenance
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| Prepared/apply audit history | A Change Set is retried after a fully compensated `Rolled_Back` attempt, leaving prior immutable audit rows | Bind each new append readback to its returned `Audit_ID`; during reconciliation require at least one exact envelope and reject any malformed/conflicting candidate, while permitting multiple identical retry events | `tests/change-set-apps-script.test.js`; Project Controls run #47809600260 | Implemented; 722 tests passed |
+
+Project Health run #47809600436: 233 passed. PMO Snapshot Integrity run #47809600399: 221 passed. Total: 1,176 passed / 0 failed on source/test head `95861dbd3124ea1fbd300017016d25587da2286c`.
