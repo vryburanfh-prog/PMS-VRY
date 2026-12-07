@@ -318,3 +318,10 @@ Latest commit 1ef0b90c60df965ca29b0e18c5c4b6e3498df173 passed all three CI workf
 ## EVM reference identity coverage — 2026-12-07
 
 Added EVM regression cases proving duplicate project record IDs fail closed and generic WBS references reject collisions between Main WBS and legacy Sub WBS. The production resolver now requires exactly one match rather than accepting the first matching row. Final passing workflow totals are recorded in the audit log.
+
+
+## 2026-12-07 continuation — Change Set WBS reference uniqueness
+
+The Change Set project-reference validator previously called the shared first-match lookup for Main WBS and legacy Sub WBS foreign keys. Duplicate IDs in either referenced table could therefore be accepted without surfacing the ambiguity. The validator now scans the complete referenced table and requires exactly one match before checking project ownership and archive state. Missing references still fail, foreign-project references still fail, and archived references remain blocked.
+
+Added regression cases for duplicate Main WBS IDs and duplicate legacy Sub WBS IDs. This correction is limited to the Change Set WBS foreign-key validation path; the wider cross-module reference audit remains open. CI was triggered on the exact branch head `18274cf2030395bb7e06ff489d6489fa8273c8eb` and results are pending. Validation is Node/VM/mock only; no live Sheets data was changed.
