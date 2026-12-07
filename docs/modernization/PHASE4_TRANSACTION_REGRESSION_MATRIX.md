@@ -1047,3 +1047,18 @@ Exact tested source/test head: `367965e716f1e983f74303550b8c6aec859a16d4`. Proje
 Tested source/test head: e6193798ea327615dd2c4c87632b23e263eeb164. CI: Project Controls **725/725**, Project Health **233/233**, PMO Snapshot Integrity **221/221**; **1,179 passed / 0 failed**. Runs: [47815947053](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947053), [47815947007](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947007), [47815947080](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47815947080).
 
 Scope remains source-level Node/VM/mock validation; no deployed Apps Script or live Sheets acceptance is claimed.
+
+## 2026-12-07 — Change Set audit-row metadata integrity
+
+| Persisted audit field | Required value | Regression evidence |
+|---|---|---|
+| Audit_ID | Exact generated ID returned by writer | Existing exact-ID readback test |
+| Action | Requested Change Set audit action | Mismatched Action runtime case |
+| Module_Name | Change_Management | Mismatched Module runtime case |
+| Record_ID | Change_Set_ID | Mismatched Record ID runtime case |
+| User_Email | Authenticated actor | Mismatched actor runtime case |
+| Updated_Value | Exact canonical event envelope | Existing mismatch and valid-envelope cases |
+
+Exact tested source/test head: 7e9361cfba07ee8e98d235426bfef9ab9f8480f2. CI: Project Controls **726/726**, Project Health **233/233**, PMO Snapshot Integrity **221/221**; **1,180 passed / 0 failed**. Runs: [47816726949](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726949), [47816726900](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726900), [47816726998](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726998).
+
+Scope remains source-level Node/VM/mock validation; no live Apps Script or live Sheets acceptance is claimed.
