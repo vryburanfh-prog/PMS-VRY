@@ -1,0 +1,61 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+
+function extractFunction(name) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.ok(start >= 0, name + ' must exist');
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error(name + ' has an unterminated body');
+}
+
+test('apiUpdateUser captures fresh before-images for every table it may mutate', () => {
+  const body = extractFunction('apiUpdateUser');
+  const targetRead = body.indexOf("findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', userId)");
+  const credentialRead = body.indexOf('const credentialMatches =');
+  const assignmentRead = body.indexOf('const oldAssignments =');
+  const sessionRead = body.indexOf('const oldSessions =');
+  const auditRead = body.indexOf('priorUpdateAuditIds =');
+  for (const [label, read, table] of [
+    ['user', targetRead, 'USERS'],
+    ['credential', credentialRead, 'AUTH_CREDENTIALS'],
+    ['assignment', assignmentRead, 'PROJECT_ASSIGNMENTS'],
+    ['session', sessionRead, 'AUTH_SESSIONS'],
+    ['audit', auditRead, 'AUDIT_LOGS']
+  ]) {
+    const invalidate = body.lastIndexOf('invalidateTableCache_(DB_CONFIG.TABS.' + table + ')', read);
+    assert.ok(invalidate >= 0 && invalidate < read,
+      label + ' before-image must be captured only after invalidating its table cache');
+  }
+});
+
+test('apiUpdateUser verifies newly-created assignment deletion and still attempts original-row restoration', () => {
+  const body = extractFunction('apiUpdateUser');
+  const cleanupStart = body.indexOf('const createdRows = currentRelated.filter');
+  const cleanupDelete = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds)", cleanupStart);
+  const cleanupReadback = body.indexOf('const remainingCreated =', cleanupDelete);
+  const cleanupErrorCapture = body.indexOf("rowErrors.push('Created assignment cleanup:", cleanupStart);
+  const originalRestore = body.indexOf('rollbackSnapshots.assignments.forEach(function (row)', cleanupStart);
+  assert.ok(cleanupStart >= 0 && cleanupDelete > cleanupStart);
+  assert.ok(cleanupReadback > cleanupDelete,
+    'assignment cleanup must invalidate and verify that every created ID is absent');
+  assert.ok(cleanupErrorCapture > cleanupReadback,
+    'cleanup failures must be recorded without aborting the rollback block');
+  assert.ok(originalRestore > cleanupErrorCapture,
+    'original assignments must still be restored after cleanup failure');
+  assert.match(body, /New related assignment rows have missing Assignment_ID values/);
+  assert.match(body, /Duplicate Assignment_ID; restoration is unsafe/);
+});
