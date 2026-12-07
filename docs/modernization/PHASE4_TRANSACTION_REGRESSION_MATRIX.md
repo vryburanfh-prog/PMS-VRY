@@ -887,3 +887,12 @@ These checks are Node/source-contract tests; they do not constitute live Apps Sc
 - PMO Snapshot Insert Integrity Tests: **passed** — [run #47784790308](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47784790308).
 
 These are source-contract and Node CI checks, not live Apps Script or Google Sheets acceptance. No production data, deployment, or migration was changed.
+
+
+## 2026-12-07 — WBS/execution rollback identity gate
+
+- Regression coverage now verifies that rollback refreshes the target table, restores an existing record only when its current row matches the transaction after-image, preserves already-restored before-images, and refuses to overwrite a changed same-ID replacement.
+- Create compensation deletes a generated record only when the current row matches the expected created after-image. Quality Acceptance, WBS archive/restore, and Activity/Sub-Activity/Task progress rollback callers now supply the required after-image.
+- Exact tested source/test head: `846c56bb9e4773f4f3349530ee964c6efe9900c2`.
+- Project Controls **718/718**, Project Health **233/233**, PMO Snapshot Integrity **215/215**; **1,166 passed / 0 failed** across the three PR workflows.
+- Node/VM/mock/static validation only; deployed Apps Script and live Sheets failure-injection remain unverified.
