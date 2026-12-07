@@ -529,24 +529,25 @@ test('permanent user deletion rejects governed assignee, owner and pending appro
 });
 
 
+
 test('password authentication rejects duplicate usernames and credential IDs instead of selecting the first row', () => {
   const loginStart = security.indexOf('function apiLoginWithPassword(');
-  const loginEnd = security.indexOf('\\nfunction ', loginStart + 1);
+  const loginEnd = security.indexOf('\nfunction ', loginStart + 1);
   assert.ok(loginStart >= 0 && loginEnd > loginStart, 'apiLoginWithPassword must be present');
   const login = security.slice(loginStart, loginEnd);
-  assert.match(login, /initialCreds\\.filter\\(/);
-  assert.match(login, /initialMatches\\.length !== 1/);
-  assert.match(login, /currentMatches = latestCreds\\.filter\\(/);
-  assert.match(login, /currentMatches\\.length !== 1/);
-  assert.match(login, /credentialIdMatches\\.length !== 1/);
+  assert.match(login, /initialCreds\.filter\(/);
+  assert.match(login, /initialMatches\.length !== 1/);
+  assert.match(login, /currentMatches = latestCreds\.filter\(/);
+  assert.match(login, /currentMatches\.length !== 1/);
+  assert.match(login, /credentialIdMatches\.length !== 1/);
   assert.ok(login.indexOf('credentialIdMatches.length !== 1') < login.indexOf('updateRecordById_('),
     'ambiguous credential identities must be rejected before credential state is updated');
 
   const stateStart = security.indexOf('function updatePasswordLoginState_(');
-  const stateEnd = security.indexOf('\\nfunction ', stateStart + 1);
+  const stateEnd = security.indexOf('\nfunction ', stateStart + 1);
   assert.ok(stateStart >= 0 && stateEnd > stateStart, 'updatePasswordLoginState_ must be present');
   const stateUpdater = security.slice(stateStart, stateEnd);
-  assert.match(stateUpdater, /matchingRows\\.length !== 1/);
+  assert.match(stateUpdater, /matchingRows\.length !== 1/);
   assert.match(stateUpdater, /Credential identity is duplicated/);
   assert.ok(stateUpdater.indexOf('matchingRows.length !== 1') < stateUpdater.indexOf("sheet.getRange(rowNumber, attemptsCol).setValue"),
     'duplicate credential IDs must be rejected before failed-login state writes');
