@@ -153,6 +153,37 @@ function evmFindOwnedRecord_(tab, idField, id, projectId, label) {
   return record;
 }
 
+function evmAssertFinancialSourceLinks_(actualCostRows, projectId, baselineId, baselineRevision, label) {
+  const pid = String(projectId || '').trim();
+  const bid = String(baselineId || '').trim();
+  const revision = Number(baselineRevision);
+  const seen = new Set();
+  const rows = Array.isArray(actualCostRows) ? actualCostRows : [];
+  rows.forEach(function (row) {
+    if (String(row.Approval_Status || '').trim() === 'Rejected') return;
+    if (String(row.Project_ID || '').trim() !== pid ||
+        String(row.Cost_Baseline_ID || '').trim() !== bid ||
+        Number(row.Baseline_Revision) !== revision) {
+      throw new Error((label || 'EVM Actual Cost ledger') + ' contains a record with inconsistent project or baseline ownership.');
+    }
+    const sourceId = String(row.Source_Financial_ID || '').trim();
+    if (!sourceId) return;
+    if (seen.has(sourceId)) {
+      throw new Error((label || 'EVM Actual Cost ledger') + ' contains duplicate active Financial Monitoring source links: ' + sourceId);
+    }
+    seen.add(sourceId);
+    const financial = evmFindOwnedRecord_(resolvePhase11TabName_('financials'), 'Financial_ID',
+      sourceId, pid, 'Financial Monitoring item');
+    const financialCategory = String(financial.Cost_Category || '').trim();
+    const actualCategory = String(row.Cost_Category || '').trim();
+    if (!financialCategory || actualCategory !== financialCategory) {
+      throw new Error((label || 'EVM Actual Cost ledger') +
+        ' contains a source Financial_ID whose current Cost_Category no longer matches its Actual Cost record: ' + sourceId);
+    }
+  });
+  return true;
+}
+
 function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivityId, taskId) {
   const pid = String(projectId || '').trim();
   const activity = String(activityId || '').trim();
@@ -701,11 +732,16 @@ function apiApproveEvmPeriodControl(projectId, controlId) {
     if (approvedEarnedValues.length !== Number(record.Declared_EV_Evidence_Count) || Math.abs(earnedValueTotal - Number(record.Declared_Earned_Value_Total)) > 0.01) {
       throw new Error('Earned Value evidence count or total does not match the submitted period reconciliation declaration.');
     }
-    const actuals = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
+    const baselineActuals = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(record.Cost_Baseline_ID) &&
-        Number(r.Baseline_Revision) === Number(record.Baseline_Revision) && String(r.Control_Period) === String(record.Control_Period);
+        Number(r.Baseline_Revision) === Number(record.Baseline_Revision);
     });
-    evmAssertUniqueLedgerIdentities_(actuals, 'Actual_Cost_ID', 'EVM Actual Cost ledger');
+    evmAssertUniqueLedgerIdentities_(baselineActuals, 'Actual_Cost_ID', 'EVM Actual Cost ledger');
+    evmAssertFinancialSourceLinks_(baselineActuals, auth.projectId, record.Cost_Baseline_ID,
+      record.Baseline_Revision, 'EVM Actual Cost ledger');
+    const actuals = baselineActuals.filter(function (r) {
+      return String(r.Control_Period) === String(record.Control_Period);
+    });
     actuals.forEach(function (r) {
       const costDate = evmDate_(r.Cost_Date, 'Actual Cost Cost_Date');
       if (costDate < controlStart || costDate > controlAsOf) {
@@ -769,12 +805,16 @@ function apiCalculateEvmPeriod(projectId, input) {
         Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision);
     });
     evmAssertUniqueLedgerIdentities_(controls, 'EVM_Control_ID', 'EVM period-control ledger');
-    const actualCostRows = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
+    const baselineActualCostRows = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).filter(function (r) {
       return String(r.Project_ID) === auth.projectId && String(r.Cost_Baseline_ID) === String(baseline.Cost_Baseline_ID) &&
-        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision) &&
-        Boolean(periodMap[String(r.Control_Period || '').trim()]);
+        Number(r.Baseline_Revision) === Number(baseline.Baseline_Revision);
     });
-    evmAssertUniqueLedgerIdentities_(actualCostRows, 'Actual_Cost_ID', 'EVM Actual Cost ledger');
+    evmAssertUniqueLedgerIdentities_(baselineActualCostRows, 'Actual_Cost_ID', 'EVM Actual Cost ledger');
+    evmAssertFinancialSourceLinks_(baselineActualCostRows, auth.projectId, baseline.Cost_Baseline_ID,
+      baseline.Baseline_Revision, 'EVM Actual Cost ledger');
+    const actualCostRows = baselineActualCostRows.filter(function (r) {
+      return Boolean(periodMap[String(r.Control_Period || '').trim()]);
+    });
     const allActualCosts = actualCostRows.filter(function (r) { return String(r.Approval_Status) !== 'Rejected'; });
     const actualCostsByPeriod = {};
     allActualCosts.forEach(function (r) {
