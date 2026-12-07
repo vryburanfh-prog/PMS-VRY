@@ -55,3 +55,34 @@ test('Activity audit failure attempts dependency compensation one row at a time'
   assert.match(compensation, /dependencyRows\.forEach\(function \(previousDependency\) \{\s*attemptActivityRollback\('prior dependency '/);
   assert.doesNotMatch(compensation, /attemptActivityRollback\('dependency rows', function/);
 });
+
+
+test('Activity save preflights dependency IDs and captures create-audit identity after ID generation', () => {
+  const start = source.indexOf('function apiSaveActivity(');
+  const end = source.indexOf('function resolveExecutionParent_', start + 10);
+  const body = source.slice(start, end);
+  const preflight = body.indexOf("assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', currentActivityDependencies)");
+  const firstActivityWrite = body.indexOf('activityWriteStarted = true');
+  assert.ok(preflight >= 0 && firstActivityWrite > preflight,
+    'existing dependency IDs must be preflighted before the Activity write');
+
+  const generatedId = body.indexOf('actId = record.Activity_ID;');
+  const createAuditSnapshot = body.indexOf('if (!isUpdate) {\n        priorAuditIds =');
+  const auditWrite = body.indexOf('writeAuditLog_(ctx, auditAction');
+  assert.ok(generatedId >= 0 && createAuditSnapshot > generatedId && auditWrite > createAuditSnapshot,
+    'create audit identity must be captured after the generated Activity_ID is known');
+  assert.match(body, /if \(!activityAuditSnapshotCaptured\) return/);
+});
+
+test('Execution dependency writes reject duplicate managed IDs and duplicate active predecessor/successor pairs', () => {
+  const start = source.indexOf('function apiSaveExecutionDependency(');
+  const end = source.indexOf('\nfunction ', start + 10);
+  assert.ok(start >= 0 && end > start, 'apiSaveExecutionDependency must be extractable');
+  const body = source.slice(start, end);
+  const preflight = body.indexOf("assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', managed)");
+  const mutation = body.indexOf('managed.forEach(row =>');
+  assert.ok(preflight >= 0 && mutation > preflight,
+    'managed dependency IDs must be checked before the first update');
+  assert.match(body, /activePairRows\.length > 1/);
+  assert.ok(body.indexOf('activePairRows.length > 1') < body.indexOf('managed.forEach(row =>'));
+});
