@@ -1439,3 +1439,10 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47811979822](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811979822).
 - **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets acceptance was performed.
 - **Remaining:** continue the broader Change Set status-transition review and cross-module transaction audit. No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — Change Set approval ownership integrity
+
+- **Source correction:** Change Set approval verification now examines every approval row sharing the Change_Request_ID and fails closed if any row has a foreign or inconsistent Project_ID. Both approved execution and Administrator reconciliation use the same ownership-checked helper.
+- **Regression/CI:** exact tested source/test head `034643d95acea039df08993ccccf7fd4e603782a`; Project Controls **723/723**, Project Health **233/233**, PMO Snapshot Insert Integrity **221/221**. **Total: 1,177 passed / 0 failed.** [Project Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814438173) · [Project Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814438185) · [PMO Snapshot Integrity](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47814438169).
+- **Release-gate status:** source-level Node/VM/mock/static checks only. No live Apps Script/Sheets approval workflow, deployment, migration, or live database modification is claimed. Phase 4 remains open.
