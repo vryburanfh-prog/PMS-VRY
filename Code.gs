@@ -253,6 +253,7 @@ function apiCreateUser(userPayload) {
         .map(function (row) { return Object.assign({}, row); });
     }
   }
+  assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', originalEmailAssignments);
   insertRecordWithGeneratedId_(DB_CONFIG.TABS.USERS, 'User_ID', 'USR', 3, newUser, function(recordObj, headers, rows) {
     const emailIndex = headers.indexOf('Email');
     if (emailIndex < 0) throw new Error('User Email column is missing.');
