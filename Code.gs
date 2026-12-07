@@ -1338,6 +1338,15 @@ function assertRecordProjectOwnership_(existing, requestedProjectId, recordLabel
   }
 }
 
+function normalizeProjectStatus_(value, fallbackValue) {
+  const status = String(value == null ? '' : value).trim() || String(fallbackValue || '').trim();
+  const allowed = ['Planning', 'Active', 'On Hold', 'Delayed', 'Completed'];
+  if (allowed.indexOf(status) === -1) {
+    throw new Error('Project_Status must be one of: ' + allowed.join(', ') + '. Archive and restore projects through the dedicated project lifecycle action.');
+  }
+  return status;
+}
+
 function apiCreateProject(payload) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -1395,7 +1404,7 @@ function apiCreateProject(payload) {
     WBS_Hierarchy_Depth: Math.max(1, Math.min(3, Number(payload.WBS_Hierarchy_Depth) || 2)),
     Overall_Planned_Progress: resolveOptionalProgress('Overall_Planned_Progress'),
     Overall_Actual_Progress: resolveOptionalProgress('Overall_Actual_Progress'),
-    Project_Status: String(payload.Project_Status || 'Planning').trim(),
+    Project_Status: normalizeProjectStatus_(payload.Project_Status, 'Planning'),
     Project_Health: String(payload.Project_Health || 'On Track').trim(),
     Priority: String(payload.Priority || 'Medium').trim(),
     Is_Archived: 'FALSE',
@@ -1499,6 +1508,9 @@ function apiUpdateProject(projectId, updates, reason) {
   Object.keys(updates || {}).forEach(function (key) {
     if (allowedFields.indexOf(key) !== -1) cleanUpdates[key] = updates[key];
   });
+  if (Object.prototype.hasOwnProperty.call(cleanUpdates, 'Project_Status')) {
+    cleanUpdates.Project_Status = normalizeProjectStatus_(cleanUpdates.Project_Status, '');
+  }
   ['Contract_Value', 'Approved_Budget'].forEach(function (field) {
     if (!Object.prototype.hasOwnProperty.call(cleanUpdates, field)) return;
     const raw = String(cleanUpdates[field] == null ? '' : cleanUpdates[field]).trim();
