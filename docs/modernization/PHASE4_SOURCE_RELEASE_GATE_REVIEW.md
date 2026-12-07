@@ -948,3 +948,10 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - **Total: 1,166 passed / 0 failed.**
 
 **Disposition remains unchanged:** this is source-level Node/VM/mock/static evidence. Phase 4 is not closed; PR #108 remains Draft/Open/Unmerged. No deployment, migration, or live database operation is authorized by these checks. The 18 unrecovered authoritative legacy-header definitions remain a Phase 5 fresh-database dependency.
+
+
+## 2026-12-07 continuation — shared batch compensation
+
+- **Source correction:** bulk batch rollback now verifies the current attempted cell range equals the transaction's expected output before restoring its before-image. If it already equals the before-image, no write is needed. Any other state is preserved and reported as an incomplete rollback.
+- **Regression/CI:** exact source/test head `341eda76cfe6cc2c48fafb2e6d14aa676a47095e`; Project Controls 718/718, Project Health 233/233, PMO Snapshot Insert Integrity 216/216. Total 1,167 passed, 0 failed.
+- **Release-gate status:** this is Node/VM/mock/static validation only. The outer progress-engine multi-table snapshot rollback remains an open source-level issue pending expected-after-image protection. No live Apps Script/Sheets acceptance, deployment, migration, or live database change is claimed.
