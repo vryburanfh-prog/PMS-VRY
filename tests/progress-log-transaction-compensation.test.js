@@ -45,3 +45,64 @@ test('Progress Log create captures audit identity after Log_ID generation while 
     'create audit history must be snapshotted after the generated Log_ID is known');
   assert.match(body, /if \(!progressAuditSnapshotCaptured\) return/);
 });
+
+test('progress rollback refuses duplicate IDs and same-ID rows with foreign project ownership', () => {
+  const vm = require('node:vm');
+  const databaseSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const start = databaseSource.indexOf('function restoreProgressRowsIfUnchanged_(');
+  const open = databaseSource.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < databaseSource.length; i++) {
+    if (databaseSource[i] === '{') depth++;
+    if (databaseSource[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(start >= 0 && end > start);
+  const helper = databaseSource.slice(start, end);
+  function invoke(rows) {
+    let invalidated = false, batchCalls = 0;
+    const context = {
+      invalidateTableCache_: () => { invalidated = true; },
+      getTableRecords_: () => {
+        assert.equal(invalidated, true, 'rollback must invalidate cache before reading current rows');
+        return rows;
+      },
+      batchUpdateRecordsById_: (_tab, idField, updates) => {
+        batchCalls++;
+        updates.forEach(item => {
+          const row = rows.find(value => String(value[idField]) === String(item.id));
+          Object.assign(row, item.updates);
+        });
+      }
+    };
+    const restore = vm.runInNewContext('(' + helper + ')', context);
+    return {
+      run: () => restore('Activities', 'Activity_ID',
+        [{ Activity_ID: 'A-1', Project_ID: 'P-1', Planned_Progress: 10, Actual_Progress: 20 }],
+        { 'A-1': { Planned_Progress: 50, Actual_Progress: 60 } }, 'P-1'),
+      batchCalls: () => batchCalls
+    };
+  }
+
+  const validRows = [{ Activity_ID: 'A-1', Project_ID: 'P-1', Planned_Progress: 50, Actual_Progress: 60 }];
+  const valid = invoke(validRows);
+  assert.equal(valid.run(), 1);
+  assert.equal(validRows[0].Planned_Progress, 10);
+  assert.equal(validRows[0].Actual_Progress, 20);
+  assert.equal(valid.batchCalls(), 1);
+
+  const foreignRows = [{ Activity_ID: 'A-1', Project_ID: 'P-2', Planned_Progress: 50, Actual_Progress: 60 }];
+  const foreign = invoke(foreignRows);
+  assert.throws(() => foreign.run(), /changed project ownership/);
+  assert.equal(foreign.batchCalls(), 0, 'foreign-owned same-ID rows must never receive rollback writes');
+
+  const duplicateRows = [
+    { Activity_ID: 'A-1', Project_ID: 'P-1', Planned_Progress: 50, Actual_Progress: 60 },
+    { Activity_ID: 'A-1', Project_ID: 'P-1', Planned_Progress: 50, Actual_Progress: 60 }
+  ];
+  const duplicate = invoke(duplicateRows);
+  assert.throws(() => duplicate.run(), /missing or duplicated/);
+  assert.equal(duplicate.batchCalls(), 0, 'duplicate IDs must block rollback writes');
+});
