@@ -1419,6 +1419,8 @@ function apiCreateProject(payload) {
   let auditAttempted = false;
   let auditRecordId = auditRecordIdOverride !== undefined && auditRecordIdOverride !== null
     ? String(auditRecordIdOverride) : '';
+  let auditRecordId = auditRecordIdOverride !== undefined && auditRecordIdOverride !== null
+    ? String(auditRecordIdOverride) : '';
   try {
     if (newId) {
       insertRecordWithProvidedId_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId, record);
@@ -1915,7 +1917,7 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
         return String(row.Action || '') === String(action) &&
           String(row.Module_Name || '') === String(moduleName) &&
-          String(row.Record_ID || '') === String(recordId);
+          String(row.Record_ID || '') === String(auditRecordId);
       }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     }
     auditAttempted = true;
