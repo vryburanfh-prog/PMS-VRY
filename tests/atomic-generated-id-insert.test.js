@@ -10,13 +10,14 @@ const end = source.indexOf('\nfunction ', start + 1);
 assert.notEqual(start, -1, 'atomic generated-ID insert helper must exist');
 const helperSource = source.slice(start, end === -1 ? source.length : end);
 
-function harness(existingIds, failWrite) {
+function harness(existingIds, failWrite, persistThenThrow) {
   const headers = ['Name', 'Project_ID', 'Baseline_ID', 'Remarks'];
   const rows = [headers, ...existingIds.map(id => ['existing', 'P-1', id, ''])];
   const events = [];
   const sheet = {
     getLastColumn: () => headers.length,
     getLastRow: () => rows.length,
+    deleteRow(rowNumber) { events.push('deleteRow:' + rowNumber); rows.splice(rowNumber - 1, 1); },
     getRange(row, col, numRows, numCols) {
       events.push('read:' + row + ':' + col);
       return {
@@ -28,6 +29,7 @@ function harness(existingIds, failWrite) {
           events.push('write');
           if (failWrite) throw new Error('mock write failure');
           rows.push(values[0]);
+          if (persistThenThrow) throw new Error('mock append persisted before transport failure');
         }
       };
     }
@@ -68,7 +70,20 @@ test('lock is released when insertion fails', () => {
   const h = harness([], true);
   assert.throws(() => h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, { Project_ID: 'P-1' }), /mock write failure/);
   assert.ok(h.events.includes('unlock'));
-  assert.ok(!h.events.includes('invalidate:Project_Baselines'));
+  assert.ok(h.events.includes('invalidate:Project_Baselines'), 'cache must be invalidated after an attempted write even when it throws');
+});
+
+
+test('generated-ID insert removes a row when append persists and then throws', () => {
+  const h = harness([], false, true);
+  const record = { Name: 'Persist-then-throw', Project_ID: 'P-1' };
+  assert.throws(() => h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, record),
+    /mock append persisted before transport failure/);
+  assert.equal(record.Baseline_ID, 'BL-001');
+  assert.equal(h.rows.length, 1, 'the partially appended data row must be removed');
+  assert.ok(h.events.includes('deleteRow:2'), 'compensation must delete the unique generated-ID row');
+  assert.ok(h.events.includes('invalidate:Project_Baselines'));
+  assert.ok(h.events.includes('unlock'));
 });
 
 test('helper rejects a missing ID column before attempting a write and releases lock', () => {
