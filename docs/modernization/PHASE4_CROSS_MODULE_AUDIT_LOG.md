@@ -1313,3 +1313,16 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Total: 1,172 passed / 0 failed.** Node/VM/mock/static checks only.
 - Remaining review: Change Set audit append/response uncertainty and complete reconciliation state transitions still require source-level review; no live Change Set transaction was executed.
 - No deployment, migration, or live database modification occurred.
+
+
+## 2026-12-07 continuation — Change Set audit append and reconciliation provenance
+
+- Prepared before-image attestation and apply-attempt audit verification now force a fresh Audit_Logs read and require exactly one candidate for the Change_Set_ID. Every candidate must have a parseable, complete envelope matching project, Change Request, actor, before-image hash (Prepared), and affected operation list. Malformed, contradictory, cross-project, or duplicate entries block reconciliation; immutable audit history is never deleted or rewritten.
+- This closes the prior `some()`-match weakness where one valid row could mask additional malformed or conflicting rows. Committed-state reconciliation now relies on the same strict uniqueness rule for its apply-attempt audit.
+- Regression coverage added in `tests/change-set-apps-script.test.js` for malformed/duplicate Prepared entries and malformed/duplicate/cross-project apply audit entries.
+- Exact tested source/test head: `e282aef71a0c16cc10d26f73ad87b4ab7eff1416`.
+- Project Controls: **722 passed / 0 failed** — [run #47807161748](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47807161748).
+- Project Health: **233 passed / 0 failed** — [run #47807161819](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47807161819).
+- PMO Snapshot Insert Integrity: **219 passed / 0 failed** — [run #47807161688](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47807161688).
+- **Total: 1,174 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets transaction was executed.
+- Remaining work: continue checking audit writer response uncertainty and the complete Prepared → apply → Committed/Rolled_Back/Rollback_Failed/reconciliation state machine. No deployment, migration, or live database modification occurred.
