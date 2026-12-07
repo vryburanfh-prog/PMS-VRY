@@ -2903,6 +2903,7 @@ function apiSaveExecutionDependency(projectId, payload) {
       String(row.Successor_ID || '').trim() === successorId &&
       String(row.Remarks || '') === 'Linked via Execution Hierarchy' &&
       isActiveDependencyRecord_(row));
+    assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', managed);
     const relation = predecessorId ? normalizeScheduleDependencyInput_(payload.Dependency_Type, payload.Lag_Or_Lead_Days) : null;
     const predecessor = predecessorId ? findExecutionScheduleNode_(pid, predecessorId) : null;
     if (predecessorId && wouldCreateDependencyCycle_(pid, predecessorId, successorId)) {
@@ -2914,7 +2915,11 @@ function apiSaveExecutionDependency(projectId, payload) {
       String(row.Project_ID || '').trim() === pid &&
       String(row.Predecessor_ID || '').trim() === predecessorId &&
       String(row.Successor_ID || '').trim() === successorId);
-    const activePair = predecessorId ? allRows.find(isActiveDependencyRecord_) : null;
+    const activePairRows = predecessorId ? allRows.filter(isActiveDependencyRecord_) : [];
+    if (activePairRows.length > 1) {
+      throw new Error('Multiple active dependency records exist for this predecessor/successor pair; Administrator review is required.');
+    }
+    const activePair = activePairRows[0] || null;
     if (activePair && !samePair) {
       throw new Error('This relationship is managed by another schedule workflow and cannot be overwritten here.');
     }
