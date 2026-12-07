@@ -1530,7 +1530,7 @@ test('Change Set audit append must pass a fresh exact readback before execution 
  const missing = harness('missing');
  assert.throws(() => missing.adapter.writeAudit(event), /readback is missing or ambiguous/);
  const mismatch = harness('mismatch');
- assert.throws(() => mismatch.adapter.writeAudit(event), /does not match the exact event envelope/);
+ assert.throws(() => mismatch.adapter.writeAudit(event), /does not match the exact audit row metadata and event envelope/);
  const duplicate = harness('duplicate');
  assert.throws(() => duplicate.adapter.writeAudit(event), /readback is missing or ambiguous/);
 });
