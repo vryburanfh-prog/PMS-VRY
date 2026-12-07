@@ -517,3 +517,18 @@ Latest test head: `6ae2a243e269cd4c664ad231cfe362bea2df34fb` (application source
 - Total: **1,099 passed / 0 failed**.
 
 Source-level evidence only. No live identity provider, Apps Script, or Google Sheets account deletion was exercised.
+
+
+## 2026-12-07 continuation — Durable idempotency project-scope correction
+
+The API V2 idempotency audit compared every endpoint in the explicit mutation allowlist against its actual Apps Script function signature. It found that several project-first mutations were not included in the explicit project-scope map: project update/archive, execution-dependency save, project-calendar assignment, and project-baseline creation. PMO digest-trigger configuration, escalation upsert, and snapshot capture also receive the active project as their second argument, which was not previously used for scope derivation.
+
+**Correction:** added these endpoint contracts to the project-scope resolver. The project-first mapping now uses the actual first Project_ID argument; the three PMO operations use their second activeProjectId argument. Added regression tests for all affected endpoint groups. This preserves actor + endpoint + project + intent-key isolation and avoids treating those operations as project-unscoped ledger entries.
+
+Exact tested PR head: `c5288672860864f43cc11752361dd88a5184f2f5` (application-code commit: `c521e40a667a1eb02cb3f0b3f9b4aa72abffbebf`). All three source-level CI workflows passed:
+- Project Controls: **679 passed / 0 failed** — [run #47722067341](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722067341).
+- Project Health: **230 passed / 0 failed** — [run #47722067279](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722067279).
+- PMO Snapshot Insert Integrity: **194 passed / 0 failed** — [run #47722067284](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47722067284).
+- Total: **1,103 passed / 0 failed**.
+
+These remain Node/VM/mock/static tests. No Apps Script runtime, live Google Sheets, or production data behavior is claimed. The wider Phase 4 cross-module and final release-gate audit remains open.
