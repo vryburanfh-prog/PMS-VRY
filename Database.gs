@@ -1496,7 +1496,7 @@ function recalculateProjectProgressEngine_(projectId) {
       ].forEach(function (entry) {
         entry[2].forEach(function (row) {
           if (row.Progress_Input_Initialized === true || String(row.Progress_Input_Initialized || '').toUpperCase() === 'TRUE') return;
-          entry[3][String(row[entry[1])] ] = {
+          entry[3][String(row[entry[1]])] = {
             Reported_Planned_Progress: row.Planned_Progress == null ? '' : row.Planned_Progress,
             Reported_Actual_Progress: row.Actual_Progress == null ? '' : row.Actual_Progress,
             Progress_Input_Initialized: true
@@ -1632,7 +1632,11 @@ function recalculateProjectProgressEngine_(projectId) {
         progressExpectedAfter.mainWbs[String(item.id || '').trim()] = Object.assign(
           {}, progressExpectedAfter.mainWbs[String(item.id || '').trim()] || {}, item.updates || {});
       });
-      if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
+      mainUpdates.forEach(function (item) {
+      progressExpectedAfter.mainWbs[String(item.id || '').trim()] = Object.assign(
+        {}, progressExpectedAfter.mainWbs[String(item.id || '').trim()] || {}, item.updates || {});
+    });
+    if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
 
       const overallPlanned = weightedMetric(mainWbsList, 'WBS_Weight', 'Planned_Progress');
       const overallActual = weightedMetric(mainWbsList, 'WBS_Weight', 'Actual_Progress');
