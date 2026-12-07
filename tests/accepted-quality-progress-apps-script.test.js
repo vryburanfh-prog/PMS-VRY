@@ -122,7 +122,7 @@ test('quality acceptance compensation continues audit cleanup and recalculation 
 });
 
 
-test('quality acceptance reuses the shared save helper's exact audit before-image for safe downstream rollback', () => {
+test('quality acceptance reuses the shared save helper audit before-image for safe downstream rollback', () => {
   const governance = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
   const start = governance.indexOf('function apiRecordQualityAcceptance(');
   const end = governance.indexOf('\nfunction ', start + 1);
