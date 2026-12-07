@@ -925,3 +925,13 @@ Project Health run #47788075624: 233 passed. PMO Snapshot Insert Integrity run #
 | Change Set create/update compensation | A business write partially persists, then a same-ID record is externally changed before compensation | Compare current record with exact transaction after-image; delete/restore only on a match; preserve unexpected replacements and require Administrator review | `tests/change-set-apps-script.test.js`; Project Controls run #47788793052 | Implemented; 719 tests passed |
 
 Project Health run #47788792873: 233 passed. PMO Snapshot Insert Integrity run #47788792856: 218 passed. Total: 1,170 passed / 0 failed on source/test head `9a64835346ec888d721415810ebb4b075484c64a`.
+
+
+## 2026-12-07 — Change Set journal CAS and single-row compensation guard
+
+| Area | Failure mode | Expected recovery behavior | Regression evidence | Status |
+|---|---|---|---|---|
+| Change Set journal | Prepared/Committed/Rolled_Back transition encounters a concurrent or partial journal change | Compare against exact expected prior image; preserve uncertain state and require Administrator reconciliation rather than overwrite | `tests/change-set-apps-script.test.js`; Project Controls run #47789389858 | Implemented; 720 tests passed |
+| `updateRecordById_` | A write persists and throws after an intervening edit changes the same cells | Restore only exact transaction output; preserve third-party values; report incomplete rollback | `tests/database-bulk-cache-invalidation.test.js`; Project Controls run #47789389858 | Implemented; 720 tests passed |
+
+Project Health run #47789389885: 233 passed. PMO Snapshot Insert Integrity run #47789389879: 219 passed. Total: 1,172 passed / 0 failed on source/test head `562b95c91ba8a0bf56feceeb4a26dd2f4f2b51ce`.
