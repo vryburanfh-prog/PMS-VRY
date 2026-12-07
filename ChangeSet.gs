@@ -985,7 +985,8 @@ function changeSetReconciliationSnapshotMatches_(current, snapshot) {
 }
 
 function changeSetReconciliationAuditExists_(journal, operations) {
-  // Require exactly one complete apply envelope; ambiguous immutable history blocks reconciliation.
+  // Require at least one complete apply envelope; repeated exact events can represent
+  // separate attempts after a fully compensated retry. Any malformed/conflicting row blocks.
   invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
   const rows = getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [];
   const expectedAffected = operations.map(function (item) { return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action }; });
@@ -999,11 +1000,11 @@ function changeSetReconciliationAuditExists_(journal, operations) {
     return Array.isArray(affected) && changeSetCanonicalJson_(affected) === changeSetCanonicalJson_(expectedAffected);
   });
   if (!exact) throw new Error('A conflicting or malformed Change Set apply audit exists; Administrator review is required.');
-  if (candidates.length !== 1) throw new Error('Duplicate Change Set apply audits exist; Administrator review is required.');
   return true;
 }
 function changeSetReconciliationPreparedAuditExists_(journal, prepared) {
-  // The before-image attestation must be unique and exact; preserve immutable audit history.
+  // Every Prepared attestation for this ID must be exact. Multiple identical rows
+  // can represent fully compensated retries; conflicting history is never ignored.
   invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
   const rows = getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [];
   const expectedAffected = prepared.map(function (item) { return { domain: item.operation.domain, recordId: item.operation.recordId, action: item.operation.action }; });
@@ -1017,7 +1018,6 @@ function changeSetReconciliationPreparedAuditExists_(journal, prepared) {
     return Array.isArray(affected) && changeSetCanonicalJson_(affected) === changeSetCanonicalJson_(expectedAffected);
   });
   if (!exact) throw new Error('A conflicting or malformed Change Set Prepared audit exists; Administrator review is required.');
-  if (candidates.length !== 1) throw new Error('Duplicate Change Set Prepared audits exist; Administrator review is required.');
   return true;
 }
 function changeSetReconciliationDecisionAuditExists_(expected) {
