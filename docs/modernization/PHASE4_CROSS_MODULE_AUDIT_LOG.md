@@ -1428,3 +1428,14 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47811216552](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811216552).
 - **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets acceptance was performed.
 - **Remaining:** full Change Set state-transition audit and wider cross-module transaction review. No deployment, migration, or live database modification occurred.
+
+## 2026-12-07 continuation — Complete Change Set committed after-image verification
+
+- **Finding closed:** Administrator `CONFIRM_COMMITTED` verification previously checked transaction provenance and explicitly patched fields but did not compare untouched fields with the captured before-image. It now reconstructs the expected full row from the before-image, approved patch, and transaction envelope, then compares the complete row. A changed unrelated field blocks reconciliation. The adapter-generated `Updated_At` is required and bound to the observed timestamp because the Prepared journal does not separately capture that generated value.
+- **Regression:** the committed-update test proves a normal reconstructed after-image passes, while a changed unrelated `Remarks` value and a mismatched approved field both fail.
+- **Exact tested source/test head:** `367965e716f1e983f74303550b8c6aec859a16d4`.
+- Project Controls: **722 passed / 0 failed** — [run #47811979981](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811979981).
+- Project Health: **233 passed / 0 failed** — [run #47811979920](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811979920).
+- PMO Snapshot Insert Integrity: **221 passed / 0 failed** — [run #47811979822](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47811979822).
+- **Total: 1,176 passed / 0 failed.** Node/VM/mock/static validation only; no live Apps Script/Sheets acceptance was performed.
+- **Remaining:** continue the broader Change Set status-transition review and cross-module transaction audit. No deployment, migration, or live database modification occurred.
