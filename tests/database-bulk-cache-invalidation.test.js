@@ -464,3 +464,44 @@ test('progress snapshot compensation refuses to overwrite an intervening same-fi
     { 'P-1': { Overall_Actual_Progress: 65 } }),
   /changed outside the recalculation; automatic restoration was refused/);
 });
+
+test('single-record compensation preserves an intervening edit to an attempted field', () => {
+  const helper = databaseHelper('updateRecordById_');
+  const grid = [
+    ['Record_ID', 'A', 'B', 'C'],
+    ['R-1', 'old-A', 'keep-B', 'old-C']
+  ];
+  let injected = false;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues() {
+          return grid.slice(row - 1, row - 1 + numRows)
+            .map(values => values.slice(column - 1, column - 1 + numColumns));
+        },
+        setValues(values) {
+          values.forEach((valuesRow, r) => valuesRow.forEach((value, c) => {
+            grid[row - 1 + r][column - 1 + c] = value;
+          }));
+          if (column === 4 && !injected) {
+            injected = true;
+            grid[1][3] = 'external-edit';
+            throw new Error('simulated persist-then-throw with intervening edit');
+          }
+        }
+      };
+    }
+  };
+  const context = {
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {}
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.updateRecordById_('Users', 'Record_ID', 'R-1', { A: 'new-A', C: 'new-C' }),
+    /rollback was incomplete.*Target cells changed after the attempted write/);
+  assert.equal(grid[1][1], 'old-A', 'uncontested earlier write must still be restored');
+  assert.equal(grid[1][3], 'external-edit', 'compensation must preserve the intervening same-field edit');
+});
