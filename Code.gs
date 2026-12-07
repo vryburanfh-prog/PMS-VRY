@@ -494,38 +494,70 @@ function apiUpdateUser(userId, payload) {
       }
 
       attemptRollback('authentication sessions', function () {
+        const rowErrors = [];
         rollbackSnapshots.sessions.forEach(function (session) {
-          updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', session.Session_ID, session);
+          const sessionId = String(session.Session_ID || '').trim();
+          try {
+            if (!sessionId) throw new Error('Session_ID is missing from rollback snapshot');
+            invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+            const matches = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (row) {
+              return String(row.Session_ID || '').trim() === sessionId;
+            });
+            if (matches.length > 1) throw new Error('Duplicate Session_ID; restoration is unsafe');
+            if (matches.length === 1) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, session);
+            else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session]);
+          } catch (rowError) {
+            rowErrors.push((sessionId || '[missing Session_ID]') + ': ' +
+              String(rowError && rowError.message || rowError));
+          }
         });
+        if (rowErrors.length) throw new Error('Session restoration errors: ' + rowErrors.join(' | '));
       });
 
       attemptRollback('project assignments', function () {
-        const currentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
-        const originalById = {};
-        rollbackSnapshots.assignments.forEach(function (row) {
-          originalById[String(row.Assignment_ID || '').trim()] = row;
-        });
-        const currentRelated = currentRows.filter(function (row) {
-          const rowId = String(row.User_ID || '').trim();
-          const rowEmail = String(row.User_Email || '').trim().toLowerCase();
-          return rowId === String(userId) || rowEmail === oldEmail || (email && rowEmail === email);
-        });
-        const createdIds = currentRelated.map(function (row) {
-          return String(row.Assignment_ID || '').trim();
-        }).filter(function (id) { return id && !originalById[id]; });
-        deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds);
-
-        const afterDelete = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
-        const currentIds = {};
-        afterDelete.forEach(function (row) { currentIds[String(row.Assignment_ID || '').trim()] = true; });
+        const rowErrors = [];
+        const originalById = Object.create(null);
         rollbackSnapshots.assignments.forEach(function (row) {
           const id = String(row.Assignment_ID || '').trim();
-          if (id && currentIds[id]) {
-            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row);
-          } else {
-            insertRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [row]);
+          if (!id || originalById[id]) rowErrors.push('Invalid or duplicate Assignment_ID in rollback snapshot: ' + (id || '[missing]'));
+          else originalById[id] = true;
+        });
+
+        // A failed cleanup must not prevent attempts to restore the original
+        // assignment snapshots; the bulk helper has its own compensation.
+        try {
+          invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+          const currentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+          const currentRelated = currentRows.filter(function (row) {
+            const rowId = String(row.User_ID || '').trim();
+            const rowEmail = String(row.User_Email || '').trim().toLowerCase();
+            return rowId === String(userId) || rowEmail === oldEmail || (email && rowEmail === email);
+          });
+          const createdIds = currentRelated.map(function (row) {
+            return String(row.Assignment_ID || '').trim();
+          }).filter(function (id) { return id && !originalById[id]; });
+          if (createdIds.length) deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds);
+        } catch (cleanupError) {
+          rowErrors.push('Created assignment cleanup: ' + String(cleanupError && cleanupError.message || cleanupError));
+        }
+
+        rollbackSnapshots.assignments.forEach(function (row) {
+          const id = String(row.Assignment_ID || '').trim();
+          try {
+            if (!id) throw new Error('Assignment_ID is missing from rollback snapshot');
+            invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+            const matches = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (candidate) {
+              return String(candidate.Assignment_ID || '').trim() === id;
+            });
+            if (matches.length > 1) throw new Error('Duplicate Assignment_ID; restoration is unsafe');
+            if (matches.length === 1) updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row);
+            else insertRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [row]);
+          } catch (rowError) {
+            rowErrors.push((id || '[missing Assignment_ID]') + ': ' +
+              String(rowError && rowError.message || rowError));
           }
         });
+        if (rowErrors.length) throw new Error('Assignment restoration errors: ' + rowErrors.join(' | '));
       });
 
       attemptRollback('trusted Administrator allowlist', function () {
