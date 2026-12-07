@@ -1123,6 +1123,25 @@ function nullableProgressPercent_(value) {
   return numeric !== null && numeric <= 100 ? numeric : null;
 }
 
+function assertUniqueFinancialIdsForRollup_(financialRows, contextName) {
+  const seen = new Set();
+  const rows = Array.isArray(financialRows) ? financialRows : [];
+  rows.forEach(function (row, index) {
+    const financialId = String(row && row.Financial_ID || '').trim();
+    if (!financialId) {
+      throw new Error((contextName || 'Financial reporting') +
+        ' cannot continue: a visible Financial_Monitoring row is missing Financial_ID (row index ' + index + ').');
+    }
+    if (seen.has(financialId)) {
+      throw new Error((contextName || 'Financial reporting') +
+        ' cannot continue: duplicate Financial_ID "' + financialId +
+        '" found in visible Financial_Monitoring records (row index ' + index + ').');
+    }
+    seen.add(financialId);
+  });
+  return true;
+}
+
 function assertUniqueProjectIdsForRollup_(projects, contextName) {
   const seen = new Set();
   const rows = Array.isArray(projects) ? projects : [];
@@ -1489,6 +1508,7 @@ function apiGetPortfolioData(filters) {
     : null;
 
   const visibleFinancialRows = financials.filter(f => visibleIds.has(String(f.Project_ID).trim()));
+  if (canViewFinancial) assertUniqueFinancialIdsForRollup_(visibleFinancialRows, 'Portfolio reporting');
   const financialCurrency = getConsistentProjectCurrency_(visibleProjects);
   const financialRowsByProject = new Map();
   visibleFinancialRows.forEach(function (row) {
@@ -5754,6 +5774,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
     ? safePhase11Records_(resolvePhase11TabName_('workload')).filter(w => visibleIdSet.has(String(w.Assigned_Project_ID || '').trim()))
     : [];
   const finAll = canViewFinancial ? safePhase11Records_(resolvePhase11TabName_('financials')).filter(f => visibleIdSet.has(String(f.Project_ID || '').trim())) : [];
+  if (canViewFinancial) assertUniqueFinancialIdsForRollup_(finAll, 'Executive dashboard');
   const procAll = canViewProcurement ? safePhase11Records_(resolvePhase11TabName_('procurement')).filter(pr => visibleIdSet.has(String(pr.Project_ID || '').trim())) : [];
   const progressAll = canViewProgress
     ? safePhase11Records_(resolvePhase11TabName_('progress')).filter(pl => visibleIdSet.has(String(pl.Project_ID || '').trim()))
@@ -6205,6 +6226,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   const financialRows = canViewFinancial
     ? safePhase14Rows_(resolvePhase14TabName_('financials')).filter(f => visibleIds.has(String(f.Project_ID || '').trim()))
     : [];
+  if (canViewFinancial) assertUniqueFinancialIdsForRollup_(financialRows, 'PMO threshold digest');
   const procurementRows = canViewProcurement
     ? safePhase14Rows_(resolvePhase14TabName_('procurement')).filter(pr => visibleIds.has(String(pr.Project_ID || '').trim()))
     : [];
