@@ -1389,3 +1389,16 @@ test('Apps Script change-set validator rejects duplicate domain record targets',
  assert.ok(source.includes('const targetKey = domain + \':\' + item.recordId'));
  assert.ok(source.includes('Each domain record may appear only once in a change set'));
 });
+
+
+test('Change Set immediate delete compensation refuses changed same-ID replacement rows', () => {
+  const start = source.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId)');
+  const end = source.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction)', start);
+  assert.ok(start >= 0 && end > start);
+  const body = source.slice(start, end);
+  assert.match(body, /const restoredRow = findRecordRowById_\(cfg\.tab, cfg\.id, recordId\)/);
+  assert.match(body, /if \(!restoredRow\)/);
+  assert.match(body, /insertRecordWithProvidedId_\(cfg\.tab, cfg\.id, recordId, restore\)/);
+  assert.match(body, /restoredRow\[key\] !== current\[key\]/);
+  assert.match(body, /Administrator reconciliation/);
+});
