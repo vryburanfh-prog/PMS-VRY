@@ -126,6 +126,31 @@ test('project-first mutation contracts are scoped to their first Project_ID argu
 });
 
 
+test('all explicit project-first mutation contracts retain their project scope', () => {
+  const h = createHarness();
+  const endpoints = [
+    'apiUpdateProject', 'apiArchiveProject', 'apiSaveExecutionDependency',
+    'apiAssignProjectCalendar', 'apiCreateProjectBaseline',
+    'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord',
+    'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport',
+    'apiRecalculateWeightedProgress', 'apiDeleteWeeklyReport',
+    'apiSaveTeamWorkloadAssignment', 'apiDeleteTeamWorkloadAssignment',
+    'apiSaveProcurementItem', 'apiDeleteProcurementItem',
+    'apiSaveFinancialItem', 'apiDeleteFinancialItem'
+  ];
+  endpoints.forEach(endpoint => {
+    assert.equal(h.context.idempotencyProjectScope_(endpoint, ['P-9', { note: 'mutation' }]), 'P-9', endpoint);
+  });
+});
+
+test('project context supplied as the second PMO mutation argument is retained', () => {
+  const h = createHarness();
+  ['apiSaveDigestTriggerConfig', 'apiUpsertEscalationItem', 'apiCapturePmoSnapshot'].forEach(endpoint => {
+    assert.equal(h.context.idempotencyProjectScope_(endpoint, [{ title: 'change' }, 'P-7']), 'P-7', endpoint);
+  });
+});
+
+
 test('completed keys may be reused only after their 90-day expiry and reuse the ledger row', () => {
   const h = createHarness();
   const args = [{ Project_ID: 'P-1', Module_Name: 'Civil' }];
