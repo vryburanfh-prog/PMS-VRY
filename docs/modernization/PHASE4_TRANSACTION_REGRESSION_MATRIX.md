@@ -1015,3 +1015,7 @@ Project Health run #47810539878: 233 passed. PMO Snapshot Integrity run #4781053
 | Administrator reconciliation decision audit | Event Actor_ID matches but audit row User_Email differs | Reject the decision as conflicting immutable history; do not advance the journal | `tests/change-set-apps-script.test.js`; Project Controls run #47811216718 | Implemented |
 
 Exact tested source/test head: `0abbeb6b5512673d10214e4bf62708b03598ffb2`. Project Controls: 722/722; Project Health: 233/233; PMO Snapshot Insert Integrity: 221/221. Total: 1,176 passed / 0 failed. These are Node/VM/mock/static checks only.
+
+| Administrator committed-state verification | Unrelated field changes after the captured before-image | Reconstruct full after-image from before-image, approved patch and transaction envelope; reject any unexpected field difference | `tests/change-set-apps-script.test.js`; Project Controls run #47811979981 | Implemented |
+
+Exact tested source/test head: `367965e716f1e983f74303550b8c6aec859a16d4`. Project Controls: 722/722; Project Health: 233/233; PMO Snapshot Insert Integrity: 221/221. Total: 1,176 passed / 0 failed. Node/VM/mock/static checks only.
