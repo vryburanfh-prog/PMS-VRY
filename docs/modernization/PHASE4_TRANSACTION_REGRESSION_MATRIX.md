@@ -1062,3 +1062,16 @@ Scope remains source-level Node/VM/mock validation; no deployed Apps Script or l
 Exact tested source/test head: 7e9361cfba07ee8e98d235426bfef9ab9f8480f2. CI: Project Controls **726/726**, Project Health **233/233**, PMO Snapshot Integrity **221/221**; **1,180 passed / 0 failed**. Runs: [47816726949](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726949), [47816726900](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726900), [47816726998](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47816726998).
 
 Scope remains source-level Node/VM/mock validation; no live Apps Script or live Sheets acceptance is claimed.
+
+## 2026-12-07 — Administrator-confirmed rollback retry
+
+| Prior journal state | Retry behavior | Regression evidence |
+|---|---|---|
+| Rolled_Back with empty rollback-error list and non-empty failure evidence | Retry is permitted only with the same request fingerprint | Executor retry test |
+| Prior reconciliation metadata exists | Clear old outcome, evidence hash, previous status, reconciled actor and timestamp in the new Prepared image | Field-by-field assertions |
+| Retry starts from an existing journal | Preserve original Created_At; advance Updated_At | Timestamp preservation assertion |
+| New Prepared journal is written | Exact compare-and-set/readback can proceed without stale extra fields | Adapter journal-write assertion |
+
+Exact tested source/test head: 7cff18a071d12279d05c3c8ff39ad48ee3c69e48. CI: Project Controls **727/727**, Project Health **233/233**, PMO Snapshot Integrity **221/221**; **1,181 passed / 0 failed**. Runs: [47817438378](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438378), [47817438323](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438323), [47817438765](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47817438765).
+
+Scope remains source-level Node/VM/mock validation; no deployed Apps Script or live Sheets acceptance is claimed.
