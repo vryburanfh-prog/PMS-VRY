@@ -1116,3 +1116,14 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head 3701a9d83a6e96e838b23da5bce9e5eb125901de: Project Controls 730/730; Project Health 234/234; PMO Snapshot Integrity 221/221; total **1,185/1,185**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622653) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622657) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47820622658).
 
 **Limit:** source-level evidence only. Real Apps Script PropertiesService, ScriptApp trigger restoration, and MailApp behavior remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
+
+## 2026-12-07 — Administrator user-update rollback release-gate evidence
+
+- [x] User, credential, assignment, session, and audit before-images are refreshed before the first write.
+- [x] Created assignment cleanup is verified by fresh readback; missing IDs and surviving created rows are treated as rollback failures.
+- [x] Original assignment restoration is attempted even if created-row cleanup fails.
+- [x] Session and assignment restoration reject same-ID rows that have changed user/project ownership.
+- [x] Dedicated regression tests run in the free Project Controls workflow.
+- [x] All three workflows passed on exact source/test head 77b7d77ed9f6ce14a16e50fe9609e9000ae88068: Project Controls 733/733; Project Health 234/234; PMO Snapshot Integrity 221/221; total **1,188/1,188**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884439) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884117) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47821884136).
+
+**Limit:** source-level evidence only. Live Apps Script session/assignment writes, trigger execution, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification is authorized.
