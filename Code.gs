@@ -6291,7 +6291,7 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
   ];
 
   if (!alerts.length) {
-    const incompleteSources = !canViewWorkload || !workloadHasRecords || !workloadCoverageComplete || !canViewFinancial || financialRows.length === 0 || unavailableFinancialRows > 0 || !canViewProcurement;
+    const incompleteSources = !canViewWorkload || !workloadHasRecords || !workloadCoverageComplete || !canViewFinancial || financialRows.length === 0 || unavailableFinancialRows > 0 || !financialCoverageComplete || !canViewProcurement;
     digestLines.push(incompleteSources
       ? 'No alert was produced for restricted or incomplete sources; review the data-coverage notes above.'
       : 'No threshold exceptions or open procurement items detected.');
