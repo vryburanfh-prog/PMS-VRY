@@ -297,7 +297,7 @@ test('EVM evidence and Actual Cost reviews reject transactions submitted before 
    { Project_ID: 'P-1', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 2, Control_Period: '2026-12', Status: 'Approved' },
    { Project_ID: 'P-2', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 2, Control_Period: '2026-12', Status: 'Approved' },
    { Project_ID: 'P-1', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 1, Control_Period: '2026-12', Status: 'Approved' },
-   { Project_ID: 'P-1', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 2, Control_Period: '2027-01', Status: 'Approved' }
+   { Project_ID: 'P-1', Cost_Baseline_ID: 'CB-1', Baseline_Revision: 2, Control_Period: '2027-01', Status: 'Submitted' }
   ]
  };
  vm.runInNewContext(source.slice(helperStart, helperEnd), context);
