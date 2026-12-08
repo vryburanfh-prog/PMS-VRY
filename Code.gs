@@ -4153,16 +4153,19 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
 
   const records = getTableRecords_(cfg.tab)
     .filter(r => String(r.Project_ID || '').trim() === pid);
+  assertUniqueVisibleRowIds_(records, cfg.idCol, 'Project Controls registry');
 
   const canViewSchedule = ctx.isAdmin === true ||
     Boolean(ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view === true);
-  const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
+  const mainWbsRows = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
+    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
+  if (canViewSchedule) assertUniqueVisibleRowIds_(mainWbsRows, 'Main_WBS_ID', 'Project Controls registry WBS references');
+  const mainWbs = mainWbsRows.map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
-  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
-    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
+  const subWbsRows = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
+    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
+  if (canViewSchedule) assertUniqueVisibleRowIds_(subWbsRows, 'Sub_WBS_ID', 'Project Controls registry WBS references');
+  const subWbs = subWbsRows.map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
 
   const modPerms = ctx.permissions[cfg.module] || {};
 
