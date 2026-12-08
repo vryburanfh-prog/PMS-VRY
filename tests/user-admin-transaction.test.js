@@ -63,10 +63,11 @@ test('apiUpdateUser verifies newly-created assignment deletion and still attempt
 
 test('apiUpdateUser refuses to restore session or assignment IDs that changed ownership', () => {
   const body = extractFunction('apiUpdateUser');
-  const sessionGuard = body.indexOf("String(matches[0].User_ID || '').trim() !== String(userId).trim()");
-  const sessionWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, session)");
-  assert.ok(sessionGuard >= 0 && sessionWrite > sessionGuard,
-    'a same-ID session must still belong to the target user before restoration');
+  const sessionGuard = body.indexOf('assertAuthSessionRollbackMatchesBeforeImage_(currentSession, session, userId)');
+  const sessionTimestampGuard = body.indexOf('currentRevokedAt !== sessionRevocationTimestamp', sessionGuard);
+  const sessionWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, {", sessionTimestampGuard);
+  assert.ok(sessionGuard >= 0 && sessionTimestampGuard > sessionGuard && sessionWrite > sessionTimestampGuard,
+    'a same-ID session must match its non-revocation before-image and exact revocation timestamp before restoring only Revoked_At');
 
   const sessionBeforeImageGuard = body.indexOf('assertAuthSessionRollbackMatchesBeforeImage_(matches[0], session, userId)');
   const sessionTimestampGuard = body.indexOf('currentRevokedAt !== sessionRevocationTimestamp', sessionBeforeImageGuard);
