@@ -8944,6 +8944,19 @@ function assertDatabaseImportCoverage_(sourceSpreadsheet, targetSpreadsheet) {
   return true;
 }
 
+function sanitizeImportedSheetRows_(rows) {
+  if (!Array.isArray(rows)) throw new TypeError('Imported sheet rows must be an array.');
+  return rows.map(function(row) {
+    if (!Array.isArray(row)) throw new TypeError('Each imported sheet row must be an array.');
+    return row.map(function(value) {
+      // Keep untrusted imported text literal when Sheets interprets values beginning
+      // with formula/control characters. Typed numbers, booleans, dates and nulls remain unchanged.
+      if (typeof value === 'string' && /^[\\s]*[=+\\-@]/.test(value)) return "'" + value;
+      return value;
+    });
+  });
+}
+
 function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   var ctx;
   // Reject authenticated non-administrators before attempting to open an arbitrary Drive file.
@@ -8997,6 +9010,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
       }
       var srcLast = src.getLastRow();
       var rows = srcLast > 1 ? src.getRange(2, 1, srcLast - 1, srcCols).getValues() : [];
+      rows = sanitizeImportedSheetRows_(rows);
       var dstLast = dst.getLastRow();
       var snapshotValues = dstLast > 1 ? dst.getRange(2, 1, dstLast - 1, dstCols).getValues() : [];
       var snapshotFormulas = dstLast > 1 ? dst.getRange(2, 1, dstLast - 1, dstCols).getFormulas() : [];
