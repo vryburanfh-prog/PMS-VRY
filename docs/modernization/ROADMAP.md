@@ -1613,3 +1613,18 @@ This dated addendum supersedes earlier Phase 4 roadmap notes that described the 
 - All checks run after permission and project visibility filtering, so hidden project rows are not used to disclose cross-project identities.
 - Exact tested source/test head: 07a485511df827de6f445400d338aa6432cedb28. Project Controls 754/754; Project Health 237/237; PMO Snapshot Insert Integrity 222/222 — **1,213 passed / 0 failed**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058168) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058180) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058434).
 - This closes the reviewed source-level export identity gap. Live Sheets corruption scenarios, deployed Apps Script, browser, and migration/restore acceptance remain unverified.
+
+
+## 2026-12-08 — Phase 4 Administrator account lifecycle rollback audit
+
+The remaining Administrator account lifecycle rollback review was continued on PR #108.
+
+- User-profile update rollback now uses unique identity and exact after-image verification before restoring the before-image.
+- User create/update project-assignment rollback validates persisted after-images and non-transaction fields, verifies created IDs globally, and only deletes/restores rows that still match the transaction's expected state.
+- User activation/deactivation restores only the transaction-owned status fields after comparing the current profile against the before-image and expected write values.
+- User creation verifies the created profile before deletion and recovers a persist-then-throw generated-ID append only when the row matches the exact insert payload.
+- Password credential creation exposes its generated insert image to the outer transaction; cleanup deletes only the exact credential created by that operation and confirms it is absent afterward.
+- Exact tested source/test head: `e1d713ef8ba8ae9f381e053261237bfce75740de`. Project Controls **776/776**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,253 passed / 0 failed**.
+- These remain Node/VM/mock/static tests. Live Apps Script/Sheets rollback and real manual-edit concurrency are unverified.
+
+**Next Phase 4 work:** finish the final source-level endpoint/cache/release-gate reconciliation, refresh the handover documentation, and generate the Phase 4 source handover archive. Do not begin Phase 5 implementation until those Phase 4 artifacts are ready. The 18 authoritative legacy-header gaps remain documented as a Phase 5 fresh-database evidence dependency, not a reason to guess schema headers.
