@@ -185,6 +185,7 @@ function apiCreateUser(userPayload) {
   lock.waitLock(15000);
   let createdUserId = '';
   let newUser = null;
+  let createdUserAfterImage = null;
   let trustedAdminEmailsBefore = null;
   let priorCreateAuditIds = null;
   let createAuditAttempted = false;
@@ -262,6 +263,12 @@ function apiCreateUser(userPayload) {
     if (email && rows.some(row => String(row[emailIndex] || '').trim().toLowerCase() === email)) throw new Error('A user with email "' + email + '" already exists.');
   });
   createdUserId = newUser.User_ID;
+  invalidateTableCache_(DB_CONFIG.TABS.USERS);
+  const createdUserMatches = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (row) {
+    return String(row.User_ID || '').trim() === String(createdUserId).trim();
+  });
+  if (createdUserMatches.length !== 1) throw new Error('New User_ID is missing or ambiguous after insertion; rollback is unsafe.');
+  createdUserAfterImage = Object.assign({}, createdUserMatches[0]);
   if (canonicalRole === 'Administrator') {
     createdTrustedAdminEmail = email;
     addTrustedAdminEmail_(email);
@@ -478,6 +485,27 @@ function apiCreateUser(userPayload) {
       });
 
       attemptRollback('user profile', function () {
+        if (!createdUserAfterImage) throw new Error('New user after-image was not captured; deletion is unsafe.');
+        invalidateTableCache_(DB_CONFIG.TABS.USERS);
+        const matches = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (row) {
+          return String(row.User_ID || '').trim() === createdUserId;
+        });
+        if (matches.length === 0) return;
+        if (matches.length !== 1) throw new Error('Created User_ID is ambiguous during rollback; deletion is unsafe.');
+        const current = matches[0];
+        const keys = function (row) {
+          return Object.keys(row || {}).filter(function (key) { return key !== '_rowIndex'; }).sort();
+        };
+        const currentKeys = keys(current);
+        const afterKeys = keys(createdUserAfterImage);
+        const same = function (left, right) {
+          return String(left == null ? '' : left) === String(right == null ? '' : right);
+        };
+        if (currentKeys.length !== afterKeys.length || !currentKeys.every(function (key, index) {
+          return key === afterKeys[index] && same(current[key], createdUserAfterImage[key]);
+        })) {
+          throw new Error('Created user differs from its transaction after-image; deletion is unsafe.');
+        }
         deleteRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', createdUserId);
       });
 
