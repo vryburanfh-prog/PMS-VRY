@@ -39,6 +39,7 @@ test('shared save/audit helper removes a record when create partially writes the
       rows.push(Object.assign({}, record));
       throw new Error('injected post-write adapter failure');
     },
+    findRecordRowById_: (_tab, _field, id) => rows.find(item => item.Record_ID === id) || null,
     deleteRecordsByIds_: (tab, field, ids) => {
       const target = tab === 'AuditLogs' ? audits : rows;
       for (let i = target.length - 1; i >= 0; i--) if (ids.map(String).includes(String(target[i][field]))) target.splice(i, 1);
@@ -62,6 +63,7 @@ test('shared save/audit helper restores an update when the adapter mutates then 
   let writes = 0;
   const context = Object.assign(lockContext(), {
     getTableRecords_: () => audits,
+    findRecordRowById_: () => Object.assign({}, row),
     updateRecordById_: (_tab, _field, _id, updates) => {
       Object.assign(row, updates);
       writes++;
@@ -91,6 +93,7 @@ test('shared save/audit helper removes only the newly written audit row after cr
       rows.push(Object.assign({}, record));
       return 'R-1';
     },
+    findRecordRowById_: (_tab, _field, id) => rows.find(item => item.Record_ID === id) || null,
     getTableRecords_: () => audits,
     writeAuditLog_: (_ctx, action, module, id) => {
       audits.push({ Audit_ID: 'AUD-NEW', Action: action, Module_Name: module, Record_ID: id });
@@ -261,4 +264,73 @@ test('shared save/audit helper exposes its exact prior audit IDs to compound tra
   assert.equal(id, 'QACC-1');
   assert.deepEqual(Array.from(metadata.priorAuditIds), ['AUD-OLD']);
   assert.deepEqual(audits.map(row => row.Audit_ID), ['AUD-OLD', 'AUD-NEW']);
+});
+
+
+test('shared save/audit rollback preserves unrelated concurrent edits', () => {
+  const before = { Record_ID: 'R-4', Project_ID: 'P-1', Name: 'Before', Status: 'Draft', Notes: 'original' };
+  const row = Object.assign({}, before);
+  const audits = [];
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => audits,
+    findRecordRowById_: () => Object.assign({}, row),
+    updateRecordById_: (_tab, _field, _id, patch) => Object.assign(row, patch),
+    writeAuditLog_: () => { row.Notes = 'concurrent edit'; throw new Error('injected audit failure'); },
+    invalidateTableCache_: () => {},
+    deleteRecordsByIds_: (_tab, field, ids) => {
+      for (let i = audits.length - 1; i >= 0; i--) if (ids.map(String).includes(String(audits[i][field]))) audits.splice(i, 1);
+    }
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Name: 'After', Status: 'Approved' }, true, before,
+    'REC', 3, {}, 'CREATE', 'UPDATE', 'Records', 'created', 'updated'), /injected audit failure/);
+  assert.equal(row.Name, 'Before');
+  assert.equal(row.Status, 'Draft');
+  assert.equal(row.Notes, 'concurrent edit');
+});
+
+test('shared save/audit rollback refuses to overwrite an unexpected transaction-field edit', () => {
+  const before = { Record_ID: 'R-5', Project_ID: 'P-1', Name: 'Before', Status: 'Draft' };
+  const row = Object.assign({}, before);
+  const audits = [];
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => audits,
+    findRecordRowById_: () => Object.assign({}, row),
+    updateRecordById_: (_tab, _field, _id, patch) => Object.assign(row, patch),
+    writeAuditLog_: () => { row.Status = 'Suspended'; throw new Error('injected audit failure'); },
+    invalidateTableCache_: () => {},
+    deleteRecordsByIds_: () => {}
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Name: 'After', Status: 'Approved' }, true, before,
+    'REC', 3, {}, 'CREATE', 'UPDATE', 'Records', 'created', 'updated'),
+    /automatic rollback was incomplete.*changed outside the expected transaction after-image/);
+  assert.equal(row.Status, 'Suspended');
+  assert.equal(row.Name, 'After');
+});
+
+test('shared create/audit rollback refuses to delete a row changed after insertion', () => {
+  const rows = [];
+  const audits = [];
+  const context = Object.assign(lockContext(), {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'R-6';
+      rows.push(Object.assign({}, record));
+      return 'R-6';
+    },
+    findRecordRowById_: (_tab, _field, id) => rows.find(item => item.Record_ID === id) || null,
+    getTableRecords_: () => audits,
+    writeAuditLog_: () => { rows[0].Name = 'concurrent replacement'; throw new Error('injected audit failure'); },
+    invalidateTableCache_: () => {},
+    deleteRecordsByIds_: (tab, field, ids) => {
+      const target = tab === 'AuditLogs' ? audits : rows;
+      for (let i = target.length - 1; i >= 0; i--) if (ids.map(String).includes(String(target[i][field]))) target.splice(i, 1);
+    }
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Name: 'New' }, false, null, 'REC', 3, {},
+    'CREATE', 'UPDATE', 'Records', 'created', 'updated'),
+    /automatic rollback was incomplete.*no longer matches the transaction insert image/);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].Name, 'concurrent replacement');
 });
