@@ -1364,3 +1364,13 @@ The checks are source/VM/mock/static evidence only. Live Apps Script/Sheets roll
 | Exact source/test validation | `e1d713ef8ba8ae9f381e053261237bfce75740de` | 1,253 passed / 0 failed |
 
 The package is a source handover, not a deployment package. No live Apps Script/Sheets, production deployment, migration, or production data operation is claimed. Phase 5 implementation remains unstarted.
+
+## 2026-12-08 — EVM compare-before-restore regression
+
+| Workflow | Required behavior | Regression evidence |
+|---|---|---|
+| EVM update/audit compensation | Re-read unique record; restore only fields still equal to the exact transaction after-image; preserve unrelated concurrent edits; fail closed on unexpected transaction-field changes | Added VM tests for unrelated-field preservation and refusal to overwrite an unexpected transaction-field value |
+
+Exact tested PR head: `98ddea54f7c519000cc4d592ac30cea77628bb85`. Project Controls **778/778**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,255 passed / 0 failed**. Runs: [48088511678](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511678), [48088511525](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511525), [48088511532](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511532).
+
+Scope remains Node/VM/mock/static validation; deployed Apps Script and live Sheets failure/concurrency behavior remain unverified.
