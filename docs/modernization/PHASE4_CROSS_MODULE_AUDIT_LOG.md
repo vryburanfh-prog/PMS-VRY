@@ -1695,3 +1695,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Source commit:** `9c82436af902ec87c9143f889398d843efa9bc20`; **source/test head:** `1a958e2c03e5574ab47310d6555f827405000242`.
 - **CI:** all three workflows passed on exact source/test head `1a958e2c03e5574ab47310d6555f827405000242`: Project Controls **772 passed / 0 failed** ([#48064669701](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48064669701)), Project Health **242 passed / 0 failed** ([#48064669853](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48064669853)), and PMO Snapshot Insert Integrity **228 passed / 0 failed** ([#48064669758](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48064669758)).
 - **Disposition:** final-row deletion compensation now preserves original row ordering in both shared deletion helpers. Node/VM failure-injection evidence only; no live Sheets deletion or deployed Apps Script behavior was exercised.
+
+
+## 2026-12-08 — Shared record update primary-key immutability
+
+- **Finding:** the shared `updateRecordById_` helper uniquely located the target row and protected compensation against overwriting intervening edits, but it still accepted an update payload that changed the row's own `idColumn`. This left a direct shared-helper path that could mutate a primary key despite the Phase 1 identity-immutability requirement.
+- **Correction:** the helper now rejects a supplied primary-key value when its trimmed string identity differs from the requested `recordId`. Passing the unchanged key remains supported for compatibility. The guard runs before the first sheet write.
+- **Regression coverage:** added direct VM tests proving a changed key is rejected without any write and an unchanged key can accompany an ordinary field update.
+- **Source commit:** `9f45e8b6553ccc14f3fa810fff406115686d2c4d`; **source/test head:** `1d61f01f1dbe41963a8771e686be00297258e427`.
+- **CI:** Project Controls **772/772** ([#48066592816](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592816)), Project Health **242/242** ([#48066592788](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592788)), and PMO Snapshot Insert Integrity **230/230** ([#48066593001](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066593001)); **total 1,244 passed / 0 failed**.
+- **Disposition:** shared single-record updates now enforce the same immutable-primary-key rule as the project identity design. Node/VM/CI evidence only; live Sheets mutation behavior remains unverified. No deployment, migration, or production data change occurred.
