@@ -1645,3 +1645,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact source/test head:** `ba68706d34581ec9d8689901eb473b848625748e`.
 - **CI:** all three workflows passed on this exact head: Project Health [#48057249665](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48057249665), Project Controls [#48057249627](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48057249627), and PMO Snapshot Insert Integrity [#48057249647](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48057249647).
 - **Disposition:** deletion/deactivation rollback snapshots and global session-identity validation now share one refreshed inventory. This is Node/VM/source-level evidence; no live Sheets cache or deployed Apps Script behavior was tested.
+
+
+## 2026-12-08 — Session rollback compare-before-restore guard
+
+- **Finding:** password-reset and user-deactivation rollback paths located prior sessions by Session_ID and restored the captured row without verifying that the existing row still represented the original session. A same-ID replacement or changed session could therefore be overwritten during compensation.
+- **Correction:** added `assertAuthSessionRollbackMatchesBeforeImage_`. Before restoring an existing session, it verifies that the row still belongs to the target user and that every field except `Revoked_At` and the physical `_rowIndex` matches the before-image. Only the revocation field is allowed to differ; duplicate, foreign-owner, or otherwise changed rows fail closed. Missing rows are still restored from the snapshot.
+- **Regression coverage:** added VM checks for normal revocation, changed owner, changed token hash, and wiring in both reset and deactivation rollback paths.
+- **Exact source/test head:** `2d560d4fb6c67b7b149015d4cf33913895d755ff`.
+- **CI:** all three workflows passed on this exact head: Project Health [#48057444968](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48057444968), Project Controls [#48057434571](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48057434571), and PMO Snapshot Insert Integrity [#48057444903](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48057444903).
+- **Disposition:** reset/deactivation compensation no longer overwrites a changed same-ID session. This remains Node/VM/source-level validation; live Sheets failure injection and deployed Apps Script behavior remain unverified.
