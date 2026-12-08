@@ -651,3 +651,20 @@ test('workload reporting rejects missing and duplicate visible Assignment_ID val
  const csvFn = appsScriptSource.slice(csvStart, csvEnd);
  assert.ok(csvFn.includes("assertUniqueWorkloadAssignmentIds_(rows, 'Team Workload CSV export')"));
 });
+
+
+test('Project Register rejects duplicate visible Project_ID values after access and archive filtering', () => {
+ const start = appsScriptSource.indexOf('function apiGetProjectRegisterData(');
+ const end = appsScriptSource.indexOf('\\nfunction ', start + 10);
+ assert.ok(start >= 0 && end > start);
+ const endpoint = appsScriptSource.slice(start, end);
+ const filterAt = endpoint.indexOf('const projects =');
+ const identityGuardAt = endpoint.indexOf("assertUniqueProjectIdsForRollup_(projects, 'Project register')");
+ const responseAt = endpoint.indexOf('return { success: true, projects: projects');
+ assert.ok(filterAt >= 0 && identityGuardAt > filterAt && responseAt > identityGuardAt,
+   'the register must scope projects first, reject duplicate visible IDs, then return the collection');
+ assert.ok(endpoint.includes('ctx.assignedProjectIds.indexOf(pid) === -1'),
+   'non-admin visibility filtering must remain before duplicate validation');
+ assert.ok(endpoint.includes('!includeArchived && isTruthySheetFlag_(p.Is_Archived)'),
+   'the archive filter must remain before duplicate validation');
+});
