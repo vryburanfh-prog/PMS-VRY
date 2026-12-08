@@ -44,6 +44,8 @@ function runPortfolioData(options) {
     DB_CONFIG: { TABS: tabs },
     assertUniqueProjectIdsForRollup_: () => true,
     assertUniqueFinancialIdsForRollup_: () => true,
+    assertUniqueWorkloadAssignmentIds_: vm.runInNewContext('(' + extractFunction('assertUniqueWorkloadAssignmentIds_') + ')'),
+    isActiveTeamWorkloadAssignment_: vm.runInNewContext('(' + extractFunction('isActiveTeamWorkloadAssignment_') + ')'),
     assertPermission_: () => ctx,
     isPrivilegedProjectRole_: () => false,
     getTableRecords_: tab => (opts.datasets || {})[tab] || [],
