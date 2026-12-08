@@ -1245,3 +1245,12 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] Persist-then-throw update compensation continues to restore attempted cells and invalidate the cache; covered by existing failure-injection test.
 - [x] All three workflows passed on exact source/test head `f767bf2ed703154a9a29eaf7739dbfd2d349fd54`: Project Controls **772/772** ([#48069456536](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456536)), Project Health **242/242** ([#48069456393](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456393)), and PMO Snapshot Insert Integrity **233/233** ([#48069456358](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456358)); total **1,247/1,247**.
 - **Boundary:** source/VM validation only. Live Apps Script cache behavior remains unverified; no deployment, migration, or production data modification occurred.
+
+
+## 2026-12-08 — Session revocation rollback before-image protection
+
+- [x] Session rollback re-reads current records and rechecks global Session_ID uniqueness before compensation.
+- [x] Compensation verifies session ownership and non-revocation fields against the captured before-image.
+- [x] Compensation restores only `Revoked_At`, and only when its current value is unchanged or equals the transaction's exact revocation timestamp; it no longer rewrites a stale whole-row snapshot.
+- [x] All three workflows passed on exact source/test head `84fa8d614fb1229d30c3d79b9a9b0447004529d0`: Project Controls **772/772** ([#48070142188](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48070142188)), Project Health **242/242** ([#48070142173](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48070142173)), and PMO Snapshot Insert Integrity **233/233** ([#48070142317](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48070142317)); total **1,247/1,247**.
+- **Boundary:** source/VM/mock/static validation only. Live Apps Script behavior remains unverified; no deployment, migration, or production data modification occurred.
