@@ -8517,9 +8517,19 @@ function apiGetPublishedClientDeckByToken(token) {
   const cleanToken = String(token || '').trim();
   if (!/^[a-f0-9]{32}$/i.test(cleanToken)) return { success: false, error: 'Invalid presentation token.' };
 
-  const decks = readSheetObjectsSafe_(CLIENT_DECKS_SHEET_);
-  const found = decks.find(d => String(d.Share_Token) === cleanToken && String(d.Status || 'PUBLISHED') === 'PUBLISHED');
-  if (!found) return { success: false, error: 'Presentation not found or link has been archived.' };
+  const decks = readSheetObjectsSafe_(CLIENT_DECKS_SHEET_) || [];
+  const tokenMatches = decks.filter(d =>
+    String(d && d.Share_Token || '').trim().toLowerCase() === cleanToken.toLowerCase()
+  );
+  // A bearer token must resolve to exactly one row. Never select the first of
+  // multiple matching records, including a published/archived collision.
+  if (tokenMatches.length !== 1) {
+    return { success: false, error: 'Presentation not found or link has been archived.' };
+  }
+  const found = tokenMatches[0];
+  if (String(found.Status || 'PUBLISHED') !== 'PUBLISHED') {
+    return { success: false, error: 'Presentation not found or link has been archived.' };
+  }
 
   const storedDeck = JSON.parse(found.Deck_JSON || '{}');
   const publicSlides = Array.isArray(storedDeck.slides) ? storedDeck.slides.map(function (slide) {
