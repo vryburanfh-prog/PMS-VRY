@@ -133,6 +133,21 @@ test('apiAdminDeleteUser rollback refuses to overwrite a changed same-ID replace
     'row-position changes caused by prior deletions must not invalidate the before-image comparison');
 });
 
+test('password reset and user deactivation restore only transaction-owned session revocation fields', () => {
+  for (const endpointName of ['apiAdminResetPassword', 'apiToggleUserStatus']) {
+    const body = extractFunction(endpointName);
+    assert.match(body, /sessionRevocationAttempted = true/);
+    assert.match(body, /revokeUserAuthSessions_\([^,]+, sessionRevocationTimestamp\)/);
+    assert.match(body, /assertAuthSessionRollbackMatchesBeforeImage_\(currentSession/);
+    assert.match(body, /currentRevokedAt !== sessionRevocationTimestamp/);
+    assert.match(body, /Revoked_At: (?:row|session)\.Revoked_At \|\| ''/);
+    assert.match(body, /Session disappeared during rollback; restoration is unsafe/);
+    assert.match(body, /if \(!sessionRevocationAttempted\) return;/);
+    assert.doesNotMatch(body, /insertRecords_\(DB_CONFIG\.TABS\.AUTH_SESSIONS/,
+      endpointName + ' must not recreate a session that disappeared outside the transaction');
+  }
+});
+
 test('session rollback restores only the original session with Revoked_At as the sole allowed difference', () => {
   const helper = vm.runInNewContext('(' + extractFunction('assertAuthSessionRollbackMatchesBeforeImage_') + ')');
   const snapshot = { Session_ID: 'SES-1', User_ID: 'USR-1', Token_Hash: 'hash-original',
