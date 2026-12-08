@@ -1121,7 +1121,10 @@ test('governance read endpoint rejects missing or duplicate identities in author
     Acceptance_ID: 'QACC-1', Status: 'Pending'
   };
   const duplicateContext = runFunctions(['governanceAssertUniqueRows_', 'apiGetGovernanceData'], Object.assign({}, baseContext, {
-    getTableRecords_: () => [unique, Object.assign({}, unique)]
+    getTableRecords_: () => [
+      Object.assign({}, unique, { Change_Approval_ID: 'CA-1', Meeting_ID: 'MTG-1' }),
+      Object.assign({}, unique, { Change_Approval_ID: 'CA-2', Meeting_ID: 'MTG-2' })
+    ]
   }));
   assert.throws(() => duplicateContext.apiGetGovernanceData('P-1'), /duplicate Change_Request_ID/);
 
