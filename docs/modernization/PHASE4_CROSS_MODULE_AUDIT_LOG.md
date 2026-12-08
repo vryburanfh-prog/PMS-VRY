@@ -1685,3 +1685,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Source commit:** `3c79ea84ccddc59f1dcd157cd347641af30981fa`; **source/test head:** `bb0ef6918e6565c4a0489d80269c8f36eeae254e`.
 - **CI:** all three workflows passed on source/test head `bb0ef6918e6565c4a0489d80269c8f36eeae254e` and the documentation follow-up head `9f41a1323804af373001b9ac12fee820d5473c6b`: Project Controls **772 passed / 0 failed** ([#48063783649](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48063783649)), Project Health **242 passed / 0 failed** ([#48063783486](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48063783486)), and PMO Snapshot Insert Integrity **226 passed / 0 failed** ([#48063783800](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48063783800)).
 - **Disposition:** rollback no longer silently reports success when data exists outside the captured snapshot width. This is repository VM evidence; no live Sheets concurrency or deployed Apps Script rollback was exercised.
+
+
+## 2026-12-08 — Final-row deletion rollback positioning
+
+- **Finding:** single-row and bulk deletion compensation used `Math.min(originalRow, sheet.getMaxRows())` and always inserted before that position. When a failed deletion had removed the sheet's final physical row, `getMaxRows()` had decreased; the calculation selected the new final row rather than the original position after it, potentially restoring the record one row too early.
+- **Correction:** both deletion helpers now use `insertRowsAfter(currentMaxRows, 1)` when the original row number is beyond the remaining grid; otherwise they retain `insertRowsBefore(originalRow, 1)`. The restored range is then populated at the correct original row number.
+- **Regression coverage:** added persist-then-throw failure injection for both single and bulk deletion of the final physical row. Tests verify the record returns to the bottom of the sheet and that compensation uses the after-last-row insertion path.
+- **Source commit:** `9c82436af902ec87c9143f889398d843efa9bc20`; **source/test head:** `1a958e2c03e5574ab47310d6555f827405000242`.
+- **CI:** pending verification on the exact source/test head.
+- **Disposition:** final-row deletion compensation now preserves original row ordering in both shared deletion helpers. Node/VM failure-injection evidence only; no live Sheets deletion or deployed Apps Script behavior was exercised.
