@@ -719,7 +719,7 @@ test('Management permission policy changes preflight IDs and compensate partial 
 
 test('Google credential login validates token audience, issuer, verification, subject, and time claims before session creation', () => {
   const start = security.indexOf('function apiLoginWithGoogleCredential(');
-  const end = security.indexOf('\\nfunction ', start + 10);
+  const end = security.indexOf('\nfunction ', start + 10);
   assert.ok(start >= 0 && end > start, 'Google credential login must be present');
   const endpoint = security.slice(start, end);
   for (const check of [
@@ -743,7 +743,7 @@ test('Google credential login validates token audience, issuer, verification, su
 
 test('password login revalidates unique credential and user identities under lock and excludes Administrator password access', () => {
   const start = security.indexOf('function apiLoginWithPassword(');
-  const end = security.indexOf('\\nfunction ', start + 10);
+  const end = security.indexOf('\nfunction ', start + 10);
   assert.ok(start >= 0 && end > start, 'password login must be present');
   const endpoint = security.slice(start, end);
   const lockAt = endpoint.indexOf('lock.waitLock(10000)');
