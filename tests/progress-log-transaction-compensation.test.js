@@ -178,3 +178,59 @@ test('Progress Log update API delegates rollback to the compare-before-restore h
   assert.match(body, /restoreProgressLogIfUnchanged_\(logId, pid, prevClean, record\)/);
   assert.doesNotMatch(body, /attemptRollback\('progress log', function \(\) \{\s*updateRecordById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', logId, existing\)/);
 });
+
+
+test('Progress Log linked Activity rollback preserves unrelated edits and refuses unexpected patch-field changes', () => {
+  const vm = require('node:vm');
+  const start = source.indexOf('function restoreProgressLogActivityIfUnchanged_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(start >= 0 && end > start, 'linked Activity compare-before-restore helper must exist');
+  const helper = source.slice(start, end);
+  function run(rows) {
+    let updates = [];
+    const context = {
+      DB_CONFIG: { TABS: { ACTIVITIES: 'Activities' } },
+      invalidateTableCache_: () => {},
+      findRecordRowById_: (_tab, field, id) => {
+        const matches = rows.filter(row => String(row[field]) === String(id));
+        if (matches.length > 1) throw new Error('Duplicate Activity_ID');
+        return matches[0] || null;
+      },
+      updateRecordById_: (_tab, field, id, patch) => {
+        updates.push(patch);
+        Object.assign(rows.find(row => String(row[field]) === String(id)), patch);
+      }
+    };
+    const restore = vm.runInNewContext('(' + helper + ')', context);
+    return { result: () => restore('A-1', 'P-1',
+      { Activity_ID: 'A-1', Project_ID: 'P-1', Actual_Progress: 10, Status: 'In Progress' },
+      { Actual_Progress: 50, Status: 'Completed' }), updates: () => updates };
+  }
+  const rows = [{ Activity_ID: 'A-1', Project_ID: 'P-1', Actual_Progress: 50, Status: 'Completed', Manual_Note: 'keep' }];
+  const valid = run(rows);
+  assert.equal(valid.result(), 2);
+  assert.equal(rows[0].Actual_Progress, 10);
+  assert.equal(rows[0].Status, 'In Progress');
+  assert.equal(rows[0].Manual_Note, 'keep');
+
+  const changedRows = [{ Activity_ID: 'A-1', Project_ID: 'P-1', Actual_Progress: 75, Status: 'Completed' }];
+  const changed = run(changedRows);
+  assert.throws(() => changed.result(), /changed outside the Progress Log transaction/);
+  assert.equal(changedRows[0].Actual_Progress, 75);
+  assert.equal(changed.updates().length, 0);
+});
+
+test('Progress Log API delegates linked Activity rollback to compare-before-restore', () => {
+  const body = extractFunction('apiSaveProgressLog');
+  assert.match(body, /activityExpectedAfterImage = Object\.assign\(\{\}, actPatch\)/);
+  assert.match(body, /restoreProgressLogActivityIfUnchanged_\(record\.Activity_ID, pid, activitySnapshot, activityExpectedAfterImage\)/);
+  assert.doesNotMatch(body, /attemptRollback\('linked activity', function \(\) \{\s*updateRecordById_\(DB_CONFIG\.TABS\.ACTIVITIES, 'Activity_ID', record\.Activity_ID/);
+});
