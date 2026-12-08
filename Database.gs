@@ -1188,6 +1188,10 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
       if (!item || item.id === undefined || item.id === null || !item.updates) return;
       const id = String(item.id).trim();
       if (Object.prototype.hasOwnProperty.call(updateMap, id)) throw new Error('Duplicate ' + idColumn + ' in bulk update request: "' + id + '".');
+      if (Object.prototype.hasOwnProperty.call(item.updates, idColumn) &&
+          String(item.updates[idColumn]).trim() !== id) {
+        throw new Error('Primary key column "' + idColumn + '" is immutable in ' + tabName + '.');
+      }
       updateMap[id] = item.updates;
     });
 
