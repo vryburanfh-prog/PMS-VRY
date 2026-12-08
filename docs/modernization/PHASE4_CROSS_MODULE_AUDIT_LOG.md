@@ -1853,3 +1853,15 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **235 passed / 0 failed** — [run #48093040936](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040936).
 - **Total: 1,257 passed / 0 failed.** The Phase 4 source handover package rebuilt successfully — [run #48093040978](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040978).
 - **Boundary:** Node/VM/mock/static validation only. Progress Log rollback under live Apps Script/Sheets concurrency remains unverified; no deployment, migration, or production data modification occurred.
+## 2026-12-08 — Progress Log and linked Activity compare-before-restore
+
+- **Finding:** Progress Log update rollback previously rewrote the entire stale Progress Log before-image after a later audit or progress-roll-up failure. Its linked Activity rollback also restored its captured fields without checking whether those fields still contained the exact values written by the failed transaction.
+- **Correction:** added restoreProgressLogIfUnchanged_(), which re-reads the unique Log_ID, verifies project ownership, and restores only fields that still equal the transaction's intended after-image; fields already at the before-image are no-ops and unexpected changes fail closed. Added restoreProgressLogActivityIfUnchanged_() with the same identity/ownership and compare-before-restore contract for the exact Activity patch applied by the Progress Log transaction. Unrelated fields are not replayed from stale snapshots.
+- **Regression coverage:** VM tests prove unrelated edits survive both rollback paths and unexpected changes to transaction-owned fields are preserved while rollback refuses to overwrite them. Existing tests also cover Progress Log create after-image deletion protection.
+- **Correction during validation:** an initial Project Controls run caught that the Progress Log update path had not yet been wired to its new helper. The call site was corrected, and the final exact-head run below passed.
+- **Exact tested PR head:** 1dca0eea954cf7c7556f46f5614d10d1f3499bf8.
+- Project Controls: **784 passed / 0 failed** — [run #48094000999](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48094000999).
+- Project Health: **242 passed / 0 failed** — [run #48094001083](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48094001083).
+- PMO Snapshot Insert Integrity: **235 passed / 0 failed** — [run #48094001205](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48094001205).
+- **Total: 1,261 passed / 0 failed.** The Phase 4 source handover package rebuilt successfully — [run #48094001029](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48094001029).
+- **Boundary:** Node/VM/mock/static validation only. Live Apps Script/Sheets concurrency and rollback behavior remain unverified; no deployment, migration, or production data modification occurred.
