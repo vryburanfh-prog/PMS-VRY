@@ -586,6 +586,7 @@ test('EVM update transaction restores the before-image and removes only the fail
   const audits = [{ Audit_ID: 'AUD-OLD' }];
   const context = {
     evmPriorAuditIds_: () => ['AUD-OLD'],
+    findRecordRowById_: () => Object.assign({}, row),
     updateRecordById_: (_tab, _field, _id, patch) => Object.assign(row, patch),
     evmWriteAudit_: () => { audits.push({ Audit_ID: 'AUD-NEW' }); throw new Error('injected review audit failure'); },
     evmRemoveFailedAudit_: (_action, _id, prior) => {
@@ -614,6 +615,7 @@ test('EVM update transaction restores a row when the sheet adapter mutates and t
   let writes = 0, auditCalls = 0;
   const context = {
     evmPriorAuditIds_: () => [],
+    findRecordRowById_: () => Object.assign({}, row),
     updateRecordById_: (_tab, _field, _id, patch) => {
       Object.assign(row, patch);
       writes++;
@@ -677,6 +679,7 @@ test('EVM update transaction reports incomplete rollback when the before-image w
   let writes = 0;
   const context = {
     evmPriorAuditIds_: () => [],
+    findRecordRowById_: () => Object.assign({}, row),
     updateRecordById_: (_tab, _field, _id, patch) => {
       writes++;
       if (writes === 1) {
@@ -902,4 +905,56 @@ test('EVM project read API rejects missing and duplicate identities across all r
     PeriodSnapshots: [{ Project_ID: 'P-1', EVM_Period_ID: '' }]
   });
   assert.throws(() => run(missing), /missing or duplicate EVM_Period_ID/);
+});
+
+
+test('EVM update compensation restores only transaction-owned fields and preserves unrelated concurrent edits', () => {
+  const start = source.indexOf('function evmPersistUpdateAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const before = { Actual_Cost_ID: 'AC-3', Project_ID: 'P-1', Approval_Status: 'Submitted', Record_Revision: 1, Notes: 'original' };
+  const row = Object.assign({}, before);
+  const context = {
+    evmPriorAuditIds_: () => [],
+    findRecordRowById_: () => Object.assign({}, row),
+    updateRecordById_: (_tab, _field, _id, patch) => Object.assign(row, patch),
+    evmWriteAudit_: () => { row.Notes = 'concurrent note edit'; throw new Error('injected audit failure'); },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('ActualCosts', 'Actual_Cost_ID', 'AC-3', before,
+    { Approval_Status: 'Approved', Record_Revision: 2 }, {}, 'REVIEW_EVM', 'test'),
+    /injected audit failure/);
+  assert.equal(row.Approval_Status, 'Submitted');
+  assert.equal(row.Record_Revision, 1);
+  assert.equal(row.Notes, 'concurrent note edit');
+});
+
+test('EVM update compensation refuses to overwrite an intervening change to a transaction-owned field', () => {
+  const start = source.indexOf('function evmPersistUpdateAndAuditUnderLock_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  const before = { Actual_Cost_ID: 'AC-4', Project_ID: 'P-1', Approval_Status: 'Submitted', Record_Revision: 1 };
+  const row = Object.assign({}, before);
+  const context = {
+    evmPriorAuditIds_: () => [],
+    findRecordRowById_: () => Object.assign({}, row),
+    updateRecordById_: (_tab, _field, _id, patch) => Object.assign(row, patch),
+    evmWriteAudit_: () => { row.Approval_Status = 'Suspended'; throw new Error('injected audit failure'); },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('ActualCosts', 'Actual_Cost_ID', 'AC-4', before,
+    { Approval_Status: 'Approved', Record_Revision: 2 }, {}, 'REVIEW_EVM', 'test'),
+    /automatic rollback was incomplete.*changed outside the expected transaction after-image/);
+  assert.equal(row.Approval_Status, 'Suspended');
+  assert.equal(row.Record_Revision, 2);
 });
