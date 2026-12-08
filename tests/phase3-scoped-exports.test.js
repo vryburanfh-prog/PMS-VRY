@@ -74,7 +74,8 @@ function runExport(dataset, rowsByTab, options) {
     resolvePhase10PermCtx_: () => ({ email: 'pm@example.test' }),
     assertUniqueProcurementIdsForRollup_: rows => assertUniqueExportRows(rows, 'Procurement_ID', 'Procurement CSV export'),
     assertUniqueFinancialIdsForRollup_: rows => assertUniqueExportRows(rows, 'Financial_ID', 'Financial CSV export'),
-    assertUniqueProjectIdsForRollup_: rows => assertUniqueExportRows(rows, 'Project_ID', 'Portfolio CSV export')
+    assertUniqueProjectIdsForRollup_: rows => assertUniqueExportRows(rows, 'Project_ID', 'Portfolio CSV export'),
+    assertUniqueWorkloadAssignmentIds_: rows => assertUniqueExportRows(rows, 'Assignment_ID', 'Team Workload CSV export')
   };
   vm.createContext(context);
   const fn = vm.runInContext('(' + exportSource + ')', context);
