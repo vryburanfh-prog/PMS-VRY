@@ -1395,3 +1395,12 @@ Scope remains Node/VM/mock/static validation; live Apps Script and Google Sheets
 Exact tested PR head: 27eaf27025224b8c731236a00e7856b5c7a1241e. Project Controls **779/779**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,256 passed / 0 failed**. Runs: [48092375847](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375847), [48092375991](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375991), [48092375554](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375554). Handover archive build: [48092375685](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375685).
 
 Scope remains Node/VM/mock/static validation; live Apps Script and Google Sheets rollback/concurrency behavior remain unverified.
+## 2026-12-08 — Progress Log create rollback regression
+
+| Workflow | Required behavior | Regression evidence |
+|---|---|---|
+| Progress Log create/audit/progress compensation | Capture the persisted generated-ID row; re-read unique identity; delete only when every persisted field equals the captured after-image; verify deletion readback | Added regression assertions for after-image capture, exact comparison, changed-row refusal, and post-delete absence verification |
+
+Exact tested PR head: 3be8bc955470d98a9ac41366d7c7ac565290116c. Project Controls **780/780**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,257 passed / 0 failed**. Runs: [48093040994](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040994), [48093040983](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040983), [48093040936](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040936). Handover archive build: [48093040978](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040978).
+
+Scope remains Node/VM/mock/static validation; live Apps Script and Google Sheets rollback/concurrency behavior remain unverified.
