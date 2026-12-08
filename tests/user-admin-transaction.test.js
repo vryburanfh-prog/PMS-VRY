@@ -68,6 +68,18 @@ test('apiUpdateUser refuses to restore session or assignment IDs that changed ow
   assert.ok(sessionGuard >= 0 && sessionWrite > sessionGuard,
     'a same-ID session must still belong to the target user before restoration');
 
+  const sessionBeforeImageGuard = body.indexOf('assertAuthSessionRollbackMatchesBeforeImage_(matches[0], session, userId)');
+  const sessionTimestampGuard = body.indexOf('currentRevokedAt !== sessionRevocationTimestamp', sessionBeforeImageGuard);
+  const sessionFieldRestore = body.indexOf("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, {", sessionTimestampGuard);
+  assert.ok(sessionBeforeImageGuard >= 0 && sessionTimestampGuard > sessionBeforeImageGuard &&
+    sessionFieldRestore > sessionTimestampGuard,
+    'session rollback must compare the before-image and exact transaction revocation timestamp before restoring only Revoked_At');
+  assert.match(body, /if \(!sessionRevocationAttempted\) return;/,
+    'session rollback must not rewrite snapshots when this update did not attempt revocation');
+  assert.match(body, /Session disappeared during rollback; restoration is unsafe/);
+  assert.doesNotMatch(body.slice(sessionBeforeImageGuard, body.indexOf("attemptRollback('project assignments'", sessionBeforeImageGuard)), /insertRecords_\(/,
+    'rollback must not recreate a session that disappeared outside this transaction');
+
   const assignmentGuard = body.indexOf('const belongsToTarget =');
   const assignmentProjectGuard = body.indexOf("String(current.Project_ID || '').trim() !== String(row.Project_ID || '').trim()");
   const assignmentWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row)");
@@ -138,7 +150,7 @@ test('session rollback restores only the original session with Revoked_At as the
   assert.throws(() => helper(Object.assign({}, revoked, { Token_Hash: 'replacement-hash' }), snapshot, 'USR-1'),
     /differs from the revocation before-image/);
 
-  for (const endpointName of ['apiAdminResetPassword', 'apiToggleUserStatus']) {
+  for (const endpointName of ['apiAdminResetPassword', 'apiToggleUserStatus', 'apiUpdateUser']) {
     const body = extractFunction(endpointName);
     assert.match(body, /assertAuthSessionRollbackMatchesBeforeImage_\(/,
       endpointName + ' must validate a same-ID session before restoring its snapshot');
