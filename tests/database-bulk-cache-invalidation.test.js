@@ -70,6 +70,67 @@ test('shared database lookup and row mutation helpers reject duplicate IDs befor
 });
 
 
+test('single-record updates reject primary-key mutation before any sheet write', () => {
+  const helper = databaseHelper('updateRecordById_');
+  const grid = [['Record_ID', 'Value'], ['R-1', 'before']];
+  let writes = 0;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues: () => grid.slice(row - 1, row - 1 + numRows)
+          .map(values => values.slice(column - 1, column - 1 + numColumns)),
+        setValues(values) {
+          writes++;
+          values.forEach((valuesRow, r) => valuesRow.forEach((value, c) => {
+            grid[row - 1 + r][column - 1 + c] = value;
+          }));
+        }
+      };
+    }
+  };
+  const context = {
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {}
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.updateRecordById_('Users', 'Record_ID', 'R-1',
+    { Record_ID: 'R-2', Value: 'after' }), /Primary key column "Record_ID" is immutable/);
+  assert.deepEqual(grid, [['Record_ID', 'Value'], ['R-1', 'before']]);
+  assert.equal(writes, 0, 'primary-key mutation must be rejected before the first write');
+});
+
+test('single-record updates may pass the unchanged primary key without mutating identity', () => {
+  const helper = databaseHelper('updateRecordById_');
+  const grid = [['Record_ID', 'Value'], ['R-1', 'before']];
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues: () => grid.slice(row - 1, row - 1 + numRows)
+          .map(values => values.slice(column - 1, column - 1 + numColumns)),
+        setValues(values) {
+          values.forEach((valuesRow, r) => valuesRow.forEach((value, c) => {
+            grid[row - 1 + r][column - 1 + c] = value;
+          }));
+        }
+      };
+    }
+  };
+  const context = {
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {}
+  };
+  vm.runInNewContext(helper, context);
+  context.updateRecordById_('Users', 'Record_ID', 'R-1',
+    { Record_ID: 'R-1', Value: 'after' });
+  assert.deepEqual(grid, [['Record_ID', 'Value'], ['R-1', 'after']]);
+});
+
 test('multi-sheet transaction ID preflight rejects missing, repeated, or ambiguous record IDs', () => {
   const start = database.indexOf('function assertUniqueRecordIdsForMutation_(');
   const end = database.indexOf('\nfunction ', start + 1);
