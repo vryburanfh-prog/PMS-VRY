@@ -1635,3 +1635,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact source/test head:** `5429ea96c92dbb3a58716326e65f7fb35224c98f`.
 - **CI:** all three workflows passed on this exact head: Project Health [#48056897962](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056897962), Project Controls [#48056890016](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056890016), and PMO Snapshot Insert Integrity [#48056890015](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056890015).
 - **Disposition:** user-deletion rollback no longer overwrites a changed same-ID row. This is Node/VM/source-level evidence; no live Sheets rollback injection or deployed Apps Script test was performed.
+
+
+## 2026-12-08 — Account lifecycle snapshots use the refreshed session inventory
+
+- **Finding:** the user-deletion and deactivation paths captured `Auth_Sessions` snapshots before calling the shared identity validator. After that validator was hardened to invalidate the cache, those callers still retained their earlier potentially stale snapshots for rollback.
+- **Correction:** both paths now take their rollback session snapshots directly from the array returned by `assertUserAuthSessionIdentitiesUnique_`, so uniqueness validation and the before-image use the same refreshed table read. Activation does not take an unnecessary session snapshot.
+- **Regression coverage:** added endpoint-level contract assertions that deletion and deactivation use the identity helper's returned rows and do not separately read a potentially stale session snapshot first.
+- **Exact source/test head:** `ba68706d34581ec9d8689901eb473b848625748e`.
+- **CI:** all three workflows passed on this exact head: Project Health [#48057249665](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48057249665), Project Controls [#48057249627](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48057249627), and PMO Snapshot Insert Integrity [#48057249647](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48057249647).
+- **Disposition:** deletion/deactivation rollback snapshots and global session-identity validation now share one refreshed inventory. This is Node/VM/source-level evidence; no live Sheets cache or deployed Apps Script behavior was tested.
