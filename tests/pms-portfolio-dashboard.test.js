@@ -608,3 +608,45 @@ test('project procurement and financial view rejects missing or duplicate source
  assert.match(endpoint, /assertUniqueProcurementIdsForRollup_\(procurementItems, 'Procurement and financial project view'\)/);
  assert.match(endpoint, /assertUniqueFinancialIdsForRollup_\(financialItems, 'Procurement and financial project view'\)/);
 });
+
+
+test('workload reporting rejects missing and duplicate visible Assignment_ID values across all read paths', () => {
+ const vm = require('node:vm');
+ const helperStart = appsScriptSource.indexOf('function assertUniqueWorkloadAssignmentIds_(');
+ const helperEnd = appsScriptSource.indexOf('\\nfunction ', helperStart + 10);
+ assert.ok(helperStart >= 0 && helperEnd > helperStart);
+ const helper = vm.runInNewContext('(' + appsScriptSource.slice(helperStart, helperEnd) + ')');
+ assert.equal(helper([
+  { Assignment_ID: 'ASG-0001', Assigned_Project_ID: 'P-1' },
+  { Assignment_ID: 'ASG-0002', Assigned_Project_ID: 'P-2' }
+ ], 'Workload test'), true);
+ assert.throws(() => helper([
+  { Assignment_ID: 'ASG-0001' }, { Assignment_ID: 'ASG-0001' }
+ ], 'Workload test'), /duplicate Assignment_ID "ASG-0001"/);
+ assert.throws(() => helper([{ Assigned_Project_ID: 'P-1' }], 'Workload test'), /missing Assignment_ID/);
+
+ const portfolioStart = appsScriptSource.indexOf('function apiGetPortfolioData(');
+ const portfolioEnd = appsScriptSource.indexOf('\\nfunction ', portfolioStart + 10);
+ const portfolioFn = appsScriptSource.slice(portfolioStart, portfolioEnd);
+ assert.ok(portfolioFn.includes("assertUniqueWorkloadAssignmentIds_(visibleWorkloadRows, 'Portfolio reporting')"));
+
+ const executiveStart = appsScriptSource.indexOf('function apiGetExecutiveDashboardData(');
+ const executiveEnd = appsScriptSource.indexOf('\\nfunction ', executiveStart + 10);
+ const executiveFn = appsScriptSource.slice(executiveStart, executiveEnd);
+ assert.ok(executiveFn.includes("assertUniqueWorkloadAssignmentIds_(workloadAll, 'Executive dashboard')"));
+
+ const teamStart = appsScriptSource.indexOf('function apiGetTeamWorkloadData(');
+ const teamEnd = appsScriptSource.indexOf('\\nfunction ', teamStart + 10);
+ const teamFn = appsScriptSource.slice(teamStart, teamEnd);
+ assert.ok(teamFn.includes("assertUniqueWorkloadAssignmentIds_(visibleWorkloadRows, 'Team Workload')"));
+
+ const reportStart = appsScriptSource.indexOf('function apiGetProjectModuleReportData(');
+ const reportEnd = appsScriptSource.indexOf('\\nfunction ', reportStart + 10);
+ const reportFn = appsScriptSource.slice(reportStart, reportEnd);
+ assert.ok(reportFn.includes("assertUniqueWorkloadAssignmentIds_(rows, 'Project module report export')"));
+
+ const csvStart = appsScriptSource.indexOf('function apiExportScopedDatasetCsv(');
+ const csvEnd = appsScriptSource.indexOf('\\nfunction ', csvStart + 10);
+ const csvFn = appsScriptSource.slice(csvStart, csvEnd);
+ assert.ok(csvFn.includes("assertUniqueWorkloadAssignmentIds_(rows, 'Team Workload CSV export')"));
+});
