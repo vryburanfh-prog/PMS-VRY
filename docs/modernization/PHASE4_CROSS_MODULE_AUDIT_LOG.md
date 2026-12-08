@@ -1565,3 +1565,14 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact tested source/test head:** ae2de743a6f4320b7074fab0fad1d01cb6e0f4c0.
 - **CI:** Project Controls **738/738**, Project Health **237/237**, PMO Snapshot Insert Integrity **221/221** — **1,196 passed / 0 failed**. [Project Controls run #47888552703](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552703) · [Project Health run #47888552536](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552536) · [PMO Snapshot Integrity run #47888552635](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552635).
 - **Disposition:** EVM approval and calculation now independently fail closed on ambiguous or inconsistent active Financial Monitoring source provenance. Live Apps Script/Sheets behavior remains unverified; no deployment, migration, production data change, or paid service was used.
+
+
+
+## 2026-12-08 — Carry-forward security review: database import and client-deck identity
+
+- Holistic branch review found the old Phase 1 formula-injection remediation (PR #5) was not present in main or the Phase 4 branch. Database import read source values and passed them to Sheets setValues without treating formula-like strings as literal text.
+- Added sanitizeImportedSheetRows_ to preserve numbers, booleans, dates, nulls, and ordinary text while prefixing imported strings whose first non-whitespace character is =, +, -, or @. The import plan now stores only sanitized rows before any destination write.
+- Added two regressions to tests/phase3-database-reset.test.js: typed-value preservation/formula-like text sanitization, and verification that sanitization occurs between source read and import-plan construction.
+- The old client-deck ID PR (#26) proposed a UUID suffix. Current Phase 4 source already provides uniqueness differently: while holding the deck ScriptLock it reads existing IDs, allocates a deterministic suffix when the timestamp ID collides, and inserts through insertRecordWithProvidedId_. Added a regression for this locked sequence and wired tests/client-deck-public-route.test.js into Project Controls CI.
+- Exact tested head b6af923689bf17726e212c14935676d2a16648a6: Project Controls 750/750; Project Health 237/237; PMO Snapshot Insert Integrity 222/222; total 1,209 passed / 0 failed. Runs: [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48022910334), [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48022910776), [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48022910378).
+- Validation is Node/VM/static source-level evidence. Google Sheets formula interpretation, live database import/rollback, and deployed Apps Script behavior remain unverified. PR #108 remains draft and unmerged.
