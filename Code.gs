@@ -625,6 +625,28 @@ function apiUpdateUser(userId, payload) {
     lock.releaseLock();
   }
 }
+function assertAuthSessionRollbackMatchesBeforeImage_(currentRow, snapshotRow, userId) {
+  if (String(currentRow.User_ID || '').trim() !== String(userId || '').trim()) {
+    throw new Error('Session_ID now belongs to a different user; restoration is unsafe');
+  }
+  const expectedKeys = Object.keys(snapshotRow).filter(function (key) {
+    return key !== '_rowIndex' && key !== 'Revoked_At';
+  }).sort();
+  const currentKeys = Object.keys(currentRow).filter(function (key) {
+    return key !== '_rowIndex' && key !== 'Revoked_At';
+  }).sort();
+  const matchesBeforeImage = expectedKeys.length === currentKeys.length &&
+    expectedKeys.every(function (key, index) {
+      return key === currentKeys[index] &&
+        String(currentRow[key] == null ? '' : currentRow[key]) ===
+        String(snapshotRow[key] == null ? '' : snapshotRow[key]);
+    });
+  if (!matchesBeforeImage) {
+    throw new Error('Session record differs from the revocation before-image; restoration is unsafe');
+  }
+  return true;
+}
+
 function apiAdminResetPassword(userId, newPassword) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -708,8 +730,10 @@ function apiAdminResetPassword(userId, newPassword) {
               return String(currentRow.Session_ID || '').trim() === id;
             });
             if (matches.length > 1) throw new Error('Duplicate Session_ID; restoration is unsafe');
-            if (matches.length === 1) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', id, row);
-            else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [row]);
+            if (matches.length === 1) {
+              assertAuthSessionRollbackMatchesBeforeImage_(matches[0], row, userId);
+              updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', id, row);
+            } else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [row]);
           } catch (restoreError) {
             sessionErrors.push('Prior session ' + (id || '[missing]') + ' restoration: ' +
               String(restoreError && restoreError.message || restoreError));
@@ -1074,8 +1098,10 @@ function apiToggleUserStatus(userId, setActive, reason) {
               return String(row.Session_ID || '').trim() === sessionId;
             });
             if (matches.length > 1) throw new Error('Duplicate Session_ID; restoration is unsafe');
-            if (matches.length === 1) updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, session);
-            else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session]);
+            if (matches.length === 1) {
+              assertAuthSessionRollbackMatchesBeforeImage_(matches[0], session, id);
+              updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, session);
+            } else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session]);
           } catch (restoreError) {
             sessionErrors.push('Prior session ' + (sessionId || '[missing]') + ' restoration: ' +
               String(restoreError && restoreError.message || restoreError));
