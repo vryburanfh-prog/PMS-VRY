@@ -191,6 +191,8 @@ function runExecutiveDashboardData(options) {
   const context = {
     assertUniqueProjectIdsForRollup_: () => true,
     assertUniqueFinancialIdsForRollup_: () => true,
+    assertUniqueWorkloadAssignmentIds_: vm.runInNewContext('(' + extractFunction('assertUniqueWorkloadAssignmentIds_') + ')'),
+    isActiveTeamWorkloadAssignment_: vm.runInNewContext('(' + extractFunction('isActiveTeamWorkloadAssignment_') + ')'),
     assertPermission_: () => ctx,
     resolvePhase11TabName_: kind => ({
       projects: 'Projects', workload: 'Workload', financials: 'Financial',
