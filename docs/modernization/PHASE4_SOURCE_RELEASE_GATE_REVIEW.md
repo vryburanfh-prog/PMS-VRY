@@ -1264,3 +1264,15 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - PMO Snapshot Insert Integrity: **233 passed / 0 failed** — [run #48072972170](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48072972170).
 - **Total: 1,247 passed / 0 failed.** All three workflows completed successfully on the exact source/test head above. Subsequent documentation commits do not change application or test behavior.
 - **Boundary:** Node/VM/mock/static validation only. No live Apps Script session rollback acceptance, deployment, migration, or production data modification is claimed.
+
+
+## 2026-12-08 — Password-reset and deactivation session rollback validation
+
+- **Correction:** `apiAdminResetPassword()` and `apiToggleUserStatus()` now pass one exact transaction revocation timestamp to `revokeUserAuthSessions_()`. Their outer compensation runs only when revocation was attempted, re-reads each session, requires a unique same-owner record matching the complete non-revocation before-image, and accepts only the original or exact transaction-written `Revoked_At`. It restores only `Revoked_At`; missing, duplicate, changed, or unexpectedly timestamped sessions fail closed rather than being recreated.
+- **Concurrent-session handling:** both workflows retain independent cleanup attempts for sessions created during the credential-reset/deactivation window. A cleanup failure is recorded without preventing the original session restoration attempts.
+- **Exact tested source/test head:** `aae86925b6d3d992a0f88e59c0529743cc51d4df`.
+- Project Controls: **773 passed / 0 failed** — [run #48073906307](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48073906307).
+- Project Health: **242 passed / 0 failed** — [run #48073906399](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48073906399).
+- PMO Snapshot Insert Integrity: **233 passed / 0 failed** — [run #48073906401](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48073906401).
+- **Total: 1,248 passed / 0 failed.** All three workflows passed on the exact source/test head above. Subsequent documentation commits do not change application or test behavior.
+- **Boundary:** Node/VM/mock/static validation only. No live Apps Script session mutation, deployment, migration, or production data modification is claimed.
