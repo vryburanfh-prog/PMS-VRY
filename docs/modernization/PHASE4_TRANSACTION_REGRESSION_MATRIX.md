@@ -1276,3 +1276,14 @@ Scope remains Node/VM/mock/static validation; no live Sheets mutation was perfor
 Exact source/test head: `f767bf2ed703154a9a29eaf7739dbfd2d349fd54`. Project Controls **772/772**, Project Health **242/242**, PMO Snapshot Insert Integrity **233/233**; **1,247 passed / 0 failed**. Runs: [48069456536](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456536), [48069456393](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456393), [48069456358](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456358).
 
 Scope remains Node/VM/mock/static validation; live Apps Script cache behavior is not claimed.
+
+
+## 2026-12-08 — Session revocation compare-before-restore
+
+| Workflow | Required behavior | Regression evidence |
+|---|---|---|
+| `revokeUserAuthSessions_` compensation | Re-read unique session identity, verify owner and all non-revocation fields, accept only the original or transaction-written revocation timestamp, and restore only `Revoked_At` | Auth lifecycle assertions require the shared before-image guard and timestamp guard, prohibit whole-row snapshot writes, and existing helper tests reject changed ownership or session fields |
+
+Exact source/test head: `84fa8d614fb1229d30c3d79b9a9b0447004529d0`. Project Controls **772/772**, Project Health **242/242**, PMO Snapshot Insert Integrity **233/233**; **1,247 passed / 0 failed**. Runs: [48070142188](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48070142188), [48070142173](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48070142173), [48070142317](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48070142317).
+
+Scope remains Node/VM/mock/static validation; deployed Apps Script and live spreadsheet behavior remain unverified.
