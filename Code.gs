@@ -406,6 +406,15 @@ function apiCreateUser(userPayload) {
             return key === rightKeys[index] && sameValue(left[key], right[key]);
           });
         };
+        Object.keys(assignmentAfterImages).forEach(function (assignmentId) {
+          if (originalsById[assignmentId]) return;
+          const matches = assignments.filter(function (row) {
+            return String(row.Assignment_ID || '').trim() === assignmentId;
+          });
+          if (matches.length !== 1 || !matchesImage(matches[0], assignmentAfterImages[assignmentId])) {
+            throw new Error('Created assignment is missing, ambiguous, or changed from its transaction after-image: ' + assignmentId);
+          }
+        });
         const related = assignments.filter(function (row) {
           return String(row.User_ID || '').trim() === createdUserId ||
             (targetEmail && String(row.User_Email || '').trim().toLowerCase() === targetEmail);
@@ -870,6 +879,15 @@ function apiUpdateUser(userId, payload) {
           if (!assignmentAfterImages) throw new Error('Assignment after-images were not captured; cleanup is unsafe.');
           invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
           const currentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+          Object.keys(assignmentAfterImages).forEach(function (assignmentId) {
+            if (originalById[assignmentId]) return;
+            const matches = currentRows.filter(function (row) {
+              return String(row.Assignment_ID || '').trim() === assignmentId;
+            });
+            if (matches.length !== 1 || !matchesImage(matches[0], assignmentAfterImages[assignmentId])) {
+              throw new Error('Created assignment is missing, ambiguous, or changed from its transaction after-image: ' + assignmentId);
+            }
+          });
           const currentRelated = currentRows.filter(function (row) {
             const rowId = String(row.User_ID || '').trim();
             const rowEmail = String(row.User_Email || '').trim().toLowerCase();
