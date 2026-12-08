@@ -1255,6 +1255,7 @@ test('project control registry does not read WBS references without WBS schedule
     CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
     DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs' } },
     assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true } } }),
+    assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
     getTableRecords_: tab => { reads.push(tab); return [{ Project_ID: 'P-1', Risk_ID: 'R-1' }]; }
   };
   const result = vm.runInNewContext('(' + fn + ')', context)('P-1', 'risk');
@@ -1741,4 +1742,36 @@ test('project reference name maps reject duplicate WBS IDs and conflicting emplo
       { Assigned_Project_ID: 'P-1', Employee_ID: 'E-1', Employee_Name: 'Alicia' }
     ]
   }), /conflicting Employee_Name values/);
+});
+
+
+test('Project Controls registry rejects duplicate registry and WBS reference identities', () => {
+  const fn = extractFunction('apiGetProjectControlRegistry');
+  const base = {
+    CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
+    DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs' } },
+    assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true }, WBS_Schedule: { view: true } } }),
+    assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
+    getOptionalTableRecords_: tab => datasets[tab] || []
+  };
+  let datasets = {
+    Risks: [
+      { Project_ID: 'P-1', Risk_ID: 'R-1' },
+      { Project_ID: 'P-1', Risk_ID: 'R-1' }
+    ],
+    MainWbs: [], SubWbs: []
+  };
+  let context = Object.assign({}, base, { getTableRecords_: tab => datasets[tab] || [] });
+  assert.throws(() => vm.runInNewContext('(' + fn + ')', context)('P-1', 'risk'), /duplicate Risk_ID/);
+
+  datasets = {
+    Risks: [{ Project_ID: 'P-1', Risk_ID: 'R-1' }],
+    MainWbs: [
+      { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'A' },
+      { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'B' }
+    ],
+    SubWbs: []
+  };
+  context = Object.assign({}, base, { getTableRecords_: tab => datasets[tab] || [] });
+  assert.throws(() => vm.runInNewContext('(' + fn + ')', context)('P-1', 'risk'), /duplicate Main_WBS_ID/);
 });
