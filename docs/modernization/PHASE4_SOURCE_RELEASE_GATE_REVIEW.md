@@ -1302,3 +1302,16 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - PMO Snapshot Insert Integrity: **233 passed / 0 failed** — [run #48074901265](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48074901265).
 - **Total: 1,250 passed / 0 failed.** All three workflows passed on the exact source/test head above. Subsequent documentation commits do not change application or test behavior.
 - **Boundary:** Node/VM/mock/static validation only. No live Apps Script credential update, deployment, migration, or production data modification is claimed.
+
+
+## 2026-12-08 — Administrator account lifecycle rollback release-gate evidence
+
+- [x] User-profile update rollback verifies a unique target identity and restores the before-image only when the current row exactly matches the transaction after-image.
+- [x] User project-assignment rollback validates non-transaction fields against the before-image, allows only original or intended transaction values, verifies created assignment identities globally, and avoids recreating missing rows.
+- [x] User activation/deactivation rollback restores only the transaction-owned status fields after a before-image and expected-value check.
+- [x] User creation rollback verifies the created profile before deletion and safely handles generated-ID append persist-then-throw using the exact insert payload.
+- [x] Password credential creation exposes its generated insert image before append; compensation removes only the exact transaction-created credential and verifies readback.
+- [x] All three free GitHub Actions workflows passed on exact source/test head `e1d713ef8ba8ae9f381e053261237bfce75740de`: Project Controls **776/776**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,253 passed / 0 failed**.
+- [ ] Live Apps Script/Sheets account lifecycle rollback, real manual-edit concurrency, browser acceptance, and deployed-runtime acceptance remain unverified and are not represented as passed.
+
+**Disposition:** the reviewed source-level Administrator account lifecycle rollback gaps are closed. Phase 4 remains open pending final source-level reconciliation and handover packaging; no merge, deployment, migration, or production data modification is claimed.
