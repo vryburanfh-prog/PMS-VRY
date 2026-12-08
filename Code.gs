@@ -687,13 +687,19 @@ function apiAdminResetPassword(userId, newPassword) {
         String(row.Record_ID || '') === String(userId);
     }).map(function(row) { return String(row.Audit_ID || '').trim(); });
     let resetAuditAttempted = false;
+    let resetCredentialPatch = null;
     let sessionRevocationTimestamp = '';
     let sessionRevocationAttempted = false;
     try {
       const salt = authRandomToken_();
-      updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, {
-        Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_()
-      });
+      resetCredentialPatch = {
+        Password_Salt: salt,
+        Password_Hash: hashPassword_(newPassword, salt),
+        Failed_Attempts: 0,
+        Locked_Until: '',
+        Updated_At: getNowTimestamp_()
+      };
+      updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, resetCredentialPatch);
       sessionRevocationTimestamp = getNowTimestamp_();
       sessionRevocationAttempted = true;
       revokeUserAuthSessions_(userId, sessionRevocationTimestamp);
@@ -704,7 +710,44 @@ function apiAdminResetPassword(userId, newPassword) {
       const rollbackErrors = [];
       function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
       attempt('password credential', function() {
-        updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, oldCredential);
+        if (!resetCredentialPatch) return;
+        invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+        const currentMatches = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function(row) {
+          return String(row.Credential_ID || '').trim() === String(oldCredential.Credential_ID || '').trim();
+        });
+        if (currentMatches.length !== 1) throw new Error('Credential_ID is missing or ambiguous during rollback; restoration is unsafe');
+        const current = currentMatches[0];
+        if (String(current.User_ID || '').trim() !== String(userId || '').trim()) {
+          throw new Error('Credential_ID now belongs to another user; restoration is unsafe');
+        }
+        const resetFields = Object.keys(resetCredentialPatch);
+        const originalKeys = Object.keys(oldCredential).filter(function(key) { return key !== '_rowIndex'; }).sort();
+        const currentKeys = Object.keys(current).filter(function(key) { return key !== '_rowIndex'; }).sort();
+        const resetFieldMap = Object.create(null);
+        resetFields.forEach(function(key) { resetFieldMap[key] = true; });
+        const unchangedFieldsMatch = originalKeys.filter(function(key) { return !resetFieldMap[key]; }).length ===
+          currentKeys.filter(function(key) { return !resetFieldMap[key]; }).length &&
+          originalKeys.filter(function(key) { return !resetFieldMap[key]; }).every(function(key) {
+            return currentKeys.indexOf(key) !== -1 &&
+              String(current[key] == null ? '' : current[key]) === String(oldCredential[key] == null ? '' : oldCredential[key]);
+          });
+        if (!unchangedFieldsMatch) throw new Error('Credential record differs from the password-reset before-image; restoration is unsafe');
+        const restorePatch = {};
+        resetFields.forEach(function(key) {
+          const originalValue = oldCredential[key];
+          const currentValue = current[key];
+          const expectedValue = resetCredentialPatch[key];
+          const same = function(left, right) {
+            return String(left == null ? '' : left) === String(right == null ? '' : right);
+          };
+          if (!same(currentValue, originalValue) && !same(currentValue, expectedValue)) {
+            throw new Error('Credential field ' + key + ' changed after the attempted reset; restoration is unsafe');
+          }
+          if (!same(currentValue, originalValue)) restorePatch[key] = originalValue;
+        });
+        if (Object.keys(restorePatch).length) {
+          updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, restorePatch);
+        }
       });
       attempt('auth sessions', function() {
         if (!sessionRevocationAttempted) return;
