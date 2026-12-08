@@ -43,6 +43,23 @@ test('apiUpdateUser captures fresh before-images for every table it may mutate',
   }
 });
 
+test('apiUpdateUser profile rollback verifies the exact after-image before restoring the before-image', () => {
+  const body = extractFunction('apiUpdateUser');
+  const capture = body.indexOf('updatedUserAfterImage = Object.assign({}, result.updated)');
+  const rollback = body.indexOf("attemptRollback('user profile'");
+  const uniqueRead = body.indexOf("getTableRecords_(DB_CONFIG.TABS.USERS)", rollback);
+  const beforeImageNoop = body.indexOf('if (matchesImage(current, rollbackSnapshots.user)) return;', uniqueRead);
+  const afterImageGuard = body.indexOf('if (!matchesImage(current, updatedUserAfterImage))', beforeImageNoop);
+  const restore = body.indexOf("updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, restore)", afterImageGuard);
+  assert.ok(capture >= 0 && rollback > capture && uniqueRead > rollback &&
+    beforeImageNoop > uniqueRead && afterImageGuard > beforeImageNoop && restore > afterImageGuard,
+    'profile compensation must re-read a unique user, recognize an unchanged before-image, and restore only an exact transaction after-image');
+  assert.match(body, /User_ID is missing or ambiguous during rollback; restoration is unsafe/);
+  assert.match(body, /User profile differs from the attempted update after-image; restoration is unsafe/);
+  assert.doesNotMatch(body, /updateRecordById_\(DB_CONFIG\.TABS\.USERS, 'User_ID', userId, rollbackSnapshots\.user\)/,
+    'profile rollback must not blindly overwrite a changed same-ID user row');
+});
+
 test('apiUpdateUser verifies newly-created assignment deletion and still attempts original-row restoration', () => {
   const body = extractFunction('apiUpdateUser');
   const cleanupStart = body.indexOf('const createdRows = currentRelated.filter');
