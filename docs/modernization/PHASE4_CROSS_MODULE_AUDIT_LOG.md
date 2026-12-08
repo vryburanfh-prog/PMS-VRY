@@ -1806,3 +1806,15 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - The package includes source, tests, fixtures, modernization documentation, and CI workflow definitions. It excludes project IDs, spreadsheet IDs, secrets, credentials, `appsscript.json`, and `.clasp.json`.
 - Exact application/test validation head remains `e1d713ef8ba8ae9f381e053261237bfce75740de`: Project Controls 776/776, Project Health 242/242, PMO Snapshot Insert Integrity 235/235 — **1,253 passed / 0 failed**.
 - **Disposition:** the pending Phase 4 source-level audit and handover artifacts carried by PR #108 are assembled. Live Apps Script/Sheets, real identity, browser, and production deployment acceptance remain unverified. PR #108 remains Draft/Open/Unmerged; Phase 5 implementation has not started. The 18 authoritative legacy-header gaps remain a Phase 5 fresh-database evidence dependency.
+
+## 2026-12-08 — EVM update rollback compare-before-restore
+
+- **Finding:** the shared EVM update-and-audit helper restored a complete stale record snapshot when an approval/review update or its audit append failed. That could overwrite unrelated concurrent edits or a newer value in a field changed by the transaction.
+- **Correction:** compensation now re-reads the unique record identity, compares every transaction-owned field against its captured before-image and exact intended after-image, and restores only fields still holding the intended transaction value. Already-restored fields are no-ops; missing, ambiguous, replaced, or unexpectedly changed records fail closed. Unrelated fields are never replayed from the stale snapshot.
+- **Regression coverage:** added tests proving unrelated concurrent edits survive rollback and unexpected edits to transaction-owned fields are preserved while incomplete rollback is surfaced.
+- **Exact tested PR head:** `98ddea54f7c519000cc4d592ac30cea77628bb85`.
+- Project Controls: **778 passed / 0 failed** — [run #48088511678](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511678).
+- Project Health: **242 passed / 0 failed** — [run #48088511525](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511525).
+- PMO Snapshot Insert Integrity: **235 passed / 0 failed** — [run #48088511532](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511532).
+- **Total: 1,255 passed / 0 failed.** The Phase 4 source handover package also rebuilt successfully on this exact head — [run #48088501163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088501163).
+- **Boundary:** Node/VM/mock/static validation only. Live Apps Script/Sheets rollback behavior remains unverified; no deployment, migration, or production data modification occurred.
