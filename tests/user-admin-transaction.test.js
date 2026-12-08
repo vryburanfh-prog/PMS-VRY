@@ -60,22 +60,32 @@ test('apiUpdateUser profile rollback verifies the exact after-image before resto
     'profile rollback must not blindly overwrite a changed same-ID user row');
 });
 
-test('apiUpdateUser verifies newly-created assignment deletion and still attempts original-row restoration', () => {
+test('apiUpdateUser assignment rollback deletes or restores only exact transaction after-images', () => {
   const body = extractFunction('apiUpdateUser');
-  const cleanupStart = body.indexOf('const createdRows = currentRelated.filter');
-  const cleanupDelete = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds)", cleanupStart);
+  const captureStart = body.indexOf('const assignmentUpdateTimestamp = getNowTimestamp_()');
+  const captureFinally = body.indexOf('finally {', captureStart);
+  const afterImageCapture = body.indexOf('assignmentAfterImages = Object.create(null)', captureFinally);
+  const globalIdentityCheck = body.indexOf('globalMatches.length !== 1', afterImageCapture);
+  const cleanupStart = body.indexOf('const createdRows = currentRelated.filter', globalIdentityCheck);
+  const createdAfterImageGuard = body.indexOf('Created assignment differs from its transaction after-image; deletion is unsafe', cleanupStart);
+  const cleanupDelete = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds)", createdAfterImageGuard);
   const cleanupReadback = body.indexOf('const remainingCreated =', cleanupDelete);
   const cleanupErrorCapture = body.indexOf("rowErrors.push('Created assignment cleanup:", cleanupStart);
-  const originalRestore = body.indexOf('rollbackSnapshots.assignments.forEach(function (row)', cleanupStart);
-  assert.ok(cleanupStart >= 0 && cleanupDelete > cleanupStart);
-  assert.ok(cleanupReadback > cleanupDelete,
-    'assignment cleanup must invalidate and verify that every created ID is absent');
-  assert.ok(cleanupErrorCapture > cleanupReadback,
-    'cleanup failures must be recorded without aborting the rollback block');
-  assert.ok(originalRestore > cleanupErrorCapture,
-    'original assignments must still be restored after cleanup failure');
-  assert.match(body, /New related assignment rows have missing Assignment_ID values/);
+  const originalRestore = body.indexOf('rollbackSnapshots.assignments.forEach(function (row)', cleanupErrorCapture);
+  const originalAfterImageGuard = body.indexOf('Assignment differs from its transaction after-image; restoration is unsafe', originalRestore);
+  const restore = body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, restore)", originalAfterImageGuard);
+  assert.ok(captureStart >= 0 && captureFinally > captureStart && afterImageCapture > captureFinally &&
+    globalIdentityCheck > afterImageCapture && cleanupStart > globalIdentityCheck &&
+    createdAfterImageGuard > cleanupStart && cleanupDelete > createdAfterImageGuard &&
+    cleanupReadback > cleanupDelete && cleanupErrorCapture > cleanupReadback &&
+    originalRestore > cleanupErrorCapture && originalAfterImageGuard > originalRestore &&
+    restore > originalAfterImageGuard,
+    'assignment compensation must capture persisted after-images and compare them before deleting or restoring rows');
+  assert.match(body, /Assignment after-images were not captured; cleanup is unsafe/);
+  assert.match(body, /Assignment disappeared during rollback; restoration is unsafe/);
   assert.match(body, /Duplicate Assignment_ID; restoration is unsafe/);
+  assert.doesNotMatch(body, /insertRecords_\(DB_CONFIG\.TABS\.PROJECT_ASSIGNMENTS, \[row\]\)/,
+    'rollback must not recreate an assignment that disappeared outside the transaction');
 });
 
 test('apiUpdateUser refuses to restore session or assignment IDs that changed ownership', () => {
@@ -92,11 +102,10 @@ test('apiUpdateUser refuses to restore session or assignment IDs that changed ow
   assert.doesNotMatch(body.slice(sessionBeforeImageGuard, body.indexOf("attemptRollback('project assignments'", sessionBeforeImageGuard)), /insertRecords_\(/,
     'rollback must not recreate a session that disappeared outside this transaction');
 
-  const assignmentGuard = body.indexOf('const belongsToTarget =');
-  const assignmentProjectGuard = body.indexOf("String(current.Project_ID || '').trim() !== String(row.Project_ID || '').trim()");
-  const assignmentWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row)");
-  assert.ok(assignmentGuard >= 0 && assignmentProjectGuard > assignmentGuard && assignmentWrite > assignmentProjectGuard,
-    'a same-ID assignment must still belong to the original user and project before restoration');
+  const assignmentGuard = body.indexOf('matchesImage(current, assignmentAfterImages[id])');
+  const assignmentWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, restore)", assignmentGuard);
+  assert.ok(assignmentGuard >= 0 && assignmentWrite > assignmentGuard,
+    'a same-ID assignment must match the exact transaction after-image before restoration');
 });
 
 
