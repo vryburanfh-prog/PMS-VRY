@@ -489,7 +489,8 @@ test('portfolio and executive workload roll-ups share the same active-assignment
  const executiveStart = appsScriptSource.indexOf('function apiGetExecutiveDashboardData(');
  const executiveEnd = appsScriptSource.indexOf('\nfunction ', executiveStart + 10);
  const executiveEndpoint = appsScriptSource.slice(executiveStart, executiveEnd);
- assert.match(portfolioEndpoint, /activeWorkloadRows = workload\.filter\([\s\S]*?isActiveTeamWorkloadAssignment_\(w\)/);
+ assert.match(portfolioEndpoint, /visibleWorkloadRows = canViewWorkload \? workload\.filter\([\s\S]*?assertUniqueWorkloadAssignmentIds_\(visibleWorkloadRows, 'Portfolio reporting'\)/);
+ assert.match(portfolioEndpoint, /activeWorkloadRows = visibleWorkloadRows\.filter\(isActiveTeamWorkloadAssignment_\)/);
  assert.match(executiveEndpoint, /isActive = isActiveTeamWorkloadAssignment_\(w\)/);
  assert.doesNotMatch(portfolioEndpoint, /String\(w\.Assignment_Status\) !== 'Completed'/);
 });
