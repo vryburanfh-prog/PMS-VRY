@@ -1715,3 +1715,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Source commit:** `43b8d9edc5ff1d8b304b373d852db3fca7f02310`; **source/test head:** `2ab5ff468b61b7b5e44a0911286d587743fff826`.
 - **CI:** Project Controls **772/772** ([#48067165374](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165374)), Project Health **242/242** ([#48067165144](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165144)), and PMO Snapshot Insert Integrity **232/232** ([#48067165160](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165160)); **total 1,246 passed / 0 failed**.
 - **Disposition:** both shared single and bulk record updates now enforce primary-key immutability. Node/VM/CI evidence only; live Sheets mutation behavior remains unverified. No deployment, migration, or production data change occurred.
+
+
+## 2026-12-08 — Single-record update cache invalidation regression
+
+- **Review focus:** shared `updateRecordById_` already invalidated the affected table cache after successful writes and after attempted-write compensation, but the regression suite did not directly assert the successful single-record path.
+- **Coverage added:** a direct VM test now performs a successful single-record update, verifies the before/after return values, and asserts the affected table cache is invalidated exactly once.
+- **No application-source change:** the existing helper behavior passed this added regression test.
+- **Exact source/test head:** `f767bf2ed703154a9a29eaf7739dbfd2d349fd54`.
+- **CI:** Project Controls **772/772** ([#48069456536](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456536)), Project Health **242/242** ([#48069456393](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456393)), and PMO Snapshot Insert Integrity **233/233** ([#48069456358](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456358)); **total 1,247 passed / 0 failed**.
+- **Disposition:** successful single-record update cache invalidation now has direct behavioral regression evidence; the existing failure-compensation test continues to verify invalidation after a persist-then-throw write. Node/VM/CI evidence only; no live Sheets cache/runtime behavior, deployment, migration, or production data modification is claimed.
