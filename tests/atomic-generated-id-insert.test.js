@@ -721,6 +721,48 @@ test('user creation compensates partial cross-sheet writes while retaining the o
 });
 
 
+test('password credential creation exposes its generated insert image before a partial append can throw', () => {
+  const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+  const start = security.indexOf('function createPasswordCredential_(userId, username, password, creationState) {');
+  const open = security.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < security.length; i += 1) {
+    if (security[i] === '{') depth += 1;
+    if (security[i] === '}') { depth -= 1; if (depth === 0) { end = i + 1; break; } }
+  }
+  assert.ok(start >= 0 && end > start);
+  const context = {
+    ensureHybridAuthTables_: () => {},
+    Utilities: { base64EncodeWebSafe: () => 'encoded-salt', computeDigest: () => [] },
+    authRandomToken_: () => 'random-token',
+    hashPassword_: () => 'password-hash',
+    getNowTimestamp_: () => '2026-12-08 00:00:00',
+    DB_CONFIG: { TABS: { AUTH_CREDENTIALS: 'Auth_Credentials' } },
+    insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+      record[idField] = 'CRD-00001';
+      throw new Error('credential append persisted then threw');
+    }
+  };
+  const create = vm.runInNewContext('(' + security.slice(start, end) + ')', context);
+  const state = { record: null };
+  assert.throws(() => create('USR-001', 'new.user', 'long-temporary-password', state), /credential append persisted then threw/);
+  assert.equal(state.record.Credential_ID, 'CRD-00001',
+    'the exact generated credential ID must remain available to the outer compensation');
+});
+
+test('user creation credential rollback removes only the exact transaction-created credential', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiCreateUser(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('credentialCreationAttempted = true'));
+  assert.ok(fn.includes('credentialCreationState.record'));
+  assert.ok(fn.includes('Created credential identity is missing, duplicated, or accompanied by unexpected rows; cleanup is unsafe.'));
+  assert.ok(fn.includes('Created credential differs from its generated insert image; deletion is unsafe.'));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', [credentialId])"));
+  assert.ok(fn.includes('Created credential cleanup readback found a row that remains.'));
+});
+
 test('user creation assignment rollback restores legacy rows only from exact transaction after-images', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiCreateUser(');
