@@ -1380,3 +1380,13 @@ The refreshed source handover archive was built on the same head: [run #48089712
 - [ ] Live Apps Script/Sheets manual-edit concurrency and deployed rollback acceptance remain unverified.
 
 **Disposition:** the identified Progress Log create/audit compensation gap is closed at source level for the tested path. Phase 4 remains open pending remaining endpoint/cache review and final release-gate reconciliation. No merge, deployment, migration, or production data modification is claimed.
+## 2026-12-08 — Progress Log transaction rollback release-gate correction
+
+- [x] Progress Log creation rollback captures and verifies the exact persisted generated-ID row before deletion.
+- [x] Progress Log update rollback restores only fields still equal to the intended transaction after-image after fresh unique-ID and project-ownership checks.
+- [x] Linked Activity rollback uses the same compare-before-restore rule for the exact transaction patch.
+- [x] Regression tests verify unrelated edits survive and unexpected transaction-field edits are not overwritten.
+- [x] Exact tested head 1dca0eea954cf7c7556f46f5614d10d1f3499bf8: Project Controls **784/784**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,261 passed / 0 failed**.
+- [ ] Live Apps Script/Sheets manual-edit concurrency and deployed rollback acceptance remain unverified.
+
+**Disposition:** the reviewed Progress Log create/update and linked Activity compensation paths are closed at source level for the tested scenarios. Phase 4 remains open pending remaining endpoint/cache review and final release-gate reconciliation. No merge, deployment, migration, or production data modification is claimed.
