@@ -1264,3 +1264,15 @@ Scope remains Node/VM/mock/static validation; no live Sheets mutation was perfor
 Source commit: `43b8d9edc5ff1d8b304b373d852db3fca7f02310`; exact source/test head: `2ab5ff468b61b7b5e44a0911286d587743fff826`. Project Controls **772/772**, Project Health **242/242**, PMO Snapshot Insert Integrity **232/232**; **1,246 passed / 0 failed**. Runs: [48067165374](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165374), [48067165144](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165144), [48067165160](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165160).
 
 Scope remains Node/VM/mock/static validation; no live Sheets mutation was performed.
+
+
+## 2026-12-08 — Single-record update cache invalidation
+
+| Helper path | Required behavior | Regression evidence |
+|---|---|---|
+| `updateRecordById_` successful write | Invalidate the affected table cache exactly once after the write; return the before/after record images | Direct VM test verifies persisted value, returned before/after values, and exactly one invalidation |
+| `updateRecordById_` persist-then-throw | Compensate attempted writes and invalidate cache after compensation | Existing failure-injection regression verifies restored cells and one invalidation |
+
+Exact source/test head: `f767bf2ed703154a9a29eaf7739dbfd2d349fd54`. Project Controls **772/772**, Project Health **242/242**, PMO Snapshot Insert Integrity **233/233**; **1,247 passed / 0 failed**. Runs: [48069456536](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456536), [48069456393](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456393), [48069456358](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456358).
+
+Scope remains Node/VM/mock/static validation; live Apps Script cache behavior is not claimed.
