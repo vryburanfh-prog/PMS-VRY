@@ -1604,3 +1604,12 @@ This dated addendum supersedes earlier Phase 4 roadmap notes that described the 
 - Added the public client-deck regression file to the Project Controls workflow and added import sanitizer tests to the existing database reset/import suite.
 - Exact PR #108 tested head: b6af923689bf17726e212c14935676d2a16648a6. Project Controls 750/750; Project Health 237/237; PMO Snapshot Insert Integrity 222/222; **1,209 passed / 0 failed**. Runs: [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48022910334), [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48022910776), [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48022910378).
 - This remains source-level validation only. Live Google Sheets formula interpretation, actual import rollback, deployed Apps Script concurrency, and browser acceptance remain unverified. PR #108 remains Draft/Open/Unmerged.
+
+
+
+## 2026-12-08 — reporting/export identity reconciliation
+
+- Extended the existing visible-row identity safeguards to the remaining reviewed Procurement/Financial project-module report exports and Procurement/Financial CSV exports. The portfolio project CSV now also rejects duplicate visible Project_ID values before serialization.
+- All checks run after permission and project visibility filtering, so hidden project rows are not used to disclose cross-project identities.
+- Exact tested source/test head: 07a485511df827de6f445400d338aa6432cedb28. Project Controls 754/754; Project Health 237/237; PMO Snapshot Insert Integrity 222/222 — **1,213 passed / 0 failed**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058168) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058180) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058434).
+- This closes the reviewed source-level export identity gap. Live Sheets corruption scenarios, deployed Apps Script, browser, and migration/restore acceptance remain unverified.
