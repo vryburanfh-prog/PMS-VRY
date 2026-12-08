@@ -1830,3 +1830,15 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **235 passed / 0 failed** — [run #48089712011](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712011).
 - **Total: 1,255 passed / 0 failed.** Refreshed handover package built successfully on the same head — [run #48089712049](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712049).
 - **Boundary:** Node/VM/mock/static validation only. Live Apps Script/Sheets concurrency and compensation remain unverified; no deployment, migration, or production data modification occurred.
+
+## 2026-12-08 — Project Baseline create rollback after-image verification
+
+- **Finding:** apiCreateProjectBaseline() compensated a failed baseline/audit transaction by deleting the generated Baseline_ID without verifying that the persisted row still matched the row created by that transaction. A changed same-ID row could therefore be deleted during rollback.
+- **Correction:** after successful generated-ID insertion, the workflow now reads back and captures the unique persisted baseline after-image. Compensation performs a fresh unique-ID read, refuses deletion when no after-image was captured or any persisted field differs, deletes only the unchanged transaction-created row, invalidates the cache, and verifies that the ID is absent after deletion. An already-absent row is treated as no further cleanup required; ambiguous identities fail closed through the unique-read helper.
+- **Regression coverage:** tests/baseline-transaction-compensation.test.js now checks after-image capture, exact field comparison, refusal on changed rows, and deletion readback verification.
+- **Exact tested PR head:** 27eaf27025224b8c731236a00e7856b5c7a1241e.
+- Project Controls: **779 passed / 0 failed** — [run #48092375847](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375847).
+- Project Health: **242 passed / 0 failed** — [run #48092375991](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375991).
+- PMO Snapshot Insert Integrity: **235 passed / 0 failed** — [run #48092375554](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375554).
+- **Total: 1,256 passed / 0 failed.** The Phase 4 source handover package also rebuilt successfully — [run #48092375685](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375685).
+- **Boundary:** Node/VM/mock/static validation only. Live Apps Script/Sheets rollback and concurrent manual-edit behavior remain unverified; no deployment, migration, or production data modification occurred.
