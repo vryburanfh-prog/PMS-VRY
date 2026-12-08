@@ -120,7 +120,7 @@ function getUserAssignedProjectIds_(userId, email) {
     .filter(function (id, index, all) { return id && all.indexOf(id) === index; });
 }
 
-function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx) {
+function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx, transactionTimestamp) {
   const user = userRecord || {};
   const userId = String(user.User_ID || '').trim();
   const email = String(user.Email || '').trim().toLowerCase();
@@ -146,7 +146,7 @@ function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx) 
   });
   const activeByProject = {};
   activeRows.forEach(function (a) { activeByProject[String(a.Project_ID || '').trim()] = a; });
-  const now = getNowTimestamp_();
+  const now = transactionTimestamp || getNowTimestamp_();
   const assignmentUpdates = [];
   activeRows.forEach(function (a) {
     const pid = String(a.Project_ID || '').trim();
@@ -371,6 +371,7 @@ function apiUpdateUser(userId, payload) {
   let updateAuditAttempted = false;
   let credentialDisablePatch = null;
   let updatedUserAfterImage = null;
+  let assignmentAfterImages = null;
   try {
     // Re-authenticate after acquiring the shared lock so a request authorized
     // before another administrator change cannot continue with stale privileges.
@@ -480,12 +481,36 @@ function apiUpdateUser(userId, payload) {
       if (roleName === 'Administrator') addTrustedAdminEmail_(email);
 
       // Keep legacy assignment rows in sync when an email address changes.
-      (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
-        if ((a.User_ID && String(a.User_ID).trim() === String(userId)) || String(a.User_Email || '').trim().toLowerCase() === oldEmail) {
-          updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: getNowTimestamp_() });
-        }
-      });
-      const assigned = syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx);
+      let assigned;
+      const assignmentUpdateTimestamp = getNowTimestamp_();
+      try {
+        (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
+          if ((a.User_ID && String(a.User_ID).trim() === String(userId)) || String(a.User_Email || '').trim().toLowerCase() === oldEmail) {
+            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: assignmentUpdateTimestamp });
+          }
+        });
+        assigned = syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx, assignmentUpdateTimestamp);
+      } finally {
+        // Capture the exact persisted assignment after-images even when a later
+        // assignment operation throws after earlier rows have already changed.
+        invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+        const allAssignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+        const relatedAfterRows = allAssignmentRows.filter(function (row) {
+          const rowUserId = String(row.User_ID || '').trim();
+          const rowEmail = String(row.User_Email || '').trim().toLowerCase();
+          return rowUserId === String(userId) || rowEmail === oldEmail || (email && rowEmail === email);
+        });
+        assertUniqueVisibleRowIds_(relatedAfterRows, 'Assignment_ID', 'User project assignment after-image');
+        assignmentAfterImages = Object.create(null);
+        relatedAfterRows.forEach(function (row) {
+          const id = String(row.Assignment_ID || '').trim();
+          const globalMatches = allAssignmentRows.filter(function (candidate) {
+            return String(candidate.Assignment_ID || '').trim() === id;
+          });
+          if (globalMatches.length !== 1) throw new Error('Assignment_ID is missing or duplicated while capturing rollback after-images: ' + id);
+          assignmentAfterImages[id] = Object.assign({}, row);
+        });
+      }
       updateAuditAttempted = true;
       writeAuditLog_(ctx, 'UPDATE_USER', 'Users_Admin', userId, result.previous, result.updated, 'Updated user profile and project assignments');
       return { success: true, user: result.updated, assignedProjectIds: assigned };
@@ -605,12 +630,27 @@ function apiUpdateUser(userId, payload) {
         rollbackSnapshots.assignments.forEach(function (row) {
           const id = String(row.Assignment_ID || '').trim();
           if (!id || originalById[id]) rowErrors.push('Invalid or duplicate Assignment_ID in rollback snapshot: ' + (id || '[missing]'));
-          else originalById[id] = true;
+          else originalById[id] = row;
         });
+        const comparableKeys = function (row) {
+          return Object.keys(row || {}).filter(function (key) { return key !== '_rowIndex'; }).sort();
+        };
+        const sameValue = function (left, right) {
+          return String(left == null ? '' : left) === String(right == null ? '' : right);
+        };
+        const matchesImage = function (left, right) {
+          if (!right) return false;
+          const leftKeys = comparableKeys(left);
+          const rightKeys = comparableKeys(right);
+          return leftKeys.length === rightKeys.length && leftKeys.every(function (key, index) {
+            return key === rightKeys[index] && sameValue(left[key], right[key]);
+          });
+        };
 
         // A failed cleanup must not prevent attempts to restore the original
-        // assignment snapshots; the bulk helper has its own compensation.
+        // assignment snapshots; only exact transaction after-images are eligible.
         try {
+          if (!assignmentAfterImages) throw new Error('Assignment after-images were not captured; cleanup is unsafe.');
           invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
           const currentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
           const currentRelated = currentRows.filter(function (row) {
@@ -621,14 +661,14 @@ function apiUpdateUser(userId, payload) {
           const createdRows = currentRelated.filter(function (row) {
             return !originalById[String(row.Assignment_ID || '').trim()];
           });
-          const createdWithoutIds = createdRows.filter(function (row) {
-            return !String(row.Assignment_ID || '').trim();
-          });
-          if (createdWithoutIds.length) {
-            throw new Error('New related assignment rows have missing Assignment_ID values; cleanup cannot safely identify them.');
-          }
-          const createdIds = createdRows.map(function (row) {
-            return String(row.Assignment_ID || '').trim();
+          const createdIds = [];
+          createdRows.forEach(function (row) {
+            const id = String(row.Assignment_ID || '').trim();
+            if (!id) throw new Error('New related assignment row has a missing Assignment_ID; cleanup is unsafe.');
+            if (!assignmentAfterImages[id] || !matchesImage(row, assignmentAfterImages[id])) {
+              throw new Error('Created assignment differs from its transaction after-image; deletion is unsafe: ' + id);
+            }
+            createdIds.push(id);
           });
           if (createdIds.length) {
             deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds);
@@ -653,19 +693,15 @@ function apiUpdateUser(userId, payload) {
               return String(candidate.Assignment_ID || '').trim() === id;
             });
             if (matches.length > 1) throw new Error('Duplicate Assignment_ID; restoration is unsafe');
-            if (matches.length === 1) {
-              const current = matches[0];
-              const currentUserId = String(current.User_ID || '').trim();
-              const currentEmail = String(current.User_Email || '').trim().toLowerCase();
-              const belongsToTarget = currentUserId
-                ? currentUserId === String(userId).trim()
-                : (currentEmail === oldEmail || (email && currentEmail === email));
-              if (!belongsToTarget ||
-                  String(current.Project_ID || '').trim() !== String(row.Project_ID || '').trim()) {
-                throw new Error('Assignment_ID now belongs to another user or project; restoration is unsafe');
-              }
-              updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row);
-            } else insertRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [row]);
+            if (matches.length === 0) throw new Error('Assignment disappeared during rollback; restoration is unsafe');
+            const current = matches[0];
+            if (matchesImage(current, row)) return;
+            if (!assignmentAfterImages || !matchesImage(current, assignmentAfterImages[id])) {
+              throw new Error('Assignment differs from its transaction after-image; restoration is unsafe');
+            }
+            const restore = Object.assign({}, row);
+            delete restore._rowIndex;
+            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, restore);
           } catch (rowError) {
             rowErrors.push((id || '[missing Assignment_ID]') + ': ' +
               String(rowError && rowError.message || rowError));
