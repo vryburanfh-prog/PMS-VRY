@@ -655,7 +655,7 @@ test('workload reporting rejects missing and duplicate visible Assignment_ID val
 
 test('Project Register rejects duplicate visible Project_ID values after access and archive filtering', () => {
  const start = appsScriptSource.indexOf('function apiGetProjectRegisterData(');
- const end = appsScriptSource.indexOf('\\nfunction ', start + 10);
+ const end = appsScriptSource.indexOf('\nfunction ', start + 10);
  assert.ok(start >= 0 && end > start);
  const endpoint = appsScriptSource.slice(start, end);
  const filterAt = endpoint.indexOf('const projects =');
