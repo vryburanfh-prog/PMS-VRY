@@ -1374,3 +1374,14 @@ The package is a source handover, not a deployment package. No live Apps Script/
 Exact tested PR head: `98ddea54f7c519000cc4d592ac30cea77628bb85`. Project Controls **778/778**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,255 passed / 0 failed**. Runs: [48088511678](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511678), [48088511525](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511525), [48088511532](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511532).
 
 Scope remains Node/VM/mock/static validation; deployed Apps Script and live Sheets failure/concurrency behavior remain unverified.
+
+## 2026-12-08 — Shared save/audit compensation regression
+
+| Workflow | Required behavior | Regression evidence |
+|---|---|---|
+| Shared save/update compensation | Restore only fields still equal to the transaction after-image; preserve unrelated edits; fail closed on unexpected changed fields | Added tests for concurrent unrelated-field preservation and refusing an unexpected transaction-field overwrite |
+| Shared create/audit compensation | Delete only a unique created row that still matches the exact insert payload | Added test proving a changed same-ID row is retained and incomplete rollback is surfaced |
+
+Exact tested PR head: `5a8156ce88453fb139e139c0414f3bede75c32eb`. Project Controls **778/778**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,255 passed / 0 failed**. Runs: [48089712255](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712255), [48089712196](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712196), [48089712011](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712011).
+
+Scope remains Node/VM/mock/static validation; live Apps Script and Google Sheets concurrency behavior remain unverified.
