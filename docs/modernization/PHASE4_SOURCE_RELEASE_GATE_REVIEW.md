@@ -1289,3 +1289,16 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - PMO Snapshot Insert Integrity: **233 passed / 0 failed** — [run #48074535548](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48074535548).
 - **Total: 1,249 passed / 0 failed.** All three workflows passed on the exact source/test head above. Subsequent documentation commits do not change application or test behavior.
 - **Boundary:** Node/VM/mock/static validation only. No live Apps Script credential reset, deployment, migration, or production data modification is claimed.
+
+
+## 2026-12-08 — User-update credential rollback compare-before-restore
+
+- **Finding:** when promoting a password-enabled user to Administrator, `apiUpdateUser()` disabled the existing credential and later restored the entire captured credential row if a subsequent step failed. This could overwrite an intervening edit to an unrelated credential field.
+- **Correction:** the update now records the exact `Is_Active` / `Updated_At` patch. Compensation re-reads a unique credential identity, verifies ownership and all non-patch fields against the original before-image, accepts only original or exact transaction-written values for the changed fields, and restores only fields actually changed. Unexpected edits or replacement identities fail closed. If the credential was not disabled by this operation, rollback does not rewrite it.
+- **Regression coverage:** tests require the exact patch, identity/ownership and before-image guards, field-only restoration, and no full-row stale credential restore.
+- **Exact tested source/test head:** `bdc88e1f06bb3560bf76da8dfb11c07cad45104c`.
+- Project Controls: **775 passed / 0 failed** — [run #48074901545](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48074901545).
+- Project Health: **242 passed / 0 failed** — [run #48074901220](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48074901220).
+- PMO Snapshot Insert Integrity: **233 passed / 0 failed** — [run #48074901265](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48074901265).
+- **Total: 1,250 passed / 0 failed.** All three workflows passed on the exact source/test head above. Subsequent documentation commits do not change application or test behavior.
+- **Boundary:** Node/VM/mock/static validation only. No live Apps Script credential update, deployment, migration, or production data modification is claimed.
