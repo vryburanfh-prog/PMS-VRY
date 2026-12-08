@@ -125,3 +125,22 @@ test('apiAdminDeleteUser rollback refuses to overwrite a changed same-ID replace
   assert.match(body, /key !== '_rowIndex'/,
     'row-position changes caused by prior deletions must not invalidate the before-image comparison');
 });
+
+test('session rollback restores only the original session with Revoked_At as the sole allowed difference', () => {
+  const helper = vm.runInNewContext('(' + extractFunction('assertAuthSessionRollbackMatchesBeforeImage_') + ')');
+  const snapshot = { Session_ID: 'SES-1', User_ID: 'USR-1', Token_Hash: 'hash-original',
+    Auth_Method: 'PASSWORD', Revoked_At: '', _rowIndex: 4 };
+  const revoked = { Session_ID: 'SES-1', User_ID: 'USR-1', Token_Hash: 'hash-original',
+    Auth_Method: 'PASSWORD', Revoked_At: '2026-12-08T12:00:00.000Z', _rowIndex: 3 };
+  assert.equal(helper(revoked, snapshot, 'USR-1'), true);
+  assert.throws(() => helper(Object.assign({}, revoked, { User_ID: 'USR-2' }), snapshot, 'USR-1'),
+    /different user; restoration is unsafe/);
+  assert.throws(() => helper(Object.assign({}, revoked, { Token_Hash: 'replacement-hash' }), snapshot, 'USR-1'),
+    /differs from the revocation before-image/);
+
+  for (const endpointName of ['apiAdminResetPassword', 'apiToggleUserStatus']) {
+    const body = extractFunction(endpointName);
+    assert.match(body, /assertAuthSessionRollbackMatchesBeforeImage_\(/,
+      endpointName + ' must validate a same-ID session before restoring its snapshot');
+  }
+});
