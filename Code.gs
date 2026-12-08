@@ -5396,12 +5396,17 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   }
 
   let rollupSummary = null;
+  let progressLogAfterImage = null;
   try {
     if (isUpdate) {
       updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, record);
       writeAuditLog_(ctx, 'UPDATE_PROGRESS_LOG', 'Progress', logId, prevClean, record, 'Updated daily progress log');
     } else {
       logId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', 'LOG', 4, record);
+      progressLogAfterImage = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId);
+      if (!progressLogAfterImage || String(progressLogAfterImage.Log_ID || '').trim() !== String(logId)) {
+        throw new Error('Created Progress Log could not be verified by its unique generated ID.');
+      }
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
         return String(row.Action || '') === auditAction &&
           String(row.Module_Name || '') === 'Progress' &&
@@ -5443,7 +5448,24 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
       });
     } else if (logId) {
       attemptRollback('new progress log', function () {
+        invalidateTableCache_(DB_CONFIG.TABS.PROGRESS_UPDATES);
+        const currentProgressLog = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId);
+        if (!currentProgressLog) return;
+        if (!progressLogAfterImage) {
+          throw new Error('Persisted Progress Log has no captured after-image; automatic deletion was refused.');
+        }
+        const expectedFields = Object.keys(progressLogAfterImage).filter(function (key) { return key !== '_rowIndex'; });
+        const changedFields = expectedFields.filter(function (key) {
+          return currentProgressLog[key] !== progressLogAfterImage[key];
+        });
+        if (changedFields.length) {
+          throw new Error('Progress Log changed after creation; automatic deletion was refused for fields: ' + changedFields.join(', '));
+        }
         deleteRecordsByIds_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', [logId]);
+        invalidateTableCache_(DB_CONFIG.TABS.PROGRESS_UPDATES);
+        if (findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId)) {
+          throw new Error('Created Progress Log remained after rollback deletion.');
+        }
       });
     }
     if (activitySnapshot && record.Activity_ID) {
