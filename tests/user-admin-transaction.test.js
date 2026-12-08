@@ -101,7 +101,7 @@ test('apiToggleUserStatus rejects non-Boolean status inputs before acquiring the
   const body = extractFunction('apiToggleUserStatus');
   const validation = body.indexOf("if (typeof setActive !== 'boolean') throw new Error('setActive must be a Boolean.')");
   const lock = body.indexOf('LockService.getScriptLock()');
-  assert.ok(validation === 0 && lock > validation,
+  assert.ok(validation > 0 && lock > validation,
     'status type validation must run before any lock or mutation work');
 
   const api = vm.runInNewContext('(' + body + ')');
