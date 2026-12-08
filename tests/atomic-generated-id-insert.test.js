@@ -743,7 +743,8 @@ test('password credential creation exposes its generated insert image before a p
       throw new Error('credential append persisted then threw');
     }
   };
-  const create = vm.runInNewContext('(' + security.slice(start, end) + ')', context);
+  vm.createContext(context);
+  const create = vm.runInContext('(' + security.slice(start, end) + ')', context);
   const state = { record: null };
   assert.throws(() => create('USR-001', 'new.user', 'long-temporary-password', state), /credential append persisted then threw/);
   assert.equal(state.record.Credential_ID, 'CRD-00001',
