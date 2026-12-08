@@ -5297,6 +5297,43 @@ function restoreProgressLogIfUnchanged_(logId, projectId, beforeImage, expectedA
   return Object.keys(restore).length;
 }
 
+function restoreProgressLogActivityIfUnchanged_(activityId, projectId, beforeImage, expectedAfterImage) {
+  const id = String(activityId || '').trim();
+  const pid = String(projectId || '').trim();
+  if (!id || !pid || !beforeImage || !expectedAfterImage ||
+      String(beforeImage.Activity_ID || '').trim() !== id ||
+      String(beforeImage.Project_ID || '').trim() !== pid) {
+    throw new Error('Linked Activity rollback identity and project ownership are inconsistent.');
+  }
+  invalidateTableCache_(DB_CONFIG.TABS.ACTIVITIES);
+  const current = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', id);
+  if (!current || String(current.Activity_ID || '').trim() !== id ||
+      String(current.Project_ID || '').trim() !== pid) {
+    throw new Error('Linked Activity is missing or changed project ownership during Progress Log rollback.');
+  }
+  const same = function (left, right) {
+    if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+    return left === right || (left == null && right == null);
+  };
+  const restore = {};
+  Object.keys(expectedAfterImage).forEach(function (field) {
+    if (field === '_rowIndex') return;
+    const beforeValue = beforeImage[field];
+    const currentValue = current[field];
+    const expectedValue = expectedAfterImage[field];
+    if (same(currentValue, beforeValue)) return;
+    if (!same(currentValue, expectedValue)) {
+      throw new Error('Linked Activity ' + id + ' field ' + field +
+        ' changed outside the Progress Log transaction; automatic restoration was refused.');
+    }
+    restore[field] = beforeValue == null ? '' : beforeValue;
+  });
+  if (Object.keys(restore).length) {
+    updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', id, restore);
+  }
+  return Object.keys(restore).length;
+}
+
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -5436,6 +5473,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
 
   let rollupSummary = null;
   let progressLogAfterImage = null;
+  let activityExpectedAfterImage = null;
   try {
     if (isUpdate) {
       updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, record);
@@ -5470,6 +5508,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
       };
       if (!activitySnapshot.Actual_Start_Date && pctVal > 0) actPatch.Actual_Start_Date = logDate;
       if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) actPatch.Actual_Finish_Date = logDate;
+      activityExpectedAfterImage = Object.assign({}, actPatch);
       updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID, actPatch);
       rollupSummary = recalculateProjectProgressEngine_(pid);
     }
@@ -5507,17 +5546,9 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
         }
       });
     }
-    if (activitySnapshot && record.Activity_ID) {
+    if (activitySnapshot && record.Activity_ID && activityExpectedAfterImage) {
       attemptRollback('linked activity', function () {
-        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID, {
-          Actual_Progress: activitySnapshot.Actual_Progress,
-          Reported_Actual_Progress: activitySnapshot.Reported_Actual_Progress,
-          Progress_Input_Initialized: activitySnapshot.Progress_Input_Initialized,
-          Actual_Quantity: activitySnapshot.Actual_Quantity,
-          Status: activitySnapshot.Status,
-          Actual_Start_Date: activitySnapshot.Actual_Start_Date,
-          Actual_Finish_Date: activitySnapshot.Actual_Finish_Date
-        });
+        restoreProgressLogActivityIfUnchanged_(record.Activity_ID, pid, activitySnapshot, activityExpectedAfterImage);
       });
     }
     attemptRollback('progress audit entry', function () {
