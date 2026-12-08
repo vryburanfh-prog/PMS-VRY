@@ -1189,3 +1189,14 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] Client-deck route and ID regression tests are now included in Project Controls CI.
 - [x] Exact PR #108 head b6af923689bf17726e212c14935676d2a16648a6 passed Project Controls 750/750, Project Health 237/237, and PMO Snapshot Insert Integrity 222/222; total 1,209 passed / 0 failed.
 - [ ] Live Google Sheets formula interpretation/import/rollback, Apps Script concurrency, browser, and deployed-runtime acceptance remain unverified and are not represented as passed.
+
+
+
+## 2026-12-08 — reporting/export identity release-gate evidence
+
+- [x] Project module report exports validate visible Procurement_ID and Financial_ID identities after permission checks and Project_ID scoping.
+- [x] Procurement CSV export rejects missing or duplicate visible Procurement_ID values before serialization.
+- [x] Financial CSV export rejects missing or duplicate visible Financial_ID values before serialization.
+- [x] Portfolio project CSV export rejects duplicate visible Project_ID values before serialization.
+- [x] Project Controls 754/754, Project Health 237/237, and PMO Snapshot Insert Integrity 222/222 passed on exact source/test head 07a485511df827de6f445400d338aa6432cedb28; total **1,213/1,213**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058168) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058180) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058434).
+- [ ] Live Sheets duplicate/corrupt identity scenarios, deployed Apps Script behavior, browser acceptance, and disposable-sheet migration/restore remain unverified.
