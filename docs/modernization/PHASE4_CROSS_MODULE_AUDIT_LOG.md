@@ -1665,3 +1665,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Source commit:** `afae761f10639c35ce53bb5da4f31a6d86190c14`; **source/test head:** `45225039f63db2550cab29f2a2a60042ca9f2013`.
 - **CI:** all three workflows passed on the exact source/test head: Project Health [#48058027834](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48058027834), Project Controls [#48058027428](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48058027428), and PMO Snapshot Insert Integrity [#48058027153](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48058027153).
 - **Disposition:** reset/import now applies the same global ledger identity requirements as the API gateway before invalidating successful replay responses. This is repository CI/Node VM evidence; no live Sheets corruption or deployed Apps Script reset/import test was performed.
+
+
+## 2026-12-08 — Google Sheets database import identifier parsing
+
+- **Finding:** `apiImportDatabaseFromGoogleSheet` used an over-escaped character class (`[-\\\\w]`) when extracting a spreadsheet ID. In JavaScript this matched only hyphens, literal backslashes, and the letter `w`, rather than the normal word-character set. Ordinary spreadsheet IDs and URLs therefore failed validation before `SpreadsheetApp.openById` could be called.
+- **Correction:** changed the matcher to `/[-\\w]{25,}/`, which accepts the standard alphanumeric/underscore/hyphen ID characters in either a raw ID or a Google Sheets URL.
+- **Regression coverage:** added a VM test that exercises the actual importer with a representative 44-character spreadsheet ID and a full `docs.google.com/spreadsheets/d/.../edit` URL, and verifies that both pass the extracted ID to `openById`.
+- **Source commit:** `9db0f87873f746c7e6adb9432acabd7930f04f7c`; **source/test head:** `b053528e9c7ca8da244c4d59c85122c0c9b28fd0`.
+- **CI:** pending verification on the exact source/test head.
+- **Disposition:** valid spreadsheet IDs and URLs now reach the source-open step. This is repository source/VM validation; no live Google Sheets import or deployed Apps Script execution was performed.
