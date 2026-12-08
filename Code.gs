@@ -5522,7 +5522,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     if (!isUpdate) logId = logId || String(record.Log_ID || '').trim();
     if (isUpdate) {
       attemptRollback('progress log', function () {
-        updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, existing);
+        restoreProgressLogIfUnchanged_(logId, pid, prevClean, record);
       });
     } else if (logId) {
       attemptRollback('new progress log', function () {
