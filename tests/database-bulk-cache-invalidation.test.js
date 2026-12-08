@@ -131,6 +131,70 @@ test('single-record updates may pass the unchanged primary key without mutating 
   assert.deepEqual(grid, [['Record_ID', 'Value'], ['R-1', 'after']]);
 });
 
+test('bulk record updates reject primary-key mutation during preflight before any write', () => {
+  const helper = databaseHelper('batchUpdateRecordsById_');
+  const grid = [['Record_ID', 'Value'], ['R-1', 'before'], ['R-2', 'keep']];
+  let writes = 0;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues: () => grid.slice(row - 1, row - 1 + numRows)
+          .map(values => values.slice(column - 1, column - 1 + numColumns)),
+        setValues(values) {
+          writes++;
+          values.forEach((valuesRow, r) => valuesRow.forEach((value, c) => {
+            grid[row - 1 + r][column - 1 + c] = value;
+          }));
+        }
+      };
+    }
+  };
+  const context = {
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {}
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.batchUpdateRecordsById_('Users', 'Record_ID', [
+    { id: 'R-1', updates: { Value: 'changed' } },
+    { id: 'R-2', updates: { Record_ID: 'R-3', Value: 'must-not-write' } }
+  ]), /Primary key column "Record_ID" is immutable/);
+  assert.deepEqual(grid, [['Record_ID', 'Value'], ['R-1', 'before'], ['R-2', 'keep']]);
+  assert.equal(writes, 0, 'the entire bulk request must be preflighted before any row write');
+});
+
+test('bulk record updates allow an unchanged primary key alongside ordinary field updates', () => {
+  const helper = databaseHelper('batchUpdateRecordsById_');
+  const grid = [['Record_ID', 'Value'], ['R-1', 'before']];
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues: () => grid.slice(row - 1, row - 1 + numRows)
+          .map(values => values.slice(column - 1, column - 1 + numColumns)),
+        setValues(values) {
+          values.forEach((valuesRow, r) => valuesRow.forEach((value, c) => {
+            grid[row - 1 + r][column - 1 + c] = value;
+          }));
+        }
+      };
+    }
+  };
+  const context = {
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {}
+  };
+  vm.runInNewContext(helper, context);
+  context.batchUpdateRecordsById_('Users', 'Record_ID', [
+    { id: 'R-1', updates: { Record_ID: 'R-1', Value: 'after' } }
+  ]);
+  assert.deepEqual(grid, [['Record_ID', 'Value'], ['R-1', 'after']]);
+});
+
 test('multi-sheet transaction ID preflight rejects missing, repeated, or ambiguous record IDs', () => {
   const start = database.indexOf('function assertUniqueRecordIdsForMutation_(');
   const end = database.indexOf('\nfunction ', start + 1);
