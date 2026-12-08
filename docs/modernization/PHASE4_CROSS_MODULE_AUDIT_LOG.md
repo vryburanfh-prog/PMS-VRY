@@ -1675,3 +1675,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Source commit:** `9db0f87873f746c7e6adb9432acabd7930f04f7c`; **source/test head:** `b053528e9c7ca8da244c4d59c85122c0c9b28fd0`.
 - **CI:** all three workflows passed on the branch containing the exact source/test head: Project Controls **771 passed / 0 failed** ([#48063042482](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48063042482)), Project Health **242 passed / 0 failed** ([#48063036542](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48063036542)), and PMO Snapshot Insert Integrity **226 passed / 0 failed** ([#48063036703](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48063036703)).
 - **Disposition:** valid spreadsheet IDs and URLs now reach the source-open step. This is repository source/VM validation; no live Google Sheets import or deployed Apps Script execution was performed.
+
+
+## 2026-12-08 — Database rollback detects uncaptured concurrent columns
+
+- **Finding:** `restoreDatabaseSheetSnapshot_` restored and invalidated only the captured column range. If a sheet gained populated columns after the snapshot was taken, those columns were correctly left untouched but the helper returned normally, allowing reset/import rollback to be reported as complete despite uncaptured data remaining.
+- **Correction:** the helper now records the current populated column boundary before restoration, restores the captured values/formulas, and then throws a controlled error if populated columns extend beyond the snapshot width. The extra columns are preserved rather than destructively cleared; callers therefore report automatic rollback as incomplete and retain the pre-operation backup for manual review. Cache invalidation remains in the `finally` path.
+- **Regression coverage:** added a VM failure-path test with a concurrent value in an uncaptured third column. It verifies captured columns are restored, the extra value is preserved, the helper reports manual review, and cache invalidation still runs.
+- **Source commit:** `3c79ea84ccddc59f1dcd157cd347641af30981fa`; **source/test head:** `bb0ef6918e6565c4a0489d80269c8f36eeae254e`.
+- **CI:** pending verification on the exact source/test head.
+- **Disposition:** rollback no longer silently reports success when data exists outside the captured snapshot width. This is repository VM evidence; no live Sheets concurrency or deployed Apps Script rollback was exercised.
