@@ -171,3 +171,17 @@ test('scoped exports fail rather than silently returning an empty dataset when a
   assert.match(result.error.message, /Unable to read export source table "Activities": simulated source read failure/);
   assert.equal(result.audits.length, 0);
 });
+
+
+test('project module report exports reject ambiguous procurement and financial row identities after access and project scoping', () => {
+  const report = extract(code, 'apiGetProjectModuleReportData');
+  const permission = report.indexOf('var reportCtx = assertPermission_(spec[0], \'view\', pid);');
+  const read = report.indexOf('var rows = getTableRecords_(spec[1]).filter');
+  const procurement = report.indexOf("assertUniqueProcurementIdsForRollup_(rows, 'Project module report export');");
+  const financial = report.indexOf("assertUniqueFinancialIdsForRollup_(rows, 'Project module report export');");
+  const sanitize = report.indexOf('rows = rows.map(function(r)');
+  assert.ok(permission >= 0 && read > permission && procurement > read && financial > procurement && sanitize > financial,
+    'exports must authorize first, scope rows, reject missing/duplicate source identities, then project output fields');
+  assert.match(report, /spec\[0\] === 'Procurement_Logistics'/);
+  assert.match(report, /spec\[0\] === 'Financial_Monitoring'/);
+});
