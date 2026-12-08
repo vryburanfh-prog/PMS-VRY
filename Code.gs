@@ -485,7 +485,7 @@ function apiCreateUser(userPayload) {
       });
 
       attemptRollback('user profile', function () {
-        if (!createdUserAfterImage) throw new Error('New user after-image was not captured; deletion is unsafe.');
+        if (!createdUserAfterImage && !newUser) throw new Error('New user insert image is unavailable; deletion is unsafe.');
         invalidateTableCache_(DB_CONFIG.TABS.USERS);
         const matches = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (row) {
           return String(row.User_ID || '').trim() === createdUserId;
@@ -493,18 +493,32 @@ function apiCreateUser(userPayload) {
         if (matches.length === 0) return;
         if (matches.length !== 1) throw new Error('Created User_ID is ambiguous during rollback; deletion is unsafe.');
         const current = matches[0];
-        const keys = function (row) {
-          return Object.keys(row || {}).filter(function (key) { return key !== '_rowIndex'; }).sort();
-        };
-        const currentKeys = keys(current);
-        const afterKeys = keys(createdUserAfterImage);
         const same = function (left, right) {
           return String(left == null ? '' : left) === String(right == null ? '' : right);
         };
-        if (currentKeys.length !== afterKeys.length || !currentKeys.every(function (key, index) {
-          return key === afterKeys[index] && same(current[key], createdUserAfterImage[key]);
-        })) {
-          throw new Error('Created user differs from its transaction after-image; deletion is unsafe.');
+        if (createdUserAfterImage) {
+          const keys = function (row) {
+            return Object.keys(row || {}).filter(function (key) { return key !== '_rowIndex'; }).sort();
+          };
+          const currentKeys = keys(current);
+          const afterKeys = keys(createdUserAfterImage);
+          if (currentKeys.length !== afterKeys.length || !currentKeys.every(function (key, index) {
+            return key === afterKeys[index] && same(current[key], createdUserAfterImage[key]);
+          })) {
+            throw new Error('Created user differs from its transaction after-image; deletion is unsafe.');
+          }
+        } else {
+          // insertRecordWithGeneratedId_ may persist the append and then throw
+          // before the normal readback. In that case, verify every sheet field
+          // against the exact insert payload (all unspecified cells must be blank).
+          const currentKeys = Object.keys(current).filter(function (key) { return key !== '_rowIndex'; });
+          const matchesInsertPayload = currentKeys.every(function (key) {
+            const expected = Object.prototype.hasOwnProperty.call(newUser, key) ? newUser[key] : '';
+            return same(current[key], expected);
+          });
+          if (!matchesInsertPayload) {
+            throw new Error('Partially persisted user differs from its generated insert payload; deletion is unsafe.');
+          }
         }
         deleteRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', createdUserId);
       });
