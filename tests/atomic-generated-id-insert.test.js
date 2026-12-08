@@ -728,6 +728,7 @@ test('user creation assignment rollback restores legacy rows only from exact tra
   assert.ok(fn.includes('An unrelated assignment field changed during user creation; after-image is unsafe'));
   assert.ok(fn.includes('Existing assignment differs from both before-image and intended new-user sync'));
   assert.ok(fn.includes('Created assignment differs from its transaction after-image; deletion is unsafe'));
+  assert.ok(fn.includes('Created assignment is missing, ambiguous, or changed from its transaction after-image'));
   assert.ok(fn.includes('Original assignment differs from its transaction after-image; restoration is unsafe'));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, restore)"));
   assert.ok(!fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', row.Assignment_ID, restored)"),
