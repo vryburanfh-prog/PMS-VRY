@@ -318,12 +318,20 @@ function apiCreateUser(userPayload) {
           const desired = Array.isArray(userPayload.assignedProjectIds) ? userPayload.assignedProjectIds : [];
           const isDesired = desired.map(function (value) { return String(value || '').trim(); })
             .indexOf(String(original.Project_ID || '').trim()) !== -1;
-          if (!sameValue(row.User_ID, newUser.User_ID) || !sameValue(row.User_Email, email) ||
-              !sameValue(row.Assigned_Role, canonicalRole) || !sameValue(row.Project_Role, canonicalRole) ||
-              !sameValue(row.Last_Updated, assignmentUpdateTimestamp) ||
-              !sameValue(row.Assignment_Status, isDesired ? 'Active' : 'Inactive') ||
-              !sameValue(row.Is_Active, isDesired ? 'TRUE' : 'FALSE')) {
-            throw new Error('Existing assignment does not match the intended new-user sync: ' + id);
+          const profilePairs = [
+            [row.User_ID, original.User_ID, newUser.User_ID],
+            [row.User_Email, original.User_Email, email],
+            [row.Assigned_Role, original.Assigned_Role, canonicalRole],
+            [row.Project_Role, original.Project_Role, canonicalRole],
+            [row.Last_Updated, original.Last_Updated, assignmentUpdateTimestamp]
+          ];
+          const originalActivation = sameValue(row.Assignment_Status, original.Assignment_Status) &&
+            sameValue(row.Is_Active, original.Is_Active);
+          const expectedActivation = sameValue(row.Assignment_Status, isDesired ? 'Active' : 'Inactive') &&
+            sameValue(row.Is_Active, isDesired ? 'TRUE' : 'FALSE');
+          if (!profilePairs.every(function (pair) { return sameValue(pair[0], pair[1]) || sameValue(pair[0], pair[2]); }) ||
+              (!originalActivation && !expectedActivation)) {
+            throw new Error('Existing assignment differs from both before-image and intended new-user sync: ' + id);
           }
         } else if (!sameValue(row.User_ID, original.User_ID) || !sameValue(row.User_Email, original.User_Email) ||
                    !sameValue(row.Assigned_Role, original.Assigned_Role) || !sameValue(row.Project_Role, original.Project_Role) ||
@@ -668,13 +676,17 @@ function apiUpdateUser(userId, payload) {
             const activeHelperMatch = helperMatch && statusActive && flagActive;
             const shouldUpdateProfileFields = directMatch || activeHelperMatch;
             if (shouldUpdateProfileFields) {
-              if (!sameValue(row.User_ID, userId) || !sameValue(String(row.User_Email || '').trim().toLowerCase(), email) ||
-                  !sameValue(row.Assigned_Role, roleName) || !sameValue(row.Project_Role, roleName) ||
-                  !sameValue(row.Last_Updated, assignmentUpdateTimestamp)) {
-                throw new Error('Assignment profile fields do not match the intended user-update patch: ' + id);
+              const profilePairs = [
+                [row.User_ID, original.User_ID, userId],
+                [String(row.User_Email || '').trim().toLowerCase(), String(original.User_Email || '').trim().toLowerCase(), email],
+                [row.Assigned_Role, original.Assigned_Role, roleName],
+                [row.Project_Role, original.Project_Role, roleName],
+                [row.Last_Updated, original.Last_Updated, assignmentUpdateTimestamp]
+              ];
+              if (!profilePairs.every(function (pair) { return sameValue(pair[0], pair[1]) || sameValue(pair[0], pair[2]); })) {
+                throw new Error('Assignment profile fields differ from both before-image and intended patch: ' + id);
               }
-            } else if (!sameNonTransactionFields(row, original) ||
-                       !sameValue(row.User_ID, original.User_ID) ||
+            } else if (!sameValue(row.User_ID, original.User_ID) ||
                        !sameValue(row.User_Email, original.User_Email) ||
                        !sameValue(row.Assigned_Role, original.Assigned_Role) ||
                        !sameValue(row.Project_Role, original.Project_Role) ||
@@ -686,9 +698,14 @@ function apiUpdateUser(userId, payload) {
             if (activeHelperMatch) {
               const desiredForProject = (Array.isArray(desiredAssignmentIds) ? desiredAssignmentIds : [])
                 .map(function (value) { return String(value || '').trim(); }).indexOf(String(original.Project_ID || '').trim()) !== -1;
-              if (!sameValue(row.Assignment_Status, desiredForProject ? 'Active' : 'Inactive') ||
-                  !sameValue(row.Is_Active, desiredForProject ? 'TRUE' : 'FALSE')) {
-                throw new Error('Assignment activation fields do not match the intended user-update patch: ' + id);
+              const expectedStatus = desiredForProject ? 'Active' : 'Inactive';
+              const expectedFlag = desiredForProject ? 'TRUE' : 'FALSE';
+              const originalActivation = sameValue(row.Assignment_Status, original.Assignment_Status) &&
+                sameValue(row.Is_Active, original.Is_Active);
+              const expectedActivation = sameValue(row.Assignment_Status, expectedStatus) &&
+                sameValue(row.Is_Active, expectedFlag);
+              if (!originalActivation && !expectedActivation) {
+                throw new Error('Assignment activation fields differ from both before-image and intended patch: ' + id);
               }
             } else if (!sameValue(row.Assignment_Status, original.Assignment_Status) ||
                        !sameValue(row.Is_Active, original.Is_Active)) {
