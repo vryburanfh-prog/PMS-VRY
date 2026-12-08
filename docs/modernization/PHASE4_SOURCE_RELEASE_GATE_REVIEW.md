@@ -1237,3 +1237,11 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] Regression tests verify single-record rejection, bulk all-or-nothing preflight, and both unchanged-key compatibility paths.
 - [x] All three workflows passed on exact source/test head `2ab5ff468b61b7b5e44a0911286d587743fff826`: Project Controls **772/772** ([#48067165374](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165374)), Project Health **242/242** ([#48067165144](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165144)), and PMO Snapshot Insert Integrity **232/232** ([#48067165160](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165160)); total **1,246/1,246**.
 - **Boundary:** source/VM validation only. Live Sheets identity mutation and deployed Apps Script behavior remain unverified; no deployment, migration, or production data modification was performed.
+
+
+## 2026-12-08 — Single-record update cache invalidation
+
+- [x] Successful `updateRecordById_` writes invalidate the affected table cache exactly once; direct VM test verifies the updated cell and before/after return images.
+- [x] Persist-then-throw update compensation continues to restore attempted cells and invalidate the cache; covered by existing failure-injection test.
+- [x] All three workflows passed on exact source/test head `f767bf2ed703154a9a29eaf7739dbfd2d349fd54`: Project Controls **772/772** ([#48069456536](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456536)), Project Health **242/242** ([#48069456393](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456393)), and PMO Snapshot Insert Integrity **233/233** ([#48069456358](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48069456358)); total **1,247/1,247**.
+- **Boundary:** source/VM validation only. Live Apps Script cache behavior remains unverified; no deployment, migration, or production data modification occurred.
