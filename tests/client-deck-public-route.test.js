@@ -173,3 +173,28 @@ test('client deck IDs resolve same-second collisions under the write lock before
     collision > base && update > collision && payload > update && insert > payload,
     'deck ID read/check/suffix allocation and insertion must remain in one locked sequence');
 });
+
+
+test('published deck lookup fails closed when a share token matches multiple rows', () => {
+  const start = code.indexOf('function apiGetPublishedClientDeckByToken(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end);
+  const token = 'a'.repeat(32);
+  const rows = [
+    { Share_Token: token, Status: 'PUBLISHED', Deck_JSON: JSON.stringify({ deckTitle: 'First' }) },
+    { Share_Token: token, Status: 'PUBLISHED', Deck_JSON: JSON.stringify({ deckTitle: 'Second' }) }
+  ];
+  const context = {
+    CLIENT_DECKS_SHEET_: 'Client_Decks',
+    readSheetObjectsSafe_: () => rows
+  };
+  vm.createContext(context);
+  vm.runInContext(fn, context);
+  const result = context.apiGetPublishedClientDeckByToken(token.toUpperCase());
+  assert.equal(result.success, false);
+  assert.equal(result.error, 'Presentation not found or link has been archived.');
+  rows[1].Status = 'ARCHIVED';
+  const mixedStatus = context.apiGetPublishedClientDeckByToken(token);
+  assert.equal(mixedStatus.success, false,
+    'a published row must not be selected when another row carries the same bearer token');
+});
