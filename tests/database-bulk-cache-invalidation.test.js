@@ -507,3 +507,96 @@ test('single-record compensation preserves an intervening edit to an attempted f
   assert.equal(grid[1][1], 'old-A', 'uncontested earlier write must still be restored');
   assert.equal(grid[1][3], 'external-edit', 'compensation must preserve the intervening same-field edit');
 });
+
+
+test('single-row deletion rollback reinserts a deleted final physical row after the remaining sheet rows', () => {
+  const helper = databaseHelper('deleteRecordById_');
+  const original = [['Record_ID', 'Value'], ['KEEP', 'keep'], ['DELETE-LAST', 'last']];
+  const grid = original.map(row => row.slice());
+  const formulas = original.map(row => row.map(() => ''));
+  let maxRows = 3;
+  const events = [];
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => 2,
+    getMaxRows: () => maxRows,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues: () => grid.slice(row - 1, row - 1 + numRows).map(values => values.slice(column - 1, column - 1 + numColumns)),
+        getFormulas: () => formulas.slice(row - 1, row - 1 + numRows).map(values => values.slice(column - 1, column - 1 + numColumns)),
+        setValues: values => values.forEach((valuesRow, ri) => valuesRow.forEach((value, ci) => { grid[row - 1 + ri][column - 1 + ci] = value; })),
+        setFormula: formula => { formulas[row - 1][column - 1] = formula; }
+      };
+    },
+    deleteRow(row) {
+      grid.splice(row - 1, 1);
+      formulas.splice(row - 1, 1);
+      maxRows--;
+      throw new Error('simulated final-row delete persisted before failure');
+    },
+    insertRowsBefore(row, count) {
+      events.push('before:' + row);
+      for (let i = 0; i < count; i++) { grid.splice(row - 1, 0, ['', '']); formulas.splice(row - 1, 0, ['', '']); maxRows++; }
+    },
+    insertRowsAfter(row, count) {
+      events.push('after:' + row);
+      for (let i = 0; i < count; i++) { grid.splice(row, 0, ['', '']); formulas.splice(row, 0, ['', '']); maxRows++; }
+    }
+  };
+  const context = {
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {}
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.deleteRecordById_('Projects', 'Record_ID', 'DELETE-LAST'),
+    /simulated final-row delete persisted before failure/);
+  assert.deepEqual(grid, original, 'the deleted final row must return to its original bottom position');
+  assert.deepEqual(events, ['after:2'], 'the compensation must append after the remaining final physical row');
+});
+
+test('bulk deletion rollback reinserts a deleted final physical row after the remaining sheet rows', () => {
+  const helper = databaseHelper('deleteRecordsByIds_');
+  const original = [['Record_ID', 'Value'], ['KEEP', 'keep'], ['DELETE-LAST', 'last']];
+  const grid = original.map(row => row.slice());
+  const formulas = original.map(row => row.map(() => ''));
+  let maxRows = 3;
+  const events = [];
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => 2,
+    getMaxRows: () => maxRows,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues: () => grid.slice(row - 1, row - 1 + numRows).map(values => values.slice(column - 1, column - 1 + numColumns)),
+        getFormulas: () => formulas.slice(row - 1, row - 1 + numRows).map(values => values.slice(column - 1, column - 1 + numColumns)),
+        setValues: values => values.forEach((valuesRow, ri) => valuesRow.forEach((value, ci) => { grid[row - 1 + ri][column - 1 + ci] = value; })),
+        setFormula: formula => { formulas[row - 1][column - 1] = formula; }
+      };
+    },
+    deleteRows(start, count) {
+      grid.splice(start - 1, count);
+      formulas.splice(start - 1, count);
+      maxRows -= count;
+      throw new Error('simulated final-row bulk delete persisted before failure');
+    },
+    insertRowsBefore(row, count) {
+      events.push('before:' + row);
+      for (let i = 0; i < count; i++) { grid.splice(row - 1, 0, ['', '']); formulas.splice(row - 1, 0, ['', '']); maxRows++; }
+    },
+    insertRowsAfter(row, count) {
+      events.push('after:' + row);
+      for (let i = 0; i < count; i++) { grid.splice(row, 0, ['', '']); formulas.splice(row, 0, ['', '']); maxRows++; }
+    }
+  };
+  const context = {
+    LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: () => {}
+  };
+  vm.runInNewContext(helper, context);
+  assert.throws(() => context.deleteRecordsByIds_('Projects', 'Record_ID', ['DELETE-LAST']),
+    /simulated final-row bulk delete persisted before failure/);
+  assert.deepEqual(grid, original, 'the bulk-deleted final row must return to its original bottom position');
+  assert.deepEqual(events, ['after:2'], 'bulk compensation must append after the remaining final physical row');
+});
