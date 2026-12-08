@@ -106,3 +106,19 @@ test('progress rollback refuses duplicate IDs and same-ID rows with foreign proj
   assert.throws(() => duplicate.run(), /missing or duplicated/);
   assert.equal(duplicate.batchCalls(), 0, 'duplicate IDs must block rollback writes');
 });
+
+
+test('Progress Log create rollback deletes only the exact persisted after-image and verifies deletion', () => {
+  const body = extractFunction('apiSaveProgressLog');
+  assert.match(body, /progressLogAfterImage = findRecordRowById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', logId\)/);
+  assert.match(body, /if \(!progressLogAfterImage \|\| String\(progressLogAfterImage\.Log_ID \|\| ''\)\.trim\(\) !== String\(logId\)\)/);
+  const rollbackStart = body.indexOf("attemptRollback('new progress log'");
+  const rollbackEnd = body.indexOf("if (activitySnapshot && record.Activity_ID)", rollbackStart);
+  const rollback = body.slice(rollbackStart, rollbackEnd);
+  assert.match(rollback, /const currentProgressLog = findRecordRowById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', logId\)/);
+  assert.match(rollback, /if \(!progressLogAfterImage\)/);
+  assert.match(rollback, /currentProgressLog\[key\] !== progressLogAfterImage\[key\]/);
+  assert.match(rollback, /automatic deletion was refused/);
+  assert.match(rollback, /findRecordRowById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', logId\)\)/);
+  assert.match(rollback, /Created Progress Log remained after rollback deletion/);
+});
