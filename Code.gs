@@ -897,7 +897,19 @@ function apiAdminDeleteUser(userId, confirmationText) {
               throw new Error('Duplicate current ' + idColumn + ' "' + recordId + '"; restoration is unsafe');
             }
             if (currentRows.length === 1) {
-              updateRecordById_(tabName, idColumn, recordId, row);
+              const expectedKeys = Object.keys(row).filter(function (key) { return key !== '_rowIndex'; }).sort();
+              const currentKeys = Object.keys(currentRows[0]).filter(function (key) { return key !== '_rowIndex'; }).sort();
+              const matchesBeforeImage = expectedKeys.length === currentKeys.length &&
+                expectedKeys.every(function (key, index) {
+                  return key === currentKeys[index] &&
+                    String(currentRows[0][key] == null ? '' : currentRows[0][key]) ===
+                    String(row[key] == null ? '' : row[key]);
+                });
+              if (!matchesBeforeImage) {
+                throw new Error('Existing ' + idColumn + ' "' + recordId +
+                  '" differs from deletion before-image; restoration is unsafe');
+              }
+              // The original row is already present; do not overwrite a same-ID replacement.
             } else {
               insertRecords_(tabName, [row]);
             }
