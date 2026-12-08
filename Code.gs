@@ -822,10 +822,9 @@ function apiAdminDeleteUser(userId, confirmationText) {
       return String(r.User_ID || '') === id;
     }).map(function (r) { return Object.assign({}, r); });
     if (credentialSnapshots.length > 1) throw new Error('Multiple password credentials are linked to this user; Administrator review is required before deletion.');
-    const sessionSnapshots = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
-      return String(r.User_ID || '') === id;
-    }).map(function (r) { return Object.assign({}, r); });
-    assertUserAuthSessionIdentitiesUnique_(id);
+    const sessionSnapshots = assertUserAuthSessionIdentitiesUnique_(id).map(function (r) {
+      return Object.assign({}, r);
+    });
     const assignmentSnapshots = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (r) {
       return String(r.User_ID || '').trim() === id ||
         (targetEmail && String(r.User_Email || '').trim().toLowerCase() === targetEmail);
@@ -996,10 +995,9 @@ function apiToggleUserStatus(userId, setActive, reason) {
       }
     }
 
-    const oldSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (r) {
-      return String(r.User_ID || '') === id;
-    }).map(function (r) { return Object.assign({}, r); });
-    if (!setActive) assertUserAuthSessionIdentitiesUnique_(id);
+    const oldSessions = !setActive
+      ? assertUserAuthSessionIdentitiesUnique_(id).map(function (r) { return Object.assign({}, r); })
+      : [];
     const oldTrustedAdminEmails = getTrustedAdminEmails_().slice();
     const auditAction = setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER';
     const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
