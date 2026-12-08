@@ -835,3 +835,71 @@ test('EVM period approval rejects duplicate actual-cost and earned-value source 
     body.indexOf("const patch = { Status: 'Approved'"),
     'identity preflight must occur before the period-control approval write');
 });
+
+
+test('EVM project read API rejects missing and duplicate identities across all returned ledgers', () => {
+  function extract(src, name) {
+    const start = src.indexOf('function ' + name + '(');
+    assert.ok(start >= 0, name + ' must exist');
+    const open = src.indexOf('{', start);
+    let depth = 0;
+    for (let i = open; i < src.length; i++) {
+      if (src[i] === '{') depth++;
+      if (src[i] === '}') {
+        depth--;
+        if (depth === 0) return src.slice(start, i + 1);
+      }
+    }
+    throw new Error('Unterminated function: ' + name);
+  }
+  const api = extract(source, 'apiGetEvmProjectData');
+  const identityGuard = vm.runInNewContext('(' + extract(source, 'evmAssertUniqueLedgerIdentities_') + ')');
+  const tabs = {
+    EVM_COST_BASELINES: 'CostBaselines',
+    EVM_EARNED_VALUE_EVIDENCE: 'EarnedValueEvidence',
+    EVM_ACTUAL_COSTS: 'ActualCosts',
+    EVM_PERIOD_CONTROLS: 'PeriodControls',
+    EVM_PERIOD_SNAPSHOTS: 'PeriodSnapshots'
+  };
+  const valid = {
+    CostBaselines: [{ Project_ID: 'P-1', Cost_Baseline_ID: 'CB-1' }],
+    EarnedValueEvidence: [{ Project_ID: 'P-1', EV_Evidence_ID: 'EV-1' }],
+    ActualCosts: [{ Project_ID: 'P-1', Actual_Cost_ID: 'AC-1' }],
+    PeriodControls: [{ Project_ID: 'P-1', EVM_Control_ID: 'PC-1' }],
+    PeriodSnapshots: [{ Project_ID: 'P-1', EVM_Period_ID: 'EP-1' }]
+  };
+  function run(datasets) {
+    const context = {
+      DB_CONFIG: { TABS: tabs },
+      evmRequireProject_: projectId => ({ projectId: String(projectId) }),
+      evmGetLatestApprovedBaseline_: () => ({ Cost_Baseline_ID: 'CB-1' }),
+      getTableRecords_: tab => datasets[tab] || [],
+      evmAssertUniqueLedgerIdentities_: identityGuard
+    };
+    return vm.runInNewContext('(' + api + ')', context)('P-1');
+  }
+  const result = run(valid);
+  assert.equal(result.success, true);
+  assert.equal(result.actualCosts.length, 1);
+
+  const ledgers = [
+    ['CostBaselines', 'Cost_Baseline_ID'],
+    ['EarnedValueEvidence', 'EV_Evidence_ID'],
+    ['ActualCosts', 'Actual_Cost_ID'],
+    ['PeriodControls', 'EVM_Control_ID'],
+    ['PeriodSnapshots', 'EVM_Period_ID']
+  ];
+  for (const [tab, field] of ledgers) {
+    const duplicate = Object.assign({}, valid, {
+      [tab]: [
+        { Project_ID: 'P-1', [field]: 'DUP-1' },
+        { Project_ID: 'P-1', [field]: 'DUP-1' }
+      ]
+    });
+    assert.throws(() => run(duplicate), new RegExp('duplicate ' + field));
+  }
+  const missing = Object.assign({}, valid, {
+    PeriodSnapshots: [{ Project_ID: 'P-1', EVM_Period_ID: '' }]
+  });
+  assert.throws(() => run(missing), /missing or duplicate EVM_Period_ID/);
+});
