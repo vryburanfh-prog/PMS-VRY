@@ -1594,3 +1594,13 @@ This dated addendum supersedes earlier Phase 4 roadmap notes that described the 
 - main contains two commits after the Phase 4 branch's merge base: 806b5275f2126d2fa35c3e4f63c74137e885d778 added tests/governance-project-state.test.js, and 2f88c33ef67aa072f6f1c430d23a4840e3a595b0 removed that file from the default branch.
 - Phase 4 retains the Governance regression test as part of its source-level coverage. Preserve this test when reconciling the branch; do not blindly apply the default-branch deletion over the Phase 4 test suite.
 - PR #108 remains Draft/Open/Unmerged. Continue the approved Phase 4 audit and branch reconciliation before merge. Do not deploy, migrate, or modify production data as part of this source-only work.
+
+
+
+## 2026-12-08 — Phase 4 carry-forward security fixes and regression evidence
+
+- Holistic branch reconciliation found PR #5's formula-injection mitigation had not reached main or Phase 4. It is now implemented on the Phase 4 branch: imported text beginning with =, +, -, or @ after optional whitespace is prefixed as literal text before the import plan is stored. Numeric, Boolean, date, null, and ordinary text values remain unchanged.
+- The current client-deck generator already prevents same-second ID collisions by checking existing IDs and allocating a suffix under the deck ScriptLock before the provided-ID insert. A regression now protects this implementation; PR #26's UUID approach is superseded by this lock-based strategy.
+- Added the public client-deck regression file to the Project Controls workflow and added import sanitizer tests to the existing database reset/import suite.
+- Exact PR #108 tested head: b6af923689bf17726e212c14935676d2a16648a6. Project Controls 750/750; Project Health 237/237; PMO Snapshot Insert Integrity 222/222; **1,209 passed / 0 failed**. Runs: [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48022910334), [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48022910776), [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48022910378).
+- This remains source-level validation only. Live Google Sheets formula interpretation, actual import rollback, deployed Apps Script concurrency, and browser acceptance remain unverified. PR #108 remains Draft/Open/Unmerged.
