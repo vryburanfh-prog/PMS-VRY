@@ -65,7 +65,7 @@ test('apiUpdateUser refuses to restore session or assignment IDs that changed ow
   const body = extractFunction('apiUpdateUser');
   const sessionBeforeImageGuard = body.indexOf('assertAuthSessionRollbackMatchesBeforeImage_(matches[0], session, userId)');
   const sessionRevocationTimestampGuard = body.indexOf('currentRevokedAt !== sessionRevocationTimestamp', sessionBeforeImageGuard);
-  const sessionFieldRestore = body.indexOf("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, {", sessionTimestampGuard);
+  const sessionFieldRestore = body.indexOf("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, {", sessionRevocationTimestampGuard);
   assert.ok(sessionBeforeImageGuard >= 0 && sessionRevocationTimestampGuard > sessionBeforeImageGuard &&
     sessionFieldRestore > sessionRevocationTimestampGuard,
     'session rollback must compare the before-image and exact transaction revocation timestamp before restoring only Revoked_At');
