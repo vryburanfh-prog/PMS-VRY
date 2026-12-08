@@ -427,3 +427,35 @@ test('database import sanitizes source rows before adding them to the replacemen
     'formula-like source text must be sanitized after reading and before the import plan is stored');
   assert.match(fn, /item\.dst\.getRange\(2, 1, item\.rows\.length, item\.cols\)\.setValues\(item\.rows\)/);
 });
+
+
+test('database import accepts standard Google Sheets IDs and full spreadsheet URLs', () => {
+  const importer = extractFunction('apiImportDatabaseFromGoogleSheet');
+  const spreadsheetId = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
+  function runImport(input) {
+    const openedIds = [];
+    const context = {
+      assertDatabaseTransferAdmin_: () => ({ authenticated: true, isAdmin: true }),
+      SpreadsheetApp: {
+        openById: id => {
+          openedIds.push(id);
+          return { getId: () => id };
+        }
+      },
+      getMasterSpreadsheet_: () => ({ getId: () => 'different-target-spreadsheet-id' }),
+      LockService: {
+        getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} })
+      },
+      assertDatabaseImportCoverage_: () => { throw new Error('stop after source open'); }
+    };
+    vm.createContext(context);
+    vm.runInContext(importer, context);
+    assert.throws(() => context.apiImportDatabaseFromGoogleSheet(input), /stop after source open/);
+    return openedIds;
+  }
+
+  assert.deepEqual(runImport(spreadsheetId), [spreadsheetId],
+    'a valid raw spreadsheet ID must be extracted and opened');
+  assert.deepEqual(runImport('https://docs.google.com/spreadsheets/d/' + spreadsheetId + '/edit#gid=0'), [spreadsheetId],
+    'a valid Google Sheets URL must yield its spreadsheet ID');
+});
