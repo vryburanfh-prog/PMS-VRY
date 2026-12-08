@@ -8781,6 +8781,7 @@ function restoreDatabaseSheetSnapshot_(snapshot) {
   try {
     var currentLast = sheet.getLastRow();
     var lastCol = snapshot.lastCol;
+    var currentLastCol = typeof sheet.getLastColumn === 'function' ? sheet.getLastColumn() : lastCol;
     if (currentLast > 1) sheet.getRange(2, 1, currentLast - 1, lastCol).clearContent();
     var rowCount = snapshot.values.length;
     if (rowCount) {
@@ -8792,6 +8793,9 @@ function restoreDatabaseSheetSnapshot_(snapshot) {
           if (formula) sheet.getRange(rowIndex + 2, colIndex + 1).setFormula(formula);
         });
       });
+    }
+    if (currentLastCol > lastCol) {
+      throw new Error('Database sheet "' + snapshot.name + '" contains data beyond the captured snapshot columns; captured columns were restored, but additional columns were preserved for manual review.');
     }
   } finally {
     // A failed restore may still have partially changed a cacheable sheet.
