@@ -367,18 +367,46 @@ function evmPersistNewRecordAndAuditUnderLock_(tabName, idColumn, prefix, padLen
 function evmPersistUpdateAndAuditUnderLock_(tabName, idColumn, recordId, existing, patch, ctx, action, description) {
   const snapshot = Object.assign({}, existing || {});
   delete snapshot._rowIndex;
+  const intendedPatch = Object.assign({}, patch || {});
   const priorAuditIds = evmPriorAuditIds_(action, recordId);
   let auditAttempted = false;
   try {
-    updateRecordById_(tabName, idColumn, recordId, patch);
+    updateRecordById_(tabName, idColumn, recordId, intendedPatch);
     auditAttempted = true;
-    evmWriteAudit_(ctx, action, recordId, existing, Object.assign({}, existing, patch), description);
+    evmWriteAudit_(ctx, action, recordId, existing, Object.assign({}, existing, intendedPatch), description);
     return true;
   } catch (error) {
     const rollbackErrors = [];
-    function attempt(label, fn) { try { fn(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + rollbackError.message); } }
+    function attempt(label, fn) { try { fn(); } catch (rollbackError) {
+      rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError));
+    } }
+    // Compare the current row with the transaction's before/after images.
+    // Restore only fields this transaction intended to change; never replay
+    // a stale full-row snapshot over unrelated or intervening edits.
     attempt('restored EVM record', function () {
-      updateRecordById_(tabName, idColumn, recordId, snapshot);
+      const current = findRecordRowById_(tabName, idColumn, recordId);
+      if (!current) throw new Error('Target record is missing; automatic compensation was refused.');
+      if (String(current[idColumn] || '').trim() !== String(recordId || '').trim()) {
+        throw new Error('Target record identity changed; automatic compensation was refused.');
+      }
+      const restorePatch = {};
+      Object.keys(intendedPatch).forEach(function (field) {
+        const beforeValue = snapshot[field];
+        const expectedValue = intendedPatch[field];
+        const currentValue = current[field];
+        const same = function (left, right) {
+          if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+          return left === right;
+        };
+        if (same(currentValue, beforeValue)) return;
+        if (!same(currentValue, expectedValue)) {
+          throw new Error('Field "' + field + '" changed outside the expected transaction after-image; automatic compensation was refused.');
+        }
+        restorePatch[field] = beforeValue;
+      });
+      if (Object.keys(restorePatch).length) {
+        updateRecordById_(tabName, idColumn, recordId, restorePatch);
+      }
     });
     if (auditAttempted) attempt('failed EVM audit entry', function () {
       evmRemoveFailedAudit_(action, recordId, priorAuditIds);
