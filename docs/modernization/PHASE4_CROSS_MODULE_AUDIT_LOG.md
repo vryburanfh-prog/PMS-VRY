@@ -1615,3 +1615,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact source/test head:** `89df90fd7e4e2c4ab620a5eca96a7716e002caa4`.
 - **CI:** Project Health, Project Controls, and PMO Snapshot Insert Integrity all completed successfully on this exact head. [Health #48056435791](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056435791) · [Controls #48056435800](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056435800) · [Snapshot #48056435894](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056435894).
 - **Disposition:** malformed user-status mutation values now fail before the account lifecycle transaction begins. This is Node/VM/source-level validation only; deployed Apps Script and live account/session behavior remain unverified.
+
+
+## 2026-12-08 — Fresh session identity preflight for account lifecycle mutations
+
+- **Finding:** `assertUserAuthSessionIdentitiesUnique_` validated global Session_ID uniqueness using `getTableRecords_` without first invalidating the shared Auth_Sessions cache. A stale cached snapshot could therefore hide a duplicate or missing identity introduced outside the normal mutation helpers before a destructive account operation.
+- **Correction:** the shared identity preflight now invalidates the Auth_Sessions table cache after ensuring the hybrid auth table exists and before reading the complete session table. This refresh applies to every caller, including reset, deactivation, deletion, and session revocation.
+- **Regression coverage:** extended the authentication lifecycle test to require cache invalidation before the global session identity read.
+- **Exact source/test head:** `034e215e0a922f6b415423da830ddcb9ec98b9b7`.
+- **CI:** all three workflows passed on this exact head: Project Health [#48056688248](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056688248), Project Controls [#48056688351](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056688351), and PMO Snapshot Insert Integrity [#48056687838](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056687838).
+- **Disposition:** account lifecycle session-identity preflight now reads refreshed table data before deciding whether mutation is safe. This remains source-level CI evidence; live Sheets edits/cache behavior and deployed Apps Script execution were not exercised.
