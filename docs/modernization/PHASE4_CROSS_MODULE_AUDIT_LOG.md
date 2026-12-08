@@ -1605,3 +1605,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact source/test head:** `92de21dc9ff513e3d66cad3855cafde586b11d04`.
 - **CI:** Project Health, Project Controls, and PMO Snapshot Insert Integrity all completed successfully on this exact head. [Health #48055536288](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48055536288) · [Controls #48055536351](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48055536351) · [Snapshot #48055536293](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48055536293).
 - **Disposition:** cross-project calendar assignment identity ambiguity now fails closed at source level. Validation is limited to repository Node/VM/mock CI; no live Sheets corruption test, deployed Apps Script runtime test, migration, or production data modification was performed.
+
+
+## 2026-12-08 — User status mutation input validation
+
+- **Finding:** `apiToggleUserStatus` previously relied on JavaScript truthiness for `setActive`. A non-Boolean value such as the string `"false"` is truthy and could be interpreted as an activation request instead of a deactivation request.
+- **Correction:** the API now requires `setActive` to be an actual Boolean before acquiring the mutation lock or performing authorization/mutation work. Invalid strings, numbers, and null values fail closed.
+- **Regression coverage:** added a VM-level test proving malformed values are rejected before lock acquisition.
+- **Exact source/test head:** `89df90fd7e4e2c4ab620a5eca96a7716e002caa4`.
+- **CI:** Project Health, Project Controls, and PMO Snapshot Insert Integrity all completed successfully on this exact head. [Health #48056435791](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056435791) · [Controls #48056435800](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056435800) · [Snapshot #48056435894](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056435894).
+- **Disposition:** malformed user-status mutation values now fail before the account lifecycle transaction begins. This is Node/VM/source-level validation only; deployed Apps Script and live account/session behavior remain unverified.
