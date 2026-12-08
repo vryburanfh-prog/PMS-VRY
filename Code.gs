@@ -9104,6 +9104,12 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
     : null;
   if (canViewProject && !project) throw new Error('Project not found.');
   var rows = getTableRecords_(spec[1]).filter(function(r) { return String(r[spec[2]] || '').trim() === pid; });
+  if (spec[0] === 'Procurement_Logistics') {
+    assertUniqueProcurementIdsForRollup_(rows, 'Project module report export');
+  }
+  if (spec[0] === 'Financial_Monitoring') {
+    assertUniqueFinancialIdsForRollup_(rows, 'Project module report export');
+  }
   if (key === 'Project Progress' && normalizeRoleName_(reportCtx.role) === 'Project Team Member') {
     rows = rows.filter(function(r) {
       var owner = String(r.Submitted_By_Email || '').trim().toLowerCase();
