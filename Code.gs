@@ -1123,6 +1123,25 @@ function nullableProgressPercent_(value) {
   return numeric !== null && numeric <= 100 ? numeric : null;
 }
 
+function assertUniqueWorkloadAssignmentIds_(workloadRows, contextName) {
+  const seen = new Set();
+  const rows = Array.isArray(workloadRows) ? workloadRows : [];
+  rows.forEach(function (row, index) {
+    const assignmentId = String(row && row.Assignment_ID || '').trim();
+    if (!assignmentId) {
+      throw new Error((contextName || 'Workload reporting') +
+        ' cannot continue: a visible Team_Workload row is missing Assignment_ID (row index ' + index + ').');
+    }
+    if (seen.has(assignmentId)) {
+      throw new Error((contextName || 'Workload reporting') +
+        ' cannot continue: duplicate Assignment_ID "' + assignmentId +
+        '" found in visible Team_Workload records (row index ' + index + ').');
+    }
+    seen.add(assignmentId);
+  });
+  return true;
+}
+
 function assertUniqueFinancialIdsForRollup_(financialRows, contextName) {
   const seen = new Set();
   const rows = Array.isArray(financialRows) ? financialRows : [];
@@ -1501,7 +1520,9 @@ function apiGetPortfolioData(filters) {
   // Consolidate resource utilization only when the caller can view complete, valid workload data.
   const empAllocMap = {};
   let workloadCoverageComplete = canViewWorkload;
-  const activeWorkloadRows = workload.filter(w => visibleIds.has(String(w.Assigned_Project_ID).trim()) && isActiveTeamWorkloadAssignment_(w));
+  const visibleWorkloadRows = canViewWorkload ? workload.filter(w => visibleIds.has(String(w.Assigned_Project_ID || '').trim())) : [];
+  if (canViewWorkload) assertUniqueWorkloadAssignmentIds_(visibleWorkloadRows, 'Portfolio reporting');
+  const activeWorkloadRows = visibleWorkloadRows.filter(isActiveTeamWorkloadAssignment_);
   activeWorkloadRows.forEach(w => {
     const empKey = String(w.Employee_ID || w.Employee_Name || '').trim().toLowerCase();
     const pct = nullableNonNegativeNumber_(w.Workload_Allocation_Pct);
@@ -5186,6 +5207,8 @@ function apiGetTeamWorkloadData(projectId) {
     delete copy._rowIndex;
     return copy;
   });
+  const visibleWorkloadRows = allWorkload.filter(w => visibleProjectIds.has(String(w.Assigned_Project_ID || '').trim()));
+  assertUniqueWorkloadAssignmentIds_(visibleWorkloadRows, 'Team Workload');
 
   // 1. Assignments scoped to the active project
   const projectAssignments = allWorkload.filter(
@@ -5195,9 +5218,7 @@ function apiGetTeamWorkloadData(projectId) {
   // 2. Deduplicated cross-project utilization across accessible projects
   const empMap = {};
   let unavailableAllocationRows = 0;
-  allWorkload
-    .filter(w => visibleProjectIds.has(String(w.Assigned_Project_ID || '').trim()))
-    .forEach(w => {
+  visibleWorkloadRows.forEach(w => {
       const empId = String(w.Employee_ID || '').trim();
       const empName = String(w.Employee_Name || '').trim();
       const empKey = (empId || empName).toLowerCase();
@@ -5795,6 +5816,7 @@ function apiGetExecutiveDashboardData(activeProjectId) {
   const workloadAll = canViewWorkload
     ? safePhase11Records_(resolvePhase11TabName_('workload')).filter(w => visibleIdSet.has(String(w.Assigned_Project_ID || '').trim()))
     : [];
+  if (canViewWorkload) assertUniqueWorkloadAssignmentIds_(workloadAll, 'Executive dashboard');
   const finAll = canViewFinancial ? safePhase11Records_(resolvePhase11TabName_('financials')).filter(f => visibleIdSet.has(String(f.Project_ID || '').trim())) : [];
   if (canViewFinancial) assertUniqueFinancialIdsForRollup_(finAll, 'Executive dashboard');
   const procAll = canViewProcurement ? safePhase11Records_(resolvePhase11TabName_('procurement')).filter(pr => visibleIdSet.has(String(pr.Project_ID || '').trim())) : [];
@@ -6093,6 +6115,7 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
     if (!pid) throw new Error('Project_ID is required to export Team Workload.');
     moduleName = 'Team_Workload'; auditCtx = assertPermission_('Team_Workload', 'export', pid);
     rows = readExportRows(resolvePhase12TabName_('workload')).filter(r => String(r.Assigned_Project_ID || '').trim() === pid);
+    assertUniqueWorkloadAssignmentIds_(rows, 'Team Workload CSV export');
     filename = 'team_workload_' + pid + '.csv'; auditModule = 'Team_Workload'; auditRecordId = pid; auditDescription = 'Exported team workload CSV';
   } else if (key === 'procurement') {
     if (!pid) throw new Error('Project_ID is required to export Procurement.');
@@ -9122,6 +9145,9 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   }
   if (spec[0] === 'Financial_Monitoring') {
     assertUniqueFinancialIdsForRollup_(rows, 'Project module report export');
+  }
+  if (spec[0] === 'Team_Workload') {
+    assertUniqueWorkloadAssignmentIds_(rows, 'Project module report export');
   }
   if (key === 'Project Progress' && normalizeRoleName_(reportCtx.role) === 'Project Team Member') {
     rows = rows.filter(function(r) {
