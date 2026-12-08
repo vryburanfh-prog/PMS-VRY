@@ -1327,3 +1327,20 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [ ] Live Apps Script/Sheets behavior, actual concurrent edits, real Google identity, browser acceptance, and production deployment/migration/restore acceptance remain unverified.
 
 **Disposition:** pending Phase 4 source-level audit and handover artifacts are assembled. This does not mean live deployment acceptance has passed. PR #108 remains Draft/Open/Unmerged, no production data was modified, and Phase 5 implementation has not started. The 18 authoritative legacy-header gaps remain a separate Phase 5 fresh-database evidence dependency.
+
+## 2026-12-08 — Latest EVM transaction release-gate reconciliation
+
+The shared EVM update/audit compensation path was corrected after review found it replayed a stale full-row snapshot after a later audit failure. It now performs a fresh unique-ID read, accepts only the before-image or exact transaction after-image for each changed field, and restores only transaction-owned fields. Unexpected changes fail closed; unrelated fields are not overwritten. Two regression tests cover preservation of an unrelated concurrent edit and refusal to overwrite an unexpected change to a transaction-owned field.
+
+Exact tested PR head: `98ddea54f7c519000cc4d592ac30cea77628bb85`.
+
+| Workflow | Result | Run |
+|---|---:|---|
+| Project Controls Tests | 778 passed / 0 failed | [#48088511678](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511678) |
+| Project Health Tests | 242 passed / 0 failed | [#48088511525](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511525) |
+| PMO Snapshot Insert Integrity | 235 passed / 0 failed | [#48088511532](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511532) |
+| **Total** | **1,255 passed / 0 failed** | |
+
+The source handover package was rebuilt successfully on the same head: [run #48088501163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088501163). Its artifact is retained for 30 days.
+
+**Disposition:** this closes the identified EVM update/audit stale-snapshot compensation gap at source level. The wider Phase 4 endpoint/cache/release-gate reconciliation remains in progress. Live Apps Script/Sheets behavior, real identity, browser acceptance, and disposable-sheet migration/restore remain unverified and excluded. No merge, deployment, migration, or production data modification is claimed.
