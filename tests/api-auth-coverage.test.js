@@ -715,3 +715,51 @@ test('Management permission policy changes preflight IDs and compensate partial 
   assert.match(body, /attemptedInserts/);
   assert.match(body, /automatic rollback was incomplete/);
 });
+
+
+test('Google credential login validates token audience, issuer, verification, subject, and time claims before session creation', () => {
+  const start = security.indexOf('function apiLoginWithGoogleCredential(');
+  const end = security.indexOf('\\nfunction ', start + 10);
+  assert.ok(start >= 0 && end > start, 'Google credential login must be present');
+  const endpoint = security.slice(start, end);
+  for (const check of [
+    "claims.aud || '') !== clientId",
+    "authorizedParty && authorizedParty !== clientId",
+    "['accounts.google.com','https://accounts.google.com'].includes(issuer)",
+    "!verified", "!email", "!subject",
+    "expires <= nowSeconds", "issuedAt <= 0",
+    "issuedAt > nowSeconds + 60", "nowSeconds - issuedAt > 3600"
+  ]) {
+    assert.ok(endpoint.includes(check), 'Google login must enforce ' + check);
+  }
+  const sessionAt = endpoint.indexOf('saveRecordAndAuditUnderLock_(');
+  assert.ok(sessionAt > endpoint.indexOf('if (authError) return'),
+    'a Google session must not be persisted before identity checks succeed');
+  assert.ok(endpoint.includes('Token_Hash: hashToken_(bearer)'),
+    'the raw bearer token must not be stored in the session row');
+  assert.ok(endpoint.includes('userIdMatches.length !== 1'),
+    'Google login must reject missing or duplicate user identities');
+});
+
+test('password login revalidates unique credential and user identities under lock and excludes Administrator password access', () => {
+  const start = security.indexOf('function apiLoginWithPassword(');
+  const end = security.indexOf('\\nfunction ', start + 10);
+  assert.ok(start >= 0 && end > start, 'password login must be present');
+  const endpoint = security.slice(start, end);
+  const lockAt = endpoint.indexOf('lock.waitLock(10000)');
+  const refreshAt = endpoint.indexOf('invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS)');
+  const credentialCheckAt = endpoint.indexOf('credentialIdMatches.length !== 1');
+  const userCheckAt = endpoint.indexOf('userMatches.length !== 1');
+  const sessionAt = endpoint.indexOf('saveRecordAndAuditUnderLock_(');
+  assert.ok(lockAt >= 0 && refreshAt > lockAt && credentialCheckAt > refreshAt &&
+    userCheckAt > credentialCheckAt && sessionAt > userCheckAt,
+    'credential/user uniqueness must be rechecked under lock before session creation');
+  assert.ok(endpoint.includes('userCredentialMatches.length !== 1'),
+    'a user with ambiguous password credential rows must not authenticate');
+  assert.ok(endpoint.includes("normalizeRoleName_(currentUser.Role_Name || currentUser.Role_ID) === 'Administrator'"),
+    'Administrator accounts must not authenticate through password login');
+  assert.ok(endpoint.includes('attempts >= 5'),
+    'failed password attempts must retain the account lockout threshold');
+  assert.ok(endpoint.includes('Token_Hash: hashToken_(token)'),
+    'the raw bearer token must not be stored in the session row');
+});
