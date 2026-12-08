@@ -27,6 +27,17 @@ function extract(source, name) {
 
 const exportSource = extract(code, 'apiExportScopedDatasetCsv');
 
+function assertUniqueExportRows(rows, field, label) {
+  const seen = new Set();
+  (Array.isArray(rows) ? rows : []).forEach((row, index) => {
+    const id = String(row && row[field] || '').trim();
+    if (!id) throw new Error(label + ' cannot continue: a visible row is missing ' + field + ' (row index ' + index + ').');
+    if (seen.has(id)) throw new Error(label + ' cannot continue: duplicate ' + field + ' "' + id + '" (row index ' + index + ').');
+    seen.add(id);
+  });
+  return true;
+}
+
 function runExport(dataset, rowsByTab, options) {
   const reads = [];
   const audits = [];
@@ -60,7 +71,9 @@ function runExport(dataset, rowsByTab, options) {
     writeAuditLog_: (...args) => audits.push(args),
     isPhase12AdminCtx_: () => false,
     resolvePhase12TabName_: kind => kind,
-    resolvePhase10PermCtx_: () => ({ email: 'pm@example.test' })
+    resolvePhase10PermCtx_: () => ({ email: 'pm@example.test' }),
+    assertUniqueProcurementIdsForRollup_: rows => assertUniqueExportRows(rows, 'Procurement_ID', 'Procurement CSV export'),
+    assertUniqueFinancialIdsForRollup_: rows => assertUniqueExportRows(rows, 'Financial_ID', 'Financial CSV export')
   };
   vm.createContext(context);
   const fn = vm.runInContext('(' + exportSource + ')', context);
@@ -199,4 +212,31 @@ test('scoped Procurement and Financial CSV exports reject ambiguous source IDs b
     'each export must scope records, validate unique source identities, and only then serialize CSV');
   assert.match(exportFn, /resolvePhase10PermCtx_\('export', pid, \['Procurement_Logistics'/);
   assert.match(exportFn, /resolvePhase10PermCtx_\('export', pid, \['Financial_Monitoring'/);
+});
+
+
+test('Procurement and Financial CSV exports reject missing and duplicate visible source identities', () => {
+  const duplicateProcurement = runExport('procurement', {
+    procurement: [
+      { Project_ID: 'P-1', Procurement_ID: 'PROC-1' },
+      { Project_ID: 'P-1', Procurement_ID: 'PROC-1' }
+    ]
+  });
+  assert.match(duplicateProcurement.error.message, /duplicate Procurement_ID/);
+  const missingProcurement = runExport('procurement', {
+    procurement: [{ Project_ID: 'P-1', Procurement_ID: '' }]
+  });
+  assert.match(missingProcurement.error.message, /missing Procurement_ID/);
+
+  const duplicateFinancial = runExport('financials', {
+    financials: [
+      { Project_ID: 'P-1', Financial_ID: 'FIN-1' },
+      { Project_ID: 'P-1', Financial_ID: 'FIN-1' }
+    ]
+  });
+  assert.match(duplicateFinancial.error.message, /duplicate Financial_ID/);
+  const missingFinancial = runExport('financials', {
+    financials: [{ Project_ID: 'P-1', Financial_ID: '' }]
+  });
+  assert.match(missingFinancial.error.message, /missing Financial_ID/);
 });
