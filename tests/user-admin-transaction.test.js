@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 
@@ -72,4 +73,26 @@ test('apiUpdateUser refuses to restore session or assignment IDs that changed ow
   const assignmentWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, row)");
   assert.ok(assignmentGuard >= 0 && assignmentProjectGuard > assignmentGuard && assignmentWrite > assignmentProjectGuard,
     'a same-ID assignment must still belong to the original user and project before restoration');
+});
+
+
+test('admin user listing validates unique user, email, credential and assignment identities', () => {
+  const body = extractFunction('apiGetUsersList');
+  const credentialRead = body.indexOf('const credentialRows =');
+  const credentialId = body.indexOf("assertUniqueVisibleRowIds_(credentialRows, 'Credential_ID'");
+  const credentialUser = body.indexOf("assertUniqueVisibleRowIds_(credentialRows, 'User_ID'");
+  const assignmentRead = body.indexOf('const assignmentRows =');
+  const assignmentId = body.indexOf("assertUniqueVisibleRowIds_(assignmentRows, 'Assignment_ID'");
+  const usersRead = body.indexOf('const userRows =');
+  const userId = body.indexOf("assertUniqueVisibleRowIds_(userRows, 'User_ID'");
+  const email = body.indexOf("assertUniqueNormalizedUserEmails_(userRows, 'User administration')");
+  assert.ok(credentialRead >= 0 && credentialId > credentialRead && credentialUser > credentialId &&
+    assignmentRead > credentialUser && assignmentId > assignmentRead &&
+    usersRead > assignmentId && userId > usersRead && email > userId,
+    'the admin list must validate every identity source before mapping user rows');
+
+  const helper = vm.runInNewContext('(' + extractFunction('assertUniqueNormalizedUserEmails_') + ')');
+  assert.equal(helper([{ Email: 'A@example.com' }, { Email: 'b@example.com' }], 'User test'), true);
+  assert.throws(() => helper([{ Email: 'A@example.com' }, { Email: 'a@example.com' }], 'User test'), /duplicate normalized Email/);
+  assert.throws(() => helper([{ Email: '' }], 'User test'), /missing Email/);
 });
