@@ -863,7 +863,28 @@ function revokeUserAuthSessions_(userId) {
       attempted.slice().reverse().forEach(function (index) {
         try {
           const snapshot = snapshots[index];
-          sheet.getRange(snapshot.rowIndex, 1, 1, lastCol).setValues(snapshot.values);
+          const originalSession = activeSessions[index];
+          // Re-read under the held mutation lock. Never restore a stale whole-row
+          // before-image over a same-ID session that has since changed.
+          const currentSessions = assertUserAuthSessionIdentitiesUnique_(userId);
+          const matches = currentSessions.filter(function (record) {
+            return String(record.Session_ID || '').trim() === String(originalSession.Session_ID || '').trim();
+          });
+          if (matches.length !== 1) {
+            throw new Error('Session identity is missing or ambiguous during rollback; restoration is unsafe.');
+          }
+          const currentSession = matches[0];
+          assertAuthSessionRollbackMatchesBeforeImage_(currentSession, originalSession, userId);
+          const currentRevokedAt = String(currentSession.Revoked_At || '');
+          const originalRevokedAt = String(originalSession.Revoked_At || '');
+          if (currentRevokedAt === originalRevokedAt) return;
+          if (currentRevokedAt !== String(revokedAt)) {
+            throw new Error('Session revocation timestamp changed after the attempted write; restoration is unsafe.');
+          }
+          // Restore only the field this transaction changed. Other session fields
+          // are verified above but are never rewritten during compensation.
+          updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID',
+            originalSession.Session_ID, { Revoked_At:originalSession.Revoked_At || '' });
         } catch (rollbackError) {
           rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
         }
