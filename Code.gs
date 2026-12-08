@@ -4526,6 +4526,7 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
     const auditAction = 'CREATE_BASELINE';
     const auditModule = 'WBS_Schedule';
     let baselineId = '';
+    let baselineAfterImage = null;
     let priorAuditIds = null;
     let auditSnapshotCaptured = false;
     let auditAttempted = false;
@@ -4540,6 +4541,10 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
         recordObj.Snapshot_JSON = JSON.stringify(buildProjectBaselineSnapshotUnderLock_(pid));
       });
       baselineId = baselineId || String(record.Baseline_ID || '').trim();
+      baselineAfterImage = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', baselineId);
+      if (!baselineAfterImage || String(baselineAfterImage.Baseline_ID || '').trim() !== baselineId) {
+        throw new Error('Created baseline could not be verified by its unique generated ID.');
+      }
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
         return String(row.Action || '') === auditAction &&
           String(row.Module_Name || '') === auditModule &&
@@ -4555,7 +4560,24 @@ function apiCreateProjectBaseline(projectId, baselineName, remarks) {
       function attempt(label, action) { try { action(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
       if (baselineId) {
         attempt('baseline row', function () {
+          invalidateTableCache_(DB_CONFIG.TABS.BASELINES);
+          const currentBaseline = findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', baselineId);
+          if (!currentBaseline) return;
+          if (!baselineAfterImage) {
+            throw new Error('Persisted baseline has no captured after-image; automatic deletion was refused.');
+          }
+          const expectedFields = Object.keys(baselineAfterImage).filter(function (key) { return key !== '_rowIndex'; });
+          const changedFields = expectedFields.filter(function (key) {
+            return currentBaseline[key] !== baselineAfterImage[key];
+          });
+          if (changedFields.length) {
+            throw new Error('Baseline changed after creation; automatic deletion was refused for fields: ' + changedFields.join(', '));
+          }
           deleteRecordsByIds_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', [baselineId]);
+          invalidateTableCache_(DB_CONFIG.TABS.BASELINES);
+          if (findRecordRowById_(DB_CONFIG.TABS.BASELINES, 'Baseline_ID', baselineId)) {
+            throw new Error('Created baseline remained after rollback deletion.');
+          }
         });
       }
       if (auditAttempted && auditSnapshotCaptured) {
