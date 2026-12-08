@@ -594,6 +594,10 @@ function updateRecordById_(tabName, idColumn, recordId, updatesObj) {
     }
     if (matchingRows.length === 0) throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
     if (matchingRows.length !== 1) throw new Error('Duplicate ' + idColumn + ' "' + recordId + '" found in ' + tabName);
+    if (updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, idColumn) &&
+        String(updatesObj[idColumn]).trim() !== String(recordId).trim()) {
+      throw new Error('Primary key column "' + idColumn + '" is immutable in ' + tabName + '.');
+    }
     const r = matchingRows[0];
     const previous = {}, updated = {}, changed = [];
     headers.forEach((header, c) => {
