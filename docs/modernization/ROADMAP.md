@@ -1568,3 +1568,29 @@ These are source-level Node/mock/static checks only. They do not constitute depl
 - Database import now excludes the source spreadsheet's API_Request_Ledger and preserves the target instance's request history. The target ledger is snapshotted, completed responses are invalidated after import, and the snapshot is restored if import rollback is required.
 - Exact test head `d28b9461ecbc245e9decc9fa08db46a459e86fcb`: Project Controls **662**, Project Health **224**, PMO Snapshot Integrity **193**; **1,079 passed / 0 failed**. Runs [#3523](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795590), [#2548](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795561), [#4197](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47662795559).
 - No reset/import execution, live Sheets changes, deployment, or paid service was performed. Phase 4 source review remains open; the 18 authoritative schema header gaps remain a Phase 5 blocker.
+
+
+## 2026-12-08 — Phase 4 source-level release-gate reconciliation
+
+This dated addendum supersedes earlier Phase 4 roadmap notes that described the durable-idempotency client wiring and test coverage as still pending. It does not waive runtime acceptance or change the approved five-phase sequence.
+
+### Durable idempotency — source-level status
+
+- The explicit server allowlist contains 60 eligible mutation endpoints. Read-only and authentication endpoints remain excluded.
+- Both PMO clients (index.html and Presentation.html) supply stable per-intent keys for their eligible mutation call sites. The dedicated idempotency regression suite includes a guard that verifies this client wiring.
+- The dedicated suite contains 34 tests covering same-key replay, payload conflict, unresolved-state blocking, ScriptLock use and timeout, actor/project/endpoint scope, ledger uniqueness, reservation failure, completion-write failure, oversize responses, bounded cleanup, reset/import invalidation, and preservation of unresolved rows.
+- The documented 90-day retention policy and bounded cleanup are covered by source-level tests. Expired INDETERMINATE rows are not automatically deleted or replayed.
+- The operator reconciliation procedure is manual by design in this release: there is no automated endpoint to resolve or rewrite INDETERMINATE ledger rows. Do not add one without a separate authorization and transaction design review.
+
+### Exact validation boundary
+
+- Latest application/test source head: ae2de743a6f4320b7074fab0fad1d01cb6e0f4c0.
+- Project Controls: 738/738; Project Health: 237/237; PMO Snapshot Insert Integrity: 221/221 — **1,196 passed / 0 failed**.
+- The current PR #108 head is 3ef1402d4006e3c58bc3d935bcdbcab8020c51ec. The three commits after the tested application/test head modify only the Phase 4 audit log, transaction regression matrix, and source release-gate review. All three GitHub Actions workflows also completed successfully on the current PR head.
+- This is Node/VM/mock/static validation. Actual concurrent duplicate submissions, ScriptLock contention and interruption behavior in deployed Apps Script/Google Sheets, browser behavior, and live data rollback remain unverified. The existing runbook's manual reconciliation rules remain in force.
+
+### Branch reconciliation note
+
+- main contains two commits after the Phase 4 branch's merge base: 806b5275f2126d2fa35c3e4f63c74137e885d778 added tests/governance-project-state.test.js, and 2f88c33ef67aa072f6f1c430d23a4840e3a595b0 removed that file from the default branch.
+- Phase 4 retains the Governance regression test as part of its source-level coverage. Preserve this test when reconciling the branch; do not blindly apply the default-branch deletion over the Phase 4 test suite.
+- PR #108 remains Draft/Open/Unmerged. Continue the approved Phase 4 audit and branch reconciliation before merge. Do not deploy, migrate, or modify production data as part of this source-only work.
