@@ -1371,3 +1371,12 @@ The refreshed source handover archive was built on the same head: [run #48089712
 - [ ] Live Apps Script/Sheets manual-edit concurrency and deployed rollback acceptance remain unverified.
 
 **Disposition:** the identified baseline create/audit compensation gap is closed at source level for the tested path. Phase 4 remains open pending remaining endpoint/cache review and final release-gate reconciliation. No merge, deployment, migration, or production data modification is claimed.
+## 2026-12-08 — Progress Log create rollback release-gate correction
+
+- [x] apiSaveProgressLog() captures the persisted Progress Log after-image after generated-ID insertion.
+- [x] Rollback re-reads the unique Log_ID and compares every persisted field against the captured after-image before deletion.
+- [x] Changed rows are retained and incomplete rollback is surfaced; successful deletion is verified by fresh readback.
+- [x] Exact tested head 3be8bc955470d98a9ac41366d7c7ac565290116c: Project Controls **780/780**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,257 passed / 0 failed**.
+- [ ] Live Apps Script/Sheets manual-edit concurrency and deployed rollback acceptance remain unverified.
+
+**Disposition:** the identified Progress Log create/audit compensation gap is closed at source level for the tested path. Phase 4 remains open pending remaining endpoint/cache review and final release-gate reconciliation. No merge, deployment, migration, or production data modification is claimed.
