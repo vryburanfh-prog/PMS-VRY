@@ -1595,3 +1595,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Correction:** `apiGetProjectRegisterData` now applies `assertUniqueProjectIdsForRollup_` after access scoping and archive filtering, before returning the register collection. The validation therefore covers exactly the rows the caller is authorized to see and does not expose or validate unrelated projects for a restricted user.
 - **Regression coverage:** added an endpoint contract test asserting that authorization/archive filtering precedes identity validation and that the validation precedes the response. Existing Project Controls, Project Health, and PMO Snapshot Integrity workflows all completed successfully for source/test head `a9e4b2e67db1e0b521fe79c9e058b06f1f05145b`.
 - **Disposition:** duplicate visible Project_ID values now fail closed in the Project Register. This is Node/VM/source-level validation only; live Sheets corruption scenarios and deployed Apps Script behavior remain unverified. No deployment, migration, production data change, or paid service was used.
+
+
+## 2026-12-08 — Project calendar assignment global identity validation
+
+- **Finding:** project calendar assignment history validation previously received a project-filtered subset. A duplicate `Calendar_Assignment_ID` shared by records belonging to different projects could therefore remain invisible to a project-specific history lookup.
+- **Correction:** both assignment-history validation callers now pass the complete assignment table. The validator rejects blank or globally duplicated assignment IDs before applying the requested project filter; it then retains the project-specific checks for valid project identity, sequential assignment versions, and the supersedes chain.
+- **Regression coverage:** added a cross-project duplicate-ID case proving that two projects sharing one `Calendar_Assignment_ID` are rejected.
+- **Exact source/test head:** `92de21dc9ff513e3d66cad3855cafde586b11d04`.
+- **CI:** Project Health, Project Controls, and PMO Snapshot Insert Integrity all completed successfully on this exact head. [Health #48055536288](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48055536288) · [Controls #48055536351](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48055536351) · [Snapshot #48055536293](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48055536293).
+- **Disposition:** cross-project calendar assignment identity ambiguity now fails closed at source level. Validation is limited to repository Node/VM/mock CI; no live Sheets corruption test, deployed Apps Script runtime test, migration, or production data modification was performed.
