@@ -1818,3 +1818,15 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **235 passed / 0 failed** — [run #48088511532](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088511532).
 - **Total: 1,255 passed / 0 failed.** The Phase 4 source handover package also rebuilt successfully on this exact head — [run #48088501163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088501163).
 - **Boundary:** Node/VM/mock/static validation only. Live Apps Script/Sheets rollback behavior remains unverified; no deployment, migration, or production data modification occurred.
+
+## 2026-12-08 — Shared save/audit rollback compare-before-restore
+
+- **Finding:** the shared `saveRecordAndAuditUnderLock_` helper used by Governance and other modules restored a full stale row on update/audit failure and deleted a newly created row by ID alone. That could overwrite an unrelated concurrent edit or delete a same-ID row that no longer matched the transaction's insert.
+- **Correction:** update compensation now re-reads the unique record, restores only fields in the transaction patch when they still equal the exact intended after-image, and refuses unexpected changes. Create compensation now re-reads the unique generated identity, verifies the persisted row against the exact insert payload, and deletes only that matching row. Missing, ambiguous, replaced, or changed rows fail closed.
+- **Regression coverage:** added shared-helper tests for unrelated-field preservation, refusing unexpected transaction-field changes, and refusing to delete a changed create row. Updated Governance harnesses to provide fresh identity readback.
+- **Exact tested PR head:** `5a8156ce88453fb139e139c0414f3bede75c32eb`.
+- Project Controls: **778 passed / 0 failed** — [run #48089712255](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712255).
+- Project Health: **242 passed / 0 failed** — [run #48089712196](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712196).
+- PMO Snapshot Insert Integrity: **235 passed / 0 failed** — [run #48089712011](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712011).
+- **Total: 1,255 passed / 0 failed.** Refreshed handover package built successfully on the same head — [run #48089712049](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712049).
+- **Boundary:** Node/VM/mock/static validation only. Live Apps Script/Sheets concurrency and compensation remain unverified; no deployment, migration, or production data modification occurred.
