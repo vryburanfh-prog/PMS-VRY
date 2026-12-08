@@ -459,3 +459,42 @@ test('database import accepts standard Google Sheets IDs and full spreadsheet UR
   assert.deepEqual(runImport('https://docs.google.com/spreadsheets/d/' + spreadsheetId + '/edit#gid=0'), [spreadsheetId],
     'a valid Google Sheets URL must yield its spreadsheet ID');
 });
+
+
+test('database rollback restores captured columns but reports uncaptured concurrent columns for manual review', () => {
+  const helper = extractFunction('restoreDatabaseSheetSnapshot_');
+  const grid = [['ID', 'Value', 'Uncaptured'], ['P-NEW', 'New', 'manual concurrent value']];
+  const formulas = [['', '', ''], ['', '', '']];
+  let invalidated = null;
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => 3,
+    getMaxRows: () => 2,
+    getRange: (row, col, rows, cols) => ({
+      clearContent: () => {
+        for (let r = row - 1; r < row - 1 + rows; r++) {
+          for (let c = col - 1; c < col - 1 + cols; c++) {
+            grid[r][c] = '';
+            formulas[r][c] = '';
+          }
+        }
+      },
+      setValues: values => values.forEach((valuesRow, ri) =>
+        valuesRow.forEach((value, ci) => { grid[row - 1 + ri][col - 1 + ci] = value; })),
+      setFormula: formula => { formulas[row - 1][col - 1] = formula; }
+    })
+  };
+  const context = { invalidateTableCache_: name => { invalidated = name; } };
+  vm.createContext(context);
+  vm.runInContext(helper, context);
+
+  assert.throws(() => context.restoreDatabaseSheetSnapshot_({
+    name: 'Projects', sheet, lastCol: 2,
+    values: [['P-ORIGINAL', 'Original']],
+    formulas: [['', '']]
+  }), /additional columns were preserved for manual review/);
+  assert.deepEqual(grid[1], ['P-ORIGINAL', 'Original', 'manual concurrent value'],
+    'rollback must restore the captured range without overwriting uncaptured concurrent data');
+  assert.equal(invalidated, 'Projects',
+    'cache invalidation must still occur when rollback reports uncaptured columns');
+});
