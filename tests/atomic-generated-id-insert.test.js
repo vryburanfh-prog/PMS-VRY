@@ -714,6 +714,7 @@ test('user creation compensates partial cross-sheet writes while retaining the o
   assert.ok(fn.includes('attemptRollback(\'user profile\''));
   assert.ok(fn.includes('createdUserAfterImage = Object.assign({}, createdUserMatches[0])'));
   assert.ok(fn.includes('Created user differs from its transaction after-image; deletion is unsafe.'));
+  assert.ok(fn.includes('Partially persisted user differs from its generated insert payload; deletion is unsafe.'));
 
   assert.ok(fn.includes('automatic rollback was incomplete'));
   assert.match(fn, /throw error;\s*\} finally \{\s*lock\.releaseLock\(\);/);
