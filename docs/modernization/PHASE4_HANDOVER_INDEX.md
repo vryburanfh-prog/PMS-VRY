@@ -4,7 +4,7 @@
 **Consolidation PR:** [#108 — Phase 4 integration and workflow improvements](https://github.com/vryburanfh-prog/PMS-VRY/pull/108)  
 **PR state:** Draft / Open / Unmerged  
 **Phase 4 source/test validation head:** `e1d713ef8ba8ae9f381e053261237bfce75740de`  
-**Handover package build:** GitHub Actions run [#48085264877](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48085264877), build commit `bc7efc52c3b548c2ef70f8c34c071943c6d5490f`.
+**Handover package build:** reproducible GitHub Actions workflow [Build Phase 4 Source Handover Package](https://github.com/vryburanfh-prog/PMS-VRY/actions/workflows/build-phase4-handover.yml). The exact build commit is recorded in the archive README.
 
 ## Handover contents
 
