@@ -716,6 +716,29 @@ function apiAdminResetPassword(userId, newPassword) {
           else snapshotIds[id] = true;
         });
 
+        // Remove sessions created while the new credential was temporarily active.
+        // Isolate each cleanup failure and continue restoring every original session.
+        try {
+          invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+          const current = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+          const created = current.filter(function(row) {
+            return String(row.User_ID || '') === String(userId) &&
+              !snapshotIds[String(row.Session_ID || '').trim()];
+          });
+          created.forEach(function(row) {
+            const id = String(row.Session_ID || '').trim();
+            try {
+              if (!id) throw new Error('Session_ID is missing');
+              deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [id]);
+            } catch (deleteError) {
+              sessionErrors.push('New session ' + (id || '[missing]') + ' cleanup: ' +
+                String(deleteError && deleteError.message || deleteError));
+            }
+          });
+        } catch (scanError) {
+          sessionErrors.push('New session scan: ' + String(scanError && scanError.message || scanError));
+        }
+
         oldSessions.forEach(function(row) {
           const id = String(row.Session_ID || '').trim();
           try {
@@ -1079,6 +1102,28 @@ function apiToggleUserStatus(userId, setActive, reason) {
           if (!sessionId || snapshotIds[sessionId]) sessionErrors.push('Invalid or duplicate Session_ID in rollback snapshot: ' + (sessionId || '[missing]'));
           else snapshotIds[sessionId] = true;
         });
+
+        // Remove sessions created during the deactivation window, but keep
+        // each cleanup independent so original sessions are still checked.
+        try {
+          invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+          const current = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+          current.filter(function (session) {
+            return String(session.User_ID || '') === id &&
+              !snapshotIds[String(session.Session_ID || '').trim()];
+          }).forEach(function (session) {
+            const sessionId = String(session.Session_ID || '').trim();
+            try {
+              if (!sessionId) throw new Error('Session_ID is missing');
+              deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [sessionId]);
+            } catch (deleteError) {
+              sessionErrors.push('New session ' + (sessionId || '[missing]') + ' cleanup: ' +
+                String(deleteError && deleteError.message || deleteError));
+            }
+          });
+        } catch (scanError) {
+          sessionErrors.push('New session scan: ' + String(scanError && scanError.message || scanError));
+        }
 
         oldSessions.forEach(function (session) {
           const sessionId = String(session.Session_ID || '').trim();
