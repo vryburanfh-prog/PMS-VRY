@@ -83,8 +83,8 @@ test('apiUpdateUser assignment rollback deletes or restores only exact transacti
     'assignment compensation must capture persisted after-images and compare them before deleting or restoring rows');
   assert.match(body, /sameNonTransactionFields/);
   assert.match(body, /An unrelated assignment field changed during user update; after-image is unsafe/);
-  assert.match(body, /Assignment profile fields do not match the intended user-update patch/);
-  assert.match(body, /Assignment activation fields do not match the intended user-update patch/);
+  assert.match(body, /Assignment profile fields differ from both before-image and intended patch/);
+  assert.match(body, /Assignment activation fields differ from both before-image and intended patch/);
   assert.match(body, /New assignment does not match the intended user-update insert/);
   assert.match(body, /syncUserProjectAssignments_\(result\.updated, desiredAssignmentIds, ctx, assignmentUpdateTimestamp\)/);
   assert.match(body, /Assignment after-images were not captured; cleanup is unsafe/);
