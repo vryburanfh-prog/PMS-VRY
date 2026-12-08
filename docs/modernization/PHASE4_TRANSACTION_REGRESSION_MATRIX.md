@@ -1231,3 +1231,12 @@ Scope remains source-level Node/VM/mock/static validation; no live Sheets corrup
 - Regression coverage verifies the original captured columns are restored, an uncaptured concurrent value is not overwritten, the helper throws a controlled manual-review error, and cache invalidation still runs.
 - Exact source/test head: `bb0ef6918e6565c4a0489d80269c8f36eeae254e`. Project Controls **772/772**, Project Health **242/242**, PMO Snapshot Integrity **226/226** — **1,240 passed / 0 failed**. Documentation follow-up head `9f41a1323804af373001b9ac12fee820d5473c6b` also passed all three workflows.
 - Node/VM/mock evidence only. No live Google Sheets import, concurrent editing, rollback, or deployed Apps Script acceptance was performed.
+
+
+## 2026-12-08 continuation — final physical row deletion compensation
+
+- Single-record and bulk deletion now restore a deleted final physical row by inserting after the remaining final row; ordinary interior rows continue to restore before their original row number.
+- Added persist-then-throw failure-injection tests for both deletion helpers, with a mock sheet whose physical row count shrinks when the last row is deleted.
+- This covers a boundary not exercised by the earlier deletion rollback tests, which used spare physical rows.
+- Exact source/test head: `1a958e2c03e5574ab47310d6555f827405000242`. CI pending.
+- Node/VM evidence only; no live Sheets row deletion was executed.
