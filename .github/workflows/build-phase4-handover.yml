@@ -1,6 +1,16 @@
 name: Build Phase 4 Source Handover Package
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '*.gs'
+      - '*.html'
+      - 'src/**'
+      - 'tests/**'
+      - 'docs/**'
+      - '.github/**'
   push:
     branches:
       - pms-modernization/phase4-integration-workflow
