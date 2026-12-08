@@ -1196,3 +1196,14 @@ Scope remains source-level Node/VM/mock/static validation. No live period close 
 Exact tested source/test head: ae2de743a6f4320b7074fab0fad1d01cb6e0f4c0. CI: Project Controls **738/738**, Project Health **237/237**, PMO Snapshot Insert Integrity **221/221**; **1,196 passed / 0 failed**. Runs: [47888552703](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552703), [47888552536](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552536), [47888552635](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552635).
 
 Scope remains source-level Node/VM/mock/static validation. No live Financial Monitoring or EVM ledger reconciliation was performed.
+
+
+
+## 2026-12-08 — Additional import and client-deck regression coverage
+
+| Area | Regression guard | Result | Boundary |
+|---|---|---|---|
+| Database import | Formula-like imported strings are prefixed as literal text; typed values remain unchanged; sanitization precedes import-plan writes | Passed | VM/source-level only; no live Sheets formula interpretation |
+| Client presentation IDs | Existing IDs are read, collision suffixes allocated, and insertion performed inside one ScriptLock sequence | Passed | Source-contract test; no live concurrent Apps Script execution |
+
+Exact PR #108 head tested: b6af923689bf17726e212c14935676d2a16648a6. Project Controls 750/750, Project Health 237/237, PMO Snapshot Insert Integrity 222/222; 1,209 passed / 0 failed.
