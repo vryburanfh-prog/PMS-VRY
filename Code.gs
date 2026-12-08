@@ -1669,6 +1669,9 @@ function apiGetProjectRegisterData(filters) {
     if (!includeArchived && isTruthySheetFlag_(p.Is_Archived)) return false;
     return true;
   });
+  // Match portfolio/report/export behavior: ambiguous visible project identities
+  // must not be returned as separate register entries.
+  assertUniqueProjectIdsForRollup_(projects, 'Project register');
   return { success: true, projects: projects, includeArchived: includeArchived };
 }
 
