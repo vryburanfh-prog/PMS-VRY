@@ -896,7 +896,7 @@ test('EVM project read API rejects missing and duplicate identities across all r
         { Project_ID: 'P-1', [field]: 'DUP-1' }
       ]
     });
-    assert.throws(() => run(duplicate), new RegExp('duplicate ' + field));
+    assert.throws(() => run(duplicate), new RegExp('missing or duplicate ' + field));
   }
   const missing = Object.assign({}, valid, {
     PeriodSnapshots: [{ Project_ID: 'P-1', EVM_Period_ID: '' }]
