@@ -627,7 +627,11 @@ test('user credential and session lifecycle operations preflight unique identiti
   assert.ok(revoke.indexOf('assertUserAuthSessionIdentitiesUnique_(') < revoke.indexOf('updateRecordById_('));
   assert.match(revoke, /const snapshots = activeSessions\.map/);
   assert.match(revoke, /attempted\.push\(index\)/);
-  assert.match(revoke, /catch \(error\)\s*\{[\s\S]*?setValues\(snapshot\.values\)/);
+  assert.match(revoke, /assertAuthSessionRollbackMatchesBeforeImage_\(currentSession, originalSession, userId\)/);
+  assert.match(revoke, /currentRevokedAt !== String\(revokedAt\)/);
+  assert.match(revoke, /updateRecordById_\(DB_CONFIG\.TABS\.AUTH_SESSIONS, 'Session_ID'/);
+  assert.doesNotMatch(revoke, /setValues\(snapshot\.values\)/,
+    'session rollback must not rewrite the entire stale row snapshot');
   assert.match(revoke, /invalidateTableCache_\(DB_CONFIG\.TABS\.AUTH_SESSIONS\)/);
   assert.match(security.slice(security.indexOf('function findValidAuthSession_('), security.indexOf('\nfunction ', security.indexOf('function findValidAuthSession_('))), /record\._rowIndex = rowNumber/);
 
