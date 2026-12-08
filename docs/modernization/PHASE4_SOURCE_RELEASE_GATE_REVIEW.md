@@ -1210,3 +1210,11 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] Added failure-path coverage for uncaptured concurrent columns and cache invalidation.
 - [x] Project Controls **772 passed / 0 failed**, Project Health **242 passed / 0 failed**, PMO Snapshot Insert Integrity **226 passed / 0 failed** on source/test head `bb0ef6918e6565c4a0489d80269c8f36eeae254e`; all three also passed on documentation follow-up head `9f41a1323804af373001b9ac12fee820d5473c6b`.
 - **Boundary:** source/VM validation only. Live Apps Script, Google Sheets concurrent-edit behavior, and real import/reset rollback remain unverified.
+
+
+## 2026-12-08 — Final physical row deletion recovery
+
+- [x] Single-row deletion compensation now appends after the remaining grid when the deleted row was the final physical row.
+- [x] Bulk deletion compensation uses the same correct end-of-grid insertion rule.
+- [x] Added persist-then-throw VM tests for both paths; the tests assert original row ordering is restored.
+- **Boundary:** Node/VM failure-injection only; live Sheets row deletion and deployed Apps Script behavior remain unverified. CI pending on source/test head `1a958e2c03e5574ab47310d6555f827405000242`.
