@@ -1178,3 +1178,14 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] All three free GitHub Actions workflows passed on exact source/test head ae2de743a6f4320b7074fab0fad1d01cb6e0f4c0: Project Controls 738/738; Project Health 237/237; PMO Snapshot Insert Integrity 221/221; total **1,196/1,196**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552703) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552536) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/47888552635).
 
 **Limit:** source-level evidence only. Live EVM/Financial Monitoring reconciliation, deployed Apps Script, Sheets, and browser acceptance remain unverified. Phase 4 remains open; no merge, deployment, migration, or production data modification was performed.
+
+
+
+## 2026-12-08 — Source release-gate additions
+
+- [x] Database import formula-injection remediation carried forward: formula-like strings beginning with =, +, -, or @ (including leading whitespace) are converted to literal text before destination setValues; typed numbers, booleans, dates, and nulls are preserved.
+- [x] Regression coverage verifies the sanitizer's value handling and its placement before the import plan is written.
+- [x] Client-deck ID collision handling verified: existing IDs are checked and a deterministic suffix is allocated while the shared ScriptLock remains held through insertRecordWithProvidedId_.
+- [x] Client-deck route and ID regression tests are now included in Project Controls CI.
+- [x] Exact PR #108 head b6af923689bf17726e212c14935676d2a16648a6 passed Project Controls 750/750, Project Health 237/237, and PMO Snapshot Insert Integrity 222/222; total 1,209 passed / 0 failed.
+- [ ] Live Google Sheets formula interpretation/import/rollback, Apps Script concurrency, browser, and deployed-runtime acceptance remain unverified and are not represented as passed.
