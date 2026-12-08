@@ -1313,7 +1313,44 @@ function apiToggleUserStatus(userId, setActive, reason) {
         }
       }
       attemptRollback('user active flag', function () {
-        updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, targetUser);
+        if (!result) return;
+        invalidateTableCache_(DB_CONFIG.TABS.USERS);
+        const matches = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (row) {
+          return String(row.User_ID || '').trim() === id;
+        });
+        if (matches.length !== 1) throw new Error('User_ID is missing or ambiguous during status rollback; restoration is unsafe');
+        const current = matches[0];
+        const same = function (left, right) {
+          return String(left == null ? '' : left) === String(right == null ? '' : right);
+        };
+        const originalKeys = Object.keys(targetUser).filter(function (key) {
+          return key !== '_rowIndex' && key !== 'Is_Active' && key !== 'Updated_At';
+        }).sort();
+        const currentKeys = Object.keys(current).filter(function (key) {
+          return key !== '_rowIndex' && key !== 'Is_Active' && key !== 'Updated_At';
+        }).sort();
+        if (originalKeys.length !== currentKeys.length || !originalKeys.every(function (key, index) {
+          return key === currentKeys[index] && same(current[key], targetUser[key]);
+        })) {
+          throw new Error('User profile differs from the status-change before-image; restoration is unsafe');
+        }
+        const originalActive = String(targetUser.Is_Active == null ? '' : targetUser.Is_Active);
+        const expectedActive = setActive ? 'TRUE' : 'FALSE';
+        const originalUpdatedAt = String(targetUser.Updated_At == null ? '' : targetUser.Updated_At);
+        const expectedUpdatedAt = String(result.updated.Updated_At == null ? '' : result.updated.Updated_At);
+        const currentActive = String(current.Is_Active == null ? '' : current.Is_Active);
+        const currentUpdatedAt = String(current.Updated_At == null ? '' : current.Updated_At);
+        if (currentActive === originalActive && currentUpdatedAt === originalUpdatedAt) return;
+        if ((currentActive !== originalActive && currentActive !== expectedActive) ||
+            (currentUpdatedAt !== originalUpdatedAt && currentUpdatedAt !== expectedUpdatedAt)) {
+          throw new Error('User status fields changed after the attempted status update; restoration is unsafe');
+        }
+        const restorePatch = {};
+        if (currentActive !== originalActive) restorePatch.Is_Active = targetUser.Is_Active;
+        if (currentUpdatedAt !== originalUpdatedAt) restorePatch.Updated_At = targetUser.Updated_At;
+        if (Object.keys(restorePatch).length) {
+          updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, restorePatch);
+        }
       });
       attemptRollback('authentication sessions', function () {
         if (!sessionRevocationAttempted) return;
