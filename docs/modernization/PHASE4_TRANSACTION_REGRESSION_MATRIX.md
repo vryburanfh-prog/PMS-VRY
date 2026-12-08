@@ -1207,3 +1207,18 @@ Scope remains source-level Node/VM/mock/static validation. No live Financial Mon
 | Client presentation IDs | Existing IDs are read, collision suffixes allocated, and insertion performed inside one ScriptLock sequence | Passed | Source-contract test; no live concurrent Apps Script execution |
 
 Exact PR #108 head tested: b6af923689bf17726e212c14935676d2a16648a6. Project Controls 750/750, Project Health 237/237, PMO Snapshot Insert Integrity 222/222; 1,209 passed / 0 failed.
+
+
+
+## 2026-12-08 — reporting/export identity consistency
+
+| Export path | Required behavior | Regression evidence |
+|---|---|---|
+| Project module report export | After permission and Project_ID filtering, reject missing/duplicate Procurement_ID and Financial_ID before output projection | Endpoint source-contract test + shared helper tests |
+| Procurement CSV | Reject missing/duplicate visible Procurement_ID before CSV serialization | Missing/duplicate fixture + endpoint guard test |
+| Financial CSV | Reject missing/duplicate visible Financial_ID before CSV serialization | Missing/duplicate fixture + endpoint guard test |
+| Portfolio project CSV | Reject duplicate visible Project_ID before CSV serialization | Duplicate-project fixture + endpoint guard test |
+
+Exact tested application/test head: 07a485511df827de6f445400d338aa6432cedb28. Project Controls **754/754**, Project Health **237/237**, PMO Snapshot Insert Integrity **222/222** — **1,213 passed / 0 failed**. Runs: [48024058168](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058168), [48024058180](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058180), [48024058434](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058434).
+
+Scope remains source-level Node/VM/mock/static validation; no live Sheets corruption scenario or production CSV export was performed.
