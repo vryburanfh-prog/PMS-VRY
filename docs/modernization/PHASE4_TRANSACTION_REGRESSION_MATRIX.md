@@ -1222,3 +1222,12 @@ Exact PR #108 head tested: b6af923689bf17726e212c14935676d2a16648a6. Project Con
 Exact tested application/test head: 07a485511df827de6f445400d338aa6432cedb28. Project Controls **754/754**, Project Health **237/237**, PMO Snapshot Insert Integrity **222/222** — **1,213 passed / 0 failed**. Runs: [48024058168](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058168), [48024058180](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058180), [48024058434](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058434).
 
 Scope remains source-level Node/VM/mock/static validation; no live Sheets corruption scenario or production CSV export was performed.
+
+
+## 2026-12-08 continuation — database import parsing and rollback boundary
+
+- `apiImportDatabaseFromGoogleSheet` accepts both a standard raw spreadsheet ID and a full Google Sheets URL; VM regression coverage verifies the extracted ID reaches `SpreadsheetApp.openById`.
+- `restoreDatabaseSheetSnapshot_` restores the captured values/formulas and invalidates cache, but now reports an incomplete rollback when the sheet contains populated columns beyond the captured snapshot width. Those uncaptured columns are preserved for manual review rather than silently left behind while reporting success.
+- Regression coverage verifies the original captured columns are restored, an uncaptured concurrent value is not overwritten, the helper throws a controlled manual-review error, and cache invalidation still runs.
+- Exact source/test head: `bb0ef6918e6565c4a0489d80269c8f36eeae254e`. Project Controls **772/772**, Project Health **242/242**, PMO Snapshot Integrity **226/226** — **1,240 passed / 0 failed**. Documentation follow-up head `9f41a1323804af373001b9ac12fee820d5473c6b` also passed all three workflows.
+- Node/VM/mock evidence only. No live Google Sheets import, concurrent editing, rollback, or deployed Apps Script acceptance was performed.
