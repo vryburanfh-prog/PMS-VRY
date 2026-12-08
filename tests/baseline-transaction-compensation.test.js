@@ -42,3 +42,20 @@ test('Baseline audit snapshot read failure rolls back the baseline without specu
   assert.match(body, /if \(auditAttempted && auditSnapshotCaptured\)/);
   assert.match(body, /if \(baselineId\)\s*\{\s*attempt\('baseline row'/);
 });
+
+
+test('Baseline rollback deletes only the exact persisted after-image and verifies deletion', () => {
+  const body = extractFunction('apiCreateProjectBaseline');
+  assert.match(body, /baselineAfterImage = findRecordRowById_\(DB_CONFIG\.TABS\.BASELINES, 'Baseline_ID', baselineId\)/);
+  assert.match(body, /if \(!baselineAfterImage \|\| String\(baselineAfterImage\.Baseline_ID \|\| ''\)\.trim\(\) !== baselineId\)/);
+  const rollbackStart = body.indexOf("attempt('baseline row'");
+  const rollbackEnd = body.indexOf("if (auditAttempted && auditSnapshotCaptured)", rollbackStart);
+  const rollback = body.slice(rollbackStart, rollbackEnd);
+  assert.match(rollback, /const currentBaseline = findRecordRowById_\(DB_CONFIG\.TABS\.BASELINES, 'Baseline_ID', baselineId\)/);
+  assert.match(rollback, /if \(!baselineAfterImage\)/);
+  assert.match(rollback, /currentBaseline\[key\] !== baselineAfterImage\[key\]/);
+  assert.match(rollback, /automatic deletion was refused/);
+  assert.match(rollback, /findRecordRowById_\(DB_CONFIG\.TABS\.BASELINES, 'Baseline_ID', baselineId\)\)/);
+  assert.match(rollback, /Created baseline remained after rollback deletion/);
+  assert.doesNotMatch(rollback, /deleteRecordsByIds_\([^\n]+\);\s*\}\);\s*if/);
+});
