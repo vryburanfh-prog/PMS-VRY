@@ -1705,3 +1705,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Source commit:** `9f45e8b6553ccc14f3fa810fff406115686d2c4d`; **source/test head:** `1d61f01f1dbe41963a8771e686be00297258e427`.
 - **CI:** Project Controls **772/772** ([#48066592816](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592816)), Project Health **242/242** ([#48066592788](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592788)), and PMO Snapshot Insert Integrity **230/230** ([#48066593001](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066593001)); **total 1,244 passed / 0 failed**.
 - **Disposition:** shared single-record updates now enforce the same immutable-primary-key rule as the project identity design. Node/VM/CI evidence only; live Sheets mutation behavior remains unverified. No deployment, migration, or production data change occurred.
+
+
+## 2026-12-08 — Bulk record update primary-key immutability
+
+- **Finding:** after the single-record shared update guard was added, the corresponding bulk helper `batchUpdateRecordsById_` still accepted a patch that changed an item's own `idColumn`. This could mutate a primary key through the bulk path even though the same operation was rejected by the single-record path.
+- **Correction:** bulk update now validates every requested row's primary-key value during request preflight. A changed identity is rejected before any row write; an unchanged key remains compatible with ordinary updates.
+- **Regression coverage:** added a multi-row VM fixture proving a changed key in a later item prevents writes to earlier valid items, plus a positive test for unchanged-key compatibility.
+- **Source commit:** `43b8d9edc5ff1d8b304b373d852db3fca7f02310`; **source/test head:** `2ab5ff468b61b7b5e44a0911286d587743fff826`.
+- **CI:** Project Controls **772/772** ([#48067165374](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165374)), Project Health **242/242** ([#48067165144](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165144)), and PMO Snapshot Insert Integrity **232/232** ([#48067165160](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165160)); **total 1,246 passed / 0 failed**.
+- **Disposition:** both shared single and bulk record updates now enforce primary-key immutability. Node/VM/CI evidence only; live Sheets mutation behavior remains unverified. No deployment, migration, or production data change occurred.
