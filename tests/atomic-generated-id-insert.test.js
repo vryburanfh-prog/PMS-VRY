@@ -1033,7 +1033,9 @@ test('administrator password reset restores credential, sessions, and audit on p
   assert.ok(fn.includes('oldCredential = Object.assign({}, credential)'));
   assert.ok(fn.includes('oldSessions ='));
   assert.ok(fn.includes('Password reset failed and automatic rollback was incomplete'));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, oldCredential)"));
+  assert.ok(fn.includes('resetCredentialPatch = {'));
+  assert.ok(fn.includes('Credential record differs from the password-reset before-image; restoration is unsafe'));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, restorePatch)"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
   assert.ok(fn.includes('oldSessions.forEach(function(row)'));
   assert.ok(fn.includes('catch (deleteError)'), 'each newly created session cleanup must be isolated');
