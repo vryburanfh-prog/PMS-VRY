@@ -3,8 +3,8 @@
 **Repository:** [vryburanfh-prog/PMS-VRY](https://github.com/vryburanfh-prog/PMS-VRY)  
 **Consolidation PR:** [#108 — Phase 4 integration and workflow improvements](https://github.com/vryburanfh-prog/PMS-VRY/pull/108)  
 **PR state:** Draft / Open / Unmerged  
-**Phase 4 source/test validation head:** `98ddea54f7c519000cc4d592ac30cea77628bb85`  
-**Handover package build:** reproducible GitHub Actions workflow [Build Phase 4 Source Handover Package](https://github.com/vryburanfh-prog/PMS-VRY/actions/workflows/build-phase4-handover.yml); latest successful build on the current PR head is [run #48088501163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088501163).
+**Phase 4 source/test validation head:** `5a8156ce88453fb139e139c0414f3bede75c32eb`  
+**Handover package build:** reproducible GitHub Actions workflow [Build Phase 4 Source Handover Package](https://github.com/vryburanfh-prog/PMS-VRY/actions/workflows/build-phase4-handover.yml); latest successful build on the current PR head is [run #48089712049](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088501163).
 
 ## Handover contents
 
@@ -18,7 +18,7 @@ The downloadable `PMS-VRY-Phase4-Source-Handover.zip` contains:
 
 ## Automated validation evidence
 
-The exact application/test head `98ddea54f7c519000cc4d592ac30cea77628bb85` passed all three free GitHub Actions workflows:
+The exact application/test head `5a8156ce88453fb139e139c0414f3bede75c32eb` passed all three free GitHub Actions workflows:
 
 | Workflow | Result |
 |---|---:|
