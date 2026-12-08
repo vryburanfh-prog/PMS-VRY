@@ -1200,3 +1200,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] Portfolio project CSV export rejects duplicate visible Project_ID values before serialization.
 - [x] Project Controls 754/754, Project Health 237/237, and PMO Snapshot Insert Integrity 222/222 passed on exact source/test head 07a485511df827de6f445400d338aa6432cedb28; total **1,213/1,213**. [Controls](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058168) · [Health](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058180) · [Snapshot](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058434).
 - [ ] Live Sheets duplicate/corrupt identity scenarios, deployed Apps Script behavior, browser acceptance, and disposable-sheet migration/restore remain unverified.
+
+
+## 2026-12-08 — Database import and recovery safeguards
+
+- [x] Corrected Google Sheets ID extraction in `apiImportDatabaseFromGoogleSheet`; standard raw IDs and full Sheets URLs now reach `openById`.
+- [x] Added VM regression coverage for both supported input forms.
+- [x] Snapshot rollback now detects populated columns outside the captured width after restoring the captured range, preserves those uncaptured columns, and reports rollback as incomplete for manual review instead of silently claiming full recovery.
+- [x] Added failure-path coverage for uncaptured concurrent columns and cache invalidation.
+- [x] Project Controls **772 passed / 0 failed**, Project Health **242 passed / 0 failed**, PMO Snapshot Insert Integrity **226 passed / 0 failed** on source/test head `bb0ef6918e6565c4a0489d80269c8f36eeae254e`; all three also passed on documentation follow-up head `9f41a1323804af373001b9ac12fee820d5473c6b`.
+- **Boundary:** source/VM validation only. Live Apps Script, Google Sheets concurrent-edit behavior, and real import/reset rollback remain unverified.
