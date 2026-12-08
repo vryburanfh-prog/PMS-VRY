@@ -1344,3 +1344,20 @@ Exact tested PR head: `98ddea54f7c519000cc4d592ac30cea77628bb85`.
 The source handover package was rebuilt successfully on the same head: [run #48088501163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088501163). Its artifact is retained for 30 days.
 
 **Disposition:** this closes the identified EVM update/audit stale-snapshot compensation gap at source level. The wider Phase 4 endpoint/cache/release-gate reconciliation remains in progress. Live Apps Script/Sheets behavior, real identity, browser acceptance, and disposable-sheet migration/restore remain unverified and excluded. No merge, deployment, migration, or production data modification is claimed.
+
+## 2026-12-08 — Shared save/audit transaction release-gate correction
+
+The shared `saveRecordAndAuditUnderLock_` helper was found to have the same stale-snapshot weakness previously corrected in the EVM helper. The shared helper now performs fresh unique-identity readback for both create and update compensation. Updates restore only transaction-owned fields still matching their intended after-image; creates are deleted only if the persisted row still matches the exact insert payload. Unexpected edits, missing rows, and ambiguous identities fail closed. Governance regression harnesses were updated for the new readback contract.
+
+Exact tested PR head: `5a8156ce88453fb139e139c0414f3bede75c32eb`.
+
+| Workflow | Result | Run |
+|---|---:|---|
+| Project Controls Tests | 778 passed / 0 failed | [#48089712255](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712255) |
+| Project Health Tests | 242 passed / 0 failed | [#48089712196](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712196) |
+| PMO Snapshot Insert Integrity | 235 passed / 0 failed | [#48089712011](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712011) |
+| **Total** | **1,255 passed / 0 failed** | |
+
+The refreshed source handover archive was built on the same head: [run #48089712049](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712049).
+
+**Disposition:** the identified stale-snapshot behavior in the shared save/audit helper is closed at source level for the tested paths. The wider endpoint/cache and final release-gate reconciliation remains open. Live Apps Script/Sheets, real identity, browser acceptance, and disposable-sheet migration/restore remain unverified and excluded. No merge, deployment, migration, or production data modification is claimed.
