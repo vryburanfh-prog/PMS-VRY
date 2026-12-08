@@ -1027,6 +1027,7 @@ test('shared save/audit transaction removes a partially persisted generated-ID r
    throw new Error('simulated partial Sheets append');
   },
   getTableRecords_: tab => tables[tab] || [],
+  findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
   deleteRecordsByIds_: (tab, field, ids) => {
    tables[tab] = tables[tab].filter(row => !ids.includes(row[field]));
   },
@@ -1070,6 +1071,7 @@ test('shared save/audit transaction removes only the new audit row when audit ap
    return record[idField];
   },
   getTableRecords_: tab => tables[tab] || [],
+  findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
   deleteRecordsByIds_: (tab, field, ids) => {
    tables[tab] = tables[tab].filter(row => !ids.includes(row[field]));
   },
