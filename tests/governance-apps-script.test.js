@@ -105,7 +105,7 @@ test('governance read and approval authorization require strict boolean permissi
 
 test('governance read endpoint distinguishes restricted, available and unmigrated modules', () => {
   const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions', 'Meetings']);
-  const context = runFunctions(['apiGetGovernanceData'], {
+  const context = runFunctions(['governanceAssertUniqueRows_', 'apiGetGovernanceData'], {
     getCurrentUserContext_: () => ({
       authenticated: true, isAdmin: false, assignedProjectIds: ['P-1'],
       permissions: { Change_Management: { view: true }, Approvals: { view: true }, Action_Register: { view: false }, Meeting_Management: { view: true }, Quality_Management: { view: true } }
@@ -118,7 +118,7 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
       QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
       QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
     } },
-    getTableRecords_: () => [{ Project_ID: 'P-1', Record_ID: 'R-1', Status: 'Pending', Due_At: '2026-12-02', _rowIndex: 7 }],
+    getTableRecords_: () => [{ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Change_Approval_ID: 'CA-1', Action_ID: 'ACT-1', Meeting_ID: 'MTG-1', Document_Record_ID: 'DOC-1', Inspection_ID: 'INSP-1', NCR_ID: 'NCR-1', Quality_Action_ID: 'QA-1', Acceptance_ID: 'QACC-1', Status: 'Pending', Due_At: '2026-12-02', _rowIndex: 7 }],
     Utilities: { formatDate: () => '2026-12-03' },
     Session: { getScriptTimeZone: () => 'Asia/Hong_Kong' }
   });
@@ -1093,4 +1093,40 @@ test('shared save/audit transaction removes only the new audit row when audit ap
   Audit_ID: 'AUD-OLD', Action: 'CREATE_MEETING',
   Module_Name: 'Meeting_Management', Record_ID: 'MTG-OLD'
  }]);
+});
+
+
+test('governance read endpoint rejects missing or duplicate identities in authorized visible module rows', () => {
+  const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions', 'Meetings']);
+  const baseContext = {
+    getCurrentUserContext_: () => ({
+      authenticated: true, isAdmin: false, assignedProjectIds: ['P-1'],
+      permissions: { Change_Management: { view: true }, Approvals: { view: true }, Action_Register: { view: false }, Meeting_Management: { view: true }, Quality_Management: { view: true } }
+    }),
+    assertProjectAssignment_: () => true,
+    getMasterSpreadsheet_: () => ({ getSheetByName: name => tabs.has(name) ? {} : null }),
+    DB_CONFIG: { TABS: {
+      CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
+      UNIFIED_ACTIONS: 'Unified_Actions', MEETINGS: 'Meetings', DOCUMENT_REGISTER: 'Document_Register',
+      QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
+      QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
+    } },
+    Utilities: { formatDate: () => '2026-12-03' },
+    Session: { getScriptTimeZone: () => 'Asia/Hong_Kong' }
+  };
+  const unique = {
+    Project_ID: 'P-1', Change_Request_ID: 'CR-1', Change_Approval_ID: 'CA-1',
+    Action_ID: 'ACT-1', Meeting_ID: 'MTG-1', Document_Record_ID: 'DOC-1',
+    Inspection_ID: 'INSP-1', NCR_ID: 'NCR-1', Quality_Action_ID: 'QA-1',
+    Acceptance_ID: 'QACC-1', Status: 'Pending'
+  };
+  const duplicateContext = runFunctions(['governanceAssertUniqueRows_', 'apiGetGovernanceData'], Object.assign({}, baseContext, {
+    getTableRecords_: () => [unique, Object.assign({}, unique)]
+  }));
+  assert.throws(() => duplicateContext.apiGetGovernanceData('P-1'), /duplicate Change_Request_ID/);
+
+  const missingContext = runFunctions(['governanceAssertUniqueRows_', 'apiGetGovernanceData'], Object.assign({}, baseContext, {
+    getTableRecords_: () => [Object.assign({}, unique, { Change_Request_ID: '' })]
+  }));
+  assert.throws(() => missingContext.apiGetGovernanceData('P-1'), /missing Change_Request_ID/);
 });
