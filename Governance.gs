@@ -198,6 +198,23 @@ function assertGovernanceDocumentEvidence_(projectId, evidenceIdsValue, label, r
   return ids;
 }
 
+function governanceAssertUniqueRows_(rows, idColumn, label) {
+  const seen = new Set();
+  (Array.isArray(rows) ? rows : []).forEach(function (row, index) {
+    const id = String(row && row[idColumn] || '').trim();
+    if (!id) {
+      throw new Error(String(label || 'Governance read') +
+        ' contains a visible row with missing ' + idColumn + ' (row index ' + index + ').');
+    }
+    if (seen.has(id)) {
+      throw new Error(String(label || 'Governance read') +
+        ' contains duplicate ' + idColumn + ' "' + id + '" (row index ' + index + ').');
+    }
+    seen.add(id);
+  });
+  return true;
+}
+
 function apiGetGovernanceData(projectId) {
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error('Authentication required.');
@@ -208,19 +225,20 @@ function apiGetGovernanceData(projectId) {
     Boolean(ctx.permissions && ctx.permissions[moduleName] && ctx.permissions[moduleName].view === true);
   const ss = getMasterSpreadsheet_();
   const coverage = {};
-  const read = (allowed, tab) => {
+  const read = (allowed, tab, idColumn) => {
     if (!allowed) { coverage[tab] = 'restricted'; return null; }
     if (!ss.getSheetByName(tab)) { coverage[tab] = 'schema-not-migrated'; return null; }
     coverage[tab] = 'available';
-    return (getTableRecords_(tab) || [])
-      .filter(row => String(row.Project_ID || '').trim() === pid)
-      .map(row => {
-        const clean = {};
-        Object.keys(row).forEach(key => { if (key !== '_rowIndex') clean[key] = row[key]; });
-        return clean;
-      });
+    const rows = (getTableRecords_(tab) || [])
+      .filter(row => String(row.Project_ID || '').trim() === pid);
+    governanceAssertUniqueRows_(rows, idColumn, tab);
+    return rows.map(row => {
+      const clean = {};
+      Object.keys(row).forEach(key => { if (key !== '_rowIndex') clean[key] = row[key]; });
+      return clean;
+    });
   };
-  const approvalRows = read(canView('Approvals'), DB_CONFIG.TABS.CHANGE_APPROVALS);
+  const approvalRows = read(canView('Approvals'), DB_CONFIG.TABS.CHANGE_APPROVALS, 'Change_Approval_ID');
   const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const changeApprovals = Array.isArray(approvalRows) ? approvalRows.map(row => Object.assign({}, row, {
     Is_Overdue: String(row.Status || 'Pending') === 'Pending' &&
@@ -230,15 +248,15 @@ function apiGetGovernanceData(projectId) {
     success: true,
     meta: { contract: 'pms-vry.apps-script-rpc', schemaVersion: 1, endpoint: 'governance-data' },
     coverage: coverage,
-    changeRequests: read(canView('Change_Management'), DB_CONFIG.TABS.CHANGE_REQUESTS),
+    changeRequests: read(canView('Change_Management'), DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID'),
     changeApprovals: changeApprovals,
-    actions: read(canView('Action_Register'), DB_CONFIG.TABS.UNIFIED_ACTIONS),
-    meetings: read(canView('Meeting_Management'), DB_CONFIG.TABS.MEETINGS),
-    documents: read(canView('Document_Control'), DB_CONFIG.TABS.DOCUMENT_REGISTER),
-    inspections: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_INSPECTIONS),
-    ncrs: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_NCR),
-    qualityActions: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_ACTIONS),
-    acceptances: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_ACCEPTANCE)
+    actions: read(canView('Action_Register'), DB_CONFIG.TABS.UNIFIED_ACTIONS, 'Action_ID'),
+    meetings: read(canView('Meeting_Management'), DB_CONFIG.TABS.MEETINGS, 'Meeting_ID'),
+    documents: read(canView('Document_Control'), DB_CONFIG.TABS.DOCUMENT_REGISTER, 'Document_Record_ID'),
+    inspections: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Inspection_ID'),
+    ncrs: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_NCR, 'NCR_ID'),
+    qualityActions: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_ACTIONS, 'Quality_Action_ID'),
+    acceptances: read(canView('Quality_Management'), DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Acceptance_ID')
   };
 }
 
