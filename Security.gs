@@ -817,6 +817,8 @@ function apiLogout() {
 }
 function assertUserAuthSessionIdentitiesUnique_(userId) {
   ensureHybridAuthTables_();
+  // Destructive account operations must validate against the current sheet, not a cached session snapshot.
+  invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
   const sessions = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
   const targetSessions = sessions.filter(r => String(r.User_ID || '').trim() === String(userId || '').trim());
   const seen = Object.create(null);
