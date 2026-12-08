@@ -502,12 +502,92 @@ function apiUpdateUser(userId, payload) {
         });
         assertUniqueVisibleRowIds_(relatedAfterRows, 'Assignment_ID', 'User project assignment after-image');
         assignmentAfterImages = Object.create(null);
+        const originalAssignmentById = Object.create(null);
+        rollbackSnapshots.assignments.forEach(function (original) {
+          originalAssignmentById[String(original.Assignment_ID || '').trim()] = original;
+        });
+        const transactionFields = {
+          User_ID: true, User_Email: true, Assigned_Role: true, Project_Role: true,
+          Assignment_Status: true, Is_Active: true, Last_Updated: true
+        };
+        const sameValue = function (left, right) {
+          return String(left == null ? '' : left) === String(right == null ? '' : right);
+        };
+        const sameNonTransactionFields = function (current, original) {
+          const currentKeys = Object.keys(current || {}).filter(function (key) {
+            return key !== '_rowIndex' && !transactionFields[key];
+          }).sort();
+          const originalKeys = Object.keys(original || {}).filter(function (key) {
+            return key !== '_rowIndex' && !transactionFields[key];
+          }).sort();
+          return currentKeys.length === originalKeys.length && currentKeys.every(function (key, index) {
+            return key === originalKeys[index] && sameValue(current[key], original[key]);
+          });
+        };
         relatedAfterRows.forEach(function (row) {
           const id = String(row.Assignment_ID || '').trim();
           const globalMatches = allAssignmentRows.filter(function (candidate) {
             return String(candidate.Assignment_ID || '').trim() === id;
           });
           if (globalMatches.length !== 1) throw new Error('Assignment_ID is missing or duplicated while capturing rollback after-images: ' + id);
+          const original = originalAssignmentById[id];
+          if (original) {
+            if (!sameNonTransactionFields(row, original)) {
+              throw new Error('An unrelated assignment field changed during user update; after-image is unsafe: ' + id);
+            }
+            const originalUserId = String(original.User_ID || '').trim();
+            const originalEmail = String(original.User_Email || '').trim().toLowerCase();
+            const directMatch = originalUserId === String(userId) || originalEmail === oldEmail;
+            const statusActive = original.Assignment_Status !== undefined && original.Assignment_Status !== ''
+              ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(original.Assignment_Status).trim().toLowerCase())
+              : true;
+            const flagActive = original.Is_Active === undefined || original.Is_Active === ''
+              ? true : isTruthySheetFlag_(original.Is_Active);
+            const helperMatch = originalUserId === String(userId) || originalEmail === email;
+            const activeHelperMatch = helperMatch && statusActive && flagActive;
+            const shouldUpdateProfileFields = directMatch || activeHelperMatch;
+            if (shouldUpdateProfileFields) {
+              if (!sameValue(row.User_ID, userId) || !sameValue(String(row.User_Email || '').trim().toLowerCase(), email) ||
+                  !sameValue(row.Assigned_Role, roleName) || !sameValue(row.Project_Role, roleName) ||
+                  !sameValue(row.Last_Updated, assignmentUpdateTimestamp)) {
+                throw new Error('Assignment profile fields do not match the intended user-update patch: ' + id);
+              }
+            } else if (!sameNonTransactionFields(row, original) ||
+                       !sameValue(row.User_ID, original.User_ID) ||
+                       !sameValue(row.User_Email, original.User_Email) ||
+                       !sameValue(row.Assigned_Role, original.Assigned_Role) ||
+                       !sameValue(row.Project_Role, original.Project_Role) ||
+                       !sameValue(row.Assignment_Status, original.Assignment_Status) ||
+                       !sameValue(row.Is_Active, original.Is_Active) ||
+                       !sameValue(row.Last_Updated, original.Last_Updated)) {
+              throw new Error('An unmodified assignment row changed during user update; after-image is unsafe: ' + id);
+            }
+            if (activeHelperMatch) {
+              const desiredForProject = (Array.isArray(payload.assignedProjectIds)
+                ? payload.assignedProjectIds.map(String) : getUserAssignedProjectIds_(userId, email))
+                .map(function (value) { return String(value || '').trim(); }).indexOf(String(original.Project_ID || '').trim()) !== -1;
+              if (!sameValue(row.Assignment_Status, desiredForProject ? 'Active' : 'Inactive') ||
+                  !sameValue(row.Is_Active, desiredForProject ? 'TRUE' : 'FALSE')) {
+                throw new Error('Assignment activation fields do not match the intended user-update patch: ' + id);
+              }
+            } else if (!sameValue(row.Assignment_Status, original.Assignment_Status) ||
+                       !sameValue(row.Is_Active, original.Is_Active)) {
+              throw new Error('Assignment activation fields changed outside the intended user-update patch: ' + id);
+            }
+          } else {
+            if (!sameValue(row.User_ID, userId) ||
+                !sameValue(String(row.User_Email || '').trim().toLowerCase(), email) ||
+                !sameValue(row.Assigned_Role, roleName) || !sameValue(row.Project_Role, roleName) ||
+                !sameValue(row.Assignment_Status, 'Active') || !sameValue(row.Is_Active, 'TRUE') ||
+                !sameValue(row.Last_Updated, assignmentUpdateTimestamp) ||
+                !sameValue(row.Assigned_At, assignmentUpdateTimestamp) ||
+                !sameValue(row.Assignment_Date, assignmentUpdateTimestamp) ||
+                (Array.isArray(payload.assignedProjectIds) &&
+                 payload.assignedProjectIds.map(function (value) { return String(value || '').trim(); })
+                   .indexOf(String(row.Project_ID || '').trim()) === -1)) {
+              throw new Error('New assignment does not match the intended user-update insert: ' + id);
+            }
+          }
           assignmentAfterImages[id] = Object.assign({}, row);
         });
       }
