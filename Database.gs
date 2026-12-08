@@ -752,8 +752,10 @@ function deleteRecordsByIds_(tabName, idColumn, recordIds) {
       }
       function restoreRow(snapshot) {
         if (rowAlreadyPresent(snapshot)) return;
-        const insertionRow = Math.min(snapshot.rowNumber, sheet.getMaxRows());
-        sheet.insertRowsBefore(insertionRow, 1);
+        const maxRows = sheet.getMaxRows();
+        const insertionRow = snapshot.rowNumber > maxRows ? maxRows + 1 : snapshot.rowNumber;
+        if (snapshot.rowNumber > maxRows) sheet.insertRowsAfter(maxRows, 1);
+        else sheet.insertRowsBefore(insertionRow, 1);
         sheet.getRange(insertionRow, 1, 1, lastCol).setValues([snapshot.values]);
         snapshot.formulas.forEach(function (formula, col) {
           if (formula) sheet.getRange(insertionRow, col + 1).setFormula(formula);
@@ -842,8 +844,10 @@ function deleteRecordById_(tabName, idColumn, recordId) {
             }
           }
         } else {
-          const insertionRow = Math.min(rowNumber, sheet.getMaxRows());
-          sheet.insertRowsBefore(insertionRow, 1);
+          const maxRows = sheet.getMaxRows();
+          const insertionRow = rowNumber > maxRows ? maxRows + 1 : rowNumber;
+          if (rowNumber > maxRows) sheet.insertRowsAfter(maxRows, 1);
+          else sheet.insertRowsBefore(insertionRow, 1);
           sheet.getRange(insertionRow, 1, 1, lastCol).setValues([rowValues]);
           rowFormulas.forEach(function (formula, col) {
             if (formula) sheet.getRange(insertionRow, col + 1).setFormula(formula);
