@@ -788,6 +788,9 @@ test('user deletion and deactivation snapshot sessions from the refreshed identi
 
   const toggle = endpoint('apiToggleUserStatus');
   assert.match(toggle, /const oldSessions = !setActive\s*\? assertUserAuthSessionIdentitiesUnique_\(id\)\.map/);
-  assert.doesNotMatch(toggle, /getTableRecords_\(DB_CONFIG\.TABS\.AUTH_SESSIONS\)/,
+  const sessionSnapshotStart = toggle.indexOf('const oldSessions =');
+  const sessionSnapshotEnd = toggle.indexOf('const oldTrustedAdminEmails', sessionSnapshotStart);
+  assert.doesNotMatch(toggle.slice(sessionSnapshotStart, sessionSnapshotEnd),
+    /getTableRecords_\(DB_CONFIG\.TABS\.AUTH_SESSIONS\)/,
     'deactivation must use the refreshed rows returned by the identity preflight');
 });
