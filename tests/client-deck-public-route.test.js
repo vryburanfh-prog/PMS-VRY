@@ -24,7 +24,9 @@ test('published deck lookup requires a well-formed token and published status', 
   assert.ok(start >= 0 && end > start, 'published-deck lookup must exist');
   const fn = code.slice(start, end);
   assert.ok(fn.includes('/^[a-f0-9]{32}$/i.test(cleanToken)'), 'token format must be validated');
-  assert.ok(fn.includes("String(d.Status || 'PUBLISHED') === 'PUBLISHED'"), 'only published decks may be returned');
+  assert.ok(fn.includes('const tokenMatches = decks.filter('), 'share tokens must be resolved across all matching rows');
+  assert.ok(fn.includes('if (tokenMatches.length !== 1)'), 'ambiguous share tokens must fail closed');
+  assert.ok(fn.includes("String(found.Status || 'PUBLISHED') !== 'PUBLISHED'"), 'only the single matching published deck may be returned');
   assert.ok(fn.includes("JSON.parse(found.Deck_JSON || '{}')"), 'stored snapshot must be returned as structured deck data');
 });
 
