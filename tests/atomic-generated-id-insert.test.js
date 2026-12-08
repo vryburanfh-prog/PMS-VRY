@@ -717,18 +717,24 @@ test('user creation compensates partial cross-sheet writes while retaining the o
 });
 
 
-test('user creation rollback restores pre-existing legacy email assignments instead of deleting them', () => {
+test('user creation assignment rollback restores legacy rows only from exact transaction after-images', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiCreateUser(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes('originalEmailAssignments ='));
-  assert.ok(fn.includes('originalEmailAssignments.forEach(function (row)'));
-  assert.ok(fn.includes('const originalsById = {}'));
-  assert.ok(fn.includes('updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, \'Assignment_ID\', row.Assignment_ID, restored)'));
-  assert.ok(fn.includes('rowsToDelete.push(row.Assignment_ID)'));
+  assert.ok(fn.includes('assignmentSyncAttempted = true'));
+  assert.ok(fn.includes('assignmentAfterImages = Object.create(null)'));
+  assert.ok(fn.includes('An unrelated assignment field changed during user creation; after-image is unsafe'));
+  assert.ok(fn.includes('Existing assignment does not match the intended new-user sync'));
+  assert.ok(fn.includes('Created assignment differs from its transaction after-image; deletion is unsafe'));
+  assert.ok(fn.includes('Original assignment differs from its transaction after-image; restoration is unsafe'));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, restore)"));
+  assert.ok(!fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', row.Assignment_ID, restored)"),
+    'user creation rollback must not blindly overwrite a stale assignment snapshot');
+  assert.ok(!fn.includes('insertRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [row])'),
+    'user creation rollback must not recreate an assignment that disappeared outside the transaction');
 });
-
 
 test('apiUpdateUser snapshots and compensates all related records when a post-write step fails', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
