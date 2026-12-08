@@ -733,8 +733,8 @@ test('Google credential login validates token audience, issuer, verification, su
     assert.ok(endpoint.includes(check), 'Google login must enforce ' + check);
   }
   const sessionAt = endpoint.indexOf('saveRecordAndAuditUnderLock_(');
-  assert.ok(sessionAt > endpoint.indexOf('if (authError) return'),
-    'a Google session must not be persisted before identity checks succeed');
+  assert.ok(sessionAt > endpoint.indexOf("if (String(claims.aud || '') !== clientId"),
+    'a Google session must not be persisted before identity claim validation');
   assert.ok(endpoint.includes('Token_Hash: hashToken_(bearer)'),
     'the raw bearer token must not be stored in the session row');
   assert.ok(endpoint.includes('userIdMatches.length !== 1'),
