@@ -6149,6 +6149,7 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
     if (!isPhase12AdminCtx_(auditCtx) && perms.export === false) throw new Error('Permission Denied: Export is not enabled for Portfolio Projects.');
     const allProjs = readExportRows(resolvePhase12TabName_('projects'));
     rows = allProjs.filter(r => { const pKey = String(r.Project_ID || '').trim(); if (!pKey) return false; return auditCtx.isGlobalViewer === true || auditCtx.assignedProjectIds.includes(pKey); });
+    assertUniqueProjectIdsForRollup_(rows, 'Portfolio CSV export');
     filename = 'portfolio_projects_summary.csv'; auditModule = 'Projects'; auditRecordId = pid || 'PORTFOLIO'; auditDescription = 'Exported portfolio projects CSV';
   }
   const csvText = convertRecordsToCsv_(rows);
