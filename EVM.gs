@@ -1010,8 +1010,12 @@ function apiGetEvmProjectData(projectId) {
   const auth = evmRequireProject_(projectId, 'view');
   const pid = auth.projectId;
   evmGetLatestApprovedBaseline_(pid);
-  const collect = function (tab) {
-    return getTableRecords_(tab).filter(function (r) { return String(r.Project_ID || '').trim() === pid; }).map(function (r) {
+  const collect = function (tab, idColumn, label) {
+    const rows = getTableRecords_(tab).filter(function (r) {
+      return String(r.Project_ID || '').trim() === pid;
+    });
+    evmAssertUniqueLedgerIdentities_(rows, idColumn, label);
+    return rows.map(function (r) {
       const copy = Object.assign({}, r);
       delete copy._rowIndex;
       return copy;
@@ -1019,10 +1023,10 @@ function apiGetEvmProjectData(projectId) {
   };
   return {
     success: true,
-    baselines: collect(DB_CONFIG.TABS.EVM_COST_BASELINES),
-    earnedValueEvidence: collect(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE),
-    actualCosts: collect(DB_CONFIG.TABS.EVM_ACTUAL_COSTS),
-    periodControls: collect(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS),
-    periodSnapshots: collect(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS)
+    baselines: collect(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', 'EVM cost baseline ledger'),
+    earnedValueEvidence: collect(DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'EV_Evidence_ID', 'EVM earned-value evidence ledger'),
+    actualCosts: collect(DB_CONFIG.TABS.EVM_ACTUAL_COSTS, 'Actual_Cost_ID', 'EVM Actual Cost ledger'),
+    periodControls: collect(DB_CONFIG.TABS.EVM_PERIOD_CONTROLS, 'EVM_Control_ID', 'EVM period-control ledger'),
+    periodSnapshots: collect(DB_CONFIG.TABS.EVM_PERIOD_SNAPSHOTS, 'EVM_Period_ID', 'EVM period snapshot ledger')
   };
 }
