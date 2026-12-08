@@ -741,7 +741,9 @@ test('apiUpdateUser snapshots and compensates all related records when a post-wr
   assert.ok(fn.includes('sessions: oldSessions'));
   assert.ok(fn.includes('assignments: oldAssignments'));
   assert.ok(fn.includes('trustedAdminEmails: oldTrustedAdminEmails'));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, rollbackSnapshots.user)"));
+  assert.ok(fn.includes("updatedUserAfterImage = Object.assign({}, result.updated)"));
+  assert.ok(fn.includes("matchesImage(current, updatedUserAfterImage)"));
+  assert.ok(fn.includes("User profile differs from the attempted update after-image; restoration is unsafe"));
   assert.ok(fn.includes("assertAuthSessionRollbackMatchesBeforeImage_(currentSession, session, userId)"));
   assert.ok(fn.includes("currentRevokedAt !== sessionRevocationTimestamp"));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, {"));
