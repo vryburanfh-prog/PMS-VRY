@@ -185,3 +185,18 @@ test('project module report exports reject ambiguous procurement and financial r
   assert.match(report, /spec\[0\] === 'Procurement_Logistics'/);
   assert.match(report, /spec\[0\] === 'Financial_Monitoring'/);
 });
+
+
+test('scoped Procurement and Financial CSV exports reject ambiguous source IDs before serialization', () => {
+  const exportFn = extract(code, 'apiExportScopedDatasetCsv');
+  const procurementFilter = exportFn.indexOf("rows = readExportRows(resolvePhase12TabName_('procurement')).filter");
+  const procurementGuard = exportFn.indexOf("assertUniqueProcurementIdsForRollup_(rows, 'Procurement CSV export');");
+  const financialFilter = exportFn.indexOf("rows = readExportRows(resolvePhase12TabName_('financials')).filter");
+  const financialGuard = exportFn.indexOf("assertUniqueFinancialIdsForRollup_(rows, 'Financial CSV export');");
+  const serialize = exportFn.indexOf('const csvText = convertRecordsToCsv_(rows);');
+  assert.ok(procurementFilter >= 0 && procurementGuard > procurementFilter &&
+    financialFilter > procurementFilter && financialGuard > financialFilter && serialize > financialGuard,
+    'each export must scope records, validate unique source identities, and only then serialize CSV');
+  assert.match(exportFn, /resolvePhase10PermCtx_\('export', pid, \['Procurement_Logistics'/);
+  assert.match(exportFn, /resolvePhase10PermCtx_\('export', pid, \['Financial_Monitoring'/);
+});
