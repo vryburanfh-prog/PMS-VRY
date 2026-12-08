@@ -1227,3 +1227,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] Direct VM regression tests cover both the rejection and compatibility paths.
 - [x] All three workflows passed on exact source/test head `1d61f01f1dbe41963a8771e686be00297258e427`: Project Controls **772/772** ([#48066592816](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592816)), Project Health **242/242** ([#48066592788](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592788)), and PMO Snapshot Insert Integrity **230/230** ([#48066593001](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066593001)); total **1,244/1,244**.
 - **Boundary:** source/VM validation only. Live Sheets identity mutation and deployed Apps Script behavior remain unverified; no deployment, migration, or production data modification was performed.
+
+
+## 2026-12-08 — Shared single and bulk update primary-key immutability
+
+- [x] `updateRecordById_` rejects a changed primary key before any sheet write.
+- [x] `batchUpdateRecordsById_` preflights all requested rows and rejects a changed primary key before the first bulk write.
+- [x] Both helpers continue to allow the unchanged primary-key value alongside ordinary field updates.
+- [x] Regression tests verify single-record rejection, bulk all-or-nothing preflight, and both unchanged-key compatibility paths.
+- [x] All three workflows passed on exact source/test head `2ab5ff468b61b7b5e44a0911286d587743fff826`: Project Controls **772/772** ([#48067165374](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165374)), Project Health **242/242** ([#48067165144](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165144)), and PMO Snapshot Insert Integrity **232/232** ([#48067165160](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165160)); total **1,246/1,246**.
+- **Boundary:** source/VM validation only. Live Sheets identity mutation and deployed Apps Script behavior remain unverified; no deployment, migration, or production data modification was performed.
