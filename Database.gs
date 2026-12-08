@@ -188,9 +188,19 @@ function normalizeProjectCalendarDefinition_(value) {
 
 function validateProjectCalendarAssignmentHistory_(assignmentRows, projectIdValue) {
   const projectId = String(projectIdValue || '').trim();
-  const rows = (assignmentRows || []).slice().sort(function (a, b) {
-    return Number(a.Assignment_Version) - Number(b.Assignment_Version);
+  const allRows = assignmentRows || [];
+  const globalIds = new Set();
+  allRows.forEach(function (row) {
+    const id = String(row && row.Calendar_Assignment_ID || '').trim();
+    if (!id || globalIds.has(id)) {
+      throw new Error('Project calendar assignment identity is missing or duplicated across projects.');
+    }
+    globalIds.add(id);
   });
+  const rows = allRows.filter(row => String(row.Project_ID || '').trim() === projectId)
+    .slice().sort(function (a, b) {
+      return Number(a.Assignment_Version) - Number(b.Assignment_Version);
+    });
   const seenIds = {};
   let previousId = '';
   rows.forEach(function (row, index) {
@@ -223,7 +233,7 @@ function getProjectCalendarForProject_(projectIdValue) {
     return { assigned: false, assignment: null, calendar: null, reason: 'Project calendar schema has not been migrated.' };
   }
   const assignments = validateProjectCalendarAssignmentHistory_(
-    (getTableRecords_(assignmentTab) || []).filter(row => String(row.Project_ID || '').trim() === projectId),
+    (getTableRecords_(assignmentTab) || []),
     projectId
   );
   if (!assignments.length) {
