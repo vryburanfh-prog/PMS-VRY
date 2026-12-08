@@ -687,12 +687,16 @@ function apiAdminResetPassword(userId, newPassword) {
         String(row.Record_ID || '') === String(userId);
     }).map(function(row) { return String(row.Audit_ID || '').trim(); });
     let resetAuditAttempted = false;
+    let sessionRevocationTimestamp = '';
+    let sessionRevocationAttempted = false;
     try {
       const salt = authRandomToken_();
       updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, {
         Password_Salt: salt, Password_Hash: hashPassword_(newPassword, salt), Failed_Attempts: 0, Locked_Until: '', Updated_At: getNowTimestamp_()
       });
-      revokeUserAuthSessions_(userId);
+      sessionRevocationTimestamp = getNowTimestamp_();
+      sessionRevocationAttempted = true;
+      revokeUserAuthSessions_(userId, sessionRevocationTimestamp);
       resetAuditAttempted = true;
       writeAuditLog_(ctx, 'RESET_PASSWORD', 'Users_Admin', userId, null, { Password_Reset: true }, 'Administrator reset password');
       return { success: true };
@@ -703,38 +707,15 @@ function apiAdminResetPassword(userId, newPassword) {
         updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, oldCredential);
       });
       attempt('auth sessions', function() {
+        if (!sessionRevocationAttempted) return;
         const sessionErrors = [];
-        const oldIds = Object.create(null);
+        const snapshotIds = Object.create(null);
         oldSessions.forEach(function(row) {
           const id = String(row.Session_ID || '').trim();
-          if (!id || oldIds[id]) sessionErrors.push('Invalid or duplicate Session_ID in rollback snapshot: ' + (id || '[missing]'));
-          else oldIds[id] = true;
+          if (!id || snapshotIds[id]) sessionErrors.push('Invalid or duplicate Session_ID in rollback snapshot: ' + (id || '[missing]'));
+          else snapshotIds[id] = true;
         });
 
-        // Remove only newly created sessions, attempting each independently.
-        try {
-          invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
-          const current = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
-          const created = current.filter(function(row) {
-            return String(row.User_ID || '') === String(userId) &&
-              !oldIds[String(row.Session_ID || '').trim()];
-          });
-          created.forEach(function(row) {
-            const id = String(row.Session_ID || '').trim();
-            try {
-              if (!id) throw new Error('Session_ID is missing');
-              deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [id]);
-            } catch (deleteError) {
-              sessionErrors.push('New session ' + (id || '[missing]') + ' cleanup: ' +
-                String(deleteError && deleteError.message || deleteError));
-            }
-          });
-        } catch (scanError) {
-          sessionErrors.push('New session scan: ' + String(scanError && scanError.message || scanError));
-        }
-
-        // Continue restoring all prior sessions even if cleanup or another
-        // restoration failed; every identity is re-read under fresh cache.
         oldSessions.forEach(function(row) {
           const id = String(row.Session_ID || '').trim();
           try {
@@ -744,10 +725,19 @@ function apiAdminResetPassword(userId, newPassword) {
               return String(currentRow.Session_ID || '').trim() === id;
             });
             if (matches.length > 1) throw new Error('Duplicate Session_ID; restoration is unsafe');
-            if (matches.length === 1) {
-              assertAuthSessionRollbackMatchesBeforeImage_(matches[0], row, userId);
-              updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', id, row);
-            } else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [row]);
+            if (matches.length !== 1) throw new Error('Session disappeared during rollback; restoration is unsafe');
+            const currentSession = matches[0];
+            assertAuthSessionRollbackMatchesBeforeImage_(currentSession, row, userId);
+            const currentRevokedAt = String(currentSession.Revoked_At || '');
+            const originalRevokedAt = String(row.Revoked_At || '');
+            if (currentRevokedAt !== originalRevokedAt) {
+              if (currentRevokedAt !== sessionRevocationTimestamp) {
+                throw new Error('Session revocation timestamp changed after the attempted write; restoration is unsafe');
+              }
+              updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', id, {
+                Revoked_At: row.Revoked_At || ''
+              });
+            }
           } catch (restoreError) {
             sessionErrors.push('Prior session ' + (id || '[missing]') + ' restoration: ' +
               String(restoreError && restoreError.message || restoreError));
@@ -1044,6 +1034,8 @@ function apiToggleUserStatus(userId, setActive, reason) {
         String(r.Record_ID || '') === id;
     }).map(function (r) { return String(r.Audit_ID || '').trim(); });
     let auditAttempted = false;
+    let sessionRevocationTimestamp = '';
+    let sessionRevocationAttempted = false;
     let result = null;
     try {
       if (setActive && targetRole === 'Administrator') addTrustedAdminEmail_(targetUser.Email);
@@ -1052,7 +1044,11 @@ function apiToggleUserStatus(userId, setActive, reason) {
         Is_Active: activeFlagStr,
         Updated_At: getNowTimestamp_()
       });
-      if (!setActive) revokeUserAuthSessions_(id);
+      if (!setActive) {
+        sessionRevocationTimestamp = getNowTimestamp_();
+        sessionRevocationAttempted = true;
+        revokeUserAuthSessions_(id, sessionRevocationTimestamp);
+      }
       auditAttempted = true;
       writeAuditLog_(
         ctx,
@@ -1075,33 +1071,14 @@ function apiToggleUserStatus(userId, setActive, reason) {
         updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, targetUser);
       });
       attemptRollback('authentication sessions', function () {
+        if (!sessionRevocationAttempted) return;
         const sessionErrors = [];
-        const originalById = Object.create(null);
+        const snapshotIds = Object.create(null);
         oldSessions.forEach(function (session) {
           const sessionId = String(session.Session_ID || '').trim();
-          if (!sessionId || originalById[sessionId]) sessionErrors.push('Invalid or duplicate Session_ID in rollback snapshot: ' + (sessionId || '[missing]'));
-          else originalById[sessionId] = true;
+          if (!sessionId || snapshotIds[sessionId]) sessionErrors.push('Invalid or duplicate Session_ID in rollback snapshot: ' + (sessionId || '[missing]'));
+          else snapshotIds[sessionId] = true;
         });
-
-        try {
-          invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
-          const current = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
-          current.filter(function (session) {
-            return String(session.User_ID || '') === id &&
-              !originalById[String(session.Session_ID || '').trim()];
-          }).forEach(function (session) {
-            const sessionId = String(session.Session_ID || '').trim();
-            try {
-              if (!sessionId) throw new Error('Session_ID is missing');
-              deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', [sessionId]);
-            } catch (deleteError) {
-              sessionErrors.push('New session ' + (sessionId || '[missing]') + ' cleanup: ' +
-                String(deleteError && deleteError.message || deleteError));
-            }
-          });
-        } catch (scanError) {
-          sessionErrors.push('New session scan: ' + String(scanError && scanError.message || scanError));
-        }
 
         oldSessions.forEach(function (session) {
           const sessionId = String(session.Session_ID || '').trim();
@@ -1112,10 +1089,19 @@ function apiToggleUserStatus(userId, setActive, reason) {
               return String(row.Session_ID || '').trim() === sessionId;
             });
             if (matches.length > 1) throw new Error('Duplicate Session_ID; restoration is unsafe');
-            if (matches.length === 1) {
-              assertAuthSessionRollbackMatchesBeforeImage_(matches[0], session, id);
-              updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, session);
-            } else insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session]);
+            if (matches.length !== 1) throw new Error('Session disappeared during rollback; restoration is unsafe');
+            const currentSession = matches[0];
+            assertAuthSessionRollbackMatchesBeforeImage_(currentSession, session, id);
+            const currentRevokedAt = String(currentSession.Revoked_At || '');
+            const originalRevokedAt = String(session.Revoked_At || '');
+            if (currentRevokedAt !== originalRevokedAt) {
+              if (currentRevokedAt !== sessionRevocationTimestamp) {
+                throw new Error('Session revocation timestamp changed after the attempted write; restoration is unsafe');
+              }
+              updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, {
+                Revoked_At: session.Revoked_At || ''
+              });
+            }
           } catch (restoreError) {
             sessionErrors.push('Prior session ' + (sessionId || '[missing]') + ' restoration: ' +
               String(restoreError && restoreError.message || restoreError));
