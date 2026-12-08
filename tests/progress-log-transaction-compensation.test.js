@@ -122,3 +122,59 @@ test('Progress Log create rollback deletes only the exact persisted after-image 
   assert.match(rollback, /findRecordRowById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', logId\)\)/);
   assert.match(rollback, /Created Progress Log remained after rollback deletion/);
 });
+
+
+test('Progress Log update rollback restores only transaction fields and preserves unrelated edits', () => {
+  const vm = require('node:vm');
+  const start = source.indexOf('function restoreProgressLogIfUnchanged_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(start >= 0 && end > start, 'Progress Log compare-before-restore helper must exist');
+  const helper = source.slice(start, end);
+  function invoke(currentRow) {
+    let updates = [];
+    const context = {
+      DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates' } },
+      invalidateTableCache_: () => {},
+      findRecordRowById_: (_tab, field, id) => {
+        const matches = currentRow.filter(row => String(row[field]) === String(id));
+        if (matches.length > 1) throw new Error('Duplicate Log_ID');
+        return matches[0] || null;
+      },
+      updateRecordById_: (_tab, field, id, patch) => {
+        updates.push(patch);
+        Object.assign(currentRow.find(row => String(row[field]) === String(id)), patch);
+      }
+    };
+    return { run: () => vm.runInNewContext('(' + helper + ')', context)(
+      'LOG-1', 'P-1',
+      { Log_ID: 'LOG-1', Project_ID: 'P-1', Notes: 'before', Approval_Status: 'Submitted' },
+      { Log_ID: 'LOG-1', Project_ID: 'P-1', Notes: 'after', Approval_Status: 'Submitted' }
+    ), updates: () => updates };
+  }
+  const rows = [{ Log_ID: 'LOG-1', Project_ID: 'P-1', Notes: 'after', Approval_Status: 'Submitted', Manual_Note: 'keep me' }];
+  const valid = invoke(rows);
+  assert.equal(valid.run(), 1);
+  assert.equal(rows[0].Notes, 'before');
+  assert.equal(rows[0].Manual_Note, 'keep me');
+  assert.equal(valid.updates().length, 1);
+
+  const changedRows = [{ Log_ID: 'LOG-1', Project_ID: 'P-1', Notes: 'manual edit', Approval_Status: 'Submitted' }];
+  const changed = invoke(changedRows);
+  assert.throws(() => changed.run(), /changed outside this transaction/);
+  assert.equal(changedRows[0].Notes, 'manual edit');
+  assert.equal(changed.updates().length, 0);
+});
+
+test('Progress Log update API delegates rollback to the compare-before-restore helper', () => {
+  const body = extractFunction('apiSaveProgressLog');
+  assert.match(body, /restoreProgressLogIfUnchanged_\(logId, pid, prevClean, record\)/);
+  assert.doesNotMatch(body, /attemptRollback\('progress log', function \(\) \{\s*updateRecordById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', logId, existing\)/);
+});
