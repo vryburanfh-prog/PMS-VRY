@@ -1123,6 +1123,23 @@ function nullableProgressPercent_(value) {
   return numeric !== null && numeric <= 100 ? numeric : null;
 }
 
+function assertUniqueVisibleRowIds_(rows, idColumn, contextName) {
+  const seen = new Set();
+  (Array.isArray(rows) ? rows : []).forEach(function (row, index) {
+    const id = String(row && row[idColumn] || '').trim();
+    if (!id) {
+      throw new Error(String(contextName || 'Reference data') +
+        ' contains a visible row with missing ' + idColumn + ' (row index ' + index + ').');
+    }
+    if (seen.has(id)) {
+      throw new Error(String(contextName || 'Reference data') +
+        ' contains duplicate ' + idColumn + ' "' + id + '" (row index ' + index + ').');
+    }
+    seen.add(id);
+  });
+  return true;
+}
+
 function assertUniqueWorkloadAssignmentIds_(workloadRows, contextName) {
   const seen = new Set();
   const rows = Array.isArray(workloadRows) ? workloadRows : [];
@@ -5154,13 +5171,29 @@ function apiGetProjectReferenceNames(projectId) {
   const employees = canViewWorkload
     ? getTableRecords_(DB_CONFIG.TABS.TEAM_WORKLOAD).filter(r => String(r.Assigned_Project_ID) === pid)
     : [];
+  if (canViewProjects) assertUniqueVisibleRowIds_(projects, 'Project_ID', 'Project reference data');
+  if (canViewSchedule) {
+    assertUniqueVisibleRowIds_(main, 'Main_WBS_ID', 'Project reference data');
+    assertUniqueVisibleRowIds_(sub, 'Sub_WBS_ID', 'Project reference data');
+    assertUniqueVisibleRowIds_(acts, 'Activity_ID', 'Project reference data');
+  }
+  const employeeMap = {};
+  employees.forEach(function (row) {
+    const employeeId = String(row.Employee_ID || '').trim();
+    const employeeName = String(row.Employee_Name || '').trim();
+    if (!employeeId || !employeeName) return;
+    if (Object.prototype.hasOwnProperty.call(employeeMap, employeeId) && employeeMap[employeeId] !== employeeName) {
+      throw new Error('Project reference data contains conflicting Employee_Name values for Employee_ID "' + employeeId + '".');
+    }
+    employeeMap[employeeId] = employeeName;
+  });
 
   return {
     project: Object.fromEntries(projects.map(r => [String(r.Project_ID), String(r.Project_Name || r.Project_ID)])),
     mainWbs: Object.fromEntries(main.map(r => [String(r.Main_WBS_ID), String(r.Module_Name || r.Main_WBS_ID)])),
     subWbs: Object.fromEntries(sub.map(r => [String(r.Sub_WBS_ID), String(r.Task_Name || r.Sub_WBS_ID)])),
     activities: Object.fromEntries(acts.map(r => [String(r.Activity_ID), String(r.Activity_Name || r.Activity_ID)])),
-    employees: Object.fromEntries(employees.filter(r => r.Employee_ID && r.Employee_Name).map(r => [String(r.Employee_ID), String(r.Employee_Name)]))
+    employees: employeeMap
   };
 }
 
