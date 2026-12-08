@@ -1123,6 +1123,23 @@ function nullableProgressPercent_(value) {
   return numeric !== null && numeric <= 100 ? numeric : null;
 }
 
+function assertUniqueNormalizedUserEmails_(userRows, contextName) {
+  const seen = new Set();
+  (Array.isArray(userRows) ? userRows : []).forEach(function (row, index) {
+    const email = String(row && row.Email || '').trim().toLowerCase();
+    if (!email) {
+      throw new Error(String(contextName || 'User administration') +
+        ' contains a user row with missing Email (row index ' + index + ').');
+    }
+    if (seen.has(email)) {
+      throw new Error(String(contextName || 'User administration') +
+        ' contains duplicate normalized Email "' + email + '" (row index ' + index + ').');
+    }
+    seen.add(email);
+  });
+  return true;
+}
+
 function assertUniqueVisibleRowIds_(rows, idColumn, contextName) {
   const seen = new Set();
   (Array.isArray(rows) ? rows : []).forEach(function (row, index) {
@@ -8633,8 +8650,12 @@ function testAuthorizeExternalRequest_() {
 function apiGetUsersList() {
   const ctx = assertPermission_('Users_Admin', 'view', null);
   ensureHybridAuthTables_();
-  const passwordUserIds = new Set((getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(r => isTruthySheetFlag_(r.Is_Active)).map(r => String(r.User_ID)));
+  const credentialRows = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
+  assertUniqueVisibleRowIds_(credentialRows, 'Credential_ID', 'User authentication credentials');
+  assertUniqueVisibleRowIds_(credentialRows, 'User_ID', 'User authentication credentials');
+  const passwordUserIds = new Set(credentialRows.filter(r => isTruthySheetFlag_(r.Is_Active)).map(r => String(r.User_ID)));
   const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+  assertUniqueVisibleRowIds_(assignmentRows, 'Assignment_ID', 'User project assignments');
   const assignedByUser = {};
   assignmentRows.forEach(function (a) {
     const statusActive = a.Assignment_Status !== undefined && a.Assignment_Status !== '' ? !['inactive','revoked','removed','false','0'].includes(String(a.Assignment_Status).trim().toLowerCase()) : true;
@@ -8646,7 +8667,10 @@ function apiGetUsersList() {
     const pid = String(a.Project_ID).trim();
     if (assignedByUser[key].indexOf(pid) === -1) assignedByUser[key].push(pid);
   });
-  const users = getTableRecords_(DB_CONFIG.TABS.USERS).map(u => ({
+  const userRows = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
+  assertUniqueVisibleRowIds_(userRows, 'User_ID', 'User administration');
+  assertUniqueNormalizedUserEmails_(userRows, 'User administration');
+  const users = userRows.map(u => ({
     User_ID: u.User_ID || '', Email: u.Email || '', Full_Name: u.Full_Name || '',
     Role_Name: u.Role_Name || '', Position: u.Position || '',
     Department: u.Department || '', Department_Or_Team: u.Department_Or_Team || '',
