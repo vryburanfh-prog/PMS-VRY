@@ -1,0 +1,79 @@
+name: Build Phase 4 Source Handover Package
+
+on:
+  push:
+    branches:
+      - pms-modernization/phase4-integration-workflow
+    paths:
+      - '*.gs'
+      - '*.html'
+      - 'src/**'
+      - 'tests/**'
+      - 'docs/**'
+      - '.github/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out Phase 4 source
+        uses: actions/checkout@v4
+
+      - name: Assemble Phase 4 handover package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="dist/PMS-VRY-Phase4-Source-Handover"
+          mkdir -p "$ROOT/appsscript"
+          find . -maxdepth 1 -type f \( -name '*.gs' -o -name '*.html' \) -exec cp {} "$ROOT/appsscript/" \;
+          cp -R src tests docs .github "$ROOT/"
+          cat > "$ROOT/README.md" <<EOF
+          # PMS-VRY Phase 4 Source Handover
+
+          - Package build commit: $(git rev-parse HEAD)
+          - Application/test validation head: e1d713ef8ba8ae9f381e053261237bfce75740de
+          - Consolidation pull request: https://github.com/vryburanfh-prog/PMS-VRY/pull/108
+
+          ## Package contents
+
+          - appsscript/: all repository-root Apps Script .gs files and HTML application templates.
+          - src/: dependency-free calculation, adapter, dashboard, and contract modules.
+          - tests/: regression suites and fixtures.
+          - docs/: modernization roadmap, Phase 4 audit log, transaction matrix, source release-gate review, API/change-set contracts, schema manifest, and Phase 5 evidence inventory.
+          - .github/: CI workflows and supporting scripts used by the repository.
+
+          ## Validation evidence
+
+          On the application/test head above, the three existing free GitHub Actions workflows passed:
+          - Project Controls: 776/776
+          - Project Health: 242/242
+          - PMO Snapshot Insert Integrity: 235/235
+          - Total: 1,253 passed / 0 failed
+
+          These are Node/VM/mock/static tests. They are not live Apps Script, Google Sheets, real Google identity, browser, or production acceptance tests.
+
+          ## Deployment and safety boundary
+
+          This is a source handover package, not a ready-to-deploy clasp project. The repository does not contain appsscript.json or .clasp.json. The package intentionally excludes Apps Script project IDs, spreadsheet IDs, OAuth credentials, repository secrets, Script Property values, and deployment credentials. Preserve and review the existing bound Apps Script project's manifest and configuration before any deployment.
+
+          PR #108 remains Draft/Open/Unmerged. No production deployment, clasp synchronization, migration, live spreadsheet modification, or production data change was performed. Do not treat repository CI as proof of live runtime acceptance.
+
+          The integration-test workbook supplied during this audit is a separate test database and is not represented as the production schema. The 18 authoritative legacy-header gaps remain recorded in the Phase 5 evidence inventory; no headers have been guessed.
+
+          The GitHub Actions artifact is temporary and retained for 30 days. Download and store a copy in your secure project records if you need a permanent archive.
+          EOF
+          cd dist
+          zip -qr PMS-VRY-Phase4-Source-Handover.zip PMS-VRY-Phase4-Source-Handover
+
+      - name: Upload Phase 4 source handover archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: PMS-VRY-Phase4-Source-Handover
+          path: dist/PMS-VRY-Phase4-Source-Handover.zip
+          if-no-files-found: error
+          retention-days: 30
