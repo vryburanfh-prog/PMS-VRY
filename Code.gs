@@ -5258,6 +5258,45 @@ function assertProgressLogActivityLeaf_(projectIdValue, activityIdValue) {
   return true;
 }
 
+function restoreProgressLogIfUnchanged_(logId, projectId, beforeImage, expectedAfterImage) {
+  const id = String(logId || '').trim();
+  const pid = String(projectId || '').trim();
+  if (!id || !pid || !beforeImage || !expectedAfterImage) {
+    throw new Error('Progress Log rollback identity and before/after images are required.');
+  }
+  if (String(beforeImage.Log_ID || '').trim() !== id ||
+      String(beforeImage.Project_ID || '').trim() !== pid) {
+    throw new Error('Progress Log rollback before-image identity or project ownership is inconsistent.');
+  }
+  invalidateTableCache_(DB_CONFIG.TABS.PROGRESS_UPDATES);
+  const current = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', id);
+  if (!current || String(current.Log_ID || '').trim() !== id ||
+      String(current.Project_ID || '').trim() !== pid) {
+    throw new Error('Progress Log is missing or changed project ownership during rollback.');
+  }
+  const same = function (left, right) {
+    if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+    return left === right || (left == null && right == null);
+  };
+  const restore = {};
+  Object.keys(expectedAfterImage).forEach(function (field) {
+    if (field === '_rowIndex') return;
+    const beforeValue = beforeImage[field];
+    const currentValue = current[field];
+    const expectedValue = expectedAfterImage[field];
+    if (same(currentValue, beforeValue)) return;
+    if (!same(currentValue, expectedValue)) {
+      throw new Error('Progress Log ' + id + ' field ' + field +
+        ' changed outside this transaction; automatic restoration was refused.');
+    }
+    restore[field] = beforeValue == null ? '' : beforeValue;
+  });
+  if (Object.keys(restore).length) {
+    updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', id, restore);
+  }
+  return Object.keys(restore).length;
+}
+
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
