@@ -370,6 +370,7 @@ function apiUpdateUser(userId, payload) {
   let priorUpdateAuditIds = null;
   let updateAuditAttempted = false;
   let credentialDisablePatch = null;
+  let updatedUserAfterImage = null;
   try {
     // Re-authenticate after acquiring the shared lock so a request authorized
     // before another administrator change cannot continue with stale privileges.
@@ -465,6 +466,7 @@ function apiUpdateUser(userId, payload) {
     try {
       const patch = { Email: email, Full_Name: fullName, Role_Name: roleName, Role_ID: roleName, Department: department, Department_Or_Team: department, Position: position, Updated_At: getNowTimestamp_() };
       const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, patch);
+      updatedUserAfterImage = Object.assign({}, result.updated);
       if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) {
         credentialDisablePatch = { Is_Active:'FALSE', Updated_At:getNowTimestamp_() };
         updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, credentialDisablePatch);
@@ -496,7 +498,33 @@ function apiUpdateUser(userId, payload) {
       }
 
       attemptRollback('user profile', function () {
-        updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, rollbackSnapshots.user);
+        if (!updatedUserAfterImage) return;
+        invalidateTableCache_(DB_CONFIG.TABS.USERS);
+        const matches = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (row) {
+          return String(row.User_ID || '').trim() === String(userId || '').trim();
+        });
+        if (matches.length !== 1) throw new Error('User_ID is missing or ambiguous during rollback; restoration is unsafe');
+        const current = matches[0];
+        const comparableKeys = function (row) {
+          return Object.keys(row || {}).filter(function (key) { return key !== '_rowIndex'; }).sort();
+        };
+        const sameValue = function (left, right) {
+          return String(left == null ? '' : left) === String(right == null ? '' : right);
+        };
+        const matchesImage = function (left, right) {
+          const leftKeys = comparableKeys(left);
+          const rightKeys = comparableKeys(right);
+          return leftKeys.length === rightKeys.length && leftKeys.every(function (key, index) {
+            return key === rightKeys[index] && sameValue(left[key], right[key]);
+          });
+        };
+        if (matchesImage(current, rollbackSnapshots.user)) return;
+        if (!matchesImage(current, updatedUserAfterImage)) {
+          throw new Error('User profile differs from the attempted update after-image; restoration is unsafe');
+        }
+        const restore = Object.assign({}, rollbackSnapshots.user);
+        delete restore._rowIndex;
+        updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, restore);
       });
 
       if (rollbackSnapshots.credential) {
