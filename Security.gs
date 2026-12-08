@@ -504,11 +504,12 @@ function hashPassword_(password, salt) {
   }
   return Utilities.base64EncodeWebSafe(t);
 }
-function createPasswordCredential_(userId, username, password) {
+function createPasswordCredential_(userId, username, password, creationState) {
   ensureHybridAuthTables_();
   const normalized = String(username || '').trim().toLowerCase();
   const salt = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, authRandomToken_(), Utilities.Charset.UTF_8));
   const credentialRecord = { Credential_ID: '', User_ID: userId, Username: normalized, Password_Salt: salt, Password_Hash: hashPassword_(password, salt), Is_Active: 'TRUE', Failed_Attempts: 0, Locked_Until: '', Created_At: getNowTimestamp_(), Updated_At: getNowTimestamp_() };
+  if (creationState && typeof creationState === 'object') creationState.record = credentialRecord;
   insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows) {
     const usernameIndex = headers.indexOf('Username');
     const userIdIndex = headers.indexOf('User_ID');
@@ -517,6 +518,7 @@ function createPasswordCredential_(userId, username, password) {
     if (rows.some(row => String(row[userIdIndex] || '').trim() === String(userId || '').trim())) throw new Error('A password credential is already linked to this user.');
     recordObj.Username = normalized;
   });
+  return credentialRecord;
 }
 
 function findValidAuthSession_(token) {
