@@ -88,6 +88,7 @@ test('apiUpdateUser assignment rollback deletes or restores only exact transacti
   assert.match(body, /New assignment does not match the intended user-update insert/);
   assert.match(body, /syncUserProjectAssignments_\(result\.updated, desiredAssignmentIds, ctx, assignmentUpdateTimestamp\)/);
   assert.match(body, /Assignment after-images were not captured; cleanup is unsafe/);
+  assert.match(body, /Created assignment is missing, ambiguous, or changed from its transaction after-image/);
   assert.match(body, /Assignment disappeared during rollback; restoration is unsafe/);
   assert.match(body, /Duplicate Assignment_ID; restoration is unsafe/);
   assert.doesNotMatch(body, /insertRecords_\(DB_CONFIG\.TABS\.PROJECT_ASSIGNMENTS, \[row\]\)/,
