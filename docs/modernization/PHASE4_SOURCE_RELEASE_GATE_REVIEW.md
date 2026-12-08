@@ -1218,3 +1218,12 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] Bulk deletion compensation uses the same correct end-of-grid insertion rule.
 - [x] Added persist-then-throw VM tests for both paths; the tests assert original row ordering is restored.
 - **Boundary:** Node/VM failure-injection only; live Sheets row deletion and deployed Apps Script behavior remain unverified. CI passed on source/test head `1a958e2c03e5574ab47310d6555f827405000242`: Project Controls **772/772** ([#48064669701](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48064669701)), Project Health **242/242** ([#48064669853](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48064669853)), and PMO Snapshot Integrity **228/228** ([#48064669758](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48064669758)); **1,242 passed / 0 failed**.
+
+
+## 2026-12-08 — Shared update primary-key immutability
+
+- [x] Shared `updateRecordById_` rejects attempts to change the target row's primary-key column before any write.
+- [x] Passing the same primary-key value remains supported; ordinary field updates still succeed.
+- [x] Direct VM regression tests cover both the rejection and compatibility paths.
+- [x] All three workflows passed on exact source/test head `1d61f01f1dbe41963a8771e686be00297258e427`: Project Controls **772/772** ([#48066592816](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592816)), Project Health **242/242** ([#48066592788](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592788)), and PMO Snapshot Insert Integrity **230/230** ([#48066593001](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066593001)); total **1,244/1,244**.
+- **Boundary:** source/VM validation only. Live Sheets identity mutation and deployed Apps Script behavior remain unverified; no deployment, migration, or production data modification was performed.
