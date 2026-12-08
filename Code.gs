@@ -482,6 +482,7 @@ function apiUpdateUser(userId, payload) {
 
       // Keep legacy assignment rows in sync when an email address changes.
       let assigned;
+      let desiredAssignmentIds = [];
       const assignmentUpdateTimestamp = getNowTimestamp_();
       try {
         (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
@@ -489,7 +490,8 @@ function apiUpdateUser(userId, payload) {
             updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: assignmentUpdateTimestamp });
           }
         });
-        assigned = syncUserProjectAssignments_(result.updated, payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email), ctx, assignmentUpdateTimestamp);
+        desiredAssignmentIds = payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email);
+        assigned = syncUserProjectAssignments_(result.updated, desiredAssignmentIds, ctx, assignmentUpdateTimestamp);
       } finally {
         // Capture the exact persisted assignment after-images even when a later
         // assignment operation throws after earlier rows have already changed.
@@ -543,7 +545,7 @@ function apiUpdateUser(userId, payload) {
               : true;
             const flagActive = original.Is_Active === undefined || original.Is_Active === ''
               ? true : isTruthySheetFlag_(original.Is_Active);
-            const helperMatch = originalUserId === String(userId) || originalEmail === email;
+            const helperMatch = directMatch || originalEmail === email;
             const activeHelperMatch = helperMatch && statusActive && flagActive;
             const shouldUpdateProfileFields = directMatch || activeHelperMatch;
             if (shouldUpdateProfileFields) {
@@ -563,8 +565,7 @@ function apiUpdateUser(userId, payload) {
               throw new Error('An unmodified assignment row changed during user update; after-image is unsafe: ' + id);
             }
             if (activeHelperMatch) {
-              const desiredForProject = (Array.isArray(payload.assignedProjectIds)
-                ? payload.assignedProjectIds.map(String) : getUserAssignedProjectIds_(userId, email))
+              const desiredForProject = (Array.isArray(desiredAssignmentIds) ? desiredAssignmentIds : [])
                 .map(function (value) { return String(value || '').trim(); }).indexOf(String(original.Project_ID || '').trim()) !== -1;
               if (!sameValue(row.Assignment_Status, desiredForProject ? 'Active' : 'Inactive') ||
                   !sameValue(row.Is_Active, desiredForProject ? 'TRUE' : 'FALSE')) {
@@ -582,8 +583,8 @@ function apiUpdateUser(userId, payload) {
                 !sameValue(row.Last_Updated, assignmentUpdateTimestamp) ||
                 !sameValue(row.Assigned_At, assignmentUpdateTimestamp) ||
                 !sameValue(row.Assignment_Date, assignmentUpdateTimestamp) ||
-                (Array.isArray(payload.assignedProjectIds) &&
-                 payload.assignedProjectIds.map(function (value) { return String(value || '').trim(); })
+                (Array.isArray(desiredAssignmentIds) &&
+                 desiredAssignmentIds.map(function (value) { return String(value || '').trim(); })
                    .indexOf(String(row.Project_ID || '').trim()) === -1)) {
               throw new Error('New assignment does not match the intended user-update insert: ' + id);
             }
