@@ -955,6 +955,7 @@ function apiAdminDeleteUser(userId, confirmationText) {
 }
 
 function apiToggleUserStatus(userId, setActive, reason) {
+  if (typeof setActive !== 'boolean') throw new Error('setActive must be a Boolean.');
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
