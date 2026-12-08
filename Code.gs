@@ -6098,11 +6098,13 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
     if (!pid) throw new Error('Project_ID is required to export Procurement.');
     moduleName = 'Procurement'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Procurement_Logistics', 'Procurement', 'Procurement & Logistics']);
     rows = readExportRows(resolvePhase12TabName_('procurement')).filter(r => String(r.Project_ID || '').trim() === pid);
+    assertUniqueProcurementIdsForRollup_(rows, 'Procurement CSV export');
     filename = 'procurement_' + pid + '.csv'; auditModule = 'Procurement'; auditRecordId = pid; auditDescription = 'Exported procurement CSV';
   } else if (key === 'financials') {
     if (!pid) throw new Error('Project_ID is required to export Financials.');
     moduleName = 'Financials'; auditCtx = resolvePhase10PermCtx_('export', pid, ['Financial_Monitoring', 'Financials', 'Financial Monitoring']);
     rows = readExportRows(resolvePhase12TabName_('financials')).filter(r => String(r.Project_ID || '').trim() === pid);
+    assertUniqueFinancialIdsForRollup_(rows, 'Financial CSV export');
     filename = 'financials_' + pid + '.csv'; auditModule = 'Financials'; auditRecordId = pid; auditDescription = 'Exported financials CSV';
   } else if (['schedule', 'progress', 'weekly_reports', 'quality', 'evm'].indexOf(key) !== -1) {
     if (!pid) throw new Error('Project_ID is required to export ' + key + '.');
