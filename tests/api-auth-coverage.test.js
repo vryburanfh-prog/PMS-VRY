@@ -81,7 +81,9 @@ test('public client deck endpoint validates token format and published state', (
   assert.ok(start >= 0 && end > start, 'public deck endpoint must be present');
   const endpoint = code.slice(start, end);
   assert.ok(endpoint.includes('!/^[a-f0-9]{32}$/i.test(cleanToken)'), 'token should be constrained to 32 hexadecimal characters');
-  assert.ok(endpoint.includes("String(d.Status || 'PUBLISHED') === 'PUBLISHED'"), 'endpoint should only return published decks');
+  assert.ok(endpoint.includes('const tokenMatches = decks.filter('), 'share tokens must be resolved across all matching rows');
+  assert.ok(endpoint.includes('if (tokenMatches.length !== 1)'), 'ambiguous share tokens must fail closed');
+  assert.ok(endpoint.includes("String(found.Status || 'PUBLISHED') !== 'PUBLISHED'"), 'only the single matching published deck may be returned');
   assert.ok(endpoint.includes('Invalid presentation token.'), 'invalid tokens should fail closed');
   assert.ok(endpoint.includes('Presentation not found or link has been archived.'), 'unknown and archived tokens should fail closed');
 });
