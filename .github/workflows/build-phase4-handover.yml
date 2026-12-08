@@ -46,7 +46,7 @@ jobs:
           # PMS-VRY Phase 4 Source Handover
 
           - Package build commit: $(git rev-parse HEAD)
-          - Application/test validation head: e1d713ef8ba8ae9f381e053261237bfce75740de
+          - Application/test validation head: 5a8156ce88453fb139e139c0414f3bede75c32eb
           - Consolidation pull request: https://github.com/vryburanfh-prog/PMS-VRY/pull/108
 
           ## Package contents
@@ -60,10 +60,10 @@ jobs:
           ## Validation evidence
 
           On the application/test head above, the three existing free GitHub Actions workflows passed:
-          - Project Controls: 776/776
+          - Project Controls: 778/778
           - Project Health: 242/242
           - PMO Snapshot Insert Integrity: 235/235
-          - Total: 1,253 passed / 0 failed
+          - Total: 1,255 passed / 0 failed
 
           These are Node/VM/mock/static tests. They are not live Apps Script, Google Sheets, real Google identity, browser, or production acceptance tests.
 
