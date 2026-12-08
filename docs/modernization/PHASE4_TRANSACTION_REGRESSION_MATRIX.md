@@ -1252,3 +1252,15 @@ Scope remains source-level Node/VM/mock/static validation; no live Sheets corrup
 Source commit: `9f45e8b6553ccc14f3fa810fff406115686d2c4d`; exact source/test head: `1d61f01f1dbe41963a8771e686be00297258e427`. Project Controls **772/772**, Project Health **242/242**, PMO Snapshot Insert Integrity **230/230**; **1,244 passed / 0 failed**. Runs: [48066592816](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592816), [48066592788](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066592788), [48066593001](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48066593001).
 
 Scope remains Node/VM/mock/static validation; no live Sheets mutation was performed.
+
+
+## 2026-12-08 — Bulk update primary-key immutability
+
+| Helper path | Required behavior | Regression evidence |
+|---|---|---|
+| `batchUpdateRecordsById_` preflight | Reject a changed primary-key value for any requested item before writing any row, including when earlier items are valid | Multi-item VM test asserts the complete table remains unchanged and zero writes occur |
+| `batchUpdateRecordsById_` compatibility | Permit an unchanged primary-key value alongside ordinary field updates | Direct VM positive-path test |
+
+Source commit: `43b8d9edc5ff1d8b304b373d852db3fca7f02310`; exact source/test head: `2ab5ff468b61b7b5e44a0911286d587743fff826`. Project Controls **772/772**, Project Health **242/242**, PMO Snapshot Insert Integrity **232/232**; **1,246 passed / 0 failed**. Runs: [48067165374](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165374), [48067165144](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165144), [48067165160](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48067165160).
+
+Scope remains Node/VM/mock/static validation; no live Sheets mutation was performed.
