@@ -2820,8 +2820,6 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
   try {
     if (isUpdate) {
       if (!auditRecordId) auditRecordId = recordId;
-      // Capture the before-audit set before changing the record so a read failure
-      // cannot turn existing audit history into a cleanup target.
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
         return String(row.Action || '') === String(action) &&
           String(row.Module_Name || '') === String(moduleName) &&
@@ -2831,8 +2829,6 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
     } else {
       recordId = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record);
       if (!auditRecordId) auditRecordId = recordId;
-      // The ID is now known and no audit write has started yet. If this read
-      // fails, rollback the created row but leave all prior audit history alone.
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
         return String(row.Action || '') === String(action) &&
           String(row.Module_Name || '') === String(moduleName) &&
@@ -2850,12 +2846,44 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
     return recordId;
   } catch (error) {
     const rollbackErrors = [];
-    function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
+    function attempt(label, fn) { try { fn(); } catch (e) {
+      rollbackErrors.push(label + ': ' + String(e && e.message || e));
+    } }
     const attemptedRecordId = recordId || String(record && record[idColumn] || '').trim();
     if (attemptedRecordId) {
       attempt('saved record', function () {
-        if (isUpdate) updateRecordById_(tabName, idColumn, attemptedRecordId, snapshot);
-        else deleteRecordsByIds_(tabName, idColumn, [attemptedRecordId]);
+        const current = findRecordRowById_(tabName, idColumn, attemptedRecordId);
+        if (!current) throw new Error('Target record is missing; automatic compensation was refused.');
+        if (String(current[idColumn] || '').trim() !== attemptedRecordId) {
+          throw new Error('Target record identity changed; automatic compensation was refused.');
+        }
+        const sameCell = function (left, right) {
+          if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+          return left === right;
+        };
+        if (isUpdate) {
+          const restorePatch = {};
+          Object.keys(record || {}).forEach(function (field) {
+            const beforeValue = snapshot[field];
+            const expectedValue = record[field];
+            const currentValue = current[field];
+            if (sameCell(currentValue, beforeValue)) return;
+            if (!sameCell(currentValue, expectedValue)) {
+              throw new Error('Field "' + field + '" changed outside the expected transaction after-image; automatic compensation was refused.');
+            }
+            restorePatch[field] = beforeValue;
+          });
+          if (Object.keys(restorePatch).length) {
+            updateRecordById_(tabName, idColumn, attemptedRecordId, restorePatch);
+          }
+        } else {
+          Object.keys(record || {}).forEach(function (field) {
+            if (!sameCell(current[field], record[field])) {
+              throw new Error('Created record field "' + field + '" no longer matches the transaction insert image; automatic deletion was refused.');
+            }
+          });
+          deleteRecordsByIds_(tabName, idColumn, [attemptedRecordId]);
+        }
       });
       if (auditAttempted && priorAuditIds) attempt('failed audit entry', function () {
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
@@ -2871,7 +2899,7 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
       });
     }
     if (rollbackErrors.length) throw new Error('Record save failed and automatic rollback was incomplete. Original error: ' +
-      error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
     throw error;
   }
 }
