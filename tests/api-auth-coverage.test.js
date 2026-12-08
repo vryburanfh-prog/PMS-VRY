@@ -771,3 +771,23 @@ test('password login revalidates unique credential and user identities under loc
   assert.ok(endpoint.includes('Token_Hash: hashToken_(token)'),
     'the raw bearer token must not be stored in the session row');
 });
+
+test('user deletion and deactivation snapshot sessions from the refreshed identity preflight', () => {
+  function endpoint(name) {
+    const start = code.indexOf('function ' + name + '(');
+    const end = code.indexOf('\nfunction ', start + 1);
+    assert.ok(start >= 0 && end > start, name + ' must exist');
+    return code.slice(start, end);
+  }
+
+  const remove = endpoint('apiAdminDeleteUser');
+  assert.match(remove, /const sessionSnapshots = assertUserAuthSessionIdentitiesUnique_\(id\)\.map/);
+  assert.doesNotMatch(remove.slice(0, remove.indexOf('const sessionSnapshots =')),
+    /getTableRecords_\(DB_CONFIG\.TABS\.AUTH_SESSIONS\)/,
+    'deletion must not capture a stale session snapshot before the identity helper refreshes the table');
+
+  const toggle = endpoint('apiToggleUserStatus');
+  assert.match(toggle, /const oldSessions = !setActive\s*\? assertUserAuthSessionIdentitiesUnique_\(id\)\.map/);
+  assert.doesNotMatch(toggle, /getTableRecords_\(DB_CONFIG\.TABS\.AUTH_SESSIONS\)/,
+    'deactivation must use the refreshed rows returned by the identity preflight');
+});
