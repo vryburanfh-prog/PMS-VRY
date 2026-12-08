@@ -73,7 +73,8 @@ function runExport(dataset, rowsByTab, options) {
     resolvePhase12TabName_: kind => kind,
     resolvePhase10PermCtx_: () => ({ email: 'pm@example.test' }),
     assertUniqueProcurementIdsForRollup_: rows => assertUniqueExportRows(rows, 'Procurement_ID', 'Procurement CSV export'),
-    assertUniqueFinancialIdsForRollup_: rows => assertUniqueExportRows(rows, 'Financial_ID', 'Financial CSV export')
+    assertUniqueFinancialIdsForRollup_: rows => assertUniqueExportRows(rows, 'Financial_ID', 'Financial CSV export'),
+    assertUniqueProjectIdsForRollup_: rows => assertUniqueExportRows(rows, 'Project_ID', 'Portfolio CSV export')
   };
   vm.createContext(context);
   const fn = vm.runInContext('(' + exportSource + ')', context);
@@ -239,4 +240,21 @@ test('Procurement and Financial CSV exports reject missing and duplicate visible
     financials: [{ Project_ID: 'P-1', Financial_ID: '' }]
   });
   assert.match(missingFinancial.error.message, /missing Financial_ID/);
+});
+
+
+test('portfolio CSV export rejects duplicate visible Project_ID values before serialization', () => {
+  const duplicatePortfolio = runExport('portfolio', {
+    projects: [
+      { Project_ID: 'P-1', Project_Name: 'Project One' },
+      { Project_ID: 'P-1', Project_Name: 'Duplicate Project One' }
+    ]
+  });
+  assert.match(duplicatePortfolio.error.message, /duplicate Project_ID/);
+  const exportFn = extract(code, 'apiExportScopedDatasetCsv');
+  const filter = exportFn.indexOf('rows = allProjs.filter');
+  const guard = exportFn.indexOf("assertUniqueProjectIdsForRollup_(rows, 'Portfolio CSV export');");
+  const serialize = exportFn.indexOf('const csvText = convertRecordsToCsv_(rows);');
+  assert.ok(filter >= 0 && guard > filter && serialize > guard,
+    'portfolio project identity validation must follow visibility filtering and precede CSV serialization');
 });
