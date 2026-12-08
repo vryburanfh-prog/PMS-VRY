@@ -1816,17 +1816,27 @@ function invalidateCompletedIdempotencyReplays_(reason, updatedAt) {
   const headers = values[0].map(function (value) { return String(value || '').trim(); });
   const ix = {}; headers.forEach(function (header, index) { ix[header] = index; });
   let invalidated = 0;
-  const seenRequestIds = {};
+  const seenRequestIds = Object.create(null);
+  const seenScopeKeys = Object.create(null);
   const completedRequestIds = [];
   for (let row = 1; row < values.length; row++) {
     const status = String(values[row][ix.Status] || '');
     const requestId = String(values[row][ix.Request_ID] || '').trim();
+    const scopeKey = String(values[row][ix.Scope_Key] || '').trim();
     if (!requestId) {
-      if (status === 'COMPLETED') throw new Error('API_Request_Ledger contains a completed row without Request_ID; reset/import was blocked.');
-      continue;
+      throw new Error('API_Request_Ledger contains a row without Request_ID; reset/import was blocked.');
     }
-    if (seenRequestIds[requestId]) throw new Error('API_Request_Ledger contains duplicate Request_ID values; reset/import was blocked.');
+    if (!scopeKey) {
+      throw new Error('API_Request_Ledger contains a row without Scope_Key; reset/import was blocked.');
+    }
+    if (seenRequestIds[requestId]) {
+      throw new Error('API_Request_Ledger contains duplicate Request_ID values; reset/import was blocked.');
+    }
+    if (seenScopeKeys[scopeKey]) {
+      throw new Error('API_Request_Ledger contains duplicate Scope_Key values; reset/import was blocked.');
+    }
     seenRequestIds[requestId] = true;
+    seenScopeKeys[scopeKey] = true;
     if (status === 'COMPLETED') completedRequestIds.push(requestId);
   }
   completedRequestIds.forEach(function (requestId) {
