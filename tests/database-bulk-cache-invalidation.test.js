@@ -70,6 +70,38 @@ test('shared database lookup and row mutation helpers reject duplicate IDs befor
 });
 
 
+test('single-record update invalidates the table cache after a successful write', () => {
+  const helper = databaseHelper('updateRecordById_');
+  const grid = [['Record_ID', 'Value'], ['R-1', 'before']];
+  const invalidated = [];
+  const sheet = {
+    getLastRow: () => grid.length,
+    getLastColumn: () => grid[0].length,
+    getRange(row, column, numRows, numColumns) {
+      return {
+        getValues: () => grid.slice(row - 1, row - 1 + numRows)
+          .map(values => values.slice(column - 1, column - 1 + numColumns)),
+        setValues(values) {
+          values.forEach((valuesRow, r) => valuesRow.forEach((value, c) => {
+            grid[row - 1 + r][column - 1 + c] = value;
+          }));
+        }
+      };
+    }
+  };
+  const context = {
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: tabName => invalidated.push(tabName)
+  };
+  vm.runInNewContext(helper, context);
+  const result = context.updateRecordById_('Users', 'Record_ID', 'R-1', { Value: 'after' });
+  assert.equal(grid[1][1], 'after');
+  assert.deepEqual(invalidated, ['Users'], 'successful single-record updates must invalidate the affected table cache once');
+  assert.equal(result.previous.Value, 'before');
+  assert.equal(result.updated.Value, 'after');
+});
+
 test('single-record updates reject primary-key mutation before any sheet write', () => {
   const helper = databaseHelper('updateRecordById_');
   const grid = [['Record_ID', 'Value'], ['R-1', 'before']];
