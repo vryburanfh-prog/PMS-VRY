@@ -832,7 +832,7 @@ function assertUserAuthSessionIdentitiesUnique_(userId) {
   });
   return targetSessions;
 }
-function revokeUserAuthSessions_(userId) {
+function revokeUserAuthSessions_(userId, requestedRevokedAt) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
@@ -851,7 +851,7 @@ function revokeUserAuthSessions_(userId) {
       return { rowIndex:rowIndex, values:sheet.getRange(rowIndex, 1, 1, lastCol).getValues() };
     });
     const attempted = [];
-    const revokedAt = getNowTimestamp_();
+    const revokedAt = String(requestedRevokedAt || getNowTimestamp_());
     try {
       activeSessions.forEach(function (record, index) {
         // Include the current row before writing: a Sheets call may persist and then throw.
