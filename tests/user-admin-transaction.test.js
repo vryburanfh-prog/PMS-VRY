@@ -133,6 +133,18 @@ test('apiAdminDeleteUser rollback refuses to overwrite a changed same-ID replace
     'row-position changes caused by prior deletions must not invalidate the before-image comparison');
 });
 
+test('password reset credential rollback compares before and intended after-images and restores only reset fields', () => {
+  const body = extractFunction('apiAdminResetPassword');
+  assert.match(body, /resetCredentialPatch = \{/);
+  assert.match(body, /currentMatches\.length !== 1/);
+  assert.match(body, /Credential_ID now belongs to another user; restoration is unsafe/);
+  assert.match(body, /Credential record differs from the password-reset before-image; restoration is unsafe/);
+  assert.match(body, /Credential field ' \+ key \+ ' changed after the attempted reset; restoration is unsafe/);
+  assert.match(body, /updateRecordById_\(DB_CONFIG\.TABS\.AUTH_CREDENTIALS, 'Credential_ID', oldCredential\.Credential_ID, restorePatch\)/);
+  assert.doesNotMatch(body, /updateRecordById_\(DB_CONFIG\.TABS\.AUTH_CREDENTIALS, 'Credential_ID', oldCredential\.Credential_ID, oldCredential\)/,
+    'password reset rollback must not rewrite the complete stale credential row');
+});
+
 test('password reset and user deactivation restore only transaction-owned session revocation fields', () => {
   for (const endpointName of ['apiAdminResetPassword', 'apiToggleUserStatus']) {
     const body = extractFunction(endpointName);
