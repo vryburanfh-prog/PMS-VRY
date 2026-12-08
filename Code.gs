@@ -369,6 +369,7 @@ function apiUpdateUser(userId, payload) {
   let rollbackSnapshots = null;
   let priorUpdateAuditIds = null;
   let updateAuditAttempted = false;
+  let credentialDisablePatch = null;
   try {
     // Re-authenticate after acquiring the shared lock so a request authorized
     // before another administrator change cannot continue with stale privileges.
@@ -465,7 +466,8 @@ function apiUpdateUser(userId, payload) {
       const patch = { Email: email, Full_Name: fullName, Role_Name: roleName, Role_ID: roleName, Department: department, Department_Or_Team: department, Position: position, Updated_At: getNowTimestamp_() };
       const result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, patch);
       if (roleName === 'Administrator' && existingCredential && isTruthySheetFlag_(existingCredential.Is_Active)) {
-        updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, { Is_Active:'FALSE', Updated_At:getNowTimestamp_() });
+        credentialDisablePatch = { Is_Active:'FALSE', Updated_At:getNowTimestamp_() };
+        updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', existingCredential.Credential_ID, credentialDisablePatch);
       }
       if (roleName !== oldRole || email !== oldEmail) {
         sessionRevocationTimestamp = getNowTimestamp_();
@@ -499,8 +501,40 @@ function apiUpdateUser(userId, payload) {
 
       if (rollbackSnapshots.credential) {
         attemptRollback('password credential', function () {
-          updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID',
-            rollbackSnapshots.credential.Credential_ID, rollbackSnapshots.credential);
+          if (!credentialDisablePatch) return;
+          const original = rollbackSnapshots.credential;
+          invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+          const matches = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function(row) {
+            return String(row.Credential_ID || '').trim() === String(original.Credential_ID || '').trim();
+          });
+          if (matches.length !== 1) throw new Error('Credential_ID is missing or ambiguous during rollback; restoration is unsafe');
+          const current = matches[0];
+          if (String(current.User_ID || '').trim() !== String(userId || '').trim()) {
+            throw new Error('Credential_ID now belongs to another user; restoration is unsafe');
+          }
+          const changedKeys = Object.keys(credentialDisablePatch);
+          const changedMap = Object.create(null);
+          changedKeys.forEach(function(key) { changedMap[key] = true; });
+          const originalKeys = Object.keys(original).filter(function(key) { return key !== '_rowIndex' && !changedMap[key]; }).sort();
+          const currentKeys = Object.keys(current).filter(function(key) { return key !== '_rowIndex' && !changedMap[key]; }).sort();
+          const same = function(left, right) {
+            return String(left == null ? '' : left) === String(right == null ? '' : right);
+          };
+          const unchangedFieldsMatch = originalKeys.length === currentKeys.length &&
+            originalKeys.every(function(key, index) {
+              return key === currentKeys[index] && same(current[key], original[key]);
+            });
+          if (!unchangedFieldsMatch) throw new Error('Credential record differs from the user-update before-image; restoration is unsafe');
+          const restorePatch = {};
+          changedKeys.forEach(function(key) {
+            if (!same(current[key], original[key]) && !same(current[key], credentialDisablePatch[key])) {
+              throw new Error('Credential field ' + key + ' changed after the attempted user update; restoration is unsafe');
+            }
+            if (!same(current[key], original[key])) restorePatch[key] = original[key];
+          });
+          if (Object.keys(restorePatch).length) {
+            updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', original.Credential_ID, restorePatch);
+          }
         });
       }
 
