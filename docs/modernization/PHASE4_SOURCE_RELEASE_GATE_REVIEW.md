@@ -1361,3 +1361,13 @@ Exact tested PR head: `5a8156ce88453fb139e139c0414f3bede75c32eb`.
 The refreshed source handover archive was built on the same head: [run #48089712049](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48089712049).
 
 **Disposition:** the identified stale-snapshot behavior in the shared save/audit helper is closed at source level for the tested paths. The wider endpoint/cache and final release-gate reconciliation remains open. Live Apps Script/Sheets, real identity, browser acceptance, and disposable-sheet migration/restore remain unverified and excluded. No merge, deployment, migration, or production data modification is claimed.
+
+## 2026-12-08 — Project Baseline rollback release-gate correction
+
+- [x] apiCreateProjectBaseline() captures the persisted baseline after-image after generated-ID insertion.
+- [x] Rollback re-reads the unique Baseline_ID and compares all persisted fields against the captured after-image before deletion.
+- [x] Changed rows are retained and incomplete rollback is surfaced; successful deletion is verified by fresh readback.
+- [x] Exact tested head 27eaf27025224b8c731236a00e7856b5c7a1241e: Project Controls **779/779**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,256 passed / 0 failed**.
+- [ ] Live Apps Script/Sheets manual-edit concurrency and deployed rollback acceptance remain unverified.
+
+**Disposition:** the identified baseline create/audit compensation gap is closed at source level for the tested path. Phase 4 remains open pending remaining endpoint/cache review and final release-gate reconciliation. No merge, deployment, migration, or production data modification is claimed.
