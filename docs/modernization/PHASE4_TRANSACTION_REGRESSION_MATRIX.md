@@ -1309,3 +1309,16 @@ Scope remains Node/VM/mock/static validation; deployed Apps Script and live spre
 - PMO Snapshot Insert Integrity: **233 passed / 0 failed** — [run #48073906401](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48073906401).
 - **Total: 1,248 passed / 0 failed.** All three workflows passed on the exact source/test head above. Subsequent documentation commits do not change application or test behavior.
 - **Boundary:** Node/VM/mock/static validation only. No live Apps Script session mutation, deployment, migration, or production data modification is claimed.
+
+
+## 2026-12-08 — Password-reset credential rollback compare-before-restore
+
+- **Finding:** after a password reset write succeeded, a later session or audit failure caused the outer rollback to rewrite the entire captured credential row. That could overwrite an intervening manual change to an unrelated credential field.
+- **Correction:** reset now retains the exact intended credential patch. Compensation re-reads a unique `Credential_ID`, verifies it still belongs to the target user, compares every non-reset field to the original before-image, and permits each reset field only to be either its original value or the exact intended reset value. It restores only reset fields that actually changed; unexpected edits, replacement identities, or ambiguous rows fail closed.
+- **Regression coverage:** tests require before-image and intended-after-image checks, identity/ownership validation, field-only restoration, and prohibit whole-row credential snapshot writes.
+- **Exact tested source/test head:** `c5da0c5e1eb58d815c5417020dad95aa26ce7ae3`.
+- Project Controls: **774 passed / 0 failed** — [run #48074535526](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48074535526).
+- Project Health: **242 passed / 0 failed** — [run #48074535333](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48074535333).
+- PMO Snapshot Insert Integrity: **233 passed / 0 failed** — [run #48074535548](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48074535548).
+- **Total: 1,249 passed / 0 failed.** All three workflows passed on the exact source/test head above. Subsequent documentation commits do not change application or test behavior.
+- **Boundary:** Node/VM/mock/static validation only. No live Apps Script credential reset, deployment, migration, or production data modification is claimed.
