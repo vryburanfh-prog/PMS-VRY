@@ -109,3 +109,19 @@ test('apiToggleUserStatus rejects non-Boolean status inputs before acquiring the
   assert.throws(() => api('user-1', 0), /setActive must be a Boolean/);
   assert.throws(() => api('user-1', null), /setActive must be a Boolean/);
 });
+
+test('apiAdminDeleteUser rollback refuses to overwrite a changed same-ID replacement row', () => {
+  const body = extractFunction('apiAdminDeleteUser');
+  const restoreStart = body.indexOf('function restoreRows(');
+  const currentMatch = body.indexOf('if (currentRows.length === 1)', restoreStart);
+  const compare = body.indexOf('const matchesBeforeImage =', currentMatch);
+  const guard = body.indexOf('if (!matchesBeforeImage)', compare);
+  const unsafeError = body.indexOf('differs from deletion before-image; restoration is unsafe', guard);
+  const restoreBranchEnd = body.indexOf('} else {', guard);
+  assert.ok(restoreStart >= 0 && currentMatch > restoreStart && compare > currentMatch &&
+    guard > compare && unsafeError > guard && restoreBranchEnd > unsafeError);
+  assert.doesNotMatch(body.slice(currentMatch, restoreBranchEnd), /updateRecordById_\(/,
+    'an existing same-ID row must be verified, not overwritten during deletion rollback');
+  assert.match(body, /key !== '_rowIndex'/,
+    'row-position changes caused by prior deletions must not invalidate the before-image comparison');
+});
