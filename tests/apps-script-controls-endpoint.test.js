@@ -1157,6 +1157,7 @@ test('project reference names enforce each source module view permission before 
       DB_CONFIG: { TABS: tabs },
       getCurrentUserContext_: () => ({ authenticated: true, isAdmin: false, permissions }),
       assertProjectAssignment_: () => true,
+      assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
       getTableRecords_: tab => { reads.push(tab); return datasets[tab] || []; },
       isTruthySheetFlag_: value => String(value).toUpperCase() === 'TRUE'
     };
@@ -1707,4 +1708,37 @@ test('project-control registry validates every supplied WBS reference before sav
     assert.equal(validation.projectId, 'P-1');
   }
   assert.equal(locked, false, 'registry mutation lock must be released');
+});
+
+
+test('project reference name maps reject duplicate WBS IDs and conflicting employee names', () => {
+  const fn = extractFunction('apiGetProjectReferenceNames');
+  const tabs = {
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
+    ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
+  };
+  function run(permissions, datasets) {
+    const context = {
+      DB_CONFIG: { TABS: tabs },
+      getCurrentUserContext_: () => ({ authenticated: true, isAdmin: false, assignedProjectIds: ['P-1'], permissions }),
+      assertProjectAssignment_: () => true,
+      assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
+      getTableRecords_: tab => datasets[tab] || [],
+      getOptionalTableRecords_: tab => datasets[tab] || [],
+      isTruthySheetFlag_: value => value === true || String(value || '').toLowerCase() === 'true'
+    };
+    return vm.runInNewContext('(' + fn + ')', context)('P-1');
+  }
+  assert.throws(() => run({ WBS_Schedule: { view: true } }, {
+    MainWbs: [
+      { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main A' },
+      { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main B' }
+    ]
+  }), /duplicate Main_WBS_ID/);
+  assert.throws(() => run({ Team_Workload: { view: true } }, {
+    Workload: [
+      { Assigned_Project_ID: 'P-1', Employee_ID: 'E-1', Employee_Name: 'Alice' },
+      { Assigned_Project_ID: 'P-1', Employee_ID: 'E-1', Employee_Name: 'Alicia' }
+    ]
+  }), /conflicting Employee_Name values/);
 });
