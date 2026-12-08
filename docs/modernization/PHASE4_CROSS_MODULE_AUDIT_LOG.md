@@ -1625,3 +1625,13 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact source/test head:** `034e215e0a922f6b415423da830ddcb9ec98b9b7`.
 - **CI:** all three workflows passed on this exact head: Project Health [#48056688248](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056688248), Project Controls [#48056688351](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056688351), and PMO Snapshot Insert Integrity [#48056687838](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056687838).
 - **Disposition:** account lifecycle session-identity preflight now reads refreshed table data before deciding whether mutation is safe. This remains source-level CI evidence; live Sheets edits/cache behavior and deployed Apps Script execution were not exercised.
+
+
+## 2026-12-08 — User deletion rollback compare-before-restore guard
+
+- **Finding:** the Administrator user-deletion rollback helper restored a snapshot by updating any current row with the same primary ID. If a same-ID replacement row appeared after a partial deletion, rollback could overwrite that changed row with the old before-image.
+- **Correction:** when a same-ID row still exists, rollback now compares its complete record fields against the captured before-image (excluding the physical `_rowIndex`, which may change as other rows are deleted). An unchanged original row is left untouched; a changed same-ID row blocks restoration and is reported for controlled review. Missing rows are still restored from the snapshot.
+- **Regression coverage:** added a contract test requiring compare-before-restore and proving the existing-row branch does not call `updateRecordById_`.
+- **Exact source/test head:** `5429ea96c92dbb3a58716326e65f7fb35224c98f`.
+- **CI:** all three workflows passed on this exact head: Project Health [#48056897962](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056897962), Project Controls [#48056890016](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056890016), and PMO Snapshot Insert Integrity [#48056890015](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48056890015).
+- **Disposition:** user-deletion rollback no longer overwrites a changed same-ID row. This is Node/VM/source-level evidence; no live Sheets rollback injection or deployed Apps Script test was performed.
