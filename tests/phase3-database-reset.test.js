@@ -393,3 +393,37 @@ test('Start Fresh explicitly classifies every configured database table as reset
   assert.equal(resetKeys.has('API_REQUEST_LEDGER'), false,
     'target-instance idempotency history must be preserved and invalidated selectively');
 });
+
+
+test('database import sanitizes formula-like strings while preserving typed source values', () => {
+  const helper = extractFunction('sanitizeImportedSheetRows_');
+  const context = { Array, TypeError };
+  vm.createContext(context);
+  vm.runInContext(helper, context);
+  const date = new Date('2026-12-08T00:00:00.000Z');
+  const input = [
+    ['=1+1', '+SUM(A1:A2)', '  -2', '@cmd', '\\t=HYPERLINK("https://example.invalid")', 'plain text'],
+    [42, -5, true, date, null]
+  ];
+  const result = context.sanitizeImportedSheetRows_(input);
+  assert.deepEqual(Array.from(result[0]), [
+    "'=1+1", "'+SUM(A1:A2)", "'  -2", "'@cmd",
+    "'\\t=HYPERLINK(\"https://example.invalid\")", 'plain text'
+  ]);
+  assert.equal(result[1][0], 42);
+  assert.equal(result[1][1], -5);
+  assert.equal(result[1][2], true);
+  assert.equal(result[1][3], date);
+  assert.equal(result[1][4], null);
+  assert.equal(input[0][0], '=1+1', 'sanitization must not mutate the source snapshot');
+});
+
+test('database import sanitizes source rows before adding them to the replacement plan', () => {
+  const fn = extractFunction('apiImportDatabaseFromGoogleSheet');
+  const read = fn.indexOf("var rows = srcLast > 1 ? src.getRange(2, 1, srcLast - 1, srcCols).getValues() : [];");
+  const sanitize = fn.indexOf('rows = sanitizeImportedSheetRows_(rows);');
+  const plan = fn.indexOf('plan.push({ tab: tabName');
+  assert.ok(read >= 0 && sanitize > read && plan > sanitize,
+    'formula-like source text must be sanitized after reading and before the import plan is stored');
+  assert.match(fn, /item\.dst\.getRange\(2, 1, item\.rows\.length, item\.cols\)\.setValues\(item\.rows\)/);
+});
