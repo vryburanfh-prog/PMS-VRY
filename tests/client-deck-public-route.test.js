@@ -154,3 +154,22 @@ test('published deck lookup returns only the projected public slide fields at ru
   assert.equal(Object.prototype.hasOwnProperty.call(result.deck.slides[0], 'rawMetrics'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(result.deck.slides[0], 'speakerNotes'), false);
 });
+
+
+test('client deck IDs resolve same-second collisions under the write lock before insertion', () => {
+  const start = code.indexOf('function apiGenerateClientPresentation(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'client presentation generator must exist');
+  const api = code.slice(start, end);
+  const lock = api.indexOf('const deckLock = LockService.getScriptLock();');
+  const lockWait = api.indexOf('if (ownsDeckLock) deckLock.waitLock(10000);', lock);
+  const existing = api.indexOf('const existingIds =', lockWait);
+  const base = api.indexOf("const baseId = 'DECK-'", existing);
+  const collision = api.indexOf('while (existingIds.indexOf(deckId) !== -1)', base);
+  const update = api.indexOf("deckId = baseId + '-' + String(suffix).padStart(3, '0');", collision);
+  const payload = api.indexOf('fullDeckPayload.deckId = deckId;', update);
+  const insert = api.indexOf("insertRecordWithProvidedId_(CLIENT_DECKS_SHEET_, 'Deck_ID', deckId", payload);
+  assert.ok(lock >= 0 && lockWait > lock && existing > lockWait && base > existing &&
+    collision > base && update > collision && payload > update && insert > payload,
+    'deck ID read/check/suffix allocation and insertion must remain in one locked sequence');
+});
