@@ -117,7 +117,7 @@ test('client presentation mutation rechecks project permission and assignment un
 
 test('published deck lookup returns only the projected public slide fields at runtime', () => {
   const start = code.indexOf('function apiGetPublishedClientDeckByToken(');
-  const end = code.indexOf('\\nfunction ', start + 1);
+  const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end);
   const stored = {
     deckTitle: 'Client Update',
@@ -158,7 +158,7 @@ test('published deck lookup returns only the projected public slide fields at ru
 
 test('client deck IDs resolve same-second collisions under the write lock before insertion', () => {
   const start = code.indexOf('function apiGenerateClientPresentation(');
-  const end = code.indexOf('\\nfunction ', start + 1);
+  const end = code.indexOf('\nfunction ', start + 1);
   assert.ok(start >= 0 && end > start, 'client presentation generator must exist');
   const api = code.slice(start, end);
   const lock = api.indexOf('const deckLock = LockService.getScriptLock();');
