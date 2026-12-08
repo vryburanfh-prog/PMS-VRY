@@ -1335,3 +1335,18 @@ Scope remains Node/VM/mock/static validation; deployed Apps Script and live spre
 - PMO Snapshot Insert Integrity: **233 passed / 0 failed** — [run #48074901265](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48074901265).
 - **Total: 1,250 passed / 0 failed.** All three workflows passed on the exact source/test head above. Subsequent documentation commits do not change application or test behavior.
 - **Boundary:** Node/VM/mock/static validation only. No live Apps Script credential update, deployment, migration, or production data modification is claimed.
+
+
+## 2026-12-08 — Administrator account lifecycle after-image regression matrix
+
+| Area | Regression guard | Result | Boundary |
+|---|---|---|---|
+| User profile update rollback | Re-read unique User_ID; no-op if already at before-image; restore only when current row exactly matches the transaction after-image | Passed | Node/source contract; no live Sheets concurrency |
+| Project assignment update rollback | Capture persisted after-images; validate non-transaction fields and exact intended assignment values; verify created IDs globally; restore/delete only exact after-images | Passed | Node/source contract; no live Sheets assignment failure injection |
+| User activation/deactivation | Compare current profile to before-image and restore only Is_Active / Updated_At when values remain original or transaction-written | Passed | Node/source contract; no live Apps Script identity acceptance |
+| User creation profile rollback | Verify exact created-row after-image; for persist-then-throw insertion, verify all cells against generated insert payload before deletion | Passed | VM failure injection; no live Sheets append |
+| Password credential creation rollback | Expose generated credential record before append; delete only one unique credential matching the exact generated insert image; verify deletion readback | Passed | VM failure injection; no live credential sheet acceptance |
+
+Exact tested source/test head: `e1d713ef8ba8ae9f381e053261237bfce75740de`. Project Controls **776/776**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,253 passed / 0 failed**. Runs: [48084325036](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48084325036), [48084324960](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48084324960), [48084324980](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48084324980).
+
+The checks are source/VM/mock/static evidence only. Live Apps Script/Sheets rollback, deployed authentication, and real concurrent manual-edit behavior remain unverified.
