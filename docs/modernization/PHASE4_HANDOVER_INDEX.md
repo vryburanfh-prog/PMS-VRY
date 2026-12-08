@@ -4,7 +4,7 @@
 **Consolidation PR:** [#108 — Phase 4 integration and workflow improvements](https://github.com/vryburanfh-prog/PMS-VRY/pull/108)  
 **PR state:** Draft / Open / Unmerged  
 **Phase 4 source/test validation head:** `5a8156ce88453fb139e139c0414f3bede75c32eb`  
-**Handover package build:** reproducible GitHub Actions workflow [Build Phase 4 Source Handover Package](https://github.com/vryburanfh-prog/PMS-VRY/actions/workflows/build-phase4-handover.yml); latest successful build on the current PR head is [run #48089712049](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088501163).
+**Handover package build:** reproducible GitHub Actions workflow [Build Phase 4 Source Handover Package](https://github.com/vryburanfh-prog/PMS-VRY/actions/workflows/build-phase4-handover.yml); latest successful build on the current PR head is [run #48090064298](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088501163).
 
 ## Handover contents
 
