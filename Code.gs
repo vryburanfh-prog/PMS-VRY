@@ -8951,7 +8951,7 @@ function sanitizeImportedSheetRows_(rows) {
     return row.map(function(value) {
       // Keep untrusted imported text literal when Sheets interprets values beginning
       // with formula/control characters. Typed numbers, booleans, dates and nulls remain unchanged.
-      if (typeof value === 'string' && /^[\\s]*[=+\\-@]/.test(value)) return "'" + value;
+      if (typeof value === 'string' && /^[\s]*[=+\-@]/.test(value)) return "'" + value;
       return value;
     });
   });
