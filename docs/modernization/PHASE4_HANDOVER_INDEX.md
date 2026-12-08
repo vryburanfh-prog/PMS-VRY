@@ -3,8 +3,8 @@
 **Repository:** [vryburanfh-prog/PMS-VRY](https://github.com/vryburanfh-prog/PMS-VRY)  
 **Consolidation PR:** [#108 — Phase 4 integration and workflow improvements](https://github.com/vryburanfh-prog/PMS-VRY/pull/108)  
 **PR state:** Draft / Open / Unmerged  
-**Phase 4 source/test validation head:** `e1d713ef8ba8ae9f381e053261237bfce75740de`  
-**Handover package build:** reproducible GitHub Actions workflow [Build Phase 4 Source Handover Package](https://github.com/vryburanfh-prog/PMS-VRY/actions/workflows/build-phase4-handover.yml). The exact build commit is recorded in the archive README.
+**Phase 4 source/test validation head:** `98ddea54f7c519000cc4d592ac30cea77628bb85`  
+**Handover package build:** reproducible GitHub Actions workflow [Build Phase 4 Source Handover Package](https://github.com/vryburanfh-prog/PMS-VRY/actions/workflows/build-phase4-handover.yml); latest successful build on the current PR head is [run #48088501163](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48088501163).
 
 ## Handover contents
 
@@ -18,14 +18,14 @@ The downloadable `PMS-VRY-Phase4-Source-Handover.zip` contains:
 
 ## Automated validation evidence
 
-The exact application/test head `e1d713ef8ba8ae9f381e053261237bfce75740de` passed all three free GitHub Actions workflows:
+The exact application/test head `98ddea54f7c519000cc4d592ac30cea77628bb85` passed all three free GitHub Actions workflows:
 
 | Workflow | Result |
 |---|---:|
-| Project Controls | 776 / 776 |
+| Project Controls | 778 / 778 |
 | Project Health | 242 / 242 |
 | PMO Snapshot Insert Integrity | 235 / 235 |
-| **Total** | **1,253 passed / 0 failed** |
+| **Total** | **1,255 passed / 0 failed** |
 
 The later documentation and packaging commits do not alter application/test behavior. The three workflows also passed on the handover build PR head `bc7efc52c3b548c2ef70f8c34c071943c6d5490f`.
 
