@@ -402,13 +402,13 @@ test('database import sanitizes formula-like strings while preserving typed sour
   vm.runInContext(helper, context);
   const date = new Date('2026-12-08T00:00:00.000Z');
   const input = [
-    ['=1+1', '+SUM(A1:A2)', '  -2', '@cmd', '\\t=HYPERLINK("https://example.invalid")', 'plain text'],
+    ['=1+1', '+SUM(A1:A2)', '  -2', '@cmd', '\t=HYPERLINK("https://example.invalid")', 'plain text'],
     [42, -5, true, date, null]
   ];
   const result = context.sanitizeImportedSheetRows_(input);
   assert.deepEqual(Array.from(result[0]), [
     "'=1+1", "'+SUM(A1:A2)", "'  -2", "'@cmd",
-    "'\\t=HYPERLINK(\"https://example.invalid\")", 'plain text'
+    "'\t=HYPERLINK(\"https://example.invalid\")", 'plain text'
   ]);
   assert.equal(result[1][0], 42);
   assert.equal(result[1][1], -5);
