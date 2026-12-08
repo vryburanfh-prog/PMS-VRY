@@ -1404,3 +1404,14 @@ Scope remains Node/VM/mock/static validation; live Apps Script and Google Sheets
 Exact tested PR head: 3be8bc955470d98a9ac41366d7c7ac565290116c. Project Controls **780/780**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,257 passed / 0 failed**. Runs: [48093040994](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040994), [48093040983](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040983), [48093040936](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040936). Handover archive build: [48093040978](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040978).
 
 Scope remains Node/VM/mock/static validation; live Apps Script and Google Sheets rollback/concurrency behavior remain unverified.
+## 2026-12-08 — Progress Log update and linked Activity rollback regression
+
+| Workflow | Required behavior | Regression evidence |
+|---|---|---|
+| Progress Log update rollback | Re-read unique Log_ID; verify Project_ID; restore only fields still equal to the exact intended after-image; preserve unrelated edits; refuse unexpected transaction-field changes | VM test covers preservation of unrelated manual fields and refusal to overwrite an unexpected Notes edit |
+| Linked Activity rollback | Re-read unique Activity_ID; verify project ownership; restore only fields still equal to the transaction after-image | VM test covers unrelated-field preservation and fail-closed unexpected field changes |
+| Progress Log create rollback | Delete only a unique row matching the captured full after-image and verify deletion readback | Regression assertions cover exact persisted-row comparison and post-delete absence |
+
+Exact tested PR head: 1dca0eea954cf7c7556f46f5614d10d1f3499bf8. Project Controls **784/784**, Project Health **242/242**, PMO Snapshot Insert Integrity **235/235** — **1,261 passed / 0 failed**. Runs: [48094000999](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48094000999), [48094001083](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48094001083), [48094001205](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48094001205). Handover archive build: [48094001029](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48094001029).
+
+Scope remains Node/VM/mock/static validation; live Apps Script and Google Sheets concurrency/rollback behavior remain unverified.
