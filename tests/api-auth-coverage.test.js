@@ -613,6 +613,14 @@ test('user credential and session lifecycle operations preflight unique identiti
   const login = security.slice(loginStart, loginEnd);
   assert.match(login, /userCredentialMatches\.length !== 1/);
 
+  const identityStart = security.indexOf('function assertUserAuthSessionIdentitiesUnique_(');
+  const identityEnd = security.indexOf('\nfunction ', identityStart + 1);
+  const identityCheck = security.slice(identityStart, identityEnd);
+  const cacheRefresh = identityCheck.indexOf('invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS)');
+  const identityRead = identityCheck.indexOf('getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS)');
+  assert.ok(cacheRefresh >= 0 && identityRead > cacheRefresh,
+    'session identity preflight must invalidate cached rows before checking global Session_ID uniqueness');
+
   const revokeStart = security.indexOf('function revokeUserAuthSessions_(');
   const revokeEnd = security.indexOf('\nfunction ', revokeStart + 1);
   const revoke = security.slice(revokeStart, revokeEnd);
