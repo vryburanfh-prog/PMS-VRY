@@ -480,3 +480,41 @@ test('reset-invalidated idempotency keys block stale replay until their original
   assert.equal(h.calls, 2, 'the key may be reused after the original 90-day retention window');
   assert.equal(h.rows[1][statusIndex], 'COMPLETED');
 });
+
+test('database reset/import invalidation rejects missing identities and duplicate scopes across every ledger state', () => {
+  function completedLedger() {
+    const h = createHarness();
+    h.context.dispatchIdempotentMutationV2_(endpoint, [{ Project_ID: 'P-1' }], 'token', key);
+    return h;
+  }
+  const statusIndex = h => h.headers.indexOf('Status');
+
+  const duplicateScope = completedLedger();
+  const row = fields => duplicateScope.headers.map(header =>
+    fields[header] === undefined ? '' : fields[header]);
+  duplicateScope.rows.push(row({
+    Request_ID: 'REQ-OTHER-PROJECT',
+    Scope_Key: duplicateScope.rows[1][duplicateScope.headers.indexOf('Scope_Key')],
+    Status: 'IN_PROGRESS'
+  }));
+  assert.throws(() => duplicateScope.context.invalidateCompletedIdempotencyReplays_('reset', '2026-12-08T00:00:00.000Z'),
+    /duplicate Scope_Key/);
+  assert.equal(duplicateScope.rows[1][statusIndex(duplicateScope)], 'COMPLETED',
+    'the full ledger identity preflight must finish before invalidating any completed response');
+
+  const missingRequest = completedLedger();
+  missingRequest.rows.push(missingRequest.headers.map(header =>
+    header === 'Scope_Key' ? 'scope-without-request-id' :
+      header === 'Status' ? 'IN_PROGRESS' : ''));
+  assert.throws(() => missingRequest.context.invalidateCompletedIdempotencyReplays_('reset', '2026-12-08T00:00:00.000Z'),
+    /row without Request_ID/);
+  assert.equal(missingRequest.rows[1][statusIndex(missingRequest)], 'COMPLETED');
+
+  const missingScope = completedLedger();
+  missingScope.rows.push(missingScope.headers.map(header =>
+    header === 'Request_ID' ? 'REQ-WITHOUT-SCOPE' :
+      header === 'Status' ? 'IN_PROGRESS' : ''));
+  assert.throws(() => missingScope.context.invalidateCompletedIdempotencyReplays_('reset', '2026-12-08T00:00:00.000Z'),
+    /row without Scope_Key/);
+  assert.equal(missingScope.rows[1][statusIndex(missingScope)], 'COMPLETED');
+});
