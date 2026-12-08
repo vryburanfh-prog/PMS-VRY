@@ -186,6 +186,8 @@ function apiCreateUser(userPayload) {
   let createdUserId = '';
   let newUser = null;
   let createdUserAfterImage = null;
+  let credentialCreationState = { record: null };
+  let credentialCreationAttempted = false;
   let trustedAdminEmailsBefore = null;
   let priorCreateAuditIds = null;
   let createAuditAttempted = false;
@@ -273,7 +275,10 @@ function apiCreateUser(userPayload) {
     createdTrustedAdminEmail = email;
     addTrustedAdminEmail_(email);
   }
-  if (wantsPasswordLogin) createPasswordCredential_(newUser.User_ID, username, initialPassword);
+  if (wantsPasswordLogin) {
+    credentialCreationAttempted = true;
+    createPasswordCredential_(newUser.User_ID, username, initialPassword, credentialCreationState);
+  }
   let assignedProjectIds = [];
   assignmentSyncAttempted = true;
   const assignmentUpdateTimestamp = getNowTimestamp_();
@@ -462,12 +467,43 @@ function apiCreateUser(userPayload) {
       });
 
       attemptRollback('password credentials', function () {
-        const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.AUTH_CREDENTIALS);
-        if (!sheet) return;
+        if (!credentialCreationAttempted) return;
+        const expected = credentialCreationState && credentialCreationState.record;
+        invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
         const credentials = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-        deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credentials.filter(function (row) {
+        const related = credentials.filter(function (row) {
           return String(row.User_ID || '').trim() === createdUserId;
-        }).map(function (row) { return row.Credential_ID; }));
+        });
+        if (!related.length) return;
+        if (!expected || !String(expected.Credential_ID || '').trim()) {
+          throw new Error('Password credential insert image is unavailable; cleanup is unsafe.');
+        }
+        const credentialId = String(expected.Credential_ID).trim();
+        const matches = credentials.filter(function (row) {
+          return String(row.Credential_ID || '').trim() === credentialId;
+        });
+        if (matches.length !== 1 || related.length !== 1) {
+          throw new Error('Created credential identity is missing, duplicated, or accompanied by unexpected rows; cleanup is unsafe.');
+        }
+        const current = matches[0];
+        const currentKeys = Object.keys(current).filter(function (key) { return key !== '_rowIndex'; }).sort();
+        const expectedKeys = Object.keys(expected).sort();
+        const same = function (left, right) {
+          return String(left == null ? '' : left) === String(right == null ? '' : right);
+        };
+        const matchesInsert = currentKeys.every(function (key) {
+          const expectedValue = Object.prototype.hasOwnProperty.call(expected, key) ? expected[key] : '';
+          return same(current[key], expectedValue);
+        }) && expectedKeys.every(function (key) {
+          return currentKeys.indexOf(key) !== -1 && same(current[key], expected[key]);
+        });
+        if (!matchesInsert) throw new Error('Created credential differs from its generated insert image; deletion is unsafe.');
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', [credentialId]);
+        invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+        const remaining = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (row) {
+          return String(row.Credential_ID || '').trim() === credentialId;
+        });
+        if (remaining.length) throw new Error('Created credential cleanup readback found a row that remains.');
       });
 
       attemptRollback('failed user creation audit entry', function () {
