@@ -96,3 +96,16 @@ test('admin user listing validates unique user, email, credential and assignment
   assert.throws(() => helper([{ Email: 'A@example.com' }, { Email: 'a@example.com' }], 'User test'), /duplicate normalized Email/);
   assert.throws(() => helper([{ Email: '' }], 'User test'), /missing Email/);
 });
+
+test('apiToggleUserStatus rejects non-Boolean status inputs before acquiring the mutation lock', () => {
+  const body = extractFunction('apiToggleUserStatus');
+  const validation = body.indexOf("if (typeof setActive !== 'boolean') throw new Error('setActive must be a Boolean.')");
+  const lock = body.indexOf('LockService.getScriptLock()');
+  assert.ok(validation === 0 && lock > validation,
+    'status type validation must run before any lock or mutation work');
+
+  const api = vm.runInNewContext('(' + body + ')');
+  assert.throws(() => api('user-1', 'false'), /setActive must be a Boolean/);
+  assert.throws(() => api('user-1', 0), /setActive must be a Boolean/);
+  assert.throws(() => api('user-1', null), /setActive must be a Boolean/);
+});
