@@ -9098,7 +9098,7 @@ function apiImportDatabaseFromGoogleSheet(sourceSpreadsheetId) {
   // Reject authenticated non-administrators before attempting to open an arbitrary Drive file.
   // Re-authorize again inside the mutation lock before reading/importing spreadsheet data.
   assertDatabaseTransferAdmin_();
-  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\\w]{25,}/);
+  var sourceId = String(sourceSpreadsheetId || '').trim().match(/[-\w]{25,}/);
   if (!sourceId) throw new Error('Enter a valid Google Sheets URL or spreadsheet ID.');
   var source = SpreadsheetApp.openById(sourceId[0]);
   var target = getMasterSpreadsheet_();
