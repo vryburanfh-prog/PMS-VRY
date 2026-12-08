@@ -1587,3 +1587,11 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - **Exact tested application/test head:** 07a485511df827de6f445400d338aa6432cedb28.
 - **CI:** Project Controls **754/754**, Project Health **237/237**, PMO Snapshot Insert Integrity **222/222** — **1,213 passed / 0 failed**. [Controls #48024058168](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058168) · [Health #48024058180](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058180) · [Snapshot #48024058434](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48024058434).
 - **Disposition:** all reviewed financial/procurement/portfolio dashboard, project view, and CSV export paths now apply the same visible-record identity rules. Live Sheets corruption cases and deployed Apps Script behavior remain unverified; no deployment, migration, production data change, or paid service was used.
+
+
+## 2026-12-08 — Project Register visible identity validation
+
+- **Finding:** the Project Register applied user-assignment and archive filters but returned visible project rows without rejecting duplicate `Project_ID` values. This was inconsistent with portfolio, reporting, and CSV paths that already fail closed on ambiguous project identities.
+- **Correction:** `apiGetProjectRegisterData` now applies `assertUniqueProjectIdsForRollup_` after access scoping and archive filtering, before returning the register collection. The validation therefore covers exactly the rows the caller is authorized to see and does not expose or validate unrelated projects for a restricted user.
+- **Regression coverage:** added an endpoint contract test asserting that authorization/archive filtering precedes identity validation and that the validation precedes the response. Existing Project Controls, Project Health, and PMO Snapshot Integrity workflows all completed successfully for source/test head `a9e4b2e67db1e0b521fe79c9e058b06f1f05145b`.
+- **Disposition:** duplicate visible Project_ID values now fail closed in the Project Register. This is Node/VM/source-level validation only; live Sheets corruption scenarios and deployed Apps Script behavior remain unverified. No deployment, migration, production data change, or paid service was used.
