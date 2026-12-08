@@ -1842,3 +1842,14 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - PMO Snapshot Insert Integrity: **235 passed / 0 failed** — [run #48092375554](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375554).
 - **Total: 1,256 passed / 0 failed.** The Phase 4 source handover package also rebuilt successfully — [run #48092375685](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48092375685).
 - **Boundary:** Node/VM/mock/static validation only. Live Apps Script/Sheets rollback and concurrent manual-edit behavior remain unverified; no deployment, migration, or production data modification occurred.
+## 2026-12-08 — Progress Log create rollback after-image verification
+
+- **Finding:** apiSaveProgressLog() compensated a failed create/audit/progress-roll-up transaction by deleting the generated Log_ID without checking whether the persisted row still matched the record created by that transaction.
+- **Correction:** after generated-ID insertion, the workflow reads back and captures the unique persisted Progress Log after-image. Compensation re-reads the row, refuses deletion when no after-image was captured or any field changed, deletes only the unchanged transaction-created row, invalidates the table cache, and verifies that the row is absent.
+- **Regression coverage:** tests/progress-log-transaction-compensation.test.js now checks after-image capture, exact field comparison, changed-row refusal, and deletion readback.
+- **Exact tested PR head:** 3be8bc955470d98a9ac41366d7c7ac565290116c.
+- Project Controls: **780 passed / 0 failed** — [run #48093040994](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040994).
+- Project Health: **242 passed / 0 failed** — [run #48093040983](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040983).
+- PMO Snapshot Insert Integrity: **235 passed / 0 failed** — [run #48093040936](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040936).
+- **Total: 1,257 passed / 0 failed.** The Phase 4 source handover package rebuilt successfully — [run #48093040978](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48093040978).
+- **Boundary:** Node/VM/mock/static validation only. Progress Log rollback under live Apps Script/Sheets concurrency remains unverified; no deployment, migration, or production data modification occurred.
