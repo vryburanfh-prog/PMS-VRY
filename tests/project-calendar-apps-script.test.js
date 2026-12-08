@@ -289,6 +289,17 @@ test('calendar mutation helpers reauthorize Administrator and project scope unde
  assert.ok(assign.indexOf('assertProjectAssignment_(ctx, projectId)', assign.indexOf('waitLock(15000)')) > assign.indexOf('waitLock(15000)'));
 });
 
+test('calendar assignment history rejects globally duplicated IDs across different projects', () => {
+ const fn = extract('validateProjectCalendarAssignmentHistory_');
+ const context = {};
+ vm.createContext(context);
+ vm.runInContext(fn, context);
+ assert.throws(() => context.validateProjectCalendarAssignmentHistory_([
+  { Project_ID: 'P-1', Calendar_Assignment_ID: 'CA-DUP', Assignment_Version: 1 },
+  { Project_ID: 'P-2', Calendar_Assignment_ID: 'CA-DUP', Assignment_Version: 1 }
+ ], 'P-1'), /duplicated across projects/);
+});
+
 test('calendar assignment history rejects missing revisions and broken supersedes links', () => {
  const fn = extract('validateProjectCalendarAssignmentHistory_');
  const context = {};
