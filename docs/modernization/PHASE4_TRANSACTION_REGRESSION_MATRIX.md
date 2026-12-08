@@ -1238,5 +1238,5 @@ Scope remains source-level Node/VM/mock/static validation; no live Sheets corrup
 - Single-record and bulk deletion now restore a deleted final physical row by inserting after the remaining final row; ordinary interior rows continue to restore before their original row number.
 - Added persist-then-throw failure-injection tests for both deletion helpers, with a mock sheet whose physical row count shrinks when the last row is deleted.
 - This covers a boundary not exercised by the earlier deletion rollback tests, which used spare physical rows.
-- Exact source/test head: `1a958e2c03e5574ab47310d6555f827405000242`. CI pending.
+- Exact source/test head: `1a958e2c03e5574ab47310d6555f827405000242`. Project Controls **772/772** ([#48064669701](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48064669701)), Project Health **242/242** ([#48064669853](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48064669853)), PMO Snapshot Integrity **228/228** ([#48064669758](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48064669758)); **1,242 passed / 0 failed**.
 - Node/VM evidence only; no live Sheets row deletion was executed.
