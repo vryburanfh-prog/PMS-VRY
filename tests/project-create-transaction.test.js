@@ -135,6 +135,7 @@ test('user creation compensates a partially persisted user row when generated-ID
     normalizeRoleName_: value => String(value || '').trim(),
     canonicalRoleIsAdmin_: () => false,
     getNowTimestamp_: () => '2026-12-06T00:00:00.000Z',
+    invalidateTableCache_: () => {},
     getTableRecords_: tab => (tables[tab] || []).map(row => ({ ...row })),
     getMasterSpreadsheet_: () => ({ getSheetByName: tab => tab === 'Project_Assignments' || tab === 'Auth_Credentials' ? {} : null }),
     getTrustedAdminEmails_: () => [],
