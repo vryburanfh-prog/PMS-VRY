@@ -970,7 +970,9 @@ test('weekly report and workload saves use transactional audit rollback helper',
   const helperEnd = code.indexOf('\nfunction ', helperStart + 10);
   const helper = code.slice(helperStart, helperEnd < 0 ? code.length : helperEnd);
   assert.ok(helper.includes('writeAuditLog_(ctx, action'));
-  assert.ok(helper.includes('updateRecordById_(tabName, idColumn, attemptedRecordId, snapshot)'));
+  assert.ok(helper.includes('findRecordRowById_(tabName, idColumn, attemptedRecordId)'));
+  assert.ok(helper.includes('restorePatch'));
+  assert.ok(helper.includes('expected transaction after-image'));
   assert.ok(helper.includes('deleteRecordsByIds_(tabName, idColumn, [attemptedRecordId])'));
   assert.ok(helper.includes('automatic rollback was incomplete'));
 });
