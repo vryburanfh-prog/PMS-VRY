@@ -190,6 +190,8 @@ function apiCreateUser(userPayload) {
   let createAuditAttempted = false;
   let createdTrustedAdminEmail = '';
   let originalEmailAssignments = [];
+  let assignmentAfterImages = null;
+  let assignmentSyncAttempted = false;
   try {
     const ctx = assertPermission_('Users_Admin', 'create', null);
   userPayload = userPayload || {};
@@ -265,7 +267,86 @@ function apiCreateUser(userPayload) {
     addTrustedAdminEmail_(email);
   }
   if (wantsPasswordLogin) createPasswordCredential_(newUser.User_ID, username, initialPassword);
-  const assignedProjectIds = syncUserProjectAssignments_(newUser, userPayload.assignedProjectIds || [], ctx);
+  let assignedProjectIds = [];
+  assignmentSyncAttempted = true;
+  const assignmentUpdateTimestamp = getNowTimestamp_();
+  try {
+    assignedProjectIds = syncUserProjectAssignments_(newUser, userPayload.assignedProjectIds || [], ctx, assignmentUpdateTimestamp);
+  } finally {
+    invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+    const allAssignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+    const relatedAfterRows = allAssignmentRows.filter(function (row) {
+      return String(row.User_ID || '').trim() === String(newUser.User_ID || '').trim() ||
+        (email && String(row.User_Email || '').trim().toLowerCase() === email);
+    });
+    assertUniqueVisibleRowIds_(relatedAfterRows, 'Assignment_ID', 'New user project assignment after-image');
+    assignmentAfterImages = Object.create(null);
+    const originalById = Object.create(null);
+    originalEmailAssignments.forEach(function (row) {
+      originalById[String(row.Assignment_ID || '').trim()] = row;
+    });
+    const transactionFields = {
+      User_ID: true, User_Email: true, Assigned_Role: true, Project_Role: true,
+      Assignment_Status: true, Is_Active: true, Last_Updated: true
+    };
+    const sameValue = function (left, right) {
+      return String(left == null ? '' : left) === String(right == null ? '' : right);
+    };
+    relatedAfterRows.forEach(function (row) {
+      const id = String(row.Assignment_ID || '').trim();
+      const globalMatches = allAssignmentRows.filter(function (candidate) {
+        return String(candidate.Assignment_ID || '').trim() === id;
+      });
+      if (globalMatches.length !== 1) throw new Error('Assignment_ID is missing or duplicated while capturing new-user rollback after-images: ' + id);
+      const original = originalById[id];
+      if (original) {
+        const originalKeys = Object.keys(original).filter(function (key) {
+          return key !== '_rowIndex' && !transactionFields[key];
+        }).sort();
+        const currentKeys = Object.keys(row).filter(function (key) {
+          return key !== '_rowIndex' && !transactionFields[key];
+        }).sort();
+        if (originalKeys.length !== currentKeys.length || !originalKeys.every(function (key, index) {
+          return key === currentKeys[index] && sameValue(row[key], original[key]);
+        })) throw new Error('An unrelated assignment field changed during user creation; after-image is unsafe: ' + id);
+        const statusActive = original.Assignment_Status !== undefined && original.Assignment_Status !== ''
+          ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(original.Assignment_Status).trim().toLowerCase())
+          : true;
+        const flagActive = original.Is_Active === undefined || original.Is_Active === ''
+          ? true : isTruthySheetFlag_(original.Is_Active);
+        if (statusActive && flagActive) {
+          const desired = Array.isArray(userPayload.assignedProjectIds) ? userPayload.assignedProjectIds : [];
+          const isDesired = desired.map(function (value) { return String(value || '').trim(); })
+            .indexOf(String(original.Project_ID || '').trim()) !== -1;
+          if (!sameValue(row.User_ID, newUser.User_ID) || !sameValue(row.User_Email, email) ||
+              !sameValue(row.Assigned_Role, canonicalRole) || !sameValue(row.Project_Role, canonicalRole) ||
+              !sameValue(row.Last_Updated, assignmentUpdateTimestamp) ||
+              !sameValue(row.Assignment_Status, isDesired ? 'Active' : 'Inactive') ||
+              !sameValue(row.Is_Active, isDesired ? 'TRUE' : 'FALSE')) {
+            throw new Error('Existing assignment does not match the intended new-user sync: ' + id);
+          }
+        } else if (!sameValue(row.User_ID, original.User_ID) || !sameValue(row.User_Email, original.User_Email) ||
+                   !sameValue(row.Assigned_Role, original.Assigned_Role) || !sameValue(row.Project_Role, original.Project_Role) ||
+                   !sameValue(row.Assignment_Status, original.Assignment_Status) ||
+                   !sameValue(row.Is_Active, original.Is_Active) || !sameValue(row.Last_Updated, original.Last_Updated)) {
+          throw new Error('Inactive assignment changed during user creation; after-image is unsafe: ' + id);
+        }
+      } else {
+        const desired = Array.isArray(userPayload.assignedProjectIds) ? userPayload.assignedProjectIds : [];
+        if (!sameValue(row.User_ID, newUser.User_ID) || !sameValue(row.User_Email, email) ||
+            !sameValue(row.Assigned_Role, canonicalRole) || !sameValue(row.Project_Role, canonicalRole) ||
+            !sameValue(row.Assignment_Status, 'Active') || !sameValue(row.Is_Active, 'TRUE') ||
+            !sameValue(row.Last_Updated, assignmentUpdateTimestamp) ||
+            !sameValue(row.Assigned_At, assignmentUpdateTimestamp) ||
+            !sameValue(row.Assignment_Date, assignmentUpdateTimestamp) ||
+            desired.map(function (value) { return String(value || '').trim(); })
+              .indexOf(String(row.Project_ID || '').trim()) === -1) {
+          throw new Error('New assignment does not match the intended user-creation insert: ' + id);
+        }
+      }
+      assignmentAfterImages[id] = Object.assign({}, row);
+    });
+  }
   priorCreateAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
     return String(row.Action || '') === 'CREATE_USER' &&
       String(row.Module_Name || '') === 'Users_Admin' &&
@@ -293,29 +374,67 @@ function apiCreateUser(userPayload) {
       };
 
       attemptRollback('project assignments', function () {
-        const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
-        if (!sheet) return;
+        if (!assignmentSyncAttempted) return;
+        if (!assignmentAfterImages) throw new Error('Assignment after-images were not captured; cleanup is unsafe.');
         const assignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
         const targetEmail = String(userPayload && userPayload.email || '').trim().toLowerCase();
-        const originalsById = {};
+        const originalsById = Object.create(null);
         originalEmailAssignments.forEach(function (row) {
-          if (row.Assignment_ID) originalsById[String(row.Assignment_ID)] = row;
+          const id = String(row.Assignment_ID || '').trim();
+          if (!id || originalsById[id]) throw new Error('Invalid or duplicate original Assignment_ID; restoration is unsafe.');
+          originalsById[id] = row;
         });
-        const rowsToDelete = [];
-        assignments.filter(function (row) {
+        const comparableKeys = function (row) {
+          return Object.keys(row || {}).filter(function (key) { return key !== '_rowIndex'; }).sort();
+        };
+        const sameValue = function (left, right) {
+          return String(left == null ? '' : left) === String(right == null ? '' : right);
+        };
+        const matchesImage = function (left, right) {
+          if (!right) return false;
+          const leftKeys = comparableKeys(left);
+          const rightKeys = comparableKeys(right);
+          return leftKeys.length === rightKeys.length && leftKeys.every(function (key, index) {
+            return key === rightKeys[index] && sameValue(left[key], right[key]);
+          });
+        };
+        const related = assignments.filter(function (row) {
           return String(row.User_ID || '').trim() === createdUserId ||
             (targetEmail && String(row.User_Email || '').trim().toLowerCase() === targetEmail);
-        }).forEach(function (row) {
-          const original = originalsById[String(row.Assignment_ID || '')];
-          if (original) {
-            const restored = Object.assign({}, original);
-            delete restored._rowIndex;
-            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', row.Assignment_ID, restored);
-          } else if (row.Assignment_ID) {
-            rowsToDelete.push(row.Assignment_ID);
+        });
+        const rowsToDelete = [];
+        related.forEach(function (row) {
+          const id = String(row.Assignment_ID || '').trim();
+          if (!id) throw new Error('New related assignment row has a missing Assignment_ID; cleanup is unsafe.');
+          if (!originalsById[id]) {
+            if (!matchesImage(row, assignmentAfterImages[id])) {
+              throw new Error('Created assignment differs from its transaction after-image; deletion is unsafe: ' + id);
+            }
+            rowsToDelete.push(id);
           }
         });
-        deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', rowsToDelete);
+        if (rowsToDelete.length) {
+          deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', rowsToDelete);
+          invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+          const remaining = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (row) {
+            return rowsToDelete.indexOf(String(row.Assignment_ID || '').trim()) !== -1;
+          });
+          if (remaining.length) throw new Error('Created assignment cleanup readback found rows that remain.');
+        }
+        originalEmailAssignments.forEach(function (original) {
+          const id = String(original.Assignment_ID || '').trim();
+          const matches = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (row) {
+            return String(row.Assignment_ID || '').trim() === id;
+          });
+          if (matches.length !== 1) throw new Error('Original assignment is missing or ambiguous during rollback: ' + id);
+          if (matchesImage(matches[0], original)) return;
+          if (!matchesImage(matches[0], assignmentAfterImages[id])) {
+            throw new Error('Original assignment differs from its transaction after-image; restoration is unsafe: ' + id);
+          }
+          const restore = Object.assign({}, original);
+          delete restore._rowIndex;
+          updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, restore);
+        });
       });
 
       attemptRollback('password credentials', function () {
