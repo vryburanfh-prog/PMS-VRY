@@ -1254,3 +1254,13 @@ Regression evidence on exact tested source/test head `846c56bb9e4773f4f3349530ee
 - [x] Compensation restores only `Revoked_At`, and only when its current value is unchanged or equals the transaction's exact revocation timestamp; it no longer rewrites a stale whole-row snapshot.
 - [x] All three workflows passed on exact source/test head `84fa8d614fb1229d30c3d79b9a9b0447004529d0`: Project Controls **772/772** ([#48070142188](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48070142188)), Project Health **242/242** ([#48070142173](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48070142173)), and PMO Snapshot Insert Integrity **233/233** ([#48070142317](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48070142317)); total **1,247/1,247**.
 - **Boundary:** source/VM/mock/static validation only. Live Apps Script behavior remains unverified; no deployment, migration, or production data modification occurred.
+
+
+## 2026-12-08 — User-update session rollback validation result
+
+- Exact tested source/test head: `f4a0933a38e391f9c41f175b7d005169900b8675`.
+- Project Controls: **772 passed / 0 failed** — [run #48072972174](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48072972174).
+- Project Health: **242 passed / 0 failed** — [run #48072972088](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48072972088).
+- PMO Snapshot Insert Integrity: **233 passed / 0 failed** — [run #48072972170](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48072972170).
+- **Total: 1,247 passed / 0 failed.** All three workflows completed successfully on the exact source/test head above. Subsequent documentation commits do not change application or test behavior.
+- **Boundary:** Node/VM/mock/static validation only. No live Apps Script session rollback acceptance, deployment, migration, or production data modification is claimed.
