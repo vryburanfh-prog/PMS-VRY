@@ -733,7 +733,7 @@ test('password credential creation exposes its generated insert image before a p
   assert.ok(start >= 0 && end > start);
   const context = {
     ensureHybridAuthTables_: () => {},
-    Utilities: { base64EncodeWebSafe: () => 'encoded-salt', computeDigest: () => [] },
+    Utilities: { Charset: { UTF_8: 'UTF_8' }, DigestAlgorithm: { SHA_256: 'SHA_256' }, base64EncodeWebSafe: () => 'encoded-salt', computeDigest: () => [] },
     authRandomToken_: () => 'random-token',
     hashPassword_: () => 'password-hash',
     getNowTimestamp_: () => '2026-12-08 00:00:00',
