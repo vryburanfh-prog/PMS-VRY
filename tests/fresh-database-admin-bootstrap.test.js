@@ -14,6 +14,7 @@ const PERMISSIONS = ['Permission_ID','Role_Name','Module_Name','Can_View','Can_C
 const CREDENTIALS = ['Credential_ID','User_ID','Username','Password_Salt','Password_Hash','Is_Active','Failed_Attempts','Locked_Until','Created_At','Updated_At'];
 const SESSIONS = ['Session_ID','Token_Hash','User_ID','Username','Identity_Email','Auth_Method','Created_At','Expires_At','Revoked_At'];
 const AUDIT = ['Audit_ID','Timestamp','User_Email','User_Name','Action','Module_Name','Record_ID','Previous_Value','Updated_Value','Reason_For_Change'];
+const PROJECTS = ['Project_ID','Project_Name'];
 const TARGET_ID = '1A2B3C4D5E6F7G8H9I0J1234567890abcdef';
 
 function makeSheet(name, values) {
@@ -65,10 +66,12 @@ function createContext(options = {}) {
   const credentials = makeSheet('Auth_Credentials', [CREDENTIALS]);
   const sessions = makeSheet('Auth_Sessions', [SESSIONS]);
   const audit = makeSheet('Audit_Logs', [AUDIT]);
-  const sheets = { Users: users, Role_Permissions: permissions, Auth_Credentials: credentials, Auth_Sessions: sessions, Audit_Logs: audit };
+  const projects = makeSheet('Projects', options.projectHasData ? [PROJECTS, ['PRJ-001','Existing project']] : [PROJECTS]);
+  const sheets = { Users: users, Role_Permissions: permissions, Auth_Credentials: credentials, Auth_Sessions: sessions, Audit_Logs: audit, Projects: projects };
   const database = {
     getId: () => TARGET_ID,
     getName: () => 'PMS_VRY_FRESH_DB_20261209_120000',
+    getSheets: () => Object.values(sheets),
     getSheetByName: name => sheets[name] || null
   };
   let trustedEmails = ['existing-admin@example.test'];
@@ -82,7 +85,8 @@ function createContext(options = {}) {
       { tableKey: 'ROLE_PERMISSIONS', sheetName: 'Role_Permissions', headers: PERMISSIONS },
       { tableKey: 'AUTH_CREDENTIALS', sheetName: 'Auth_Credentials', headers: CREDENTIALS },
       { tableKey: 'AUTH_SESSIONS', sheetName: 'Auth_Sessions', headers: SESSIONS },
-      { tableKey: 'AUDIT_LOGS', sheetName: 'Audit_Logs', headers: AUDIT }
+      { tableKey: 'AUDIT_LOGS', sheetName: 'Audit_Logs', headers: AUDIT },
+      { tableKey: 'PROJECTS', sheetName: 'Projects', headers: PROJECTS }
     ]
   };
   const context = {
@@ -114,7 +118,7 @@ function createContext(options = {}) {
     }
   };
   vm.runInNewContext(source, context);
-  return { context, props, users, permissions, audit, getTrusted: () => trustedEmails.slice(), openCalls: () => openCalls, lockReleased: () => lockReleased };
+  return { context, props, users, permissions, audit, projects, getTrusted: () => trustedEmails.slice(), openCalls: () => openCalls, lockReleased: () => lockReleased };
 }
 
 test('first Administrator bootstrap refuses a non-authoritative schema before opening a spreadsheet', () => {
@@ -183,3 +187,30 @@ test('first Administrator bootstrap restores the one-time properties if final pr
   assert.ok(fixture.props.PM_INITIAL_ADMIN_NAMES_JSON, 'name bootstrap property must remain available');
   assert.deepEqual(fixture.getTrusted(), ['existing-admin@example.test']);
 });
+
+test('first Administrator bootstrap refuses populated operational tabs even when identity tabs are blank', () => {
+  const fixture = createContext({ projectHasData: true });
+  assert.throws(
+    () => fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_),
+    /Projects is not empty/i
+  );
+  assert.equal(fixture.users.getLastRow(), 1);
+  assert.equal(fixture.audit.getLastRow(), 1);
+  assert.deepEqual(fixture.getTrusted(), ['existing-admin@example.test']);
+});
+
+test('first Administrator bootstrap refuses missing or unexpected spreadsheet tabs', () => {
+  const fixture = createContext();
+  fixture.context.SpreadsheetApp.openById = () => ({
+    getId: () => TARGET_ID,
+    getName: () => 'PMS_VRY_FRESH_DB_20261209_120000',
+    getSheets: () => [fixture.users, fixture.permissions, fixture.audit],
+    getSheetByName: name => ({ Users: fixture.users, Role_Permissions: fixture.permissions, Audit_Logs: fixture.audit }[name] || null)
+  });
+  assert.throws(
+    () => fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_),
+    /tab inventory does not exactly match/i
+  );
+  assert.equal(fixture.users.getLastRow(), 1);
+});
+
