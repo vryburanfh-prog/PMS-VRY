@@ -54,15 +54,47 @@ const DB_CONFIG = {
  * No Script Property or hardcoded spreadsheet ID is required.
  */
 function getMasterSpreadsheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) {
+  const properties = PropertiesService.getScriptProperties();
+  const configuredId = String(properties.getProperty('PM_DATABASE_SPREADSHEET_ID') || '').trim();
+
+  // An explicit database target always takes precedence. Never fall back to the
+  // container spreadsheet when a configured target is invalid or inaccessible.
+  if (configuredId) {
+    if (!/^[A-Za-z0-9_-]{20,}$/.test(configuredId)) {
+      throw new Error('PM_DATABASE_SPREADSHEET_ID is invalid. Database access was blocked.');
+    }
+
+    const expectedOwner = String(properties.getProperty('PM_DATABASE_BINDING_OWNER_EMAIL') || '').trim().toLowerCase();
+    const effectiveUser = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+    if (!expectedOwner || !effectiveUser || effectiveUser !== expectedOwner) {
+      throw new Error(
+        'The configured database binding is restricted to the verified deploying account. ' +
+        'Confirm PM_DATABASE_BINDING_OWNER_EMAIL and deploy the Web App to execute as that account.'
+      );
+    }
+
+    let database;
+    try {
+      database = SpreadsheetApp.openById(configuredId);
+    } catch (error) {
+      throw new Error('The configured PM_DATABASE_SPREADSHEET_ID could not be opened. No fallback database was selected.');
+    }
+    if (!database || typeof database.getId !== 'function' || String(database.getId()) !== configuredId) {
+      throw new Error('Database binding identity mismatch. No fallback database was selected.');
+    }
+    return database;
+  }
+
+  // The active-container fallback is for editor, menu, sidebar, and trigger
+  // contexts only. Apps Script does not expose the active spreadsheet to WebApps.
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!activeSpreadsheet) {
     throw new Error(
-      'Unable to resolve the database spreadsheet. This PMS must run from its ' +
-      'container-bound Google Sheet. Open the spreadsheet and launch the Web App ' +
-      'deployment associated with its bound Apps Script project.'
+      'No PM_DATABASE_SPREADSHEET_ID is configured and no active container spreadsheet is available. ' +
+      'Web App deployments require a verified owner-managed database binding.'
     );
   }
-  return ss;
+  return activeSpreadsheet;
 }
 
 function getMasterSpreadsheetId_() {
