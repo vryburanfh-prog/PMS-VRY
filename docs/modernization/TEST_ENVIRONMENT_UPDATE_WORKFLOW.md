@@ -41,7 +41,7 @@ The workflow must use one complete branch snapshot. Do not mix files from differ
 
 The source-derived manifest is `docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json`, with a runtime projection in `DatabaseSchemaManifest.gs`. The fresh schema inventory now defines 47 required tabs and ordered headers; the retired `Sub_WBS` tab is optional compatibility data and is not created for a fresh database.
 
-The manifest currently remains `DRAFT_INCOMPLETE` and `authoritativeForFreshInitialization=false`. The former 18 missing-header items have source-derived candidate definitions, but this does not by itself authorize initialization. The full manifest still requires whole-schema parity review, binding validation, and first-Administrator bootstrap readiness.
+The manifest is now `SOURCE_SCHEMA_APPROVED` and `authoritativeForFreshInitialization=true`: 47 required ordered-header tables plus one separately classified optional `Sub_WBS` compatibility tab. The former 18 gaps have source-derived contracts, and automated source/header parity, DB_CONFIG inventory, auxiliary-table, and migration-header checks pass. `liveDatabaseMutationAuthorized` remains false.
 
 Reconciliation rules:
 - Treat Apps Script source and its persisted-data contracts as authoritative.
@@ -63,7 +63,7 @@ Reconciliation rules:
 - verifies tab inventory, header order, row counts, and frozen header rows;
 - does not set `PM_DATABASE_SPREADSHEET_ID` or bind the WebApp automatically.
 
-The initializer is intentionally blocked while the runtime manifest is non-authoritative. The first-Administrator owner-only bootstrap is also not yet implemented. Do not flip the manifest approval flag merely to bypass these gates, and do not create or repoint a database until the schema, binding, and bootstrap gates are completed and tested.
+The schema-approved initializer and owner-only first-Administrator bootstrap are implemented and covered by Node/VM tests, but neither has been run against Google Sheets. They create a separate spreadsheet and do not bind or repoint the WebApp. TEST execution identity, WebApp database binding, TEST deployment, and live acceptance remain separate gates. Do not modify the currently bound or production database.
 
 ## WebApp database binding
 
