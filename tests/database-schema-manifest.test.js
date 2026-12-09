@@ -113,7 +113,7 @@ test('missing active container and missing explicit binding fail with a WebApp b
 });
 
 test('Apps Script runtime schema projection matches the canonical JSON manifest exactly', () => {
-  const match = runtimeSchemaSource.match(/const PMS_DATABASE_SCHEMA_MANIFEST_ = ([\\s\\S]*);\\s*$/);
+  const match = runtimeSchemaSource.match(/const PMS_DATABASE_SCHEMA_MANIFEST_ = ([\s\S]*);\s*$/);
   assert.ok(match, 'runtime database schema projection must be declared');
   const runtime = vm.runInNewContext('(' + match[1] + ')');
   const expectedTables = manifest.tables
