@@ -211,7 +211,7 @@
         "file": "Code.gs",
         "function": "apiGetBootstrapData read contract"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "operationalDataPolicy": "headers-only-no-seed",
       "notes": "Read-only optional UI setting store. The digest trigger configuration is stored in Script Properties, not this sheet. No setting rows are required at fresh initialization."
     },
     {
