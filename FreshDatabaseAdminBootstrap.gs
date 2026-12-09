@@ -187,8 +187,8 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
 
     userRows.forEach(row => {
       const targetRow = usersSheet.getLastRow() + 1;
-      usersSheet.getRange(targetRow, 1, 1, usersTable.headers.length).setValues([row]);
       insertedUsers.push({ id: row[usersTable.headers.indexOf('User_ID')], row: row });
+      usersSheet.getRange(targetRow, 1, 1, usersTable.headers.length).setValues([row]);
     });
 
     const userIdIndex = usersTable.headers.indexOf('User_ID');
@@ -222,8 +222,8 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
       Reason_For_Change: 'Owner-only first Administrator bootstrap for a newly initialized database.'
     };
     const auditRow = auditTable.headers.map(header => auditRecord[header] !== undefined ? auditRecord[header] : '');
-    auditSheet.getRange(2, 1, 1, auditTable.headers.length).setValues([auditRow]);
     insertedAudit = { id: auditId, row: auditRow };
+    auditSheet.getRange(2, 1, 1, auditTable.headers.length).setValues([auditRow]);
     const auditReadBack = auditSheet.getRange(2, 1, 1, auditTable.headers.length).getValues()[0];
     if (JSON.stringify(auditReadBack) !== JSON.stringify(auditRow)) {
       throw new Error('First Administrator audit read-back verification failed.');
@@ -240,6 +240,7 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
     }
 
     properties.deleteProperty('PM_INITIAL_ADMIN_EMAILS');
+    properties.deleteProperty('PM_INITIAL_ADMIN_NAMES_JSON');
     bootstrapCompleted = true;
     return {
       success: true,
