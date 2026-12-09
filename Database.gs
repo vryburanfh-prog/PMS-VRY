@@ -874,7 +874,7 @@ function deleteRecordById_(tabName, idColumn, recordId) {
     if (ownsLock) lock.releaseLock();
   }
 }
-function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, recordObj, prepareRecordFn) {
+function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, recordObj, prepareRecordFn, afterIdGeneratedFn) {
   if (!recordObj || typeof recordObj !== 'object') throw new Error('A record object is required.');
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
@@ -909,6 +909,7 @@ function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, reco
       candidate = String(prefix) + '-' + String(maxNum).padStart(padLength || 3, '0');
     } while (existingIds.indexOf(candidate) !== -1);
     recordObj[idColumn] = candidate;
+    if (typeof afterIdGeneratedFn === 'function') afterIdGeneratedFn(recordObj, candidate, headers, dataRows);
     const row = headers.map(header => recordObj[header] !== undefined ? recordObj[header] : '');
     const targetRow = sheet.getLastRow() + 1;
     let writeAttempted = false;
