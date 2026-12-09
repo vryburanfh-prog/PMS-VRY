@@ -148,9 +148,9 @@ test('all 18 required legacy-gap tables now match source-derived field contracts
   const settings = manifest.tables.find(item => item.tableKey === 'SYSTEM_SETTINGS');
   assert.equal(settings.operationalDataPolicy, 'headers-only-no-seed');
 
-  const configMatch = code.match(/const CONTROLS_REGISTRY_CONFIG = \\{([\\s\\S]*?)\\n\\};/);
+  const configMatch = code.match(/const CONTROLS_REGISTRY_CONFIG = \{([\s\S]*?)\n\};/);
   assert.ok(configMatch, 'server-side CONTROLS_REGISTRY_CONFIG must exist');
-  const configKeys = [...configMatch[1].matchAll(/^\\s*([A-Za-z]+):\\s*\\{\\s*idCol:\\s*'([^']+)'/gm)]
+  const configKeys = [...configMatch[1].matchAll(/^\s*([A-Za-z]+):\s*\{\s*idCol:\s*'([^']+)'/gm)]
     .map(match => [match[1], match[2]]);
   assert.deepEqual(configKeys.map(entry => entry[0]).sort(), Object.keys(registry).sort());
   for (const [name, [tableKey, idField]] of Object.entries(registry)) {
