@@ -48,7 +48,8 @@ function createFixture(options = {}) {
   };
   let openCalls = 0;
   const properties = {
-    getProperty: key => key === 'PM_DATABASE_BINDING_OWNER_EMAIL' ? 'owner@example.test' : ''
+    getProperty: key => key === 'PM_DATABASE_BINDING_OWNER_EMAIL' ? 'owner@example.test' :
+      (key === 'PM_TEST_DATABASE_SPREADSHEET_ID' ? (options.testSpreadsheetId === undefined ? TARGET_ID : options.testSpreadsheetId) : '')
   };
   const context = {
     PMS_DATABASE_SCHEMA_MANIFEST_: manifest,
@@ -86,7 +87,7 @@ function createFixture(options = {}) {
 
 test('read-only schema audit verifies all 47 canonical tabs and ordered headers without modifying data', () => {
   const fixture = createFixture({ dataTable: 'Projects' });
-  const report = fixture.context.auditPmsDatabaseSchemaReadOnly_(TARGET_ID);
+  const report = fixture.context.auditPmsDatabaseSchemaReadOnly_();
   assert.equal(report.success, true);
   assert.equal(report.readOnly, true);
   assert.equal(report.expectedTabCount, 47);
@@ -133,7 +134,10 @@ test('read-only schema audit rejects target identity mismatch and invalid IDs', 
   const wrongIdentity = createFixture({ returnedId: 'OTHER_SPREADSHEET_ID_1234567890' });
   assert.throws(() => wrongIdentity.context.auditPmsDatabaseSchemaReadOnly_(TARGET_ID), /target identity verification failed/i);
   const invalid = createFixture();
-  assert.throws(() => invalid.context.auditPmsDatabaseSchemaReadOnly_('not-an-id'), /explicit valid spreadsheet ID/i);
+  assert.throws(() => invalid.context.auditPmsDatabaseSchemaReadOnly_('not-an-id'), /valid spreadsheet ID or set PM_TEST_DATABASE_SPREADSHEET_ID/i);
+  const missingProperty = createFixture({ testSpreadsheetId: '' });
+  assert.throws(() => missingProperty.context.auditPmsDatabaseSchemaReadOnly_(), /valid spreadsheet ID or set PM_TEST_DATABASE_SPREADSHEET_ID/i);
+  assert.equal(missingProperty.openCalls(), 0);
   assert.equal(invalid.openCalls(), 0);
 });
 
