@@ -24,7 +24,7 @@ function extract(name) {
 const modules = ['Change_Management', 'Action_Register', 'Meeting_Management', 'Document_Control', 'Quality_Management'];
 function policy() {
   const context = {
-    SYSTEM_MODULES: modules,
+    SYSTEM_MODULES: ["Portfolio","Projects","WBS_Schedule","WBS_Structure","Schedule_Activities","Dependencies","Gantt_Chart","Progress","Milestones","Deliverables","Permits","Risks","Issues","Repository","Weekly_Reports","Team_Workload","Approvals","Change_Management","Action_Register","Meeting_Management","Document_Control","Quality_Management","Procurement_Logistics","Financial_Monitoring","Excel_Import_Export","Users_Admin","Audit_Logs"],
     REQUIRED_SYSTEM_ROLES: ['Administrator', 'Project Director', 'Project Manager',
       'Assistant Project Manager', 'Management', 'Project Team Member', 'Client'],
     PERMISSION_ACTIONS_: ['view', 'create', 'edit', 'delete', 'approve', 'import', 'export'],
