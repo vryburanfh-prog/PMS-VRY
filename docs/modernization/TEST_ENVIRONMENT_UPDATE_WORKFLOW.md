@@ -35,6 +35,8 @@ Despite its historical filename, it is the Phase 4 integration-test source push.
 
 This workflow synchronizes source only. It does **not** reconcile or migrate Google Sheets data, publish a WebApp deployment, or perform runtime acceptance. A successful source sync is not evidence that the database or deployed WebApp is updated.
 
+**Execution-identity preflight:** before pushing, the workflow now reads the cloned TEST project's existing `appsscript.json` and requires `webapp.executeAs = USER_DEPLOYING`. It fails closed when the TEST manifest is unset or still `USER_ACCESSING`; it does not rewrite the manifest or deploy a WebApp. This is required by the owner-managed database resolver, which checks `Session.getEffectiveUser()` against `PM_DATABASE_BINDING_OWNER_EMAIL`. The application's Google and password login flows then establish an app-managed session token; authenticated API calls must use that token rather than relying on the visitor's Apps Script identity. Real Google sign-in, password login, session identity, audit actor identity, and trigger behavior still require TEST runtime validation.
+
 The workflow must use one complete branch snapshot. Do not mix files from different branches, commits, ZIP archives, or earlier handovers. Include every root-level Apps Script `.gs` and `.html` file required by the project, not only a selected subset. Preserve the TEST project's identity and verify the manifest intentionally rather than copying an unrelated project manifest.
 
 ## Source-first database reconciliation
@@ -76,7 +78,7 @@ The current `getMasterSpreadsheet_()` resolver:
 - uses the active-container spreadsheet only as a fallback for editor/menu/sidebar/trigger contexts;
 - fails clearly in WebApp context when no explicit database binding is configured.
 
-The current manifest uses `USER_ACCESSING`. Do not configure the owner-managed binding properties under that execution mode for a multi-user deployment without a reviewed authorization design. The proposed `USER_DEPLOYING` path must first pass disposable-TEST-instance runtime validation for Google sign-in, password login, session identity, authorization, audit actor identity, and triggers. Then verify the actual WebApp URL and spreadsheet ID used by its requests.
+The prior deployment configuration used `USER_ACCESSING`, which is incompatible with the owner-managed binding guard for a multi-user WebApp. The source-sync workflow now requires the TEST project's manifest to be explicitly configured as `USER_DEPLOYING` before it will push source. This guard does not alter the TEST manifest or publish a deployment. The `USER_DEPLOYING` path must still pass disposable-TEST-instance runtime validation for Google sign-in, password login, session identity, authorization, audit actor identity, and triggers. Then verify the actual WebApp URL and spreadsheet ID used by its requests.
 
 ## Controlled TEST execution sequence
 
@@ -122,8 +124,9 @@ Never modify production Apps Script, production deployment, or production spread
 - [x] Source-first schema reconciliation rules documented.
 - [x] Separate source sync, database operation, and WebApp deployment gates documented.
 - [ ] Automated TEST spreadsheet identity/read-only preflight.
-- [ ] Complete whole-schema approval and parity validation.
-- [ ] Owner-only first-Administrator bootstrap.
+- [x] Complete whole-schema approval and parity validation.
+- [x] Owner-only first-Administrator bootstrap implementation and source-level regression tests (not yet executed against Google Sheets).
+- [x] TEST source-sync workflow fails closed unless the cloned TEST manifest uses `USER_DEPLOYING`.
 - [ ] Disposable-TEST runtime validation of WebApp execution identity and database binding.
 - [ ] Approved schema initialization/migration and structured result verification.
 - [ ] Controlled TEST WebApp version/deployment step.
