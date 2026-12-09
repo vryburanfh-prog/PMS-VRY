@@ -275,7 +275,7 @@ test('change-set adapter rejects reserved and workflow fields instead of silentl
 
 test('dedicated WBS delete endpoint uses Main WBS and Activity preflight only', () => {
  const start = code.indexOf('function apiDeleteWbsRecord(');
- const end = code.indexOf('\\nfunction assertScheduleActivityPermission_', start);
+ const end = code.indexOf('\nfunction assertScheduleActivityPermission_', start);
  assert.ok(start >= 0 && end > start);
  const body = code.slice(start, end);
  assert.ok(body.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
@@ -292,7 +292,7 @@ test('WBS restore validates active project and parent ancestry before restoring 
 
 test('change-set validates Main WBS references by project ownership only', () => {
  const start = source.indexOf('function changeSetAssertProjectReference_(');
- const end = source.indexOf('\\nfunction changeSetDomainRecord_(', start);
+ const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
  assert.ok(start >= 0 && end > start);
  const rows = { Main_WBS: [
   { Main_WBS_ID: 'MW-1', Project_ID: 'P-1' },
@@ -517,7 +517,7 @@ test('Weekly Report deletion preserves Unified Action source references', () => 
 
 test('cross-module WBS references reject archived Main WBS and preserve Weekly Report links', () => {
  const start = source.indexOf('function changeSetAssertProjectReference_(');
- const end = source.indexOf('\\nfunction changeSetValidateProjectReferences_(', start);
+ const end = source.indexOf('\nfunction changeSetValidateProjectReferences_(', start);
  assert.ok(start >= 0 && end > start);
  const rows = {
   Main_WBS: [{ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: 'TRUE' }]
@@ -530,7 +530,7 @@ test('cross-module WBS references reject archived Main WBS and preserve Weekly R
  vm.runInContext(source.slice(start, end), context);
  assert.throws(() => context.changeSetAssertProjectReference_('Main_WBS', 'Main_WBS_ID', 'MW-1', 'P-1', 'Record Main WBS'), /reference is archived/);
  const mainDeleteStart = source.indexOf('function changeSetValidateDeleteSafety_(');
- const mainDeleteEnd = source.indexOf('\\nfunction changeSetDomainRecord_(', mainDeleteStart);
+ const mainDeleteEnd = source.indexOf('\nfunction changeSetDomainRecord_(', mainDeleteStart);
  const deleteBody = source.slice(mainDeleteStart, mainDeleteEnd);
  assert.ok(deleteBody.includes("[DB_CONFIG.TABS.WEEKLY_REPORTS, 'Main_WBS_ID']"));
  assert.ok(code.includes("[DB_CONFIG.TABS.WEEKLY_REPORTS, ['Main_WBS_ID'], 'Weekly Report']"));
@@ -542,7 +542,7 @@ test('cross-module WBS references reject archived Main WBS and preserve Weekly R
 
 test('Main WBS archive guards preserve Deliverable and Milestone references', () => {
  const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
- const end = code.indexOf('\\nfunction apiSetWbsRecordArchived(', start);
+ const end = code.indexOf('\nfunction apiSetWbsRecordArchived(', start);
  assert.ok(start >= 0 && end > start);
  const tabs = { Weekly_Reports: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }] };
  const context = {
