@@ -737,8 +737,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       kpis: null,
       selectedProjectId: '',
       selectedProjectTab: 'Project Overview',
-      wbsData: { mainWbs: [], subWbs: [], activities: [], dependencies: [] },
-      ganttData: { mainWbs: [], subWbs: [], activities: [], dependencies: [], baselines: [], project: null },
+      wbsData: { mainWbs: [], activities: [], dependencies: [] },
+      ganttData: { mainWbs: [], activities: [], dependencies: [], baselines: [], project: null },
       ganttZoom: 'week', // 'day' | 'week' | 'month' | 'quarter'
       selectedBaselineId: 'CURRENT',
       collapsedMainIds: {},
@@ -1540,7 +1540,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         <div class="space-y-4 text-xs">
           <div class="text-right text-xs font-semibold text-slate-500">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task</div>
           <div id="wbs-structure-panels" class="hidden space-y-4">
-          <div class="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">Legacy Sub WBS records are retained in the database for traceability only. They are no longer displayed or managed as an active hierarchy level.</div>
           <!-- Main WBS Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
             <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Main WBS (Level 1 Module)</h3>
@@ -1566,34 +1565,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             </form>
           </div>
 
-          <!-- Sub WBS Form -->
-          <div id="wbs-sub-panel" class="hidden p-4 rounded border border-slate-200 bg-slate-50/60" aria-hidden="true">
-            <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Sub WBS (Level 2 Task)</h3>
-            <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
-              <input type="hidden" id="swbs-id">
-              <select id="swbs-parent" required class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
-                <option value="">-- Select Parent Main WBS * --</option>
-              </select>
-              <input type="text" id="swbs-name" required placeholder="Sub WBS Task Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
-              <input type="text" id="swbs-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="swbs-weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="swbs-b-start" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="swbs-b-end" class="border rounded px-2.5 py-1.5 bg-white">
-              <select id="swbs-dep-type" class="border rounded px-2.5 py-1.5 bg-white">
-                <option value="FS">FS (Finish-to-Start)</option>
-                <option value="SS">SS (Start-to-Start)</option>
-                <option value="FF">FF (Finish-to-Finish)</option>
-                <option value="SF">SF (Start-to-Finish)</option>
-              </select>
-              <input type="number" id="swbs-lag" placeholder="Lag/Lead Days (+ / -)" class="border rounded px-2.5 py-1.5 bg-white">
-              <div class="md:col-span-2 flex gap-2 justify-end">
-                <button type="button" onclick="resetSubWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                <button type="button" id="swbs-cancel-edit" onclick="resetSubWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="swbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Sub WBS</button>
-              </div>
-            </form>
-          </div>
-
           </div>
           <!-- Schedule Activity Form -->
           <div id="schedule-activity-panel" class="hidden mt-4 p-4 rounded border border-slate-200 bg-slate-50/60">
@@ -1602,9 +1573,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               <input type="hidden" id="act-id">
               <select id="act-main-wbs" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="">-- Main WBS --</option>
-              </select>
-              <select id="act-sub-wbs" class="hidden border rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">
-                <option value="">-- Main WBS only / optional Sub WBS --</option>
               </select>
               <input type="text" id="act-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
               <input type="text" id="act-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1734,12 +1702,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           populateExecutionChildParentOptions_();
           const structurePanel = document.getElementById('wbs-structure-panels');
           const activityPanel = document.getElementById('schedule-activity-panel');
-          const subPanel = document.getElementById('wbs-sub-panel');
-          const activitySubSelect = document.getElementById('act-sub-wbs');
           if (structurePanel) structurePanel.classList.toggle('hidden', !res.canManageWbs);
           if (activityPanel) activityPanel.classList.toggle('hidden', !res.canCreateActivities);
-          if (subPanel) subPanel.classList.add('hidden');
-          if (activitySubSelect) activitySubSelect.classList.add('hidden');
           populateWbsDropdowns();
           renderWbsTree();
           renderDependenciesTable();
@@ -1749,18 +1713,11 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     }
 
     function populateWbsDropdowns() {
-      const { mainWbs, subWbs } = APP_STATE.wbsData;
-      const parentSel = document.getElementById('swbs-parent');
+      const mainWbs = APP_STATE.wbsData.mainWbs || [];
       const actMainSel = document.getElementById('act-main-wbs');
-      const actSubSel = document.getElementById('act-sub-wbs');
-      if (!parentSel) return;
-
+      if (!actMainSel) return;
       const mainOpts = mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.Main_WBS_ID)}">${escapeHtmlSafe_(m.Main_WBS_ID)}: ${escapeHtmlSafe_(m.Module_Name)}</option>`).join('');
-      parentSel.innerHTML = '<option value="">-- Select Parent Main WBS * --</option>' + mainOpts;
       actMainSel.innerHTML = '<option value="">-- Main WBS --</option>' + mainOpts;
-
-      const subOpts = subWbs.map(s => `<option value="${escapeHtmlSafe_(s.Sub_WBS_ID)}">${escapeHtmlSafe_(s.Sub_WBS_ID)}: ${escapeHtmlSafe_(s.Task_Name)}</option>`).join('');
-      actSubSel.innerHTML = '<option value="">-- Main WBS only / optional Sub WBS --</option>';
     }
 
     function toggleMainWbsCollapse(mainId) {
@@ -1796,7 +1753,7 @@ function taskHasParent_(task, parentType, parentId) {
       const tbody = document.getElementById('wbs-tree-tbody');
       if (!tbody) return;
 
-      const { mainWbs, subWbs, activities } = APP_STATE.wbsData;
+      const { mainWbs, activities } = APP_STATE.wbsData;
       const cpmSummary = APP_STATE.wbsData.cpm || null;
       const cpmAvailable = Boolean(cpmSummary && cpmSummary.available === true && Array.isArray(cpmSummary.criticalActivityIds));
       const cpmCriticalIds = new Set(cpmAvailable ? cpmSummary.criticalActivityIds.map(String) : []);
@@ -1826,13 +1783,7 @@ function taskHasParent_(task, parentType, parentId) {
         `;
 
         if (!collapsed) {
-          // Existing Activities are the active Level 2 records. Legacy Sub WBS parent links are resolved only to retain their Activity rows under the correct Main WBS.
-          const legacySubById = new Map(subWbs.map(row => [String(row.Sub_WBS_ID || ''), row]));
-          const directMainActs = activities.filter(a => {
-            const legacyParent = legacySubById.get(String(a.Sub_WBS_ID || ''));
-            const effectiveMainId = String(a.Main_WBS_ID || (legacyParent && legacyParent.Parent_Main_WBS_ID) || '');
-            return effectiveMainId === String(m.Main_WBS_ID);
-          });
+          const directMainActs = activities.filter(a => String(a.Main_WBS_ID || '') === String(m.Main_WBS_ID));
           (APP_STATE.wbsData.tasks || []).filter(task => taskHasParent_(task, 'MAIN_WBS', m.Main_WBS_ID)).forEach(task => {
             html += '<tr class="bg-slate-50 text-slate-600"><td class="py-1.5 px-3 pl-8 font-mono">• ' + escapeHtmlSafe_(task.Task_ID || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Name || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Assigned_To_Email || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Weight == null || task.Task_Weight === '' ? '—' : task.Task_Weight) + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Start_Date || '-') + ' → ' + escapeHtmlSafe_(task.Baseline_Finish_Date || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Duration == null || task.Baseline_Duration === '' ? '—' : task.Baseline_Duration) + '</td><td class="py-1.5 px-3">—</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Status || '-') + '</td><td class="py-1.5 px-3 text-right">' + executionChildActions_('TASK', task.Task_ID) + '</td></tr>';
           });
@@ -1893,7 +1844,7 @@ function taskHasParent_(task, parentType, parentId) {
     }
 
     function archiveWbsRecord_(recordType, recordId, archiveFlag) {
-      const label = recordType === 'main' ? 'Main WBS' : recordType === 'sub' ? 'Sub WBS' : 'Activity';
+      const label = recordType === 'main' ? 'Main WBS' : 'Activity';
       const reason = prompt(`Reason for archiving ${label} ${recordId}:`, 'Archived from Hierarchical WBS & Schedule Tree');
       if (reason === null) return;
       if (!confirm(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`)) return;
@@ -1904,7 +1855,7 @@ function taskHasParent_(task, parentType, parentId) {
     }
 
     function deleteWbsRecord_(recordType, recordId) {
-      const label = recordType === 'main' ? 'Main WBS' : recordType === 'sub' ? 'Sub WBS' : 'Activity';
+      const label = recordType === 'main' ? 'Main WBS' : 'Activity';
       const reason = prompt(`Reason for permanently deleting ${label} ${recordId}:`, 'Deleted from Hierarchical WBS & Schedule Tree');
       if (reason === null) return;
       if (!confirm(`Permanently delete ${label} ${recordId}? This cannot be undone. Records with child items or active schedule dependencies cannot be deleted.`)) return;
@@ -1946,7 +1897,7 @@ function taskHasParent_(task, parentType, parentId) {
       if (submitEl) submitEl.textContent = submitLabel;
       if (cancelEl) cancelEl.classList.remove('hidden');
       const form = document.getElementById(
-        type === 'mwbs' ? 'main-wbs-form' : type === 'swbs' ? 'sub-wbs-form' : 'activity-form'
+        type === 'mwbs' ? 'main-wbs-form' : 'activity-form'
       );
       if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -1966,30 +1917,12 @@ function taskHasParent_(task, parentType, parentId) {
       setWbsEditMode_('mwbs', id, 'Edit Main WBS: ' + id, 'Update Main WBS');
     }
 
-    function editSubWbs(id) {
-      if (!APP_STATE.wbsData || !APP_STATE.wbsData.canManageWbs) return;
-      const item = APP_STATE.wbsData.subWbs.find(x => String(x.Sub_WBS_ID) === String(id));
-      if (!item) return alert('The selected Sub WBS record could not be found. Refresh and try again.');
-      setWbsFormValue_('swbs-id', item.Sub_WBS_ID);
-      setWbsFormValue_('swbs-parent', item.Parent_Main_WBS_ID);
-      setWbsFormValue_('swbs-name', item.Task_Name);
-      setWbsFormValue_('swbs-owner', item.Responsible_Person);
-      setWbsFormValue_('swbs-weight', item.WBS_Weight);
-      setWbsFormValue_('swbs-b-start', item.Baseline_Start_Date);
-      setWbsFormValue_('swbs-b-end', item.Baseline_Finish_Date);
-      setWbsFormValue_('swbs-dep-type', item.Dependency_Type || 'FS');
-      setWbsFormValue_('swbs-lag', item.Lag_Or_Lead);
-      setWbsEditMode_('swbs', id, 'Edit Sub WBS: ' + id, 'Update Sub WBS');
-    }
-
     function editActivity(id) {
       if (!APP_STATE.wbsData || !APP_STATE.wbsData.canEditActivities) return;
       const item = APP_STATE.wbsData.activities.find(x => String(x.Activity_ID) === String(id));
       if (!item) return alert('The selected Activity could not be found. Refresh and try again.');
       setWbsFormValue_('act-id', item.Activity_ID);
       setWbsFormValue_('act-main-wbs', item.Main_WBS_ID);
-      onActivityMainWbsChange(item.Main_WBS_ID || '');
-      setWbsFormValue_('act-sub-wbs', item.Sub_WBS_ID);
       setWbsFormValue_('act-name', item.Activity_Name);
       setWbsFormValue_('act-owner', item.Responsible_Person);
       setWbsFormValue_('act-weight', item.Activity_Weight);
@@ -2036,42 +1969,6 @@ function taskHasParent_(task, parentType, parentId) {
       document.getElementById('mwbs-cancel-edit').classList.add('hidden');
     }
 
-    function handleSaveSubWbs(e) {
-      e.preventDefault();
-      const payload = {
-        Project_ID: APP_STATE.selectedProjectId,
-        Sub_WBS_ID: document.getElementById('swbs-id').value,
-        Parent_Main_WBS_ID: document.getElementById('swbs-parent').value,
-        Task_Name: document.getElementById('swbs-name').value,
-        Responsible_Person: document.getElementById('swbs-owner').value,
-        WBS_Weight: document.getElementById('swbs-weight').value,
-        Baseline_Start_Date: document.getElementById('swbs-b-start').value,
-        Baseline_Finish_Date: document.getElementById('swbs-b-end').value,
-        Dependency_Type: document.getElementById('swbs-dep-type').value,
-        Lag_Or_Lead: document.getElementById('swbs-lag').value
-      };
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Sub WBS.'); resetSubWbsForm(); loadProjectWbsSchedule(); })
-        .withFailureHandler(err => alert('Error: ' + err.message))
-        .apiSaveSubWbs(payload);
-    }
-
-    function resetSubWbsForm() {
-      document.getElementById('sub-wbs-form').reset();
-      document.getElementById('swbs-id').value = '';
-      document.getElementById('swbs-form-title').textContent = '2. Add Sub WBS (Level 2 Task)';
-      document.getElementById('swbs-submit').textContent = 'Save Sub WBS';
-      document.getElementById('swbs-cancel-edit').classList.add('hidden');
-    }
-
-    function onActivityMainWbsChange(mainId) {
-      const subSel = document.getElementById('act-sub-wbs');
-      if (!subSel) return;
-      subSel.value = '';
-      const rows = (APP_STATE.wbsData && APP_STATE.wbsData.subWbs || []).filter(x => String(x.Parent_Main_WBS_ID) === String(mainId));
-      subSel.innerHTML = '<option value="">-- Main WBS only (optional Sub WBS) --</option>' + rows.map(x => `<option value="${escapeHtmlSafe_(x.Sub_WBS_ID)}">${escapeHtmlSafe_(x.Sub_WBS_ID)}: ${escapeHtmlSafe_(x.Task_Name)}</option>`).join('');
-    }
-
     function saveWbsDepth_() { return; // WBS hierarchy is fixed at two tiers.
     }
 
@@ -2081,7 +1978,6 @@ function taskHasParent_(task, parentType, parentId) {
         Project_ID: APP_STATE.selectedProjectId,
         Activity_ID: document.getElementById('act-id').value,
         Main_WBS_ID: document.getElementById('act-main-wbs').value,
-        Sub_WBS_ID: document.getElementById('act-sub-wbs').value,
         Activity_Name: document.getElementById('act-name').value,
         Responsible_Person: document.getElementById('act-owner').value,
         Activity_Weight: document.getElementById('act-weight').value,
