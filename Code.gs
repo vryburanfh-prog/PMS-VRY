@@ -1,3 +1,18 @@
+/**
+ * Server-side mapping for the Project Controls registry endpoints.
+ * Keys must match the REGISTRY_SCHEMAS keys in index.html exactly.
+ * Sheet names are canonical DB_CONFIG.TABS values; Repository uses Repository_Links.
+ */
+const CONTROLS_REGISTRY_CONFIG = {
+  Milestones: { idCol: 'Milestone_ID', module: 'Milestones', tab: 'Milestones', prefix: 'MIL', pad: 4 },
+  Deliverables: { idCol: 'Deliverable_ID', module: 'Deliverables', tab: 'Deliverables', prefix: 'DEL', pad: 4 },
+  Permits: { idCol: 'Permit_ID', module: 'Permits', tab: 'Permits', prefix: 'PER', pad: 4 },
+  Risks: { idCol: 'Risk_ID', module: 'Risks', tab: 'Risks', prefix: 'RSK', pad: 4 },
+  Issues: { idCol: 'Issue_ID', module: 'Issues', tab: 'Issues', prefix: 'ISS', pad: 4 },
+  Repository: { idCol: 'Repository_ID', module: 'Repository', tab: 'Repository_Links', prefix: 'REP', pad: 4 },
+  Approvals: { idCol: 'Approval_ID', module: 'Approvals', tab: 'Approvals', prefix: 'APR', pad: 4 }
+};
+
 function doGet(e) {
   const params = (e && e.parameter) || {};
 
