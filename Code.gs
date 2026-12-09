@@ -5805,9 +5805,6 @@ function apiGetProjectReferenceNames(projectId) {
   const main = canViewSchedule
     ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
-  const sub = canViewSchedule
-    ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
-    : [];
   const acts = canViewSchedule
     ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID) === pid && !isTruthySheetFlag_(r.Is_Archived))
     : [];
@@ -5817,7 +5814,6 @@ function apiGetProjectReferenceNames(projectId) {
   if (canViewProjects) assertUniqueVisibleRowIds_(projects, 'Project_ID', 'Project reference data');
   if (canViewSchedule) {
     assertUniqueVisibleRowIds_(main, 'Main_WBS_ID', 'Project reference data');
-    assertUniqueVisibleRowIds_(sub, 'Sub_WBS_ID', 'Project reference data');
     assertUniqueVisibleRowIds_(acts, 'Activity_ID', 'Project reference data');
   }
   const employeeMap = {};
@@ -5834,7 +5830,6 @@ function apiGetProjectReferenceNames(projectId) {
   return {
     project: Object.fromEntries(projects.map(r => [String(r.Project_ID), String(r.Project_Name || r.Project_ID)])),
     mainWbs: Object.fromEntries(main.map(r => [String(r.Main_WBS_ID), String(r.Module_Name || r.Main_WBS_ID)])),
-    subWbs: Object.fromEntries(sub.map(r => [String(r.Sub_WBS_ID), String(r.Task_Name || r.Sub_WBS_ID)])),
     activities: Object.fromEntries(acts.map(r => [String(r.Activity_ID), String(r.Activity_Name || r.Activity_ID)])),
     employees: employeeMap
   };
@@ -5941,7 +5936,6 @@ function apiGetTeamWorkloadData(projectId) {
         Project_ID: wProjId,
         Project_Name: projectMap[wProjId] || wProjId,
         Main_WBS_ID: w.Main_WBS_ID || '',
-        Sub_WBS_ID: w.Sub_WBS_ID || '',
         Main_Scope: w.Main_Scope_Of_Responsibility || '',
         Allocation_Pct: allocPct,
         Status: status,
@@ -7134,7 +7128,6 @@ function apiGetAlertThresholdsData(activeProjectId, options) {
 function resolvePhase15TabName_(kind) {
   const tabs = (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) ? DB_CONFIG.TABS : {};
   if (kind === 'projects') return tabs.PROJECTS || 'Projects';
-  if (kind === 'sub_wbs') return tabs.SUB_WBS || 'Sub_WBS';
   if (kind === 'milestones') return tabs.MILESTONES || 'Milestones';
   if (kind === 'deliverables') return tabs.DELIVERABLES || 'Deliverables';
   if (kind === 'permits') return tabs.PERMITS || 'Permits';
@@ -7173,7 +7166,7 @@ function isPhase15CompletedStatus_(statusVal) {
 }
 
 /**
- * Scans Sub_WBS tasks, Milestones, Deliverables, and Permits across accessible
+ * Scans Milestones, Deliverables, and Permits across accessible
  * projects for overdue and upcoming deadlines.
  */
 function apiGetScheduleRiskData(activeProjectId, options) {
@@ -7206,16 +7199,6 @@ function apiGetScheduleRiskData(activeProjectId, options) {
   const cutoff = new Date(today.getTime() + lookaheadDays * 86400000);
 
   const sources = [
-    {
-      kind: 'Sub_WBS',
-      label: 'WBS Task',
-      permission: 'WBS_Schedule',
-      rows: canViewModule('WBS_Schedule') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
-      idField: 'Sub_WBS_ID',
-      titleField: 'Task_Name',
-      dateFields: ['Planned_Finish_Date', 'Target_End_Date', 'End_Date', 'Finish_Date', 'Due_Date'],
-      statusField: 'Status'
-    },
     {
       kind: 'Milestones',
       label: 'Milestone',
@@ -8256,19 +8239,6 @@ function apiGetCrossModuleWorkData(activeProjectId, options) {
 
   var specs = [
     {
-      module: 'Sub_WBS',
-      label: 'WBS Task',
-      permission: 'WBS_Schedule',
-      rows: canViewModule('WBS_Schedule') ? safePhase15Rows_(resolvePhase15TabName_('sub_wbs')) : [],
-      idField: 'Sub_WBS_ID',
-      titleField: 'Task_Name',
-      startFields: ['Planned_Start_Date', 'Start_Date', 'Actual_Start_Date'],
-      endFields: ['Planned_Finish_Date', 'Target_End_Date', 'End_Date', 'Finish_Date', 'Due_Date'],
-      ownerFields: ['Assigned_To', 'Owner', 'Assignee', 'Lead'],
-      progressFields: ['Completion_Pct', 'Progress_Pct', 'Percent_Complete'],
-      statusField: 'Status'
-    },
-    {
       module: 'Milestones',
       label: 'Milestone',
       permission: 'Milestones',
@@ -8429,7 +8399,6 @@ function apiGetSystemReadinessStatus(activeProjectId) {
 
   var requiredOrRecommendedTabs = [
     { key: 'Projects', label: 'Projects Register', critical: true },
-    { key: 'Sub_WBS', label: 'Sub-WBS / Tasks', critical: true },
     { key: 'Team_Workload', label: 'Team Workload', critical: true },
     { key: 'Procurement_Logistics', label: 'Procurement & Logistics', critical: false },
     { key: 'Financial_Monitoring', label: 'Financial Monitoring', critical: false },
@@ -8442,7 +8411,6 @@ function apiGetSystemReadinessStatus(activeProjectId) {
     var resolved = item.key;
     if (typeof DB_CONFIG !== 'undefined' && DB_CONFIG.TABS) {
       if (item.key === 'Projects' && DB_CONFIG.TABS.PROJECTS) resolved = DB_CONFIG.TABS.PROJECTS;
-      if (item.key === 'Sub_WBS' && DB_CONFIG.TABS.SUB_WBS) resolved = DB_CONFIG.TABS.SUB_WBS;
       if (item.key === 'Team_Workload' && DB_CONFIG.TABS.TEAM_WORKLOAD) resolved = DB_CONFIG.TABS.TEAM_WORKLOAD;
       if (item.key === 'Procurement_Logistics' && (DB_CONFIG.TABS.PROCUREMENT || DB_CONFIG.TABS.PROCUREMENT_LOGISTICS)) {
         resolved = DB_CONFIG.TABS.PROCUREMENT || DB_CONFIG.TABS.PROCUREMENT_LOGISTICS;
@@ -8754,7 +8722,6 @@ function apiGetPresentationScopeOptions(projectId) {
   assertPermission_('Projects', 'view', pid);
   ensureClientPresentationsSheet_();
   const mainWbs = readSheetObjectsSafe_('Main_WBS').filter(r => String(r.Project_ID) === pid);
-  const subWbs = readSheetObjectsSafe_('Sub_WBS').filter(r => String(r.Project_ID) === pid);
   const permits = readSheetObjectsSafe_('Permits').filter(r => String(r.Project_ID) === pid);
   const milestones = readSheetObjectsSafe_('Milestones').filter(r => String(r.Project_ID) === pid);
   const deliverables = readSheetObjectsSafe_('Deliverables').filter(r => String(r.Project_ID) === pid);
@@ -8781,13 +8748,6 @@ function apiGetPresentationScopeOptions(projectId) {
       name: m.Module_Name,
       status: m.Status || '',
       progress: nullableProgressPercent_(m.Actual_Progress)
-    })),
-    subWbs: subWbs.map(s => ({
-      id: s.Sub_WBS_ID,
-      parentId: s.Parent_Main_WBS_ID,
-      name: s.Task_Name,
-      status: s.Status || '',
-      progress: nullableProgressPercent_(s.Actual_Progress)
     })),
     counts: {
       permits: permits.length,
@@ -8823,7 +8783,6 @@ function apiGenerateClientPresentation(config) {
   if (!project) throw new Error('Project not found: ' + pid);
 
   const mainWbs = readSheetObjectsSafe_('Main_WBS').filter(r => String(r.Project_ID) === pid);
-  const subWbs = readSheetObjectsSafe_('Sub_WBS').filter(r => String(r.Project_ID) === pid);
   const activities = readSheetObjectsSafe_('Activities_Schedule').filter(r => String(r.Project_ID) === pid);
   const permits = readSheetObjectsSafe_('Permits').filter(r => String(r.Project_ID) === pid);
   const milestones = readSheetObjectsSafe_('Milestones').filter(r => String(r.Project_ID) === pid);
@@ -8833,12 +8792,8 @@ function apiGenerateClientPresentation(config) {
 
   const validWbsIds = new Set();
   mainWbs.forEach(r => validWbsIds.add(String(r.Main_WBS_ID || '')));
-  subWbs.forEach(r => validWbsIds.add(String(r.Sub_WBS_ID || '')));
   if (selectedWbsIds.some(id => !validWbsIds.has(String(id)))) throw new Error('One or more selected WBS records do not belong to this project.');
-  const matchesWbs = (mainId, subId) => {
-    if (!selectedWbsIds.length) return true;
-    return selectedWbsIds.includes(String(mainId || '')) || selectedWbsIds.includes(String(subId || ''));
-  };
+  const matchesWbs = mainId => !selectedWbsIds.length || selectedWbsIds.includes(String(mainId || ''));
 
   const factPacket = {
     project: {
@@ -8882,11 +8837,10 @@ function apiGenerateClientPresentation(config) {
     factPacket.openIssues = issues.filter(i => !['Resolved', 'Closed'].includes(String(i.Issue_Status))).slice(0, 6);
   } else if (focusScope === 'WBS') {
     factPacket.selectedMainWbs = mainWbs.filter(m => matchesWbs(m.Main_WBS_ID, ''));
-    factPacket.selectedSubWbs = subWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
-    factPacket.activities = activities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 30);
-    factPacket.deliverables = deliverables.filter(d => matchesWbs(d.Main_WBS_ID, d.Sub_WBS_ID));
-    factPacket.milestones = milestones.filter(m => matchesWbs(m.Main_WBS_ID, m.Sub_WBS_ID));
-    factPacket.risks = risks.filter(r => matchesWbs(r.Related_Main_WBS_ID, r.Related_Sub_WBS_ID));
+    factPacket.activities = activities.filter(a => matchesWbs(a.Main_WBS_ID)).slice(0, 30);
+    factPacket.deliverables = deliverables.filter(d => matchesWbs(d.Main_WBS_ID));
+    factPacket.milestones = milestones.filter(m => matchesWbs(m.Main_WBS_ID));
+    factPacket.risks = risks.filter(r => matchesWbs(r.Related_Main_WBS_ID));
   } else if (focusScope === 'PERMITTING') {
     factPacket.permits = permits.map(p => ({
       id: p.Permit_ID,
@@ -8907,8 +8861,7 @@ function apiGenerateClientPresentation(config) {
   } else {
     if (customModules.includes('WBS')) {
       factPacket.selectedMainWbs = mainWbs.filter(m => matchesWbs(m.Main_WBS_ID, ''));
-      factPacket.selectedSubWbs = subWbs.filter(s => matchesWbs(s.Parent_Main_WBS_ID, s.Sub_WBS_ID));
-      factPacket.activities = activities.filter(a => matchesWbs(a.Main_WBS_ID, a.Sub_WBS_ID)).slice(0, 25);
+        factPacket.activities = activities.filter(a => matchesWbs(a.Main_WBS_ID)).slice(0, 25);
     }
     if (customModules.includes('PERMITS')) factPacket.permits = permits;
     if (customModules.includes('MILESTONES')) factPacket.milestones = milestones;
@@ -9054,7 +9007,7 @@ function buildDeterministicClientSlideDeck_(factPacket, audienceTone, customProm
   const rowStatus = function (row) {
     return firstValue(row, ['status', 'Status', 'Permit_Status', 'Approval_Status', 'Current_Status', 'Issue_Status']);
   };
-  const progressBullets = (packet.wbsSummary || packet.selectedMainWbs || packet.selectedSubWbs || packet.activities || [])
+  const progressBullets = (packet.wbsSummary || packet.selectedMainWbs || packet.activities || [])
     .slice(0, 8).map(function (row) {
       const label = rowLabel(row) || 'Unlabelled work item';
       const actual = formatPercent(row.actualPct !== undefined ? row.actualPct : row.Actual_Progress);
@@ -9389,7 +9342,7 @@ function apiStartFreshDatabase(confirmationText) {
   }
   var resetTabs = [
     DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, DB_CONFIG.TABS.PROJECTS, DB_CONFIG.TABS.MAIN_WBS,
-    DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES, DB_CONFIG.TABS.DEPENDENCIES,
+    DB_CONFIG.TABS.ACTIVITIES, DB_CONFIG.TABS.DEPENDENCIES,
     DB_CONFIG.TABS.BASELINES, DB_CONFIG.TABS.PROGRESS_UPDATES, DB_CONFIG.TABS.MILESTONES,
     DB_CONFIG.TABS.DELIVERABLES, DB_CONFIG.TABS.PERMITS, DB_CONFIG.TABS.RISKS,
     DB_CONFIG.TABS.ISSUES, DB_CONFIG.TABS.REPOSITORY, DB_CONFIG.TABS.WEEKLY_REPORTS,
