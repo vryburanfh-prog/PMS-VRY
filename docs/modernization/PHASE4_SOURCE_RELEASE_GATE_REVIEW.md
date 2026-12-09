@@ -3,14 +3,14 @@
 ## Superseding checkpoint — 2026-12-09
 
 **PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
-**Verified application/schema/test head:** `e7270bcc0d546e035852c367396d46a237e772ff`  
+**Verified application/schema/test head:** `12ff854fa618f2c5cc04fcd8f8c128cf4207f281`  
 **Disposition:** Source schema approved for guarded separate fresh initialization; TEST source synchronization, deployment and live runtime acceptance remain pending.
 
 | Validation | Result | Run |
 |---|---:|---|
-| Project Controls | 829 passed / 0 failed | [#48314755609](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314755609) |
+| Project Controls | 829 passed / 0 failed | [#48315027870](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48315027870) |
 | Project Health | 243 passed / 0 failed | [#48314351801](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314351801) |
-| PMO Snapshot Integrity | 236 passed / 0 failed | [#48314351693](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314351693) |
+| PMO Snapshot Integrity | 236 passed / 0 failed | [#48315027841](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48315027841) |
 | **Total** | **1,302 passed / 0 failed** | |
 | Source handover package | Success | [#48314755569](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314755569) |
 
