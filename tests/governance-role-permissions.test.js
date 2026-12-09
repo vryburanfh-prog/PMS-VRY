@@ -64,6 +64,29 @@ test('Client role is read-only and limited to the approved client-facing modules
   }
 });
 
+
+test('Client project reads require an active project assignment and cannot write', () => {
+  const assigned = ['P-CLIENT-1'];
+  const context = {
+    getCurrentUserContext_: () => ({
+      authenticated: true, isAdmin: false, role: 'Client', assignedProjectIds: assigned,
+      permissions: { WBS_Schedule: { view: true, create: false, edit: false, delete: false, approve: false, import: false, export: false } }
+    }),
+    PERMISSION_ACTIONS_: ['view', 'create', 'edit', 'delete', 'approve', 'import', 'export'],
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
+    findRecordRowById_: () => ({ Project_ID: 'P-CLIENT-1', Project_Status: 'Active' }),
+    assertProjectAssignment_: (ctx, pid) => {
+      if (!ctx.assignedProjectIds.includes(pid)) throw new Error('Project access denied');
+      return ctx;
+    }
+  };
+  vm.createContext(context);
+  vm.runInContext(extract('assertPermission_'), context);
+  assert.equal(context.assertPermission_('WBS_Schedule', 'view', 'P-CLIENT-1').role, 'Client');
+  assert.throws(() => context.assertPermission_('WBS_Schedule', 'view', 'P-OTHER'), /Project access denied/);
+  assert.throws(() => context.assertPermission_('WBS_Schedule', 'edit', 'P-CLIENT-1'), /Permission denied/);
+});
+
 test('Phase 3 governance modules are registered in the system permission catalog', () => {
   const match = source.match(/const SYSTEM_MODULES = \[([\s\S]*?)\];/);
   assert.ok(match);
