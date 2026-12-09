@@ -41,8 +41,11 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
   const expectedOwner = String(properties.getProperty('PM_DATABASE_BINDING_OWNER_EMAIL') || '').trim().toLowerCase();
   const activeEmail = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
   const effectiveEmail = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
-  if (!expectedOwner || !activeEmail || !effectiveEmail ||
-      activeEmail !== expectedOwner || effectiveEmail !== expectedOwner) {
+  // Apps Script may intentionally hide the active user's email in editor
+  // execution. The effective identity must still match the configured owner;
+  // if active identity is exposed, it must not conflict with that owner.
+  if (!expectedOwner || !effectiveEmail || effectiveEmail !== expectedOwner ||
+      (activeEmail && activeEmail !== expectedOwner)) {
     throw new Error('First Administrator bootstrap is restricted to the verified deploying owner running from the Apps Script editor.');
   }
 
@@ -97,7 +100,8 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
   try {
     // Re-check owner and one-time configuration after acquiring the lock.
     const lockedEffectiveEmail = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
-    if (lockedEffectiveEmail !== expectedOwner ||
+    const lockedActiveEmail = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+    if (lockedEffectiveEmail !== expectedOwner || (lockedActiveEmail && lockedActiveEmail !== expectedOwner) ||
         String(properties.getProperty('PM_INITIAL_ADMIN_EMAILS') || '').trim() !== rawEmails) {
       throw new Error('Owner identity or one-time bootstrap configuration changed before execution.');
     }
