@@ -8692,11 +8692,15 @@ function canManageProject_() {
       }, 60);
     }
 
-    function reloadAdminUsersList_() {
+    function reloadAdminUsersList_(onLoaded) {
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (res && res.success) {
-            renderAdminUsersTable(res.users || []);
+            const users = Array.isArray(res.users) ? res.users : [];
+            renderAdminUsersTable(users);
+            if (typeof onLoaded === 'function') onLoaded(users, null);
+          } else if (typeof onLoaded === 'function') {
+            onLoaded(null, new Error('The server did not return a successful user-list response.'));
           }
         })
         .withFailureHandler(err => {
@@ -8705,6 +8709,7 @@ function canManageProject_() {
             msgEl.className = 'text-sm font-medium text-rose-600';
             msgEl.textContent = err.message || 'Could not load users.';
           }
+          if (typeof onLoaded === 'function') onLoaded(null, err);
         })
         .apiGetUsersList();
     }
@@ -8848,13 +8853,28 @@ function canManageProject_() {
             btn.disabled = false;
             btn.textContent = '+ Add User';
           }
-          if (res && res.success) {
-            document.getElementById('add-user-form').reset();
-            if (msgEl) {
-              msgEl.className = 'text-sm font-medium text-emerald-700';
-              msgEl.textContent = 'Added ' + (res.user && res.user.Email ? res.user.Email : 'user') + '.';
-            }
-            reloadAdminUsersList_();
+          if (res && res.success && res.user && res.user.User_ID) {
+            const createdId = String(res.user.User_ID).trim();
+            reloadAdminUsersList_((users, readError) => {
+              const visible = Array.isArray(users) && users.some(user =>
+                String(user.User_ID || '').trim() === createdId
+              );
+              if (visible) {
+                document.getElementById('add-user-form').reset();
+                if (msgEl) {
+                  msgEl.className = 'text-sm font-medium text-emerald-700';
+                  msgEl.textContent = 'Added ' + createdId + ' and verified it in the refreshed user list.';
+                }
+              } else if (msgEl) {
+                msgEl.className = 'text-sm font-medium text-rose-600';
+                msgEl.textContent = readError
+                  ? 'The server reported a save, but the refreshed user list could not be verified: ' + readError.message
+                  : 'The server reported a save, but User_ID ' + createdId + ' was not present in the refreshed user list. Do not submit again until the database is checked.';
+              }
+            });
+          } else if (msgEl) {
+            msgEl.className = 'text-sm font-medium text-rose-600';
+            msgEl.textContent = 'The server did not return a verified User_ID. Refresh the list and inspect the database before retrying.';
           }
         })
         .withFailureHandler(err => {
@@ -8878,8 +8898,23 @@ function canManageProject_() {
       if (typed === null) return;
       if (typed.trim() !== userId) return alert('User ID did not match. No changes were made.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        alert('User ' + (res.deletedUserId || userId) + ' was deleted. Historical audit records were retained.');
-        reloadAdminUsersList_();
+        const expectedId = String(userId || '').trim();
+        if (!res || res.success !== true || String(res.deletedUserId || '').trim() !== expectedId) {
+          alert('The server did not return a matching deletion confirmation. Refresh the list and inspect the database before retrying.');
+          reloadAdminUsersList_();
+          return;
+        }
+        reloadAdminUsersList_((users, readError) => {
+          if (readError || !Array.isArray(users)) {
+            alert('The delete request returned success, but fresh user-list verification failed. Check the Users sheet before taking further action.');
+            return;
+          }
+          if (users.some(user => String(user.User_ID || '').trim() === expectedId)) {
+            alert('The server reported deletion, but ' + expectedId + ' is still present in the refreshed user list. No success is claimed; investigate the deployment/database connection.');
+            return;
+          }
+          alert('User ' + expectedId + ' was deleted and absence was verified. Historical audit records were retained.');
+        });
       }).withFailureHandler(err => alert('Unable to delete user: ' + (err.message || 'Unknown error')))
         .apiAdminDeleteUser(userId, typed.trim());
     }
@@ -8892,7 +8927,26 @@ function canManageProject_() {
       if (reason === null) return;
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => reloadAdminUsersList_())
+        .withSuccessHandler(res => {
+          const updated = res && res.user;
+          if (!res || res.success !== true || !updated ||
+              String(updated.User_ID || '').trim() !== String(userId || '').trim() ||
+              !(['TRUE', 'YES', '1'].includes(String(updated.Is_Active == null ? '' : updated.Is_Active).trim().toUpperCase()) === setActive)) {
+            alert('The server did not return the expected user status. Refresh the list and inspect the database.');
+            reloadAdminUsersList_();
+            return;
+          }
+          reloadAdminUsersList_((users, readError) => {
+            const current = Array.isArray(users)
+              ? users.find(user => String(user.User_ID || '').trim() === String(userId || '').trim())
+              : null;
+            const currentActive = current && (current.Is_Active === true ||
+              ['TRUE', 'YES', '1'].includes(String(current.Is_Active == null ? '' : current.Is_Active).trim().toUpperCase()));
+            if (readError || !current || currentActive !== setActive) {
+              alert('The status update was accepted, but the refreshed user list does not confirm the expected state. Check the Users sheet and deployment.');
+            }
+          });
+        })
         .withFailureHandler(err => alert('Error updating user status: ' + err.message))
         .apiToggleUserStatus(userId, setActive, reason);
     }
