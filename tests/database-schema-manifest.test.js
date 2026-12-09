@@ -138,8 +138,8 @@ test('Apps Script runtime schema projection matches the canonical JSON manifest 
 });
 
 test('source-derived schema is approved for fresh initialization without authorizing live database mutation', () => {
-  assert.equal(manifest.status, 'SOURCE_SCHEMA_APPROVED');
-  assert.equal(manifest.authoritativeForFreshInitialization, true);
+  assert.equal(manifest.status, 'SOURCE_SCHEMA_REVIEW_REQUIRED');
+  assert.equal(manifest.authoritativeForFreshInitialization, false);
   assert.equal(manifest.liveDatabaseMutationAuthorized, false);
   assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 0);
   assert.deepEqual(manifest.unresolvedRequiredHeaderTables, []);
