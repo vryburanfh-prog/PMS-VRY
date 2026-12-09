@@ -39,9 +39,9 @@ The workflow must use one complete branch snapshot. Do not mix files from differ
 
 ## Source-first database reconciliation
 
-The source-derived manifest is `docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json`, with a runtime projection in `DatabaseSchemaManifest.gs`. The fresh schema inventory now defines 47 required tabs and ordered headers; the retired `Sub_WBS` tab is optional compatibility data and is not created for a fresh database.
+The source-derived manifest is `docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json`, with a runtime projection in `DatabaseSchemaManifest.gs`. The fresh schema inventory defines 47 required tabs and ordered headers: 44 `DB_CONFIG.TABS` tabs plus 3 auxiliary tabs. There are zero optional compatibility tabs, and no `Sub_WBS` table or `Sub_WBS_ID` / `Related_Sub_WBS_ID` columns.
 
-The manifest is now `SOURCE_SCHEMA_APPROVED` and `authoritativeForFreshInitialization=true`: 47 required ordered-header tables plus one separately classified optional `Sub_WBS` compatibility tab. The former 18 gaps have source-derived contracts, and automated source/header parity, DB_CONFIG inventory, auxiliary-table, and migration-header checks pass. `liveDatabaseMutationAuthorized` remains false.
+The manifest is `SOURCE_SCHEMA_APPROVED` and `authoritativeForFreshInitialization=true`: 47 required ordered-header tables, zero optional compatibility tabs, zero retired Sub-WBS fields. The former 18 gaps have source-derived contracts, and automated source/header parity, DB_CONFIG inventory, auxiliary-table, and migration-header checks pass. `liveDatabaseMutationAuthorized` remains false; this permits only guarded creation of a separate fresh database and does not authorize binding, repointing, or modifying any existing database.
 
 Reconciliation rules:
 - Treat Apps Script source and its persisted-data contracts as authoritative.
@@ -50,13 +50,13 @@ Reconciliation rules:
 - Handle renamed, obsolete, or reordered fields through an explicit data-preserving migration; never silently delete populated columns or tabs.
 - Preserve existing records unless a separately approved migration defines a transformation.
 - Verify schema version, tab inventory, ordered headers, row counts, and migration report after execution.
-- Keep optional retired compatibility tabs separate from required fresh-database tables.
+- Do not create compatibility tabs or undocumented legacy headers; the approved manifest has no optional compatibility tables.
 - Never use `apiStartFreshDatabase` as a schema migration or fresh initializer.
 
 ### Fresh database initialization gate
 
 `FreshDatabaseInitializer.gs` contains a guarded initializer that:
-- validates the 47 required source-derived table definitions and their ordered headers;
+- validates the 47 required source-derived table definitions and their ordered headers, with 44 DB_CONFIG tabs and 3 auxiliary tabs;
 - creates tabs only in a newly created, blank spreadsheet;
 - seeds only the default `Role_Permissions` matrix (7 roles × 27 modules = 189 rows);
 - leaves Users, System_Settings, audit history, project calendars, and operational data empty;
