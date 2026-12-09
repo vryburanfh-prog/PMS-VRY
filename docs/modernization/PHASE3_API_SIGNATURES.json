@@ -7,9 +7,9 @@
     "ChangeSet.gs"
   ],
   "generatedAt": "2026-12-06",
-  "applicationEndpointCount": 108,
+  "applicationEndpointCount": 107,
   "securityEntryPointCount": 5,
-  "count": 113,
+  "count": 112,
   "scope": "Static top-level function signatures and preliminary guard-path labels. This is not a runtime authorization certification.",
   "endpoints": [
     {
@@ -587,14 +587,6 @@
     {
       "file": "Code.gs",
       "name": "apiSaveSubActivity",
-      "parameters": [
-        "payload"
-      ],
-      "guard": "specialized privileged WBS guard"
-    },
-    {
-      "file": "Code.gs",
-      "name": "apiSaveSubWbs",
       "parameters": [
         "payload"
       ],
