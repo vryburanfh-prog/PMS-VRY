@@ -47,13 +47,13 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
   let parsedEmails;
   try {
     const parsed = JSON.parse(rawEmails);
-    parsedEmails = Array.isArray(parsed) ? parsed : rawEmails.split(/[;,\\n]/);
+    parsedEmails = Array.isArray(parsed) ? parsed : rawEmails.split(/[;,\n]/);
   } catch (error) {
-    parsedEmails = rawEmails.split(/[;,\\n]/);
+    parsedEmails = rawEmails.split(/[;,\n]/);
   }
   const emails = parsedEmails.map(value => String(value || '').trim().toLowerCase())
     .filter((value, index, all) => value && all.indexOf(value) === index);
-  if (!emails.length || emails.some(email => email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+  if (!emails.length || emails.some(email => email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     throw new Error('PM_INITIAL_ADMIN_EMAILS must contain one or more valid email addresses.');
   }
 
