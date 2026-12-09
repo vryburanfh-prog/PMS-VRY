@@ -1086,6 +1086,9 @@ function apiAdminResetPassword(userId, newPassword) {
     if (credentialMatches.length === 0) throw new Error('This user does not have a password login.');
     if (credentialMatches.length !== 1) throw new Error('Multiple password credentials are linked to this user; Administrator review is required.');
     const credential = credentialMatches[0];
+    if (!isTruthySheetFlag_(credential.Is_Active) || !String(credential.Username || '').trim()) {
+      throw new Error('This account does not have an active, complete username/password login.');
+    }
     assertUniqueRecordIdsForMutation_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', [credential]);
     assertUserAuthSessionIdentitiesUnique_(userId);
     const oldCredential = Object.assign({}, credential);
@@ -9390,7 +9393,7 @@ function apiGetUsersList() {
   const credentialRows = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
   assertUniqueVisibleRowIds_(credentialRows, 'Credential_ID', 'User authentication credentials');
   assertUniqueVisibleRowIds_(credentialRows, 'User_ID', 'User authentication credentials');
-  const passwordUserIds = new Set(credentialRows.filter(r => isTruthySheetFlag_(r.Is_Active)).map(r => String(r.User_ID)));
+  const passwordUserIds = new Set(credentialRows.filter(r => isTruthySheetFlag_(r.Is_Active) && String(r.Username || '').trim()).map(r => String(r.User_ID || '').trim()).filter(Boolean));
   const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
   assertUniqueVisibleRowIds_(assignmentRows, 'Assignment_ID', 'User project assignments');
   const assignedByUser = {};
