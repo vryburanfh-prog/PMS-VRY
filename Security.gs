@@ -314,7 +314,7 @@ function seedDefaultPermissions_() {
       }
     });
   });
-  return 'Role permission matrix checked for the six required roles. Added missing role/module combinations and initialized blank permission fields in ' + updated + ' rows; explicit permission settings and other roles were preserved.';
+  return 'Role permission matrix checked for all required system roles. Added missing role/module combinations and initialized blank permission fields in ' + updated + ' rows; explicit permission settings and other roles were preserved.';
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
