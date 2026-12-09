@@ -123,7 +123,9 @@ Never modify production Apps Script, production deployment, or production spread
 - [x] Branch/target confirmation and source pull-back verification documented.
 - [x] Source-first schema reconciliation rules documented.
 - [x] Separate source sync, database operation, and WebApp deployment gates documented.
-- [ ] Automated TEST spreadsheet identity/read-only preflight.
+- [x] Owner-run read-only database schema audit implementation (`auditPmsDatabaseSchemaReadOnly_`); source tests cover owner identity, explicit target ID, Drive ownership, all 47 tabs, ordered headers, row counts, and header hashes.
+- [ ] Execute the read-only schema audit against the isolated TEST spreadsheet and record the result.
+- [ ] Automated TEST spreadsheet identity/read-only preflight in the source-sync workflow.
 - [x] Complete whole-schema approval and parity validation.
 - [x] Owner-only first-Administrator bootstrap implementation and source-level regression tests (not yet executed against Google Sheets).
 - [x] First-Administrator bootstrap verifies the complete manifest tab inventory and ordered headers, and refuses any nonempty non-Role_Permissions table.
