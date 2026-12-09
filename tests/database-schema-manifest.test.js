@@ -137,9 +137,9 @@ test('Apps Script runtime schema projection matches the canonical JSON manifest 
   });
 });
 
-test('fresh initialization remains blocked while Sub-WBS retirement is incomplete', () => {
-  assert.equal(manifest.status, 'SOURCE_SCHEMA_REVIEW_REQUIRED');
-  assert.equal(manifest.authoritativeForFreshInitialization, false);
+test('source-first Main-WBS-only schema is approved for separate fresh initialization', () => {
+  assert.equal(manifest.status, 'SOURCE_SCHEMA_APPROVED');
+  assert.equal(manifest.authoritativeForFreshInitialization, true);
   assert.equal(manifest.liveDatabaseMutationAuthorized, false);
   assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 0);
   assert.deepEqual(manifest.unresolvedRequiredHeaderTables, []);
@@ -154,7 +154,7 @@ test('fresh initialization remains blocked while Sub-WBS retirement is incomplet
   assert.equal(manifest.summary.optionalCompatibilityTablesWithoutFreshHeader, 0);
   assert.equal(manifest.summary.databaseTabs, 47);
   assert.equal(manifest.summary.dbConfigTabs, 44);
-  assert.match(manifest.statusReason, /fresh-initialization approval remains suspended/i);
+  assert.match(manifest.statusReason, /source-first hierarchy retirement is complete/i);
   assert.match(manifest.sourceOfTruthPolicy, /current Apps Script source and its persisted-data contracts define the authoritative schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to this canonical schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /does not authorize binding, repointing, migrating, or modifying/i);
