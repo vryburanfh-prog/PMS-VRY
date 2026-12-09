@@ -20,28 +20,24 @@ test('revised hierarchy schema provisions Sub-Activities and Tasks additively', 
   assert.match(database, /'Task_ID', 'Project_ID', 'Parent_Type', 'Parent_ID', 'Main_WBS_ID', 'Activity_ID', 'Sub_Activity_ID'/);
 });
 
-test('legacy Sub WBS is optional and is not deleted or promoted by migration', () => {
-  const migration = database.match(/function runPMSecurityMigration_\(\) \{[\s\S]*?\n\}/);
-  assert.ok(migration);
-  assert.doesNotMatch(migration[0], /requiredExistingTabs\s*=\s*\[[^\]]*SUB_WBS/);
-  assert.doesNotMatch(migration[0], /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.SUB_WBS/);
-  assert.doesNotMatch(migration[0], /getTableRecords_\(DB_CONFIG\.TABS\.SUB_WBS/);
-  assert.match(migration[0], /Legacy Sub_WBS records are not read, backfilled, renamed, or converted/);
-  assert.doesNotMatch(migration[0], /deleteSheet\([^)]*SUB_WBS/);
+test('Sub-WBS table and foreign-key fields are absent from the active source schema', () => {
+  assert.doesNotMatch(database, /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID/);
+  assert.doesNotMatch(codeSource(), /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID|subWbs|legacySubWbs/);
 });
 
-test('schedule interface no longer presents legacy Sub WBS as an active hierarchy tier', () => {
-  assert.match(ui, /Project → Main WBS → Activity → Sub-Activity → Task/);
-  assert.match(ui, /Legacy Sub WBS records are retained in the database for traceability only/);
-  assert.match(ui, /const childSubs = \[\]; \/\/ Legacy Sub WBS is not an active hierarchy level/);
-  assert.match(ui, /const directMainActs = activities\.filter/);
+test('schedule interfaces expose only the approved Main WBS and execution hierarchy', () => {
+  for (const client of [ui, presentation]) {
+    assert.match(client, /Project → Main WBS → Activity → Sub-Activity → Task/);
+    assert.doesNotMatch(client, /Sub_WBS|Sub WBS|subWbs|legacySubWbs|sub-wbs-form/);
+    assert.match(client, /const directMainActs = activities\\.filter/);
+  }
 });
 
-test('migration documentation describes the no-remap and no-delete compatibility boundary', () => {
+test('schema migration documentation confirms source-first Main-WBS-only structure', () => {
   assert.match(runbook, /Existing `Activities_Schedule` rows remain stable Activity-level records/);
-  assert.match(runbook, /No automatic promotion or deletion of legacy Sub WBS records/);
+  assert.match(runbook, /Main WBS/);
+  assert.doesNotMatch(runbook, /No automatic promotion or deletion of legacy Sub WBS records/);
 });
-
 
 test('Task display and Gantt support direct Main WBS, Activity, and Sub-Activity parents in both clients', () => {
   for (const client of [ui, presentation]) {
@@ -162,7 +158,7 @@ test('progress recalculation restores Activity, Sub-Activity and Task rows when 
     Projects: [{ Project_ID: 'P-1', Progress_Method: 'Approved Activity Weights', Updated_At: 'before',
       Overall_Planned_Progress: 20, Overall_Actual_Progress: 10 }],
     MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Planned_Progress: 20, Actual_Progress: 10 }],
-    SubWbs: [],
+    
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Progress: 10, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
     SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Activity_ID: 'A-1', Actual_Progress: 20, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
     Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Activity_ID: 'A-1', Sub_Activity_ID: 'SA-1', Actual_Progress: 30, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
@@ -170,7 +166,7 @@ test('progress recalculation restores Activity, Sub-Activity and Task rows when 
   };
   const before = JSON.parse(JSON.stringify(tables));
   const context = {
-    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs',
       ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', AUDIT_LOGS: 'AuditLogs' } },
     LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
     assertPermission_: () => ({ isAdmin: true }),
@@ -477,12 +473,12 @@ test('execution child archive fails closed while active CPM dependencies referen
 });
 
 
-test('project baseline snapshots exclude Sub WBS, Sub-Activity and Task rows owned by other projects', () => {
+test('project baseline snapshots exclude Sub-Activity and Task rows owned by other projects', () => {
   const source = codeSource();
   const start = source.indexOf('function buildProjectBaselineSnapshotUnderLock_(');
   const end = source.indexOf('\\nfunction ', start + 10);
   const fn = source.slice(start, end < 0 ? undefined : end);
-  for (const field of ['subWbs', 'subActivities', 'tasks']) {
+  for (const field of ['subActivities', 'tasks']) {
     assert.match(fn, new RegExp(field + ': readOptionalRecords\\(DB_CONFIG\\.TABS\\.[A-Z_]+\\)\\.filter\\(r => String\\(r\\.Project_ID \\|\\| \'\'\\)\\.trim\\(\\) === pid\\)'));
   }
 });
@@ -716,7 +712,7 @@ test('project-control registry, weekly report, workload, procurement and financi
 test('Main WBS and Activity updates fail closed on stale IDs after project-scoped authorization', () => {
   const source = codeSource();
   const mainStart = source.indexOf('function apiSaveMainWbs(payload)');
-  const mainEnd = source.indexOf('\nfunction apiSaveSubWbs(', mainStart);
+  const mainEnd = source.indexOf('\nfunction apiSaveActivity(', mainStart);
   const main = source.slice(mainStart, mainEnd);
   assert.ok(main.indexOf('assertPrivilegedWbsRole_') < main.indexOf('findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS'));
   assert.match(main, /requestedMainWbsId && !existing\) throw new Error\('Main WBS record not found\.'/);
@@ -857,7 +853,7 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
   const tabs = {
     CHANGE_APPROVALS: 'Change_Approvals',
     DOCUMENT_REGISTER: 'Document_Register',
-    MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities',
+    MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities',
     SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks',
     CHANGE_REQUESTS: 'Change_Requests',
     EVM_COST_BASELINES: 'EVM_Cost_Baselines',
@@ -898,7 +894,7 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Quality_Inspections', 'INSP-1', 'P-1', { Status: 'Accepted' }), /Accepted Quality Inspection records are immutable/);
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Document_Register', 'DOC-2', 'P-1', { Status: 'approved' }), /Approved document revisions are immutable/);
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Change_Requests', 'CR-2', 'P-1', { Status: 'in review' }), /Submitted or decided Change Requests/);
-  for (const tab of ['Main_WBS', 'Sub_WBS', 'Activities', 'Sub_Activities', 'Tasks']) {
+  for (const tab of ['Main_WBS', 'Activities', 'Sub_Activities', 'Tasks']) {
     assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_(tab, 'NODE-1', 'P-1', {}),
       /dedicated archive\/delete workflows/);
   }
