@@ -770,6 +770,15 @@ test('V2 validates admin, calendar, project-control and database-transfer respon
  assert.throws(() => context.validateApiV2Response_('apiCreateUser', {
   success: true, user: null
  }), /Invalid response field user/);
+ assert.throws(() => context.validateApiV2Response_('apiCreateUser', {
+  success: true, user: { Email: 'pm@example.test' }
+ }), /Missing response field user.User_ID/);
+ assert.throws(() => context.validateApiV2Response_('apiUpdateUser', {
+  success: true, user: { Email: 'pm@example.test' }
+ }), /Missing response field user.User_ID/);
+ assert.equal(context.validateApiV2Response_('apiUpdateUser', {
+  success: true, user: { User_ID: 'U-1' }
+ }), true);
  assert.throws(() => context.validateApiV2Response_('apiAdminDeleteUser', {
   success: true, deletedUserId: 'U-1', retainedAuditHistory: 'true'
  }), /Invalid response field retainedAuditHistory/);
