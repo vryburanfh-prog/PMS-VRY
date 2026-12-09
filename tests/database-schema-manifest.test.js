@@ -84,8 +84,8 @@ function sourceObjectFields(source, functionName, variableName, assignmentOnly) 
 function sourceRegistryFields(html, registryName) {
   const start = html.indexOf('const REGISTRY_SCHEMAS = {');
   assert.notEqual(start, -1, 'REGISTRY_SCHEMAS must exist');
-  const end = html.indexOf('\\n    };', start);
-  assert.ok(end > start, 'REGISTRY_SCHEMAS must terminate');
+  const end = html.indexOf('function openControlsRegistryModule', start);
+  assert.ok(end > start, 'REGISTRY_SCHEMAS must terminate before its renderer');
   const block = html.slice(start, end);
   const entryStart = block.indexOf("'" + registryName + "': {");
   assert.notEqual(entryStart, -1, 'missing UI registry ' + registryName);
