@@ -185,3 +185,20 @@ The Phase 11 Executive Portfolio Dashboard was checked against the actual daily-
 - The migration's `Progress_Updates` change is only the additive `Submitted_By_Email` column. It does not establish the original complete ordered header row.
 
 This confirms that the tab-name correction restores the executive dashboard's read path to the same canonical table and identifier/field contract used by the writer. It does not close the legacy base-header evidence gap for `Progress_Updates`.
+
+
+## Source-first fresh-database decision (2026-12-09)
+
+The project owner has confirmed that the target installation is a fresh start: the current spreadsheet contains only sample data, and no operational records need to be migrated. The current approved Apps Script/WebApp source takes priority; the Google Sheets database must be provisioned to satisfy its current persisted-data contracts.
+
+This decision supersedes the historical-header-recovery requirement above **for fresh initialization**:
+
+- The 18 unresolved legacy base-header layouts are not required to be recovered or copied into the new database.
+- Treat existing legacy field references, record writes, validation rules, API contracts, and tests as evidence from which to define the new source-aligned schema.
+- Do not infer an undocumented historical layout. Instead, explicitly define and test a new canonical layout that satisfies every current source read/write path.
+- Where a current module still depends on ambiguous legacy field aliases or dual representations, reconcile the application source first and establish one canonical field contract. Preserve compatibility only when a current, tested source path requires it.
+- The canonical schema must include every required sheet and exact ordered header list, including system/authentication tables and auxiliary sheets. The retired `Sub_WBS` table remains excluded unless a current active source contract proves it is required.
+- The manifest remains non-authoritative until this whole-source reconciliation is complete and automated schema tests prove coverage.
+- Fresh initialization must create a separate new spreadsheet, seed only required non-transactional configuration, and leave project/business/history tables empty. It must not clear or repurpose the existing spreadsheet.
+
+The next engineering work is a whole-source persisted-field inventory, canonical schema definition, source/schema parity tests, and then a guarded initializer that consumes the manifest. This is a source-driven schema design task, not a request to reconstruct a legacy workbook.
