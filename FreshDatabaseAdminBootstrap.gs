@@ -22,6 +22,19 @@ function initializeFirstAdministrator(databaseSpreadsheetId) {
   );
 }
 
+/**
+ * TEST-only convenience entry point. Uses the explicitly configured blank
+ * TEST spreadsheet and does not require copying its ID into the editor call.
+ */
+function initializeConfiguredTestAdministrator() {
+  const targetId = String(PropertiesService.getScriptProperties()
+    .getProperty('PM_TEST_DATABASE_SPREADSHEET_ID') || '').trim();
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(targetId)) {
+    throw new Error('PM_TEST_DATABASE_SPREADSHEET_ID must identify the intended TEST spreadsheet.');
+  }
+  return initializeFirstAdministratorForSpreadsheet_(targetId, PMS_DATABASE_SCHEMA_MANIFEST_);
+}
+
 function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, schemaManifest) {
   const manifest = validateFreshDatabaseManifest_(schemaManifest);
   const properties = PropertiesService.getScriptProperties();
@@ -99,8 +112,11 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
     if (!fileOwnerEmail || fileOwnerEmail !== expectedOwner) {
       throw new Error('Target spreadsheet is not owned by the verified deploying owner.');
     }
-    if (String(database.getName() || '').indexOf('PMS_VRY_FRESH_DB_') !== 0) {
-      throw new Error('Target spreadsheet name does not identify a database created by the guarded fresh initializer.');
+    const configuredTestDatabaseId = String(properties.getProperty('PM_TEST_DATABASE_SPREADSHEET_ID') || '').trim();
+    const isGuardedFreshDatabase = String(database.getName() || '').indexOf('PMS_VRY_FRESH_DB_') === 0;
+    const isExplicitConfiguredTestDatabase = !!configuredTestDatabaseId && configuredTestDatabaseId === targetId;
+    if (!isGuardedFreshDatabase && !isExplicitConfiguredTestDatabase) {
+      throw new Error('Target must be a guarded fresh database or the explicitly configured TEST database.');
     }
 
     const actualSheets = database.getSheets();
