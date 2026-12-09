@@ -255,17 +255,13 @@ test('WBS archive and delete preflights protect every registry WBS reference', (
   const changeSetDelete = extractChangeSetFunction('changeSetValidateDeleteSafety_');
   for (const [tab, field] of [
     ['PERMITS', 'Related_Main_WBS_ID'], ['ISSUES', 'Related_Main_WBS_ID'],
-    ['REPOSITORY', 'Related_Main_WBS_ID'], ['APPROVALS', 'Related_Main_WBS_ID'],
-    ['PERMITS', 'Related_Sub_WBS_ID'], ['ISSUES', 'Related_Sub_WBS_ID'],
-    ['APPROVALS', 'Related_Sub_WBS_ID']
+    ['REPOSITORY', 'Related_Main_WBS_ID'], ['APPROVALS', 'Related_Main_WBS_ID']
   ]) {
     assert.ok(archive.includes('DB_CONFIG.TABS.' + tab) && archive.includes(field),
       'WBS archive preflight must include ' + tab + '.' + field);
   }
-  for (const [tab, field] of [['PERMITS', 'Related_Sub_WBS_ID'], ['ISSUES', 'Related_Sub_WBS_ID'], ['APPROVALS', 'Related_Sub_WBS_ID']]) {
-    assert.ok(deleteWbs.includes('DB_CONFIG.TABS.' + tab) && deleteWbs.includes("'" + field + "'"),
-      'dedicated Sub WBS delete must include ' + tab + '.' + field);
-  }
+  assert.doesNotMatch(archive, /Sub_WBS|Related_Sub_WBS_ID/);
+  assert.doesNotMatch(deleteWbs, /Sub_WBS|Related_Sub_WBS_ID/);
   for (const tab of ['PERMITS', 'ISSUES', 'REPOSITORY', 'APPROVALS']) {
     assert.ok(changeSetDelete.includes('DB_CONFIG.TABS.' + tab),
       'Change Set Main WBS delete preflight must include ' + tab);
