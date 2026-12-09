@@ -252,36 +252,13 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
     }
   }
   if (wbs) {
-    const mainMatches = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(function (row) {
-      return String(row.Main_WBS_ID || '').trim() === wbs;
-    });
-    const legacyRows = typeof getOptionalTableRecords_ === 'function'
-      ? (getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])
-      : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []);
-    const legacyMatches = legacyRows.filter(function (row) {
-      return String(row.Sub_WBS_ID || '').trim() === wbs;
-    });
-    const matches = mainMatches.concat(legacyMatches);
-    if (!matches.length) throw new Error('Earned Value WBS not found: ' + wbs);
-    if (matches.length !== 1) throw new Error('Earned Value WBS ID is duplicated across Main WBS and legacy Sub WBS; the reference is ambiguous.');
-    const main = mainMatches[0] || null;
-    const record = matches[0];
-    if (String(record.Project_ID || '').trim() !== pid) throw new Error('Earned Value WBS belongs to another project.');
-    if (String(record.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
-        ['YES', '1'].indexOf(String(record.Is_Archived || '').trim().toUpperCase()) !== -1) {
-      throw new Error('Earned Value cannot reference an archived WBS record.');
+    const main = evmFindOwnedRecord_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
+      wbs, pid, 'Earned Value Main WBS');
+    if (String(main.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
+        ['YES', '1'].indexOf(String(main.Is_Archived || '').trim().toUpperCase()) !== -1) {
+      throw new Error('Earned Value cannot reference an archived Main WBS.');
     }
-    const referencedMainWbsId = main ? wbs : String(record.Parent_Main_WBS_ID || record.Parent_WBS_ID || '').trim();
-    if (!referencedMainWbsId) throw new Error('Earned Value legacy Sub WBS must have a parent Main WBS.');
-    if (!main) {
-      const parentMain = evmFindOwnedRecord_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
-        referencedMainWbsId, pid, 'Earned Value legacy Sub WBS parent Main WBS');
-      if (String(parentMain.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
-          ['YES', '1'].indexOf(String(parentMain.Is_Archived || '').trim().toUpperCase()) !== -1) {
-        throw new Error('Earned Value cannot reference a legacy Sub WBS under an archived Main WBS.');
-      }
-    }
-    if (executionMainWbsId && executionMainWbsId !== referencedMainWbsId) {
+    if (executionMainWbsId && executionMainWbsId !== wbs) {
       throw new Error('Earned Value WBS_ID must match the execution node Main WBS ancestry.');
     }
   }
