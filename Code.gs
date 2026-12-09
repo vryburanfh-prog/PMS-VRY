@@ -2677,12 +2677,12 @@ function assertPrivilegedWbsRole_(projectId, action) {
   return assertPermission_('WBS_Structure', action || 'edit', projectId);
 }
 
-/** Archive or restore a Main WBS, Sub WBS, or Activity. */
+/** Archive or restore a Main WBS or Activity. */
 function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
   const type = String(recordType || '').trim().toLowerCase();
   const id = String(recordId || '').trim();
   const pid = String(projectId || '').trim();
-  if (!id || !pid || ['main', 'sub', 'activity'].indexOf(type) === -1) {
+  if (!id || !pid || ['main', 'activity'].indexOf(type) === -1) {
     throw new Error('A valid WBS type, record ID and project ID are required for archive reference validation.');
   }
   const readRows = function (tabName) {
@@ -2706,22 +2706,6 @@ function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
     [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['WBS_ID', 'Main_WBS_ID'], 'Quality Acceptance'],
     [DB_CONFIG.TABS.QUALITY_NCR, ['WBS_ID', 'Main_WBS_ID'], 'Quality NCR'],
     [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['WBS_ID', 'Main_WBS_ID'], 'Earned Value']
-  ] : type === 'sub' ? [
-    [DB_CONFIG.TABS.ACTIVITIES, ['Sub_WBS_ID'], 'Activity'],
-    [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Sub_WBS_ID'], 'Progress update'],
-    [DB_CONFIG.TABS.DELIVERABLES, ['Sub_WBS_ID'], 'Deliverable'],
-    [DB_CONFIG.TABS.MILESTONES, ['Sub_WBS_ID'], 'Milestone'],
-    [DB_CONFIG.TABS.FINANCIAL, ['Sub_WBS_ID'], 'Financial Monitoring'],
-    [DB_CONFIG.TABS.TEAM_WORKLOAD, ['Sub_WBS_ID'], 'Team Workload'],
-    [DB_CONFIG.TABS.RISKS, ['Related_Sub_WBS_ID'], 'Risk'],
-    [DB_CONFIG.TABS.PERMITS, ['Related_Sub_WBS_ID'], 'Permit'],
-    [DB_CONFIG.TABS.ISSUES, ['Related_Sub_WBS_ID'], 'Issue'],
-    [DB_CONFIG.TABS.APPROVALS, ['Related_Sub_WBS_ID'], 'Approval'],
-    [DB_CONFIG.TABS.REPOSITORY, ['Related_Sub_WBS_ID'], 'Repository Link'],
-    [DB_CONFIG.TABS.QUALITY_INSPECTIONS, ['WBS_ID', 'Sub_WBS_ID'], 'Quality inspection'],
-    [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, ['WBS_ID', 'Sub_WBS_ID'], 'Quality Acceptance'],
-    [DB_CONFIG.TABS.QUALITY_NCR, ['WBS_ID', 'Sub_WBS_ID'], 'Quality NCR'],
-    [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['WBS_ID', 'Sub_WBS_ID'], 'Earned Value']
   ] : [
     [DB_CONFIG.TABS.PROGRESS_UPDATES, ['Activity_ID'], 'Progress update'],
     [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, ['Activity_ID'], 'Earned Value'],
@@ -2771,7 +2755,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
   try {
     const ctx = assertPrivilegedWbsRole_(projectId, 'edit');
     assertExecutionProjectActive_(projectId);
-    const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
+    const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
     const type = String(recordType || '').toLowerCase();
     if (!types[type]) throw new Error('Invalid WBS record type.');
     const cfg = types[type];
@@ -2781,10 +2765,6 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
     if (archiveFlag && type === 'main') {
       const hasActiveChildren = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).some(row =>
         String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
-        (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(row =>
-          String(row.Project_ID || '').trim() === pid &&
-          String(row.Parent_Main_WBS_ID || row.Parent_WBS_ID || '').trim() === String(recordId) &&
-          !isTruthySheetFlag_(row.Is_Archived)) ||
         (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).some(row =>
           String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
         (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
@@ -2800,7 +2780,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
     }
     if (archiveFlag) {
       assertWbsArchiveReferenceSafe_(type, recordId, pid);
-      if ((type === 'main' || type === 'sub') &&
+      if (type === 'main' &&
           changeSetHasUnifiedActionReference_('WBS_Structure', recordId, pid)) {
         throw new Error('Cannot archive this WBS record while a Unified Action references it; close or reassign the action through the governance workflow first.');
       }
@@ -2816,11 +2796,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
         }
       } else if (type === 'activity') {
         resolveExecutionParent_('MAIN_WBS', existing.Main_WBS_ID, pid);
-      } else if (type === 'sub') {
-        const parentMainId = String(existing.Parent_Main_WBS_ID || existing.Parent_WBS_ID || '').trim();
-        if (!parentMainId) throw new Error('Cannot restore this legacy Sub WBS without its Main WBS parent.');
-        resolveExecutionParent_('MAIN_WBS', parentMainId, pid);
-      }
+
     }
     const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE' };
     const action = archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD';
@@ -3035,7 +3011,7 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
   try {
     const ctx = assertPrivilegedWbsRole_(projectId, 'delete');
     assertExecutionProjectActive_(projectId);
-    const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], sub: [DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
+    const types = { main: [DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'], activity: [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID'] };
     const type = String(recordType || '').toLowerCase();
     if (!types[type]) throw new Error('Invalid WBS record type.');
     const cfg = types[type];
@@ -3046,35 +3022,6 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
       // Reuse the cross-module preflight so WBS deletion also respects
       // financial, workload, risk, quality and EVM references—not only children.
       changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null);
-    } else if (type === 'sub') {
-      const subReferences = [
-        [DB_CONFIG.TABS.ACTIVITIES, 'Sub_WBS_ID'],
-        [DB_CONFIG.TABS.DELIVERABLES, 'Sub_WBS_ID'],
-        [DB_CONFIG.TABS.MILESTONES, 'Sub_WBS_ID'],
-        [DB_CONFIG.TABS.FINANCIAL, 'Sub_WBS_ID'],
-        [DB_CONFIG.TABS.TEAM_WORKLOAD, 'Sub_WBS_ID'],
-        [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Sub_WBS_ID'],
-        [DB_CONFIG.TABS.RISKS, 'Related_Sub_WBS_ID'],
-        [DB_CONFIG.TABS.PERMITS, 'Related_Sub_WBS_ID'],
-        [DB_CONFIG.TABS.ISSUES, 'Related_Sub_WBS_ID'],
-        [DB_CONFIG.TABS.APPROVALS, 'Related_Sub_WBS_ID'],
-        [DB_CONFIG.TABS.REPOSITORY, 'Related_Sub_WBS_ID'],
-        [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'WBS_ID'],
-        [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'WBS_ID'],
-        [DB_CONFIG.TABS.QUALITY_NCR, 'WBS_ID'],
-        [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'WBS_ID']
-      ];
-      let hasReferences = false;
-      for (let i = 0; i < subReferences.length; i++) {
-        if (changeSetHasProjectReference_(subReferences[i][0], subReferences[i][1], recordId, pid)) {
-          hasReferences = true;
-          break;
-        }
-      }
-      if (hasReferences) throw new Error('Cannot delete this Sub WBS while Activities, progress, financial/workload records, risks, quality records or EVM evidence still reference it; archive it or remove dependent records first.');
-      if (changeSetHasUnifiedActionReference_('WBS_Structure', recordId, pid)) {
-        throw new Error('Cannot delete this Sub WBS while a Unified Action references it.');
-      }
     } else {
       // The dedicated WBS endpoint must enforce the same cross-module
       // protections as approved change-set deletion.
@@ -3316,10 +3263,8 @@ function apiSaveActivity(payload) {
     const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
     // Preserve fields not exposed by the current edit form.
     if (isUpdate) payload = Object.assign({}, existing, payload);
-    const requestedLegacySubId = String(payload.Sub_WBS_ID || '').trim();
-    const existingLegacySubId = String(existing && existing.Sub_WBS_ID || '').trim();
-    if (requestedLegacySubId && requestedLegacySubId !== existingLegacySubId) {
-      throw new Error('New Sub WBS assignments are retired. Assign Activities directly to Main WBS.');
+    if (String(payload.Sub_WBS_ID || '').trim()) {
+      throw new Error('Sub-WBS assignments are retired. Assign Activities directly to Main WBS.');
     }
   
     if (!payload.Project_ID || !String(payload.Activity_Name || '').trim()) {
@@ -3327,21 +3272,12 @@ function apiSaveActivity(payload) {
     }
     assertExecutionProjectActive_(payload.Project_ID);
     let activityMain = null;
-    let activitySub = null;
     if (payload.Main_WBS_ID) {
       activityMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
       assertRecordProjectOwnership_(activityMain, payload.Project_ID, 'Activity Main WBS');
       if (isTruthySheetFlag_(activityMain.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Activities.');
     }
-    if (payload.Sub_WBS_ID) {
-      activitySub = (typeof findOptionalRecordRowById_ === 'function' ? findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID));
-      assertRecordProjectOwnership_(activitySub, payload.Project_ID, 'Activity Sub WBS');
-      if (payload.Main_WBS_ID && String(activitySub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Sub WBS does not belong to the selected Main WBS.');
-      if (!payload.Main_WBS_ID) payload.Main_WBS_ID = String(activitySub.Parent_Main_WBS_ID || '');
-    }
-    // A schedule activity may be assigned at either of the two WBS tiers.
-    // Main WBS is mandatory and Sub WBS is optional, allowing activities to be
-    // assigned directly to Main WBS or to its Sub WBS in the two-tier interface.
+    // Activities belong directly to a Main WBS; Sub-WBS is not a valid parent tier.
     if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS for this Schedule Activity.');
     if (isUpdate && String(existing.Main_WBS_ID || '').trim() !== String(payload.Main_WBS_ID || '').trim()) {
       assertExecutionReparentSafe_('ACTIVITY', requestedActivityId, String(payload.Project_ID));
@@ -3408,7 +3344,6 @@ function apiSaveActivity(payload) {
       Activity_ID: actId,
       Project_ID: String(payload.Project_ID).trim(),
       Main_WBS_ID: String(payload.Main_WBS_ID || '').trim(),
-      Sub_WBS_ID: String(payload.Sub_WBS_ID || '').trim(),
       Predecessor_ID: String(payload.Predecessor_ID || '').trim(),
       Dependency_Type: dependencyInput.type,
       Lag_Or_Lead_Days: dependencyInput.lag,
