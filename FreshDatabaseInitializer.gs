@@ -43,9 +43,9 @@ function validateFreshDatabaseManifest_(schemaManifest) {
     }
   });
 
-  const configuredKeys = Object.keys(DB_CONFIG.TABS || {});
-  if (configuredKeys.length !== 45) {
-    throw new Error('DB_CONFIG.TABS inventory changed; reconcile the runtime schema manifest before initialization.');
+  const configuredKeys = Object.keys(DB_CONFIG.TABS || {}).filter(function(key) { return key !== 'SUB_WBS'; });
+  if (configuredKeys.length !== 44 || DB_CONFIG.TABS.SUB_WBS !== manifest.optionalCompatibilityTabs[0].sheetName) {
+    throw new Error('DB_CONFIG.TABS inventory changed; reconcile required and optional tabs before initialization.');
   }
   const missingOrMismatched = configuredKeys.filter(function(key) {
     const table = manifest.tables.find(function(item) { return item.tableKey === key; });
