@@ -74,7 +74,7 @@ function changeSetDomainEditableFields_(domain) {
     schedule: ['Activity_Name', 'Responsible_Person', 'Remarks'],
     cost: ['Cost_Category', 'Line_Item_Description', 'Remarks'],
     resources: ['Employee_Name', 'Position', 'Department_Or_Team', 'Main_Scope_Of_Responsibility', 'Supporting_Scope', 'Project_Manager_Remarks'],
-    risk: ['Risk_Description', 'Risk_Cause', 'Potential_Impact', 'Risk_Owner', 'Mitigation_Plan', 'Contingency_Plan', 'Remarks', 'Related_Main_WBS_ID', 'Related_Sub_WBS_ID'],
+    risk: ['Risk_Description', 'Risk_Cause', 'Potential_Impact', 'Risk_Owner', 'Mitigation_Plan', 'Contingency_Plan', 'Remarks', 'Related_Main_WBS_ID'],
     documents: ['Title', 'Document_Type', 'Expiry_Date'],
     quality: ['ITP_Reference', 'Checklist_Revision', 'Inspection_Type']
   };
@@ -99,7 +99,7 @@ function changeSetValidatePayloadFields_(domain, action, payload) {
     documents: ['Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID', 'Transmittal_Number',
       'Transmittal_Issued_By', 'Transmittal_Issued_At', 'Transmittal_Received_By', 'Transmittal_Received_At',
       'Transmittal_Receipt_Comments', 'Reviewer_Comments'],
-    quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result', 'Activity_ID', 'WBS_ID', 'Main_WBS_ID', 'Sub_WBS_ID']
+    quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result', 'Activity_ID', 'WBS_ID', 'Main_WBS_ID']
   };
   if (action !== 'update') {
     throw new Error('Generic change-set create operations are disabled until domain-specific creation validation and side effects are complete.');
@@ -193,21 +193,11 @@ function changeSetAssertProjectReference_(tab, idField, referenceId, projectId, 
 
 function changeSetValidateProjectReferences_(domain, projectId, record) {
   if (['schedule', 'cost', 'resources', 'risk'].indexOf(domain) === -1) return true;
-  function validateWbsPair_(mainValue, subValue, label) {
-    const mainId = String(mainValue || '').trim();
-    const subId = String(subValue || '').trim();
-    if (mainId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId, projectId, label + ' Main WBS');
-    if (subId) {
-      const sub = changeSetAssertProjectReference_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId, projectId, label + ' Sub WBS');
-      const parentId = String(sub && (sub.Parent_Main_WBS_ID || sub.Main_WBS_ID) || '').trim();
-      if (!parentId) throw new Error(label + ' Sub WBS reference has no parent Main WBS.');
-      if (!mainId) throw new Error(label + ' Sub WBS reference requires a Main WBS reference.');
-      if (parentId !== mainId) throw new Error(label + ' Sub WBS reference does not belong to the selected Main WBS.');
-    }
-  }
-  validateWbsPair_(record && record.Main_WBS_ID, record && record.Sub_WBS_ID, 'Record');
+  const mainWbsId = String(record && record.Main_WBS_ID || '').trim();
+  if (mainWbsId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainWbsId, projectId, 'Record Main WBS');
   if (domain === 'risk') {
-    validateWbsPair_(record && record.Related_Main_WBS_ID, record && record.Related_Sub_WBS_ID, 'Risk');
+    const relatedMainWbsId = String(record && record.Related_Main_WBS_ID || '').trim();
+    if (relatedMainWbsId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', relatedMainWbsId, projectId, 'Risk Main WBS');
   }
   return true;
 }
@@ -253,8 +243,6 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
   const id = String(recordId || '').trim();
   if (domain === 'scope') {
     const references = [
-      [DB_CONFIG.TABS.SUB_WBS, 'Parent_Main_WBS_ID'],
-      [DB_CONFIG.TABS.SUB_WBS, 'Parent_WBS_ID'],
       [DB_CONFIG.TABS.ACTIVITIES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Main_WBS_ID'],
       [DB_CONFIG.TABS.WEEKLY_REPORTS, 'Main_WBS_ID'],
@@ -400,7 +388,7 @@ function changeSetCleanPayload_(domain, recordId, projectId, actor, payload, rev
     documents: ['Status', 'Result', 'Document_Number', 'Revision', 'Supersedes_Document_Record_ID', 'Transmittal_Number',
       'Transmittal_Issued_By', 'Transmittal_Issued_At', 'Transmittal_Received_By', 'Transmittal_Received_At',
       'Transmittal_Receipt_Comments', 'Reviewer_Comments'],
-    quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result', 'Activity_ID', 'WBS_ID', 'Main_WBS_ID', 'Sub_WBS_ID']
+    quality: ['Status', 'Result', 'Evidence_Document_IDs_JSON', 'Inspection_Result', 'Activity_ID', 'WBS_ID', 'Main_WBS_ID']
   };
   Object.keys(payload || {}).forEach(function (key) {
     if (systemFields.indexOf(key) !== -1) return;
