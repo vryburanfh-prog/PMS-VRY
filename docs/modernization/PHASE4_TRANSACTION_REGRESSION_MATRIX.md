@@ -6,6 +6,8 @@
 
 This matrix consolidates the existing source-level Node/VM/mock regression coverage. It is an index of tested contracts, not proof of live Google Sheets transaction behavior.
 
+Historical entries below are retained as a chronological audit trail. Any earlier mention of Sub-WBS compatibility readers, Sub-WBS foreign-key validation, or older CI totals is superseded by the 2026-12-09 Main-WBS-only retirement checkpoint and exact-head validation recorded above.
+
 ## Superseding hierarchy retirement coverage
 
 The retired Sub-WBS tier is absent from the source and fresh schema. Regression coverage now verifies that Activities require a direct, project-owned Main WBS; progress rolls Activity → Main WBS → Project; Gantt and presentation scopes use Main WBS directly; and no Sub-WBS table, API, selector, archive type, or foreign-key header is part of the active contract. The schema manifest is approved for guarded separate fresh initialization only; live database mutation remains unauthorized.
