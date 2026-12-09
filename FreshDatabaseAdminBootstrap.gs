@@ -103,6 +103,29 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
       throw new Error('Target spreadsheet name does not identify a database created by the guarded fresh initializer.');
     }
 
+    const actualSheets = database.getSheets();
+    const expectedSheetNames = manifest.tables.map(table => table.sheetName).sort();
+    const actualSheetNames = Array.isArray(actualSheets)
+      ? actualSheets.map(sheet => String(sheet.getName() || '')).sort()
+      : [];
+    if (!Array.isArray(actualSheets) || JSON.stringify(actualSheetNames) !== JSON.stringify(expectedSheetNames)) {
+      throw new Error('Target spreadsheet tab inventory does not exactly match the approved fresh-database manifest.');
+    }
+    manifest.tables.forEach(table => {
+      const sheet = database.getSheetByName(table.sheetName);
+      if (!sheet || sheet.getLastColumn() !== table.headers.length) {
+        throw new Error(table.sheetName + ' is missing or has an unexpected header width.');
+      }
+      const actualHeaders = sheet.getRange(1, 1, 1, table.headers.length).getValues()[0]
+        .map(value => String(value || '').trim());
+      if (JSON.stringify(actualHeaders) !== JSON.stringify(table.headers)) {
+        throw new Error(table.sheetName + ' ordered headers do not match the approved manifest.');
+      }
+      if (table.tableKey !== 'ROLE_PERMISSIONS' && sheet.getLastRow() !== 1) {
+        throw new Error(table.sheetName + ' is not empty. First Administrator bootstrap requires a fresh, header-only database.');
+      }
+    });
+
     const findTable = key => manifest.tables.find(table => table.tableKey === key);
     const usersTable = findTable('USERS');
     const permissionsTable = findTable('ROLE_PERMISSIONS');
