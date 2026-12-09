@@ -794,3 +794,33 @@ test('database row reads preserve time using the spreadsheet timezone while keep
   ]);
 });
 
+test('getTableRecords_ supplies the spreadsheet timezone to Date-cell normalization', () => {
+  const context = {
+    Date,
+    Utilities: { formatDate: (value, timezone, pattern) => {
+      assert.equal(timezone, 'Asia/Tokyo');
+      return pattern === 'yyyy-MM-dd HH:mm:ss' ? '2026-12-10 15:35:20' : '2026-12-10';
+    } },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    getMasterSpreadsheet_: () => ({
+      getSpreadsheetTimeZone: () => 'Asia/Tokyo',
+      getSheetByName: () => ({
+        getLastRow: () => 2,
+        getLastColumn: () => 2,
+        getRange: () => ({
+          getValues: () => [
+            ['Created_At', 'Start_Date'],
+            [new Date('2026-12-10T06:35:20.000Z'), new Date('2026-12-10T00:00:00.000Z')]
+          ]
+        })
+      })
+    })
+  };
+  vm.runInNewContext(databaseHelper('formatDatabaseCellValue_') + '\\n' +
+    databaseHelper('getTableRecords_'), context);
+  const rows = context.getTableRecords_('Users');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].Created_At, '2026-12-10 15:35:20');
+  assert.equal(rows[0].Start_Date, '2026-12-10');
+});
+
