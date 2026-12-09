@@ -55,7 +55,7 @@ jobs:
           - src/: dependency-free calculation, adapter, dashboard, and contract modules.
           - tests/: regression suites and fixtures.
           - docs/: modernization roadmap, Phase 4 audit log, transaction matrix, source release-gate review, API/change-set contracts, schema manifest, and Phase 5 evidence inventory.
-- First Administrator bootstrap verifies all 47 manifest tabs and ordered headers; every non-Role_Permissions table must be header-only before bootstrap.
+          - First Administrator bootstrap verifies all 47 manifest tabs and ordered headers; every non-Role_Permissions table must be header-only before bootstrap.
           - .github/: CI workflows and supporting scripts used by the repository.
 
           ## Validation evidence
