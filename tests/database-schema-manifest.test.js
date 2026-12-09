@@ -154,7 +154,7 @@ test('fresh initialization remains blocked while Sub-WBS retirement is incomplet
   assert.equal(manifest.summary.optionalCompatibilityTablesWithoutFreshHeader, 0);
   assert.equal(manifest.summary.databaseTabs, 47);
   assert.equal(manifest.summary.dbConfigTabs, 44);
-  assert.match(manifest.statusReason, /fresh-initialization approval is suspended/i);
+  assert.match(manifest.statusReason, /fresh-initialization approval remains suspended/i);
   assert.match(manifest.sourceOfTruthPolicy, /current Apps Script source and its persisted-data contracts define the authoritative schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to this canonical schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /does not authorize binding, repointing, migrating, or modifying/i);
