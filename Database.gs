@@ -1382,7 +1382,7 @@ function initializeExecutionProgressInputs_(tabName, idField, rows) {
 
 /**
  * Configurable Weighted Progress Roll-Up Engine:
- * Rolls up Planned_Progress and Actual_Progress from Activities -> Sub_WBS -> Main_WBS -> Projects
+ * Rolls up Planned_Progress and Actual_Progress from Activities -> Main_WBS -> Projects
  * according to the project's Progress_Method.
  */
 function restoreProgressRowsIfUnchanged_(tabName, idField, snapshots, expectedById, projectId) {
@@ -1455,11 +1455,8 @@ function recalculateProjectProgressEngine_(projectId) {
     }
     const mainWbsList = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [])
       .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
-    // Legacy Sub_WBS rows are lookup-only for resolving historical Activity parents.
-    // They never receive progress and are never included as an earned-work level.
-    const legacySubWbsList = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.SUB_WBS)
-      ? (getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(s => String(s.Project_ID || '').trim() === pid)
-      : [];
+    // Activities must reference their authoritative Main WBS directly.
+    // Retired Sub_WBS records are not consulted for parent resolution.
     let activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
       .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
 
@@ -1477,34 +1474,13 @@ function recalculateProjectProgressEngine_(projectId) {
       return seen;
     };
     const mainIds = assertUniqueIds(mainWbsList, 'Main_WBS_ID', 'Main WBS');
-    const legacySubRowsById = new Map();
-    legacySubWbsList.forEach(sub => {
-      const subId = String(sub.Sub_WBS_ID || '').trim();
-      if (!subId) return; // Unreferenced legacy samples do not participate in active validation.
-      if (!legacySubRowsById.has(subId)) legacySubRowsById.set(subId, []);
-      legacySubRowsById.get(subId).push(sub);
-    });
     if (mainWbsList.length) {
       activities.forEach(activity => {
-        const subId = String(activity.Sub_WBS_ID || '').trim();
         const mainId = String(activity.Main_WBS_ID || '').trim();
-        let legacyParentId = '';
-        if (subId) {
-          const matches = legacySubRowsById.get(subId) || [];
-          if (matches.length !== 1) throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references a missing or ambiguous legacy Sub WBS.');
-          legacyParentId = String(matches[0].Parent_Main_WBS_ID || matches[0].Parent_WBS_ID || '').trim();
-          if (!legacyParentId || !mainIds.has(legacyParentId)) {
-            throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references a legacy Sub WBS with a missing or cross-project Main WBS parent.');
-          }
-        }
-        if (mainId && legacyParentId && mainId !== legacyParentId) {
-          throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has inconsistent legacy Sub WBS parent context.');
-        }
-        const effectiveMainId = mainId || legacyParentId;
-        if (!effectiveMainId || !mainIds.has(effectiveMainId)) {
+        if (!mainId || !mainIds.has(mainId)) {
           throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has a missing or cross-project Main WBS parent.');
         }
-        activity.__Effective_Main_WBS_ID = effectiveMainId;
+        activity.__Effective_Main_WBS_ID = mainId;
       });
     }
 
