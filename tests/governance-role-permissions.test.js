@@ -11,7 +11,7 @@ const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8'
 function extract(name) {
   const start = source.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, name + ' must exist');
-  const open = codeSource.indexOf('{', start);
+  const open = source.indexOf('{', start);
   let depth = 0;
   for (let i = open; i < source.length; i++) {
     if (source[i] === '{') depth++;
@@ -226,7 +226,7 @@ test('fresh Role_Permissions bootstrap refuses execution outside the trusted own
 test('Client portfolio project summary uses an allowlist and excludes internal project fields', () => {
   const start = codeSource.indexOf('function sanitizeClientProjectSummary_(');
   assert.ok(start >= 0, 'Client project sanitizer must exist');
-  const open = source.indexOf('{', start);
+  const open = codeSource.indexOf('{', start);
   let depth = 0, end = -1;
   for (let i = open; i < codeSource.length; i++) {
     if (codeSource[i] === '{') depth++;
