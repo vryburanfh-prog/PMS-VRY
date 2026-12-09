@@ -5424,8 +5424,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const wbs = APP_STATE.wbsData || {};
       const overview = APP_STATE.projectOverviewData || {};
       const main = [...(wbs.mainWbs || []), ...(overview.mainWbs || [])];
-      const sub = [...(wbs.subWbs || []), ...(overview.subWbs || [])];
-      const acts = [...(wbs.activities || []), ...(overview.activities || [])];
+            const acts = [...(wbs.activities || []), ...(overview.activities || [])];
       const projects = APP_STATE.allProjects || [];
       const workloads = (APP_STATE.workloadState && (APP_STATE.workloadState.assignments || APP_STATE.workloadState.records)) || [];
       const directory = APP_STATE.referenceNameDirectory || {};
@@ -5434,9 +5433,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         Main_WBS_ID: directory.mainWbs && directory.mainWbs[id] || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.Module_Name || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.name,
         Related_Main_WBS_ID: directory.mainWbs && directory.mainWbs[id] || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.Module_Name || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.name,
         Parent_Main_WBS_ID: directory.mainWbs && directory.mainWbs[id] || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.Module_Name || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.name,
-        Sub_WBS_ID: directory.subWbs && directory.subWbs[id] || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.Task_Name || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.name,
-        Related_Sub_WBS_ID: directory.subWbs && directory.subWbs[id] || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.Task_Name || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.name,
-        Activity_ID: directory.activities && directory.activities[id] || acts.find(x => String(x.Activity_ID || x.id) === id)?.Activity_Name || acts.find(x => String(x.Activity_ID || x.id) === id)?.name,
+            Activity_ID: directory.activities && directory.activities[id] || acts.find(x => String(x.Activity_ID || x.id) === id)?.Activity_Name || acts.find(x => String(x.Activity_ID || x.id) === id)?.name,
         Employee_ID: directory.employees && directory.employees[id] || workloads.find(x => String(x.Employee_ID) === id)?.Employee_Name,
         Assignment_ID: workloads.find(x => String(x.Assignment_ID) === id)?.Employee_Name
       };
@@ -5466,7 +5463,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const labelFor = key => ({
         Issue_ID:'Issue ID', Issue_Subject:'Issue Subject', Issue_Description:'Issue Description',
         Course_Of_Action:'Course of Action', Corrective_Action:'Corrective Action',
-        Related_Main_WBS_ID:'Related Main WBS', Related_Sub_WBS_ID:'Related Sub WBS',
+        Related_Main_WBS_ID:'Related Main WBS',
         Responsible_Person:'Responsible Person', Resolution_Date:'Resolution Date',
         Management_Attention_Required:'Management Attention Required', Reporting_Week:'Reporting Week',
         Project_ID:'Project ID', Due_Date:'Due Date', Project_Status:'Project Status'
@@ -5485,7 +5482,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const field = (key, opts={}) => {
         if (!(key in data) || hiddenKeys.has(key)) return '';
         const value = formatValue(data[key]);
-        const referenceName = /(^|_)(Project_ID|Main_WBS_ID|Sub_WBS_ID|Activity_ID|Employee_ID|Assignment_ID)$/.test(key) ? resolveRecordReferenceName_(key, data[key]) : '';
+        const referenceName = /(^|_)(Project_ID|Main_WBS_ID|Activity_ID|Employee_ID|Assignment_ID)$/.test(key) ? resolveRecordReferenceName_(key, data[key]) : '';
         return `<div class="${opts.wide ? 'sm:col-span-2' : ''} rounded-xl border border-slate-200 bg-white p-3.5 min-w-0"><div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">${escapeHtmlSafe_(labelFor(key))}</div><div class="text-sm leading-6 text-slate-800 whitespace-pre-wrap break-words">${escapeHtmlSafe_(value)}</div>${referenceName ? `<div class="mt-1 text-xs text-indigo-700 font-medium">${escapeHtmlSafe_(referenceName)}</div>` : ''}</div>`;
       };
       const section = (heading, keys, wideKeys=[]) => {
@@ -5494,9 +5491,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       };
       let content = '';
       if (isIssue) {
-        const used = new Set(['Issue_ID','Issue_Subject','Issue_Description','Priority','Issue_Status','Project_ID','Due_Date','Responsible_Person','Related_Main_WBS_ID','Related_Sub_WBS_ID','Course_Of_Action','Corrective_Action','Resolution_Date','Remarks']);
+        const used = new Set(['Issue_ID','Issue_Subject','Issue_Description','Priority','Issue_Status','Project_ID','Due_Date','Responsible_Person','Related_Main_WBS_ID','Course_Of_Action','Corrective_Action','Resolution_Date','Remarks']);
         content += `<div class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5"><div class="flex flex-wrap items-center gap-2 mb-2">${badge(status, status.toLowerCase()==='open'?'warning':'neutral')}${badge(priority, priority.toLowerCase()==='critical'?'danger':'neutral')}<span class="text-xs text-slate-500">${escapeHtmlSafe_(String(data.Issue_ID || ''))}</span></div><div class="text-lg font-bold text-slate-900">${escapeHtmlSafe_(subject || 'Issue Details')}</div></div>`;
-        content += section('Issue Overview', ['Project_ID','Due_Date','Responsible_Person','Related_Main_WBS_ID','Related_Sub_WBS_ID']);
+        content += section('Issue Overview', ['Project_ID','Due_Date','Responsible_Person','Related_Main_WBS_ID']);
         content += section('Issue Description & Impact', ['Issue_Description','Impact','Remarks'], ['Issue_Description','Impact','Remarks']);
         content += section('Response & Resolution', ['Course_Of_Action','Corrective_Action','Resolution_Date'], ['Course_Of_Action','Corrective_Action']);
         const remaining = Object.keys(data).filter(k => !used.has(k) && !hiddenKeys.has(k));
@@ -5510,7 +5507,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           groupKeys.forEach(k => used.add(k));
           if (groupKeys.length) content += section(heading, groupKeys, groupKeys.filter(k => wideMatcher.test(k)));
         };
-        addGroup('Record Overview', /(^|_)(ID|Code|Name|Title|Subject|Category|Type|Status|Priority|Project_ID|Main_WBS_ID|Sub_WBS_ID)(_|$)/i, /Subject|Name|Title/i);
+        addGroup('Record Overview', /(^|_)(ID|Code|Name|Title|Subject|Category|Type|Status|Priority|Project_ID|Main_WBS_ID)(_|$)/i, /Subject|Name|Title/i);
         addGroup('Scope & Description', /(Description|Scope|Specification|Requirement|Deliverable|Milestone|Objective|Justification|Purpose|Impact|Accomplishment)/i, /(Description|Scope|Specification|Requirement|Deliverable|Objective|Justification|Purpose|Impact|Accomplishment)/i);
         addGroup('Schedule & Ownership', /(Date|Due|Start|End|Schedule|Duration|Responsible|Owner|Lead|Assigned|Employee|Team|Department|Vendor|Supplier|Contractor|Location)/i, /(Responsible|Owner|Lead|Assigned|Team|Department|Location)/i);
         addGroup('Progress & Commercial Details', /(Progress|Percent|Quantity|Unit|Rate|Amount|Cost|Budget|Actual|Committed|Variance|Currency|Payment|Invoice|PO_|Reference|Burn)/i, /(Description|Reference)/i);
@@ -6012,10 +6009,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const tasks = w.tasks || [];
       (w.mainWbs || []).forEach(main => {
         rows.push({'Level':'Main WBS','ID':main.Main_WBS_ID,'Name':main.Module_Name,'Responsible':main.Responsible_Team_Lead,'Weight':main.WBS_Weight,'Progress':main.Actual_Progress,'Baseline Start':main.Baseline_Start_Date,'Baseline Finish':main.Baseline_Finish_Date,'Duration (days)':main.Baseline_Duration,'Status':main.Status});
-        (w.activities || []).filter(activity => {
-          const legacy = (w.legacySubWbs || w.subWbs || []).find(row => String(row.Sub_WBS_ID || '') === String(activity.Sub_WBS_ID || ''));
-          return String(activity.Main_WBS_ID || (legacy && legacy.Parent_Main_WBS_ID) || '') === String(main.Main_WBS_ID);
-        }).forEach(activity => {
+        (w.activities || []).filter(activity => String(activity.Main_WBS_ID || '') === String(main.Main_WBS_ID)).forEach(activity => {
           rows.push({'Level':'  Activity','ID':activity.Activity_ID,'Name':activity.Activity_Name,'Responsible':activity.Responsible_Person,'Weight':activity.Activity_Weight,'Progress':activity.Actual_Progress,'Baseline Start':activity.Baseline_Start_Date,'Baseline Finish':activity.Baseline_Finish_Date,'Forecast Finish':activity.Forecast_Finish_Date,'Duration (days)':activity.Baseline_Duration,'Variance (days)':activity.Schedule_Variance_Days,'Critical Path':criticalIds.has(String(activity.Activity_ID)),'Status':activity.Status});
           subActivities.filter(sub => String(sub.Activity_ID || '') === String(activity.Activity_ID)).forEach(sub => {
             rows.push({'Level':'    Sub-Activity','ID':sub.Sub_Activity_ID,'Name':sub.Sub_Activity_Name,'Responsible':sub.Responsible_Person,'Weight':sub.Activity_Weight,'Progress':sub.Actual_Progress,'Baseline Start':sub.Baseline_Start_Date,'Baseline Finish':sub.Baseline_Finish_Date,'Duration (days)':sub.Baseline_Duration,'Status':sub.Status});
@@ -6025,7 +6019,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           });
         });
       });
-      openPrintDocument_('Project Execution Hierarchy & Schedule Tree', reportHeader_('Project Execution Hierarchy & Schedule Tree', project) + '<p class="muted">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task. Legacy Sub WBS records are retained separately for traceability.</p><h2>Execution Hierarchy &amp; Schedule</h2>' + reportTable_(rows) + '<h2>Schedule Dependencies</h2>' + reportTable_((w.dependencies || []).map(d => ({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
+      openPrintDocument_('Project Execution Hierarchy & Schedule Tree', reportHeader_('Project Execution Hierarchy & Schedule Tree', project) + '<p class="muted">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task.</p><h2>Execution Hierarchy &amp; Schedule</h2>' + reportTable_(rows) + '<h2>Schedule Dependencies</h2>' + reportTable_((w.dependencies || []).map(d => ({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
     }
     function exportCurrentModuleReport_() {
       const tab=APP_STATE.selectedProjectTab; const pid=APP_STATE.selectedProjectId; if(!pid)return;
