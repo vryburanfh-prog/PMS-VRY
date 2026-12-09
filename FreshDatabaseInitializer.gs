@@ -1,10 +1,10 @@
 /**
  * Guarded fresh-database initializer.
  *
- * This module is intentionally fail-closed while the canonical schema manifest
- * remains non-authoritative. It creates a separate spreadsheet only after the
- * manifest is explicitly approved and the effective user matches the configured
- * database owner. It never changes PM_DATABASE_SPREADSHEET_ID.
+ * This module requires the canonical source-derived schema manifest to be
+ * approved and the effective user to match the configured database owner.
+ * It creates a separate spreadsheet only; it never changes
+ * PM_DATABASE_SPREADSHEET_ID or modifies an existing database.
  */
 
 function validateFreshDatabaseManifest_(schemaManifest) {
