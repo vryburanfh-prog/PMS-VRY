@@ -69,3 +69,12 @@ test('user create, edit, status, delete and password reset handlers inspect API 
 test('Reset Password is rendered only for an explicitly verified password-login flag', () => {
   assert.match(html, /u\.Has_Password_Login === true && role\.toLowerCase\(\) !== 'administrator'/);
 });
+
+test('user-list refresh and edit-modal loading surface API errors instead of reporting missing users', () => {
+  const reload = extractFunction('reloadAdminUsersList_');
+  assert.match(reload, /getPmsApiFailureMessage_\(res,/);
+  assert.match(reload, /onLoaded\(null, error\)/);
+  const open = extractFunction('openEditUserModal_');
+  assert.match(open, /getPmsApiFailureMessage_\(res,/);
+  assert.match(open, /Unable to load user:/);
+});
