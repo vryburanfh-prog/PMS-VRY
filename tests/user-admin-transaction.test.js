@@ -125,16 +125,19 @@ test('admin user listing validates unique user, email, credential and assignment
   const assignmentId = body.indexOf("assertUniqueVisibleRowIds_(assignmentRows, 'Assignment_ID'");
   const usersRead = body.indexOf('const userRows =');
   const userId = body.indexOf("assertUniqueVisibleRowIds_(userRows, 'User_ID'");
-  const email = body.indexOf("assertUniqueNormalizedUserEmails_(userRows, 'User administration')");
+  const email = body.indexOf("assertUniqueNormalizedUserEmails_(userRows, 'User administration', passwordUserIds)");
   assert.ok(credentialRead >= 0 && credentialId > credentialRead && credentialUser > credentialId &&
     assignmentRead > credentialUser && assignmentId > assignmentRead &&
     usersRead > assignmentId && userId > usersRead && email > userId,
     'the admin list must validate every identity source before mapping user rows');
 
   const helper = vm.runInNewContext('(' + extractFunction('assertUniqueNormalizedUserEmails_') + ')');
-  assert.equal(helper([{ Email: 'A@example.com' }, { Email: 'b@example.com' }], 'User test'), true);
-  assert.throws(() => helper([{ Email: 'A@example.com' }, { Email: 'a@example.com' }], 'User test'), /duplicate normalized Email/);
-  assert.throws(() => helper([{ Email: '' }], 'User test'), /missing Email/);
+  assert.equal(helper([{ User_ID: 'USR-1', Email: 'A@example.com' }, { User_ID: 'USR-2', Email: 'b@example.com' }], 'User test'), true);
+  assert.throws(() => helper([{ User_ID: 'USR-1', Email: 'A@example.com' }, { User_ID: 'USR-2', Email: 'a@example.com' }], 'User test'), /duplicate normalized Email/);
+  assert.equal(helper([{ User_ID: 'USR-3', Email: '' }], 'User test', new Set(['USR-3'])), true,
+    'an account with a blank email is valid only when its User_ID has an active password credential');
+  assert.throws(() => helper([{ User_ID: 'USR-4', Email: '' }], 'User test', new Set()), /missing Email and no active password-login credential/);
+  assert.throws(() => helper([{ User_ID: 'USR-3', Email: '' }], 'User test', new Set(['USR-4'])), /missing Email and no active password-login credential/);
 });
 
 test('apiToggleUserStatus rejects non-Boolean status inputs before acquiring the mutation lock', () => {
