@@ -93,7 +93,7 @@ test('database import rejects populated source/target tables missing on the othe
   const helper = extractFunction('assertDatabaseImportCoverage_');
   const tabs = [
     'USERS', 'AUTH_CREDENTIALS', 'AUTH_SESSIONS', 'ROLE_PERMISSIONS', 'AUDIT_LOGS', 'SYSTEM_SETTINGS',
-    'PROJECT_CALENDARS', 'PROJECTS', 'PROJECT_ASSIGNMENTS', 'MAIN_WBS', 'SUB_WBS', 'ACTIVITIES',
+    'PROJECT_CALENDARS', 'PROJECTS', 'PROJECT_ASSIGNMENTS', 'MAIN_WBS', 'ACTIVITIES',
     'DEPENDENCIES', 'BASELINES', 'PROGRESS_UPDATES', 'MILESTONES', 'DELIVERABLES',
     'PERMITS', 'RISKS', 'ISSUES', 'REPOSITORY', 'WEEKLY_REPORTS', 'TEAM_WORKLOAD',
     'APPROVALS', 'PROCUREMENT', 'FINANCIAL',
