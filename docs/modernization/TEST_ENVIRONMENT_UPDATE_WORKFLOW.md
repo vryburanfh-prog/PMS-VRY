@@ -67,6 +67,10 @@ Reconciliation rules:
 
 The schema-approved initializer and owner-only first-Administrator bootstrap are implemented and covered by Node/VM tests, but neither has been run against Google Sheets. They create a separate spreadsheet and do not bind or repoint the WebApp. TEST execution identity, WebApp database binding, TEST deployment, and live acceptance remain separate gates. Do not modify the currently bound or production database.
 
+### Read-only TEST spreadsheet audit
+
+Before initialization or binding, the owner can run `auditPmsDatabaseSchemaReadOnly_` from the Apps Script editor. Set Script Properties `PM_DATABASE_BINDING_OWNER_EMAIL` to the verified owner email and `PM_TEST_DATABASE_SPREADSHEET_ID` to the explicit isolated TEST spreadsheet ID. These properties do not bind the WebApp database. Run the function with no arguments; it opens only the TEST ID, verifies Drive ownership, and reports all 47 tab names, ordered-header hashes, and row counts. It performs no writes and does not expose cell values, user records, credentials, or spreadsheet names. Record the returned report before any schema initialization, Administrator bootstrap, or database-binding step.
+
 ## WebApp database binding
 
 A container-bound Apps Script project and its WebApp deployment are related, but execution context matters. Opening the script from Sheets → Extensions establishes the container relationship for editor/menu workflows. It does not prove that `SpreadsheetApp.getActiveSpreadsheet()` will return the intended database during a WebApp request.
