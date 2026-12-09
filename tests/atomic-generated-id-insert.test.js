@@ -1017,21 +1017,25 @@ test('dedicated financial delete runs EVM reference preflight before deleting', 
     'financial delete must run reference preflight before deleting');
 });
 
-test('financial and workload writes validate project-owned WBS references before persistence', () => {
+test('financial, procurement and workload writes validate Main WBS references before persistence', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-  for (const [name, domain] of [
-    ['apiSaveFinancialItem', 'cost'],
-    ['apiSaveProcurementItem', 'cost'],
-    ['apiSaveTeamWorkloadAssignment', 'resources']
-  ]) {
+  for (const name of ['apiSaveFinancialItem', 'apiSaveProcurementItem']) {
     const start = code.indexOf('function ' + name + '(');
     const end = code.indexOf('\\nfunction ', start + 10);
     const fn = code.slice(start, end < 0 ? code.length : end);
-    const validation = "changeSetValidateProjectReferences_('" + domain + "', pid, record)";
-    assert.ok(fn.includes(validation), name + ' must validate WBS ownership');
+    const validation = "changeSetValidateProjectReferences_('cost', pid, record)";
+    assert.ok(fn.includes(validation), name + ' must validate Main WBS ownership');
     assert.ok(fn.indexOf(validation) < fn.indexOf('saveRecordAndAuditUnderLock_'),
       name + ' must validate references before writing');
   }
+  const start = code.indexOf('function apiSaveTeamWorkloadAssignment(');
+  const end = code.indexOf('\\nfunction ', start + 10);
+  const workload = code.slice(start, end < 0 ? code.length : end);
+  const validation = "findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID)";
+  assert.ok(workload.includes(validation), 'workload must resolve the direct Main WBS');
+  assert.ok(workload.includes("assertRecordProjectOwnership_(main, pid, 'Workload Main WBS')"));
+  assert.ok(workload.indexOf(validation) < workload.indexOf('saveRecordAndAuditUnderLock_'),
+    'workload must validate Main WBS before writing');
 });
 
 
