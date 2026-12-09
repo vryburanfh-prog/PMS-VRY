@@ -273,124 +273,42 @@ test('change-set adapter rejects reserved and workflow fields instead of silentl
  assert.ok(source.includes("'Probability', 'Impact_Level', 'Risk_Rating'"));
 });
 
-test('dedicated WBS delete endpoint reuses cross-module preflight for Main WBS and Activities and checks Sub WBS references', () => {
+test('dedicated WBS delete endpoint uses Main WBS and Activity preflight only', () => {
  const start = code.indexOf('function apiDeleteWbsRecord(');
- const end = code.indexOf('\nfunction assertScheduleActivityPermission_', start);
+ const end = code.indexOf('\\nfunction assertScheduleActivityPermission_', start);
  assert.ok(start >= 0 && end > start);
  const body = code.slice(start, end);
  assert.ok(body.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
  assert.ok(body.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
- for (const field of ['Sub_WBS_ID', 'Related_Sub_WBS_ID', 'WBS_ID']) assert.ok(body.includes("'" + field + "'"));
  assert.ok(body.includes('changeSetHasProjectReference_'));
-});
-
-test('legacy Sub WBS archive fails closed while progress, finance, workload, risk, quality or EVM references remain', () => {
- const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
- const end = code.indexOf('\nfunction apiSetWbsRecordArchived(', start);
- assert.ok(start >= 0 && end > start);
- const tabs = {
-  Activities: [], Progress_Updates: [], Financial_Monitoring: [], Team_Workload: [], Risks: [],
-  Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], EVM_Earned_Value_Evidence: [], Dependencies: []
- };
- const context = {
-  DB_CONFIG: { TABS: {
-   ACTIVITIES: 'Activities', PROGRESS_UPDATES: 'Progress_Updates', FINANCIAL: 'Financial_Monitoring',
-   TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
-   QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR',
-   EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence', DEPENDENCIES: 'Dependencies'
-  } },
-  getOptionalTableRecords_: tab => tabs[tab] || [],
-  getTableRecords_: tab => tabs[tab] || [],
-  isActiveDependencyRecord_: row => row.Active !== false
- };
- vm.createContext(context);
- vm.runInContext(code.slice(start, end), context);
- for (const [tab, field] of [
-  ['Activities', 'Sub_WBS_ID'], ['Progress_Updates', 'Sub_WBS_ID'],
-  ['Financial_Monitoring', 'Sub_WBS_ID'], ['Team_Workload', 'Sub_WBS_ID'],
-  ['Risks', 'Related_Sub_WBS_ID'], ['Quality_Inspections', 'WBS_ID'],
-  ['Quality_Acceptance', 'WBS_ID'], ['Quality_NCR', 'WBS_ID'],
-  ['EVM_Earned_Value_Evidence', 'WBS_ID']
- ]) {
-  tabs[tab] = [{ Project_ID: 'P-1', [field]: 'SW-1' }];
-  assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /record references it/);
-  tabs[tab] = [];
- }
- tabs.Progress_Updates = [{ Sub_WBS_ID: 'SW-1' }];
- assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /missing or inconsistent project ownership/);
- assert.ok(code.includes("changeSetHasUnifiedActionReference_('WBS_Structure', recordId, pid)"));
+ assert.doesNotMatch(body, /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID|type === 'sub'/);
 });
 
 test('WBS restore validates active project and parent ancestry before restoring descendants', () => {
  assert.ok(code.includes("if (!archiveFlag) {"));
  assert.ok(code.includes("Restore the project before restoring its Main WBS records."));
  assert.ok(code.includes("resolveExecutionParent_('MAIN_WBS', existing.Main_WBS_ID, pid)"));
- assert.ok(code.includes("Cannot restore this legacy Sub WBS without its Main WBS parent."));
 });
 
-test('Main WBS deletion matrix includes progress-update references and legacy Sub WBS parent aliases', () => {
- const start = source.indexOf('function changeSetHasProjectReference_(');
- const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
+test('change-set validates Main WBS references by project ownership only', () => {
+ const start = source.indexOf('function changeSetAssertProjectReference_(');
+ const end = source.indexOf('\\nfunction changeSetDomainRecord_(', start);
  assert.ok(start >= 0 && end > start);
- const tables = {
-  Sub_WBS: [{ Project_ID: 'P-1', Parent_WBS_ID: 'MW-1' }],
-  Activities: [], Sub_Activities: [], Tasks: [], Progress_Updates: [], Financial_Monitoring: [], Procurement_Logistics: [],
-  Team_Workload: [], Risks: [], Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [],
-  EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
- };
+ const rows = { Main_WBS: [
+  { Main_WBS_ID: 'MW-1', Project_ID: 'P-1' },
+  { Main_WBS_ID: 'MW-2', Project_ID: 'P-2' }
+ ] };
  const context = {
-  DB_CONFIG: { TABS: {
-   SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks',
-   PROGRESS_UPDATES: 'Progress_Updates', FINANCIAL: 'Financial_Monitoring', PROCUREMENT: 'Procurement_Logistics', TEAM_WORKLOAD: 'Team_Workload',
-   RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_ACCEPTANCE: 'Quality_Acceptance',
-   QUALITY_NCR: 'Quality_NCR', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
-   EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
-  } },
-  getTableRecords_: tab => tables[tab] || [],
-  isActiveDependencyRecord_: row => row.Active !== false
- };
- vm.createContext(context);
- vm.runInContext(source.slice(start, end), context);
- assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
- tables.Sub_WBS = [];
- tables.Progress_Updates = [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }];
- assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
-});
-
-test('change-set validates Main/Sub WBS foreign keys against project ownership and parent linkage', () => {
- const startA = source.indexOf('function changeSetAssertProjectReference_(');
- const endA = source.indexOf('\nfunction changeSetDomainRecord_(', startA);
- assert.ok(startA >= 0 && endA > startA);
- const rows = {
-  Main_WBS: [
-   { Main_WBS_ID: 'MW-1', Project_ID: 'P-1' },
-   { Main_WBS_ID: 'MW-2', Project_ID: 'P-2' }
-  ],
-  Sub_WBS: [
-   { Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' },
-   { Sub_WBS_ID: 'SW-2', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-2' }
-  ]
- };
- const context = {
-  DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+  DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
   getTableRecords_: tab => rows[tab] || []
  };
  vm.createContext(context);
- vm.runInContext(source.slice(startA, endA), context);
- assert.equal(context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }), true);
+ vm.runInContext(source.slice(start, end), context);
+ assert.equal(context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1' }), true);
  assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-2' }), /another project/);
- assert.throws(() => context.changeSetValidateProjectReferences_('resources', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-2' }), /does not belong/);
- assert.throws(() => context.changeSetValidateProjectReferences_('resources', 'P-1', { Sub_WBS_ID: 'SW-1' }), /requires a Main WBS/);
-
+ assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MISSING' }), /not found/);
  rows.Main_WBS.push({ Main_WBS_ID: 'MW-1', Project_ID: 'P-1' });
- assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1' }), /ID is duplicated/);
- rows.Main_WBS.pop();
- rows.Sub_WBS.push({ Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' });
- assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }), /ID is duplicated/);
- rows.Sub_WBS.pop();
- assert.throws(() => context.changeSetValidateProjectReferences_('cost', 'P-1', { Main_WBS_ID: 'MISSING' }), /not found/);
- assert.equal(context.changeSetValidateProjectReferences_('risk', 'P-1', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }), true);
- assert.throws(() => context.changeSetValidateProjectReferences_('risk', 'P-1', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-2' }), /does not belong/);
+ assert.throws(() => context.changeSetValidateProjectReferences_('schedule', 'P-1', { Main_WBS_ID: 'MW-1' }), /duplicated/);
 });
 
 test('change-set delete preflight protects WBS, CPM, quality, EVM and action references', () => {
@@ -403,7 +321,7 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  };
  const context = {
   DB_CONFIG: { TABS: {
-   SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', DELIVERABLES: 'Deliverables', MILESTONES: 'Milestones', FINANCIAL: 'Financial_Monitoring',
+   ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', DELIVERABLES: 'Deliverables', MILESTONES: 'Milestones', FINANCIAL: 'Financial_Monitoring',
    PROCUREMENT: 'Procurement_Logistics', TEAM_WORKLOAD: 'Team_Workload', RISKS: 'Risks', QUALITY_INSPECTIONS: 'Quality_Inspections',
    QUALITY_ACCEPTANCE: 'Quality_Acceptance', QUALITY_NCR: 'Quality_NCR', PROGRESS_UPDATES: 'Progress_Updates', EVM_EARNED_VALUE_EVIDENCE: 'EVM_Earned_Value_Evidence',
    EVM_ACTUAL_COSTS: 'EVM_Actual_Costs', UNIFIED_ACTIONS: 'Unified_Actions'
@@ -500,7 +418,7 @@ test('Apps Script change sets enforce positive domain field allowlists and disab
  vm.createContext(context);
  vm.runInContext(source.slice(start, end), context);
  assert.doesNotThrow(() => context.changeSetValidatePayloadFields_('schedule', 'update', { Activity_Name: 'Updated activity' }));
- assert.doesNotThrow(() => context.changeSetValidatePayloadFields_('risk', 'update', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }));
+ assert.doesNotThrow(() => context.changeSetValidatePayloadFields_('risk', 'update', { Related_Main_WBS_ID: 'MW-1' }));
  assert.throws(() => context.changeSetValidatePayloadFields_('schedule', 'update', { Forecast_Start_Date: '2027-01-01' }), /derived, financial, dependency or workflow-controlled field/);
  assert.throws(() => context.changeSetValidatePayloadFields_('schedule', 'update', { Unreviewed_Column: 'value' }), /not allowlisted for domain schedule/);
  assert.throws(() => context.changeSetValidatePayloadFields_('schedule', 'create', { Activity_Name: 'New activity' }), /create operations are disabled/);
@@ -534,7 +452,7 @@ test('change-set allowlist fields exist in the canonical module write models', (
  const riskEnd = presentation.indexOf("\n      'Issues':", riskStart);
  assert.ok(riskStart >= 0 && riskEnd > riskStart);
  const riskForm = presentation.slice(riskStart, riskEnd);
- for (const field of ['Risk_Description', 'Risk_Cause', 'Potential_Impact', 'Risk_Owner', 'Mitigation_Plan', 'Contingency_Plan', 'Remarks', 'Related_Main_WBS_ID', 'Related_Sub_WBS_ID']) {
+ for (const field of ['Risk_Description', 'Risk_Cause', 'Potential_Impact', 'Risk_Owner', 'Mitigation_Plan', 'Contingency_Plan', 'Remarks', 'Related_Main_WBS_ID']) {
   assert.ok(riskForm.includes("name: '" + field + "'"), 'risk field ' + field);
  }
  const documentStart = database.indexOf('ensureSheetAndHeaders(DB_CONFIG.TABS.DOCUMENT_REGISTER');
@@ -600,29 +518,24 @@ test('Weekly Report deletion preserves Unified Action source references', () => 
 });
 
 
-test('cross-module WBS references reject archived nodes and preserve Weekly Report links', () => {
+test('cross-module WBS references reject archived Main WBS and preserve Weekly Report links', () => {
  const start = source.indexOf('function changeSetAssertProjectReference_(');
- const end = source.indexOf('\nfunction changeSetValidateProjectReferences_(', start);
+ const end = source.indexOf('\\nfunction changeSetValidateProjectReferences_(', start);
  assert.ok(start >= 0 && end > start);
  const rows = {
-  Main_WBS: [{ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: 'TRUE' }],
-  Sub_WBS: [{ Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' }]
+  Main_WBS: [{ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: 'TRUE' }]
  };
  const context = {
-  DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+  DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
   getTableRecords_: tab => rows[tab] || []
  };
  vm.createContext(context);
  vm.runInContext(source.slice(start, end), context);
  assert.throws(() => context.changeSetAssertProjectReference_('Main_WBS', 'Main_WBS_ID', 'MW-1', 'P-1', 'Record Main WBS'), /reference is archived/);
- rows.Main_WBS[0].Is_Archived = false;
- rows.Sub_WBS[0].Is_Archived = true;
- assert.throws(() => context.changeSetAssertProjectReference_('Sub_WBS', 'Sub_WBS_ID', 'SW-1', 'P-1', 'Record Sub WBS'), /reference is archived/);
-
  const mainDeleteStart = source.indexOf('function changeSetValidateDeleteSafety_(');
- const mainDeleteEnd = source.indexOf('\nfunction changeSetDomainRecord_(', mainDeleteStart);
+ const mainDeleteEnd = source.indexOf('\\nfunction changeSetDomainRecord_(', mainDeleteStart);
  const deleteBody = source.slice(mainDeleteStart, mainDeleteEnd);
- assert.ok(deleteBody.includes('[DB_CONFIG.TABS.WEEKLY_REPORTS, \'Main_WBS_ID\']'));
+ assert.ok(deleteBody.includes("[DB_CONFIG.TABS.WEEKLY_REPORTS, 'Main_WBS_ID']"));
  assert.ok(code.includes("[DB_CONFIG.TABS.WEEKLY_REPORTS, ['Main_WBS_ID'], 'Weekly Report']"));
  assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Activities."));
  assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Progress Logs."));
@@ -630,10 +543,9 @@ test('cross-module WBS references reject archived nodes and preserve Weekly Repo
  assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Weekly Reports."));
 });
 
-
-test('Main and legacy Sub WBS archive guards preserve Deliverable and Milestone references', () => {
+test('Main WBS archive guards preserve Deliverable and Milestone references', () => {
  const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
- const end = code.indexOf('\nfunction apiSetWbsRecordArchived(', start);
+ const end = code.indexOf('\\nfunction apiSetWbsRecordArchived(', start);
  assert.ok(start >= 0 && end > start);
  const tabs = { Weekly_Reports: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }] };
  const context = {
@@ -657,21 +569,7 @@ test('Main and legacy Sub WBS archive guards preserve Deliverable and Milestone 
  tabs.Deliverables = [];
  tabs.Milestones = [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }];
  assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /Milestone record references it/);
- tabs.Milestones = [];
- tabs.Deliverables = [{ Project_ID: 'P-1', Sub_WBS_ID: 'SW-1' }];
- assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /Deliverable record references it/);
- tabs.Deliverables = [];
- tabs.Milestones = [{ Project_ID: 'P-1', Sub_WBS_ID: 'SW-1' }];
- assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /Milestone record references it/);
- tabs.Milestones = [{ Sub_WBS_ID: 'SW-1' }];
- assert.throws(() => context.assertWbsArchiveReferenceSafe_('sub', 'SW-1', 'P-1'), /missing or inconsistent project ownership/);
- const deleteStart = code.indexOf('function apiDeleteWbsRecord(');
- const deleteEnd = code.indexOf('\nfunction ', deleteStart + 1);
- const deleteBody = code.slice(deleteStart, deleteEnd);
- assert.ok(deleteBody.includes("[DB_CONFIG.TABS.DELIVERABLES, 'Sub_WBS_ID']"));
- assert.ok(deleteBody.includes("[DB_CONFIG.TABS.MILESTONES, 'Sub_WBS_ID']"));
 });
-
 test('Main WBS ordinary save cannot bypass archived record or project restore controls', () => {
  const start = code.indexOf('function apiSaveMainWbs(');
  const end = code.indexOf('\nfunction ', start + 1);
