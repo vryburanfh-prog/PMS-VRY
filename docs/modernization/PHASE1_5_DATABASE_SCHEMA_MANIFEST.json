@@ -322,22 +322,6 @@
       "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
-      "tableKey": "SUB_WBS",
-      "sheetName": "Sub_WBS",
-      "module": "Legacy WBS compatibility",
-      "status": "retired-optional-compatibility-no-fresh-header",
-      "headers": null,
-      "additiveHeaders": [],
-      "changeSetMetadataHeaders": [],
-      "source": {
-        "file": "Database.gs",
-        "function": "runPMSecurityMigration_"
-      },
-      "operationalDataPolicy": "excluded-from-fresh-initialization",
-      "notes": "Retired hierarchy level; not required for a fresh database and not part of the active execution hierarchy. Retain only as an optional legacy compatibility/archive tab when an existing database needs it. Do not create, seed, migrate, or populate historical Sub_WBS rows in a fresh database. Its historical header order is not a fresh-initialization blocker.",
-      "freshInitializationRequired": false
-    },
-    {
       "tableKey": "ACTIVITIES",
       "sheetName": "Activities_Schedule",
       "module": "WBS and execution",
@@ -1636,5 +1620,20 @@
     }
   ],
   "unresolvedRequiredHeaderTables": [],
-  "statusReason": "All 18 formerly unresolved required tables now have source-derived ordered headers. The manifest remains non-authoritative pending source/header parity tests, complete table inventory checks, and a verified WebApp-to-database binding strategy."
+  "statusReason": "All 47 required fresh-initialization tables have source-derived ordered headers. The retired Sub_WBS compatibility tab is separately declared as optional and excluded from fresh initialization. The manifest remains non-authoritative pending source/header parity tests, complete table inventory checks, and a verified WebApp-to-database binding strategy.",
+  "optionalCompatibilityTabs": [
+    {
+      "tableKey": "SUB_WBS",
+      "sheetName": "Sub_WBS",
+      "reason": "Retired hierarchy level; not required for a fresh database and not part of the active execution hierarchy. Retain only as an optional legacy compatibility/archive tab when an existing database needs it. Do not create, seed, migrate, or populate historical Sub_WBS rows in a fresh database. Its historical header order is not a fresh-initialization blocker."
+    }
+  ],
+  "seedPolicy": {
+    "rolePermissions": "seed-default-role-permission-matrix",
+    "users": "empty-until-owner-only-first-administrator-bootstrap",
+    "systemSettings": "headers-only-no-seed",
+    "projectCalendars": "headers-only-no-default-calendar-record",
+    "businessAndOperationalTables": "empty",
+    "historyAndAuditTables": "empty-at-initialization"
+  }
 }
