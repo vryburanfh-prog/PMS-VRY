@@ -769,7 +769,7 @@ test('V2 validates admin, calendar, project-control and database-transfer respon
 
  assert.throws(() => context.validateApiV2Response_('apiCreateUser', {
   success: true, user: null
- }), /Invalid response field user/);
+ }), /Malformed user response record/);
  assert.throws(() => context.validateApiV2Response_('apiCreateUser', {
   success: true, user: { Email: 'pm@example.test' }
  }), /Missing response field user.User_ID/);
