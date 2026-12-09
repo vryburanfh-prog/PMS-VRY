@@ -8707,8 +8707,15 @@ function canManageProject_() {
             const users = Array.isArray(res.users) ? res.users : [];
             renderAdminUsersTable(users);
             if (typeof onLoaded === 'function') onLoaded(users, null);
-          } else if (typeof onLoaded === 'function') {
-            onLoaded(null, new Error('The server did not return a successful user-list response.'));
+          } else {
+            const failure = getPmsApiFailureMessage_(res, 'The server did not return a successful user-list response.');
+            const error = new Error(failure);
+            const msgEl = document.getElementById('admin-user-status-msg');
+            if (msgEl) {
+              msgEl.className = 'text-sm font-medium text-rose-600';
+              msgEl.textContent = failure;
+            }
+            if (typeof onLoaded === 'function') onLoaded(null, error);
           }
         })
         .withFailureHandler(err => {
@@ -8796,7 +8803,9 @@ function canManageProject_() {
     function openEditUserModal_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        const user = (res.users || []).find(u => String(u.User_ID || '').trim() === String(userId || '').trim());
+        const failure = getPmsApiFailureMessage_(res, 'The server could not load the user list.');
+        if (failure) return alert('Unable to load user: ' + failure);
+        const user = (Array.isArray(res.users) ? res.users : []).find(u => String(u.User_ID || '').trim() === String(userId || '').trim());
         if (!user) return alert('User record not found. Refresh the list and try again.');
         populateUserProjectOptions_();
         document.getElementById('edit-user-id').value = user.User_ID;
