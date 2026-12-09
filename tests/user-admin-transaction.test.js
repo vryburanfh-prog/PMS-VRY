@@ -238,26 +238,28 @@ test('session rollback restores only the original session with Revoked_At as the
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 test('username/password-only users can open and submit the edit form without a Google email', () => {
-  const emailMarkup = html.match(/<input id="edit-user-email"[^>]*>/);
-  assert.ok(emailMarkup, 'edit email input must exist');
-  assert.match(emailMarkup[0], /type="email"/);
-  assert.doesNotMatch(emailMarkup[0], /\\brequired\\b/,
+  const emailStart = html.indexOf('<input id="edit-user-email"');
+  const emailEnd = html.indexOf('>', emailStart);
+  assert.ok(emailStart >= 0 && emailEnd > emailStart, 'edit email input must exist');
+  const emailMarkup = html.slice(emailStart, emailEnd + 1);
+  assert.ok(emailMarkup.includes('type="email"'));
+  assert.ok(!emailMarkup.includes('required'),
     'Google email must be optional in the edit form for password-login users');
-  assert.match(emailMarkup[0], /Leave blank for username\\/password login/);
+  assert.ok(emailMarkup.includes('Leave blank for username/password login'));
   const submit = html.slice(html.indexOf('function handleEditUserSubmit(e)'), html.indexOf('function handleAddUserSubmit(e)'));
-  assert.match(submit, /email:\\s*document\\.getElementById\\('edit-user-email'\\)\\.value\\.trim\\(\\)/);
+  assert.ok(submit.includes("email: document.getElementById('edit-user-email').value.trim()"));
   const open = html.slice(html.indexOf('function openEditUserModal_('), html.indexOf('function closeEditUserModal_('));
-  assert.match(open, /String\\(u\\.User_ID \\|\\| ''\\)\\.trim\\(\\) === String\\(userId \\|\\| ''\\)\\.trim\\(\\)/,
+  assert.ok(open.includes("String(u.User_ID || '').trim() === String(userId || '').trim()"),
     'user lookup must normalize incidental whitespace around User_ID');
 });
 
 test('admin user status rendering treats Boolean false and textual FALSE as inactive', () => {
   const renderer = html.slice(html.indexOf('function renderAdminUsersTable('), html.indexOf('function renderUsersTable('));
-  assert.match(renderer, /u\\.Is_Active === true/);
-  assert.match(renderer, /String\\(u\\.Is_Active == null \\? '' : u\\.Is_Active\\)\\.trim\\(\\)\\.toUpperCase\\(\\)/);
-  assert.doesNotMatch(renderer, /String\\(u\\.Is_Active \\|\\| 'TRUE'\\)/,
+  assert.ok(renderer.includes("u.Is_Active === true"));
+  assert.ok(renderer.includes("['TRUE', 'YES', '1'].includes(String(u.Is_Active == null ? '' : u.Is_Active).trim().toUpperCase())"));
+  assert.ok(!renderer.includes("String(u.Is_Active || 'TRUE')"),
     'Boolean false must not be replaced by the default-active value');
   const secondRenderer = html.slice(html.indexOf('function renderUsersTable('), html.indexOf('function handleToggleUserActive('));
-  assert.match(secondRenderer, /u\\.Is_Active === true/);
-  assert.match(secondRenderer, /'TRUE', 'YES', '1'/);
+  assert.ok(secondRenderer.includes("u.Is_Active === true"));
+  assert.ok(secondRenderer.includes("['TRUE', 'YES', '1']"));
 });
