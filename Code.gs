@@ -4956,7 +4956,7 @@ function assertGovernedRegistryRecordDeleteSafe_(tabName, recordId, projectId, r
   const pid = String(projectId || '').trim();
   if (!tab || !id || !pid) throw new Error('Registry table, record ID and project ID are required for delete validation.');
   const hierarchyTabs = [
-    DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.SUB_WBS, DB_CONFIG.TABS.ACTIVITIES,
+    DB_CONFIG.TABS.MAIN_WBS, DB_CONFIG.TABS.ACTIVITIES,
     DB_CONFIG.TABS.SUB_ACTIVITIES, DB_CONFIG.TABS.TASKS
   ].filter(Boolean);
   if (hierarchyTabs.indexOf(tab) !== -1) {
