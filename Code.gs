@@ -1368,6 +1368,14 @@ function apiAdminDeleteUser(userId, confirmationText) {
         assignmentSnapshots.map(function (r) { return r.Assignment_ID; }));
 
       deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]);
+      // Do not report success unless a fresh read confirms the profile is absent.
+      // This catches silent no-op deletions before the transaction can commit.
+      const remainingUserRows = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (row) {
+        return String(row.User_ID || '').trim() === id;
+      });
+      if (remainingUserRows.length) {
+        throw new Error('User profile deletion could not be verified; the account remains in the Users table.');
+      }
       if (targetRole === 'Administrator') removeTrustedAdminEmail_(target.Email);
     } catch (error) {
       const rollbackErrors = [];
