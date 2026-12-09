@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json'), 'utf8'));
@@ -26,6 +27,88 @@ test('Phase 1–5 schema inventory covers every current DB_CONFIG tab exactly on
   assert.deepEqual(manifest.tables.filter(item => item.auxiliary).map(item => item.sheetName).sort(),
     ['Client_Presentations', 'Escalations', 'PMO_Snapshots'].sort());
   assert.equal(new Set(manifest.tables.map(item => item.tableKey)).size, manifest.tables.length);
+});
+
+function createMasterSpreadsheetResolver(properties, spreadsheetApi, effectiveEmail) {
+  const match = databaseSource.match(/^function getMasterSpreadsheet_\(\) \{[\s\S]*?^\}/m);
+  assert.ok(match, 'getMasterSpreadsheet_ must exist');
+  return vm.runInNewContext('(' + match[0] + ')', {
+    PropertiesService: {
+      getScriptProperties: () => ({ getProperty: key => properties[key] || '' })
+    },
+    Session: { getEffectiveUser: () => ({ getEmail: () => effectiveEmail || '' }) },
+    SpreadsheetApp: spreadsheetApi
+  });
+}
+
+test('explicit database binding uses the exact spreadsheet only under the verified deploying identity', () => {
+  const id = '1A2B3C4D5E6F7G8H9I0J1234567890abcdef';
+  const database = { getId: () => id };
+  let activeCalls = 0;
+  const resolver = createMasterSpreadsheetResolver({
+    PM_DATABASE_SPREADSHEET_ID: id,
+    PM_DATABASE_BINDING_OWNER_EMAIL: 'owner@example.test'
+  }, {
+    openById: supplied => { assert.equal(supplied, id); return database; },
+    getActiveSpreadsheet: () => { activeCalls++; return null; }
+  }, 'OWNER@example.test');
+  assert.equal(resolver(), database);
+  assert.equal(activeCalls, 0, 'configured database binding must not fall back to the container spreadsheet');
+});
+
+test('configured database binding fails closed for a non-owner execution identity', () => {
+  const id = '1A2B3C4D5E6F7G8H9I0J1234567890abcdef';
+  let openCalls = 0;
+  let activeCalls = 0;
+  const resolver = createMasterSpreadsheetResolver({
+    PM_DATABASE_SPREADSHEET_ID: id,
+    PM_DATABASE_BINDING_OWNER_EMAIL: 'owner@example.test'
+  }, {
+    openById: () => { openCalls++; return { getId: () => id }; },
+    getActiveSpreadsheet: () => { activeCalls++; return { getId: () => 'other' }; }
+  }, 'another-user@example.test');
+  assert.throws(() => resolver(), /verified deploying account/i);
+  assert.equal(openCalls, 0);
+  assert.equal(activeCalls, 0);
+});
+
+test('configured database binding never falls back when openById fails or returns a different spreadsheet', () => {
+  const id = '1A2B3C4D5E6F7G8H9I0J1234567890abcdef';
+  const properties = {
+    PM_DATABASE_SPREADSHEET_ID: id,
+    PM_DATABASE_BINDING_OWNER_EMAIL: 'owner@example.test'
+  };
+  let activeCalls = 0;
+  const unavailable = createMasterSpreadsheetResolver(properties, {
+    openById: () => { throw new Error('not found'); },
+    getActiveSpreadsheet: () => { activeCalls++; return { getId: () => id }; }
+  }, 'owner@example.test');
+  assert.throws(() => unavailable(), /could not be opened.*No fallback/i);
+  const wrongIdentity = createMasterSpreadsheetResolver(properties, {
+    openById: () => ({ getId: () => 'another-spreadsheet-id-123456' }),
+    getActiveSpreadsheet: () => { activeCalls++; return { getId: () => id }; }
+  }, 'owner@example.test');
+  assert.throws(() => wrongIdentity(), /identity mismatch.*No fallback/i);
+  assert.equal(activeCalls, 0);
+});
+
+test('active container fallback is used only when no explicit database binding is configured', () => {
+  const container = { getId: () => 'container-spreadsheet' };
+  let openCalls = 0;
+  const resolver = createMasterSpreadsheetResolver({}, {
+    openById: () => { openCalls++; return null; },
+    getActiveSpreadsheet: () => container
+  }, '');
+  assert.equal(resolver(), container);
+  assert.equal(openCalls, 0);
+});
+
+test('missing active container and missing explicit binding fail with a WebApp binding instruction', () => {
+  const resolver = createMasterSpreadsheetResolver({}, {
+    openById: () => null,
+    getActiveSpreadsheet: () => null
+  }, '');
+  assert.throws(() => resolver(), /Web App deployments require a verified owner-managed database binding/i);
 });
 
 test('schema draft remains non-authoritative until source-first schema reconciliation is complete', () => {
