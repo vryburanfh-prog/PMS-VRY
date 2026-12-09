@@ -296,6 +296,18 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
       try { setTrustedAdminEmails_(priorTrustedEmails); }
       catch (rollbackError) { rollbackErrors.push('trusted allowlist: ' + rollbackError.message); }
     }
+    if (!bootstrapCompleted) {
+      try {
+        if (!properties.getProperty('PM_INITIAL_ADMIN_EMAILS')) {
+          properties.setProperty('PM_INITIAL_ADMIN_EMAILS', rawEmails);
+        }
+        if (rawNames && !properties.getProperty('PM_INITIAL_ADMIN_NAMES_JSON')) {
+          properties.setProperty('PM_INITIAL_ADMIN_NAMES_JSON', rawNames);
+        }
+      } catch (rollbackError) {
+        rollbackErrors.push('one-time bootstrap properties: ' + rollbackError.message);
+      }
+    }
     if (rollbackErrors.length) {
       throw new Error('First Administrator bootstrap failed and automatic rollback was incomplete. Original error: ' +
         error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
