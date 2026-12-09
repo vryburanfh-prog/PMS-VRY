@@ -11,9 +11,9 @@ const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8'
 function extract(name) {
   const start = source.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, name + ' must exist');
-  const open = codeSource.indexOf('{', start);
+  const open = source.indexOf('{', start);
   let depth = 0;
-  for (let i = open; i < codeSource.length; i++) {
+  for (let i = open; i < source.length; i++) {
     if (source[i] === '{') depth++;
     if (source[i] === '}') {
       depth--;
@@ -228,9 +228,9 @@ test('Client portfolio project summary uses an allowlist and excludes internal p
   assert.ok(start >= 0, 'Client project sanitizer must exist');
   const open = source.indexOf('{', start);
   let depth = 0, end = -1;
-  for (let i = open; i < source.length; i++) {
-    if (source[i] === '{') depth++;
-    if (source[i] === '}' && --depth === 0) { end = i + 1; break; }
+  for (let i = open; i < codeSource.length; i++) {
+    if (codeSource[i] === '{') depth++;
+    if (codeSource[i] === '}' && --depth === 0) { end = i + 1; break; }
   }
   assert.ok(end > start, 'Client project sanitizer must be extractable');
   const sanitize = vm.runInNewContext('(' + codeSource.slice(start, end) + ')', {
