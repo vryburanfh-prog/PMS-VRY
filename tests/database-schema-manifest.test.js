@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json'), 'utf8'));
 const databaseSource = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
+const runtimeSchemaSource = fs.readFileSync(path.join(root, 'DatabaseSchemaManifest.gs'), 'utf8');
 
 function sourceTabInventory() {
   const match = databaseSource.match(/TABS:\s*\{([\s\S]*?)\n\s*\}\s*\n\s*\};/);
@@ -109,6 +110,30 @@ test('missing active container and missing explicit binding fail with a WebApp b
     getActiveSpreadsheet: () => null
   }, '');
   assert.throws(() => resolver(), /Web App deployments require a verified owner-managed database binding/i);
+});
+
+test('Apps Script runtime schema projection matches the canonical JSON manifest exactly', () => {
+  const match = runtimeSchemaSource.match(/const PMS_DATABASE_SCHEMA_MANIFEST_ = ([\\s\\S]*);\\s*$/);
+  assert.ok(match, 'runtime database schema projection must be declared');
+  const runtime = vm.runInNewContext('(' + match[1] + ')');
+  const expectedTables = manifest.tables
+    .filter(item => item.freshInitializationRequired !== false)
+    .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName, headers: item.headers }));
+  const expectedOptional = manifest.tables
+    .filter(item => item.freshInitializationRequired === false)
+    .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName, reason: item.notes || 'Optional retired compatibility tab.' }));
+  assert.equal(runtime.manifestVersion, manifest.manifestVersion);
+  assert.equal(runtime.authoritativeForFreshInitialization, manifest.authoritativeForFreshInitialization);
+  assert.deepEqual(JSON.parse(JSON.stringify(runtime.tables)), expectedTables);
+  assert.deepEqual(JSON.parse(JSON.stringify(runtime.optionalCompatibilityTabs)), expectedOptional);
+  assert.deepEqual(JSON.parse(JSON.stringify(runtime.seedPolicy)), {
+    rolePermissions: 'seed-default-role-permission-matrix',
+    users: 'empty-until-owner-only-first-administrator-bootstrap',
+    systemSettings: 'headers-only-no-seed',
+    projectCalendars: 'headers-only-no-default-calendar-record',
+    businessAndOperationalTables: 'empty',
+    historyAndAuditTables: 'empty-at-initialization'
+  });
 });
 
 test('schema draft remains non-authoritative until source-first schema reconciliation is complete', () => {
