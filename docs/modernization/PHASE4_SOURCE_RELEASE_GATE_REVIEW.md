@@ -8,11 +8,11 @@
 
 | Validation | Result | Run |
 |---|---:|---|
-| Project Controls | 829 passed / 0 failed | [#48315027870](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48315027870) |
-| Project Health | 243 passed / 0 failed | [#48314351801](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314351801) |
-| PMO Snapshot Integrity | 236 passed / 0 failed | [#48315027841](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48315027841) |
+| Project Controls | 829 passed / 0 failed | [#48315173954](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48315173954) |
+| Project Health | 243 passed / 0 failed | [#48315173912](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48315173912) |
+| PMO Snapshot Integrity | 236 passed / 0 failed | [#48315174031](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48315174031) |
 | **Total** | **1,302 passed / 0 failed** | |
-| Source handover package | Success | [#48314755569](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314755569) |
+| Source handover package | Success | [#48315173958](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48315173958) |
 
 The Sub-WBS hierarchy and all Sub-WBS foreign-key fields have been removed from active Apps Script source, API allowlists/contracts, both HTML entry points, project controls, Gantt/progress/workload/reporting, archive/delete logic, Change Set, Governance, EVM, diagnostics, and the canonical/runtime schema manifests. The schema contains 47 required tables (44 DB_CONFIG tabs plus 3 auxiliary tabs), zero optional compatibility tabs, and zero retired Sub-WBS headers.
 
