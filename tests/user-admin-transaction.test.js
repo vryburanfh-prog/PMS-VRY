@@ -274,3 +274,24 @@ test('password-login indicators require an active credential with a non-empty us
   assert.match(reset, /!String\(credential\.Username \|\| ''\)\.trim\(\)/,
     'server-side reset must reject inactive or incomplete password credentials');
 });
+
+
+test('apiAdminDeleteUser verifies sessions credentials and assignments are absent before deleting the profile', () => {
+  const body = extractFunction('apiAdminDeleteUser');
+  const sessionDelete = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_SESSIONS");
+  const credentialDelete = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS");
+  const assignmentDelete = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS");
+  const sessionsReadback = body.indexOf('const remainingSessions =', assignmentDelete);
+  const credentialsReadback = body.indexOf('const remainingCredentials =', sessionsReadback);
+  const assignmentsReadback = body.indexOf('const remainingAssignments =', credentialsReadback);
+  const profileDelete = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id])", assignmentsReadback);
+  assert.ok(sessionDelete >= 0 && credentialDelete > sessionDelete && assignmentDelete > credentialDelete &&
+    sessionsReadback > assignmentDelete && credentialsReadback > sessionsReadback &&
+    assignmentsReadback > credentialsReadback && profileDelete > assignmentsReadback,
+    'related access rows must be verified absent after their deletes and before the user profile is removed');
+  assert.match(body.slice(sessionsReadback, credentialsReadback), /AUTH_SESSIONS/);
+  assert.match(body.slice(credentialsReadback, assignmentsReadback), /AUTH_CREDENTIALS/);
+  assert.match(body.slice(assignmentsReadback, profileDelete), /PROJECT_ASSIGNMENTS/);
+  assert.match(body, /String\(r\.User_ID \|\| ''\)\.trim\(\) === id/,
+    'credential ownership matching must normalize incidental whitespace around User_ID');
+});
