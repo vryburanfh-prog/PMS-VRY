@@ -2,10 +2,10 @@
   "manifestName": "PMS-VRY Phase 1–5 Database Schema Manifest",
   "manifestVersion": "2026-12-09-subwbs-retired-1",
   "generatedAt": "2026-12-09",
-  "status": "SOURCE_SCHEMA_REVIEW_REQUIRED",
-  "authoritativeForFreshInitialization": false,
+  "status": "SOURCE_SCHEMA_APPROVED",
+  "authoritativeForFreshInitialization": true,
   "liveDatabaseMutationAuthorized": false,
-  "sourceOfTruthPolicy": "The current Apps Script source and its persisted-data contracts define the authoritative schema. Google Sheets must adapt to this canonical schema through controlled initialization or migration. This manifest remains under review until all schema, runtime, API, UI, and automated-test contracts are reconciled. It does not authorize binding, repointing, migrating, or modifying any existing or production database. Undocumented legacy headers are not copied forward.",
+  "sourceOfTruthPolicy": "The current Apps Script source and its persisted-data contracts define the authoritative schema. Google Sheets must adapt to this canonical schema through controlled fresh initialization or migration. This manifest authorizes only guarded creation of a separate fresh database after owner checks; it does not authorize binding, repointing, migrating, or modifying any existing or production database. Undocumented legacy headers are not copied forward.",
   "architecture": {
     "executionHierarchy": [
       "Project",
@@ -1610,7 +1610,7 @@
     }
   ],
   "unresolvedRequiredHeaderTables": [],
-  "statusReason": "Sub-WBS and its foreign-key columns have been removed from the active source, API, and WebApp contracts. Fresh-initialization approval remains suspended pending the complete schema parity audit and passing CI; do not initialize or bind a database until that gate is formally reopened.",
+  "statusReason": "Source-first hierarchy retirement is complete: all 47 required tables are source-derived, the 44 DB_CONFIG tabs and 3 auxiliary tables are reconciled, no optional compatibility tabs or retired Sub-WBS foreign-key fields remain, and the runtime/UI/API/schema/test contracts are aligned. All three CI validation suites passed. This approval authorizes only guarded creation of a separate fresh database; it does not authorize binding, repointing, migrating, or modifying any existing or production database.",
   "optionalCompatibilityTabs": [],
   "seedPolicy": {
     "rolePermissions": "seed-default-role-permission-matrix",
