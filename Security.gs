@@ -1041,7 +1041,7 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
     fields: {
       Project_ID: { type: 'string', required: true },
       Module_Name: { type: 'string', required: true },
-      WBS_Code: { type: 'string', required: true },
+      WBS_Code: { type: 'string', allowEmpty: true },
       Sequence: { type: 'number' },
       WBS_Weight: { type: 'number' },
       Baseline_Start_Date: { type: 'string', allowEmpty: true },
