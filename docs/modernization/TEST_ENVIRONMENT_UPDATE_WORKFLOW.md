@@ -77,12 +77,13 @@ A container-bound Apps Script project and its WebApp deployment are related, but
 
 The current `getMasterSpreadsheet_()` resolver:
 - uses an explicit `PM_DATABASE_SPREADSHEET_ID` when configured;
-- requires `PM_DATABASE_BINDING_OWNER_EMAIL` and verifies the effective user matches it;
-- opens only that spreadsheet ID and fails closed on invalid ID, owner mismatch, or open failure;
+- opens only that spreadsheet ID under the accessing user's Apps Script identity;
+- does not apply `PM_DATABASE_BINDING_OWNER_EMAIL` as a visitor access gate; owner-only setup, schema-audit, and first-Administrator functions retain their own owner checks;
+- fails closed on an invalid ID, inaccessible spreadsheet, or returned-ID mismatch;
 - uses the active-container spreadsheet only as a fallback for editor/menu/sidebar/trigger contexts;
 - fails clearly in WebApp context when no explicit database binding is configured.
 
-The prior deployment configuration used `USER_ACCESSING`, which is incompatible with the owner-managed binding guard for a multi-user WebApp. The source-sync workflow now requires the TEST project's manifest to be explicitly configured as `USER_DEPLOYING` before it will push source. This guard does not alter the TEST manifest or publish a deployment. The `USER_DEPLOYING` path must still pass disposable-TEST-instance runtime validation for Google sign-in, password login, session identity, authorization, audit actor identity, and triggers. Then verify the actual WebApp URL and spreadsheet ID used by its requests.
+The TEST WebApp must retain the original `USER_ACCESSING` execution mode. The source-sync workflow verifies this mode before pushing source and refuses a different or unset mode; it does not rewrite the manifest or publish a deployment. With `USER_ACCESSING`, each accessing Google account must be granted the required Apps Script scopes and have Editor access to the configured TEST spreadsheet. This is distinct from PMS application authentication: Google sign-in and username/password login continue to create and validate the app-managed PMS session. Verify the actual WebApp URL and spreadsheet ID used by requests.
 
 ## Controlled TEST execution sequence
 
@@ -133,7 +134,7 @@ Never modify production Apps Script, production deployment, or production spread
 - [x] Complete whole-schema approval and parity validation.
 - [x] Owner-only first-Administrator bootstrap implementation and source-level regression tests (not yet executed against Google Sheets).
 - [x] First-Administrator bootstrap verifies the complete manifest tab inventory and ordered headers, and refuses any nonempty non-Role_Permissions table.
-- [x] TEST source-sync workflow fails closed unless the cloned TEST manifest uses `USER_DEPLOYING`.
+- [x] TEST source-sync workflow fails closed unless the cloned TEST manifest uses `USER_ACCESSING`.
 - [ ] Disposable-TEST runtime validation of WebApp execution identity and database binding.
 - [ ] Approved schema initialization/migration and structured result verification.
 - [ ] Controlled TEST WebApp version/deployment step.
