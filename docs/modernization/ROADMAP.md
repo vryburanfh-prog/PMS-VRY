@@ -1641,3 +1641,20 @@ The pending Phase 4 source-level audit/remediation and handover deliverables car
 - Exact application/test head `e1d713ef8ba8ae9f381e053261237bfce75740de` passed **1,253/1,253** source-level tests across the three existing workflows.
 
 **Boundary:** live Apps Script/Sheets, real identity, browser, deployment, migration, and restore acceptance remain unverified. PR #108 remains Draft/Open/Unmerged; no production data was changed. Phase 5 implementation has not started. The 18 authoritative legacy-header definitions remain a separate Phase 5 fresh-database evidence dependency.
+
+
+## 2026-12-09 — source-schema approval and guarded first-Administrator bootstrap
+
+- Corrected canonical manifest structure so the 47 required fresh-initialization tables are separate from the optional retired `Sub_WBS` compatibility tab. The runtime projection already used this split; canonical JSON and runtime are now aligned.
+- Source/header validation covers all 45 `DB_CONFIG.TABS` entries, three auxiliary tables, 47 required ordered header arrays, all 18 formerly unresolved source-contract tables, and every declared `Database.gs` migration header list.
+- Approved the source-derived schema as `SOURCE_SCHEMA_APPROVED` / `authoritativeForFreshInitialization=true`. This approval is limited to guarded creation of a separate fresh spreadsheet. `liveDatabaseMutationAuthorized=false`; it does not authorize binding, repointing, migrating, or changing an existing/production database.
+- Added `FreshDatabaseAdminBootstrap.gs`: owner-only editor entry point, explicit fresh spreadsheet ID, Drive-owner and fresh-name verification, exact identity/audit/auth header checks, empty Users/auth/audit stores, seeded role-permission matrix validation, initial active Administrator rows, readback, audit evidence, allowlist merge, one-time property cleanup, and exact-after-image rollback.
+- Added six bootstrap regression cases covering non-authoritative manifest rejection, owner identity, successful bootstrap, partial allowlist-write compensation, wrong target rejection, and property-cleanup rollback. Corrected an email-regex escaping defect discovered by the first CI run; the subsequent PR run passed.
+- Exact tested source/test head: `8423c70f973e18be85a8650ab856c6edc8c7894f`.
+- Project Controls: **816 passed / 0 failed** — [run #48298389798](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298389798).
+- Project Health: **243 passed / 0 failed** — [run #48298389821](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298389821).
+- PMO Snapshot Insert Integrity: **237 passed / 0 failed** — [run #48298390291](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298390291).
+- **Total: 1,296 passed / 0 failed.** Phase 4 source handover package succeeded — [run #48298389770](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298389770).
+- Follow-up documentation commits record the source-schema approval and deployment boundaries. No Apps Script source was synchronized to Google; no spreadsheet was created, modified, or repointed; no WebApp deployment or live runtime acceptance was performed.
+
+**Next gate:** validate the approved initializer and bootstrap in an isolated TEST Apps Script/Google Sheet, then prove the WebApp's execution identity and explicit database binding before publishing a TEST WebApp version. Production remains untouched.
