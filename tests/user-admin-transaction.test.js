@@ -150,6 +150,17 @@ test('apiToggleUserStatus rejects non-Boolean status inputs before acquiring the
   assert.throws(() => api('user-1', null), /setActive must be a Boolean/);
 });
 
+test('apiAdminDeleteUser verifies the user profile is absent before returning success', () => {
+  const body = extractFunction('apiAdminDeleteUser');
+  const deleteCall = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id])");
+  const readBack = body.indexOf('const remainingUserRows =', deleteCall);
+  const absenceGuard = body.indexOf('if (remainingUserRows.length)', readBack);
+  const successReturn = body.indexOf('return { success: true, deletedUserId: id', absenceGuard);
+  assert.ok(deleteCall >= 0 && readBack > deleteCall && absenceGuard > readBack && successReturn > absenceGuard,
+    'user deletion must perform a fresh read-back and reject success while the profile remains');
+  assert.match(body.slice(readBack, absenceGuard), /getTableRecords_\(DB_CONFIG\.TABS\.USERS\)/);
+});
+
 test('apiAdminDeleteUser rollback refuses to overwrite a changed same-ID replacement row', () => {
   const body = extractFunction('apiAdminDeleteUser');
   const restoreStart = body.indexOf('function restoreRows(');
