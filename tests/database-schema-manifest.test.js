@@ -143,17 +143,19 @@ test('fresh initialization remains blocked while Sub-WBS retirement is incomplet
   assert.equal(manifest.liveDatabaseMutationAuthorized, false);
   assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 0);
   assert.deepEqual(manifest.unresolvedRequiredHeaderTables, []);
-  assert.equal(manifest.summary.legacyOrPartialHeaderDefinitions, 1);
+  assert.equal(manifest.summary.legacyOrPartialHeaderDefinitions, 0);
   assert.equal(manifest.summary.sourceFirstReconciledTables, 18);
   const requiredTables = manifest.tables.filter(item => item.freshInitializationRequired !== false);
   assert.equal(requiredTables.length, 47);
   assert.ok(requiredTables.every(item => Array.isArray(item.headers) && item.headers.length > 0),
     'every required fresh-initialization table must have an ordered header array');
   const optionalCompatibility = manifest.optionalCompatibilityTabs;
-  assert.deepEqual(optionalCompatibility.map(item => item.tableKey), ['SUB_WBS']);
-  assert.match(optionalCompatibility[0].reason, /not required for a fresh database/i);
+  assert.deepEqual(optionalCompatibility, []);
+  assert.equal(manifest.summary.optionalCompatibilityTablesWithoutFreshHeader, 0);
+  assert.equal(manifest.summary.databaseTabs, 47);
+  assert.equal(manifest.summary.dbConfigTabs, 44);
   assert.match(manifest.statusReason, /fresh-initialization approval is suspended/i);
-  assert.match(manifest.sourceOfTruthPolicy, /current approved Apps Script source and its persisted-data contracts are authoritative/i);
+  assert.match(manifest.sourceOfTruthPolicy, /current Apps Script source and its persisted-data contracts define the authoritative schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to this canonical schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /does not authorize binding, repointing, migrating, or modifying/i);
 });
@@ -383,12 +385,11 @@ test('database template copies include auxiliary PMO sheets with source-defined 
 });
 
 
-test('retired Sub WBS compatibility tab is not a fresh-initialization header blocker', () => {
-  const subWbs = manifest.optionalCompatibilityTabs.find(item => item.tableKey === 'SUB_WBS');
-  assert.ok(subWbs);
+test('retired Sub-WBS table and foreign-key fields are absent from the canonical fresh schema', () => {
+  assert.deepEqual(manifest.optionalCompatibilityTabs, []);
   assert.equal(manifest.tables.some(item => item.tableKey === 'SUB_WBS'), false);
-  assert.equal(manifest.summary.optionalCompatibilityTablesWithoutFreshHeader, 1);
-  assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 0);
-  assert.equal(manifest.unresolvedRequiredHeaderTables.length, 0);
-  assert.ok(!manifest.unresolvedRequiredHeaderTables.includes('SUB_WBS'));
+  assert.equal(manifest.summary.optionalCompatibilityTablesWithoutFreshHeader, 0);
+  const headers = manifest.tables.flatMap(item => item.headers || []);
+  assert.ok(!headers.includes('Sub_WBS_ID'));
+  assert.ok(!headers.includes('Related_Sub_WBS_ID'));
 });
