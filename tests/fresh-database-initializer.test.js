@@ -12,6 +12,7 @@ const runtimeSource = fs.readFileSync(path.join(root, 'DatabaseSchemaManifest.gs
 const initializerSource = fs.readFileSync(path.join(root, 'FreshDatabaseInitializer.gs'), 'utf8');
 const databaseSource = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
 const securitySource = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
+const adminBootstrapSource = fs.readFileSync(path.join(root, 'FreshDatabaseAdminBootstrap.gs'), 'utf8');
 
 function readStringArray(source, name) {
   const match = source.match(new RegExp('const ' + name + ' = \\[([\\s\\S]*?)\\];'));
@@ -298,4 +299,35 @@ test('login keeps explicit Google sign-in and password login but does not invoke
   const retryEnd = indexHtml.indexOf('\n    function logoutPmo_()', retryStart);
   assert.ok(retryStart >= 0 && retryEnd > retryStart, 'Google retry handler must exist');
   assert.doesNotMatch(indexHtml.slice(retryStart, retryEnd), /apiGetSessionContext/);
+});
+
+
+test('first Administrator display names are optional and default to the normalized email', () => {
+  const context = {};
+  vm.runInNewContext(adminBootstrapSource, context);
+  const names = context.normalizeFirstAdministratorNames_('', ['Admin@Example.test']);
+  assert.equal(Object.keys(names).length, 0);
+});
+
+test('first Administrator display-name keys are normalized case-insensitively', () => {
+  const context = {};
+  vm.runInNewContext(adminBootstrapSource, context);
+  const names = context.normalizeFirstAdministratorNames_(
+    JSON.stringify({ 'Admin@Example.test': 'Primary Admin' }),
+    ['admin@example.test']
+  );
+  assert.equal(names['admin@example.test'], 'Primary Admin');
+});
+
+test('first Administrator display-name validation rejects duplicate normalized keys and incomplete maps', () => {
+  const context = {};
+  vm.runInNewContext(adminBootstrapSource, context);
+  assert.throws(() => context.normalizeFirstAdministratorNames_(
+    JSON.stringify({ 'Admin@Example.test': 'One', 'admin@example.test': 'Two' }),
+    ['admin@example.test']
+  ), /duplicate email keys after normalization/i);
+  assert.throws(() => context.normalizeFirstAdministratorNames_(
+    JSON.stringify({ 'other@example.test': 'Other' }),
+    ['admin@example.test']
+  ), /exactly one non-empty display name/i);
 });
