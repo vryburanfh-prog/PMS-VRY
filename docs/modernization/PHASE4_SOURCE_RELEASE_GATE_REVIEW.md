@@ -3,16 +3,16 @@
 ## Superseding checkpoint — 2026-12-09
 
 **PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
-**Verified application/schema/test head:** `ee2b68a9669b8fba43c12f0a4f2af4e967753cec`  
+**Verified application/schema/test head:** `b535b26eda11a5f42089fe014b39df1309eb279d`  
 **Disposition:** Source schema approved for guarded separate fresh initialization; TEST deployment and live runtime acceptance remain pending.
 
 | Validation | Result | Run |
 |---|---:|---|
-| Project Controls | 817 passed / 0 failed | [#48310400029](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310400029) |
-| PMO Snapshot Integrity | 236 passed / 0 failed | [#48310399916](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310399916) |
-| Project Health | 243 passed / 0 failed | [#48310400316](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310400316) |
-| **Total** | **1,296 passed / 0 failed** | |
-| Source handover package | Success | [#48310400028](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310400028) |
+| Project Controls | 821 passed / 0 failed | [#48310936776](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310936776) |
+| PMO Snapshot Integrity | 236 passed / 0 failed | [#48310936566](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310936566) |
+| Project Health | 243 passed / 0 failed | [#48310936784](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310936784) |
+| **Total** | **1,300 passed / 0 failed** | |
+| Source handover package | Success | [#48310936642](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310936642) |
 
 The Sub-WBS hierarchy and all Sub-WBS foreign-key fields have been removed from active Apps Script source, API allowlists/contracts, both HTML entry points, project controls, Gantt/progress/workload/reporting, archive/delete logic, Change Set, Governance, EVM, diagnostics, and the canonical/runtime schema manifests. The schema contains 47 required tables (44 DB_CONFIG tabs plus 3 auxiliary tabs), zero optional compatibility tabs, and zero retired Sub-WBS headers.
 
