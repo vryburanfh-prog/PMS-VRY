@@ -31,11 +31,13 @@ The legacy Sub-WBS level has been fully removed from the active Phase 4 source c
 - The canonical JSON and Apps Script runtime schema manifests contain 47 required source-defined tables, 3 auxiliary tables, zero optional compatibility tabs, and no `Sub_WBS_ID` or `Related_Sub_WBS_ID` header fields.
 - Activity parent resolution, progress roll-up, Gantt, project overview, workload, progress logs, archive/delete, Change Set, governance, EVM, diagnostics, risk/deadline monitoring, client presentations, and both HTML entry points use Main WBS directly.
 - The retired `apiSaveSubWbs` endpoint and legacy compatibility aliases are removed. No fallback or data migration through a Sub-WBS parent remains.
-- The source-first schema is approved only for guarded creation of a separate fresh database. `liveDatabaseMutationAuthorized=false`; no existing database has been modified or rebound.
+- Added an exhaustive regression assertion scanning every active Apps Script and HTML runtime entry point for retired Sub-WBS identifiers.
+- The canonical schema version is `2026-12-09-source-first-3`. The schema is approved only for guarded creation of a separate fresh database. `liveDatabaseMutationAuthorized=false`; no existing database has been modified or rebound.
 
 This checkpoint supersedes earlier compatibility-only references in this audit log. It remains a source-level result; Google Apps Script TEST synchronization, execution identity, database binding, and deployed WebApp runtime behavior have not yet been validated.
 
-**Latest aligned validation:** Project Controls 814/0 ([#48308157655](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48308157655)), PMO Snapshot Integrity 236/0 ([#48308157550](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48308157550)), Project Health 243/0 ([#48308157632](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48308157632)); handover package succeeded ([#48308157799](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48308157799)). All 1,293 automated tests passed. The source-code/test head was `270495cd8cd385cd75f36f0af4b97b509361fe6a`; later commits in this documentation checkpoint do not change application code.
+**Latest aligned validation:** Project Controls 815/0 ([#48309144699](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48309144699)), PMO Snapshot Integrity 236/0 ([#48308601218](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48308601218)), Project Health 243/0 ([#48308601400](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48308601400)); handover package succeeded ([#48309144623](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48309144623)). **All 1,294 automated tests passed.** The exact tested source/test head is `17f32de51d52ffbc43f285ae5052e4e85e6746ca`. Project Health and PMO Snapshot tests ran on the immediately preceding source head `5b7b2edbd9bb5692369d409ae83b0459885e5f49`; neither their source files nor test files changed in the follow-up manifest-version/test-only commits. The latest Project Controls run includes the new exhaustive retirement regression.
+
 
 ## Reference and archive consistency
 
