@@ -31,7 +31,7 @@ The initializer is separate from the additive `runPMSecurityMigration()` functio
 - No fake/demo project, transaction, or history rows.
 
 ## Schema source of truth
-The implementation must derive and verify the complete canonical tab/header inventory from the Phase 1–5 repository source and migration definitions. A partial list copied from the Phase 3 migration is insufficient because that migration expects several pre-existing Phase 1/2 tabs.
+The current approved application source and its explicit data contracts are authoritative for the database schema. Google Sheets is the persistence layer and must be provisioned or upgraded to satisfy those contracts; source code must not be weakened merely to accommodate undocumented legacy headers. Define each required sheet and its exact ordered headers in one source-controlled canonical schema manifest, then have initialization, compatibility checks, and migrations consume that manifest rather than maintaining competing header definitions. Derive fields from actual source reads, writes, API payloads, validations, and tests. Do not invent fields or retain obsolete legacy fields without a demonstrated compatibility requirement. The manifest remains non-authoritative until every required table has been reconciled against the current source and validated by automated tests.
 
 ## Required implementation behavior
 1. Preflight target spreadsheet identity, emptiness, ownership/context, required Apps Script scopes, and absence of an initialization marker.
@@ -74,7 +74,7 @@ Add a distinct Administrator-only action, e.g. **Create Fresh Phase 1–5 Databa
 Keep the existing Start Fresh action available but accurately label its preserved data and its scope. Do not silently change its semantics as part of the new initializer.
 
 ## Phase scheduling and final target clarification
-This specification is a forward-looking design record, not authorization to provision a database immediately. The final clean installation target is the **completed Phase 1–5 architecture**. During Phases 4 and 5, maintain and validate the canonical schema manifest as each module evolves. Finalize the full schema inventory and implement/accept the fresh-database creation workflow only after Phase 5 schema work is complete and stable.
+This specification is a forward-looking design record, not authorization to provision a database immediately. The final clean installation target is the **current approved application architecture**, including all modules and changes that are accepted into the active release branch. Schema work is source-prioritized: whenever an approved source change introduces or changes persisted fields, update the canonical manifest and migration/initializer tests in the same change set. Do not defer all schema alignment until Phase 5 if the source contract is already established. The final fresh-database initializer must be based on the complete, tested manifest for the release being prepared.
 
 The intended final action belongs in the existing PMO Database Tools interface and creates a separate spreadsheet. It must not clear or automatically replace the currently connected database. The existing in-place Start Fresh operation remains separate and retains its documented preservation behavior. See the Phase 5 completion / clean database release gate in `docs/modernization/ROADMAP.md`.
 
