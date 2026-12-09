@@ -102,3 +102,67 @@ test('archived projects are read-only across modules while project restore remai
   archived = false;
   assert.equal(context.assertPermission_('Quality_Management', 'create', 'P-ARCH').isAdmin, true);
 });
+
+
+test('fresh Role_Permissions bootstrap creates and validates the complete required matrix', () => {
+  const context = {
+    DB_CONFIG: { TABS: { ROLE_PERMISSIONS: 'Role_Permissions' } },
+    Session: {
+      getActiveUser: () => ({ getEmail: () => 'owner@example.com' }),
+      getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' })
+    },
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    SpreadsheetApp: { flush: () => {} },
+    getMasterSpreadsheet_: () => ({
+      getSheetByName: () => ({
+        getLastColumn: () => 10,
+        getRange: () => ({ getValues: () => [[
+          'Permission_ID', 'Role_Name', 'Module_Name', 'Can_View', 'Can_Create',
+          'Can_Edit', 'Can_Delete', 'Can_Approve', 'Can_Import', 'Can_Export'
+        ]] })
+      })
+    }),
+    normalizeRoleName_: value => String(value || '').trim(),
+    seedDefaultPermissions_: () => {
+      context.rows = [];
+      let id = 0;
+      for (const role of context.REQUIRED_SYSTEM_ROLES) {
+        for (const moduleName of context.SYSTEM_MODULES) {
+          id++;
+          context.rows.push({
+            Permission_ID: 'PRM-' + String(id).padStart(4, '0'),
+            Role_Name: role, Module_Name: moduleName,
+            Can_View: false, Can_Create: false, Can_Edit: false,
+            Can_Delete: false, Can_Approve: false, Can_Import: false, Can_Export: false
+          });
+        }
+      }
+      return 'seeded';
+    },
+    getTableRecords_: () => context.rows || []
+  };
+  vm.createContext(context);
+  vm.runInContext(source.match(/const SYSTEM_MODULES = \[[\s\S]*?\];/)[0] + '\n' +
+    source.match(/const REQUIRED_SYSTEM_ROLES = \[[\s\S]*?\];/)[0], context);
+  vm.runInContext(extract('initializeDefaultRolePermissions'), context);
+  const result = context.initializeDefaultRolePermissions();
+  assert.equal(result.success, true);
+  assert.equal(result.rolesInitialized, 6);
+  assert.equal(result.requiredPermissionRows, context.SYSTEM_MODULES.length * 6);
+  assert.equal(result.totalPermissionRows, result.requiredPermissionRows);
+});
+
+test('fresh Role_Permissions bootstrap refuses execution outside the trusted owner context', () => {
+  let seeded = false;
+  const context = {
+    Session: {
+      getActiveUser: () => ({ getEmail: () => 'other@example.com' }),
+      getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' })
+    },
+    seedDefaultPermissions_: () => { seeded = true; }
+  };
+  vm.createContext(context);
+  vm.runInContext(extract('initializeDefaultRolePermissions'), context);
+  assert.throws(() => context.initializeDefaultRolePermissions(), /script owner \/ trusted maintainer/);
+  assert.equal(seeded, false);
+});
