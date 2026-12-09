@@ -106,15 +106,19 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
     const findTable = key => manifest.tables.find(table => table.tableKey === key);
     const usersTable = findTable('USERS');
     const permissionsTable = findTable('ROLE_PERMISSIONS');
+    const credentialsTable = findTable('AUTH_CREDENTIALS');
+    const sessionsTable = findTable('AUTH_SESSIONS');
     const auditTable = findTable('AUDIT_LOGS');
-    if (!usersTable || !permissionsTable || !auditTable) {
+    if (!usersTable || !permissionsTable || !auditTable || !credentialsTable || !sessionsTable) {
       throw new Error('Fresh database manifest is missing a required identity or audit table.');
     }
     usersSheet = database.getSheetByName(usersTable.sheetName);
     const permissionsSheet = database.getSheetByName(permissionsTable.sheetName);
+    const credentialsSheet = database.getSheetByName(credentialsTable.sheetName);
+    const sessionsSheet = database.getSheetByName(sessionsTable.sheetName);
     auditSheet = database.getSheetByName(auditTable.sheetName);
-    if (!usersSheet || !permissionsSheet || !auditSheet) {
-      throw new Error('Fresh database is missing Users, Role_Permissions, or Audit_Logs.');
+    if (!usersSheet || !permissionsSheet || !credentialsSheet || !sessionsSheet || !auditSheet) {
+      throw new Error('Fresh database is missing Users, Auth_Credentials, Auth_Sessions, Role_Permissions, or Audit_Logs.');
     }
 
     function verifyHeaders(sheet, table) {
@@ -129,7 +133,12 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
     }
     verifyHeaders(usersSheet, usersTable);
     verifyHeaders(permissionsSheet, permissionsTable);
+    verifyHeaders(credentialsSheet, credentialsTable);
+    verifyHeaders(sessionsSheet, sessionsTable);
     verifyHeaders(auditSheet, auditTable);
+    if (credentialsSheet.getLastRow() !== 1 || sessionsSheet.getLastRow() !== 1) {
+      throw new Error('Auth_Credentials and Auth_Sessions must be empty before first Administrator bootstrap.');
+    }
     if (usersSheet.getLastRow() !== 1) {
       throw new Error('Users is not empty. First Administrator bootstrap is permitted only once on a blank fresh database.');
     }
