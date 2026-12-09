@@ -3177,16 +3177,6 @@ function apiSaveMainWbs(payload) {
   }
 }
 
-/**
- * Creates or updates a Sub WBS task under a parent Main WBS.
- */
-function apiSaveSubWbs(payload) {
-  // Retired hierarchy writes are intentionally blocked. Existing records remain
-  // available to compatibility readers and can be archived/deleted only through
-  // the governed legacy record endpoints.
-  throw new Error('Sub WBS is a retired legacy hierarchy level and cannot be created or updated. Create Activities directly under Main WBS.');
-}
-
 function apiSaveProjectWbsDepth(projectId, depth) {
   // Backward-compatible endpoint retained; the active dashboard uses a fixed two-tier hierarchy.
   assertPrivilegedWbsRole_(projectId, 'edit');
@@ -3263,9 +3253,6 @@ function apiSaveActivity(payload) {
     const ctx = assertScheduleActivityPermission_(payload.Project_ID, isUpdate ? 'edit' : 'create', existing);
     // Preserve fields not exposed by the current edit form.
     if (isUpdate) payload = Object.assign({}, existing, payload);
-    if (String(payload.Sub_WBS_ID || '').trim()) {
-      throw new Error('Sub-WBS assignments are retired. Assign Activities directly to Main WBS.');
-    }
   
     if (!payload.Project_ID || !String(payload.Activity_Name || '').trim()) {
       throw new Error('Project ID and Activity Name are required.');
@@ -5338,9 +5325,6 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     const progressMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
     assertRecordProjectOwnership_(progressMain, pid, 'Progress Main WBS');
     if (isTruthySheetFlag_(progressMain.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Progress Logs.');
-  }
-  if (String(payload.Sub_WBS_ID || '').trim()) {
-    throw new Error('Sub-WBS references are retired. Select the Activity directly under its Main WBS.');
   }
   if (payload.Activity_ID) {
     progressActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID);
@@ -9001,7 +8985,7 @@ function buildDeterministicClientSlideDeck_(factPacket, audienceTone, customProm
     return '';
   };
   const rowLabel = function (row) {
-    return firstValue(row, ['name', 'Module_Name', 'Sub_WBS_Name', 'Activity_Name', 'Milestone_Name',
+    return firstValue(row, ['name', 'Module_Name', 'Activity_Name', 'Milestone_Name',
       'Deliverable_Name', 'Permit_Name', 'Risk_Title', 'Issue_Title', 'title', 'id', 'Activity_ID', 'Milestone_ID']);
   };
   const rowStatus = function (row) {
@@ -10150,7 +10134,6 @@ function apiGetProjectControlsInputs(projectId) {
   const qualityAllowed = canView('Quality_Management');
 
   const mainWbs = readRows(DB_CONFIG.TABS.MAIN_WBS, scheduleAllowed, true);
-  const subWbs = readRows(DB_CONFIG.TABS.SUB_WBS, scheduleAllowed, true);
   const activities = readRows(DB_CONFIG.TABS.ACTIVITIES, scheduleAllowed, true);
   const subActivities = readOptionalRows(DB_CONFIG.TABS.SUB_ACTIVITIES, scheduleAllowed, true);
   const tasks = readOptionalRows(DB_CONFIG.TABS.TASKS, scheduleAllowed, true);
@@ -10210,7 +10193,6 @@ function apiGetProjectControlsInputs(projectId) {
       qualityManagement: qualityAllowed
     },
     mainWbs: mainWbs,
-    subWbs: subWbs,
     activities: activities,
     subActivities: subActivities,
     tasks: tasks,
