@@ -232,8 +232,8 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
     const nextTrustedEmails = priorTrustedEmails.concat(emails)
       .map(email => String(email || '').trim().toLowerCase())
       .filter((email, index, all) => email && all.indexOf(email) === index);
-    setTrustedAdminEmails_(nextTrustedEmails);
     trustedAllowlistChanged = true;
+    setTrustedAdminEmails_(nextTrustedEmails);
     const verifiedTrustedEmails = getTrustedAdminEmails_();
     if (emails.some(email => verifiedTrustedEmails.indexOf(email) === -1)) {
       throw new Error('Trusted Administrator allowlist read-back verification failed.');
