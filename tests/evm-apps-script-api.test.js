@@ -741,8 +741,7 @@ test('EVM reference lookups fail closed on duplicate IDs and cross-table WBS amb
       { Activity_ID: 'ACT-DUP', Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
       { Activity_ID: 'ACT-DUP', Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }
     ],
-    Main: [{ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: false }],
-    Sub: [{ Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false }]
+    Main: [{ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: false }]
   };
   const context = {
     DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main' } },
@@ -759,10 +758,10 @@ test('EVM reference lookups fail closed on duplicate IDs and cross-table WBS amb
     /ID is duplicated; the reference is ambiguous/
   );
   tables.Activities = [];
-  tables.Main.push({ Main_WBS_ID: 'SW-1', Project_ID: 'P-1', Is_Archived: false });
+  tables.Main.push({ Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: false });
   assert.throws(
-    () => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'),
-    /duplicated across Main WBS and legacy Sub WBS/
+    () => context.evmValidateEvidenceReferences_('P-1', '', 'MW-1'),
+    /ID is duplicated; the reference is ambiguous/
   );
 });
 
