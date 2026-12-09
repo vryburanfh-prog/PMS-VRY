@@ -757,3 +757,32 @@ test('bulk deletion rollback reinserts a deleted final physical row after the re
   assert.deepEqual(grid, original, 'the bulk-deleted final row must return to its original bottom position');
   assert.deepEqual(events, ['after:2'], 'bulk compensation must append after the remaining final physical row');
 });
+
+
+test('database row reads preserve time for timestamp columns while keeping date-only values', () => {
+  const start = database.indexOf('function formatDatabaseCellValue_(');
+  const end = database.indexOf('\\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'formatDatabaseCellValue_ must exist');
+  const helper = database.slice(start, end);
+  const formatted = [];
+  const context = {
+    Date,
+    Utilities: { formatDate: (value, timezone, pattern) => {
+      formatted.push({ timezone, pattern });
+      return pattern === 'yyyy-MM-dd HH:mm:ss' ? '2026-12-10 14:35:20' : '2026-12-10';
+    } },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' }
+  };
+  vm.runInNewContext(helper, context);
+  const timestamp = new context.Date('2026-12-10T06:35:20.000Z');
+  const dateOnly = new context.Date('2026-12-10T00:00:00.000Z');
+  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Created_At'), '2026-12-10 14:35:20');
+  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Last_Updated'), '2026-12-10 14:35:20');
+  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Locked_Until'), '2026-12-10 14:35:20');
+  assert.equal(context.formatDatabaseCellValue_(dateOnly, 'Assignment_Date'), '2026-12-10');
+  assert.equal(context.formatDatabaseCellValue_('2026-12-10 14:35:20', 'Created_At'), '2026-12-10 14:35:20',
+    'string timestamps must remain unchanged');
+  assert.deepEqual(formatted.map(item => item.pattern), [
+    'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd'
+  ]);
+});
