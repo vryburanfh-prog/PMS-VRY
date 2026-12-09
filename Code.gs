@@ -1945,7 +1945,6 @@ function apiGetProjectOverviewData(projectId) {
   const openDeliverables = deliverables.filter(function (d) { return !['approved', 'closed', 'completed'].includes(String(d.General_Status || d.Status || '').trim().toLowerCase()); });
   const openRisks = risks.filter(function (r) { return !['closed', 'resolved', 'accepted'].includes(String(r.Current_Status || r.Status || '').trim().toLowerCase()); });
   const openIssues = issues.filter(function (r) { return !['closed', 'resolved'].includes(String(r.Issue_Status || r.Status || '').trim().toLowerCase()); });
-  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])).filter(function (w) { return String(w.Project_ID || '').trim() === pid && !isTruthySheetFlag_(w.Is_Archived); }) : [];
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).filter(function (a) { return String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived); }) : [];
   const overviewSpreadsheet = typeof getMasterSpreadsheet_ === 'function' ? getMasterSpreadsheet_() : null;
   const subActivities = canViewSchedule && overviewSpreadsheet && overviewSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
@@ -1958,10 +1957,8 @@ function apiGetProjectOverviewData(projectId) {
     success: true,
     project: { Project_ID: project.Project_ID, Project_Name: project.Project_Name, Project_Status: project.Project_Status, Project_Health: project.Project_Health, Progress_Method: project.Progress_Method || 'Approved Activity Weights', Overall_Planned_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Planned_Progress) : null, Overall_Actual_Progress: canViewSchedule ? nullableProgressPercent_(project.Overall_Actual_Progress) : null, Contract_Start_Date: project.Contract_Start_Date || '', Contract_Completion_Date: project.Contract_Completion_Date || '', Forecast_Completion_Date: project.Forecast_Completion_Date || '', Project_Description: project.Project_Description || '', Remarks: project.Remarks || '' },
     mainWbs: mainWbs.map(function (w) { return { id: w.Main_WBS_ID, name: w.Module_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
-    subWbs: subWbs.map(function (w) { return { id: w.Sub_WBS_ID, parentId: w.Parent_Main_WBS_ID, name: w.Task_Name, weight: nullableNonNegativeNumber_(w.WBS_Weight), targetQuantity: nullableNonNegativeNumber_(w.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(w.Baseline_Duration), progress: nullableProgressPercent_(w.Actual_Progress), planned: nullableProgressPercent_(w.Planned_Progress), status: w.Status || '' }; }),
     activities: activities.map(function (a) {
-      const legacySub = subWbs.find(function (row) { return String(row.Sub_WBS_ID || '').trim() === String(a.Sub_WBS_ID || '').trim(); });
-      return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || (legacySub && legacySub.Parent_Main_WBS_ID) || '',
+      return { id: a.Activity_ID, mainWbsId: a.Main_WBS_ID || '',
         name: a.Activity_Name || '', weight: nullableNonNegativeNumber_(a.Activity_Weight),
         targetQuantity: nullableNonNegativeNumber_(a.Target_Quantity), baselineDuration: nullableNonNegativeNumber_(a.Baseline_Duration),
         progress: nullableProgressPercent_(a.Actual_Progress), status: a.Status || '' };
@@ -2564,7 +2561,7 @@ function apiArchiveProject(projectId, archiveFlag, reason) {
 }
 
 /**
- * Fetches Main WBS, Sub WBS, Activities, and Schedule Dependencies for a project.
+ * Fetches the active Main WBS, Activities, and Schedule Dependencies for a project.
  */
 function apiGetProjectWbsAndSchedule(projectId) {
   const ctx = assertPermission_('WBS_Schedule', 'view', projectId);
@@ -2575,9 +2572,6 @@ function apiGetProjectWbsAndSchedule(projectId) {
   if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
   const progressMethod = String(project.Progress_Method || 'Approved Activity Weights');
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
-
-  const subWbs = (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
@@ -2650,7 +2644,6 @@ function apiGetProjectWbsAndSchedule(projectId) {
       endpoint: 'project-wbs-and-schedule',
       wbsHierarchyDepth: 4,
       activeHierarchy: ['Project', 'Main WBS', 'Activity', 'Sub-Activity', 'Task'],
-      legacySubWbsActive: false,
       childHierarchySchemaAvailable: Boolean(spreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES) && spreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)),
       progressMethod: progressMethod,
       qualityAcceptanceStatus: qualityAcceptanceStatus,
@@ -2660,9 +2653,6 @@ function apiGetProjectWbsAndSchedule(projectId) {
     },
     cpm: cpmSummary,
     mainWbs: mainWbs,
-    // Keep subWbs as a compatibility alias only; new clients must use legacySubWbs.
-    subWbs: subWbs,
-    legacySubWbs: subWbs,
     activities: scheduleActivities,
     subActivities: subActivities,
     tasks: tasks,
@@ -4367,9 +4357,6 @@ function apiGetGanttAndBaselines(projectId) {
   const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
 
-  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
-
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
   const ganttSpreadsheet = canViewSchedule && typeof getMasterSpreadsheet_ === 'function' ? getMasterSpreadsheet_() : null;
@@ -4451,14 +4438,11 @@ function apiGetGanttAndBaselines(projectId) {
       endpoint: 'gantt-and-baselines',
       cpmDurationUnit: 'working-days',
       executionHierarchyDepth: 4,
-      legacySubWbsActive: false,
       calendarAssigned: Boolean(scheduleCalendar && scheduleCalendar.assigned),
       calendarApplied: calendarApplied
     },
     project: project || { Project_ID: pid, Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null },
     mainWbs: mainWbs,
-    subWbs: subWbs,
-    legacySubWbs: subWbs,
     activities: activities,
     subActivities: subActivities,
     tasks: tasks,
@@ -5189,29 +5173,20 @@ function apiGetProgressAndWeeklyReports(projectId) {
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
-  const subWbs = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
-    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name })) : [];
-
-  const legacySubById = new Map(subWbs.map(row => [String(row.id || ''), row]));
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
     .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 &&
       (progressPercent(a.Actual_Progress) === null || progressPercent(a.Actual_Progress) < 100))
-    .map(a => {
-      const legacySub = legacySubById.get(String(a.Sub_WBS_ID || '').trim());
-      return {
-        id: a.Activity_ID,
-        name: a.Activity_Name,
-        mainWbsId: a.Main_WBS_ID || (legacySub && legacySub.parentId) || '',
-        subWbsId: a.Sub_WBS_ID || '',
-        targetQty: nullableNonNegativeNumber_(a.Target_Quantity),
-        actualQty: nullableNonNegativeNumber_(a.Actual_Quantity),
-        uom: a.Unit_Of_Measure || '',
-        actualPct: progressPercent(a.Actual_Progress),
-        status: a.Status || 'Not Started'
-      };
-    }) : [];
+    .map(a => ({
+      id: a.Activity_ID,
+      name: a.Activity_Name,
+      mainWbsId: a.Main_WBS_ID || '',
+      targetQty: nullableNonNegativeNumber_(a.Target_Quantity),
+      actualQty: nullableNonNegativeNumber_(a.Actual_Quantity),
+      uom: a.Unit_Of_Measure || '',
+      actualPct: progressPercent(a.Actual_Progress),
+      status: a.Status || 'Not Started'
+    })) : [];
 
   const proj = canViewProjects ? findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid) : null;
 
@@ -5233,11 +5208,9 @@ function apiGetProgressAndWeeklyReports(projectId) {
     logs: logs,
     weeklyReports: weeklyReports,
     mainWbs: mainWbs,
-    subWbs: subWbs,
     activities: activities,
     wbsHierarchyDepth: 4,
     activeHierarchy: ['Project', 'Main WBS', 'Activity', 'Sub-Activity', 'Task'],
-    legacySubWbsActive: false,
     permissions: {
       progressCreate: Boolean(progPerms.create),
       progressEdit: Boolean(progPerms.edit),
