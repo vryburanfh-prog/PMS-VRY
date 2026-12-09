@@ -82,19 +82,23 @@ Only after those tests pass should the deployment manifest be changed to `USER_D
 
 ### First Administrator bootstrap requirement
 
-The current `initializeFirstAdministrator()` helper sets the trusted-super-administrator email allowlist, but it does **not** create a corresponding row in the `Users` sheet. The ordinary `apiCreateUser()` flow requires an authenticated Administrator, so it cannot create the first user in an empty fresh database. A header-only fresh install therefore needs a separate first-account bootstrap step before the WebApp can be used.
+The normal `apiCreateUser()` flow requires an authenticated Administrator, so it cannot create the first user in an empty fresh database. The initializer intentionally leaves `Users` empty and returns `firstAdministratorSetupRequired: true`.
 
-The initializer intentionally leaves `Users` empty and returns `firstAdministratorSetupRequired: true`. The follow-up owner-only bootstrap must:
+A guarded owner-only implementation now exists in `FreshDatabaseAdminBootstrap.gs`:
 
-1. Run under the verified deploying owner, outside ordinary multi-user app access.
-2. Target the newly created spreadsheet by an explicit ID; never use the current active spreadsheet as an implicit target.
-3. Verify the exact canonical `Users` headers, an empty `Users` table, and an already-seeded `Role_Permissions` Administrator matrix.
-4. Read the one-time `PM_INITIAL_ADMIN_EMAILS` property, validate and deduplicate the email addresses, and create matching active `Administrator` user rows with generated IDs.
-5. Read the created rows back and verify their IDs, emails, role names, role IDs, and active status before calling the existing trusted-admin allowlist initializer.
-6. Record the bootstrap action in the new database's `Audit_Logs` sheet. If any step fails, restore the prior allowlist and remove every row created by this bootstrap attempt.
-7. Delete the one-time bootstrap property only after the complete operation succeeds. Do not create a password credential for the initial trusted administrator; subsequent user accounts can be provisioned through the normal Administrator UI.
+- Editor entry point: `initializeFirstAdministrator(databaseSpreadsheetId)`.
+- Internal worker: `initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, schemaManifest)`.
+- Required Script Properties: `PM_DATABASE_BINDING_OWNER_EMAIL` and one-time `PM_INITIAL_ADMIN_EMAILS` (JSON array or delimited email list).
+- Optional `PM_INITIAL_ADMIN_NAMES_JSON` maps normalized email addresses to display names; otherwise the email is used as the initial display name.
+- It requires both active and effective user identities to match the configured owner, an explicit spreadsheet ID, a Drive owner match, and the guarded fresh-initializer filename prefix. It refuses to target the currently bound database.
+- It verifies the approved manifest, exact Users / Role_Permissions / Audit_Logs headers, empty Users and Audit_Logs tables, and the complete default role-permission matrix before writing.
+- It creates active Administrator user rows without password credentials, reads them back, writes and verifies a bootstrap audit event, merges the new emails into the trusted `PM_ADMIN_EMAILS` allowlist, and deletes the one-time bootstrap properties only after success.
+- If a write or verification fails, it attempts exact-after-image rollback of inserted audit/user rows and restoration of the previous trusted allowlist. It refuses to delete rows whose contents have changed.
+- It does not bind or repoint the WebApp database.
 
-Do not call the existing `initializeFirstAdministrator()` by itself as the fresh-database bootstrap. It remains a legacy allowlist-only helper until the dedicated owner-only row-creation step is implemented and tested.
+The canonical manifest remains non-authoritative, so `validateFreshDatabaseManifest_()` blocks this operation before any spreadsheet side effect until schema approval is completed. The new helper is repository code only; it has not been run against any spreadsheet. Its automated tests and runtime owner-context acceptance remain required.
+
+Do not use `setPMSuperAdminEmails_()` alone as a fresh-database bootstrap: it configures the trusted-email allowlist but does not create the matching Users records. Do not create a password credential for the initial trusted Administrator; subsequent user accounts can be provisioned through the normal Administrator UI.
 
 ### Other candidate
 
