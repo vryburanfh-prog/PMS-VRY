@@ -128,6 +128,25 @@ function createContext(options = {}) {
   return { context, props, users, permissions, audit, projects, getTrusted: () => trustedEmails.slice(), openCalls: () => openCalls, lockReleased: () => lockReleased };
 }
 
+
+test('first Administrator bootstrap requires a display name mapping for every initial Administrator', () => {
+  const missingProperty = createContext();
+  delete missingProperty.props.PM_INITIAL_ADMIN_NAMES_JSON;
+  assert.throws(
+    () => missingProperty.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, missingProperty.context.PMS_DATABASE_SCHEMA_MANIFEST_),
+    /PM_INITIAL_ADMIN_NAMES_JSON is required/i
+  );
+  assert.equal(missingProperty.openCalls(), 0);
+
+  const missingName = createContext();
+  missingName.props.PM_INITIAL_ADMIN_NAMES_JSON = '{}';
+  assert.throws(
+    () => missingName.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, missingName.context.PMS_DATABASE_SCHEMA_MANIFEST_),
+    /must contain exactly one non-empty display name/i
+  );
+  assert.equal(missingName.openCalls(), 0);
+});
+
 test('first Administrator bootstrap refuses a non-authoritative schema before opening a spreadsheet', () => {
   const fixture = createContext({ manifestRejected: true });
   assert.throws(() => fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_), /manifest is not authoritative/i);
