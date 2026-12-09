@@ -308,7 +308,13 @@
         "Updated_By",
         "Updated_Date"
       ],
-      "changeSetMetadataHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
       "source": {
         "file": "Code.gs",
         "function": "apiSaveMainWbs record; ChangeSet.gs scope domain"
@@ -384,7 +390,13 @@
         "Reported_Actual_Progress",
         "Progress_Input_Initialized"
       ],
-      "changeSetMetadataHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
       "source": {
         "file": "Code.gs",
         "function": "apiSaveActivity record; ChangeSet.gs schedule domain"
@@ -1284,7 +1296,13 @@
         "Updated_At"
       ],
       "additiveHeaders": [],
-      "changeSetMetadataHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
       "source": {
         "file": "index.html and Code.gs",
         "function": "REGISTRY_SCHEMAS.Risks fields; apiSaveProjectControlRecord; apiGetProjectControlRegistry"
@@ -1424,7 +1442,13 @@
         "Updated_At"
       ],
       "additiveHeaders": [],
-      "changeSetMetadataHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
       "source": {
         "file": "Code.gs",
         "function": "apiSaveTeamWorkloadAssignment record; ChangeSet.gs resources domain"
@@ -1511,7 +1535,13 @@
         "Updated_At"
       ],
       "additiveHeaders": [],
-      "changeSetMetadataHeaders": [],
+      "changeSetMetadataHeaders": [
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
       "source": {
         "file": "Code.gs",
         "function": "apiSaveFinancialItem record; ChangeSet.gs cost domain"
