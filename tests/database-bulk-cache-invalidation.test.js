@@ -761,7 +761,7 @@ test('bulk deletion rollback reinserts a deleted final physical row after the re
 
 test('database row reads preserve time for timestamp columns while keeping date-only values', () => {
   const start = database.indexOf('function formatDatabaseCellValue_(');
-  const end = database.indexOf('\\nfunction ', start + 1);
+  const end = database.indexOf('\nfunction ', start + 1);
   assert.ok(start >= 0 && end > start, 'formatDatabaseCellValue_ must exist');
   const helper = database.slice(start, end);
   const formatted = [];
