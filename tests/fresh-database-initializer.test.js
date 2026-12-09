@@ -203,7 +203,7 @@ function resolveDatabaseBindingForTest_(options) {
   const end = source.indexOf('\nfunction getMasterSpreadsheetId_()', start);
   assert.ok(start >= 0 && end > start, 'database binding resolver boundaries must exist');
   const opts = options || {};
-  const openedIds = [];
+  const openedIds = opts.openedIds || [];
   const context = {
     PropertiesService: {
       getScriptProperties: () => ({
@@ -255,6 +255,7 @@ test('explicit database binding fails closed for missing or mismatched deploying
       openedSpreadsheet: { getId: () => id },
       openedIds
     }), /restricted to the verified deploying account/i);
+    assert.deepEqual(openedIds, [], 'owner mismatch must be rejected before opening any spreadsheet');
   }
 });
 
