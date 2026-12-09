@@ -5,7 +5,7 @@
  */
 const PMS_DATABASE_SCHEMA_MANIFEST_ = {
   "manifestVersion": "2026-12-09-subwbs-retired-1",
-  "authoritativeForFreshInitialization": false,
+  "authoritativeForFreshInitialization": true,
   "tables": [
     {
       "tableKey": "USERS",
