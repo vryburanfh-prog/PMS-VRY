@@ -142,7 +142,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         </form>
         <div class="text-center text-xs text-slate-400 my-4">— or —</div>
         <div id="google-signin-button" class="flex justify-center"></div>
-        <button type="button" onclick="retryGoogleAuthentication_()" class="w-full border border-slate-300 rounded-lg px-4 py-2 text-sm font-semibold hover:bg-slate-50 mt-2">Retry signed-in Google account</button>
+        <button type="button" onclick="retryGoogleAuthentication_()" class="w-full border border-slate-300 rounded-lg px-4 py-2 text-sm font-semibold hover:bg-slate-50 mt-2">Retry sign-in with Google</button>
         <p id="auth-login-message" class="text-sm text-rose-600 mt-3" role="alert"></p>
         <p class="text-[11px] text-slate-400 mt-4 text-center">Administrators must use their trusted Google account.</p>
       </section>
@@ -570,25 +570,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
     const GOOGLE_OAUTH_CLIENT_ID = <?!= JSON.stringify(googleClientId || '') ?>;
     let googleIdentityInitialized_ = false;
-    let googleOneTapPromptAttempted_ = false;
-
-    function promptGoogleIdentityIfEligible_() {
-      if (!googleIdentityInitialized_ || googleOneTapPromptAttempted_ ||
-          sessionStorage.getItem('pmo_explicit_signout') === '1' ||
-          !document.body.classList.contains('pmo-auth-logged-out') ||
-          !window.google || !google.accounts || !google.accounts.id ||
-          typeof google.accounts.id.prompt !== 'function') return;
-
-      googleOneTapPromptAttempted_ = true;
-      // One Tap is an identity chooser/prompt, not guaranteed silent authentication.
-      // Google/browser policy may suppress it; the rendered button remains available.
-      google.accounts.id.prompt(notification => {
-        if (notification && notification.isNotDisplayed && notification.isNotDisplayed()) {
-          const msg = document.getElementById('auth-login-message');
-          if (msg && !msg.textContent) msg.textContent = 'Choose your Google account below, or use your username and password.';
-        }
-      });
-    }
 
     function initializeGoogleIdentityButton_() {
       if (!GOOGLE_OAUTH_CLIENT_ID || !window.google || !google.accounts || !google.accounts.id) return;
@@ -611,7 +592,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         google.accounts.id.renderButton(target, { theme:'outline', size:'large', text:'signin_with', shape:'rectangular', width:280 });
         target.dataset.googleButtonRendered = 'true';
       }
-      promptGoogleIdentityIfEligible_();
     }
 
     // Versioned authentication RPC adapter. Login calls intentionally send no prior token;
@@ -734,11 +714,17 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     }
     function retryGoogleAuthentication_() {
       sessionStorage.removeItem('pmo_auth_token');
-      PMS_SERVER_RUN.withSuccessHandler(result => {
-        if (result && result.success) { sessionStorage.removeItem('pmo_explicit_signout'); restoreAuthenticatedShell_(); initApp(); }
-        else showLoginPanel_((result && result.error) || 'Google account could not be authenticated.');
-      }).withFailureHandler(error => showLoginPanel_(error.message || 'Google authentication failed.'))
-        .apiGetSessionContext();
+      sessionStorage.removeItem('pmo_explicit_signout');
+      showLoginPanel_('');
+      initializeGoogleIdentityButton_();
+      const message = document.getElementById('auth-login-message');
+      const target = document.getElementById('google-signin-button');
+      if (target && target.dataset.googleButtonRendered) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (message) message.textContent = 'Google sign-in is ready. Select the Google sign-in button above to try again, or use username and password.';
+      } else if (message) {
+        message.textContent = 'Google sign-in is not ready yet. Wait for the Google button to load, then try again.';
+      }
     }
     function logoutPmo_() {
       const token = sessionStorage.getItem('pmo_auth_token') || '';
