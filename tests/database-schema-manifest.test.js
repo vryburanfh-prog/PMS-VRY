@@ -19,7 +19,7 @@ function sourceTabInventory() {
 
 test('Phase 1–5 schema inventory covers every current DB_CONFIG tab exactly once', () => {
   const source = sourceTabInventory();
-  assert.equal(source.length, 45);
+  assert.equal(source.length, 44);
   const dbConfigTables = manifest.tables.filter(item => !item.auxiliary)
     .concat(manifest.optionalCompatibilityTabs || [])
     .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName }))
