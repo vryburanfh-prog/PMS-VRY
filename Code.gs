@@ -1706,7 +1706,7 @@ function nullableProgressPercent_(value) {
 
 function assertUniqueNormalizedUserEmails_(userRows, contextName, passwordLoginUserIds) {
   const seen = new Set();
-  const passwordUsers = passwordLoginUserIds instanceof Set ? passwordLoginUserIds : new Set();
+  const passwordUsers = passwordLoginUserIds && typeof passwordLoginUserIds.has === 'function' ? passwordLoginUserIds : new Set();
   (Array.isArray(userRows) ? userRows : []).forEach(function (row, index) {
     const email = String(row && row.Email || '').trim().toLowerCase();
     if (!email) {
