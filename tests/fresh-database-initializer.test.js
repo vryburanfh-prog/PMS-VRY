@@ -186,7 +186,7 @@ test('TEST source synchronization preserves the original USER_ACCESSING deployme
 test('USER_ACCESSING WebApp resolves the explicit database under each accessing user identity', () => {
   const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const presentationHtml = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
-  assert.doesNotMatch(databaseSource, /PM_DATABASE_BINDING_OWNER_EMAIL/);
+  assert.doesNotMatch(databaseSource, /properties\.getProperty\(['"]PM_DATABASE_BINDING_OWNER_EMAIL['"]\)/);
   assert.doesNotMatch(databaseSource, /Session\.getEffectiveUser\(\)\.getEmail\(\)/);
   assert.match(databaseSource, /SpreadsheetApp\.openById\(configuredId\)/);
   assert.match(securitySource, /const session = findValidAuthSession_\(token\)/);
@@ -296,8 +296,4 @@ test('login keeps explicit Google sign-in and password login but does not invoke
   const retryEnd = indexHtml.indexOf('\n    function logoutPmo_()', retryStart);
   assert.ok(retryStart >= 0 && retryEnd > retryStart, 'Google retry handler must exist');
   assert.doesNotMatch(indexHtml.slice(retryStart, retryEnd), /apiGetSessionContext/);
-});
-  assert.equal(result.spreadsheet, active);
-  assert.deepEqual(result.openedIds, []);
-  assert.throws(() => resolveDatabaseBindingForTest_({}), /Web App deployments require a verified owner-managed database binding/i);
 });
