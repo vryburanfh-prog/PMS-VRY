@@ -104,7 +104,7 @@ test('API adapter gates accepted-quantity progress on Quality Management permiss
   const apiData = {
     success: true, project: { ...project, Progress_Method: 'Accepted Quantity-Based Accomplishment' },
     statusDate: '2026-02-01', activities: activities.map(row => ({ ...row, Target_Quantity: 100 })),
-    mainWbs: [], subWbs: [], dependencies: [],
+    mainWbs: [], dependencies: [],
     qualityAcceptances: [{ Project_ID: 'P-1', Acceptance_ID: 'QA-1', Activity_ID: 'A', Accepted_Quantity: 10, Status: 'Accepted' }],
     access: { schedule: true, qualityManagement: false, financialMonitoring: false }
   };
