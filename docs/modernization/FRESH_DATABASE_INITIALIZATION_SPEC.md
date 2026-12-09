@@ -94,7 +94,7 @@ A guarded owner-only implementation now exists in `FreshDatabaseAdminBootstrap.g
 - Required Script Properties: `PM_DATABASE_BINDING_OWNER_EMAIL` and one-time `PM_INITIAL_ADMIN_EMAILS` (JSON array or delimited email list).
 - Optional `PM_INITIAL_ADMIN_NAMES_JSON` maps normalized email addresses to display names; otherwise the email is used as the initial display name.
 - It requires both active and effective user identities to match the configured owner, an explicit spreadsheet ID, a Drive owner match, and the guarded fresh-initializer filename prefix. It refuses to target the currently bound database.
-- It verifies the approved manifest, exact Users / Role_Permissions / Audit_Logs headers, empty Users and Audit_Logs tables, and the complete default role-permission matrix before writing.
+- It verifies the exact complete tab inventory and ordered headers for every manifest table, and requires every non-Role_Permissions table (including all operational, authentication, audit, and system tables) to remain header-only before writing. It also verifies the complete default role-permission matrix.
 - It creates active Administrator user rows without password credentials, reads them back, writes and verifies a bootstrap audit event, merges the new emails into the trusted `PM_ADMIN_EMAILS` allowlist, and deletes the one-time bootstrap properties only after success.
 - If a write or verification fails, it attempts exact-after-image rollback of inserted audit/user rows and restoration of the previous trusted allowlist. It refuses to delete rows whose contents have changed.
 - It does not bind or repoint the WebApp database.
