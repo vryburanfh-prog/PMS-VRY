@@ -173,3 +173,12 @@ test('owner-run creation entry point cannot create a spreadsheet while the manif
   assert.throws(() => context.createFreshDatabaseFromManifest_(), /manifest is not authoritative/i);
   assert.equal(createCalls, 0, 'non-authoritative schema must block spreadsheet creation before any external side effect');
 });
+
+test('TEST source synchronization refuses an owner-managed database deployment running as the visitor', () => {
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/push-phase3-to-integration-test.yml'), 'utf8');
+  assert.match(workflow, /manifest\.webapp\.executeAs/);
+  assert.match(workflow, /mode !== "USER_DEPLOYING"/);
+  assert.match(workflow, /TEST Web App must be configured to execute as USER_DEPLOYING/);
+  assert.match(workflow, /clasp push --force/);
+  assert.match(workflow, /clasp pull/);
+});
