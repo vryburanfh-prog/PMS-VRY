@@ -48,35 +48,37 @@ const DB_CONFIG = {
 };
 
 /**
- * Resolve the database from the spreadsheet containing this bound script.
- * This allows a copied spreadsheet + bound script to use its own database.
- * No Script Property or hardcoded spreadsheet ID is required.
+ * Resolve the explicitly configured PM database.
+ *
+ * The WebApp retains the original USER_ACCESSING execution model. Therefore
+ * SpreadsheetApp.openById runs under the accessing Google user's identity and
+ * that user must have Editor access to the configured spreadsheet and grant
+ * the Apps Script scopes required by the application.
+ *
+ * PM_DATABASE_BINDING_OWNER_EMAIL is intentionally not an access gate here:
+ * owner-only setup, schema-audit, and first-Administrator operations enforce
+ * their own owner checks at their entry points.
  */
 function getMasterSpreadsheet_() {
   const properties = PropertiesService.getScriptProperties();
   const configuredId = String(properties.getProperty('PM_DATABASE_SPREADSHEET_ID') || '').trim();
 
-  // An explicit database target always takes precedence. Never fall back to the
-  // container spreadsheet when a configured target is invalid or inaccessible.
+  // A configured target always takes precedence. Never fall back to another
+  // spreadsheet if the ID is invalid or the accessing user cannot open it.
   if (configuredId) {
     if (!/^[A-Za-z0-9_-]{20,}$/.test(configuredId)) {
       throw new Error('PM_DATABASE_SPREADSHEET_ID is invalid. Database access was blocked.');
     }
 
-    const expectedOwner = String(properties.getProperty('PM_DATABASE_BINDING_OWNER_EMAIL') || '').trim().toLowerCase();
-    const effectiveUser = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
-    if (!expectedOwner || !effectiveUser || effectiveUser !== expectedOwner) {
-      throw new Error(
-        'The configured database binding is restricted to the verified deploying account. ' +
-        'Confirm PM_DATABASE_BINDING_OWNER_EMAIL and deploy the Web App to execute as that account.'
-      );
-    }
-
     let database;
     try {
+      // Under USER_ACCESSING this call uses the current WebApp visitor's Google authorization.
       database = SpreadsheetApp.openById(configuredId);
     } catch (error) {
-      throw new Error('The configured PM_DATABASE_SPREADSHEET_ID could not be opened. No fallback database was selected.');
+      throw new Error(
+        'The configured PM_DATABASE_SPREADSHEET_ID could not be opened by the current Apps Script user. ' +
+        'Confirm that this Google account has Editor access to the TEST database and has authorized the required Google services.'
+      );
     }
     if (!database || typeof database.getId !== 'function' || String(database.getId()) !== configuredId) {
       throw new Error('Database binding identity mismatch. No fallback database was selected.');
@@ -90,7 +92,7 @@ function getMasterSpreadsheet_() {
   if (!activeSpreadsheet) {
     throw new Error(
       'No PM_DATABASE_SPREADSHEET_ID is configured and no active container spreadsheet is available. ' +
-      'Web App deployments require a verified owner-managed database binding.'
+      'Configure the explicit TEST database spreadsheet ID before using the Web App.'
     );
   }
   return activeSpreadsheet;
