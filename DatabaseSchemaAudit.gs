@@ -82,7 +82,7 @@ function auditPmsDatabaseSchemaReadOnly_(spreadsheetId) {
     };
   });
 
-  const headerMismatchTables = tables.filter(table => !table.headerMatch).map(table => table.sheetName);
+  const headerMismatchTables = tables.filter(table => table.status === 'HEADER_MISMATCH').map(table => table.sheetName);
   const totalDataRows = tables.reduce((sum, table) => sum + (table.rowCount || 0), 0);
   return {
     success: missingTabs.length === 0 && unexpectedTabs.length === 0 && headerMismatchTables.length === 0,
