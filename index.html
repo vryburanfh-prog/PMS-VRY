@@ -529,7 +529,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             </div>
             <form id="edit-user-form" onsubmit="handleEditUserSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
               <input type="hidden" id="edit-user-id">
-              <div><label class="block text-xs font-semibold mb-1">Email Address</label><input id="edit-user-email" type="email" required class="w-full border rounded-lg px-3 py-2"></div>
+              <div><label class="block text-xs font-semibold mb-1">Google Email Address (optional for password-login users)</label><input id="edit-user-email" type="email" autocomplete="email" placeholder="Leave blank for username/password login" class="w-full border rounded-lg px-3 py-2"></div>
               <div><label class="block text-xs font-semibold mb-1">Full Name</label><input id="edit-user-name" required class="w-full border rounded-lg px-3 py-2"></div>
               <div><label class="block text-xs font-semibold mb-1">Role</label><select id="edit-user-role" required class="w-full border rounded-lg px-3 py-2 bg-white"><option>Administrator</option><option>Project Director</option><option>Project Manager</option><option>Assistant Project Manager</option><option>Management</option><option>Project Team Member</option></select></div>
               <div><label class="block text-xs font-semibold mb-1">Department</label><input id="edit-user-dept" class="w-full border rounded-lg px-3 py-2"></div>
@@ -8562,7 +8562,7 @@ function renderUsersTable(users) {
 
   tbody.innerHTML = users
     .map(u => {
-      const isActive = u.Is_Active === true || String(u.Is_Active).toUpperCase() === 'TRUE';
+      const isActive = u.Is_Active === true || ['TRUE', 'YES', '1'].includes(String(u.Is_Active == null ? '' : u.Is_Active).trim().toUpperCase());
       const userId = u.User_ID || '';
       const badgeClass = isActive
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -8727,7 +8727,7 @@ function canManageProject_() {
         const dept = String(u.Department || u.Department_Or_Team || '');
         const posDept = [pos, dept].filter(Boolean).join(' / ') || '-';
         const assigned = Array.isArray(u.Assigned_Project_IDs) ? u.Assigned_Project_IDs.map(id => { const p = (APP_STATE.allProjects || []).find(x => String(x.Project_ID) === String(id)); return p ? (p.Project_Name + ' (' + id + ')') : id; }).join(', ') : '';
-        const isActive = String(u.Is_Active || 'TRUE').toUpperCase() === 'TRUE';
+        const isActive = u.Is_Active === true || ['TRUE', 'YES', '1'].includes(String(u.Is_Active == null ? '' : u.Is_Active).trim().toUpperCase());
 
         const statusBadge = isActive
           ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Active</span>'
@@ -8778,7 +8778,7 @@ function canManageProject_() {
     function openEditUserModal_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        const user = (res.users || []).find(u => String(u.User_ID) === String(userId));
+        const user = (res.users || []).find(u => String(u.User_ID || '').trim() === String(userId || '').trim());
         if (!user) return alert('User record not found. Refresh the list and try again.');
         populateUserProjectOptions_();
         document.getElementById('edit-user-id').value = user.User_ID;
@@ -8800,7 +8800,7 @@ function canManageProject_() {
       if (!canManageUsers_()) return alert('Administrator access required.');
       const id = document.getElementById('edit-user-id').value;
       const payload = {
-        email: document.getElementById('edit-user-email').value,
+        email: document.getElementById('edit-user-email').value.trim(),
         fullName: document.getElementById('edit-user-name').value,
         roleName: document.getElementById('edit-user-role').value,
         department: document.getElementById('edit-user-dept').value,
