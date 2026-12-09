@@ -88,7 +88,7 @@ test('V2 execution dependency schema permits an empty predecessor to clear a man
 
 test('V2 nested schemas validate required workload, procurement and financial fields', () => {
   assert.equal(context.validateApiV2Request_('apiSaveTeamWorkloadAssignment', ['P-1', {
-    Employee_Name: 'Engineer A', Workload_Allocation_Pct: 50, Main_WBS_ID: 'WBS-1', Sub_WBS_ID: ''
+    Employee_Name: 'Engineer A', Workload_Allocation_Pct: 50, Main_WBS_ID: 'WBS-1'
   }]), true);
   assert.throws(() => context.validateApiV2Request_('apiSaveTeamWorkloadAssignment', ['P-1', {
     Workload_Allocation_Pct: 50
@@ -307,7 +307,7 @@ test('V2 read-response schemas validate stable containers for EVM, calendar, rep
     apiGetProjectRegisterData: { projects: [], includeArchived: false },
     apiGetCrossModuleWorkData: { items: [], restrictedModules: [], counts: { total: 0, overdue: 0 } },
     apiGetSnapshotsAndTemplatesData: { current: {}, snapshots: [] },
-    apiGetPresentationScopeOptions: { mainWbs: [], subWbs: [], counts: {}, decks: [] },
+    apiGetPresentationScopeOptions: { mainWbs: [], counts: {}, decks: [] },
     apiGetSystemReadinessStatus: { tabChecks: [] },
     apiGetGovernanceData: { coverage: {}, changeRequests: null, actions: null }
   };
@@ -331,10 +331,10 @@ test('V2 read-response schemas validate stable containers for EVM, calendar, rep
 
 test('V2 response schemas enforce stable container types across dashboard and reporting reads', () => {
   const valid = {
-    apiGetGanttAndBaselines: { project: {}, mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], canEdit: false, canManageControls: true, canApprove: false },
-    apiGetProjectWbsAndSchedule: { mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [] },
-    apiGetProgressAndWeeklyReports: { logs: [], weeklyReports: [], mainWbs: [], subWbs: [], activities: [], activeHierarchy: [], wbsHierarchyDepth: 4, legacySubWbsActive: false, permissions: {} },
-    apiGetTeamWorkloadData: { assignments: [], resourceRollup: [], allocationCoverage: {}, mainWbs: [], subWbs: [], permissions: {} },
+    apiGetGanttAndBaselines: { project: {}, mainWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], canEdit: false, canManageControls: true, canApprove: false },
+    apiGetProjectWbsAndSchedule: { mainWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [] },
+    apiGetProgressAndWeeklyReports: { logs: [], weeklyReports: [], mainWbs: [], activities: [], activeHierarchy: [], wbsHierarchyDepth: 4, permissions: {} },
+    apiGetTeamWorkloadData: { assignments: [], resourceRollup: [], allocationCoverage: {}, mainWbs: [], permissions: {} },
     apiGetProcurementFinancialData: { procurementItems: [], financialItems: [], mainWbs: [], summary: {}, permissions: {} },
     apiGetExecutiveDashboardData: { projectRows: [], workloadData: {}, auditLogs: [], reportText: '', summary: {} },
     apiGetAlertThresholdsData: { thresholds: {}, workloadData: {}, financialData: {}, procurementData: {}, alerts: [], counts: {}, digestText: '' },
@@ -342,20 +342,20 @@ test('V2 response schemas enforce stable container types across dashboard and re
     apiGetDigestTriggerStatus: { isAdmin: false, config: {}, activeTriggerCount: 0, history: [] },
     apiGetEscalationsData: { escalations: [], candidates: [], counts: {} },
     apiGetProjectEmployeeDirectory: { employees: [] },
-    apiGetProjectReferenceNames: { project: {}, mainWbs: {}, subWbs: {}, activities: {}, employees: {} },
+    apiGetProjectReferenceNames: { project: {}, mainWbs: {}, activities: {}, employees: {} },
     apiGetUsersList: { users: [], actor: 'admin@example.test' },
     apiGetPortfolioData: { projects: [], filterOptions: {}, kpis: {}, moduleVisibility: {} },
-    apiGetProjectControlRegistry: { registryKey: 'risks', idCol: 'Risk_ID', records: [], mainWbs: [], subWbs: [], permissions: {} },
+    apiGetProjectControlRegistry: { registryKey: 'risks', idCol: 'Risk_ID', records: [], mainWbs: [], permissions: {} },
     apiGetPortfolioControlsSummary: { projects: [] }
   };
   Object.entries(valid).forEach(([endpoint, payload]) => {
     assert.equal(context.validateApiV2Response_(endpoint, { success: true, ...payload }), true, endpoint);
   });
   assert.throws(() => context.validateApiV2Response_('apiGetGanttAndBaselines', {
-    success: true, project: {}, mainWbs: {}, subWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], canEdit: false, canManageControls: true, canApprove: false
+    success: true, project: {}, mainWbs: {}, activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], canEdit: false, canManageControls: true, canApprove: false
   }), /Invalid response field mainWbs/);
   assert.throws(() => context.validateApiV2Response_('apiGetProgressAndWeeklyReports', {
-    success: true, logs: [], weeklyReports: [], mainWbs: [], subWbs: [], activities: [], activeHierarchy: [], wbsHierarchyDepth: '4', legacySubWbsActive: false, permissions: {}
+    success: true, logs: [], weeklyReports: [], mainWbs: [], activities: [], activeHierarchy: [], wbsHierarchyDepth: '4', permissions: {}
   }), /Invalid response field wbsHierarchyDepth/);
 });
 
@@ -367,8 +367,8 @@ test('V2 response schemas cover bootstrap, controls, presentation and digest end
     apiGenerateClientPresentation: { deckId: 'DECK-1', shareToken: 'opaque-token', shareUrl: 'https://example.test/deck', deck: {} },
     apiGetBootstrapData: { context: {}, scope: {}, settings: {}, users: [] },
     apiGetRoleAccessAdminData: { isAdmin: false, currentUser: 'Member', currentRole: 'Project Team Member', rolePermissions: [], userAssignments: [] },
-    apiGetProjectControlsInputs: { project: {}, statusDate: '2026-12-05', access: {}, mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], milestones: [], risks: [], issues: [], financialItems: [], qualityAcceptances: [] },
-    apiGetProjectOverviewData: { project: {}, mainWbs: [], subWbs: [], activities: [], subActivities: [], tasks: [], weeklyNarratives: [] }
+    apiGetProjectControlsInputs: { project: {}, statusDate: '2026-12-05', access: {}, mainWbs: [], activities: [], subActivities: [], tasks: [], dependencies: [], baselines: [], milestones: [], risks: [], issues: [], financialItems: [], qualityAcceptances: [] },
+    apiGetProjectOverviewData: { project: {}, mainWbs: [], activities: [], subActivities: [], tasks: [], weeklyNarratives: [] }
   };
   Object.entries(valid).forEach(([endpoint, payload]) => {
     assert.equal(context.validateApiV2Response_(endpoint, { success: true, ...payload }), true, endpoint);
