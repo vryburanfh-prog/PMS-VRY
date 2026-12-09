@@ -37,7 +37,7 @@ test('project overview preserves a genuine zero and rejects missing or invalid p
       { id: 'M-2', weight: 0, progress: '' },
       { id: 'M-3', weight: 0, progress: 120 }
     ],
-    subWbs: [], activities: []
+    activities: []
   };
   const rows = sandbox.getOverviewWeightedRows('ALL_MAIN');
   assert.equal(rows[0].progress, 0);
@@ -55,7 +55,7 @@ test('earned-weight rollup inputs are unavailable when any main WBS progress is 
       { id: 'M-1', WBS_Weight: 60, progress: 50 },
       { id: 'M-2', WBS_Weight: 40, progress: '' }
     ],
-    subWbs: [], activities: []
+    activities: []
   };
   const rows = sandbox.getOverviewWeightedRows('ALL_MAIN');
   assert.equal(rows[0].weight, 60);
@@ -72,7 +72,7 @@ test('missing weight basis does not become a zero-weight WBS contribution', () =
       { id: 'M-1', WBS_Weight: 60, progress: 50 },
       { id: 'M-2', WBS_Weight: '', progress: 50 }
     ],
-    subWbs: [], activities: []
+    activities: []
   };
   const rows = sandbox.getOverviewWeightedRows('ALL_MAIN');
   assert.equal(rows[0].weight, null);
@@ -82,14 +82,10 @@ test('missing weight basis does not become a zero-weight WBS contribution', () =
 });
 
 
-test('calculates Activity peer shares directly under Main WBS and ignores legacy Sub WBS rows', () => {
+test('calculates Activity peer shares directly under Main WBS', () => {
   sandbox.APP_STATE.projectOverviewData = {
     project: { Progress_Method: 'Approved Activity Weights' },
     mainWbs: [{ id: 'M-1', WBS_Weight: 100, progress: 50 }],
-    subWbs: [
-      { id: 'S-1', parentId: 'M-1', WBS_Weight: 30, progress: 50 },
-      { id: 'S-2', parentId: 'M-1', WBS_Weight: 70, progress: 50 }
-    ],
     activities: [
       { id: 'A-1', mainWbsId: 'M-1', weight: 30, progress: 50 },
       { id: 'A-2', mainWbsId: 'M-1', weight: 70, progress: 50 }
@@ -357,7 +353,7 @@ test('new project creation preserves missing financial and progress inputs', () 
   assert.ok(html.includes("p.Approved_Budget == null ? '' : p.Approved_Budget"));
 });
 
-test('Main WBS and Activity saves preserve blank values while legacy Sub WBS writes are retired', () => {
+test('Main WBS and Activity saves preserve blank values without a Sub-WBS API', () => {
   const mainStart = codeGs.indexOf('function apiSaveMainWbs(payload)');
   const mainEnd = codeGs.indexOf('\nfunction ', mainStart + 10);
   const mainApi = codeGs.slice(mainStart, mainEnd);
@@ -369,15 +365,12 @@ test('Main WBS and Activity saves preserve blank values while legacy Sub WBS wri
   assert.match(mainApi, /resolveDurationInput\('Actual_Duration'/);
   assert.doesNotMatch(mainApi, /Number\(payload\.(?:WBS_Weight|Planned_Progress|Actual_Progress)\) \|\| 0/);
 
-  const subStart = codeGs.indexOf('function apiSaveSubWbs(payload)');
-  const subEnd = codeGs.indexOf('\nfunction ', subStart + 10);
-  const subApi = codeGs.slice(subStart, subEnd);
-  assert.match(subApi, /Sub WBS is a retired legacy hierarchy level and cannot be created or updated/);
+  assert.equal(codeGs.includes('function apiSaveSubWbs('), false);
 
   const activityStart = codeGs.indexOf('function apiSaveActivity(payload)');
   const activityEnd = codeGs.indexOf('\nfunction ', activityStart + 10);
   const activityApi = codeGs.slice(activityStart, activityEnd);
-  assert.match(activityApi, /New Sub WBS assignments are retired/);
+  assert.doesNotMatch(activityApi, /Sub_WBS_ID|Sub WBS/);
   assert.match(activityApi, /resolveNonNegativeInput\('Activity_Weight'\)/);
   assert.match(activityApi, /resolveNonNegativeInput\('Target_Quantity'\)/);
 });
@@ -621,7 +614,6 @@ test('project overview and progress APIs return nullable progress and WBS inputs
   assert.match(overviewApi, /Overall_Actual_Progress: canViewSchedule \? nullableProgressPercent_\(project\.Overall_Actual_Progress\) : null/);
   assert.match(overviewApi, /progress: nullableProgressPercent_\(w\.Actual_Progress\)/);
   assert.match(overviewApi, /weight: nullableNonNegativeNumber_\(w\.WBS_Weight\)/);
-  assert.match(overviewApi, /subWbs:[\s\S]*?weight: nullableNonNegativeNumber_\(w\.WBS_Weight\)/);
   assert.match(overviewApi, /Earned_Weight:[\s\S]*?: null/);
   assert.match(progressApi, /actualPct: progressPercent\(a\.Actual_Progress\)/);
   assert.match(progressApi, /Overall_Actual_Progress: progressPercent\(proj\.Overall_Actual_Progress\)/);
