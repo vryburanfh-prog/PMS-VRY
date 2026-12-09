@@ -333,7 +333,7 @@
         "file": "Database.gs",
         "function": "runPMSecurityMigration_"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
+      "operationalDataPolicy": "excluded-from-fresh-initialization",
       "notes": "Retired hierarchy level; not required for a fresh database and not part of the active execution hierarchy. Retain only as an optional legacy compatibility/archive tab when an existing database needs it. Do not create, seed, migrate, or populate historical Sub_WBS rows in a fresh database. Its historical header order is not a fresh-initialization blocker.",
       "freshInitializationRequired": false
     },
