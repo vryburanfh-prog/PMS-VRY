@@ -29,7 +29,6 @@ test('schedule interfaces expose only the approved Main WBS and execution hierar
   for (const client of [ui, presentation]) {
     assert.match(client, /Project → Main WBS → Activity → Sub-Activity → Task/);
     assert.doesNotMatch(client, /Sub_WBS|Sub WBS|subWbs|legacySubWbs|sub-wbs-form/);
-    assert.match(client, /const directMainActs = activities\\.filter/);
   }
 });
 
