@@ -35,6 +35,44 @@ function initializeConfiguredTestAdministrator() {
   return initializeFirstAdministratorForSpreadsheet_(targetId, PMS_DATABASE_SCHEMA_MANIFEST_);
 }
 
+/**
+ * Normalizes the optional email-to-display-name map for first-Administrator setup.
+ * Missing names intentionally fall back to the email address as Full_Name.
+ */
+function normalizeFirstAdministratorNames_(rawNames, emails) {
+  const raw = String(rawNames || '').trim();
+  if (!raw) return Object.create(null);
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new Error('PM_INITIAL_ADMIN_NAMES_JSON must be a valid JSON object.');
+  }
+  if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') {
+    throw new Error('PM_INITIAL_ADMIN_NAMES_JSON must be a valid JSON object.');
+  }
+
+  const namesByEmail = Object.create(null);
+  Object.keys(parsed).forEach(key => {
+    const normalizedEmail = String(key || '').trim().toLowerCase();
+    if (!normalizedEmail || Object.prototype.hasOwnProperty.call(namesByEmail, normalizedEmail)) {
+      throw new Error('PM_INITIAL_ADMIN_NAMES_JSON contains duplicate email keys after normalization.');
+    }
+    namesByEmail[normalizedEmail] = String(parsed[key] || '').trim();
+  });
+
+  const expectedEmails = emails.slice().map(email => String(email || '').trim().toLowerCase());
+  const suppliedEmails = Object.keys(namesByEmail);
+  if (suppliedEmails.length !== expectedEmails.length ||
+      expectedEmails.some(email => !Object.prototype.hasOwnProperty.call(namesByEmail, email) ||
+        !namesByEmail[email] || namesByEmail[email].length > 150) ||
+      suppliedEmails.some(email => expectedEmails.indexOf(email) === -1)) {
+    throw new Error('PM_INITIAL_ADMIN_NAMES_JSON, when supplied, must contain exactly one non-empty display name (maximum 150 characters) for each PM_INITIAL_ADMIN_EMAILS address.');
+  }
+  return namesByEmail;
+}
+
 function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, schemaManifest) {
   const manifest = validateFreshDatabaseManifest_(schemaManifest);
   const properties = PropertiesService.getScriptProperties();
@@ -74,25 +112,7 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
   }
 
   const rawNames = String(properties.getProperty('PM_INITIAL_ADMIN_NAMES_JSON') || '').trim();
-  if (!rawNames) {
-    throw new Error('PM_INITIAL_ADMIN_NAMES_JSON is required and must map every initial Administrator email to a display name.');
-  }
-  let namesByEmail;
-  try {
-    namesByEmail = JSON.parse(rawNames);
-    if (!namesByEmail || Array.isArray(namesByEmail) || typeof namesByEmail !== 'object') {
-      throw new Error('Expected an email-to-name object.');
-    }
-  } catch (error) {
-    throw new Error('PM_INITIAL_ADMIN_NAMES_JSON must be a valid JSON object.');
-  }
-  const normalizedNameKeys = Object.keys(namesByEmail).map(email => String(email).trim().toLowerCase());
-  if (normalizedNameKeys.length !== emails.length ||
-      emails.some(email => !Object.prototype.hasOwnProperty.call(namesByEmail, email) ||
-        !String(namesByEmail[email] || '').trim() || String(namesByEmail[email]).trim().length > 150) ||
-      normalizedNameKeys.some(email => emails.indexOf(email) === -1)) {
-    throw new Error('PM_INITIAL_ADMIN_NAMES_JSON must contain exactly one non-empty display name (maximum 150 characters) for each PM_INITIAL_ADMIN_EMAILS address.');
-  }
+  const namesByEmail = normalizeFirstAdministratorNames_(rawNames, emails);
 
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
