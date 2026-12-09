@@ -1945,7 +1945,8 @@ function runPMSecurityMigration_() {
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.USERS, [
       'User_ID', 'Email', 'Full_Name', 'Role_Name', 'Department', 'Position',
-      'Assigned_Project_IDs', 'Is_Active', 'Created_At', 'Updated_At'
+      'Assigned_Project_IDs', 'Is_Active', 'Created_At', 'Updated_At',
+      'Role_ID', 'Department_Or_Team'
     ], false);
     ensureSheetAndHeaders(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [
       'Assignment_ID', 'User_ID', 'User_Email', 'Project_ID', 'Project_Role',
