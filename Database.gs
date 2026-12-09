@@ -148,7 +148,9 @@ function formatDatabaseCellValue_(value, header) {
   // Date cells. Preserve their time component so transaction after-images
   // compare against the exact timestamp that was written. Date-only columns
   // retain their existing yyyy-MM-dd representation.
-  const isTimestampColumn = /(?:_At|_Updated|_Timestamp|_Until|_Time)$/i.test(String(header || '').trim());
+  const normalizedHeader = String(header || '').trim();
+  const isTimestampColumn = /(?:_At|_Updated|_Timestamp|_Until|_Time)$/i.test(normalizedHeader) ||
+    normalizedHeader === 'Assignment_Date';
   return Utilities.formatDate(value, Session.getScriptTimeZone(),
     isTimestampColumn ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd');
 }
