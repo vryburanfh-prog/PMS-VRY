@@ -196,3 +196,96 @@ test('owner-executed WebApp keeps end-user identity in the application session t
     assert.match(html, /apiDispatchV2\(prop, args, token, '', idempotencyKey\)/);
   }
 });
+
+function resolveDatabaseBindingForTest_(options) {
+  const source = databaseSource;
+  const start = source.indexOf('function getMasterSpreadsheet_() {');
+  const end = source.indexOf('\nfunction getMasterSpreadsheetId_()', start);
+  assert.ok(start >= 0 && end > start, 'database binding resolver boundaries must exist');
+  const opts = options || {};
+  const openedIds = [];
+  const context = {
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: key => Object.prototype.hasOwnProperty.call(opts.properties || {}, key)
+          ? opts.properties[key] : ''
+      })
+    },
+    Session: {
+      getEffectiveUser: () => ({ getEmail: () => opts.effectiveEmail || '' })
+    },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => opts.activeSpreadsheet || null,
+      openById: id => {
+        openedIds.push(id);
+        if (opts.openError) throw new Error('access denied');
+        return opts.openedSpreadsheet || null;
+      }
+    }
+  };
+  vm.runInNewContext(source.slice(start, end), context);
+  return { spreadsheet: context.getMasterSpreadsheet_(), openedIds };
+}
+
+test('explicit database binding opens only the configured spreadsheet for the verified deploying owner', () => {
+  const id = 'TEST_DATABASE_SPREADSHEET_ID_1234567890';
+  const target = { getId: () => id };
+  const result = resolveDatabaseBindingForTest_({
+    properties: {
+      PM_DATABASE_SPREADSHEET_ID: id,
+      PM_DATABASE_BINDING_OWNER_EMAIL: 'Owner@Example.com'
+    },
+    effectiveEmail: 'owner@example.com',
+    openedSpreadsheet: target
+  });
+  assert.equal(result.spreadsheet, target);
+  assert.deepEqual(result.openedIds, [id]);
+});
+
+test('explicit database binding fails closed for missing or mismatched deploying owner', () => {
+  const id = 'TEST_DATABASE_SPREADSHEET_ID_1234567890';
+  for (const ownerEmail of ['', 'different@example.com']) {
+    const openedIds = [];
+    assert.throws(() => resolveDatabaseBindingForTest_({
+      properties: {
+        PM_DATABASE_SPREADSHEET_ID: id,
+        PM_DATABASE_BINDING_OWNER_EMAIL: ownerEmail
+      },
+      effectiveEmail: 'owner@example.com',
+      openedSpreadsheet: { getId: () => id },
+      openedIds
+    }), /restricted to the verified deploying account/i);
+  }
+});
+
+test('explicit database binding fails closed on invalid ID, open failure, or returned-ID mismatch', () => {
+  const owner = 'owner@example.com';
+  assert.throws(() => resolveDatabaseBindingForTest_({
+    properties: { PM_DATABASE_SPREADSHEET_ID: 'bad', PM_DATABASE_BINDING_OWNER_EMAIL: owner },
+    effectiveEmail: owner
+  }), /PM_DATABASE_SPREADSHEET_ID is invalid/i);
+  assert.throws(() => resolveDatabaseBindingForTest_({
+    properties: {
+      PM_DATABASE_SPREADSHEET_ID: 'TEST_DATABASE_SPREADSHEET_ID_1234567890',
+      PM_DATABASE_BINDING_OWNER_EMAIL: owner
+    },
+    effectiveEmail: owner,
+    openError: true
+  }), /could not be opened/i);
+  assert.throws(() => resolveDatabaseBindingForTest_({
+    properties: {
+      PM_DATABASE_SPREADSHEET_ID: 'TEST_DATABASE_SPREADSHEET_ID_1234567890',
+      PM_DATABASE_BINDING_OWNER_EMAIL: owner
+    },
+    effectiveEmail: owner,
+    openedSpreadsheet: { getId: () => 'ANOTHER_DATABASE_SPREADSHEET_ID_123456789' }
+  }), /identity mismatch/i);
+});
+
+test('active-container database fallback is editor-only and missing WebApp binding fails clearly', () => {
+  const active = { getId: () => 'CONTAINER_DATABASE' };
+  const result = resolveDatabaseBindingForTest_({ activeSpreadsheet: active });
+  assert.equal(result.spreadsheet, active);
+  assert.deepEqual(result.openedIds, []);
+  assert.throws(() => resolveDatabaseBindingForTest_({}), /Web App deployments require a verified owner-managed database binding/i);
+});
