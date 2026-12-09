@@ -21,8 +21,10 @@ test('Phase 1–5 schema inventory covers every current DB_CONFIG tab exactly on
   const source = sourceTabInventory();
   assert.equal(source.length, 45);
   const dbConfigTables = manifest.tables.filter(item => !item.auxiliary)
-    .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName }));
-  assert.deepEqual(dbConfigTables, source);
+    .concat(manifest.optionalCompatibilityTabs || [])
+    .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName }))
+    .sort((a, b) => a.tableKey.localeCompare(b.tableKey));
+  assert.deepEqual(dbConfigTables, source.slice().sort((a, b) => a.tableKey.localeCompare(b.tableKey)));
   assert.equal(manifest.summary.dbConfigTabs, source.length);
   assert.equal(manifest.summary.auxiliaryTabs, 3);
   assert.deepEqual(manifest.tables.filter(item => item.auxiliary).map(item => item.sheetName).sort(),
@@ -119,9 +121,8 @@ test('Apps Script runtime schema projection matches the canonical JSON manifest 
   const expectedTables = manifest.tables
     .filter(item => item.freshInitializationRequired !== false)
     .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName, headers: item.headers }));
-  const expectedOptional = manifest.tables
-    .filter(item => item.freshInitializationRequired === false)
-    .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName, reason: item.notes || 'Optional retired compatibility tab.' }));
+  const expectedOptional = manifest.optionalCompatibilityTabs
+    .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName, reason: item.reason }));
   assert.equal(runtime.manifestVersion, manifest.manifestVersion);
   assert.equal(runtime.authoritativeForFreshInitialization, manifest.authoritativeForFreshInitialization);
   assert.deepEqual(JSON.parse(JSON.stringify(runtime.tables)), expectedTables);
@@ -148,9 +149,9 @@ test('schema draft remains non-authoritative until source-first schema reconcili
   assert.equal(requiredTables.length, 47);
   assert.ok(requiredTables.every(item => Array.isArray(item.headers) && item.headers.length > 0),
     'every required fresh-initialization table must have an ordered header array');
-  const optionalCompatibility = manifest.tables.filter(item => item.freshInitializationRequired === false);
+  const optionalCompatibility = manifest.optionalCompatibilityTabs;
   assert.deepEqual(optionalCompatibility.map(item => item.tableKey), ['SUB_WBS']);
-  assert.equal(optionalCompatibility[0].operationalDataPolicy, 'excluded-from-fresh-initialization');
+  assert.match(optionalCompatibility[0].reason, /not required for a fresh database/i);
   assert.match(manifest.statusReason, /source-derived ordered headers/i);
   assert.match(manifest.sourceOfTruthPolicy, /current approved application source and its persisted data contracts are authoritative/i);
   assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to the canonical schema/i);
@@ -382,10 +383,9 @@ test('database template copies include auxiliary PMO sheets with source-defined 
 
 
 test('retired Sub WBS compatibility tab is not a fresh-initialization header blocker', () => {
-  const subWbs = manifest.tables.find(item => item.tableKey === 'SUB_WBS');
+  const subWbs = manifest.optionalCompatibilityTabs.find(item => item.tableKey === 'SUB_WBS');
   assert.ok(subWbs);
-  assert.equal(subWbs.freshInitializationRequired, false);
-  assert.equal(subWbs.status, 'retired-optional-compatibility-no-fresh-header');
+  assert.equal(manifest.tables.some(item => item.tableKey === 'SUB_WBS'), false);
   assert.equal(manifest.summary.optionalCompatibilityTablesWithoutFreshHeader, 1);
   assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 0);
   assert.equal(manifest.unresolvedRequiredHeaderTables.length, 0);
