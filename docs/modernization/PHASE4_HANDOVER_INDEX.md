@@ -3,7 +3,7 @@
 **Repository:** [vryburanfh-prog/PMS-VRY](https://github.com/vryburanfh-prog/PMS-VRY)  
 **Consolidation PR:** [#108 — Phase 4 integration and workflow improvements](https://github.com/vryburanfh-prog/PMS-VRY/pull/108)  
 **PR state:** Draft / Open / Unmerged  
-**Application/schema/test validation head:** `e1526e7778e65b5e6d79624eb7cb4e4dd8864190`  
+**Application/schema/test validation head:** `ee2b68a9669b8fba43c12f0a4f2af4e967753cec`  
 **Canonical schema version:** `2026-12-09-source-first-3` — 47 required source-derived tables, zero optional compatibility tabs, zero required header gaps.  
 **Handover package workflow:** [Build Phase 4 Source Handover Package](https://github.com/vryburanfh-prog/PMS-VRY/actions/workflows/build-phase4-handover.yml).
 
@@ -23,12 +23,12 @@ The exact application/schema/test head `e1526e7778e65b5e6d79624eb7cb4e4dd8864190
 
 | Workflow | Result |
 |---|---:|
-| Project Controls | 816 / 816 |
+| Project Controls | 817 / 817 |
 | Project Health | 243 / 243 |
 | PMO Snapshot Insert Integrity | 236 / 236 |
-| **Total** | **1,295 passed / 0 failed** |
+| **Total** | **1,296 passed / 0 failed** |
 
-The handover package build also succeeded on PR head `98b8fd705be3d8baad65c1749077edb626b2d5c8`; subsequent changes to the transaction matrix, fresh-database specification, and handover metadata are documentation/workflow metadata updates only. A fresh package build is triggered by the current handover metadata update.
+The handover package build succeeded on the exact current application/schema/test head: [run #48310400028](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310400028).
 
 ## Schema and hierarchy disposition
 
