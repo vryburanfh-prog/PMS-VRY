@@ -11,6 +11,8 @@ const source = fs.readFileSync(path.join(root, 'FreshDatabaseAdminBootstrap.gs')
 
 const USERS = ['User_ID','Email','Full_Name','Position','Department','Department_Or_Team','Role_Name','Role_ID','Is_Active','Created_At','Updated_At'];
 const PERMISSIONS = ['Permission_ID','Role_Name','Module_Name','Can_View','Can_Create','Can_Edit','Can_Delete','Can_Approve','Can_Import','Can_Export'];
+const CREDENTIALS = ['Credential_ID','User_ID','Username','Password_Salt','Password_Hash','Is_Active','Failed_Attempts','Locked_Until','Created_At','Updated_At'];
+const SESSIONS = ['Session_ID','Token_Hash','User_ID','Username','Identity_Email','Auth_Method','Created_At','Expires_At','Revoked_At'];
 const AUDIT = ['Audit_ID','Timestamp','User_Email','User_Name','Action','Module_Name','Record_ID','Previous_Value','Updated_Value','Reason_For_Change'];
 const TARGET_ID = '1A2B3C4D5E6F7G8H9I0J1234567890abcdef';
 
@@ -50,7 +52,7 @@ function createContext(options = {}) {
   };
   const properties = {
     getProperty(key) { return props[key] || ''; },
-    deleteProperty(key) { delete props[key]; },
+    deleteProperty(key) { if (key === 'PM_INITIAL_ADMIN_NAMES_JSON' && failDeleteNamesOnce) { failDeleteNamesOnce = false; throw new Error('simulated property deletion failure'); } delete props[key]; },
     setProperty(key, value) { props[key] = value; }
   };
   const roleRecord = {
@@ -60,8 +62,10 @@ function createContext(options = {}) {
   };
   const users = makeSheet('Users', [USERS]);
   const permissions = makeSheet('Role_Permissions', [PERMISSIONS, PERMISSIONS.map(h => roleRecord[h] ?? '')]);
+  const credentials = makeSheet('Auth_Credentials', [CREDENTIALS]);
+  const sessions = makeSheet('Auth_Sessions', [SESSIONS]);
   const audit = makeSheet('Audit_Logs', [AUDIT]);
-  const sheets = { Users: users, Role_Permissions: permissions, Audit_Logs: audit };
+  const sheets = { Users: users, Role_Permissions: permissions, Auth_Credentials: credentials, Auth_Sessions: sessions, Audit_Logs: audit };
   const database = {
     getId: () => TARGET_ID,
     getName: () => 'PMS_VRY_FRESH_DB_20261209_120000',
@@ -69,12 +73,15 @@ function createContext(options = {}) {
   };
   let trustedEmails = ['existing-admin@example.test'];
   let failAllowlistOnce = options.failAllowlistOnce === true;
+  let failDeleteNamesOnce = options.failDeleteNamesOnce === true;
   let openCalls = 0;
   let lockReleased = false;
   const manifest = {
     tables: [
       { tableKey: 'USERS', sheetName: 'Users', headers: USERS },
       { tableKey: 'ROLE_PERMISSIONS', sheetName: 'Role_Permissions', headers: PERMISSIONS },
+      { tableKey: 'AUTH_CREDENTIALS', sheetName: 'Auth_Credentials', headers: CREDENTIALS },
+      { tableKey: 'AUTH_SESSIONS', sheetName: 'Auth_Sessions', headers: SESSIONS },
       { tableKey: 'AUDIT_LOGS', sheetName: 'Audit_Logs', headers: AUDIT }
     ]
   };
@@ -165,4 +172,14 @@ test('first Administrator bootstrap refuses a target that is not a guarded fresh
   });
   assert.throws(() => fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_), /fresh initializer/i);
   assert.equal(fixture.users.getLastRow(), 1);
+});
+
+test('first Administrator bootstrap restores the one-time properties if final property cleanup fails', () => {
+  const fixture = createContext({ failDeleteNamesOnce: true });
+  assert.throws(() => fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_), /simulated property deletion failure/i);
+  assert.equal(fixture.users.getLastRow(), 1, 'Users row must be rolled back');
+  assert.equal(fixture.audit.getLastRow(), 1, 'audit row must be rolled back');
+  assert.ok(fixture.props.PM_INITIAL_ADMIN_EMAILS, 'email bootstrap property must be restored');
+  assert.ok(fixture.props.PM_INITIAL_ADMIN_NAMES_JSON, 'name bootstrap property must remain available');
+  assert.deepEqual(fixture.getTrusted(), ['existing-admin@example.test']);
 });
