@@ -105,6 +105,8 @@ test('archived projects are read-only across modules while project restore remai
 
 
 test('fresh Role_Permissions bootstrap creates and validates the complete required matrix', () => {
+  let roles = [];
+  let systemModules = [];
   const context = {
     DB_CONFIG: { TABS: { ROLE_PERMISSIONS: 'Role_Permissions' } },
     Session: {
@@ -126,8 +128,8 @@ test('fresh Role_Permissions bootstrap creates and validates the complete requir
     seedDefaultPermissions_: () => {
       context.rows = [];
       let id = 0;
-      for (const role of context.REQUIRED_SYSTEM_ROLES) {
-        for (const moduleName of context.SYSTEM_MODULES) {
+      for (const role of roles) {
+        for (const moduleName of systemModules) {
           id++;
           context.rows.push({
             Permission_ID: 'PRM-' + String(id).padStart(4, '0'),
@@ -144,11 +146,13 @@ test('fresh Role_Permissions bootstrap creates and validates the complete requir
   vm.createContext(context);
   vm.runInContext(source.match(/const SYSTEM_MODULES = \[[\s\S]*?\];/)[0] + '\n' +
     source.match(/const REQUIRED_SYSTEM_ROLES = \[[\s\S]*?\];/)[0], context);
+  roles = vm.runInContext('REQUIRED_SYSTEM_ROLES', context);
+  systemModules = vm.runInContext('SYSTEM_MODULES', context);
   vm.runInContext(extract('initializeDefaultRolePermissions'), context);
   const result = context.initializeDefaultRolePermissions();
   assert.equal(result.success, true);
   assert.equal(result.rolesInitialized, 6);
-  assert.equal(result.requiredPermissionRows, context.SYSTEM_MODULES.length * 6);
+  assert.equal(result.requiredPermissionRows, systemModules.length * 6);
   assert.equal(result.totalPermissionRows, result.requiredPermissionRows);
 });
 
