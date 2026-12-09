@@ -26,7 +26,7 @@ function policy() {
   const context = {
     SYSTEM_MODULES: modules,
     REQUIRED_SYSTEM_ROLES: ['Administrator', 'Project Director', 'Project Manager',
-      'Assistant Project Manager', 'Management', 'Project Team Member'],
+      'Assistant Project Manager', 'Management', 'Project Team Member', 'Client'],
     PERMISSION_ACTIONS_: ['view', 'create', 'edit', 'delete', 'approve', 'import', 'export'],
     normalizeRoleName_: value => String(value || '').trim(),
     isPrivilegedProjectRole_: role => ['Administrator', 'Project Director', 'Project Manager',
@@ -36,6 +36,33 @@ function policy() {
   vm.runInContext([extract('getRolePermissionCeiling_'), extract('getRolePageAccess_')].join('\n'), context);
   return context;
 }
+
+
+test('Client role is read-only and limited to the approved client-facing modules', () => {
+  const context = policy();
+  const allowed = ['Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
+    'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
+    'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
+    'Repository', 'Weekly_Reports'];
+  for (const moduleName of context.SYSTEM_MODULES || []) {
+    const permissions = context.getRolePermissionCeiling_('Client', moduleName);
+    assert.equal(permissions.view, allowed.includes(moduleName), moduleName);
+    for (const action of ['create', 'edit', 'delete', 'approve', 'import', 'export']) {
+      assert.equal(permissions[action], false, moduleName + ':' + action);
+    }
+  }
+  const pages = context.getRolePageAccess_('Client');
+  for (const page of ['Project_Overview', 'WBS_Schedule', 'Gantt_Chart', 'Project_Progress',
+    'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues', 'Repository', 'Weekly_Reports']) {
+    assert.equal(pages[page], true, page);
+  }
+  for (const page of ['Project_Register', 'Users_Permissions', 'Approvals',
+    'Change_Management', 'Action_Register', 'Meeting_Management', 'Document_Control',
+    'Quality_Management', 'Team_Workload', 'Procurement_Logistics',
+    'Financial_Monitoring', 'Excel_Import_Export', 'Audit_Logs']) {
+    assert.equal(pages[page], false, page);
+  }
+});
 
 test('Phase 3 governance modules are registered in the system permission catalog', () => {
   const match = source.match(/const SYSTEM_MODULES = \[([\s\S]*?)\];/);
