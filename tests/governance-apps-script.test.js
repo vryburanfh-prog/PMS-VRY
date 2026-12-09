@@ -184,12 +184,12 @@ test('change requester cannot approve their own change; assigned approver can li
       DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', BASELINES: 'Project_Baselines', CHANGE_SET_JOURNAL: 'Change_Set_Journal' } },
       findRecordRowById_: (tab, key, id) => tab === 'Project_Baselines'
         ? (id === 'BL-1'
-          ? { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
-          : { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" })
+          ? { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
+          : { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" })
         : current,
       getTableRecords_: tab => tab === 'Project_Baselines' ? [
-        { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" },
-        { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
+        { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" },
+        { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
       ] : tab === 'Change_Requests' ? [current] : tab === 'Change_Set_Journal' ? [] : approvals,
       assertRecordProjectOwnership_: () => true,
       getNowTimestamp_: () => '2026-12-03T00:00:00Z',
@@ -213,7 +213,7 @@ test('change requester cannot approve their own change; assigned approver can li
 test('change approval baseline snapshots require complete schedule and calendar provenance', () => {
   const context = runFunctions(['assertChangeApprovalBaselineSnapshot_'], {});
   const valid = {
-    schemaVersion: 3, mainWbs: [], subWbs: [], activities: [], dependencies: [],
+    schemaVersion: 3, mainWbs: [], activities: [], dependencies: [],
     scheduleCalendar: {
       status: 'unassigned', calendarId: null, version: null,
       assignmentVersion: null, definitionHash: null, applied: false
@@ -685,36 +685,24 @@ test('unified action transition API enforces terminal states and audit attributi
   assert.throws(() => context.apiTransitionUnifiedAction('P-1', 'ACT-1', 'Open'), /Invalid action transition/);
 });
 
-test('quality WBS references must resolve uniquely to the same active project and valid ancestry', () => {
+test('quality WBS references resolve only to an active Main WBS in the same project', () => {
   const records = {
-    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }],
-    Sub_WBS: [{ Project_ID: 'P-1', Sub_WBS_ID: 'SW-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }]
+    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }]
   };
   const context = runFunctions(['assertGovernanceWbsReference_'], {
-    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
     getTableRecords_: tab => records[tab] || [],
-    getOptionalTableRecords_: tab => records[tab] || [],
     assertRecordProjectOwnership_: (row, projectId, label) => {
       if (!row || String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
       return row;
     }
   });
   assert.equal(context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS').Main_WBS_ID, 'MW-1');
-  assert.equal(context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS').Sub_WBS_ID, 'SW-1');
   assert.equal(context.assertGovernanceWbsReference_('P-1', '', 'WBS'), null);
+  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /not found/);
   records.Main_WBS[0].Is_Archived = 'TRUE';
   assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /archived/);
-  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /archived/);
   records.Main_WBS[0].Is_Archived = 'FALSE';
-  records.Sub_WBS[0].Is_Archived = 'TRUE';
-  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /archived/);
-  records.Sub_WBS[0].Is_Archived = 'FALSE';
-  records.Sub_WBS[0].Parent_Main_WBS_ID = 'MW-MISSING';
-  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /parent Main WBS is missing or ambiguous/);
-  records.Sub_WBS[0].Parent_Main_WBS_ID = 'MW-1';
-  records.Sub_WBS.push({ Project_ID: 'P-1', Sub_WBS_ID: 'MW-1' });
-  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /ambiguous/);
-  records.Sub_WBS.pop();
   records.Main_WBS[0].Project_ID = 'P-2';
   assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /project ownership mismatch/);
 });
