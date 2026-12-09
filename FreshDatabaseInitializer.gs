@@ -15,10 +15,8 @@ function validateFreshDatabaseManifest_(schemaManifest) {
   if (!Array.isArray(manifest.tables) || manifest.tables.length !== 47) {
     throw new Error('Fresh database manifest must contain exactly 47 required tabs.');
   }
-  if (!Array.isArray(manifest.optionalCompatibilityTabs) ||
-      manifest.optionalCompatibilityTabs.length !== 1 ||
-      manifest.optionalCompatibilityTabs[0].tableKey !== 'SUB_WBS') {
-    throw new Error('Fresh database manifest has an unexpected optional compatibility-tab inventory.');
+  if (!Array.isArray(manifest.optionalCompatibilityTabs) || manifest.optionalCompatibilityTabs.length !== 0) {
+    throw new Error('Fresh database manifest must not define optional compatibility tabs.');
   }
 
   const tableKeys = Object.create(null);
@@ -43,8 +41,8 @@ function validateFreshDatabaseManifest_(schemaManifest) {
     }
   });
 
-  const configuredKeys = Object.keys(DB_CONFIG.TABS || {}).filter(function(key) { return key !== 'SUB_WBS'; });
-  if (configuredKeys.length !== 44 || DB_CONFIG.TABS.SUB_WBS !== manifest.optionalCompatibilityTabs[0].sheetName) {
+  const configuredKeys = Object.keys(DB_CONFIG.TABS || {});
+  if (configuredKeys.length !== 44) {
     throw new Error('DB_CONFIG.TABS inventory changed; reconcile required and optional tabs before initialization.');
   }
   const missingOrMismatched = configuredKeys.filter(function(key) {
@@ -65,9 +63,6 @@ function validateFreshDatabaseManifest_(schemaManifest) {
   ].sort();
   if (JSON.stringify(auxiliary) !== JSON.stringify(expectedAuxiliary)) {
     throw new Error('Fresh database manifest auxiliary-tab inventory does not match the approved three-tab set.');
-  }
-  if (tableKeys.SUB_WBS) {
-    throw new Error('Retired SUB_WBS must not be created in a fresh database.');
   }
   return manifest;
 }
