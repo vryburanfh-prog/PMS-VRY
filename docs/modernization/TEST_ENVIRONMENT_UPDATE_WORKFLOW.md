@@ -1,24 +1,25 @@
 # Controlled Test Environment Update Workflow
 
-**Status:** Added to the Phase 4 integration branch as the intended test-release operating procedure. This document does not authorize production deployment, a destructive database reset, or a fresh-database initialization.
+**Status:** Phase 4 test-release operating procedure. This document does not authorize production deployment, destructive reset, or fresh-database initialization.
 
-## Objective
+## Objective and application architecture
 
-Provide one repeatable, zero-paid-service workflow from the single active development branch to the isolated PMS-VRY test Apps Script project and its designated test Google Sheet.
+PMS-VRY has one Google Apps Script project. The project is container-bound to its Google Sheets host and is opened through **Google Sheets → Extensions → Apps Script**. The WebApp URL is a deployment of that same Apps Script project; it is not a separately maintained application source.
 
-The intended sequence is:
+The authoritative flow is:
 
-1. Validate the selected source branch and test target.
-2. Synchronize Apps Script server and HTML source.
-3. Pull the remote source back and compare it with the branch.
-4. Preflight the test spreadsheet and select an explicitly approved migration.
-5. Back up the test spreadsheet where the migration requires it.
-6. Execute only the approved additive migration against the test database.
-7. Verify schema, headers, preserved records, and migration report.
-8. Create/update a test web-app deployment only after the source and database gates pass.
-9. Run runtime/browser acceptance checks and record defects against the same active branch.
+1. Maintain and validate the Apps Script source in the active GitHub branch.
+2. Synchronize the complete Apps Script source to the designated TEST Apps Script project.
+3. Reconcile the TEST spreadsheet schema against the source-defined database schema.
+4. Verify which spreadsheet the WebApp execution context will actually open.
+5. Create/update the TEST WebApp deployment from the synchronized Apps Script project.
+6. Run live runtime and browser acceptance against that deployment and its verified TEST spreadsheet.
 
-## Current automation
+The Apps Script source defines database tables, ordered headers, APIs, and business rules. Google Sheets is the data store and must adapt to the source-defined schema through controlled initialization or migration. The WebApp uses the same Apps Script project and APIs; it must not carry a separate schema or business-logic implementation.
+
+**Deployment distinction:** Editing or pushing source files into an Apps Script project does not, by itself, publish a new version to an existing WebApp deployment. After source synchronization and database verification, the TEST WebApp deployment must be explicitly updated or a new version deployed. Production remains separate.
+
+## Current source synchronization automation
 
 The existing manual GitHub Actions workflow is:
 
@@ -26,74 +27,106 @@ The existing manual GitHub Actions workflow is:
 
 Despite its historical filename, it is the Phase 4 integration-test source push. It:
 - accepts only `pms-modernization/phase4-integration-workflow`;
-- requires an explicit test-target confirmation;
-- requires the test Script ID, test Spreadsheet ID, and clasp credentials as repository secrets;
+- requires explicit TEST-target confirmation;
+- requires the TEST Script ID, TEST Spreadsheet ID, and clasp credentials as repository secrets;
 - clones and verifies the configured Apps Script project identity;
-- overlays root-level `.gs` and `.html` files while preserving the cloned test project's manifest and script identity;
-- pushes the source and pulls it back for content comparison.
+- overlays the root-level `.gs` and `.html` files while preserving the cloned TEST project's manifest and script identity;
+- pushes source and pulls it back for content comparison.
 
-This workflow currently synchronizes source only. It does **not** migrate or reset Google Sheets data, publish a web-app deployment, or perform runtime acceptance. A successful source sync must not be reported as a successful database migration or web-app deployment.
+This workflow synchronizes source only. It does **not** reconcile or migrate Google Sheets data, publish a WebApp deployment, or perform runtime acceptance. A successful source sync is not evidence that the database or deployed WebApp is updated.
 
-## Database migration gate
+The workflow must use one complete branch snapshot. Do not mix files from different branches, commits, ZIP archives, or earlier handovers. Include every root-level Apps Script `.gs` and `.html` file required by the project, not only a selected subset. Preserve the TEST project's identity and verify the manifest intentionally rather than copying an unrelated project manifest.
 
-Database changes must be a separate, explicitly selected operation. Before execution:
+## Source-first database reconciliation
 
-- Confirm the Apps Script project is bound/configured to the intended test spreadsheet; never infer this solely from a secret being present.
-- Confirm the spreadsheet ID against the designated test target using an authorized, read-only check.
-- Identify the exact migration function and version, its affected tabs/columns, expected row-preservation behavior, and rollback/recovery procedure.
-- Create and verify a recoverable backup when the migration runbook requires one.
-- Refuse to run if target identity, schema prerequisites, trusted administrator requirements, or backup checks fail.
-- Run the migration only on the test target and capture its structured report.
-- Verify required tabs and ordered headers, preserved populated values, row counts, and migration-specific invariants.
-- Stop on partial failure. Do not improvise destructive rollback by deleting tabs or columns.
+The source-derived manifest is `docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json`, with a runtime projection in `DatabaseSchemaManifest.gs`. The fresh schema inventory now defines 47 required tabs and ordered headers; the retired `Sub_WBS` tab is optional compatibility data and is not created for a fresh database.
 
-The existing additive `runPMSecurityMigration_()` is not interchangeable with a fresh database initializer. Its runbook requires a disposable test copy, trusted-administrator readiness, and a backup. It must be run only after those prerequisites are verified.
+The manifest currently remains `DRAFT_INCOMPLETE` and `authoritativeForFreshInitialization=false`. The former 18 missing-header items have source-derived candidate definitions, but this does not by itself authorize initialization. The full manifest still requires whole-schema parity review, binding validation, and first-Administrator bootstrap readiness.
 
-### Fresh database initialization remains blocked
+Reconciliation rules:
+- Treat Apps Script source and its persisted-data contracts as authoritative.
+- Compare actual TEST spreadsheet tabs and ordered headers against the source-derived manifest.
+- Add missing tabs/headers through a reviewed, idempotent schema migration.
+- Handle renamed, obsolete, or reordered fields through an explicit data-preserving migration; never silently delete populated columns or tabs.
+- Preserve existing records unless a separately approved migration defines a transformation.
+- Verify schema version, tab inventory, ordered headers, row counts, and migration report after execution.
+- Keep optional retired compatibility tabs separate from required fresh-database tables.
+- Never use `apiStartFreshDatabase` as a schema migration or fresh initializer.
 
-`FRESH_DATABASE_INITIALIZATION_SPEC.md` and `PHASE1_5_DATABASE_SCHEMA_MANIFEST.json` identify the manifest as `DRAFT_INCOMPLETE`. Some legacy tabs lack authoritative ordered headers. Therefore:
-- do not run a fresh-database initializer;
-- do not guess or invent missing headers;
-- do not repurpose `apiStartFreshDatabase` as a migration;
-- do not clear or replace the existing test or production database;
-- finalize the full Phase 1–5 schema inventory only after the required legacy evidence and Phase 5 schema work are complete.
+### Fresh database initialization gate
 
-## Test web-app deployment gate
+`FreshDatabaseInitializer.gs` contains a guarded initializer that:
+- validates the 47 required source-derived table definitions and their ordered headers;
+- creates tabs only in a newly created, blank spreadsheet;
+- seeds only the default `Role_Permissions` matrix (7 roles × 27 modules = 189 rows);
+- leaves Users, System_Settings, audit history, project calendars, and operational data empty;
+- verifies tab inventory, header order, row counts, and frozen header rows;
+- does not set `PM_DATABASE_SPREADSHEET_ID` or bind the WebApp automatically.
 
-Source synchronization does not publish a new web-app version. After database migration and verification:
+The initializer is intentionally blocked while the runtime manifest is non-authoritative. The first-Administrator owner-only bootstrap is also not yet implemented. Do not flip the manifest approval flag merely to bypass these gates, and do not create or repoint a database until the schema, binding, and bootstrap gates are completed and tested.
 
-- confirm the test Script ID and test deployment target;
-- record the current test deployment/version before changing it;
-- create a new version/deployment or update the test deployment using a controlled, reviewed action;
-- retain the previous known-good test version for rollback;
-- verify the returned deployment/version details and test URL;
-- run sign-in, role/access, core module, database read/write, and denied-access smoke tests.
+## WebApp database binding
 
-Do not publish to production from this test workflow. Production remains a separate release decision requiring explicit owner approval, backup, and release checklist completion.
+A container-bound Apps Script project and its WebApp deployment are related, but execution context matters. Opening the script from Sheets → Extensions establishes the container relationship for editor/menu workflows. It does not prove that `SpreadsheetApp.getActiveSpreadsheet()` will return the intended database during a WebApp request.
+
+The current `getMasterSpreadsheet_()` resolver:
+- uses an explicit `PM_DATABASE_SPREADSHEET_ID` when configured;
+- requires `PM_DATABASE_BINDING_OWNER_EMAIL` and verifies the effective user matches it;
+- opens only that spreadsheet ID and fails closed on invalid ID, owner mismatch, or open failure;
+- uses the active-container spreadsheet only as a fallback for editor/menu/sidebar/trigger contexts;
+- fails clearly in WebApp context when no explicit database binding is configured.
+
+The current manifest uses `USER_ACCESSING`. Do not configure the owner-managed binding properties under that execution mode for a multi-user deployment without a reviewed authorization design. The proposed `USER_DEPLOYING` path must first pass disposable-TEST-instance runtime validation for Google sign-in, password login, session identity, authorization, audit actor identity, and triggers. Then verify the actual WebApp URL and spreadsheet ID used by its requests.
+
+## Controlled TEST execution sequence
+
+1. Confirm the active branch and exact commit SHA.
+2. Confirm the TEST Apps Script project ID and designated TEST spreadsheet ID.
+3. Synchronize the complete Apps Script source and pull it back for exact content comparison.
+4. Run a read-only target check to prove the TEST project and TEST spreadsheet identities.
+5. Compare TEST tabs and ordered headers against the source manifest.
+6. Select the exact additive migration or fresh-initialization operation. Record its version, affected tabs/columns, row-preservation behavior, and recovery procedure.
+7. Create and verify a recoverable backup when required.
+8. Execute only the approved operation against the TEST spreadsheet; capture its structured result.
+9. Verify schema, headers, preserved values, row counts, and migration-specific invariants.
+10. Verify the WebApp database binding and execution identity.
+11. Record the current TEST deployment/version, then explicitly update or create the TEST WebApp deployment.
+12. Verify the returned deployment/version details and WebApp URL.
+13. Run sign-in, role/access, core module, database read/write, denied-access, and browser smoke tests.
+14. Record defects against the same active branch and repeat affected automated and live tests.
+
+Stop on any target-identity mismatch, incomplete schema, missing trusted Administrator, failed backup, failed migration, or unexpected data change. Do not improvise destructive rollback by deleting tabs or columns.
 
 ## Acceptance record
 
-For every test update, record:
+For every TEST update, record:
 - branch and commit SHA;
-- target Script ID and Spreadsheet ID (never print credentials or tokens);
+- TEST Script ID and Spreadsheet ID (never print credentials or tokens);
 - source push and pull-back verification result;
-- migration name/version, backup reference, report, and schema/data verification result, or a clear statement that no migration was run;
-- test deployment/version and URL, or a clear statement that no deployment was published;
+- schema manifest version and before/after tab/header verification;
+- migration name/version, backup reference, structured report, and preserved-data checks, or an explicit statement that no migration ran;
+- WebApp execution mode, verified database-binding outcome, deployment/version, and URL;
 - runtime/browser test results and unresolved defects.
 
 ## Cost and safety boundary
 
-Use GitHub Actions and native Apps Script, Google Sheets, and Drive capabilities already available to the user. Do not introduce paid runners, paid APIs, subscriptions, or external database services. Respect free quotas and Drive storage limits. Never print clasp credentials, tokens, password hashes, or sensitive user records in workflow logs.
+Use existing GitHub Actions and native Apps Script, Google Sheets, and Drive capabilities. Do not introduce paid runners, paid APIs, subscriptions, or external database services. Respect free quotas and Drive storage limits. Never print clasp credentials, tokens, password hashes, or sensitive user records in workflow logs.
+
+Never modify production Apps Script, production deployment, or production spreadsheet as part of this TEST workflow.
 
 ## Implementation status
 
-- [x] Existing manual test-only source push workflow identified and documented.
-- [x] Branch/target confirmation and source pull-back verification retained.
-- [x] Database migration and fresh-database safety gates documented.
-- [x] Test deployment and acceptance gates documented.
-- [ ] Automated test-spreadsheet identity/read-only preflight.
-- [ ] Approved additive migration execution and structured result verification.
-- [ ] Controlled test web-app version/deployment step.
-- [ ] End-to-end runtime acceptance automation.
+- [x] Single Apps Script project / bound spreadsheet / WebApp relationship documented.
+- [x] Manual TEST-only source push workflow identified.
+- [x] Branch/target confirmation and source pull-back verification documented.
+- [x] Source-first schema reconciliation rules documented.
+- [x] Separate source sync, database operation, and WebApp deployment gates documented.
+- [ ] Automated TEST spreadsheet identity/read-only preflight.
+- [ ] Complete whole-schema approval and parity validation.
+- [ ] Owner-only first-Administrator bootstrap.
+- [ ] Disposable-TEST runtime validation of WebApp execution identity and database binding.
+- [ ] Approved schema initialization/migration and structured result verification.
+- [ ] Controlled TEST WebApp version/deployment step.
+- [ ] End-to-end runtime/browser acceptance automation.
 
-The unchecked items are implementation work, not capabilities already delivered. Until they are implemented and tested, the operator must perform those later stages separately and manually. No spreadsheet or Apps Script project is modified merely by adding this procedure.
+Unchecked items are implementation or acceptance work, not delivered capabilities. No spreadsheet, Apps Script project, or WebApp deployment is modified merely by documenting this procedure.
