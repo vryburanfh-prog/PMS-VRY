@@ -192,8 +192,9 @@ test('owner-executed WebApp keeps end-user identity in the application session t
   assert.match(securitySource, /const session = findValidAuthSession_\(token\)/);
   assert.match(securitySource, /AUTH_CALL_TOKEN_ = String\(token \|\| ''\)/);
   const auditStart = securitySource.indexOf('function writeAuditLog_(');
-  const auditEnd = securitySource.indexOf('\nfunction ', auditStart + 10);
-  assert.ok(auditStart >= 0 && auditEnd > auditStart, 'audit writer boundaries must exist');
+  assert.ok(auditStart >= 0, 'audit writer must exist');
+  const nextFunction = securitySource.indexOf('\nfunction ', auditStart + 10);
+  const auditEnd = nextFunction > auditStart ? nextFunction : securitySource.length;
   const auditWriter = securitySource.slice(auditStart, auditEnd);
   assert.ok(auditWriter.indexOf('userCtx.user.email') < auditWriter.indexOf('Session.getActiveUser().getEmail()'),
     'audit actor must prefer the authenticated application user over Apps Script visitor identity');
