@@ -74,7 +74,8 @@ test('governance evidence accepts only unique approved document revisions in the
     DB_CONFIG: { TABS: { DOCUMENT_REGISTER: 'Document_Register' } },
     getTableRecords_: () => documents,
     assertRecordProjectOwnership_: (row, projectId, label) => {
-      if (!row || String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
+      if (!row) throw new Error(label + ' not found');
+      if (String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
       return row;
     }
   });
