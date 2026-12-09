@@ -61,10 +61,10 @@ jobs:
           ## Validation evidence
 
           On the application/test head above, the three existing free GitHub Actions workflows passed:
-          - Project Controls: 821/821
+          - Project Controls: 823/823
           - Project Health: 243/243
           - PMO Snapshot Insert Integrity: 236/236
-          - Total: 1,300 passed / 0 failed
+          - Total: 1,302 passed / 0 failed
 
           These are Node/VM/mock/static tests. They are not live Apps Script, Google Sheets, real Google identity, browser, or production acceptance tests.
 
