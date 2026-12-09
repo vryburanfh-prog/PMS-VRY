@@ -20,18 +20,31 @@
     "databaseTabs": 48,
     "dbConfigTabs": 45,
     "auxiliaryTabs": 3,
-    "legacyOrPartialHeaderDefinitions": 19,
-    "sourceDefinedHeaderArrays": 29,
-    "requiredFreshInitializationHeaderGaps": 18,
-    "optionalCompatibilityTablesWithoutFreshHeader": 1
+    "legacyOrPartialHeaderDefinitions": 1,
+    "sourceDefinedHeaderArrays": 47,
+    "requiredFreshInitializationHeaderGaps": 0,
+    "optionalCompatibilityTablesWithoutFreshHeader": 1,
+    "sourceFirstReconciledTables": 18
   },
   "tables": [
     {
       "tableKey": "USERS",
       "sheetName": "Users",
       "module": "Identity and RBAC",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "User_ID",
+        "Email",
+        "Full_Name",
+        "Position",
+        "Department",
+        "Department_Or_Team",
+        "Role_Name",
+        "Role_ID",
+        "Is_Active",
+        "Created_At",
+        "Updated_At"
+      ],
       "additiveHeaders": [
         "User_ID",
         "Email",
@@ -42,15 +55,17 @@
         "Assigned_Project_IDs",
         "Is_Active",
         "Created_At",
-        "Updated_At"
+        "Updated_At",
+        "Role_ID",
+        "Department_Or_Team"
       ],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "Database.gs",
-        "function": "runPMSecurityMigration_"
+        "file": "Code.gs",
+        "function": "apiCreateUser newUser record; apiUpdateUser patch; Security.gs authenticated user context"
       },
       "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+      "notes": "Assigned_Project_IDs is computed from Project_Assignments for API responses; it is retained only as a legacy migration input and is not a fresh-database column."
     },
     {
       "tableKey": "AUTH_CREDENTIALS",
@@ -185,40 +200,102 @@
       "tableKey": "SYSTEM_SETTINGS",
       "sheetName": "System_Settings",
       "module": "Audit and system",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Setting_Key",
+        "Setting_Value"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "Code.gs",
+        "function": "apiGetBootstrapData read contract"
       },
       "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "notes": "Read-only optional UI setting store. The digest trigger configuration is stored in Script Properties, not this sheet. No setting rows are required at fresh initialization."
     },
     {
       "tableKey": "PROJECTS",
       "sheetName": "Projects",
       "module": "Project portfolio",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Project_ID",
+        "Project_Name",
+        "Client",
+        "Project_Description",
+        "Project_Category",
+        "Project_Manager",
+        "Project_Team",
+        "Project_Location",
+        "Contract_Value",
+        "Approved_Budget",
+        "Currency",
+        "Contract_Start_Date",
+        "Contract_Completion_Date",
+        "Actual_Start_Date",
+        "Forecast_Completion_Date",
+        "Actual_Completion_Date",
+        "Progress_Method",
+        "WBS_Hierarchy_Depth",
+        "Overall_Planned_Progress",
+        "Overall_Actual_Progress",
+        "Project_Status",
+        "Project_Health",
+        "Priority",
+        "Is_Archived",
+        "Remarks",
+        "Created_At",
+        "Updated_At"
+      ],
       "additiveHeaders": [
         "WBS_Hierarchy_Depth"
       ],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "Database.gs",
-        "function": "runPMSecurityMigration_"
+        "file": "Code.gs",
+        "function": "apiCreateProject record and apiUpdateProject allowlist"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "MAIN_WBS",
       "sheetName": "Main_WBS",
       "module": "WBS and execution",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Main_WBS_ID",
+        "WBS_Code",
+        "WBS_Level",
+        "WBS_Type",
+        "Sequence",
+        "Parent_WBS_ID",
+        "Description",
+        "Created_By",
+        "Created_Date",
+        "Updated_By",
+        "Updated_Date",
+        "Project_ID",
+        "Module_Name",
+        "Module_Description",
+        "Responsible_Team_Lead",
+        "WBS_Weight",
+        "Baseline_Start_Date",
+        "Baseline_Finish_Date",
+        "Baseline_Duration",
+        "Actual_Start_Date",
+        "Actual_Finish_Date",
+        "Actual_Duration",
+        "Planned_Progress",
+        "Actual_Progress",
+        "Status",
+        "Is_Archived",
+        "Remarks",
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_At"
+      ],
       "additiveHeaders": [
         "WBS_Code",
         "WBS_Level",
@@ -231,19 +308,12 @@
         "Updated_By",
         "Updated_Date"
       ],
-      "changeSetMetadataHeaders": [
-        "Record_Revision",
-        "Change_Set_ID",
-        "Change_Request_ID",
-        "Updated_By",
-        "Updated_At"
-      ],
+      "changeSetMetadataHeaders": [],
       "source": {
-        "file": "Database.gs",
-        "function": "runPMSecurityMigration_"
+        "file": "Code.gs",
+        "function": "apiSaveMainWbs record; ChangeSet.gs scope domain"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "SUB_WBS",
@@ -265,8 +335,45 @@
       "tableKey": "ACTIVITIES",
       "sheetName": "Activities_Schedule",
       "module": "WBS and execution",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Activity_ID",
+        "Project_ID",
+        "Main_WBS_ID",
+        "Sub_WBS_ID",
+        "Predecessor_ID",
+        "Dependency_Type",
+        "Lag_Or_Lead_Days",
+        "Created_By_Email",
+        "Updated_By_Email",
+        "Activity_Name",
+        "Responsible_Person",
+        "Activity_Weight",
+        "Target_Quantity",
+        "Actual_Quantity",
+        "Unit_Of_Measure",
+        "Baseline_Start_Date",
+        "Baseline_Finish_Date",
+        "Baseline_Duration",
+        "Forecast_Start_Date",
+        "Forecast_Finish_Date",
+        "Actual_Start_Date",
+        "Actual_Finish_Date",
+        "Planned_Progress",
+        "Actual_Progress",
+        "Reported_Planned_Progress",
+        "Reported_Actual_Progress",
+        "Progress_Input_Initialized",
+        "Schedule_Variance_Days",
+        "Is_Critical",
+        "Status",
+        "Remarks",
+        "Record_Revision",
+        "Change_Set_ID",
+        "Change_Request_ID",
+        "Updated_By",
+        "Updated_At"
+      ],
       "additiveHeaders": [
         "Predecessor_ID",
         "Dependency_Type",
@@ -277,19 +384,12 @@
         "Reported_Actual_Progress",
         "Progress_Input_Initialized"
       ],
-      "changeSetMetadataHeaders": [
-        "Record_Revision",
-        "Change_Set_ID",
-        "Change_Request_ID",
-        "Updated_By",
-        "Updated_At"
-      ],
+      "changeSetMetadataHeaders": [],
       "source": {
-        "file": "Database.gs",
-        "function": "runPMSecurityMigration_"
+        "file": "Code.gs",
+        "function": "apiSaveActivity record; ChangeSet.gs schedule domain"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "SUB_ACTIVITIES",
@@ -389,8 +489,21 @@
       "tableKey": "DEPENDENCIES",
       "sheetName": "Schedule_Dependencies",
       "module": "Scheduling",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Dependency_ID",
+        "Project_ID",
+        "Predecessor_ID",
+        "Successor_ID",
+        "Dependency_Type",
+        "Lag_Or_Lead_Days",
+        "Is_Active",
+        "Created_By",
+        "Created_At",
+        "Updated_By",
+        "Updated_At",
+        "Remarks"
+      ],
       "additiveHeaders": [
         "Is_Active",
         "Created_By",
@@ -400,11 +513,10 @@
       ],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "Database.gs",
-        "function": "runPMSecurityMigration_"
+        "file": "Code.gs",
+        "function": "apiSaveExecutionDependency record; apiSaveActivity dependency record"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "BASELINES",
@@ -1029,121 +1141,243 @@
       "tableKey": "PROGRESS_UPDATES",
       "sheetName": "Progress_Updates",
       "module": "Progress and reporting",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Log_ID",
+        "Project_ID",
+        "Main_WBS_ID",
+        "Sub_WBS_ID",
+        "Activity_ID",
+        "Log_Date",
+        "Quantity_Accomplished",
+        "Reported_Progress_Pct",
+        "Submitted_By",
+        "Submitted_By_Email",
+        "Approval_Status",
+        "Approved_By",
+        "Notes"
+      ],
       "additiveHeaders": [
         "Submitted_By_Email"
       ],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "Database.gs",
-        "function": "runPMSecurityMigration_"
+        "file": "Code.gs",
+        "function": "apiSaveProgressLog record; apiReviewProgressLog patch"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "MILESTONES",
       "sheetName": "Milestones",
       "module": "Project controls",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Milestone_ID",
+        "Project_ID",
+        "Main_WBS_ID",
+        "Sub_WBS_ID",
+        "Milestone_Name",
+        "Responsible_Person",
+        "Milestone_Status",
+        "Baseline_Date",
+        "Forecast_Date",
+        "Actual_Date",
+        "Description",
+        "Remarks"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "index.html and Code.gs",
+        "function": "REGISTRY_SCHEMAS.Milestones fields; apiSaveProjectControlRecord; apiGetProjectControlRegistry"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "DELIVERABLES",
       "sheetName": "Deliverables",
       "module": "Project controls",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Deliverable_ID",
+        "Project_ID",
+        "Main_WBS_ID",
+        "Sub_WBS_ID",
+        "Deliverable_Description",
+        "Responsible_Person",
+        "Revision_Number",
+        "Internal_Submission_Date",
+        "Client_Submission_Date",
+        "Actual_Submission_Date",
+        "Approval_Status",
+        "General_Status",
+        "Priority",
+        "Remarks"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "index.html and Code.gs",
+        "function": "REGISTRY_SCHEMAS.Deliverables fields; apiSaveProjectControlRecord; apiGetProjectControlRegistry"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "PERMITS",
       "sheetName": "Permits",
       "module": "Project controls",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Permit_ID",
+        "Project_ID",
+        "Related_Main_WBS_ID",
+        "Related_Sub_WBS_ID",
+        "Permit_Name",
+        "Permit_Category",
+        "Government_Agency",
+        "Responsible_Person",
+        "Permit_Status",
+        "Submission_Date",
+        "Expected_Approval_Date",
+        "Actual_Approval_Date",
+        "Validity_Start_Date",
+        "Expiration_Date",
+        "Required_Documents",
+        "Pending_Requirements",
+        "Remarks"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "index.html and Code.gs",
+        "function": "REGISTRY_SCHEMAS.Permits fields; apiSaveProjectControlRecord; apiGetProjectControlRegistry"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "RISKS",
       "sheetName": "Risks",
       "module": "Project controls",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
-      "additiveHeaders": [],
-      "changeSetMetadataHeaders": [
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Risk_ID",
+        "Project_ID",
+        "Related_Main_WBS_ID",
+        "Related_Sub_WBS_ID",
+        "Risk_Description",
+        "Risk_Cause",
+        "Potential_Impact",
+        "Probability",
+        "Impact_Level",
+        "Risk_Rating",
+        "Risk_Owner",
+        "Target_Resolution_Date",
+        "Current_Status",
+        "Mitigation_Plan",
+        "Contingency_Plan",
+        "Remarks",
         "Record_Revision",
         "Change_Set_ID",
         "Change_Request_ID",
         "Updated_By",
         "Updated_At"
       ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "index.html and Code.gs",
+        "function": "REGISTRY_SCHEMAS.Risks fields; apiSaveProjectControlRecord; apiGetProjectControlRegistry"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "ISSUES",
       "sheetName": "Issues",
       "module": "Project controls",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Issue_ID",
+        "Project_ID",
+        "Related_Main_WBS_ID",
+        "Related_Sub_WBS_ID",
+        "Issue_Subject",
+        "Issue_Description",
+        "Impact",
+        "Responsible_Person",
+        "Priority",
+        "Due_Date",
+        "Resolution_Date",
+        "Issue_Status",
+        "Course_Of_Action",
+        "Corrective_Action",
+        "Remarks"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "index.html and Code.gs",
+        "function": "REGISTRY_SCHEMAS.Issues fields; apiSaveProjectControlRecord; apiGetProjectControlRegistry"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "REPOSITORY",
       "sheetName": "Repository_Links",
       "module": "Project controls",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Repository_ID",
+        "Project_ID",
+        "Related_Main_WBS_ID",
+        "Repository_Name",
+        "Cloud_Storage_Provider",
+        "Access_Classification",
+        "Repository_URL",
+        "Responsible_Person",
+        "Description",
+        "Remarks"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "index.html and Code.gs",
+        "function": "REGISTRY_SCHEMAS.Repository fields; apiSaveProjectControlRecord; apiGetProjectControlRegistry"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "WEEKLY_REPORTS",
       "sheetName": "Weekly_Reports",
       "module": "Progress and reporting",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Report_ID",
+        "Project_ID",
+        "Reporting_Week",
+        "Reporting_Period",
+        "Main_WBS_ID",
+        "Ongoing_Activities",
+        "Accomplishments",
+        "Pending_Activities",
+        "Issues_Encountered",
+        "Mitigation_Measures",
+        "Next_Steps",
+        "Responsible_Team_Lead",
+        "Overall_Planned_Progress",
+        "Overall_Actual_Progress",
+        "Management_Support_Needed",
+        "Project_Status",
+        "Key_Accomplishments",
+        "Activities_Completed",
+        "Planned_Activities",
+        "Major_Concerns",
+        "Risks_and_Issues",
+        "Management_Attention_Required",
+        "Submitted_By",
+        "Submission_Date",
+        "Remarks"
+      ],
       "additiveHeaders": [
         "Project_Status",
         "Key_Accomplishments",
@@ -1157,83 +1391,132 @@
       ],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "Database.gs",
-        "function": "runPMSecurityMigration_"
+        "file": "Code.gs",
+        "function": "apiSaveWeeklyReport record"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "The migration only appends these columns to a pre-existing tab; these are not the complete ordered header row."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "TEAM_WORKLOAD",
       "sheetName": "Team_Workload",
       "module": "Resource management",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
-      "additiveHeaders": [],
-      "changeSetMetadataHeaders": [
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Assignment_ID",
+        "Employee_ID",
+        "Employee_Name",
+        "Position",
+        "Department_Or_Team",
+        "Main_Scope_Of_Responsibility",
+        "Supporting_Scope",
+        "Assigned_Project_ID",
+        "Main_WBS_ID",
+        "Sub_WBS_ID",
+        "Assignment_Start_Date",
+        "Assignment_End_Date",
+        "Workload_Allocation_Pct",
+        "Assignment_Status",
+        "Project_Manager_Remarks",
         "Record_Revision",
         "Change_Set_ID",
         "Change_Request_ID",
         "Updated_By",
         "Updated_At"
       ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "Code.gs",
+        "function": "apiSaveTeamWorkloadAssignment record; ChangeSet.gs resources domain"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "APPROVALS",
       "sheetName": "Approvals",
       "module": "Governance and change",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Approval_ID",
+        "Project_ID",
+        "Related_Main_WBS_ID",
+        "Related_Sub_WBS_ID",
+        "Approval_Category",
+        "Approval_Description",
+        "Requesting_Person",
+        "Approving_Person_Or_Authority",
+        "Submission_Date",
+        "Required_Approval_Date",
+        "Actual_Approval_Date",
+        "Approval_Status",
+        "Priority",
+        "Pending_Requirements",
+        "Remarks"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "index.html and Code.gs",
+        "function": "REGISTRY_SCHEMAS.Approvals fields; apiSaveProjectControlRecord; apiGetProjectControlRegistry"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "PROCUREMENT",
       "sheetName": "Procurement_Logistics",
       "module": "Procurement",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Procurement_ID",
+        "Project_ID",
+        "Main_WBS_ID",
+        "PO_Or_Reference",
+        "Item_Description",
+        "Vendor_Or_Carrier",
+        "Quantity",
+        "Unit_Cost",
+        "Total_Cost",
+        "Expected_Delivery_Date",
+        "Delivery_Status",
+        "Remarks"
+      ],
       "additiveHeaders": [],
       "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "Code.gs",
+        "function": "apiSaveProcurementItem record"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "FINANCIAL",
       "sheetName": "Financial_Monitoring",
       "module": "Financial management",
-      "status": "legacy-base-header-not-yet-canonicalized",
-      "headers": null,
-      "additiveHeaders": [],
-      "changeSetMetadataHeaders": [
+      "status": "defined-source-contract-order",
+      "headers": [
+        "Financial_ID",
+        "Project_ID",
+        "Main_WBS_ID",
+        "Cost_Category",
+        "Line_Item_Description",
+        "Budget_Amount",
+        "Committed_Amount",
+        "Actual_Spend",
+        "Financial_Status",
+        "Remarks",
         "Record_Revision",
         "Change_Set_ID",
         "Change_Request_ID",
         "Updated_By",
         "Updated_At"
       ],
+      "additiveHeaders": [],
+      "changeSetMetadataHeaders": [],
       "source": {
-        "file": "legacy Phase 1/2 source database",
-        "function": "existing tab header row"
+        "file": "Code.gs",
+        "function": "apiSaveFinancialItem record; ChangeSet.gs cost domain"
       },
-      "operationalDataPolicy": "headers-only-on-fresh-database",
-      "notes": "Exact ordered base headers are not declared in current repository source; must be recovered from the approved Phase 1/2 schema artifact before fresh initializer finalization."
+      "operationalDataPolicy": "headers-only-on-fresh-database"
     },
     {
       "tableKey": "PMO_SNAPSHOTS",
@@ -1322,24 +1605,6 @@
       "auxiliary": true
     }
   ],
-  "unresolvedRequiredHeaderTables": [
-    "USERS",
-    "SYSTEM_SETTINGS",
-    "PROJECTS",
-    "MAIN_WBS",
-    "ACTIVITIES",
-    "DEPENDENCIES",
-    "PROGRESS_UPDATES",
-    "MILESTONES",
-    "DELIVERABLES",
-    "PERMITS",
-    "RISKS",
-    "ISSUES",
-    "REPOSITORY",
-    "WEEKLY_REPORTS",
-    "TEAM_WORKLOAD",
-    "APPROVALS",
-    "PROCUREMENT",
-    "FINANCIAL"
-  ]
+  "unresolvedRequiredHeaderTables": [],
+  "statusReason": "All 18 formerly unresolved required tables now have source-derived ordered headers. The manifest remains non-authoritative pending source/header parity tests, complete table inventory checks, and a verified WebApp-to-database binding strategy."
 }
