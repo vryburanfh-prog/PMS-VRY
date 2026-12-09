@@ -4,8 +4,8 @@
  * Schema approval permits only guarded creation of a separate fresh database; it does not authorize database binding or live-data mutation.
  */
 const PMS_DATABASE_SCHEMA_MANIFEST_ = {
-  "manifestVersion": "2026-12-09-source-first-2",
-  "authoritativeForFreshInitialization": true,
+  "manifestVersion": "2026-12-09-subwbs-retirement-in-progress",
+  "authoritativeForFreshInitialization": false,
   "tables": [
     {
       "tableKey": "USERS",
