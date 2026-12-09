@@ -182,3 +182,17 @@ test('TEST source synchronization refuses an owner-managed database deployment r
   assert.match(workflow, /clasp push --force/);
   assert.match(workflow, /clasp pull/);
 });
+
+test('owner-executed WebApp keeps end-user identity in the application session token', () => {
+  const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const presentationHtml = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
+  assert.match(databaseSource, /PM_DATABASE_BINDING_OWNER_EMAIL/);
+  assert.match(databaseSource, /Session\.getEffectiveUser\(\)\.getEmail\(\)/);
+  assert.match(databaseSource, /SpreadsheetApp\.openById\(configuredId\)/);
+  assert.match(securitySource, /const session = findValidAuthSession_\(token\)/);
+  assert.match(securitySource, /AUTH_CALL_TOKEN_ = String\(token \|\| ''\)/);
+  for (const html of [indexHtml, presentationHtml]) {
+    assert.match(html, /sessionStorage\.getItem\('pmo_auth_token'\)/);
+    assert.match(html, /apiDispatchV2\(prop, args, token, '', idempotencyKey\)/);
+  }
+});
