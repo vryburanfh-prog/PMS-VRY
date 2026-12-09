@@ -76,7 +76,7 @@ test('Apps Script EVM source parses as valid JavaScript', () => {
  assert.doesNotThrow(() => new vm.Script(source));
 });
 
-test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub WBS ownership before insert', () => {
+test('EVM evidence validates Activity and child execution-node ancestry before insert', () => {
  const start = source.indexOf('function evmFindOwnedRecord_(');
  const end = source.indexOf('\nfunction ', start + 10);
  const owned = source.slice(start, end);
@@ -84,7 +84,7 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
  const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
  const helper = source.slice(helperStart, helperEnd);
  const context = {
-  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
+  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main' } },
   findOptionalRecordRowById_: () => null,
   isTruthySheetFlag_: value => value === true || value === 1 || ['TRUE', 'YES', '1'].includes(String(value || '').trim().toUpperCase()),
   resolveExecutionParent_: (type, id) => {
@@ -109,15 +109,15 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
     'Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
     'Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-ARCH' },
     'Tasks:T-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-OTHER', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1' },
-    'Main:MW-1': { Project_ID: 'P-1', Is_Archived: false }, 'Main:MW-OTHER': { Project_ID: 'P-1', Is_Archived: false }, 'Sub:SW-1': { Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false },
+    'Main:MW-1': { Project_ID: 'P-1', Is_Archived: false }, 'Main:MW-OTHER': { Project_ID: 'P-1', Is_Archived: false },
     'Main:MW-2': { Project_ID: 'P-2' }
    };
    return Object.prototype.hasOwnProperty.call(rows, tab + ':' + id) ? rows[tab + ':' + id] : null;
   }
  };
  context.getTableRecords_ = tab => {
-  const fields = { Activities: ['ACT-1','ACT-ARCH','ACT-ARCH-YES','ACT-X'], SubActivities: ['SA-1','SA-2','SA-ARCH','SA-ARCH-1','SA-UNDER-ARCH','SA-WRONG'], Tasks: ['T-1','T-ARCH-YES','T-2','T-UNDER-ARCH','T-WRONG'], Main: ['MW-1','MW-OTHER','MW-2'], Sub: ['SW-1'] };
-  const idFields = { Activities: 'Activity_ID', SubActivities: 'Sub_Activity_ID', Tasks: 'Task_ID', Main: 'Main_WBS_ID', Sub: 'Sub_WBS_ID' };
+  const fields = { Activities: ['ACT-1','ACT-ARCH','ACT-ARCH-YES','ACT-X'], SubActivities: ['SA-1','SA-2','SA-ARCH','SA-ARCH-1','SA-UNDER-ARCH','SA-WRONG'], Tasks: ['T-1','T-ARCH-YES','T-2','T-UNDER-ARCH','T-WRONG'], Main: ['MW-1','MW-OTHER','MW-2'] };
+  const idFields = { Activities: 'Activity_ID', SubActivities: 'Sub_Activity_ID', Tasks: 'Task_ID', Main: 'Main_WBS_ID' };
   return (fields[tab] || []).map(id => {
    const row = context.findRecordRowById_(tab, idFields[tab], id);
    return row ? Object.assign({ [idFields[tab]]: id }, row) : null;
@@ -126,7 +126,7 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
  context.getOptionalTableRecords_ = context.getTableRecords_;
  vm.createContext(context);
  vm.runInContext(owned + '\n' + helper, context);
- assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'SW-1'), true);
+ assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'MW-1'), true);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'MW-OTHER'), /must match the execution node Main WBS ancestry/);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-1', ''), true);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-1'), true);
@@ -147,36 +147,26 @@ test('EVM evidence validates Activity, child execution nodes and Main/legacy Sub
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'WBS-X'), /not found/);
 });
 
-test('EVM evidence rejects archived Main WBS and legacy Sub WBS ancestry', () => {
- const functions = source.slice(source.indexOf('function evmFindOwnedRecord_('), source.indexOf('\\nfunction ', source.indexOf('function evmValidateEvidenceReferences_(') + 10));
+test('EVM evidence rejects archived Main WBS references', () => {
  const ownedStart = source.indexOf('function evmFindOwnedRecord_(');
  const validateStart = source.indexOf('function evmValidateEvidenceReferences_(');
- const validateEnd = source.indexOf('\\nfunction ', validateStart + 10);
+ const validateEnd = source.indexOf('\nfunction ', validateStart + 10);
  const context = {
-  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
-  findOptionalRecordRowById_: (tab, field, id) => records[tab + ':' + id] || null,
+  DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main' } },
   findRecordRowById_: (tab, field, id) => records[tab + ':' + id] || null,
   isTruthySheetFlag_: value => value === true || value === 1 || ['TRUE', 'YES', '1'].includes(String(value || '').trim().toUpperCase())
  };
  const records = {
   'Activities:ACT-1': { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' },
-  'Main:MW-1': { Project_ID: 'P-1', Is_Archived: 'TRUE' },
-  'Sub:SW-1': { Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false }
+  'Main:MW-1': { Project_ID: 'P-1', Is_Archived: 'TRUE' }
  };
- context.getTableRecords_ = tab => Object.keys(records).filter(key => key.startsWith(tab + ':')).map(key => Object.assign(
-  { [({Activities:'Activity_ID',Main:'Main_WBS_ID',Sub:'Sub_WBS_ID'})[tab]]: key.slice(tab.length + 1) }, records[key]));
- context.getOptionalTableRecords_ = context.getTableRecords_;
+ context.getTableRecords_ = tab => Object.keys(records).filter(key => key.startsWith(tab + ':')).map(key =>
+  Object.assign({ [({Activities:'Activity_ID',Main:'Main_WBS_ID'})[tab]]: key.slice(tab.length + 1) }, records[key]));
  const vm = require('node:vm');
  vm.createContext(context);
  vm.runInContext(source.slice(ownedStart, validateEnd), context);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', ''), /archived execution Main WBS/);
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-1'), /archived WBS record/);
- records['Main:MW-1'].Is_Archived = false;
- records['Sub:SW-1'].Is_Archived = true;
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'), /archived WBS record/);
- records['Sub:SW-1'].Is_Archived = false;
- records['Main:MW-1'].Is_Archived = 'TRUE';
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'SW-1'), /under an archived Main WBS/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-1'), /archived Main WBS/);
 });
 
 test('EVM evidence must reference approved document revisions and accepted quality evidence', () => {
@@ -755,7 +745,7 @@ test('EVM reference lookups fail closed on duplicate IDs and cross-table WBS amb
     Sub: [{ Sub_WBS_ID: 'SW-1', Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: false }]
   };
   const context = {
-    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main', SUB_WBS: 'Sub' } },
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', MAIN_WBS: 'Main' } },
     getTableRecords_: tab => (tables[tab] || []).map(row => Object.assign({}, row)),
     getOptionalTableRecords_: tab => (tables[tab] || []).map(row => Object.assign({}, row)),
     isTruthySheetFlag_: value => value === true || value === 1 ||
