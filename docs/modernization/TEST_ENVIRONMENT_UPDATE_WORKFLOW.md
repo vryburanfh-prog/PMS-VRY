@@ -126,6 +126,7 @@ Never modify production Apps Script, production deployment, or production spread
 - [ ] Automated TEST spreadsheet identity/read-only preflight.
 - [x] Complete whole-schema approval and parity validation.
 - [x] Owner-only first-Administrator bootstrap implementation and source-level regression tests (not yet executed against Google Sheets).
+- [x] First-Administrator bootstrap verifies the complete manifest tab inventory and ordered headers, and refuses any nonempty non-Role_Permissions table.
 - [x] TEST source-sync workflow fails closed unless the cloned TEST manifest uses `USER_DEPLOYING`.
 - [ ] Disposable-TEST runtime validation of WebApp execution identity and database binding.
 - [ ] Approved schema initialization/migration and structured result verification.
