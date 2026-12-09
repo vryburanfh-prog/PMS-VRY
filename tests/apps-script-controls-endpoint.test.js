@@ -75,7 +75,7 @@ test('server-side registry configuration matches every UI registry and canonical
   const reads = [];
   const context = {
     CONTROLS_REGISTRY_CONFIG: config,
-    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
     assertPermission_: () => ({ isAdmin: false, permissions: { Repository: { view: true } } }),
     assertUniqueVisibleRowIds_: () => {},
     getTableRecords_: tab => { reads.push(tab); return []; }
@@ -337,7 +337,7 @@ test('project-controls endpoint independently gates every module dataset', () =>
 
 test('runtime: project endpoint scopes every returned dataset and strips internal row metadata', () => {
   const rows = { Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Progress_Method: 'Quantity-Based Accomplishment', Is_Archived: false }] };
-  for (const tab of ['MainWbs','SubWbs','Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial','Quality_Acceptance']) {
+  for (const tab of ['MainWbs','Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial','Quality_Acceptance']) {
     rows[tab] = [
       { Project_ID: 'P-1', Record_ID: tab + '-1', Is_Archived: false, _rowIndex: 9 },
       { Project_ID: 'P-2', Record_ID: tab + '-2', Is_Archived: false, _rowIndex: 10 }
@@ -1416,9 +1416,7 @@ test('WBS schedule RPC exposes the revised active execution hierarchy', () => {
     getMasterSpreadsheet_: () => ({ getSheetByName: () => true }),
     getTableRecords_: tab => tab === 'MainWbs'
       ? [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1' }]
-      : tab === 'SubWbs'
-        ? [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1' }]
-        : tab === 'Activities'
+      : tab === 'Activities'
           ? [{ Project_ID: 'P-1', Activity_ID: 'A-1' }]
           : tab === 'Dependencies' ? [{ Project_ID: 'P-1', Predecessor_ID: 'A-1', Successor_ID: 'A-2' }] : [],
     isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
@@ -1516,7 +1514,7 @@ test('Gantt endpoint withholds schedule and project details when their module vi
   const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
   assert.deepEqual(reads, []);
   assert.deepEqual(JSON.parse(JSON.stringify(result.project)), { Project_ID: 'P-1', Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null });
-  for (const key of ['mainWbs', 'subWbs', 'activities', 'dependencies', 'baselines']) {
+  for (const key of ['mainWbs', 'activities', 'dependencies', 'baselines']) {
     assert.deepEqual(JSON.parse(JSON.stringify(result[key])), []);
   }
   assert.equal(result.canEdit, false);
