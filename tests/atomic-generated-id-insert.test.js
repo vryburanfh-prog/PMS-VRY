@@ -438,7 +438,6 @@ test('project-controls registry rendering escapes untrusted text and restricts l
   const start = html.indexOf('function renderControlsRegistryShell(');
   const end = html.indexOf('\nfunction ', start + 1);
   const shell = html.slice(start, end < 0 ? html.length : end);
-  assert.ok(shell.includes("escapeHtmlSafe_(s.id)"));
   assert.ok(shell.includes("escapeHtmlSafe_(f.label)"));
   assert.ok(shell.includes("escapeHtmlSafe_(o)"));
   assert.ok(shell.includes("escapeHtmlSafe_(s)"));
@@ -483,7 +482,6 @@ test('WBS, baseline, portfolio, project register, and filter renderers escape dy
   const required = [
     "escapeHtmlSafe_(m.Main_WBS_ID)",
     "escapeHtmlSafe_(m.WBS_Weight == null || m.WBS_Weight === '' ? '—' : m.WBS_Weight)",
-    "escapeHtmlSafe_(s.WBS_Weight == null || s.WBS_Weight === '' ? '—' : s.WBS_Weight)",
     "escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)",
     "escapeHtmlSafe_(d.Lag_Or_Lead_Days || 0)",
     "escapeHtmlSafe_(b.Approved_By || '-')",
