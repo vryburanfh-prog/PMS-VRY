@@ -1,8 +1,13 @@
-name: Push Phase 3 to Integration Test Apps Script
+name: Push Phase 4 source to Integration Test Apps Script
 
 on:
   workflow_dispatch:
     inputs:
+      source_ref:
+        description: "Approved source branch to synchronize to the isolated integration test project"
+        required: true
+        type: string
+        default: "pms-modernization/phase4-integration-workflow"
       confirm_test_target:
         description: "Confirm that GAS_TEST_SCRIPT_ID points only to PMS-VRY-INTEGRATION-TEST"
         required: true
@@ -18,14 +23,14 @@ concurrency:
 
 jobs:
   push-test-script:
-    if: ${{ inputs.confirm_test_target == true && github.ref == 'refs/heads/main' }}
+    if: ${{ inputs.confirm_test_target == true && inputs.source_ref == 'pms-modernization/phase4-integration-workflow' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out Phase 3 source
+      - name: Check out approved Phase 4 source
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ inputs.source_ref }}
 
       - name: Verify test-only configuration
         shell: bash
@@ -38,8 +43,10 @@ jobs:
           test -n "$GAS_TEST_SCRIPT_ID" || { echo "::error::GAS_TEST_SCRIPT_ID is missing"; exit 1; }
           test -n "$GAS_TEST_SPREADSHEET_ID" || { echo "::error::GAS_TEST_SPREADSHEET_ID is missing"; exit 1; }
           test -n "$GAS_CLASPRC_JSON" || { echo "::error::GAS_CLASPRC_JSON is missing"; exit 1; }
+          test "${{ inputs.source_ref }}" = "pms-modernization/phase4-integration-workflow" || { echo "::error::Source ref is not the approved Phase 4 integration branch"; exit 1; }
           echo "Test project and authentication secrets are present (values are not displayed)."
-          echo "Phase 3 source commit: $(git rev-parse HEAD)"
+          echo "Approved source ref: ${{ inputs.source_ref }}"
+          echo "Source commit: $(git rev-parse HEAD)"
 
       - name: Install clasp
         run: npm install --global @google/clasp@3.4.1
@@ -62,7 +69,7 @@ jobs:
           test "$CLONED_SCRIPT_ID" = "$GAS_TEST_SCRIPT_ID" || { echo "::error::Cloned Script ID does not match GAS_TEST_SCRIPT_ID"; exit 1; }
           echo "Cloned and verified the configured test Apps Script project."
 
-      - name: Overlay Phase 3 application source while preserving test project configuration
+      - name: Overlay all repository Apps Script server and HTML source while preserving test project configuration
         shell: bash
         run: |
           set -euo pipefail
@@ -83,7 +90,7 @@ jobs:
           test -f "$TARGET/Security.js"
           test -f "$TARGET/index.html"
           test -f "$TARGET/Presentation.html"
-          echo "Phase 3 source staged; expected copies saved for remote verification."
+          echo "All root-level .gs and .html application files staged; existing test manifest and script identity preserved."
           cd "$TARGET"
           clasp status
 
@@ -97,7 +104,7 @@ jobs:
           CLONED_SCRIPT_ID="$(node -p "require('./.clasp.json').scriptId")"
           test "$CLONED_SCRIPT_ID" = "$GAS_TEST_SCRIPT_ID" || { echo "::error::Target identity check failed"; exit 1; }
           clasp push --force
-          echo "Source push completed for the verified GAS_TEST_SCRIPT_ID."
+          echo "All staged source files pushed to the verified GAS_TEST_SCRIPT_ID."
           echo "No web-app deployment, migration, Start Fresh, or spreadsheet data operation was run."
 
       - name: Pull back and verify uploaded source contents
