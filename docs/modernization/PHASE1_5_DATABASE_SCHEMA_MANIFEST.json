@@ -1,6 +1,6 @@
 {
   "manifestName": "PMS-VRY Phase 1–5 Database Schema Manifest",
-  "manifestVersion": "2026-12-09-subwbs-retired-1",
+  "manifestVersion": "2026-12-09-source-first-3",
   "generatedAt": "2026-12-09",
   "status": "SOURCE_SCHEMA_APPROVED",
   "authoritativeForFreshInitialization": true,
