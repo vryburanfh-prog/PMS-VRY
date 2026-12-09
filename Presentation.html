@@ -2667,7 +2667,6 @@ function taskHasParent_(task, parentType, parentId) {
         searchFields: ['Milestone_ID', 'Milestone_Name', 'Responsible_Person', 'Milestone_Status'],
         fields: [
           { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
-          { name: 'Sub_WBS_ID', label: 'Legacy Sub WBS (historical)', type: 'sub_wbs' },
           { name: 'Milestone_Name', label: 'Milestone Name *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Milestone_Status', label: 'Status', type: 'select', options: ['Pending', 'In Progress', 'Completed', 'Delayed', 'Missed'] },
@@ -2694,7 +2693,6 @@ function taskHasParent_(task, parentType, parentId) {
         searchFields: ['Deliverable_ID', 'Deliverable_Description', 'Responsible_Person', 'Approval_Status', 'General_Status'],
         fields: [
           { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
-          { name: 'Sub_WBS_ID', label: 'Legacy Sub WBS (historical)', type: 'sub_wbs' },
           { name: 'Deliverable_Description', label: 'Deliverable Description *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Revision_Number', label: 'Revision No.', type: 'text', placeholder: 'Rev 0' },
@@ -2723,7 +2721,6 @@ function taskHasParent_(task, parentType, parentId) {
         searchFields: ['Permit_ID', 'Permit_Name', 'Government_Agency', 'Responsible_Person', 'Permit_Status'],
         fields: [
           { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
           { name: 'Permit_Name', label: 'Permit Name *', type: 'text', required: true, span: 2 },
           { name: 'Permit_Category', label: 'Category', type: 'text', placeholder: 'Environmental / LGU / Maritime' },
           { name: 'Government_Agency', label: 'Government Agency *', type: 'text', required: true },
@@ -2754,7 +2751,6 @@ function taskHasParent_(task, parentType, parentId) {
         searchFields: ['Risk_ID', 'Risk_Description', 'Risk_Owner', 'Risk_Rating', 'Current_Status'],
         fields: [
           { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
           { name: 'Risk_Description', label: 'Risk Description *', type: 'text', required: true, span: 2 },
           { name: 'Risk_Cause', label: 'Risk Cause', type: 'text', span: 2 },
           { name: 'Potential_Impact', label: 'Potential Impact', type: 'text', span: 2 },
@@ -2784,7 +2780,6 @@ function taskHasParent_(task, parentType, parentId) {
         searchFields: ['Issue_ID', 'Issue_Subject', 'Responsible_Person', 'Issue_Status', 'Priority'],
         fields: [
           { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
           { name: 'Issue_Subject', label: 'Issue Subject *', type: 'text', required: true, span: 2 },
           { name: 'Issue_Description', label: 'Issue Description', type: 'text', span: 2 },
           { name: 'Impact', label: 'Impact', type: 'text', span: 2 },
@@ -2837,7 +2832,6 @@ function taskHasParent_(task, parentType, parentId) {
         searchFields: ['Approval_ID', 'Approval_Category', 'Approval_Description', 'Requesting_Person', 'Approving_Person_Or_Authority', 'Approval_Status'],
         fields: [
           { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
           { name: 'Approval_Category', label: 'Category', type: 'select', options: ['Design / Technical', 'Budget / Change Order', 'Schedule Baseline', 'Procurement / Award', 'Contractual', 'Other'] },
           { name: 'Approval_Description', label: 'Approval Description *', type: 'text', required: true, span: 2 },
           { name: 'Requesting_Person', label: 'Requester', type: 'text' },
@@ -2892,9 +2886,6 @@ function taskHasParent_(task, parentType, parentId) {
 
       const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Optional Sub WBS --</option>' +
-        st.subWbs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
-
       const formFieldsHtml = schema.fields.map(f => {
         const spanClass = f.span === 2 ? 'md:col-span-2' : '';
         const reqAttr = f.required ? 'required' : '';
@@ -2902,10 +2893,6 @@ function taskHasParent_(task, parentType, parentId) {
 
         if (f.type === 'main_wbs') {
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>`;
-        } else if (f.type === 'sub_wbs') {
-          // Retain historical field values for editing old records, but do not
-          // expose retired Sub WBS as a selectable level in new forms.
-          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="hidden" aria-hidden="true" tabindex="-1">${subOpts}</select>`;
         } else if (f.type === 'select') {
           const opts = f.options.map(o => `<option value="${escapeHtmlSafe_(o)}">${escapeHtmlSafe_(o)}</option>`).join('');
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${opts}</select>`;
@@ -2914,8 +2901,8 @@ function taskHasParent_(task, parentType, parentId) {
         }
 
         return `
-          <div class="${spanClass} ${f.type === 'sub_wbs' ? 'hidden' : ''}">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1 ${f.type === 'sub_wbs' ? 'hidden' : ''}">${escapeHtmlSafe_(f.label)}</label>
+          <div class="${spanClass}">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">${escapeHtmlSafe_(f.label)}</label>
             ${control}
           </div>
         `;
@@ -3446,7 +3433,7 @@ function taskHasParent_(task, parentType, parentId) {
     }
 
     // Daily Progress Log hierarchy supports both valid two-tier paths:
-    // Main WBS -> direct Activity, and Main WBS -> Sub WBS -> Activity.
+    // Main WBS -> Activity, with Sub-Activity and Task execution children.
     function onLogMainWbsChange(mainId) {
       const actSel = document.getElementById('p8-log-act');
       if (!actSel) return;
@@ -3986,9 +3973,6 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Optional Sub WBS --</option>' +
-        st.subWbs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
-
       container.innerHTML = `
         <div class="space-y-6 text-xs">
           <!-- KPI Strip (Deduplicated Unique People) -->
@@ -4040,10 +4024,6 @@ button, input, select, textarea { min-height: 2.25rem; }
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
                   <select id="wl-main-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
-                </div>
-                <div>
-                  <label class="hidden block text-[11px] font-semibold text-slate-600 mb-1">Legacy Sub WBS reference</label>
-                  <select id="wl-sub-wbs" class="hidden w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">${subOpts}</select>
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Workload Allocation (%) *</label>
@@ -4162,7 +4142,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       }
 
       tbody.innerHTML = st.assignments.map(w => {
-        const wbsStr = [w.Main_WBS_ID, w.Sub_WBS_ID].filter(Boolean).join(' / ') || '-';
+        const wbsStr = w.Main_WBS_ID || '-';
         const dateStr = (w.Assignment_Start_Date || w.Assignment_End_Date)
           ? `${w.Assignment_Start_Date || '-'} → ${w.Assignment_End_Date || '-'}`
           : '-';
@@ -4241,7 +4221,6 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('wl-pos').value = w.Position || '';
       document.getElementById('wl-dept').value = w.Department_Or_Team || '';
       document.getElementById('wl-main-wbs').value = w.Main_WBS_ID || '';
-      document.getElementById('wl-sub-wbs').value = w.Sub_WBS_ID || '';
       document.getElementById('wl-alloc').value = w.Workload_Allocation_Pct == null ? '' : w.Workload_Allocation_Pct;
       document.getElementById('wl-status').value = w.Assignment_Status || 'Active';
       document.getElementById('wl-start').value = w.Assignment_Start_Date || '';
@@ -4270,7 +4249,6 @@ button, input, select, textarea { min-height: 2.25rem; }
         Position: document.getElementById('wl-pos').value,
         Department_Or_Team: document.getElementById('wl-dept').value,
         Main_WBS_ID: document.getElementById('wl-main-wbs').value,
-        Sub_WBS_ID: document.getElementById('wl-sub-wbs').value,
         Workload_Allocation_Pct: document.getElementById('wl-alloc').value,
         Assignment_Status: document.getElementById('wl-status').value,
         Assignment_Start_Date: document.getElementById('wl-start').value,
@@ -6754,8 +6732,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <label class="block text-[10px] font-semibold text-slate-600 mb-1">Module</label>
             <select id="cw-module-filter" onchange="syncCrossWorkFiltersFromDom_()" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
               <option value="ALL" ${st.moduleFilter === 'ALL' ? 'selected' : ''}>All Modules</option>
-              <option value="Sub_WBS" ${st.moduleFilter === 'Sub_WBS' ? 'selected' : ''}>Sub_WBS (Tasks)</option>
-              <option value="Milestones" ${st.moduleFilter === 'Milestones' ? 'selected' : ''}>Milestones</option>
+                            <option value="Milestones" ${st.moduleFilter === 'Milestones' ? 'selected' : ''}>Milestones</option>
               <option value="Deliverables" ${st.moduleFilter === 'Deliverables' ? 'selected' : ''}>Deliverables</option>
               <option value="Permits" ${st.moduleFilter === 'Permits' ? 'selected' : ''}>Permits</option>
             </select>
@@ -7043,7 +7020,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 // PHASE 22: AI CLIENT PRESENTATION GENERATOR MODAL
 // ========================================================================
 
-let DECK_SCOPE_CACHE_ = { mainWbs: [], subWbs: [], counts: {}, decks: [] };
+let DECK_SCOPE_CACHE_ = { mainWbs: [], counts: {}, decks: [] };
 
 function ensureClientDeckModal_() {
   let modal = document.getElementById('client-deck-modal');
