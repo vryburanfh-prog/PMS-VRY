@@ -157,7 +157,6 @@ function runProjectControlsEndpoint(options) {
   const fn = extractFunction('apiGetProjectControlsInputs');
   const reads = [];
   const tabs = {
-    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies',
     BASELINES: 'Baselines', MILESTONES: 'Milestones', RISKS: 'Risks',
     ISSUES: 'Issues', FINANCIAL: 'Financial', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
   };
@@ -326,7 +325,7 @@ test('project-controls endpoint independently gates every module dataset', () =>
   for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Financial_Monitoring', 'Quality_Management']) {
     assert.ok(fn.includes("canView('" + moduleName + "')"), 'missing permission gate: ' + moduleName);
   }
-  for (const tabName of ['MAIN_WBS', 'SUB_WBS', 'ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL', 'QUALITY_ACCEPTANCE']) {
+  for (const tabName of ['MAIN_WBS', 'ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL', 'QUALITY_ACCEPTANCE']) {
     assert.ok(fn.includes('DB_CONFIG.TABS.' + tabName), 'missing scoped dataset: ' + tabName);
   }
   assert.match(fn, /String\(row\.Project_ID \|\| ''\)\.trim\(\) === pid/);
@@ -347,7 +346,7 @@ test('runtime: project endpoint scopes every returned dataset and strips interna
   const { result } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: true, permissions: {} } });
   assert.equal(result.success, true);
   assert.equal(result.project.Progress_Method, 'Quantity-Based Accomplishment');
-  for (const key of ['mainWbs','subWbs','activities','dependencies','baselines','milestones','risks','issues','financialItems','qualityAcceptances']) {
+  for (const key of ['mainWbs','activities','dependencies','baselines','milestones','risks','issues','financialItems','qualityAcceptances']) {
     assert.equal(result[key].length, 1, key + ' must be project scoped');
     assert.equal(result[key][0]._rowIndex, undefined);
   }
@@ -359,9 +358,9 @@ test('runtime: denied module permissions return null without reading that module
   assert.equal(JSON.stringify(result.access), JSON.stringify({ schedule: true, milestones: false, risks: false, issues: false, financialMonitoring: false, qualityManagement: false }));
   assert.equal(result.activities.length, 1);
   assert.equal(result.mainWbs.length, 0);
-  assert.equal(result.subWbs.length, 0);
   for (const key of ['milestones','risks','issues','financialItems','qualityAcceptances']) assert.equal(result[key], null);
-  assert.ok(reads.includes('MainWbs') && reads.includes('SubWbs'));
+  assert.ok(reads.includes('MainWbs'));
+  assert.ok(!reads.includes('SubWbs'));
   assert.ok(!reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial') && !reads.includes('Quality_Acceptance'));
 });
 
@@ -369,13 +368,11 @@ test('runtime: archived rows and archived projects are excluded', () => {
   const rows = {
     Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Is_Archived: false }],
     MainWbs: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
-    SubWbs: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
     Activities: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
     Milestones: [{ Project_ID: 'P-1', Is_Archived: true }]
   };
   const { result } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: true, permissions: {} } });
   assert.equal(result.mainWbs.length, 1);
-  assert.equal(result.subWbs.length, 1);
   assert.equal(result.activities.length, 1);
   assert.equal(result.milestones.length, 0);
   assert.throws(() => runProjectControlsEndpoint({
@@ -1221,13 +1218,11 @@ test('executive dashboard UI formats missing portfolio and project amounts as un
 test('project reference names enforce each source module view permission before reading data', () => {
   const fn = extractFunction('apiGetProjectReferenceNames');
   const tabs = {
-    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
     ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
   };
   const datasets = {
     Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }],
     MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main' }],
-    SubWbs: [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1', Task_Name: 'Sub' }],
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Activity_Name: 'Activity' }],
     Workload: [{ Assigned_Project_ID: 'P-1', Employee_ID: 'E-1', Employee_Name: 'Engineer' }]
   };
@@ -1247,18 +1242,17 @@ test('project reference names enforce each source module view permission before 
 
   const restricted = run({});
   assert.equal(JSON.stringify(restricted.result), JSON.stringify({
-    project: {}, mainWbs: {}, subWbs: {}, activities: {}, employees: {}
+    project: {}, mainWbs: {}, activities: {}, employees: {}
   }));
   assert.deepEqual(restricted.reads, [],
     'no source module should be read when the caller has no module view permissions');
 
   const scheduleOnly = run({ WBS_Schedule: { view: true } });
   assert.deepEqual(Object.keys(scheduleOnly.result.mainWbs), ['M-1']);
-  assert.deepEqual(Object.keys(scheduleOnly.result.subWbs), ['S-1']);
   assert.deepEqual(Object.keys(scheduleOnly.result.activities), ['A-1']);
   assert.equal(JSON.stringify(scheduleOnly.result.project), '{}');
   assert.equal(JSON.stringify(scheduleOnly.result.employees), '{}');
-  assert.deepEqual(scheduleOnly.reads.sort(), ['Activities', 'MainWbs', 'SubWbs']);
+  assert.deepEqual(scheduleOnly.reads.sort(), ['Activities', 'MainWbs']);
 
   const workloadOnly = run({ Team_Workload: { view: true } });
   assert.equal(JSON.stringify(workloadOnly.result.employees), JSON.stringify({ 'E-1': 'Engineer' }));
@@ -1271,14 +1265,12 @@ test('progress reports do not read schedule, weekly-report, or project data with
   const fn = extractFunction('apiGetProgressAndWeeklyReports');
   const tabs = {
     PROGRESS_UPDATES: 'Progress', WEEKLY_REPORTS: 'Weekly',
-    MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
     PROJECTS: 'Projects'
   };
   const datasets = {
     Progress: [{ Project_ID: 'P-1', Log_ID: 'L-1', Actual_Progress: 25 }],
     Weekly: [{ Project_ID: 'P-1', Report_ID: 'W-1' }],
     MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main' }],
-    SubWbs: [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1', Task_Name: 'Sub' }],
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Activity_Name: 'Activity', Status: 'In Progress', Actual_Progress: 25 }],
     Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }]
   };
@@ -1309,13 +1301,12 @@ test('progress reports do not read schedule, weekly-report, or project data with
   assert.equal(progressOnly.result.logs.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.weeklyReports)), []);
   assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.mainWbs)), []);
-  assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.subWbs)), []);
   assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.activities)), []);
   assert.equal(progressOnly.result.project, null);
 
   const scheduleAccess = run({ Progress: { view: true }, WBS_Schedule: { view: true } });
   assert.ok(scheduleAccess.reads.includes('MainWbs'));
-  assert.ok(scheduleAccess.reads.includes('SubWbs'));
+  assert.ok(!scheduleAccess.reads.includes('SubWbs'));
   assert.ok(scheduleAccess.reads.includes('Activities'));
   assert.ok(!scheduleAccess.reads.includes('Projects:find'));
   assert.equal(scheduleAccess.result.project, null);
@@ -1333,7 +1324,6 @@ test('project control registry does not read WBS references without WBS schedule
   const reads = [];
   const context = {
     CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
-    DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs' } },
     assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true } } }),
     assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
     getTableRecords_: tab => { reads.push(tab); return [{ Project_ID: 'P-1', Risk_ID: 'R-1' }]; }
@@ -1342,7 +1332,6 @@ test('project control registry does not read WBS references without WBS schedule
   assert.deepEqual(reads, ['Risks']);
   assert.equal(result.records.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(result.mainWbs)), []);
-  assert.deepEqual(JSON.parse(JSON.stringify(result.subWbs)), []);
 });
 
 test('schedule dependency inputs validate supported relationship types and whole-day lag/lead values', () => {
@@ -1356,18 +1345,17 @@ test('schedule dependency inputs validate supported relationship types and whole
   assert.throws(() => normalize('FS', 1.5), /whole number of working days/);
 });
 
-test('Progress Log linkage is immutable after creation while omitted legacy fields are preserved', () => {
+test('Progress Log linkage is immutable after creation', () => {
   const scopeFn = extractFunction('assertProgressLogScopeImmutable_');
   const scope = vm.runInNewContext('(' + scopeFn + ')', {})(
-    { Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1', Activity_ID: 'A-1' },
+    { Main_WBS_ID: 'M-1', Activity_ID: 'A-1' },
     { Notes: 'Corrected note' }
   );
   assert.equal(scope.Main_WBS_ID, 'M-1');
-  assert.equal(scope.Sub_WBS_ID, 'S-1');
   assert.equal(scope.Activity_ID, 'A-1');
   assert.equal(scope.Notes, 'Corrected note');
   assert.throws(() => vm.runInNewContext('(' + scopeFn + ')', {})(
-    { Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1', Activity_ID: 'A-1' },
+    { Main_WBS_ID: 'M-1', Activity_ID: 'A-1' },
     { Activity_ID: 'A-2' }
   ), /cannot be changed after a Progress Log is created/);
 });
@@ -1404,13 +1392,10 @@ test('repeating the same Progress Log review decision is idempotent and does not
   assert.match(reviewFn, /idempotent: true/);
 });
 
-test('Progress review revalidates saved WBS hierarchy against the linked activity', () => {
+test('Progress review revalidates saved Main WBS against the linked Activity', () => {
   const reviewFn = extractFunction('apiReviewProgressLog');
   assert.match(reviewFn, /Progress log Main WBS no longer matches the linked activity/);
-  assert.match(reviewFn, /Progress log legacy Sub WBS no longer matches the linked activity/);
   assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Main WBS'\)/);
-  assert.match(reviewFn, /assertRecordProjectOwnership_\(subWbs, pid, 'Legacy Progress Sub WBS'\)/);
-  assert.match(reviewFn, /subWbs\.Parent_Main_WBS_ID/);
 });
 
 test('Progress Log save and review endpoints enforce the immutable scope and decision guards', () => {
@@ -1421,10 +1406,9 @@ test('Progress Log save and review endpoints enforce the immutable scope and dec
   assert.match(reviewFn, /assertProgressLogDecisionTransition_\(existing\.Approval_Status, normalized\)/);
 });
 
-test('WBS schedule RPC exposes the revised execution hierarchy and legacy compatibility fields', () => {
+test('WBS schedule RPC exposes the revised active execution hierarchy', () => {
   const fn = extractFunction('apiGetProjectWbsAndSchedule');
   const context = {
-    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies' } },
     assertPermission_: () => ({ role: 'Project Manager', permissions: {
       WBS_Schedule: { view: true, create: true, edit: true }
     } }),
@@ -1450,17 +1434,14 @@ test('WBS schedule RPC exposes the revised execution hierarchy and legacy compat
   assert.equal(result.meta.schemaVersion, 1);
   assert.equal(result.meta.endpoint, 'project-wbs-and-schedule');
   assert.equal(result.meta.wbsHierarchyDepth, 4);
-  assert.equal(result.meta.legacySubWbsActive, false);
   assert.equal(result.meta.childHierarchySchemaAvailable, true);
   assert.equal(result.meta.calendarApplied, false);
   assert.equal(result.meta.cpmAvailable, true);
   assert.equal(result.cpm.available, true);
   assert.deepEqual(Array.from(result.cpm.criticalActivityIds), ['A-1']);
   assert.equal(result.mainWbs.length, 1);
-  assert.equal(result.subWbs.length, 1);
   assert.equal(result.subActivities.length, 0);
   assert.equal(result.tasks.length, 0);
-  assert.equal(result.legacySubWbs.length, 1);
   assert.equal(result.wbsHierarchyDepth, 4);
 });
 
@@ -1472,7 +1453,6 @@ test('WBS schedule endpoint uses accepted quality quantities only with Quality M
   ];
   const context = {
     DB_CONFIG: { TABS: {
-      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
       ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
     } },
     assertPermission_: (moduleName) => {
@@ -1502,7 +1482,6 @@ test('WBS schedule endpoint withholds accepted quantity when Quality Management 
   const fn = extractFunction('apiGetProjectWbsAndSchedule');
   const context = {
     DB_CONFIG: { TABS: {
-      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
       ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
     } },
     assertPermission_: moduleName => {
@@ -1526,7 +1505,6 @@ test('Gantt endpoint withholds schedule and project details when their module vi
   const reads = [];
   const context = {
     DB_CONFIG: { TABS: {
-      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
       DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
     } },
     assertPermission_: () => ({ isAdmin: false, role: 'Viewer', permissions: { Gantt_Chart: { view: true } } }),
@@ -1558,7 +1536,6 @@ test('Gantt endpoint returns the server-calculated CPM summary when schedule per
   let calls = 0;
   const context = {
     DB_CONFIG: { TABS: {
-      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
       DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
     } },
     assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
@@ -1668,7 +1645,6 @@ test('Gantt endpoint applies assigned calendar dates to CPM forecast fields', ()
   const fn = extractFunction('apiGetGanttAndBaselines');
   const context = {
     DB_CONFIG: { TABS: {
-      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
       DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
     } },
     assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
@@ -1775,13 +1751,13 @@ test('project-control registry validates every supplied WBS reference before sav
   };
   const save = vm.runInNewContext('(' + extractFunction('apiSaveProjectControlRecord') + ')', context);
   const cases = [
-    ['Milestones', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }],
-    ['Deliverables', { Main_WBS_ID: 'MW-1', Sub_WBS_ID: 'SW-1' }],
-    ['Permits', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }],
-    ['Risks', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }],
-    ['Issues', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }],
+    ['Milestones', { Main_WBS_ID: 'MW-1' }],
+    ['Deliverables', { Main_WBS_ID: 'MW-1' }],
+    ['Permits', { Related_Main_WBS_ID: 'MW-1' }],
+    ['Risks', { Related_Main_WBS_ID: 'MW-1' }],
+    ['Issues', { Related_Main_WBS_ID: 'MW-1' }],
     ['Repository', { Related_Main_WBS_ID: 'MW-1' }],
-    ['Approvals', { Related_Main_WBS_ID: 'MW-1', Related_Sub_WBS_ID: 'SW-1' }]
+    ['Approvals', { Related_Main_WBS_ID: 'MW-1' }]
   ];
   for (const [key, references] of cases) {
     save('P-1', key, { ...references, Description: 'Reference test' });
@@ -1798,7 +1774,6 @@ test('project-control registry validates every supplied WBS reference before sav
 test('project reference name maps reject duplicate WBS IDs and conflicting employee names', () => {
   const fn = extractFunction('apiGetProjectReferenceNames');
   const tabs = {
-    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
     ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
   };
   function run(permissions, datasets) {
@@ -1832,7 +1807,6 @@ test('Project Controls registry rejects duplicate registry and WBS reference ide
   const fn = extractFunction('apiGetProjectControlRegistry');
   const base = {
     CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
-    DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs' } },
     assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true }, WBS_Schedule: { view: true } } }),
     assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
     getOptionalTableRecords_: tab => datasets[tab] || []
@@ -1842,7 +1816,7 @@ test('Project Controls registry rejects duplicate registry and WBS reference ide
       { Project_ID: 'P-1', Risk_ID: 'R-1' },
       { Project_ID: 'P-1', Risk_ID: 'R-1' }
     ],
-    MainWbs: [], SubWbs: []
+    MainWbs: []
   };
   let context = Object.assign({}, base, { getTableRecords_: tab => datasets[tab] || [] });
   assert.throws(() => vm.runInNewContext('(' + fn + ')', context)('P-1', 'risk'), /duplicate Risk_ID/);
@@ -1853,7 +1827,6 @@ test('Project Controls registry rejects duplicate registry and WBS reference ide
       { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'A' },
       { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'B' }
     ],
-    SubWbs: []
   };
   context = Object.assign({}, base, { getTableRecords_: tab => datasets[tab] || [] });
   assert.throws(() => vm.runInNewContext('(' + fn + ')', context)('P-1', 'risk'), /duplicate Main_WBS_ID/);
