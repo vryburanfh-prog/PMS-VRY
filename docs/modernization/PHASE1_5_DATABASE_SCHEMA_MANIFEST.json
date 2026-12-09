@@ -5,7 +5,7 @@
   "status": "DRAFT_INCOMPLETE",
   "authoritativeForFreshInitialization": false,
   "liveDatabaseMutationAuthorized": false,
-  "sourceOfTruthPolicy": "Do not initialize a fresh database from this draft. Finalize exact ordered headers for every legacy table from approved Phase 1/2 schema evidence, then add Phase 4/5 modules and validate against the full source.",
+  "sourceOfTruthPolicy": "The current approved application source and its persisted data contracts are authoritative. Google Sheets must adapt to the canonical schema. This manifest remains non-authoritative until every required sheet and exact ordered header is reconciled against current source reads, writes, API contracts, and tests. Undocumented legacy headers are not to be copied forward merely for compatibility; retain legacy fields/tables only when a current source contract requires them.",
   "architecture": {
     "executionHierarchy": [
       "Project",
