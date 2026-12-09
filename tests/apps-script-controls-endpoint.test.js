@@ -157,6 +157,8 @@ function runProjectControlsEndpoint(options) {
   const fn = extractFunction('apiGetProjectControlsInputs');
   const reads = [];
   const tabs = {
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
+    SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies',
     BASELINES: 'Baselines', MILESTONES: 'Milestones', RISKS: 'Risks',
     ISSUES: 'Issues', FINANCIAL: 'Financial', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
   };
@@ -1218,7 +1220,7 @@ test('executive dashboard UI formats missing portfolio and project amounts as un
 test('project reference names enforce each source module view permission before reading data', () => {
   const fn = extractFunction('apiGetProjectReferenceNames');
   const tabs = {
-    ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
   };
   const datasets = {
     Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }],
@@ -1265,7 +1267,7 @@ test('progress reports do not read schedule, weekly-report, or project data with
   const fn = extractFunction('apiGetProgressAndWeeklyReports');
   const tabs = {
     PROGRESS_UPDATES: 'Progress', WEEKLY_REPORTS: 'Weekly',
-    PROJECTS: 'Projects'
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities'
   };
   const datasets = {
     Progress: [{ Project_ID: 'P-1', Log_ID: 'L-1', Actual_Progress: 25 }],
@@ -1323,6 +1325,7 @@ test('project control registry does not read WBS references without WBS schedule
   const fn = extractFunction('apiGetProjectControlRegistry');
   const reads = [];
   const context = {
+    DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs' } },
     CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
     assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true } } }),
     assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
@@ -1409,6 +1412,7 @@ test('Progress Log save and review endpoints enforce the immutable scope and dec
 test('WBS schedule RPC exposes the revised active execution hierarchy', () => {
   const fn = extractFunction('apiGetProjectWbsAndSchedule');
   const context = {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies' } },
     assertPermission_: () => ({ role: 'Project Manager', permissions: {
       WBS_Schedule: { view: true, create: true, edit: true }
     } }),
@@ -1503,7 +1507,8 @@ test('Gantt endpoint withholds schedule and project details when their module vi
   const reads = [];
   const context = {
     DB_CONFIG: { TABS: {
-      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
+      SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines'
     } },
     assertPermission_: () => ({ isAdmin: false, role: 'Viewer', permissions: { Gantt_Chart: { view: true } } }),
     findRecordRowById_: tab => { reads.push(tab + ':find'); return { Project_ID: 'P-1', Project_Name: 'Alpha' }; },
@@ -1534,7 +1539,8 @@ test('Gantt endpoint returns the server-calculated CPM summary when schedule per
   let calls = 0;
   const context = {
     DB_CONFIG: { TABS: {
-      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
+      SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines'
     } },
     assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
       Gantt_Chart: { view: true }, WBS_Schedule: { view: true, edit: true, approve: true },
@@ -1643,7 +1649,8 @@ test('Gantt endpoint applies assigned calendar dates to CPM forecast fields', ()
   const fn = extractFunction('apiGetGanttAndBaselines');
   const context = {
     DB_CONFIG: { TABS: {
-      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
+      SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines'
     } },
     assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
       Gantt_Chart: { view: true }, WBS_Schedule: { view: true }, Projects: { view: true }
@@ -1772,7 +1779,7 @@ test('project-control registry validates every supplied WBS reference before sav
 test('project reference name maps reject duplicate WBS IDs and conflicting employee names', () => {
   const fn = extractFunction('apiGetProjectReferenceNames');
   const tabs = {
-    ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
   };
   function run(permissions, datasets) {
     const context = {
@@ -1804,6 +1811,7 @@ test('project reference name maps reject duplicate WBS IDs and conflicting emplo
 test('Project Controls registry rejects duplicate registry and WBS reference identities', () => {
   const fn = extractFunction('apiGetProjectControlRegistry');
   const base = {
+    DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs' } },
     CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
     assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true }, WBS_Schedule: { view: true } } }),
     assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
