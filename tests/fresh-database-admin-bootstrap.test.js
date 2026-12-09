@@ -50,7 +50,8 @@ function createContext(options = {}) {
     PM_DATABASE_BINDING_OWNER_EMAIL: 'owner@example.test',
     PM_INITIAL_ADMIN_EMAILS: '["admin@example.test"]',
     PM_INITIAL_ADMIN_NAMES_JSON: '{"admin@example.test":"Test Administrator"}',
-    PM_DATABASE_SPREADSHEET_ID: 'different-existing-database-id'
+    PM_DATABASE_SPREADSHEET_ID: 'different-existing-database-id',
+    PM_TEST_DATABASE_SPREADSHEET_ID: options.configuredTestDatabase ? TARGET_ID : ''
   };
   const properties = {
     getProperty(key) { return props[key] || ''; },
@@ -86,7 +87,7 @@ function createContext(options = {}) {
   const projects = sheets.Projects;
   const database = {
     getId: () => TARGET_ID,
-    getName: () => 'PMS_VRY_FRESH_DB_20261209_120000',
+    getName: () => options.databaseName || 'PMS_VRY_FRESH_DB_20261209_120000',
     getSheets: () => Object.values(sheets),
     getSheetByName: name => sheets[name] || null
   };
@@ -180,7 +181,7 @@ test('first Administrator bootstrap refuses a target that is not a guarded fresh
     getName: () => 'Production Database',
     getSheetByName: name => ({ Users: fixture.users, Role_Permissions: fixture.permissions, Audit_Logs: fixture.audit })[name]
   });
-  assert.throws(() => fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_), /fresh initializer/i);
+  assert.throws(() => fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_), /guarded fresh database or the explicitly configured TEST database/i);
   assert.equal(fixture.users.getLastRow(), 1);
 });
 
@@ -192,6 +193,15 @@ test('first Administrator bootstrap restores the one-time properties if final pr
   assert.ok(fixture.props.PM_INITIAL_ADMIN_EMAILS, 'email bootstrap property must be restored');
   assert.ok(fixture.props.PM_INITIAL_ADMIN_NAMES_JSON, 'name bootstrap property must remain available');
   assert.deepEqual(fixture.getTrusted(), ['existing-admin@example.test']);
+});
+
+test('configured TEST database bootstrap accepts the explicit TEST target without requiring a generated filename', () => {
+  const fixture = createContext({ configuredTestDatabase: true, databaseName: 'PMS-VRY Integration Test Database' });
+  const result = fixture.context.initializeConfiguredTestAdministrator();
+  assert.equal(result.success, true);
+  assert.equal(result.databaseBindingChanged, false);
+  assert.equal(result.administratorCount, 1);
+  assert.equal(fixture.users.getLastRow(), 2);
 });
 
 test('first Administrator bootstrap refuses populated operational tabs even when identity tabs are blank', () => {
