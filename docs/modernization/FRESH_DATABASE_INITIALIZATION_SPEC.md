@@ -53,6 +53,17 @@ The current approved application source and its explicit data contracts are auth
 ## Acceptance criteria
 A fresh database is accepted only when all Phase 1–5 canonical modules and headers are present, only approved static configuration is seeded, all operational/history tables contain zero records, first Administrator setup is securely controlled, and the source-level tests pass. Live Apps Script execution and Google Sheets runtime acceptance must be reported separately from source-level CI.
 
+## WebApp-to-database binding requirement
+
+A header-only spreadsheet created with `SpreadsheetApp.create()` is not, by itself, a runnable PMS installation. The current `getMasterSpreadsheet_()` resolves the database using `SpreadsheetApp.getActiveSpreadsheet()`, and the existing WebApp deployment belongs to the current container-bound Apps Script project. Therefore, fresh-database provisioning must explicitly solve how the same approved application source and WebApp will use the new spreadsheet.
+
+Before implementing the final initializer or declaring a fresh database ready, choose and test one supported binding strategy:
+
+1. A verified copy/provisioning flow that preserves or creates the required container-bound Apps Script association and WebApp deployment; or
+2. A controlled, owner-managed database binding configuration (for example, a validated Script Property) that makes the existing Apps Script project resolve the explicitly selected database spreadsheet, with strict identity checks and a documented rollback to the previous target.
+
+Do not assume that creating a spreadsheet with `SpreadsheetApp.create()` automatically binds the existing Apps Script project to it. The initializer must report the new spreadsheet ID/URL and its binding state. The WebApp must not silently switch databases as a side effect of creating a template. Test the chosen binding strategy on a disposable spreadsheet before any cutover. The current template-copy function is header-only and does not establish this binding.
+
 ## Integration with existing PMO Database Tools
 The existing Administrator-only Database & Template Import / Export modal in `index.html` already exposes:
 - Create Database Copy (`apiCreateDatabaseBackupCopy`)
