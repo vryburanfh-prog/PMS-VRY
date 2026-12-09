@@ -3,20 +3,20 @@
 ## Superseding checkpoint — 2026-12-09
 
 **PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
-**Verified application/schema/test head:** `ad471680b284a902cd1f209ae8c2f6479e77c04c`  
+**Verified application/schema/test head:** `fe7be031a5c1b7675787bf8a77bce2118ffca629`  
 **Disposition:** Source schema approved for guarded separate fresh initialization; TEST source synchronization, deployment and live runtime acceptance remain pending.
 
 | Validation | Result | Run |
 |---|---:|---|
-| Project Controls | 823 passed / 0 failed | [#48313641697](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48313641697) |
+| Project Controls | 829 passed / 0 failed | [#48314342322](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314342322) |
 | Project Health | 243 passed / 0 failed | [#48313656421](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48313656421) |
 | PMO Snapshot Integrity | 236 passed / 0 failed | [#48313641794](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48313641794) |
 | **Total** | **1,302 passed / 0 failed** | |
-| Source handover package | Success | [#48313641676](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48313641676) |
+| Source handover package | Success | [#48314342442](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314342442) |
 
 The Sub-WBS hierarchy and all Sub-WBS foreign-key fields have been removed from active Apps Script source, API allowlists/contracts, both HTML entry points, project controls, Gantt/progress/workload/reporting, archive/delete logic, Change Set, Governance, EVM, diagnostics, and the canonical/runtime schema manifests. The schema contains 47 required tables (44 DB_CONFIG tabs plus 3 auxiliary tabs), zero optional compatibility tabs, and zero retired Sub-WBS headers.
 
-The approval flag authorizes only guarded creation of a separate fresh database. `liveDatabaseMutationAuthorized=false`; no Google Sheet has been initialized, rebound, reset, or modified, and no Apps Script source sync or WebApp deployment has been performed. The TEST source-sync workflow now requires the existing TEST manifest to declare `webapp.executeAs = USER_DEPLOYING` and fails closed otherwise. The owner-managed database binding, application-user session identity, and first-Administrator bootstrap have source-level regression coverage. The bootstrap now verifies the complete 47-tab inventory and exact ordered headers, and requires every non-Role_Permissions table to be header-only before creating any administrator. These controls still require isolated TEST runtime validation. Historical review evidence below is retained as a record of earlier checkpoints and is superseded where it conflicts with this section.
+The approval flag authorizes only guarded creation of a separate fresh database. `liveDatabaseMutationAuthorized=false`; no Google Sheet has been initialized, rebound, reset, or modified, and no Apps Script source sync or WebApp deployment has been performed. The TEST source-sync workflow now requires the existing TEST manifest to declare `webapp.executeAs = USER_DEPLOYING` and fails closed otherwise. The owner-managed database binding, application-user session identity, and first-Administrator bootstrap have source-level regression coverage. The bootstrap now verifies the complete 47-tab inventory and exact ordered headers, and requires every non-Role_Permissions table to be header-only before creating any administrator. A separate owner-only read-only audit reports tab inventory, ordered-header hashes, and row counts without exposing records or changing the target. These controls still require isolated TEST runtime validation. Historical review evidence below is retained as a record of earlier checkpoints and is superseded where it conflicts with this section.
 
 
 **Review date:** 2026-12-06  
