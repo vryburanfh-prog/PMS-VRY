@@ -1896,3 +1896,18 @@ Phase 4 remains open for the remaining cross-module transaction/cache audit and 
 - Follow-up documentation commits record the source-schema approval and deployment boundaries. No Apps Script source was synchronized to Google; no spreadsheet was created, modified, or repointed; no WebApp deployment or live runtime acceptance was performed.
 
 **Next gate:** validate the approved initializer and bootstrap in an isolated TEST Apps Script/Google Sheet, then prove the WebApp's execution identity and explicit database binding before publishing a TEST WebApp version. Production remains untouched.
+
+
+## 2026-12-09 follow-up — approved source schema and first Administrator bootstrap
+
+This supersedes earlier PR-body statements that 18 required legacy headers remain unresolved or that the schema must remain non-authoritative pending historical workbook recovery.
+
+- The owner confirmed that Apps Script source and persisted-data contracts are authoritative, and Google Sheets must adapt. The canonical manifest now has **47 required ordered-header tables** plus one optional retired `Sub_WBS` compatibility tab. All 18 formerly unresolved table contracts have source-derived definitions; there are zero required header gaps.
+- Canonical JSON and `DatabaseSchemaManifest.gs` now share version `2026-12-09-source-first-2` and exact table/optional/seed-policy parity. Automated tests verify all 45 DB_CONFIG entries, 3 auxiliary tables, all 18 source contracts, and every declared migration header list.
+- Manifest status is `SOURCE_SCHEMA_APPROVED`, `authoritativeForFreshInitialization=true`; `liveDatabaseMutationAuthorized=false`. Approval permits only guarded creation of a separate fresh spreadsheet. It does not authorize binding, repointing, migration, or changes to an existing/production database.
+- Added `FreshDatabaseAdminBootstrap.gs`, a manual owner-only editor operation that targets an explicit guarded fresh-database ID, verifies ownership and empty authentication stores, creates/readbacks initial Administrator rows, audits the operation, updates the trusted email allowlist, and compensates exact partial writes. It does not create password credentials or change the database binding.
+- Six dedicated bootstrap tests pass, including owner checks, manifest fail-closed behavior, successful creation, partial allowlist rollback, wrong-target rejection, and one-time property cleanup rollback. An initial email-regex escaping failure was corrected before the latest passing run.
+- Latest tested PR source/test head: `53671a871abaa982d9b57c7bbfc87a1adaf6475c`. Project Controls **816/816** — [PR run #48298867012](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298867012); PMO Snapshot Integrity **237/237** — [PR run #48298868491](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298868491). Project Health **243/243** passed on the immediately preceding source head `8423c70f973e18be85a8650ab856c6edc8c7894f`; no Health source or test files changed afterward. The latest handover package succeeded — [run #48298860269](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298860269).
+- No Apps Script source synchronization, Google Sheets creation/modification, WebApp deployment, database binding change, production mutation, or paid service occurred. TEST runtime identity and browser acceptance remain outstanding.
+
+**Next gate:** run the approved fresh initializer and first-Administrator bootstrap only in an isolated TEST project/spreadsheet, then verify owner-executed WebApp database binding and deploy a TEST WebApp version. Production remains untouched.
