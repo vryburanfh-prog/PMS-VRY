@@ -816,7 +816,7 @@ test('getTableRecords_ supplies the spreadsheet timezone to Date-cell normalizat
       })
     })
   };
-  vm.runInNewContext(databaseHelper('formatDatabaseCellValue_') + '\\n' +
+  vm.runInNewContext(databaseHelper('formatDatabaseCellValue_') + '\n' +
     databaseHelper('getTableRecords_'), context);
   const rows = context.getTableRecords_('Users');
   assert.equal(rows.length, 1);
