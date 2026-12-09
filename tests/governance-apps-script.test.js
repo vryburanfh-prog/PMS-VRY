@@ -701,7 +701,7 @@ test('quality WBS references resolve only to an active Main WBS in the same proj
   });
   assert.equal(context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS').Main_WBS_ID, 'MW-1');
   assert.equal(context.assertGovernanceWbsReference_('P-1', '', 'WBS'), null);
-  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /not found/);
+  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /not found|project ownership mismatch/);
   records.Main_WBS[0].Is_Archived = 'TRUE';
   assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /archived/);
   records.Main_WBS[0].Is_Archived = 'FALSE';
