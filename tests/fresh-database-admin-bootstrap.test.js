@@ -8,13 +8,13 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'FreshDatabaseAdminBootstrap.gs'), 'utf8');
+const sourceManifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/modernization/PHASE1_5_DATABASE_SCHEMA_MANIFEST.json'), 'utf8'));
 
 const USERS = ['User_ID','Email','Full_Name','Position','Department','Department_Or_Team','Role_Name','Role_ID','Is_Active','Created_At','Updated_At'];
 const PERMISSIONS = ['Permission_ID','Role_Name','Module_Name','Can_View','Can_Create','Can_Edit','Can_Delete','Can_Approve','Can_Import','Can_Export'];
 const CREDENTIALS = ['Credential_ID','User_ID','Username','Password_Salt','Password_Hash','Is_Active','Failed_Attempts','Locked_Until','Created_At','Updated_At'];
 const SESSIONS = ['Session_ID','Token_Hash','User_ID','Username','Identity_Email','Auth_Method','Created_At','Expires_At','Revoked_At'];
 const AUDIT = ['Audit_ID','Timestamp','User_Email','User_Name','Action','Module_Name','Record_ID','Previous_Value','Updated_Value','Reason_For_Change'];
-const PROJECTS = ['Project_ID','Project_Name'];
 const TARGET_ID = '1A2B3C4D5E6F7G8H9I0J1234567890abcdef';
 
 function makeSheet(name, values) {
@@ -61,13 +61,28 @@ function createContext(options = {}) {
     Can_View: true, Can_Create: true, Can_Edit: true, Can_Delete: true,
     Can_Approve: true, Can_Import: true, Can_Export: true
   };
-  const users = makeSheet('Users', [USERS]);
-  const permissions = makeSheet('Role_Permissions', [PERMISSIONS, PERMISSIONS.map(h => roleRecord[h] ?? '')]);
-  const credentials = makeSheet('Auth_Credentials', [CREDENTIALS]);
-  const sessions = makeSheet('Auth_Sessions', [SESSIONS]);
-  const audit = makeSheet('Audit_Logs', [AUDIT]);
-  const projects = makeSheet('Projects', options.projectHasData ? [PROJECTS, ['PRJ-001','Existing project']] : [PROJECTS]);
-  const sheets = { Users: users, Role_Permissions: permissions, Auth_Credentials: credentials, Auth_Sessions: sessions, Audit_Logs: audit, Projects: projects };
+  const manifest = JSON.parse(JSON.stringify(sourceManifest));
+  const sheets = {};
+  manifest.tables.forEach(table => {
+    let rows = [table.headers];
+    if (table.tableKey === 'ROLE_PERMISSIONS') {
+      rows.push(table.headers.map(header => roleRecord[header] ?? ''));
+    }
+    if (options.projectHasData && table.tableKey === 'PROJECTS') {
+      rows.push(table.headers.map(header => ({
+        Project_ID: 'PRJ-001',
+        Project_Name: 'Existing project',
+        Project_Title: 'Existing project'
+      }[header] ?? '')));
+    }
+    sheets[table.sheetName] = makeSheet(table.sheetName, rows);
+  });
+  const users = sheets.Users;
+  const permissions = sheets.Role_Permissions;
+  const credentials = sheets.Auth_Credentials;
+  const sessions = sheets.Auth_Sessions;
+  const audit = sheets.Audit_Logs;
+  const projects = sheets.Projects;
   const database = {
     getId: () => TARGET_ID,
     getName: () => 'PMS_VRY_FRESH_DB_20261209_120000',
@@ -79,16 +94,6 @@ function createContext(options = {}) {
   let failDeleteNamesOnce = options.failDeleteNamesOnce === true;
   let openCalls = 0;
   let lockReleased = false;
-  const manifest = {
-    tables: [
-      { tableKey: 'USERS', sheetName: 'Users', headers: USERS },
-      { tableKey: 'ROLE_PERMISSIONS', sheetName: 'Role_Permissions', headers: PERMISSIONS },
-      { tableKey: 'AUTH_CREDENTIALS', sheetName: 'Auth_Credentials', headers: CREDENTIALS },
-      { tableKey: 'AUTH_SESSIONS', sheetName: 'Auth_Sessions', headers: SESSIONS },
-      { tableKey: 'AUDIT_LOGS', sheetName: 'Audit_Logs', headers: AUDIT },
-      { tableKey: 'PROJECTS', sheetName: 'Projects', headers: PROJECTS }
-    ]
-  };
   const context = {
     PMS_DATABASE_SCHEMA_MANIFEST_: manifest,
     PropertiesService: { getScriptProperties: () => properties },
