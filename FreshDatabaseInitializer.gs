@@ -221,3 +221,73 @@ function createFreshDatabaseFromManifest_() {
     throw new Error('Fresh database initialization failed; the newly created spreadsheet was trashed. ' + error.message);
   }
 }
+
+
+/**
+ * TEST-only owner-run entry point for initializing the explicitly configured
+ * blank TEST spreadsheet in place. Unlike createFreshDatabaseFromManifest_(),
+ * this does not create a new file and never changes the WebApp binding.
+ *
+ * Required Script Properties:
+ *   PM_DATABASE_BINDING_OWNER_EMAIL
+ *   PM_TEST_DATABASE_SPREADSHEET_ID
+ */
+function initializeConfiguredBlankTestDatabase() {
+  const manifest = validateFreshDatabaseManifest_(PMS_DATABASE_SCHEMA_MANIFEST_);
+  const properties = PropertiesService.getScriptProperties();
+  const expectedOwner = String(properties.getProperty('PM_DATABASE_BINDING_OWNER_EMAIL') || '').trim().toLowerCase();
+  const effectiveUser = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  const activeUser = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  const targetId = String(properties.getProperty('PM_TEST_DATABASE_SPREADSHEET_ID') || '').trim();
+
+  if (!expectedOwner || !effectiveUser || effectiveUser !== expectedOwner ||
+      !activeUser || activeUser !== expectedOwner) {
+    throw new Error('TEST database initialization is restricted to the configured owner running from the Apps Script editor.');
+  }
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(targetId)) {
+    throw new Error('PM_TEST_DATABASE_SPREADSHEET_ID must identify the intended TEST spreadsheet.');
+  }
+  const boundId = String(properties.getProperty('PM_DATABASE_SPREADSHEET_ID') || '').trim();
+  if (boundId && boundId === targetId) {
+    throw new Error('Refusing to initialize the currently bound WebApp database.');
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    // Re-read the target configuration and identity while holding the lock.
+    if (String(properties.getProperty('PM_TEST_DATABASE_SPREADSHEET_ID') || '').trim() !== targetId ||
+        String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase() !== expectedOwner) {
+      throw new Error('TEST target or owner identity changed before initialization.');
+    }
+    const database = SpreadsheetApp.openById(targetId);
+    if (!database || String(database.getId() || '') !== targetId) {
+      throw new Error('TEST spreadsheet identity verification failed.');
+    }
+    const fileOwner = DriveApp.getFileById(targetId).getOwner();
+    const fileOwnerEmail = fileOwner ? String(fileOwner.getEmail() || '').trim().toLowerCase() : '';
+    if (!fileOwnerEmail || fileOwnerEmail !== expectedOwner) {
+      throw new Error('TEST spreadsheet is not owned by the configured deploying owner.');
+    }
+    const sheets = database.getSheets();
+    if (!Array.isArray(sheets) || sheets.length !== 1 ||
+        String(sheets[0].getName() || '') !== 'Sheet1' ||
+        sheets[0].getLastRow() !== 0 || sheets[0].getLastColumn() !== 0) {
+      throw new Error('TEST spreadsheet must contain exactly one completely blank default Sheet1. No changes were made.');
+    }
+
+    const report = initializeFreshDatabaseSpreadsheet_(database, manifest);
+    return {
+      success: true,
+      databaseSpreadsheetId: targetId,
+      databaseUrl: database.getUrl(),
+      databaseName: database.getName(),
+      bindingState: 'not_bound',
+      scriptPropertiesChanged: [],
+      firstAdministratorSetupRequired: true,
+      report: report
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
