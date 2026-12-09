@@ -1,4 +1,4 @@
-name: Push Phase 4 source to Integration Test Apps Script
+name: Push Phase 4 source to Integration Test Apps Script (source sync only)
 
 on:
   workflow_dispatch:
@@ -105,7 +105,8 @@ jobs:
           test "$CLONED_SCRIPT_ID" = "$GAS_TEST_SCRIPT_ID" || { echo "::error::Target identity check failed"; exit 1; }
           clasp push --force
           echo "All staged source files pushed to the verified GAS_TEST_SCRIPT_ID."
-          echo "No web-app deployment, migration, Start Fresh, or spreadsheet data operation was run."
+          echo "No web-app deployment, database migration, Start Fresh, or spreadsheet data operation was run."
+          echo "See docs/modernization/TEST_ENVIRONMENT_UPDATE_WORKFLOW.md for the gated next steps."
 
       - name: Pull back and verify uploaded source contents
         shell: bash
@@ -118,7 +119,7 @@ jobs:
           while IFS= read -r -d '' expected; do
             name="$(basename "$expected")"
             test -f "$name" || { echo "::error::Remote Apps Script file missing after pull: $name"; exit 1; }
-            cmp -s "$expected" "$name" || { echo "::error::Remote Apps Script content differs from Phase 3 source: $name"; exit 1; }
+            cmp -s "$expected" "$name" || { echo "::error::Remote Apps Script content differs from Phase 4 source: $name"; exit 1; }
             count=$((count + 1))
           done < <(find "$EXPECTED" -maxdepth 1 -type f -print0)
           test "$count" -gt 0
