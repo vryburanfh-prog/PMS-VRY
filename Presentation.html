@@ -2657,7 +2657,6 @@ function taskHasParent_(task, parentType, parentId) {
       idCol: '',
       records: [],
       mainWbs: [],
-      subWbs: [],
       permissions: { create: false, edit: false, delete: false, approve: false }
     };
 
@@ -2875,7 +2874,6 @@ function taskHasParent_(task, parentType, parentId) {
             idCol: res.idCol,
             records: res.records || [],
             mainWbs: res.mainWbs || [],
-            subWbs: res.subWbs || [],
             permissions: res.permissions || {}
           };
           renderControlsRegistryShell();
@@ -3241,7 +3239,6 @@ function taskHasParent_(task, parentType, parentId) {
       logs: [],
       weeklyReports: [],
       mainWbs: [],
-      subWbs: [],
       activities: [],
       permissions: {}
     };
@@ -3262,7 +3259,6 @@ function taskHasParent_(task, parentType, parentId) {
             logs: res.logs || [],
             weeklyReports: res.weeklyReports || [],
             mainWbs: res.mainWbs || [],
-            subWbs: res.subWbs || [],
             activities: res.activities || [],
             wbsHierarchyDepth: res.wbsHierarchyDepth || 2,
             permissions: res.permissions || {}
@@ -3347,7 +3343,6 @@ function taskHasParent_(task, parentType, parentId) {
 
       const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Select Main WBS first --</option>';
       const actOpts = '<option value="">-- Select Main WBS first --</option>';
 
       bodyEl.innerHTML = `
@@ -3367,10 +3362,6 @@ function taskHasParent_(task, parentType, parentId) {
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
                   <select id="p8-log-main" onchange="onLogMainWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Legacy Sub WBS reference</label>
-                  <select id="p8-log-sub" onchange="onLogSubWbsChange(this.value)" class="hidden w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">${subOpts}</select>
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Schedule Activity</label>
@@ -3457,25 +3448,6 @@ function taskHasParent_(task, parentType, parentId) {
     // Daily Progress Log hierarchy supports both valid two-tier paths:
     // Main WBS -> direct Activity, and Main WBS -> Sub WBS -> Activity.
     function onLogMainWbsChange(mainId) {
-      const st = APP_STATE.phase8State;
-      const subSel = document.getElementById('p8-log-sub');
-      const actSel = document.getElementById('p8-log-act');
-      if (!subSel || !actSel) return;
-      subSel.innerHTML = '<option value="">Legacy reference retained only</option>';
-      subSel.disabled = true;
-      if (!mainId) {
-        actSel.innerHTML = '<option value="">-- Select Main WBS first --</option>';
-        actSel.disabled = true;
-        return;
-      }
-      onLogSubWbsChange('');
-    }
-
-    // The hidden Sub WBS field is retained only when editing an old log.
-    // Active selection lists all Activity records directly under Main WBS.
-    function onLogSubWbsChange(_legacySubId) {
-      const st = APP_STATE.phase8State;
-      const mainId = document.getElementById('p8-log-main')?.value || '';
       const actSel = document.getElementById('p8-log-act');
       if (!actSel) return;
       if (!mainId) {
@@ -3483,12 +3455,8 @@ function taskHasParent_(task, parentType, parentId) {
         actSel.disabled = true;
         return;
       }
-      const legacySubById = new Map((st.subWbs || []).map(row => [String(row.id || row.Sub_WBS_ID || ''), row]));
-      const activities = (st.activities || []).filter(activity => {
-        const legacySub = legacySubById.get(String(activity.subWbsId || ''));
-        const effectiveMainId = String(activity.mainWbsId || (legacySub && (legacySub.parentId || legacySub.Parent_Main_WBS_ID)) || '');
-        return effectiveMainId === String(mainId);
-      });
+      const activities = (APP_STATE.phase8State.activities || []).filter(activity =>
+        String(activity.mainWbsId || '') === String(mainId));
       actSel.innerHTML = '<option value="">-- Select Activity --</option>' +
         activities.map(a => `<option value="${escapeHtmlSafe_(a.id)}">${escapeHtmlSafe_(a.id)}: ${escapeHtmlSafe_(a.name)}</option>`).join('');
       actSel.disabled = activities.length === 0;
@@ -3499,15 +3467,11 @@ function taskHasParent_(task, parentType, parentId) {
       if (!actId) return;
       const act = APP_STATE.phase8State.activities.find(a => String(a.id) === String(actId));
       if (!act) return;
-      const legacySub = (APP_STATE.phase8State.subWbs || []).find(row =>
-        String(row.id || row.Sub_WBS_ID || '') === String(act.subWbsId || ''));
-      const effectiveMainId = act.mainWbsId || (legacySub && (legacySub.parentId || legacySub.Parent_Main_WBS_ID)) || '';
-      if (effectiveMainId) {
-        document.getElementById('p8-log-main').value = effectiveMainId;
-        onLogMainWbsChange(effectiveMainId);
+      const mainId = act.mainWbsId || '';
+      if (mainId) {
+        document.getElementById('p8-log-main').value = mainId;
+        onLogMainWbsChange(mainId);
       }
-      document.getElementById('p8-log-sub').value = '';
-      onLogSubWbsChange('');
       document.getElementById('p8-log-act').value = act.id;
       if (!document.getElementById('p8-log-pct').value) {
         document.getElementById('p8-log-pct').value = act.actualPct == null ? '' : act.actualPct;
@@ -3524,7 +3488,7 @@ function taskHasParent_(task, parentType, parentId) {
       const filtered = st.logs.filter(l => {
         if (statusFilter !== 'ALL' && String(l.Approval_Status || '').trim() !== statusFilter) return false;
         if (q) {
-          const hay = `${l.Log_ID} ${l.Activity_ID} ${l.Main_WBS_ID} ${l.Sub_WBS_ID} ${l.Submitted_By} ${l.Notes}`.toLowerCase();
+          const hay = `${l.Log_ID} ${l.Activity_ID} ${l.Main_WBS_ID} ${l.Submitted_By} ${l.Notes}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -3541,7 +3505,7 @@ function taskHasParent_(task, parentType, parentId) {
           : status === 'Rejected' ? 'bg-rose-100 text-rose-800'
           : 'bg-amber-100 text-amber-800';
 
-        const scopeLabel = [l.Activity_ID, l.Main_WBS_ID, l.Sub_WBS_ID].filter(Boolean).join(' / ') || '-';
+        const scopeLabel = [l.Activity_ID, l.Main_WBS_ID].filter(Boolean).join(' / ') || '-';
         const editBtn = st.permissions.progressEdit
           ? `<button onclick="editDailyLog(${safeJsArg_(l.Log_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>`
           : '';
@@ -3577,8 +3541,6 @@ function taskHasParent_(task, parentType, parentId) {
       document.getElementById('p8-log-date').value = log.Log_Date || '';
       document.getElementById('p8-log-main').value = log.Main_WBS_ID || '';
       onLogMainWbsChange(log.Main_WBS_ID || '');
-      document.getElementById('p8-log-sub').value = log.Sub_WBS_ID || '';
-      onLogSubWbsChange(log.Sub_WBS_ID || '');
       document.getElementById('p8-log-act').value = log.Activity_ID || '';
       document.getElementById('p8-log-qty').value = log.Quantity_Accomplished == null ? '' : log.Quantity_Accomplished;
       document.getElementById('p8-log-pct').value = log.Reported_Progress_Pct == null ? '' : log.Reported_Progress_Pct;
@@ -3605,7 +3567,6 @@ function taskHasParent_(task, parentType, parentId) {
         Log_ID: document.getElementById('p8-log-id').value,
         Log_Date: document.getElementById('p8-log-date').value,
         Main_WBS_ID: document.getElementById('p8-log-main').value,
-        Sub_WBS_ID: document.getElementById('p8-log-sub').value,
         Activity_ID: document.getElementById('p8-log-act').value,
         Quantity_Accomplished: document.getElementById('p8-log-qty').value,
         Reported_Progress_Pct: document.getElementById('p8-log-pct').value,
@@ -3913,7 +3874,7 @@ function taskHasParent_(task, parentType, parentId) {
                   <td>${escapeHtmlSafe_(l.Log_ID || '')}</td>
                   <td>${escapeHtmlSafe_(l.Log_Date || '')}</td>
                   <td>${escapeHtmlSafe_(l.Activity_ID || '')}</td>
-                  <td>${escapeHtmlSafe_([l.Main_WBS_ID, l.Sub_WBS_ID].filter(Boolean).join(' / '))}</td>
+                  <td>${escapeHtmlSafe_(l.Main_WBS_ID || '-')}</td>
                   <td>${escapeHtmlSafe_(l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : l.Quantity_Accomplished)}</td>
                   <td>${presentationFormatProgress_(l.Reported_Progress_Pct, 1)}</td>
                   <td>${escapeHtmlSafe_(l.Submitted_By || '')}</td>
@@ -3985,7 +3946,6 @@ button, input, select, textarea { min-height: 2.25rem; }
       assignments: [],
       resourceRollup: [],
       mainWbs: [],
-      subWbs: [],
       permissions: {}
     };
 
@@ -4002,7 +3962,6 @@ button, input, select, textarea { min-height: 2.25rem; }
             resourceRollup: res.resourceRollup || [],
             allocationCoverage: res.allocationCoverage || { status: 'unknown', unavailableRows: null },
             mainWbs: res.mainWbs || [],
-            subWbs: res.subWbs || [],
             permissions: res.permissions || {}
           };
           renderTeamWorkloadView();
