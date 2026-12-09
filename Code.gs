@@ -1990,6 +1990,25 @@ function isActiveTeamWorkloadAssignment_(record) {
   return !['completed', 'cancelled', 'released', 'inactive'].includes(status);
 }
 
+function sanitizeClientProjectSummary_(project) {
+  const source = project || {};
+  // Client landing data is an explicit allowlist; never serialize the complete
+  // Projects row because it may contain internal PMO/financial/admin columns.
+  return {
+    Project_ID: source.Project_ID || '',
+    Project_Name: source.Project_Name || '',
+    Client: source.Client || '',
+    Project_Status: source.Project_Status || '',
+    Project_Health: source.Project_Health || '',
+    Contract_Start_Date: source.Contract_Start_Date || '',
+    Contract_Completion_Date: source.Contract_Completion_Date || '',
+    Forecast_Completion_Date: source.Forecast_Completion_Date || '',
+    Overall_Planned_Progress: nullableProgressPercent_(source.Overall_Planned_Progress),
+    Overall_Actual_Progress: nullableProgressPercent_(source.Overall_Actual_Progress),
+    Progress_Method: source.Progress_Method || ''
+  };
+}
+
 function apiGetPortfolioData(filters) {
   const ctx = assertPermission_('Portfolio', 'view', null);
   filters = filters || {};
@@ -2195,14 +2214,16 @@ function apiGetPortfolioData(filters) {
   return {
     success: true,
     context: { email: ctx.email, role: ctx.role, user: ctx.user, isAdmin: ctx.isAdmin, isGlobalViewer: ctx.isGlobalViewer, assignedProjectIds: ctx.assignedProjectIds, permissions: ctx.permissions, pageAccess: ctx.pageAccess },
-    projects: canViewSchedule ? visibleProjects : visibleProjects.map(function (project) {
+    projects: ctx.role === 'Client'
+      ? visibleProjects.map(sanitizeClientProjectSummary_)
+      : (canViewSchedule ? visibleProjects : visibleProjects.map(function (project) {
       const safeProject = Object.assign({}, project);
       delete safeProject.Overall_Planned_Progress;
       delete safeProject.Overall_Actual_Progress;
       return safeProject;
-    }),
+    })),
     assignments: ctx.isAdmin === true ? assignments.filter(a => visibleIds.has(String(a.Project_ID).trim())) : [],
-    filterOptions: { managers: managers, clients: clients },
+    filterOptions: { managers: ctx.role === 'Client' ? [] : managers, clients: clients },
     kpis: {
       totalProjects: totalProjects,
       activeProjects: activeProjects,
@@ -2220,7 +2241,7 @@ function apiGetPortfolioData(filters) {
       avgResourceUtilization: avgResourceUtilization,
       totalProcurementItems: totalProcurementItems,
       delayedProcurementItems: delayedProcurementItems,
-      financialCurrency: financialCurrency,
+      financialCurrency: canViewFinancial ? financialCurrency : null,
       totalBudget: totalBudget,
       totalActualSpend: totalActualSpend
     },
