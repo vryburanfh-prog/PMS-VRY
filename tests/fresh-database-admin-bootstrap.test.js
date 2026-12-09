@@ -100,7 +100,7 @@ function createContext(options = {}) {
     PMS_DATABASE_SCHEMA_MANIFEST_: manifest,
     PropertiesService: { getScriptProperties: () => properties },
     Session: {
-      getActiveUser: () => ({ getEmail: () => options.activeEmail || 'owner@example.test' }),
+      getActiveUser: () => ({ getEmail: () => options.activeEmail === undefined ? 'owner@example.test' : options.activeEmail }),
       getEffectiveUser: () => ({ getEmail: () => options.effectiveEmail || 'owner@example.test' })
     },
     LockService: {
@@ -138,6 +138,14 @@ test('first Administrator bootstrap requires the active and effective identity t
   const fixture = createContext({ activeEmail: 'other@example.test' });
   assert.throws(() => fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_), /verified deploying owner/i);
   assert.equal(fixture.openCalls(), 0);
+});
+
+test('first Administrator bootstrap accepts a hidden active-user email when effective owner and Drive owner are verified', () => {
+  const fixture = createContext({ activeEmail: '' });
+  const result = fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_);
+  assert.equal(result.success, true);
+  assert.equal(result.administratorCount, 1);
+  assert.equal(fixture.users.getLastRow(), 2);
 });
 
 test('first Administrator bootstrap creates and verifies owner-approved rows without credentials or database rebinding', () => {
