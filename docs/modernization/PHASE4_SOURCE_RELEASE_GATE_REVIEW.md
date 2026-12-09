@@ -3,16 +3,16 @@
 ## Superseding checkpoint — 2026-12-09
 
 **PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
-**Verified application/schema/test head:** `b535b26eda11a5f42089fe014b39df1309eb279d`  
+**Verified application/schema/test head:** `19b57aa692e732d5f7ae55d9386b71de32ba4b38`  
 **Disposition:** Source schema approved for guarded separate fresh initialization; TEST deployment and live runtime acceptance remain pending.
 
 | Validation | Result | Run |
 |---|---:|---|
-| Project Controls | 821 passed / 0 failed | [#48310936776](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310936776) |
-| PMO Snapshot Integrity | 236 passed / 0 failed | [#48310936566](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310936566) |
-| Project Health | 243 passed / 0 failed | [#48310936784](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310936784) |
+| Project Controls | 821 passed / 0 failed | [#48311713992](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48311713992) |
+| PMO Snapshot Integrity | 236 passed / 0 failed | [#48311713991](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48311713991) |
+| Project Health | 243 passed / 0 failed | [#48311713984](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48311713984) |
 | **Total** | **1,300 passed / 0 failed** | |
-| Source handover package | Success | [#48310936642](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48310936642) |
+| Source handover package | Success | [#48311714225](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48311714225) |
 
 The Sub-WBS hierarchy and all Sub-WBS foreign-key fields have been removed from active Apps Script source, API allowlists/contracts, both HTML entry points, project controls, Gantt/progress/workload/reporting, archive/delete logic, Change Set, Governance, EVM, diagnostics, and the canonical/runtime schema manifests. The schema contains 47 required tables (44 DB_CONFIG tabs plus 3 auxiliary tabs), zero optional compatibility tabs, and zero retired Sub-WBS headers.
 
