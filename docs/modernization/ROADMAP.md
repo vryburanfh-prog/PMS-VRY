@@ -3,6 +3,14 @@
 ## Scope and delivery principles
 Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases while preserving current functionality. Work is performed on feature branches, validated, and proposed through pull requests. No changes are applied to production/main without review and approval. Do not migrate platform or rewrite the UI until reliability/security and performance evidence justifies it.
 
+## Phase 4 — Integration, schema reconciliation, and release readiness
+
+**Current source checkpoint (2026-12-09):** PR #108, `pms-modernization/phase4-integration-workflow`, has completed the Sub-WBS retirement and source-first schema reconciliation. The active hierarchy is **Project → Main WBS → Activity → Sub-Activity → Task**. Sub-WBS is removed from DB_CONFIG, APIs, both HTML entry points, progress/Gantt/workload/reporting, archive/delete, Change Set, Governance, EVM, diagnostics, and the canonical/runtime schema. The approved fresh schema has 47 required tables (44 DB_CONFIG tabs + 3 auxiliary tabs), zero optional compatibility tabs, and zero retired Sub-WBS headers.
+
+**Latest aligned CI:** 1,293 passed / 0 failed — Project Controls 814, PMO Snapshot Integrity 236, Project Health 243. The source handover package built successfully. Schema approval permits only guarded creation of a separate fresh database; it does not authorize binding, resetting, or modifying an existing/production spreadsheet. No source sync, database initialization, binding change, or WebApp deployment has occurred.
+
+**Remaining release gates:** review Apps Script execution identity and owner-managed database binding; synchronize the approved source to the isolated TEST Apps Script project; verify the actual TEST WebApp deployment and target spreadsheet identity; then conduct controlled TEST runtime acceptance. Production remains untouched. Keep all steps within the user's zero-cost constraint.
+
 ## Phase 1 — Stabilization, audit, security, data integrity
 **Status:** Source remediation and automated mocked/static validation are substantially advanced. PR #101 was closed unmerged as superseded; PR #102 is the sole consolidated draft remediation PR, stacked on PR #100. Latest Phase 1 regression run [#1067](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771118693) passed **125 tests with 0 failures** at code/test commit `c65f6cd2f647f843b2c187554b2d2d6baf98f894`. Per the user's zero-cost decision, live Apps Script runtime/concurrency, browser XSS, and backup/restore tests are waived and remain explicitly unverified residual risks. Final consolidated source review remains in progress. PR #102 remains open/draft; neither PR #100 nor #102 has been merged or deployed.
 - Complete source audit: Security.gs, Database.gs, Code.gs, index.html, Presentation.html and module/API cross-check (in progress).
