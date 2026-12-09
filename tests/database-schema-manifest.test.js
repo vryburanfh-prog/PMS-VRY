@@ -44,7 +44,7 @@ function createMasterSpreadsheetResolver(properties, spreadsheetApi, effectiveEm
   });
 }
 
-test('explicit database binding uses the exact spreadsheet only under the verified deploying identity', () => {
+test('explicit database binding uses the exact spreadsheet under the accessing user identity', () => {
   const id = '1A2B3C4D5E6F7G8H9I0J1234567890abcdef';
   const database = { getId: () => id };
   let activeCalls = 0;
@@ -59,7 +59,7 @@ test('explicit database binding uses the exact spreadsheet only under the verifi
   assert.equal(activeCalls, 0, 'configured database binding must not fall back to the container spreadsheet');
 });
 
-test('configured database binding fails closed for a non-owner execution identity', () => {
+test('configured database binding is not restricted by the deploying-owner property', () => {
   const id = '1A2B3C4D5E6F7G8H9I0J1234567890abcdef';
   let openCalls = 0;
   let activeCalls = 0;
@@ -70,9 +70,9 @@ test('configured database binding fails closed for a non-owner execution identit
     openById: () => { openCalls++; return { getId: () => id }; },
     getActiveSpreadsheet: () => { activeCalls++; return { getId: () => 'other' }; }
   }, 'another-user@example.test');
-  assert.throws(() => resolver(), /verified deploying account/i);
-  assert.equal(openCalls, 0);
-  assert.equal(activeCalls, 0);
+  assert.equal(resolver().getId(), id);
+  assert.equal(openCalls, 1, 'the accessing user attempts to open the configured spreadsheet');
+  assert.equal(activeCalls, 0, 'a configured target must not fall back to the active container');
 });
 
 test('configured database binding never falls back when openById fails or returns a different spreadsheet', () => {
@@ -86,7 +86,7 @@ test('configured database binding never falls back when openById fails or return
     openById: () => { throw new Error('not found'); },
     getActiveSpreadsheet: () => { activeCalls++; return { getId: () => id }; }
   }, 'owner@example.test');
-  assert.throws(() => unavailable(), /could not be opened.*No fallback/i);
+  assert.throws(() => unavailable(), /could not be opened by the current Apps Script user/i);
   const wrongIdentity = createMasterSpreadsheetResolver(properties, {
     openById: () => ({ getId: () => 'another-spreadsheet-id-123456' }),
     getActiveSpreadsheet: () => { activeCalls++; return { getId: () => id }; }
@@ -111,7 +111,7 @@ test('missing active container and missing explicit binding fail with a WebApp b
     openById: () => null,
     getActiveSpreadsheet: () => null
   }, '');
-  assert.throws(() => resolver(), /Web App deployments require a verified owner-managed database binding/i);
+  assert.throws(() => resolver(), /Configure the explicit TEST database spreadsheet ID/i);
 });
 
 test('Apps Script runtime schema projection matches the canonical JSON manifest exactly', () => {
