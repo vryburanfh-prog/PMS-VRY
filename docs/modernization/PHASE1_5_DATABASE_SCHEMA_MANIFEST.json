@@ -1,11 +1,11 @@
 {
   "manifestName": "PMS-VRY Phase 1–5 Database Schema Manifest",
-  "manifestVersion": "2026-12-09-subwbs-retirement-in-progress",
+  "manifestVersion": "2026-12-09-subwbs-retired-1",
   "generatedAt": "2026-12-09",
   "status": "SOURCE_SCHEMA_REVIEW_REQUIRED",
   "authoritativeForFreshInitialization": false,
   "liveDatabaseMutationAuthorized": false,
-  "sourceOfTruthPolicy": "The current approved Apps Script source and its persisted-data contracts are authoritative. Google Sheets must adapt to this canonical schema through controlled, data-preserving initialization or migration. This manifest is approved for creating a separate fresh database only. It does not authorize binding, repointing, migrating, or modifying any existing or production database. Undocumented legacy headers are not copied forward; retain legacy fields/tables only when a current source contract requires them.",
+  "sourceOfTruthPolicy": "The current Apps Script source and its persisted-data contracts define the authoritative schema. Google Sheets must adapt to this canonical schema through controlled initialization or migration. This manifest remains under review until all schema, runtime, API, UI, and automated-test contracts are reconciled. It does not authorize binding, repointing, migrating, or modifying any existing or production database. Undocumented legacy headers are not copied forward.",
   "architecture": {
     "executionHierarchy": [
       "Project",
@@ -13,17 +13,16 @@
       "Activity",
       "Sub_Activity",
       "Task"
-    ],
-    "legacySubWbsPolicy": "Sub_WBS and its foreign-key fields are being fully retired. This manifest is not approved for fresh initialization until all runtime, UI, API, schema, and test references are removed."
+    ]
   },
   "summary": {
-    "databaseTabs": 48,
-    "dbConfigTabs": 45,
+    "databaseTabs": 47,
+    "dbConfigTabs": 44,
     "auxiliaryTabs": 3,
-    "legacyOrPartialHeaderDefinitions": 1,
+    "legacyOrPartialHeaderDefinitions": 0,
     "sourceDefinedHeaderArrays": 47,
     "requiredFreshInitializationHeaderGaps": 0,
-    "optionalCompatibilityTablesWithoutFreshHeader": 1,
+    "optionalCompatibilityTablesWithoutFreshHeader": 0,
     "sourceFirstReconciledTables": 18
   },
   "tables": [
@@ -330,7 +329,6 @@
         "Activity_ID",
         "Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Predecessor_ID",
         "Dependency_Type",
         "Lag_Or_Lead_Days",
@@ -1142,7 +1140,6 @@
         "Log_ID",
         "Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Activity_ID",
         "Log_Date",
         "Quantity_Accomplished",
@@ -1172,7 +1169,6 @@
         "Milestone_ID",
         "Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Milestone_Name",
         "Responsible_Person",
         "Milestone_Status",
@@ -1199,7 +1195,6 @@
         "Deliverable_ID",
         "Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Deliverable_Description",
         "Responsible_Person",
         "Revision_Number",
@@ -1228,7 +1223,6 @@
         "Permit_ID",
         "Project_ID",
         "Related_Main_WBS_ID",
-        "Related_Sub_WBS_ID",
         "Permit_Name",
         "Permit_Category",
         "Government_Agency",
@@ -1260,7 +1254,6 @@
         "Risk_ID",
         "Project_ID",
         "Related_Main_WBS_ID",
-        "Related_Sub_WBS_ID",
         "Risk_Description",
         "Risk_Cause",
         "Potential_Impact",
@@ -1302,7 +1295,6 @@
         "Issue_ID",
         "Project_ID",
         "Related_Main_WBS_ID",
-        "Related_Sub_WBS_ID",
         "Issue_Subject",
         "Issue_Description",
         "Impact",
@@ -1413,7 +1405,6 @@
         "Supporting_Scope",
         "Assigned_Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Assignment_Start_Date",
         "Assignment_End_Date",
         "Workload_Allocation_Pct",
@@ -1448,7 +1439,6 @@
         "Approval_ID",
         "Project_ID",
         "Related_Main_WBS_ID",
-        "Related_Sub_WBS_ID",
         "Approval_Category",
         "Approval_Description",
         "Requesting_Person",
@@ -1620,14 +1610,8 @@
     }
   ],
   "unresolvedRequiredHeaderTables": [],
-  "statusReason": "Fresh-initialization approval is suspended while Sub_WBS retirement is completed. Legacy Sub_WBS references remain in runtime, UI, API, and schema contracts; do not initialize or bind a fresh database until the retirement audit is complete and all validation passes.",
-  "optionalCompatibilityTabs": [
-    {
-      "tableKey": "SUB_WBS",
-      "sheetName": "Sub_WBS",
-      "reason": "Retired hierarchy level; not required for a fresh database and not part of the active execution hierarchy. Retain only as an optional legacy compatibility/archive tab when an existing database needs it. Do not create, seed, migrate, or populate historical Sub_WBS rows in a fresh database. Its historical header order is not a fresh-initialization blocker."
-    }
-  ],
+  "statusReason": "Sub-WBS and its foreign-key columns have been removed from the active source, API, and WebApp contracts. Fresh-initialization approval remains suspended pending the complete schema parity audit and passing CI; do not initialize or bind a database until that gate is formally reopened.",
+  "optionalCompatibilityTabs": [],
   "seedPolicy": {
     "rolePermissions": "seed-default-role-permission-matrix",
     "users": "empty-until-owner-only-first-administrator-bootstrap",
