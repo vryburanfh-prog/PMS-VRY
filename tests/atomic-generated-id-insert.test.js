@@ -174,12 +174,13 @@ test('progress log create path uses atomic ID insert and keeps update behavior',
 test('Main WBS save defaults an omitted WBS_Code to the atomically generated Main_WBS_ID', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiSaveMainWbs(');
-  const end = code.indexOf('\\nfunction ', start + 1);
+  const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.match(fn, /String\\(createdRecord\\.WBS_Code \\|\\| generatedId\\)\\.trim\\(\\)/);
-  assert.match(fn, /assertUniqueMainWbsCode\\(resolvedCode, generatedId\\)/);
-  assert.match(fn, /WBS_Code: mainWbsCode/);
+  assert.ok(fn.includes('String(createdRecord.WBS_Code || generatedId).trim()'));
+  assert.ok(fn.includes('assertUniqueMainWbsCode(resolvedCode, generatedId)'));
+  assert.ok(fn.includes('WBS_Code: mainWbsCode'));
 });
+
 
 test('Main WBS create path uses atomic generated ID insert and retains edit path', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
