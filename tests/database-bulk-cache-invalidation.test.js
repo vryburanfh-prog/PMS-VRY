@@ -779,10 +779,12 @@ test('database row reads preserve time for timestamp columns while keeping date-
   assert.equal(context.formatDatabaseCellValue_(timestamp, 'Created_At'), '2026-12-10 14:35:20');
   assert.equal(context.formatDatabaseCellValue_(timestamp, 'Last_Updated'), '2026-12-10 14:35:20');
   assert.equal(context.formatDatabaseCellValue_(timestamp, 'Locked_Until'), '2026-12-10 14:35:20');
-  assert.equal(context.formatDatabaseCellValue_(dateOnly, 'Assignment_Date'), '2026-12-10');
+  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Assignment_Date'), '2026-12-10 14:35:20');
+  assert.equal(context.formatDatabaseCellValue_(dateOnly, 'Start_Date'), '2026-12-10');
   assert.equal(context.formatDatabaseCellValue_('2026-12-10 14:35:20', 'Created_At'), '2026-12-10 14:35:20',
     'string timestamps must remain unchanged');
   assert.deepEqual(formatted.map(item => item.pattern), [
-    'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd'
+    'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm:ss',
+    'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd'
   ]);
 });
