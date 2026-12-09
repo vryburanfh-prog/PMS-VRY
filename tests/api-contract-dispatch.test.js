@@ -465,6 +465,10 @@ test('V2 validates execution hierarchy Main WBS, Activity, Sub-Activity and opti
   Project_ID: 'P-1', Module_Name: 'Network Deployment', WBS_Code: '1.0',
   WBS_Weight: 0, Planned_Progress: 0, Actual_Progress: 0, Sequence: 1
  }]), true);
+ // WBS_Code may be omitted for a new record; apiSaveMainWbs assigns it from the generated ID.
+ assert.equal(context.validateApiV2Request_('apiSaveMainWbs', [{
+  Project_ID: 'P-1', Module_Name: 'Network Deployment'
+ }]), true);
  assert.throws(() => context.validateApiV2Request_('apiSaveMainWbs', [{
   Project_ID: 'P-1', Module_Name: 'Network Deployment', WBS_Code: '1.0',
   WBS_Weight: 'heavy'
