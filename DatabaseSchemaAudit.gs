@@ -98,3 +98,14 @@ function auditPmsDatabaseSchemaReadOnly_(spreadsheetId) {
     tables: tables
   };
 }
+
+
+/**
+ * Public Apps Script editor entry point for the read-only TEST database audit.
+ * Results are written to the execution log for easy review and sharing.
+ */
+function runPmsDatabaseSchemaAudit() {
+  const result = auditPmsDatabaseSchemaReadOnly_();
+  Logger.log(JSON.stringify(result, null, 2));
+  return result;
+}
