@@ -3,16 +3,16 @@
 ## Superseding checkpoint — 2026-12-09
 
 **PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
-**Verified application/schema/test head:** `fe7be031a5c1b7675787bf8a77bce2118ffca629`  
+**Verified application/schema/test head:** `e7270bcc0d546e035852c367396d46a237e772ff`  
 **Disposition:** Source schema approved for guarded separate fresh initialization; TEST source synchronization, deployment and live runtime acceptance remain pending.
 
 | Validation | Result | Run |
 |---|---:|---|
-| Project Controls | 829 passed / 0 failed | [#48314342322](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314342322) |
+| Project Controls | 829 passed / 0 failed | [#48314755609](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314755609) |
 | Project Health | 243 passed / 0 failed | [#48314351801](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314351801) |
 | PMO Snapshot Integrity | 236 passed / 0 failed | [#48314351693](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314351693) |
 | **Total** | **1,302 passed / 0 failed** | |
-| Source handover package | Success | [#48314524628](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314524628) |
+| Source handover package | Success | [#48314755569](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48314755569) |
 
 The Sub-WBS hierarchy and all Sub-WBS foreign-key fields have been removed from active Apps Script source, API allowlists/contracts, both HTML entry points, project controls, Gantt/progress/workload/reporting, archive/delete logic, Change Set, Governance, EVM, diagnostics, and the canonical/runtime schema manifests. The schema contains 47 required tables (44 DB_CONFIG tabs plus 3 auxiliary tabs), zero optional compatibility tabs, and zero retired Sub-WBS headers.
 
