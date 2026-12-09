@@ -1725,11 +1725,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       renderWbsTree();
     }
 
-    function toggleSubWbsCollapse(subId) {
-      APP_STATE.collapsedSubIds[subId] = !APP_STATE.collapsedSubIds[subId];
-      renderWbsTree();
-    }
-
     // UI helper: the server remains authoritative for edit authorization.
     // Team Member ownership restrictions are enforced again by the save API.
     function canEditScheduleActivity_(activity) {
