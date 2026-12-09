@@ -193,31 +193,14 @@ test('Main WBS create path uses atomic generated ID insert and retains edit path
 });
 
 
-test('retired Sub WBS API blocks new writes', () => {
+test('retired Sub-WBS API and table are absent from the active source', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-  const start = code.indexOf('function apiSaveSubWbs(');
-  const end = code.indexOf('\nfunction ', start + 1);
-  const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.match(fn, /Sub WBS is a retired legacy hierarchy level and cannot be created or updated/);
-  assert.doesNotMatch(fn, /saveRecordAndAuditUnderLock_|insertRecordWithGeneratedId_|updateRecordById_/);
+  const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  assert.equal(code.includes('function apiSaveSubWbs('), false);
+  assert.doesNotMatch(code, /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID|subWbs|legacySubWbs/);
+  assert.doesNotMatch(database, /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID/);
 });
 
-
-
-test('legacy Sub WBS cannot be edited and dependent records remain protected on deletion', () => {
-  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-  const saveStart = code.indexOf('function apiSaveSubWbs(');
-  const saveEnd = code.indexOf('\nfunction ', saveStart + 1);
-  const saveFn = code.slice(saveStart, saveEnd < 0 ? code.length : saveEnd);
-  assert.match(saveFn, /Sub WBS is a retired legacy hierarchy level/);
-
-  const deleteStart = code.indexOf('function apiDeleteWbsRecord(');
-  const deleteEnd = code.indexOf('\nfunction ', deleteStart + 1);
-  const deleteFn = code.slice(deleteStart, deleteEnd < 0 ? code.length : deleteEnd);
-  for (const field of ['Sub_WBS_ID', 'Related_Sub_WBS_ID']) {
-    assert.ok(deleteFn.includes(field), field + ' legacy references must remain part of deletion preflight');
-  }
-});
 test('project-control registry create path uses configured atomic ID helper and update remains intact', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiSaveProjectControlRecord(');
@@ -629,7 +612,6 @@ test('baseline snapshot helper reads project-filtered tables and active dependen
   const helper = code.slice(start, end < 0 ? code.length : end);
   const sheets = {
     Main_WBS: [['Main_WBS_ID','Project_ID','Module_Name'],['MWBS-001','PRJ-001','Main One'],['MWBS-002','PRJ-002','Other Project']],
-    Sub_WBS: [['Sub_WBS_ID','Project_ID','Task_Name'],['SWBS-001','PRJ-001','Sub One']],
     Activities_Schedule: [['Activity_ID','Project_ID','Activity_Name'],['ACT-0001','PRJ-001','Activity One']],
     Schedule_Dependencies: [['Dependency_ID','Project_ID','Status'],['DEP-0001','PRJ-001','Active'],['DEP-0002','PRJ-001','Inactive'],['DEP-0003','PRJ-002','Active']]
   };
@@ -637,11 +619,10 @@ test('baseline snapshot helper reads project-filtered tables and active dependen
   Object.entries(sheets).forEach(([name,rows])=>{
     sheetObjs[name]={getLastColumn:()=>rows[0].length,getLastRow:()=>rows.length,getRange(r,c,nr,nc){return {getValues:()=>rows.slice(r-1,r-1+nr).map(row=>row.slice(c-1,c-1+nc))};}};
   });
-  const fn=vm.runInNewContext('('+helper+')',{getMasterSpreadsheet_:()=>({getSheetByName:name=>sheetObjs[name]}),DB_CONFIG:{TABS:{MAIN_WBS:'Main_WBS',SUB_WBS:'Sub_WBS',ACTIVITIES:'Activities_Schedule',DEPENDENCIES:'Schedule_Dependencies'}},getNowTimestamp_:()=> '2026-11-28T00:00:00Z',isActiveDependencyRecord_:r=>r.Status==='Active',String,Error});
+  const fn=vm.runInNewContext('('+helper+')',{getMasterSpreadsheet_:()=>({getSheetByName:name=>sheetObjs[name]}),DB_CONFIG:{TABS:{MAIN_WBS:'Main_WBS',ACTIVITIES:'Activities_Schedule',DEPENDENCIES:'Schedule_Dependencies'}},getNowTimestamp_:()=> '2026-11-28T00:00:00Z',isActiveDependencyRecord_:r=>r.Status==='Active',String,Error});
   const snapshot=fn('PRJ-001');
   assert.equal(snapshot.capturedAt,'2026-11-28T00:00:00Z');
   assert.equal(snapshot.mainWbs.length,1);
-  assert.equal(snapshot.subWbs.length,1);
   assert.equal(snapshot.activities.length,1);
   assert.equal(snapshot.dependencies.length,1);
   assert.equal(snapshot.dependencies[0].Dependency_ID,'DEP-0001');
@@ -872,8 +853,8 @@ test('project progress recalculation snapshots and restores project and active h
     'Main WBS rollback snapshots must retain full rows, including Project_ID');
   assert.ok(fn.includes('progressExpectedAfter.mainWbs, pid)'),
     'progress rollback must bind each restore to the project being recalculated');
-  assert.ok(!fn.includes('subWbs: subWbsList.map'), 'legacy Sub WBS must not be included in active progress snapshots');
-  assert.ok(!fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"), 'legacy Sub WBS rows must never receive progress writes');
+  assert.doesNotMatch(fn, /SUB_WBS|Sub_WBS_ID|subWbs/, 'retired Sub-WBS must not be included in active progress snapshots');
+  assert.doesNotMatch(fn, /batchUpdateRecordsById_\(DB_CONFIG\.TABS\.SUB_WBS/, 'retired Sub-WBS rows must never receive progress writes');
   assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'"));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID'"));
   assert.ok(fn.includes('Project progress recalculation failed and rollback was incomplete'));
@@ -958,7 +939,7 @@ test('project-scoped delete APIs serialize authorization and compensate delete/a
   assert.ok(wbs.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
   assert.ok(wbs.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
   assert.ok(wbs.includes('changeSetHasProjectReference_'));
-  assert.ok(wbs.includes('Cannot delete this Sub WBS'));
+  assert.doesNotMatch(wbs, /type === 'sub'|SUB_WBS|Sub_WBS_ID/);
   const helper = code.slice(code.indexOf('function deleteRecordWithAuditRollbackUnderLock_'), code.indexOf('function apiDeleteWbsRecord('));
   assert.ok(helper.includes('automatic rollback was incomplete'));
   assert.ok(helper.includes('insertRecords_(tabName, [snapshot])'));
@@ -1212,7 +1193,7 @@ test('weighted progress recalculation restores project and WBS fields if audit f
   assert.ok(fn.includes('Weighted progress recalculation failed and automatic rollback was incomplete'));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, snapshots.project)"));
   assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'"));
-  assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"));
+  assert.doesNotMatch(fn, /SUB_WBS|Sub_WBS_ID/);
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
 });
 
