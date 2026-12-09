@@ -73,17 +73,25 @@ function initializeFirstAdministratorForSpreadsheet_(databaseSpreadsheetId, sche
     throw new Error('PM_INITIAL_ADMIN_EMAILS must contain one or more valid email addresses.');
   }
 
-  let namesByEmail = {};
   const rawNames = String(properties.getProperty('PM_INITIAL_ADMIN_NAMES_JSON') || '').trim();
-  if (rawNames) {
-    try {
-      namesByEmail = JSON.parse(rawNames);
-      if (!namesByEmail || Array.isArray(namesByEmail) || typeof namesByEmail !== 'object') {
-        throw new Error('Expected an email-to-name object.');
-      }
-    } catch (error) {
-      throw new Error('PM_INITIAL_ADMIN_NAMES_JSON must be a valid JSON object.');
+  if (!rawNames) {
+    throw new Error('PM_INITIAL_ADMIN_NAMES_JSON is required and must map every initial Administrator email to a display name.');
+  }
+  let namesByEmail;
+  try {
+    namesByEmail = JSON.parse(rawNames);
+    if (!namesByEmail || Array.isArray(namesByEmail) || typeof namesByEmail !== 'object') {
+      throw new Error('Expected an email-to-name object.');
     }
+  } catch (error) {
+    throw new Error('PM_INITIAL_ADMIN_NAMES_JSON must be a valid JSON object.');
+  }
+  const normalizedNameKeys = Object.keys(namesByEmail).map(email => String(email).trim().toLowerCase());
+  if (normalizedNameKeys.length !== emails.length ||
+      emails.some(email => !Object.prototype.hasOwnProperty.call(namesByEmail, email) ||
+        !String(namesByEmail[email] || '').trim() || String(namesByEmail[email]).trim().length > 150) ||
+      normalizedNameKeys.some(email => emails.indexOf(email) === -1)) {
+    throw new Error('PM_INITIAL_ADMIN_NAMES_JSON must contain exactly one non-empty display name (maximum 150 characters) for each PM_INITIAL_ADMIN_EMAILS address.');
   }
 
   const lock = LockService.getScriptLock();
