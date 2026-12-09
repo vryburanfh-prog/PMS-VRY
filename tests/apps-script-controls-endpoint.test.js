@@ -388,7 +388,7 @@ test('legacy portfolio endpoint gates schedule progress fields and KPIs by WBS p
   assert.match(fn, /ctx\.isAdmin === true/);
   assert.match(fn, /ctx\.permissions\[moduleName\]\.view === true/);
   assert.match(fn, /if \(canViewSchedule\) \{[\s\S]*progressSum \+= actual/);
-  assert.match(fn, /projects: canViewSchedule \? visibleProjects : visibleProjects\.map/);
+  assert.match(fn, /projects: ctx\.role === 'Client'[\s\S]*visibleProjects\.map\(sanitizeClientProjectSummary_\)/);
   assert.match(fn, /delete safeProject\.Overall_Planned_Progress/);
   assert.match(fn, /delete safeProject\.Overall_Actual_Progress/);
   assert.match(fn, /progressCount\+\+/);
