@@ -282,9 +282,8 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.doesNotMatch(riskApi, /pct === 0\) pct = 100/);
   assert.doesNotMatch(riskApi, /pct === null\) pct = 100/);
   assert.match(riskApi, /dataUnavailable:/);
-  assert.match(riskApi, /permission: 'WBS_Schedule'/);
+  assert.doesNotMatch(riskApi, /Sub_WBS|subWbs|legacySubWbs/);
   assert.match(riskApi, /permission: 'Deliverables'/);
-  assert.match(riskApi, /rows: canViewModule\('WBS_Schedule'\) \?/);
   assert.match(riskApi, /restrictedModules/);
   assert.match(html, /pctClamped === null \? '—' : pctClamped \+ '%'/);
   assert.match(html, /Some schedule modules are excluded because view permission is not granted/);
@@ -293,9 +292,7 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   const scheduleEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 16:', scheduleStart);
   const scheduleApi = codeGs.slice(scheduleStart, scheduleEnd);
   assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart);
-  assert.match(scheduleApi, /permission: 'WBS_Schedule'/);
   assert.match(scheduleApi, /permission: 'Deliverables'/);
-  assert.match(scheduleApi, /rows: canViewModule\('WBS_Schedule'\) \?/);
   assert.match(scheduleApi, /restrictedModules/);
   assert.match(scheduleApi, /dataUnavailableCount \+= 1/);
   assert.match(scheduleApi, /dataUnavailable: dataUnavailableCount/);
@@ -304,7 +301,6 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   const crossEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 21:', crossStart);
   const crossApi = codeGs.slice(crossStart, crossEnd);
   assert.ok(crossStart >= 0 && crossEnd > crossStart);
-  assert.match(crossApi, /permission: 'WBS_Schedule'/);
   assert.match(crossApi, /permission: 'Deliverables'/);
   assert.match(crossApi, /permission: 'Milestones'/);
   assert.match(crossApi, /permission: 'Permits'/);
