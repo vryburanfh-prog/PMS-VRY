@@ -1704,13 +1704,16 @@ function nullableProgressPercent_(value) {
   return numeric !== null && numeric <= 100 ? numeric : null;
 }
 
-function assertUniqueNormalizedUserEmails_(userRows, contextName) {
+function assertUniqueNormalizedUserEmails_(userRows, contextName, passwordLoginUserIds) {
   const seen = new Set();
+  const passwordUsers = passwordLoginUserIds instanceof Set ? passwordLoginUserIds : new Set();
   (Array.isArray(userRows) ? userRows : []).forEach(function (row, index) {
     const email = String(row && row.Email || '').trim().toLowerCase();
     if (!email) {
+      const userId = String(row && row.User_ID || '').trim();
+      if (userId && passwordUsers.has(userId)) return;
       throw new Error(String(contextName || 'User administration') +
-        ' contains a user row with missing Email (row index ' + index + ').');
+        ' contains a user row with missing Email and no active password-login credential (row index ' + index + ').');
     }
     if (seen.has(email)) {
       throw new Error(String(contextName || 'User administration') +
@@ -9403,7 +9406,7 @@ function apiGetUsersList() {
   });
   const userRows = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
   assertUniqueVisibleRowIds_(userRows, 'User_ID', 'User administration');
-  assertUniqueNormalizedUserEmails_(userRows, 'User administration');
+  assertUniqueNormalizedUserEmails_(userRows, 'User administration', passwordUserIds);
   const users = userRows.map(u => ({
     User_ID: u.User_ID || '', Email: u.Email || '', Full_Name: u.Full_Name || '',
     Role_Name: u.Role_Name || '', Position: u.Position || '',
