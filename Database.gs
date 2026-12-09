@@ -9,7 +9,6 @@ const DB_CONFIG = {
     SYSTEM_SETTINGS: 'System_Settings',
     PROJECTS: 'Projects',
     MAIN_WBS: 'Main_WBS',
-    SUB_WBS: 'Sub_WBS', // Retained as a legacy archive; not an active hierarchy level.
     ACTIVITIES: 'Activities_Schedule',
     SUB_ACTIVITIES: 'Sub_Activities',
     TASKS: 'Tasks',
