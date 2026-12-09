@@ -119,6 +119,13 @@ test('schema draft remains non-authoritative until source-first schema reconcili
   assert.deepEqual(manifest.unresolvedRequiredHeaderTables, []);
   assert.equal(manifest.summary.legacyOrPartialHeaderDefinitions, 1);
   assert.equal(manifest.summary.sourceFirstReconciledTables, 18);
+  const requiredTables = manifest.tables.filter(item => item.freshInitializationRequired !== false);
+  assert.equal(requiredTables.length, 47);
+  assert.ok(requiredTables.every(item => Array.isArray(item.headers) && item.headers.length > 0),
+    'every required fresh-initialization table must have an ordered header array');
+  const optionalCompatibility = manifest.tables.filter(item => item.freshInitializationRequired === false);
+  assert.deepEqual(optionalCompatibility.map(item => item.tableKey), ['SUB_WBS']);
+  assert.equal(optionalCompatibility[0].operationalDataPolicy, 'excluded-from-fresh-initialization');
   assert.match(manifest.statusReason, /source-derived ordered headers/i);
   assert.match(manifest.sourceOfTruthPolicy, /current approved application source and its persisted data contracts are authoritative/i);
   assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to the canonical schema/i);
