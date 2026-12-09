@@ -1,8 +1,9 @@
 /**
  * Read-only owner-controlled audit of a specific database spreadsheet.
  *
- * Run from the Apps Script editor as the configured database owner. This
- * function opens only the explicit ID supplied by the caller, verifies Drive
+ * Run from the Apps Script editor as the configured database owner. Supply an
+ * explicit ID or set PM_TEST_DATABASE_SPREADSHEET_ID for a no-argument editor run.
+ * This function opens only that target, verifies Drive
  * ownership, and compares every tab and ordered header against the canonical
  * source manifest. It does not bind, repoint, initialize, or modify a sheet.
  */
@@ -16,9 +17,9 @@ function auditPmsDatabaseSchemaReadOnly_(spreadsheetId) {
     throw new Error('Database schema audit is restricted to the configured owner running from the Apps Script editor.');
   }
 
-  const targetId = String(spreadsheetId || '').trim();
+  const targetId = String(spreadsheetId || properties.getProperty('PM_TEST_DATABASE_SPREADSHEET_ID') || '').trim();
   if (!/^[A-Za-z0-9_-]{20,}$/.test(targetId)) {
-    throw new Error('An explicit valid spreadsheet ID is required for the read-only database schema audit.');
+    throw new Error('Provide a valid spreadsheet ID or set PM_TEST_DATABASE_SPREADSHEET_ID for the read-only database schema audit.');
   }
 
   const spreadsheet = SpreadsheetApp.openById(targetId);
