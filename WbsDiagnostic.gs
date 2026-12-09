@@ -4,8 +4,6 @@ function diagnoseWbsData() {
 
   const tabs = [
     { name: "Main_WBS", id: "Main_WBS_ID" },
-    { name: "Sub_WBS", id: "Sub_WBS_ID" },
-    { name: "Sub_Sub_WBS", id: "Sub_Sub_WBS_ID" },
     { name: "Activities_Schedule", id: "Activity_ID" },
     { name: "Schedule_Dependencies", id: "Dependency_ID" }
   ];
@@ -41,8 +39,6 @@ function diagnoseWbsDashboardApi() {
   Logger.log("DASHBOARD API RESULT");
   Logger.log("Success: " + result.success);
   Logger.log("Main WBS: " + result.mainWbs.length);
-  Logger.log("Sub WBS: " + result.subWbs.length);
-  Logger.log("Sub-sub WBS: " + result.subSubWbs.length);
   Logger.log("Activities: " + result.activities.length);
   Logger.log("Dependencies: " + result.dependencies.length);
   Logger.log("Hierarchy depth: " + result.wbsHierarchyDepth);
