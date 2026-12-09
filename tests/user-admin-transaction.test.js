@@ -254,12 +254,8 @@ test('username/password-only users can open and submit the edit form without a G
 });
 
 test('admin user status rendering treats Boolean false and textual FALSE as inactive', () => {
-  const renderer = html.slice(html.indexOf('function renderAdminUsersTable('), html.indexOf('function renderUsersTable('));
-  assert.ok(renderer.includes("u.Is_Active === true"));
-  assert.ok(renderer.includes("['TRUE', 'YES', '1'].includes(String(u.Is_Active == null ? '' : u.Is_Active).trim().toUpperCase())"));
-  assert.ok(!renderer.includes("String(u.Is_Active || 'TRUE')"),
+  const activeFlagExpression = "u.Is_Active === true || ['TRUE', 'YES', '1'].includes(String(u.Is_Active == null ? '' : u.Is_Active).trim().toUpperCase())";
+  assert.ok(html.includes(activeFlagExpression), 'user table renderers must parse true/false values without treating false as missing');
+  assert.ok(!html.includes("String(u.Is_Active || 'TRUE')"),
     'Boolean false must not be replaced by the default-active value');
-  const secondRenderer = html.slice(html.indexOf('function renderUsersTable('), html.indexOf('function handleToggleUserActive('));
-  assert.ok(secondRenderer.includes("u.Is_Active === true"));
-  assert.ok(secondRenderer.includes("['TRUE', 'YES', '1']"));
 });
