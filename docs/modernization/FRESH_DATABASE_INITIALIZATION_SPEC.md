@@ -42,11 +42,12 @@ The current approved application source and its explicit data contracts are auth
 6. Set an initialization/version marker only after all schema and seed checks pass.
 7. On failure, report exactly which steps completed. Do not attempt unsafe partial deletion or pretend rollback succeeded; provide a safe retry/recovery path.
 8. Run post-initialization assertions: required tabs present, headers match, no unexpected business records, no inherited operational history, required static configuration present, first-admin bootstrap pending/verified as appropriate.
-9. Provide a read-only audit function that reports tab names, row counts, header hashes, and record counts without exposing credentials or personal data.
+9. Provide a read-only audit function that reports tab names, row counts, header hashes, and record counts without exposing credentials or personal data. Implemented as `auditPmsDatabaseSchemaReadOnly_(spreadsheetId)` in `DatabaseSchemaAudit.gs`; it requires the configured owner, verifies the explicit target's Drive owner, and does not write or bind the spreadsheet.
 
 ## Test requirements
 - Unit tests for empty-target guard, populated-target refusal, repeat-run safety, schema completeness, header order, static seed idempotency, and failure-state reporting.
 - Static/source tests proving the initializer never calls the destructive Start Fresh/reset routine and never targets a hard-coded production spreadsheet ID.
+- Read-only audit tests for all 47 canonical tabs, ordered-header hashes, missing/unexpected tabs, owner/target identity, and non-disclosure of personal or credential records.
 - Runtime acceptance on a disposable, newly created test spreadsheet before any real rollout.
 - The existing Phase 3 migration must remain additive and separate.
 
