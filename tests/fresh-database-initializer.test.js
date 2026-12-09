@@ -191,6 +191,12 @@ test('owner-executed WebApp keeps end-user identity in the application session t
   assert.match(databaseSource, /SpreadsheetApp\.openById\(configuredId\)/);
   assert.match(securitySource, /const session = findValidAuthSession_\(token\)/);
   assert.match(securitySource, /AUTH_CALL_TOKEN_ = String\(token \|\| ''\)/);
+  const auditStart = securitySource.indexOf('function writeAuditLog_(');
+  const auditEnd = securitySource.indexOf('\nfunction ', auditStart + 10);
+  assert.ok(auditStart >= 0 && auditEnd > auditStart, 'audit writer boundaries must exist');
+  const auditWriter = securitySource.slice(auditStart, auditEnd);
+  assert.ok(auditWriter.indexOf('userCtx.user.email') < auditWriter.indexOf('Session.getActiveUser().getEmail()'),
+    'audit actor must prefer the authenticated application user over Apps Script visitor identity');
   for (const html of [indexHtml, presentationHtml]) {
     assert.match(html, /sessionStorage\.getItem\('pmo_auth_token'\)/);
     assert.match(html, /apiDispatchV2\(prop, args, token, '', idempotencyKey\)/);
