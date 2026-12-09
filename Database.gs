@@ -142,16 +142,17 @@ function getCachedTableRecords_(tabName) {
   return records;
 }
 
-function formatDatabaseCellValue_(value, header) {
+function formatDatabaseCellValue_(value, header, spreadsheetTimeZone) {
   if (!(value instanceof Date)) return value;
-  // Google Sheets may coerce timestamp strings (yyyy-MM-dd HH:mm:ss) into
-  // Date cells. Preserve their time component so transaction after-images
-  // compare against the exact timestamp that was written. Date-only columns
-  // retain their existing yyyy-MM-dd representation.
+  // Google Sheets stores Date values as instants but interprets entered
+  // date/time strings in the spreadsheet timezone. Read them back in that
+  // same timezone (not merely the Apps Script project timezone) so timestamp
+  // after-images remain stable even when the two timezone settings differ.
   const normalizedHeader = String(header || '').trim();
   const isTimestampColumn = /(?:_At|_Updated|_Timestamp|_Until|_Time)$/i.test(normalizedHeader) ||
     normalizedHeader === 'Assignment_Date';
-  return Utilities.formatDate(value, Session.getScriptTimeZone(),
+  const timeZone = String(spreadsheetTimeZone || '').trim() || Session.getScriptTimeZone();
+  return Utilities.formatDate(value, timeZone,
     isTimestampColumn ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd');
 }
 
@@ -169,6 +170,7 @@ function getTableRecords_(tabName) {
   }
 
   const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const spreadsheetTimeZone = ss.getSpreadsheetTimeZone();
   const headers = values[0].map(h => String(h).trim());
   const records = [];
 
@@ -178,7 +180,7 @@ function getTableRecords_(tabName) {
 
     const obj = { _rowIndex: r + 1 };
     for (let c = 0; c < headers.length; c++) {
-      const val = formatDatabaseCellValue_(row[c], headers[c]);
+      const val = formatDatabaseCellValue_(row[c], headers[c], spreadsheetTimeZone);
       obj[headers[c]] = val;
     }
     records.push(obj);
