@@ -60,13 +60,29 @@ The audit also found that `apiGetProjectControlRegistry()` and `apiSaveProjectCo
 - canonical database tab names; and
 - read/write routing for Repository to `Repository_Links`.
 
-## Fresh initializer and binding remain gated
+## Guarded initializer implementation and remaining gates
 
-This audit does **not** implement or execute a fresh initializer. The manifest remains `DRAFT_INCOMPLETE`, `authoritativeForFreshInitialization=false`, and `liveDatabaseMutationAuthorized=false` until:
-- the source/header parity tests and full CI pass on the exact current PR head;
-- the full schema inventory and seed rules receive final automated validation; and
-- the WebApp-to-database binding strategy is selected and tested on a disposable spreadsheet.
+A manifest-driven initializer implementation now exists in `FreshDatabaseInitializer.gs`:
 
-The existing `apiCreateDatabaseTemplateCopy()` still creates a standalone spreadsheet and copies available source headers; it does not bind the existing Apps Script/WebApp to that spreadsheet. `apiStartFreshDatabase()` remains a destructive reset routine and is not a fresh initializer or migration substitute.
+- It consumes the runtime projection in `DatabaseSchemaManifest.gs`, which is parity-tested against the canonical JSON manifest.
+- It validates all 47 required tabs, the 44 required `DB_CONFIG.TABS` entries (excluding retired optional `SUB_WBS`), the three auxiliary tabs, unique sheet names, and unique ordered headers.
+- It renames the new spreadsheet's single blank default sheet, creates the remaining tabs, writes exact header rows, freezes the header row, and verifies the complete sheet inventory and header order.
+- It seeds only the default `Role_Permissions` matrix (7 roles × 27 modules = 189 rows). `Users`, `System_Settings`, project calendars, business records, audit history, and all other operational/history tabs remain empty.
+- It returns `bindingState: "not_bound"` and `firstAdministratorSetupRequired: true`. It never sets `PM_DATABASE_SPREADSHEET_ID` or changes any Script Property.
+- The owner-run entry point requires the expected deploying-owner property and verifies the created spreadsheet owner. It trashes only the newly created spreadsheet if initialization fails.
+- Crucially, the runtime manifest still has `authoritativeForFreshInitialization=false`; the owner-run entry point fails before calling `SpreadsheetApp.create()`. Unit tests verify this fail-closed behavior using mocks. No real spreadsheet has been created.
 
-No Google Sheet was created, cleared, repointed, or modified. No Apps Script source was pushed to Google, no WebApp was deployed, and PR #108 remains unmerged.
+The active branch also now has a fail-closed database resolver candidate. If `PM_DATABASE_SPREADSHEET_ID` is configured, it requires `PM_DATABASE_BINDING_OWNER_EMAIL`, verifies `Session.getEffectiveUser()`, opens only the configured ID, and checks the returned ID. It never falls back to a different spreadsheet on a configured-binding failure. The current WebApp manifest remains `USER_ACCESSING`; the two properties have not been set and the deployment has not been changed. The preferred owner-executed `USER_DEPLOYING` candidate still requires disposable-instance runtime validation of Google OAuth, password login, session tokens, authorization, audit actor identity, and triggers.
+
+The current `initializeFirstAdministrator()` function only sets the trusted email allowlist; it does not create a row in an empty `Users` table. The fresh initializer therefore reports `firstAdministratorSetupRequired: true`. A separate owner-only first-user bootstrap must create and verify the first Administrator row(s), record the bootstrap audit event, then set the trusted allowlist with rollback. That bootstrap is specified but not yet implemented.
+
+CI on tested code/test head `0b1b9d2c8cdb2166ae8b26de4c5c623d1657dc5c`:
+- Project Controls: **810 passed / 0 failed** (includes source/schema parity, owner-verified resolver, and mocked fresh initializer tests).
+- Project Health: **243 passed / 0 failed**.
+- PMO Snapshot Insert Integrity: **237 passed / 0 failed**.
+- Total: **1,290 passed / 0 failed**.
+- Phase 4 source handover package workflow: success.
+
+The manifest remains `DRAFT_INCOMPLETE`, `authoritativeForFreshInitialization=false`, and `liveDatabaseMutationAuthorized=false` until the owner-executed binding/authentication path and first-Administrator bootstrap pass runtime validation on a disposable test instance. The existing `apiCreateDatabaseTemplateCopy()` still creates a standalone header template and does not bind the WebApp. `apiStartFreshDatabase()` remains a destructive reset routine and is not a fresh initializer or migration substitute.
+
+No Google Sheet was created, cleared, repointed, or modified. No Script Property was set, no Apps Script source was pushed to Google, no WebApp was deployed, and PR #108 remains unmerged.
