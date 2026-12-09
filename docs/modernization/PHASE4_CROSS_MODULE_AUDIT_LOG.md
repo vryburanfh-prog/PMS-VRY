@@ -23,9 +23,21 @@ This log records source-level findings and regression coverage on the Phase 4 br
 - The executive dashboard's latest-progress selection was previously corrected to use the newest dated progress log and the persisted Reported_Progress_Pct field, with legacy fallbacks.
 - These checks are source-level contracts; actual Google account identity, permission propagation, and UI behavior remain unverified.
 
+## Superseding hierarchy retirement checkpoint — 2026-12-09
+
+The legacy Sub-WBS level has been fully removed from the active Phase 4 source contract:
+
+- `DB_CONFIG.TABS` contains 44 canonical tabs; the `Sub_WBS` tab is not configured.
+- The canonical JSON and Apps Script runtime schema manifests contain 47 required source-defined tables, 3 auxiliary tables, zero optional compatibility tabs, and no `Sub_WBS_ID` or `Related_Sub_WBS_ID` header fields.
+- Activity parent resolution, progress roll-up, Gantt, project overview, workload, progress logs, archive/delete, Change Set, governance, EVM, diagnostics, risk/deadline monitoring, client presentations, and both HTML entry points use Main WBS directly.
+- The retired `apiSaveSubWbs` endpoint and legacy compatibility aliases are removed. No fallback or data migration through a Sub-WBS parent remains.
+- The source-first schema is approved only for guarded creation of a separate fresh database. `liveDatabaseMutationAuthorized=false`; no existing database has been modified or rebound.
+
+This checkpoint supersedes earlier compatibility-only references in this audit log. It remains a source-level result; Google Apps Script TEST synchronization, execution identity, database binding, and deployed WebApp runtime behavior have not yet been validated.
+
 ## Reference and archive consistency
 
-- Main WBS and legacy Sub WBS archive/delete protections include Deliverables and Milestones.
+- Main WBS archive/delete protections include Deliverables and Milestones; Activity parent validation requires a direct, project-owned `Main_WBS_ID`.
 - Execution-node archive checks retain historical progress, quality, acceptance, EVM, Unified Action, and schedule-dependency references; restore paths validate project and parent ancestry.
 - Generic Change Set deletion continues to block Main WBS and Activity deletion in favor of the dedicated workflow, preserving project progress recalculation and compensation.
 - The audit is still open for additional cross-module reference families and all transaction side effects. No blanket claim of complete referential-integrity coverage is made.
