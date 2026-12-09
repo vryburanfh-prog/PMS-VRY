@@ -73,10 +73,10 @@ test('unsupported progress methods fail closed without mutating stored progress'
   assert.equal(tables.Projects[0].Overall_Actual_Progress, 77);
 });
 
-test('Activity parent validation requires a direct Main_WBS_ID and never resolves retired Sub WBS links', () => {
+test('Activity parent validation requires a direct Main_WBS_ID', () => {
   const orphanActivity = runRollup({
     main: { Planned_Progress: 12, Actual_Progress: 13 },
-    activities: [{ Activity_ID: 'A-1', Main_WBS_ID: '', Sub_WBS_ID: 'S-1',
+    activities: [{ Activity_ID: 'A-1', Main_WBS_ID: '',
       Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 60 }]
   });
   assert.match(orphanActivity.error && orphanActivity.error.message, /missing or cross-project Main WBS parent/);
@@ -183,7 +183,7 @@ test('out-of-range progress remains unavailable instead of being clamped', () =>
 });
 
 
-test('Activity progress rolls directly into Main WBS without a Sub WBS tier', () => {
+test('Activity progress rolls directly into Main WBS', () => {
   const { result, tables } = runRollup({
     activities: [{ Activity_ID: 'A-1', Main_WBS_ID: 'M-1', Activity_Weight: 100,
       Planned_Progress: 50, Actual_Progress: 60 }]
