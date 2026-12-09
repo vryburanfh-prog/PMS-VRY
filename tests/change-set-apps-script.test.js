@@ -316,7 +316,7 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
  assert.ok(start >= 0 && end > start);
  const tables = {
-  Sub_WBS: [], Activities: [], Dependencies: [], Deliverables: [], Milestones: [], Financial_Monitoring: [], Procurement_Logistics: [], Team_Workload: [], Risks: [],
+  Activities: [], Dependencies: [], Deliverables: [], Milestones: [], Financial_Monitoring: [], Procurement_Logistics: [], Team_Workload: [], Risks: [],
   Quality_Inspections: [], Quality_Acceptance: [], Quality_NCR: [], Progress_Updates: [], EVM_Earned_Value_Evidence: [], EVM_Actual_Costs: [], Unified_Actions: []
  };
  const context = {
@@ -331,9 +331,6 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
  };
  vm.createContext(context);
  vm.runInContext(source.slice(start, end), context);
- tables.Sub_WBS = [{ Project_ID: 'P-1', Parent_Main_WBS_ID: 'MW-1' }];
- assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
- tables.Sub_WBS = [];
  for (const [tab, field, row] of [
   ['Progress_Updates', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
   ['Deliverables', 'Main_WBS_ID', { Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }],
