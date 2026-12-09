@@ -20,16 +20,16 @@ function readStringArray(source, name) {
 }
 
 function createInitializerContext(authoritative) {
-  const runtimeMatch = runtimeSource.match(/const PMS_DATABASE_SCHEMA_MANIFEST_ = ([\\s\\S]*);\\s*$/);
+  const runtimeMatch = runtimeSource.match(/const PMS_DATABASE_SCHEMA_MANIFEST_ = ([\s\S]*);\s*$/);
   assert.ok(runtimeMatch, 'runtime manifest must be declared');
   const runtimeManifest = vm.runInNewContext('(' + runtimeMatch[1] + ')');
   const testManifest = JSON.parse(JSON.stringify(runtimeManifest));
   if (authoritative !== undefined) testManifest.authoritativeForFreshInitialization = authoritative;
 
-  const dbTabsMatch = databaseSource.match(/TABS:\\s*\\{([\\s\\S]*?)\\n\\s*\\}\\s*\\n\\s*\\};/);
+  const dbTabsMatch = databaseSource.match(/TABS:\s*\{([\s\S]*?)\n\s*\}\s*\n\s*\};/);
   assert.ok(dbTabsMatch, 'DB_CONFIG.TABS must be declared');
   const dbTabs = Object.fromEntries(
-    [...dbTabsMatch[1].matchAll(/([A-Z0-9_]+):\\s*'([^']+)'/g)].map(item => [item[1], item[2]])
+    [...dbTabsMatch[1].matchAll(/([A-Z0-9_]+):\s*'([^']+)'/g)].map(item => [item[1], item[2]])
   );
   const context = {
     PMS_DATABASE_SCHEMA_MANIFEST_: testManifest,
