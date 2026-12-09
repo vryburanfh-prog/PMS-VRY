@@ -278,6 +278,94 @@ function seedDefaultPermissions_() {
 }
 
 /**
+ * Public, owner-run bootstrap for a fresh Role_Permissions sheet.
+ * This deliberately initializes only the RBAC reference matrix; it does not
+ * run the broader database migration or modify users, credentials, or audit history.
+ */
+function initializeDefaultRolePermissions() {
+  const caller = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  const effective = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  if (!caller || (effective && caller !== effective)) {
+    throw new Error('Run this function from the Apps Script editor as the script owner / trusted maintainer.');
+  }
+
+  const tabName = DB_CONFIG.TABS.ROLE_PERMISSIONS;
+  const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
+  if (!sheet) throw new Error('Sheet not found: ' + tabName);
+
+  const requiredHeaders = [
+    'Permission_ID', 'Role_Name', 'Module_Name', 'Can_View', 'Can_Create',
+    'Can_Edit', 'Can_Delete', 'Can_Approve', 'Can_Import', 'Can_Export'
+  ];
+  const lastColumn = sheet.getLastColumn();
+  const headers = lastColumn > 0
+    ? sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(function (value) {
+        return String(value || '').trim();
+      })
+    : [];
+  const missingHeaders = requiredHeaders.filter(function (header) {
+    return headers.indexOf(header) === -1;
+  });
+  if (missingHeaders.length) {
+    throw new Error('Role_Permissions bootstrap stopped. Missing required headers: ' + missingHeaders.join(', '));
+  }
+
+  // The existing seed is additive and preserves explicit TRUE/FALSE settings.
+  const seedMessage = seedDefaultPermissions_();
+  SpreadsheetApp.flush();
+
+  const rows = getTableRecords_(tabName) || [];
+  const expected = {};
+  REQUIRED_SYSTEM_ROLES.forEach(function (role) {
+    SYSTEM_MODULES.forEach(function (moduleName) {
+      expected[role + '|' + moduleName] = 0;
+    });
+  });
+
+  const seenIds = {};
+  const invalidRows = [];
+  rows.forEach(function (row) {
+    const permissionId = String(row.Permission_ID || '').trim();
+    const role = normalizeRoleName_(row.Role_Name);
+    const moduleName = String(row.Module_Name || '').trim();
+    if (!permissionId) invalidRows.push('blank Permission_ID');
+    else if (seenIds[permissionId]) invalidRows.push('duplicate Permission_ID ' + permissionId);
+    else seenIds[permissionId] = true;
+
+    const key = role + '|' + moduleName;
+    if (Object.prototype.hasOwnProperty.call(expected, key)) {
+      expected[key] += 1;
+      if (['Can_View', 'Can_Create', 'Can_Edit', 'Can_Delete', 'Can_Approve', 'Can_Import', 'Can_Export']
+        .some(function (field) {
+          const value = row[field];
+          return value === undefined || value === null || String(value).trim() === '';
+        })) {
+        invalidRows.push('blank permission flags for ' + key);
+      }
+    }
+  });
+
+  const missingPairs = Object.keys(expected).filter(function (key) { return expected[key] === 0; });
+  const duplicatePairs = Object.keys(expected).filter(function (key) { return expected[key] > 1; });
+  if (missingPairs.length || duplicatePairs.length || invalidRows.length) {
+    throw new Error('Role_Permissions bootstrap validation failed. Missing combinations: ' +
+      missingPairs.length + '; duplicate combinations: ' + duplicatePairs.length +
+      '; invalid rows: ' + invalidRows.length +
+      '. Review the sheet before assigning roles. No existing permission settings were intentionally overwritten.');
+  }
+
+  return {
+    success: true,
+    rolesInitialized: REQUIRED_SYSTEM_ROLES.length,
+    modulesCovered: SYSTEM_MODULES.length,
+    requiredPermissionRows: REQUIRED_SYSTEM_ROLES.length * SYSTEM_MODULES.length,
+    totalPermissionRows: rows.length,
+    seedMessage: seedMessage,
+    message: 'Default role-permission matrix initialized and validated. Existing explicit permission settings were preserved.'
+  };
+}
+
+/**
  * One-time policy updater: makes Management read-only across all 15 project
  * workspace pages. Run from the Apps Script editor through a temporary wrapper
  * after deploying this Security.gs. Project assignments remain enforced.
