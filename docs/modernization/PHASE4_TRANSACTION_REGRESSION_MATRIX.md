@@ -1,12 +1,12 @@
 # Phase 4 — Transaction and Rollback Regression Coverage Matrix
 
 **Review date:** 2026-12-09  
-**Verified application/schema/test head:** `270495cd8cd385cd75f36f0af4b97b509361fe6a`  
-**Latest aligned CI:** 1,293 passed / 0 failed across Project Controls (814), PMO Snapshot Integrity (236), and Project Health (243).
+**Verified application/schema/test head:** `e1526e7778e65b5e6d79624eb7cb4e4dd8864190`  
+**Latest aligned CI:** 1,295 passed / 0 failed across Project Controls (816), PMO Snapshot Integrity (236), and Project Health (243).
 
 This matrix consolidates the existing source-level Node/VM/mock regression coverage. It is an index of tested contracts, not proof of live Google Sheets transaction behavior.
 
-Historical entries below are retained as a chronological audit trail. Any earlier mention of Sub-WBS compatibility readers, Sub-WBS foreign-key validation, or older CI totals is superseded by the 2026-12-09 Main-WBS-only retirement checkpoint and exact-head validation recorded above.
+Historical entries below are retained as a chronological audit trail. Any earlier mention of Sub-WBS compatibility readers, Sub-WBS foreign-key validation, or older CI totals is superseded by the 2026-12-09 Main-WBS-only retirement checkpoint and exact-head validation recorded above. The canonical schema version is `2026-12-09-source-first-3`; no active runtime source file contains the retired Sub-WBS identifiers. The TEST source-sync workflow also has a fail-closed `USER_DEPLOYING` manifest preflight.
 
 ## Superseding hierarchy retirement coverage
 
@@ -610,7 +610,7 @@ The current PR head is a documentation-only continuation after this tested sourc
 - The original repository import tree at `80d887c56da5e2333b60d50bc61a4f0aa7095e0b` contains eight tracked entries: source text files, `PMS_Source Code.zip`, and HTML; it contains no spreadsheet/database workbook.
 - The fresh Phase 1–3 initialization branch tree at `4d4a7181706a20e5a9e87466cb9bb61217614504` contains 118 entries, including `Database.gs`, the fresh initialization specification, and migration runbook, but no XLSX/CSV/ODS/SQLite/database workbook artifact.
 - Targeted `main`, Phase 2 staging, and Phase 3 scheduling branch trees likewise contain no workbook or authoritative schema export.
-- The manifest remains `DRAFT_INCOMPLETE`: 18 required legacy ordered-header gaps remain, with `Sub_WBS` separately classified as retired/optional compatibility. Do not infer missing headers or initialize a fresh database from this draft.
+- The manifest is now `SOURCE_SCHEMA_APPROVED` with 47 source-derived required ordered-header tables, zero optional compatibility tabs, and zero required header gaps. `Sub_WBS` is fully retired rather than optional. Approval permits guarded creation of a separate fresh database only; `liveDatabaseMutationAuthorized=false`.
 - This is a Phase 5 fresh-database dependency, not a reason to invent schema evidence or mutate a live database during Phase 4.
 
 ### Current disposition
@@ -1439,7 +1439,7 @@ Scope remains Node/VM/mock/static validation; live Apps Script and Google Sheets
 
 ## 2026-12-09 — source-schema approval and guarded first-Administrator bootstrap
 
-- Corrected canonical manifest structure so the 47 required fresh-initialization tables are separate from the optional retired `Sub_WBS` compatibility tab. The runtime projection already used this split; canonical JSON and runtime are now aligned.
+- Removed the retired `Sub_WBS` compatibility tab entirely. The canonical manifest now contains only the 47 required fresh-initialization tables; the runtime projection and JSON remain aligned.
 - Source/header validation covers all 45 `DB_CONFIG.TABS` entries, three auxiliary tables, 47 required ordered header arrays, all 18 formerly unresolved source-contract tables, and every declared `Database.gs` migration header list.
 - Approved the source-derived schema as `SOURCE_SCHEMA_APPROVED` / `authoritativeForFreshInitialization=true`. This approval is limited to guarded creation of a separate fresh spreadsheet. `liveDatabaseMutationAuthorized=false`; it does not authorize binding, repointing, migrating, or changing an existing/production database.
 - Added `FreshDatabaseAdminBootstrap.gs`: owner-only editor entry point, explicit fresh spreadsheet ID, Drive-owner and fresh-name verification, exact identity/audit/auth header checks, empty Users/auth/audit stores, seeded role-permission matrix validation, initial active Administrator rows, readback, audit evidence, allowlist merge, one-time property cleanup, and exact-after-image rollback.
@@ -1458,8 +1458,8 @@ Scope remains Node/VM/mock/static validation; live Apps Script and Google Sheets
 
 This supersedes earlier PR-body statements that 18 required legacy headers remain unresolved or that the schema must remain non-authoritative pending historical workbook recovery.
 
-- The owner confirmed that Apps Script source and persisted-data contracts are authoritative, and Google Sheets must adapt. The canonical manifest now has **47 required ordered-header tables** plus one optional retired `Sub_WBS` compatibility tab. All 18 formerly unresolved table contracts have source-derived definitions; there are zero required header gaps.
-- Canonical JSON and `DatabaseSchemaManifest.gs` now share version `2026-12-09-source-first-2` and exact table/optional/seed-policy parity. Automated tests verify all 45 DB_CONFIG entries, 3 auxiliary tables, all 18 source contracts, and every declared migration header list.
+- The owner confirmed that Apps Script source and persisted-data contracts are authoritative, and Google Sheets must adapt. The canonical manifest now has **47 required ordered-header tables** and no optional compatibility tabs. All 18 formerly unresolved table contracts have source-derived definitions; there are zero required header gaps.
+- Canonical JSON and `DatabaseSchemaManifest.gs` now share version `2026-12-09-source-first-3` and exact table/optional/seed-policy parity. Automated tests verify all 45 DB_CONFIG entries, 3 auxiliary tables, all 18 source contracts, and every declared migration header list.
 - Manifest status is `SOURCE_SCHEMA_APPROVED`, `authoritativeForFreshInitialization=true`; `liveDatabaseMutationAuthorized=false`. Approval permits only guarded creation of a separate fresh spreadsheet. It does not authorize binding, repointing, migration, or changes to an existing/production database.
 - Added `FreshDatabaseAdminBootstrap.gs`, a manual owner-only editor operation that targets an explicit guarded fresh-database ID, verifies ownership and empty authentication stores, creates/readbacks initial Administrator rows, audits the operation, updates the trusted email allowlist, and compensates exact partial writes. It does not create password credentials or change the database binding.
 - Six dedicated bootstrap tests pass, including owner checks, manifest fail-closed behavior, successful creation, partial allowlist rollback, wrong-target rejection, and one-time property cleanup rollback. An initial email-regex escaping failure was corrected before the latest passing run.
