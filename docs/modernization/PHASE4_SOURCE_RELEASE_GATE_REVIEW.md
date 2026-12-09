@@ -1390,3 +1390,17 @@ The refreshed source handover archive was built on the same head: [run #48089712
 - [ ] Live Apps Script/Sheets manual-edit concurrency and deployed rollback acceptance remain unverified.
 
 **Disposition:** the reviewed Progress Log create/update and linked Activity compensation paths are closed at source level for the tested scenarios. Phase 4 remains open pending remaining endpoint/cache review and final release-gate reconciliation. No merge, deployment, migration, or production data modification is claimed.
+
+## 2026-12-09 — Users & Permissions integration stabilization
+
+- **Password-only user listing:** `apiGetUsersList()` previously rejected every Users row with a blank Email, despite the hybrid-authentication contract allowing non-Administrator username/password accounts. Email uniqueness validation now permits a blank email only when that exact User_ID has an active password credential; non-credentialed blank-email rows remain rejected, and nonblank normalized emails remain unique.
+- **Password-only user editing:** the edit form no longer makes Google email mandatory. The server still enforces the rule that a blank email is allowed only for a non-Administrator with an active password credential. User_ID matching trims incidental whitespace.
+- **Status rendering:** both user-list renderers now parse Boolean false, textual FALSE, TRUE/YES/1 consistently; a Boolean false is no longer replaced by the default-active state.
+- **Mutation response verification:** create, delete, and activation/deactivation UI handlers now refresh the user list and verify the expected User_ID/state before presenting success. A reported deletion that still appears in fresh readback is surfaced as a deployment/database consistency error, not a success message.
+- **Regression coverage:** added UI checks for email-optional password-only editing and Boolean/text status values; expanded email validation tests for active-credential-only blank-email support. The existing user-admin transaction suite now includes these cases.
+- **Exact tested PR head:** 4a4ec675a073e18f2b22455321fcb46fcbc1c332.
+- Project Controls: **787 passed / 0 failed** — [run #48232718774](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48232718774).
+- Project Health: **242 passed / 0 failed** — [run #48232718850](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48232718850).
+- PMO Snapshot Insert Integrity: **237 passed / 0 failed** — [run #48232718822](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48232718822).
+- **Total: 1,266 passed / 0 failed.** The Phase 4 source handover package rebuilt successfully — [run #48232718880](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48232718880).
+- **Boundary:** Node/VM/mock/static validation only. No live Apps Script/Sheets acceptance, test deployment, clasp synchronization, merge, migration, or production data modification occurred. The discrepancy between prior browser success messages and unchanged Sheets still requires verification against the exact deployed test script and spreadsheet.
