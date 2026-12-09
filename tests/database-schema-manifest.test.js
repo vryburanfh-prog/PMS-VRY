@@ -62,14 +62,14 @@ function sourceObjectFields(source, functionName, variableName, assignmentOnly) 
     const ch = body[i];
     if (quote) {
       if (escaped) escaped = false;
-      else if (ch === '\\\\') escaped = true;
+      else if (ch === '\\') escaped = true;
       else if (ch === quote) quote = null;
       continue;
     }
-    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
     if (depth === 1 && /[A-Za-z_$]/.test(ch) &&
-        (i === open + 1 || !/[A-Za-z0-9_$\\.]/.test(body[i - 1]))) {
-      const key = body.slice(i).match(/^([A-Za-z_$][A-Za-z0-9_$]*)\\s*:/);
+        (i === open + 1 || !/[A-Za-z0-9_$.]/.test(body[i - 1]))) {
+      const key = body.slice(i).match(/^([A-Za-z_$][A-Za-z0-9_$]*)\s*:/);
       if (key) fields.push(key[1]);
     }
     if (ch === '{') depth++;
@@ -90,9 +90,9 @@ function sourceRegistryFields(html, registryName) {
   const entryStart = block.indexOf("'" + registryName + "': {");
   assert.notEqual(entryStart, -1, 'missing UI registry ' + registryName);
   const rest = block.slice(entryStart);
-  const nextEntry = rest.slice(1).search(/^\\s*'[A-Za-z ]+':\\s*\\{/m);
+  const nextEntry = rest.slice(1).search(/^\s*'[A-Za-z ]+':\s*\{/m);
   const entry = nextEntry < 0 ? rest : rest.slice(0, nextEntry + 1);
-  return [...entry.matchAll(/\\{\\s*name:\\s*'([^']+)'/g)].map(match => match[1]);
+  return [...entry.matchAll(/\{\s*name:\s*'([^']+)'/g)].map(match => match[1]);
 }
 
 test('all 18 required legacy-gap tables now match source-derived field contracts and ordered headers', () => {
