@@ -759,9 +759,9 @@ test('bulk deletion rollback reinserts a deleted final physical row after the re
 });
 
 
-test('database row reads preserve time for timestamp columns while keeping date-only values', () => {
+test('database row reads preserve time using the spreadsheet timezone while keeping date-only values', () => {
   const start = database.indexOf('function formatDatabaseCellValue_(');
-  const end = database.indexOf('\nfunction ', start + 1);
+  const end = database.indexOf('\\nfunction ', start + 1);
   assert.ok(start >= 0 && end > start, 'formatDatabaseCellValue_ must exist');
   const helper = database.slice(start, end);
   const formatted = [];
@@ -769,22 +769,28 @@ test('database row reads preserve time for timestamp columns while keeping date-
     Date,
     Utilities: { formatDate: (value, timezone, pattern) => {
       formatted.push({ timezone, pattern });
-      return pattern === 'yyyy-MM-dd HH:mm:ss' ? '2026-12-10 14:35:20' : '2026-12-10';
+      return timezone === 'Asia/Tokyo'
+        ? (pattern === 'yyyy-MM-dd HH:mm:ss' ? '2026-12-10 15:35:20' : '2026-12-10')
+        : 'wrong-timezone';
     } },
     Session: { getScriptTimeZone: () => 'Asia/Manila' }
   };
   vm.runInNewContext(helper, context);
   const timestamp = new context.Date('2026-12-10T06:35:20.000Z');
   const dateOnly = new context.Date('2026-12-10T00:00:00.000Z');
-  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Created_At'), '2026-12-10 14:35:20');
-  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Last_Updated'), '2026-12-10 14:35:20');
-  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Locked_Until'), '2026-12-10 14:35:20');
-  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Assignment_Date'), '2026-12-10 14:35:20');
-  assert.equal(context.formatDatabaseCellValue_(dateOnly, 'Start_Date'), '2026-12-10');
-  assert.equal(context.formatDatabaseCellValue_('2026-12-10 14:35:20', 'Created_At'), '2026-12-10 14:35:20',
+  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Created_At', 'Asia/Tokyo'), '2026-12-10 15:35:20');
+  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Last_Updated', 'Asia/Tokyo'), '2026-12-10 15:35:20');
+  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Locked_Until', 'Asia/Tokyo'), '2026-12-10 15:35:20');
+  assert.equal(context.formatDatabaseCellValue_(timestamp, 'Assignment_Date', 'Asia/Tokyo'), '2026-12-10 15:35:20');
+  assert.equal(context.formatDatabaseCellValue_(dateOnly, 'Start_Date', 'Asia/Tokyo'), '2026-12-10');
+  assert.equal(context.formatDatabaseCellValue_('2026-12-10 14:35:20', 'Created_At', 'Asia/Tokyo'), '2026-12-10 14:35:20',
     'string timestamps must remain unchanged');
+  assert.deepEqual(formatted.map(item => item.timezone), [
+    'Asia/Tokyo', 'Asia/Tokyo', 'Asia/Tokyo', 'Asia/Tokyo', 'Asia/Tokyo'
+  ]);
   assert.deepEqual(formatted.map(item => item.pattern), [
     'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd HH:mm:ss',
     'yyyy-MM-dd HH:mm:ss', 'yyyy-MM-dd'
   ]);
 });
+
