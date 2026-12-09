@@ -7,12 +7,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 function extract(name) {
   const start = source.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, name + ' must exist');
-  const open = source.indexOf('{', start);
+  const open = codeSource.indexOf('{', start);
   let depth = 0;
-  for (let i = open; i < source.length; i++) {
+  for (let i = open; i < codeSource.length; i++) {
     if (source[i] === '{') depth++;
     if (source[i] === '}') {
       depth--;
@@ -202,8 +203,8 @@ test('fresh Role_Permissions bootstrap creates and validates the complete requir
   vm.runInContext(extract('initializeDefaultRolePermissions'), context);
   const result = context.initializeDefaultRolePermissions();
   assert.equal(result.success, true);
-  assert.equal(result.rolesInitialized, 6);
-  assert.equal(result.requiredPermissionRows, systemModules.length * 6);
+  assert.equal(result.rolesInitialized, 7);
+  assert.equal(result.requiredPermissionRows, systemModules.length * 7);
   assert.equal(result.totalPermissionRows, result.requiredPermissionRows);
 });
 
@@ -223,7 +224,7 @@ test('fresh Role_Permissions bootstrap refuses execution outside the trusted own
 });
 
 test('Client portfolio project summary uses an allowlist and excludes internal project fields', () => {
-  const start = source.indexOf('function sanitizeClientProjectSummary_(');
+  const start = codeSource.indexOf('function sanitizeClientProjectSummary_(');
   assert.ok(start >= 0, 'Client project sanitizer must exist');
   const open = source.indexOf('{', start);
   let depth = 0, end = -1;
@@ -232,7 +233,7 @@ test('Client portfolio project summary uses an allowlist and excludes internal p
     if (source[i] === '}' && --depth === 0) { end = i + 1; break; }
   }
   assert.ok(end > start, 'Client project sanitizer must be extractable');
-  const sanitize = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+  const sanitize = vm.runInNewContext('(' + codeSource.slice(start, end) + ')', {
     nullableProgressPercent_: value => value == null ? null : Number(value)
   });
   const result = sanitize({
