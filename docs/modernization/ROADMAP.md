@@ -11,6 +11,8 @@ Modernize the existing Google Apps Script + Google Sheets PMS-VRY in five phases
 
 **Remaining release gates:** review Apps Script execution identity and owner-managed database binding; synchronize the approved source to the isolated TEST Apps Script project; verify the actual TEST WebApp deployment and target spreadsheet identity; then conduct controlled TEST runtime acceptance. Production remains untouched. Keep all steps within the user's zero-cost constraint.
 
+Older Phase 1–5 entries below are chronological checkpoints. Any prior statement that Sub-WBS remains a compatibility reader, optional tab, or active foreign-key level is superseded by this Phase 4 retirement checkpoint.
+
 ## Phase 1 — Stabilization, audit, security, data integrity
 **Status:** Source remediation and automated mocked/static validation are substantially advanced. PR #101 was closed unmerged as superseded; PR #102 is the sole consolidated draft remediation PR, stacked on PR #100. Latest Phase 1 regression run [#1067](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/46771118693) passed **125 tests with 0 failures** at code/test commit `c65f6cd2f647f843b2c187554b2d2d6baf98f894`. Per the user's zero-cost decision, live Apps Script runtime/concurrency, browser XSS, and backup/restore tests are waived and remain explicitly unverified residual risks. Final consolidated source review remains in progress. PR #102 remains open/draft; neither PR #100 nor #102 has been merged or deployed.
 - Complete source audit: Security.gs, Database.gs, Code.gs, index.html, Presentation.html and module/API cross-check (in progress).
