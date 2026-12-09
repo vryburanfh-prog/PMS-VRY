@@ -19,6 +19,25 @@ function readStringArray(source, name) {
   return [...match[1].matchAll(/'([^']+)'/g)].map(item => item[1]);
 }
 
+test('canonical JSON manifest and Apps Script runtime projection stay in exact schema parity', () => {
+  const runtimeMatch = runtimeSource.match(/const PMS_DATABASE_SCHEMA_MANIFEST_ = ([\\s\\S]*);\\s*$/);
+  assert.ok(runtimeMatch, 'runtime manifest must be declared');
+  const runtimeManifest = vm.runInNewContext('(' + runtimeMatch[1] + ')');
+
+  assert.equal(manifest.manifestVersion, runtimeManifest.manifestVersion);
+  assert.equal(manifest.authoritativeForFreshInitialization, runtimeManifest.authoritativeForFreshInitialization);
+  assert.equal(manifest.tables.length, 47, 'canonical manifest must contain only required fresh-initialization tables');
+  assert.equal(runtimeManifest.tables.length, 47);
+  assert.deepEqual(
+    runtimeManifest.tables.map(table => ({ tableKey: table.tableKey, sheetName: table.sheetName, headers: table.headers })),
+    manifest.tables.map(table => ({ tableKey: table.tableKey, sheetName: table.sheetName, headers: table.headers }))
+  );
+  assert.deepEqual(runtimeManifest.optionalCompatibilityTabs, manifest.optionalCompatibilityTabs);
+  assert.deepEqual(runtimeManifest.seedPolicy, manifest.seedPolicy);
+  assert.equal(manifest.optionalCompatibilityTabs.length, 1);
+  assert.equal(manifest.optionalCompatibilityTabs[0].tableKey, 'SUB_WBS');
+});
+
 function createInitializerContext(authoritative) {
   const runtimeMatch = runtimeSource.match(/const PMS_DATABASE_SCHEMA_MANIFEST_ = ([\s\S]*);\s*$/);
   assert.ok(runtimeMatch, 'runtime manifest must be declared');
