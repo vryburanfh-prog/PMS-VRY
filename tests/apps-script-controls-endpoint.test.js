@@ -1643,7 +1643,11 @@ test('module report exports omit project metadata unless Projects view permissio
     const reads = [];
     const context = {
       DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress', PROJECTS: 'Projects' } },
-      assertPermission_: () => ({ isAdmin: false, role: 'Viewer', email: 'viewer@example.test', permissions }),
+      assertPermission_: (moduleName, action) => {
+        assert.equal(action, 'export');
+        if (!permissions[moduleName] || permissions[moduleName].export !== true) throw new Error('Export permission required');
+        return { isAdmin: false, role: 'Viewer', email: 'viewer@example.test', permissions };
+      },
       findRecordRowById_: tab => { reads.push(tab + ':find'); return { Project_ID: 'P-1', Project_Name: 'Alpha' }; },
       getTableRecords_: tab => { reads.push(tab); return [{ Project_ID: 'P-1', Log_ID: 'L-1' }]; },
       normalizeRoleName_: role => role,
@@ -1651,10 +1655,10 @@ test('module report exports omit project metadata unless Projects view permissio
     };
     return { result: vm.runInNewContext('(' + fn + ')', context)('P-1', 'Project Progress'), reads };
   }
-  const restricted = run({ Progress: { view: true } });
+  const restricted = run({ Progress: { view: true, export: false } });
   assert.deepEqual(restricted.reads, ['Progress']);
   assert.deepEqual(JSON.parse(JSON.stringify(restricted.result.project)), { id: 'P-1', name: '' });
-  const allowed = run({ Progress: { view: true }, Projects: { view: true } });
+  const allowed = run({ Progress: { view: true, export: true }, Projects: { view: true } });
   assert.deepEqual(allowed.reads, ['Projects:find', 'Progress']);
   assert.equal(allowed.result.project.name, 'Alpha');
 });
