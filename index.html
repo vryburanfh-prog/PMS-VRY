@@ -615,6 +615,14 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       return { key: key, storageKey: storageKey };
     }
 
+    function getPmsApiFailureMessage_(response, fallback) {
+      if (response && response.success === true) return '';
+      const error = response && response.error;
+      const message = response && (response.message ||
+        (typeof error === 'string' ? error : (error && error.message)));
+      return String(message || fallback || 'The server did not confirm the operation.').trim();
+    }
+
     const PMS_SERVER_RUN = (() => {
       let successHandler = null, failureHandler = null, pendingIdempotencyKey = '', pendingIdempotencyStorageKey = '';
       const proxy = new Proxy({}, { get(_target, prop) {
@@ -8742,7 +8750,7 @@ function canManageProject_() {
         const statusAction = isActive
           ? `<button type="button" onclick="handleToggleUserStatus(${safeUid}, false)" class="text-xs font-semibold text-rose-600 hover:underline">Deactivate</button>`
           : `<button type="button" onclick="handleToggleUserStatus(${safeUid}, true)" class="text-xs font-semibold text-emerald-700 hover:underline">Activate</button>`;
-        const actionBtn = `<button type="button" onclick="openEditUserModal_(${safeUid})" class="text-xs font-semibold text-indigo-700 hover:underline mr-2">Edit</button>${u.Has_Password_Login && role.toLowerCase() !== 'administrator' ? `<button type="button" onclick="resetPasswordForUser_(${safeUid})" class="text-xs font-semibold text-amber-700 hover:underline mr-2">Reset Password</button>` : ''}${statusAction}<button type="button" onclick="deleteUserAccount_(${safeUid})" class="ml-2 text-xs font-semibold text-rose-700 hover:underline">Delete</button>`;
+        const actionBtn = `<button type="button" onclick="openEditUserModal_(${safeUid})" class="text-xs font-semibold text-indigo-700 hover:underline mr-2">Edit</button>${u.Has_Password_Login === true && role.toLowerCase() !== 'administrator' ? `<button type="button" onclick="resetPasswordForUser_(${safeUid})" class="text-xs font-semibold text-amber-700 hover:underline mr-2">Reset Password</button>` : ''}${statusAction}<button type="button" onclick="deleteUserAccount_(${safeUid})" class="ml-2 text-xs font-semibold text-rose-700 hover:underline">Delete</button>`;
 
         return `
           <tr class="hover:bg-slate-50">
@@ -8765,7 +8773,12 @@ function canManageProject_() {
       if (password === null) return;
       if (password.length < 12) return alert('Password must be at least 12 characters.');
       if (!confirm('Reset this user password and revoke all existing sessions?')) return;
-      PMS_SERVER_RUN.withSuccessHandler(() => {
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        const failure = getPmsApiFailureMessage_(res, 'The server did not confirm the password reset.');
+        if (failure) {
+          alert('Password reset failed: ' + failure);
+          return;
+        }
         alert('Password reset successfully. Share the temporary password with the user through a secure channel.');
         reloadAdminUsersList_();
       }).withFailureHandler(err => alert('Password reset failed: ' + (err.message || 'Unknown error')))
@@ -8814,11 +8827,29 @@ function canManageProject_() {
       };
       const btn = document.getElementById('btn-save-user-edit');
       btn.disabled = true; btn.textContent = 'Saving...';
-      PMS_SERVER_RUN.withSuccessHandler(() => {
+      PMS_SERVER_RUN.withSuccessHandler(res => {
         btn.disabled = false; btn.textContent = 'Save Changes';
-        closeEditUserModal_(); reloadAdminUsersList_();
+        const failure = getPmsApiFailureMessage_(res, 'The server did not confirm the user update.');
+        if (failure) {
+          alert('Unable to update user: ' + failure);
+          return;
+        }
+        const updated = res && res.user;
+        if (!updated || String(updated.User_ID || '').trim() !== String(id || '').trim()) {
+          alert('The server reported success but did not return the matching updated User_ID. Refresh the list and inspect the database.');
+          return;
+        }
+        closeEditUserModal_();
+        reloadAdminUsersList_((users, readError) => {
+          const current = Array.isArray(users) ? users.find(user =>
+            String(user.User_ID || '').trim() === String(id || '').trim()) : null;
+          if (readError || !current) {
+            alert('The update was accepted, but the refreshed user list could not verify the account. Check the Users sheet and deployment.');
+          }
+        });
       }).withFailureHandler(err => {
-        btn.disabled = false; btn.textContent = 'Save Changes'; alert('Unable to update user: ' + err.message);
+        btn.disabled = false; btn.textContent = 'Save Changes';
+        alert('Unable to update user: ' + (err.message || 'Unknown server error'));
       }).apiUpdateUser(id, payload);
     }
 
@@ -8874,7 +8905,7 @@ function canManageProject_() {
             });
           } else if (msgEl) {
             msgEl.className = 'text-sm font-medium text-rose-600';
-            msgEl.textContent = 'The server did not return a verified User_ID. Refresh the list and inspect the database before retrying.';
+            msgEl.textContent = getPmsApiFailureMessage_(res, 'The server did not return a verified User_ID. Refresh the list and inspect the database before retrying.');
           }
         })
         .withFailureHandler(err => {
@@ -8899,8 +8930,14 @@ function canManageProject_() {
       if (typed.trim() !== userId) return alert('User ID did not match. No changes were made.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
         const expectedId = String(userId || '').trim();
-        if (!res || res.success !== true || String(res.deletedUserId || '').trim() !== expectedId) {
-          alert('The server did not return a matching deletion confirmation. Refresh the list and inspect the database before retrying.');
+        const failure = getPmsApiFailureMessage_(res, 'The server did not return a matching deletion confirmation.');
+        if (failure) {
+          alert('Unable to delete user: ' + failure);
+          reloadAdminUsersList_();
+          return;
+        }
+        if (String(res.deletedUserId || '').trim() !== expectedId) {
+          alert('The server reported deletion but returned a different User_ID. Refresh the list and inspect the database before retrying.');
           reloadAdminUsersList_();
           return;
         }
@@ -8928,8 +8965,14 @@ function canManageProject_() {
 
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
+          const failure = getPmsApiFailureMessage_(res, 'The server did not return the expected user status.');
+          if (failure) {
+            alert('Error updating user status: ' + failure);
+            reloadAdminUsersList_();
+            return;
+          }
           const updated = res && res.user;
-          if (!res || res.success !== true || !updated ||
+          if (!updated ||
               String(updated.User_ID || '').trim() !== String(userId || '').trim() ||
               !(['TRUE', 'YES', '1'].includes(String(updated.Is_Active == null ? '' : updated.Is_Active).trim().toUpperCase()) === setActive)) {
             alert('The server did not return the expected user status. Refresh the list and inspect the database.');
