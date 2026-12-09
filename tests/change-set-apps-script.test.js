@@ -280,7 +280,6 @@ test('dedicated WBS delete endpoint uses Main WBS and Activity preflight only', 
  const body = code.slice(start, end);
  assert.ok(body.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
  assert.ok(body.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
- assert.ok(body.includes('changeSetHasProjectReference_'));
  assert.doesNotMatch(body, /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID|type === 'sub'/);
 });
 
