@@ -1,8 +1,8 @@
 # Phase 4 — Transaction and Rollback Regression Coverage Matrix
 
 **Review date:** 2026-12-09  
-**Verified application/schema/test head:** `ee2b68a9669b8fba43c12f0a4f2af4e967753cec`  
-**Latest aligned CI:** 1,296 passed / 0 failed across Project Controls (817), PMO Snapshot Integrity (236), and Project Health (243).
+**Verified application/schema/test head:** `b535b26eda11a5f42089fe014b39df1309eb279d`  
+**Latest aligned CI:** 1,300 passed / 0 failed across Project Controls (821), PMO Snapshot Integrity (236), and Project Health (243).
 
 This matrix consolidates the existing source-level Node/VM/mock regression coverage. It is an index of tested contracts, not proof of live Google Sheets transaction behavior.
 
