@@ -153,7 +153,7 @@ test('source-derived schema is approved for fresh initialization without authori
   assert.deepEqual(optionalCompatibility.map(item => item.tableKey), ['SUB_WBS']);
   assert.match(optionalCompatibility[0].reason, /not required for a fresh database/i);
   assert.match(manifest.statusReason, /source-derived ordered headers/i);
-  assert.match(manifest.sourceOfTruthPolicy, /current approved application source and its persisted data contracts are authoritative/i);
+  assert.match(manifest.sourceOfTruthPolicy, /current approved Apps Script source and its persisted-data contracts are authoritative/i);
   assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to this canonical schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /does not authorize binding, repointing, migrating, or modifying/i);
 });
