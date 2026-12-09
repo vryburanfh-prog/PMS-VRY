@@ -295,3 +295,45 @@ test('apiAdminDeleteUser verifies sessions credentials and assignments are absen
   assert.match(body, /String\(r\.User_ID \|\| ''\)\.trim\(\) === id/,
     'credential ownership matching must normalize incidental whitespace around User_ID');
 });
+
+test('apiCreateUser records and verifies a password credential before committing user creation', () => {
+  const body = extractFunction('apiCreateUser');
+  const credentialAttempt = body.indexOf('credentialCreationAttempted = true');
+  const createCredential = body.indexOf('createPasswordCredential_(newUser.User_ID, username, initialPassword, credentialCreationState)');
+  const assignmentSync = body.indexOf('syncUserProjectAssignments_(newUser');
+  const auditWrite = body.indexOf("writeAuditLog_(ctx, 'CREATE_USER'");
+  assert.ok(credentialAttempt >= 0 && createCredential > credentialAttempt &&
+    assignmentSync > createCredential && auditWrite > assignmentSync,
+    'credential and assignment writes must complete before the create audit is committed');
+  assert.match(body, /credentialCreationState = \{ record: null \}/);
+  assert.match(body, /const expected = credentialCreationState && credentialCreationState\.record/);
+  assert.match(body, /Created credential differs from its generated insert image; deletion is unsafe/);
+  assert.match(body, /Created credential identity is missing, duplicated, or accompanied by unexpected rows/);
+  assert.match(body, /Created credential cleanup readback found a row that remains/);
+  assert.match(body, /New assignment does not match the intended user-creation insert/);
+  assert.match(body, /Created assignment differs from its transaction after-image; deletion is unsafe/);
+});
+
+test('new-user assignment creation writes all timestamp fields from one transaction timestamp', () => {
+  const body = extractFunction('syncUserProjectAssignments_');
+  assert.match(body, /const now = transactionTimestamp \|\| getNowTimestamp_\(\)/);
+  for (const field of ['Assigned_At', 'Assignment_Date', 'Last_Updated']) {
+    assert.match(body, new RegExp(field + ':now'));
+  }
+  const create = extractFunction('apiCreateUser');
+  assert.match(create, /const assignmentUpdateTimestamp = getNowTimestamp_\(\)/);
+  assert.match(create, /syncUserProjectAssignments_\(newUser, userPayload\.assignedProjectIds \|\| \[\], ctx, assignmentUpdateTimestamp\)/);
+});
+
+test('successful user deletion retains the audit trail while rollback removes only a failed delete audit', () => {
+  const body = extractFunction('apiAdminDeleteUser');
+  const auditWrite = body.indexOf("writeAuditLog_(ctx, 'DELETE_USER'");
+  const profileDelete = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id])");
+  const auditCleanup = body.indexOf("attemptRollback('failed deletion audit entry'");
+  assert.ok(auditWrite >= 0 && profileDelete > auditWrite && auditCleanup > profileDelete,
+    'the deletion audit must be written before account removal and compensated only if the transaction fails');
+  assert.match(body, /retainedAuditHistory: true/);
+  assert.match(body, /String\(r\.Action \|\| ''\) === 'DELETE_USER'/);
+  assert.match(body, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS, 'Audit_ID', newAuditIds\)/);
+});
+
