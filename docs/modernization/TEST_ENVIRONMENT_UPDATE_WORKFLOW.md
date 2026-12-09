@@ -83,7 +83,15 @@ The current `getMasterSpreadsheet_()` resolver:
 - uses the active-container spreadsheet only as a fallback for editor/menu/sidebar/trigger contexts;
 - fails clearly in WebApp context when no explicit database binding is configured.
 
-The TEST WebApp must retain the original `USER_ACCESSING` execution mode. The source-sync workflow verifies this mode before pushing source and refuses a different or unset mode; it does not rewrite the manifest or publish a deployment. With `USER_ACCESSING`, each accessing Google account must be granted the required Apps Script scopes and have Editor access to the configured TEST spreadsheet. This is distinct from PMS application authentication: Google sign-in and username/password login continue to create and validate the app-managed PMS session. Verify the actual WebApp URL and spreadsheet ID used by requests.
+The TEST WebApp must retain the original `USER_ACCESSING` execution mode. The source-sync workflow verifies this mode before pushing source and refuses a different or unset mode; it does not rewrite the manifest or publish a deployment. It also prints the TEST manifest's WebApp access mode and explicit `oauthScopes` (or reports that scopes are auto-detected), without exposing credentials. With `USER_ACCESSING`, each accessing Google account must be granted the required Apps Script scopes and have Editor access to the configured TEST spreadsheet. This is distinct from PMS application authentication: Google sign-in and username/password login continue to create and validate the app-managed PMS session. Verify the actual WebApp URL and spreadsheet ID used by requests.
+
+## OAuth authorization diagnosis
+
+With `USER_ACCESSING`, every accessing Google account must authorize the scopes required by the Apps Script project. Apps Script derives scopes by scanning project code unless an explicit `oauthScopes` array is present. The source includes `SpreadsheetApp` and `DriveApp` operations for database access, backup, import, and maintenance, so do not remove the Sheets or Drive scopes without auditing and redesigning those operations.
+
+For a Google `403: access_denied`, verify the exact account shown in the authorization request. If the OAuth consent screen is configured as External/Testing, that account must be on the test-user allowlist. Also check whether the Google account type or its Workspace administrator blocks the app. Google documents these causes in [Google Account sign-in error guidance](https://support.google.com/accounts/answer/16668185) and the [Apps Script authorization guide](https://developers.google.com/apps-script/guides/services/authorization). This is separate from the PMS username/password and Google Identity Services login controls.
+
+Do not create a new Cloud project or remove scopes speculatively. First inspect the scope list emitted by the TEST source-sync preflight, then compare it with the Apps Script Project OAuth Scopes and the actual TEST OAuth consent-screen state.
 
 ## Controlled TEST execution sequence
 
