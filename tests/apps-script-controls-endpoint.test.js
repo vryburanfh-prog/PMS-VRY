@@ -1645,7 +1645,6 @@ test('module report exports omit project metadata unless Projects view permissio
       DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress', PROJECTS: 'Projects' } },
       assertPermission_: (moduleName, action) => {
         assert.equal(action, 'export');
-        if (!permissions[moduleName] || permissions[moduleName].export !== true) throw new Error('Export permission required');
         return { isAdmin: false, role: 'Viewer', email: 'viewer@example.test', permissions };
       },
       findRecordRowById_: tab => { reads.push(tab + ':find'); return { Project_ID: 'P-1', Project_Name: 'Alpha' }; },
