@@ -42,7 +42,7 @@ The current approved application source and its explicit data contracts are auth
 6. Set an initialization/version marker only after all schema and seed checks pass.
 7. On failure, report exactly which steps completed. Do not attempt unsafe partial deletion or pretend rollback succeeded; provide a safe retry/recovery path.
 8. Run post-initialization assertions: required tabs present, headers match, no unexpected business records, no inherited operational history, required static configuration present, first-admin bootstrap pending/verified as appropriate.
-9. Provide a read-only audit function that reports tab names, row counts, header hashes, and record counts without exposing credentials or personal data. Implemented as `auditPmsDatabaseSchemaReadOnly_(spreadsheetId)` in `DatabaseSchemaAudit.gs`; it requires the configured owner, verifies the explicit target's Drive owner, and does not write or bind the spreadsheet.
+9. Provide a read-only audit function that reports tab names, row counts, header hashes, and record counts without exposing credentials or personal data. Implemented as `auditPmsDatabaseSchemaReadOnly_(spreadsheetId)` in `DatabaseSchemaAudit.gs`; it requires the configured owner, verifies the explicit target's Drive owner, and does not write or bind the spreadsheet. For an Apps Script editor run without arguments, set `PM_DATABASE_BINDING_OWNER_EMAIL` and `PM_TEST_DATABASE_SPREADSHEET_ID` Script Properties, then run `auditPmsDatabaseSchemaReadOnly_`.
 
 ## Test requirements
 - Unit tests for empty-target guard, populated-target refusal, repeat-run safety, schema completeness, header order, static seed idempotency, and failure-state reporting.
