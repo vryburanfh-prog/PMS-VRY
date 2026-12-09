@@ -87,7 +87,6 @@ function auditPmsDatabaseSchemaReadOnly_(spreadsheetId) {
   return {
     success: missingTabs.length === 0 && unexpectedTabs.length === 0 && headerMismatchTables.length === 0,
     readOnly: true,
-    databaseName: String(spreadsheet.getName() || ''),
     schemaVersion: manifest.manifestVersion,
     expectedTabCount: manifest.tables.length,
     actualTabCount: actualNames.length,
