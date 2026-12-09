@@ -17,7 +17,7 @@ const SYSTEM_MODULES = [
 
 const REQUIRED_SYSTEM_ROLES = [
   'Administrator', 'Project Director', 'Project Manager',
-  'Assistant Project Manager', 'Management', 'Project Team Member'
+  'Assistant Project Manager', 'Management', 'Project Team Member', 'Client'
 ];
 
 const PERMISSION_ACTIONS_ = ['view', 'create', 'edit', 'delete', 'approve', 'import', 'export'];
@@ -36,6 +36,7 @@ function normalizeRoleName_(roleName) {
   if (value === 'assistant project manager' || value === 'apm') return 'Assistant Project Manager';
   if (value === 'management') return 'Management';
   if (value === 'project team member' || value === 'team member') return 'Project Team Member';
+  if (value === 'client' || value === 'external client') return 'Client';
   return String(roleName || '').trim();
 }
 
@@ -138,6 +139,18 @@ function getRolePermissionCeiling_(roleName, moduleName) {
     if (managementViewModules.indexOf(mod) !== -1) return view;
     return no;
   }
+  if (role === 'Client') {
+    // External client portal: strictly read-only and limited to the explicitly
+    // approved client-facing project workspace modules. Project assignment
+    // enforcement remains mandatory in assertPermission_ for every project ID.
+    const clientViewModules = [
+      'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
+      'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
+      'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
+      'Repository', 'Weekly_Reports'
+    ];
+    return clientViewModules.indexOf(mod) !== -1 ? view : no;
+  }
   if (role === 'Project Team Member') {
     if (['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones', 'Deliverables'].indexOf(mod) !== -1) return view;
     if (['Schedule_Activities', 'Dependencies'].indexOf(mod) !== -1) return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
@@ -157,6 +170,7 @@ function getRolePageAccess_(roleName) {
   const privileged = isPrivilegedProjectRole_(role);
   const management = role === 'Management';
   const member = role === 'Project Team Member';
+  const client = role === 'Client';
   const knownRole = REQUIRED_SYSTEM_ROLES.indexOf(role) !== -1;
   const pages = {
     Portfolio: knownRole,
@@ -185,6 +199,35 @@ function getRolePageAccess_(roleName) {
     Excel_Import_Export: knownRole && privileged,
     Audit_Logs: role === 'Administrator'
   };
+  if (client) {
+    return {
+      Portfolio: true,
+      Project_Register: false,
+      Users_Permissions: false,
+      Project_Overview: true,
+      WBS_Schedule: true,
+      Gantt_Chart: true,
+      Project_Progress: true,
+      Milestones: true,
+      Deliverables: true,
+      Permits: true,
+      Risks: true,
+      Issues: true,
+      Repository: true,
+      Weekly_Reports: true,
+      Approvals: false,
+      Change_Management: false,
+      Action_Register: false,
+      Meeting_Management: false,
+      Document_Control: false,
+      Quality_Management: false,
+      Team_Workload: false,
+      Procurement_Logistics: false,
+      Financial_Monitoring: false,
+      Excel_Import_Export: false,
+      Audit_Logs: false
+    };
+  }
   return pages;
 }
 
