@@ -105,10 +105,8 @@ test('daily progress log list output escapes every dynamic text field', () => {
 });
 
 
-test('weekly report and workload sub-WBS renderer dynamic values are escaped', () => {
+test('weekly report and workload renderer dynamic values are escaped', () => {
   for (const expression of [
-    'escapeHtmlSafe_(s.id)',
-    'escapeHtmlSafe_(s.name)',
     "escapeHtmlSafe_(proj.Project_Manager || '')",
     "escapeHtmlSafe_(r.Reporting_Week || 'Weekly Report')",
     "escapeHtmlSafe_(r.Reporting_Period || '-')",
@@ -187,7 +185,6 @@ test('controls registry schema labels and module key are escaped or safely seria
 test('remaining WBS, schedule, baseline, progress, workload, procurement and financial outputs are escaped', () => {
   for (const expression of [
     "escapeHtmlSafe_(m.WBS_Weight == null || m.WBS_Weight === '' ? '—' : m.WBS_Weight)",
-    "escapeHtmlSafe_(s.WBS_Weight == null || s.WBS_Weight === '' ? '—' : s.WBS_Weight)",
     "escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)",
     "a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'",
     'escapeHtmlSafe_(d.Lag_Or_Lead_Days || 0)',
