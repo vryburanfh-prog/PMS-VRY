@@ -297,3 +297,83 @@ test('active-container database fallback is editor-only and missing WebApp bindi
   assert.deepEqual(result.openedIds, []);
   assert.throws(() => resolveDatabaseBindingForTest_({}), /Web App deployments require a verified owner-managed database binding/i);
 });
+
+test('first Administrator bootstrap is restricted to the configured owner and creates one trusted Google Administrator', () => {
+  const { context, manifest: testManifest } = createInitializerContext(true);
+  const spreadsheet = createFakeSpreadsheet();
+  context.initializeFreshDatabaseSpreadsheet_(spreadsheet, testManifest);
+
+  const values = {
+    PM_DATABASE_BINDING_OWNER_EMAIL: 'owner@example.test',
+    PM_DATABASE_SPREADSHEET_ID: 'TEST_DATABASE_SPREADSHEET_ID_1234567890',
+    PM_INITIAL_ADMIN_EMAILS: 'owner@example.test',
+    PM_INITIAL_ADMIN_NAME: 'Test Owner'
+  };
+  let trusted = [];
+  let insertCalls = 0;
+  context.PropertiesService = { getScriptProperties: () => ({ getProperty: key => values[key] || '' }) };
+  context.Session = {
+    getEffectiveUser: () => ({ getEmail: () => 'owner@example.test' }),
+    getActiveUser: () => ({ getEmail: () => 'owner@example.test' })
+  };
+  context.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
+  context.getMasterSpreadsheet_ = () => spreadsheet;
+  context.getTrustedAdminEmails_ = () => trusted.slice();
+  context.setTrustedAdminEmails_ = emails => { trusted = emails.slice(); return trusted.slice(); };
+  context.getNowTimestamp_ = () => '2026-12-09 12:00:00';
+  context.DB_CONFIG = { TABS: { USERS: 'Users' } };
+  context.insertRecordWithGeneratedId_ = (tab, idColumn, prefix, pad, record, prepare) => {
+    insertCalls++;
+    const sheet = spreadsheet.getSheetByName(tab);
+    const headers = testManifest.tables.find(table => table.tableKey === 'USERS').headers;
+    const rows = [];
+    prepare(record, headers, rows);
+    record[idColumn] = prefix + '-001';
+    sheet.getRange(2, 1, 1, headers.length).setValues([headers.map(header => record[header] ?? '')]);
+    return record[idColumn];
+  };
+
+  const result = context.initializeFirstAdministrator();
+  assert.equal(result.success, true);
+  assert.equal(result.userId, 'USR-001');
+  assert.equal(result.email, 'owner@example.test');
+  assert.deepEqual(trusted, ['owner@example.test']);
+  assert.equal(insertCalls, 1);
+  const users = spreadsheet.getSheetByName('Users');
+  assert.equal(users.getLastRow(), 2);
+  const userHeaders = testManifest.tables.find(table => table.tableKey === 'USERS').headers;
+  const row = users.getRange(2, 1, 1, userHeaders.length).getValues()[0];
+  assert.equal(row[userHeaders.indexOf('Role_Name')], 'Administrator');
+  assert.equal(row[userHeaders.indexOf('Is_Active')], 'TRUE');
+  assert.equal(row[userHeaders.indexOf('Email')], 'owner@example.test');
+  assert.throws(() => context.initializeFirstAdministrator(), /requires an empty Users table/i);
+  assert.equal(insertCalls, 1, 'bootstrap must be one-time');
+});
+
+test('first Administrator bootstrap refuses a non-owner before touching the database or allowlist', () => {
+  const { context, manifest: testManifest } = createInitializerContext(true);
+  const spreadsheet = createFakeSpreadsheet();
+  context.initializeFreshDatabaseSpreadsheet_(spreadsheet, testManifest);
+  let insertCalls = 0;
+  let trusted = [];
+  const values = {
+    PM_DATABASE_BINDING_OWNER_EMAIL: 'owner@example.test',
+    PM_DATABASE_SPREADSHEET_ID: 'TEST_DATABASE_SPREADSHEET_ID_1234567890',
+    PM_INITIAL_ADMIN_EMAILS: 'owner@example.test'
+  };
+  context.PropertiesService = { getScriptProperties: () => ({ getProperty: key => values[key] || '' }) };
+  context.Session = {
+    getEffectiveUser: () => ({ getEmail: () => 'intruder@example.test' }),
+    getActiveUser: () => ({ getEmail: () => 'intruder@example.test' })
+  };
+  context.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
+  context.getMasterSpreadsheet_ = () => { throw new Error('database must not be opened'); };
+  context.getTrustedAdminEmails_ = () => trusted.slice();
+  context.setTrustedAdminEmails_ = emails => { trusted = emails.slice(); return trusted.slice(); };
+  context.insertRecordWithGeneratedId_ = () => { insertCalls++; };
+  context.DB_CONFIG = { TABS: { USERS: 'Users' } };
+  assert.throws(() => context.initializeFirstAdministrator(), /restricted to the configured database owner/i);
+  assert.equal(insertCalls, 0);
+  assert.deepEqual(trusted, []);
+});
+
