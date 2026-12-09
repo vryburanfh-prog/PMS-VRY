@@ -2796,7 +2796,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
         }
       } else if (type === 'activity') {
         resolveExecutionParent_('MAIN_WBS', existing.Main_WBS_ID, pid);
-
+      }
     }
     const updates = { Is_Archived: archiveFlag ? 'TRUE' : 'FALSE' };
     const action = archiveFlag ? 'ARCHIVE_WBS_RECORD' : 'RESTORE_WBS_RECORD';
