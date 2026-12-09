@@ -53,8 +53,10 @@ test('user create, edit, status, delete and password reset handlers inspect API 
   }
 
   const edit = extractFunction('handleEditUserSubmit');
-  assert.match(edit, /res && res\.user/);
-  assert.match(edit, /updated\.User_ID/);
+  assert.match(edit, /verifySavedUser/);
+  assert.match(edit, /reloadAdminUsersList_\(/);
+  assert.match(edit, /userRecordMatchesEditPayload_\(current, payload\)/);
+  assert.match(edit, /User changes saved and verified from the Users sheet/);
   assert.doesNotMatch(edit, /withSuccessHandler\(\(\)\s*=>/,
     'edit must not close the modal on an unexamined response');
 
