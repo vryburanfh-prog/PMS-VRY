@@ -190,7 +190,7 @@ test('scoped exports fail rather than silently returning an empty dataset when a
 
 test('project module report exports reject ambiguous procurement and financial row identities after access and project scoping', () => {
   const report = extract(code, 'apiGetProjectModuleReportData');
-  const permission = report.indexOf('var reportCtx = assertPermission_(spec[0], \'view\', pid);');
+  const permission = report.indexOf('var reportCtx = assertPermission_(spec[0], \'export\', pid);');
   const read = report.indexOf('var rows = getTableRecords_(spec[1]).filter');
   const procurement = report.indexOf("assertUniqueProcurementIdsForRollup_(rows, 'Project module report export');");
   const financial = report.indexOf("assertUniqueFinancialIdsForRollup_(rows, 'Project module report export');");
