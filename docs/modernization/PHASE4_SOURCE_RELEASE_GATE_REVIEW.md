@@ -1,3 +1,30 @@
+# Superseding authentication/deployment checkpoint — 2026-12-10
+
+**PR:** #108 — `pms-modernization/phase4-integration-workflow`  
+**Verified source/test head:** `a3a6500aca66e1d612ad5a32a7c3b88c5414ccc2`  
+**Disposition:** Original `USER_ACCESSING` deployment model restored in source and TEST source-sync preflight; PR remains Draft/Open/Unmerged.
+
+| Validation | Result | Run |
+|---|---:|---|
+| Project Controls | 833 passed / 0 failed | [#48348614524](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48348614524) |
+| Project Health | 243 passed / 0 failed | [#48348614500](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48348614500) |
+| PMO Snapshot Insert Integrity | 236 passed / 0 failed | [#48348614617](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48348614617) |
+| **Total** | **1,312 passed / 0 failed** | |
+| Phase 4 source handover package | Success | [#48348614548](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48348614548) |
+
+Changes in this checkpoint:
+- Removed Google One Tap initialization/prompt code. The explicit Google Identity Services sign-in button remains, as does username/password login.
+- Corrected the custom Retry Google sign-in button: it clears the stale PMS session and returns the user to the explicit Google sign-in button; it no longer merely calls `apiGetSessionContext()` and treats an existing session check as a new Google sign-in.
+- Restored database resolution for `USER_ACCESSING`: the configured `PM_DATABASE_SPREADSHEET_ID` is opened using the accessing user's Apps Script authorization. `PM_DATABASE_BINDING_OWNER_EMAIL` is not a visitor-access gate; owner-only setup, audit, and first-Administrator functions keep their own checks.
+- Changed the TEST source-sync preflight to require `webapp.executeAs = USER_ACCESSING`; it does not rewrite the manifest or deploy the WebApp.
+- Added regression tests for accessing-user database resolution, explicit Google sign-in without One Tap, and the restored TEST deployment mode.
+
+**Important authorization boundary:** `USER_ACCESSING` means each Google account accessing the WebApp must authorize the Apps Script scopes needed by the project and have Editor access to the configured spreadsheet. This source change does not itself resolve the reported Google `403: access_denied`; the OAuth consent/test-user/policy configuration and the exact scope authorization still need to be checked. Sharing the database as “Anyone with the link — Editor” allows link holders to edit the spreadsheet directly, outside PMS role permissions; individual access grants are safer.
+
+These results are Node/VM/mock/static CI only. No TEST source synchronization, Script Property change, TEST WebApp deployment, database initialization/binding, live runtime test, or production change has occurred. The actual TEST manifest remains owner-controlled and must be checked before any source push.
+
+---
+
 # Phase 4 — Source-Level Security and Release-Gate Review
 
 ## Superseding checkpoint — 2026-12-09
