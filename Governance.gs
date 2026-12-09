@@ -134,27 +134,10 @@ function assertGovernanceProjectUser_(projectId, emailValue, label) {
 function assertGovernanceWbsReference_(projectId, wbsIdValue, label) {
   const wbsId = String(wbsIdValue || '').trim();
   if (!wbsId) return null;
-  const mainMatches = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(row =>
-    String(row.Main_WBS_ID || '').trim() === wbsId);
-  const subMatches = ((typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])) || []).filter(row =>
-    String(row.Sub_WBS_ID || '').trim() === wbsId);
-  const matches = mainMatches.concat(subMatches);
-  if (matches.length > 1) throw new Error(label + ' is ambiguous across Main WBS and Sub WBS records.');
-  const record = matches[0] || null;
+  const record = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', wbsId);
   assertRecordProjectOwnership_(record, projectId, label);
   if (record.Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(record.Is_Archived || '').trim().toUpperCase()) !== -1) {
     throw new Error(label + ' is archived and cannot receive new or updated links.');
-  }
-  if (record.Sub_WBS_ID) {
-    const parentMainId = String(record.Parent_Main_WBS_ID || record.Main_WBS_ID || record.Parent_WBS_ID || '').trim();
-    if (!parentMainId) throw new Error(label + ' legacy Sub WBS has no parent Main WBS.');
-    const parents = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(row =>
-      String(row.Main_WBS_ID || '').trim() === parentMainId);
-    if (parents.length !== 1) throw new Error(label + ' legacy Sub WBS parent Main WBS is missing or ambiguous.');
-    assertRecordProjectOwnership_(parents[0], projectId, label + ' parent Main WBS');
-    if (parents[0].Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(parents[0].Is_Archived || '').trim().toUpperCase()) !== -1) {
-      throw new Error(label + ' parent Main WBS is archived.');
-    }
   }
   return record;
 }
@@ -503,7 +486,7 @@ function assertChangeApprovalBaselineSnapshot_(baseline) {
       Number(snapshot.schemaVersion) !== 3) {
     throw new Error('Change approval requires a schema-version 3 immutable schedule baseline.');
   }
-  ['mainWbs', 'subWbs', 'activities', 'dependencies'].forEach(key => {
+  ['mainWbs', 'activities', 'dependencies'].forEach(key => {
     if (!Array.isArray(snapshot[key])) {
       throw new Error('Approved baseline snapshot is incomplete: ' + key + ' must be an array.');
     }
