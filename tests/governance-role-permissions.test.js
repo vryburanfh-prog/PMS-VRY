@@ -11,7 +11,7 @@ const codeSource = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8'
 function extract(name) {
   const start = source.indexOf('function ' + name + '(');
   assert.notEqual(start, -1, name + ' must exist');
-  const open = source.indexOf('{', start);
+  const open = codeSource.indexOf('{', start);
   let depth = 0;
   for (let i = open; i < source.length; i++) {
     if (source[i] === '{') depth++;
