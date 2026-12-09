@@ -137,7 +137,7 @@ test('Apps Script runtime schema projection matches the canonical JSON manifest 
   });
 });
 
-test('source-derived schema is approved for fresh initialization without authorizing live database mutation', () => {
+test('fresh initialization remains blocked while Sub-WBS retirement is incomplete', () => {
   assert.equal(manifest.status, 'SOURCE_SCHEMA_REVIEW_REQUIRED');
   assert.equal(manifest.authoritativeForFreshInitialization, false);
   assert.equal(manifest.liveDatabaseMutationAuthorized, false);
@@ -152,7 +152,7 @@ test('source-derived schema is approved for fresh initialization without authori
   const optionalCompatibility = manifest.optionalCompatibilityTabs;
   assert.deepEqual(optionalCompatibility.map(item => item.tableKey), ['SUB_WBS']);
   assert.match(optionalCompatibility[0].reason, /not required for a fresh database/i);
-  assert.match(manifest.statusReason, /source-derived ordered headers/i);
+  assert.match(manifest.statusReason, /fresh-initialization approval is suspended/i);
   assert.match(manifest.sourceOfTruthPolicy, /current approved Apps Script source and its persisted-data contracts are authoritative/i);
   assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to this canonical schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /does not authorize binding, repointing, migrating, or modifying/i);
