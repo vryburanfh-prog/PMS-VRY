@@ -221,3 +221,108 @@ function createFreshDatabaseFromManifest_() {
     throw new Error('Fresh database initialization failed; the newly created spreadsheet was trashed. ' + error.message);
   }
 }
+
+/**
+ * Owner-only, one-time bootstrap for the first trusted Administrator.
+ *
+ * Run manually from the Apps Script editor after the fresh database has been
+ * explicitly bound with PM_DATABASE_SPREADSHEET_ID and
+ * PM_DATABASE_BINDING_OWNER_EMAIL. Set PM_INITIAL_ADMIN_EMAILS to the
+ * deploying owner's email first. The property is intentionally singular:
+ * the first trusted Administrator must be the verified database owner.
+ */
+function initializeFirstAdministrator() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const properties = PropertiesService.getScriptProperties();
+    const expectedOwner = String(properties.getProperty('PM_DATABASE_BINDING_OWNER_EMAIL') || '').trim().toLowerCase();
+    const effectiveUser = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+    const activeUser = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+    const initialAdminEmail = String(properties.getProperty('PM_INITIAL_ADMIN_EMAILS') || '').trim().toLowerCase();
+
+    if (!expectedOwner || !effectiveUser || effectiveUser !== expectedOwner ||
+        !activeUser || activeUser !== expectedOwner) {
+      throw new Error('First Administrator bootstrap is restricted to the configured database owner running from the Apps Script editor.');
+    }
+    if (!initialAdminEmail || initialAdminEmail !== expectedOwner ||
+        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(initialAdminEmail)) {
+      throw new Error('PM_INITIAL_ADMIN_EMAILS must contain exactly the verified database owner email.');
+    }
+    if (!properties.getProperty('PM_DATABASE_SPREADSHEET_ID')) {
+      throw new Error('PM_DATABASE_SPREADSHEET_ID must be explicitly configured before first Administrator bootstrap.');
+    }
+
+    const manifest = validateFreshDatabaseManifest_(PMS_DATABASE_SCHEMA_MANIFEST_);
+    const spreadsheet = getMasterSpreadsheet_();
+    const userTable = manifest.tables.find(function(table) { return table.tableKey === 'USERS'; });
+    const roleTable = manifest.tables.find(function(table) { return table.tableKey === 'ROLE_PERMISSIONS'; });
+    if (!userTable || !roleTable) throw new Error('The approved schema is missing Users or Role_Permissions.');
+
+    const usersSheet = spreadsheet.getSheetByName(userTable.sheetName);
+    const roleSheet = spreadsheet.getSheetByName(roleTable.sheetName);
+    if (!usersSheet || !roleSheet) throw new Error('The bound database is missing Users or Role_Permissions.');
+    const userHeaders = usersSheet.getRange(1, 1, 1, userTable.headers.length).getValues()[0];
+    if (JSON.stringify(userHeaders) !== JSON.stringify(userTable.headers) ||
+        usersSheet.getLastColumn() !== userTable.headers.length) {
+      throw new Error('Users schema does not exactly match the approved source manifest.');
+    }
+    if (usersSheet.getLastRow() !== 1) {
+      throw new Error('First Administrator bootstrap requires an empty Users table; existing user rows were preserved.');
+    }
+    if (roleSheet.getLastRow() < 2) {
+      throw new Error('Role_Permissions has not been initialized; refusing to create an Administrator without the approved permission matrix.');
+    }
+    if (getTrustedAdminEmails_().length) {
+      throw new Error('A trusted Administrator allowlist already exists; first Administrator bootstrap is not available.');
+    }
+
+    const fullName = String(properties.getProperty('PM_INITIAL_ADMIN_NAME') || initialAdminEmail).trim();
+    if (!fullName || fullName.length > 150) throw new Error('PM_INITIAL_ADMIN_NAME must be a valid name of at most 150 characters.');
+
+    const previousAllowlist = getTrustedAdminEmails_();
+    setTrustedAdminEmails_([initialAdminEmail]);
+    const userRecord = {
+      User_ID: '',
+      Email: initialAdminEmail,
+      Full_Name: fullName,
+      Position: '',
+      Department: '',
+      Department_Or_Team: '',
+      Role_Name: 'Administrator',
+      Role_ID: 'Administrator',
+      Is_Active: 'TRUE',
+      Created_At: getNowTimestamp_(),
+      Updated_At: getNowTimestamp_()
+    };
+    try {
+      insertRecordWithGeneratedId_(DB_CONFIG.TABS.USERS, 'User_ID', 'USR', 3, userRecord, function(recordObj, headers, rows) {
+        const emailIndex = headers.indexOf('Email');
+        if (emailIndex < 0) throw new Error('Users table is missing the Email column.');
+        if (rows.some(function(row) { return String(row[emailIndex] || '').trim().toLowerCase() === initialAdminEmail; })) {
+          throw new Error('The initial Administrator email already exists in Users.');
+        }
+      });
+    } catch (error) {
+      try {
+        setTrustedAdminEmails_(previousAllowlist);
+      } catch (rollbackError) {
+        throw new Error('First Administrator creation failed and trusted-admin allowlist rollback also failed: ' +
+          String(error && error.message || error) + '; ' + String(rollbackError && rollbackError.message || rollbackError));
+      }
+      throw error;
+    }
+
+    return {
+      success: true,
+      userId: userRecord.User_ID,
+      email: initialAdminEmail,
+      role: 'Administrator',
+      trustedAdministratorConfigured: true,
+      bootstrapCompleted: true
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
