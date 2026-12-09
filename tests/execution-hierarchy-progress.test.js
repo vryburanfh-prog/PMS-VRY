@@ -156,7 +156,6 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
   const tables = {
     Projects: [{ Project_ID: 'P1', Progress_Method: 'Approved Activity Weights', Overall_Planned_Progress: 0, Overall_Actual_Progress: 0 }],
     Main_WBS: [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }],
-    Sub_WBS: [],
     Activities: [{ Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 60, Planned_Progress: 50, Actual_Progress: 40 }],
     Sub_Activities: [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Activity_Weight: 50, Planned_Progress: 20, Actual_Progress: 10 }],
     Tasks: [
@@ -167,7 +166,7 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
   };
   const headers = ['Reported_Planned_Progress', 'Reported_Actual_Progress', 'Progress_Input_Initialized'];
   const sandbox = {
-    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks' } },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks' } },
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     getMasterSpreadsheet_: () => ({ getSheetByName: name => name === 'Missing' ? null : ({ getLastColumn: () => headers.length, getRange: () => ({ getValues: () => [headers] }) }) }),
     getOptionalTableRecords_: name => tables[name] || [],
