@@ -4467,7 +4467,6 @@ function buildProjectBaselineSnapshotUnderLock_(projectId) {
     mainWbs: readRecords(DB_CONFIG.TABS.MAIN_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     // Retain only this project's legacy rows for traceability; never place
     // another project's records into a project-scoped immutable baseline.
-    subWbs: readOptionalRecords(DB_CONFIG.TABS.SUB_WBS).filter(r => String(r.Project_ID || '').trim() === pid),
     activities: readRecords(DB_CONFIG.TABS.ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
     subActivities: readOptionalRecords(DB_CONFIG.TABS.SUB_ACTIVITIES).filter(r => String(r.Project_ID || '').trim() === pid),
     tasks: readOptionalRecords(DB_CONFIG.TABS.TASKS).filter(r => String(r.Project_ID || '').trim() === pid),
@@ -4596,7 +4595,6 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
     if (!project) throw new Error('Project not found.');
     const mainWbs = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
-    const subWbs = ((typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || [])) || []).filter(function(row) { return String(row.Project_ID || '').trim() === pid; });
     const snapshotExecutionRows = function (tabName, optional) {
       const rows = optional && typeof getOptionalTableRecords_ === 'function'
         ? (getOptionalTableRecords_(tabName) || []) : (getTableRecords_(tabName) || []);
@@ -4610,7 +4608,6 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
       project: { Project_ID: project.Project_ID, Progress_Method: project.Progress_Method, Updated_At: project.Updated_At,
         Overall_Planned_Progress: project.Overall_Planned_Progress, Overall_Actual_Progress: project.Overall_Actual_Progress },
       main: mainWbs.map(function(row) { return { Main_WBS_ID: row.Main_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; }),
-      sub: subWbs.map(function(row) { return { Sub_WBS_ID: row.Sub_WBS_ID, Planned_Progress: row.Planned_Progress, Actual_Progress: row.Actual_Progress }; }),
       activities: snapshotExecutionRows(DB_CONFIG.TABS.ACTIVITIES, false),
       subActivities: snapshotExecutionRows(DB_CONFIG.TABS.SUB_ACTIVITIES, true),
       tasks: snapshotExecutionRows(DB_CONFIG.TABS.TASKS, true)
@@ -4648,10 +4645,6 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
       attempt('Task progress and preserved inputs', function() {
         if (snapshots.tasks.length) batchUpdateRecordsById_(DB_CONFIG.TABS.TASKS, 'Task_ID',
           snapshots.tasks.map(function(row) { return { id: row.Task_ID, updates: row }; }));
-      });
-      attempt('Sub WBS progress fields', function() {
-        if (snapshots.sub.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID',
-          snapshots.sub.map(function(row) { return { id: row.Sub_WBS_ID, updates: row }; }));
       });
       attempt('failed recalculation audit', function() {
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
@@ -4782,11 +4775,6 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
   if (canViewSchedule) assertUniqueVisibleRowIds_(mainWbsRows, 'Main_WBS_ID', 'Project Controls registry WBS references');
   const mainWbs = mainWbsRows.map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
-  const subWbsRows = canViewSchedule ? (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
-    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
-  if (canViewSchedule) assertUniqueVisibleRowIds_(subWbsRows, 'Sub_WBS_ID', 'Project Controls registry WBS references');
-  const subWbs = subWbsRows.map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
-
   const modPerms = ctx.permissions[cfg.module] || {};
 
   return {
@@ -4795,7 +4783,6 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
     idCol: cfg.idCol,
     records: records,
     mainWbs: mainWbs,
-    subWbs: subWbs,
     permissions: {
       create: Boolean(modPerms.create),
       edit: Boolean(modPerms.edit),
@@ -4870,7 +4857,7 @@ function apiSaveProjectControlRecord(projectId, registryKey, payload) {
 
   // The shared registry form exposes WBS links on several modules, not only
   // Risks. Validate every supplied WBS pair server-side before any record write.
-  const hasWbsReferences = ['Main_WBS_ID', 'Sub_WBS_ID', 'Related_Main_WBS_ID', 'Related_Sub_WBS_ID']
+  const hasWbsReferences = ['Main_WBS_ID', 'Related_Main_WBS_ID']
     .some(function (field) { return String(cleanRecord[field] || '').trim() !== ''; });
   if (hasWbsReferences) changeSetValidateProjectReferences_('risk', pid, cleanRecord);
 
@@ -5986,10 +5973,6 @@ function apiGetTeamWorkloadData(projectId) {
     .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
-  const subWbs = (typeof getOptionalTableRecords_ === 'function' ? getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) : (getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []))
-    .filter(s => String(s.Project_ID || '').trim() === pid && String(s.Is_Archived || '').toUpperCase() !== 'TRUE')
-    .map(s => ({ id: s.Sub_WBS_ID, parentId: s.Parent_Main_WBS_ID, name: s.Task_Name }));
-
   return {
     success: true,
     projectId: pid,
@@ -6000,7 +5983,6 @@ function apiGetTeamWorkloadData(projectId) {
       unavailableRows: unavailableAllocationRows
     },
     mainWbs: mainWbs,
-    subWbs: subWbs,
     permissions: {
       create: Boolean(perms.create),
       edit: Boolean(perms.edit),
@@ -6064,8 +6046,11 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
     Project_Manager_Remarks: String(payload.Project_Manager_Remarks || '').trim()
   };
 
-  // Validate both WBS tiers, including Sub-to-Main parent consistency.
-  changeSetValidateProjectReferences_('resources', pid, record);
+  if (record.Main_WBS_ID) {
+    const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID);
+    assertRecordProjectOwnership_(main, pid, 'Workload Main WBS');
+    if (isTruthySheetFlag_(main.Is_Archived)) throw new Error('Archived Main WBS records cannot receive workload assignments.');
+  }
 
   let prevClean = null;
   if (existing) {
