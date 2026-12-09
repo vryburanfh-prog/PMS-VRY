@@ -1,10 +1,14 @@
 # Phase 4 — Transaction and Rollback Regression Coverage Matrix
 
-**Review date:** 2026-12-06  
-**Verified application-code head:** `c5e20e7dd2d316a52038e5f0dcdad02061ecb6c0`  
-**Exact-head CI:** 1,048 passed / 0 failed across the three required workflows.
+**Review date:** 2026-12-09  
+**Verified application/schema/test head:** `270495cd8cd385cd75f36f0af4b97b509361fe6a`  
+**Latest aligned CI:** 1,293 passed / 0 failed across Project Controls (814), PMO Snapshot Integrity (236), and Project Health (243).
 
 This matrix consolidates the existing source-level Node/VM/mock regression coverage. It is an index of tested contracts, not proof of live Google Sheets transaction behavior.
+
+## Superseding hierarchy retirement coverage
+
+The retired Sub-WBS tier is absent from the source and fresh schema. Regression coverage now verifies that Activities require a direct, project-owned Main WBS; progress rolls Activity → Main WBS → Project; Gantt and presentation scopes use Main WBS directly; and no Sub-WBS table, API, selector, archive type, or foreign-key header is part of the active contract. The schema manifest is approved for guarded separate fresh initialization only; live database mutation remains unauthorized.
 
 ## 1. Covered transaction families
 
@@ -14,7 +18,7 @@ This matrix consolidates the existing source-level Node/VM/mock regression cover
 | Activity and dependency synchronization | `tests/activity-transaction-compensation.test.js` | Activity write inside compensation boundary; best-effort attempt of every compensation step; audit-failure dependency restoration one row at a time. |
 | Change Set apply/rollback | `tests/change-set-apps-script.test.js` | Lock/project/revision/journal checks; allowlisted domains; baseline provenance; fingerprint replay; partial create/update/delete compensation; before-image registration; duplicate/foreign journal rejection; uncertain final journal write; compare-before-restore; unknown/malformed journal-state refusal. |
 | EVM Actual Cost and evidence | `tests/evm-apps-script-api.test.js` | Partial create/update writes; partial audit persistence; before-image restoration; incomplete rollback reporting; helper wiring across create/review endpoints; baseline/source ownership and evidence revalidation. |
-| WBS archive/delete/restore/re-parent | `tests/change-set-apps-script.test.js`, `tests/execution-project-state.test.js`, and hierarchy suites | Main/legacy Sub WBS and Activity reference preflight; progress roll-up compensation; restore ancestry; archived parent rejection; CPM/quality/EVM/Unified Action references; child-node re-parent protection. |
+| WBS archive/delete/restore/re-parent | `tests/change-set-apps-script.test.js`, `tests/execution-project-state.test.js`, and hierarchy suites | Main WBS and Activity reference preflight; direct Activity-to-Main-WBS parent validation; progress roll-up compensation; restore ancestry; archived parent rejection; CPM/quality/EVM/Unified Action references; child-node re-parent protection. Sub-WBS archive/delete paths and foreign-key checks are retired. |
 | Database reset/import safety | `tests/phase3-database-reset.test.js` | Required tab coverage; auxiliary sheet inclusion; populated source/target mismatch refusal; backup-before-clear ordering; Phase 3 records included in reset scope. |
 | Authentication and privileged mutations | `tests/api-auth-coverage.test.js` | Allowlist synchronization; privileged Administrator checks; lock-held authorization refresh; admin invariants; backup/template/reset/import authorization; project/WBS/activity/progress lock coverage. |
 
