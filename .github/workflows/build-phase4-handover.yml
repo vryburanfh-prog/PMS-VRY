@@ -46,7 +46,7 @@ jobs:
           # PMS-VRY Phase 4 Source Handover
 
           - Package build commit: $(git rev-parse HEAD)
-          - Application/test validation head: 19b57aa692e732d5f7ae55d9386b71de32ba4b38
+          - Application/test validation head: b535b26eda11a5f42089fe014b39df1309eb279d
           - Consolidation pull request: https://github.com/vryburanfh-prog/PMS-VRY/pull/108
 
           ## Package contents
@@ -73,7 +73,7 @@ jobs:
 
           PR #108 remains Draft/Open/Unmerged. No production deployment, clasp synchronization, migration, live spreadsheet modification, or production data change was performed. Do not treat repository CI as proof of live runtime acceptance.
 
-          The integration-test workbook supplied during this audit is a separate test database and is not represented as the production schema. The 18 authoritative legacy-header gaps remain recorded in the Phase 5 evidence inventory; no headers have been guessed.
+          The approved source-derived schema contains 47 required ordered-header tables (44 DB_CONFIG tabs plus 3 auxiliary tables), with zero unresolved required header gaps and no retired Sub-WBS tables or foreign-key fields. The isolated integration-test workbook remains separate from production; no existing or production spreadsheet is represented as initialized or modified.
 
           The GitHub Actions artifact is temporary and retained for 30 days. Download and store a copy in your secure project records if you need a permanent archive.
           EOF
