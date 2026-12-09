@@ -64,7 +64,7 @@ test('API report adapter computes EVM from the integrated period snapshot only w
   statusDate:'2027-01-31',
   access:{schedule:true,financialMonitoring:true,milestones:true,risks:true,issues:true,qualityManagement:true},
   activities:[{Project_ID:'P-1',Activity_ID:'A',Baseline_Duration:1,Activity_Weight:100,Planned_Progress:80,Actual_Progress:80,Baseline_Start_Date:'2026-12-01',Baseline_Finish_Date:'2026-12-01'}],
-  dependencies:[],baselines:[],mainWbs:[],subWbs:[],milestones:[],risks:[],issues:[],financialItems:[],
+  dependencies:[],baselines:[],mainWbs:[],milestones:[],risks:[],issues:[],financialItems:[],
   evmPeriod:{
    baseline:{baselineId:'CB-2',revision:2,status:'Approved',timePhased:true,currencyCode:'PHP',bac:1000,periods:[
     {controlPeriod:'2026-12',startDate:'2026-12-01',endDate:'2026-12-31',plannedValue:400},
