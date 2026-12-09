@@ -1342,7 +1342,7 @@ function apiAdminDeleteUser(userId, confirmationText) {
     // delete or allowlist update fails, the original account can be restored.
     const userSnapshot = Object.assign({}, target);
     const credentialSnapshots = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (r) {
-      return String(r.User_ID || '') === id;
+      return String(r.User_ID || '').trim() === id;
     }).map(function (r) { return Object.assign({}, r); });
     if (credentialSnapshots.length > 1) throw new Error('Multiple password credentials are linked to this user; Administrator review is required before deletion.');
     const sessionSnapshots = assertUserAuthSessionIdentitiesUnique_(id).map(function (r) {
@@ -1384,6 +1384,29 @@ function apiAdminDeleteUser(userId, confirmationText) {
 
       deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID',
         assignmentSnapshots.map(function (r) { return r.Assignment_ID; }));
+
+      // Verify every related access record is absent before deleting the user
+      // profile or reporting success. This also catches records omitted from a
+      // snapshot because of malformed/whitespace-padded ownership values.
+      const remainingSessions = (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(function (row) {
+        return String(row.User_ID || '').trim() === id;
+      });
+      if (remainingSessions.length) {
+        throw new Error('Authentication session deletion could not be verified; related sessions remain.');
+      }
+      const remainingCredentials = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (row) {
+        return String(row.User_ID || '').trim() === id;
+      });
+      if (remainingCredentials.length) {
+        throw new Error('Password credential deletion could not be verified; related credentials remain.');
+      }
+      const remainingAssignments = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (row) {
+        return String(row.User_ID || '').trim() === id ||
+          (targetEmail && String(row.User_Email || '').trim().toLowerCase() === targetEmail);
+      });
+      if (remainingAssignments.length) {
+        throw new Error('Project assignment deletion could not be verified; related assignments remain.');
+      }
 
       deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id]);
       // Do not report success unless a fresh read confirms the profile is absent.
