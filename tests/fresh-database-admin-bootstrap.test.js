@@ -129,14 +129,17 @@ function createContext(options = {}) {
 }
 
 
-test('first Administrator bootstrap requires a display name mapping for every initial Administrator', () => {
+test('first Administrator bootstrap accepts optional display names and validates supplied mappings', () => {
   const missingProperty = createContext();
   delete missingProperty.props.PM_INITIAL_ADMIN_NAMES_JSON;
-  assert.throws(
-    () => missingProperty.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, missingProperty.context.PMS_DATABASE_SCHEMA_MANIFEST_),
-    /PM_INITIAL_ADMIN_NAMES_JSON is required/i
+  const result = missingProperty.context.initializeFirstAdministratorForSpreadsheet_(
+    TARGET_ID, missingProperty.context.PMS_DATABASE_SCHEMA_MANIFEST_
   );
-  assert.equal(missingProperty.openCalls(), 0);
+  assert.equal(result.success, true);
+  assert.equal(missingProperty.openCalls(), 1);
+  const user = missingProperty.users.getRange(2, 1, 1, USERS.length).getValues()[0];
+  assert.equal(user[USERS.indexOf('Full_Name')], 'admin@example.test',
+    'missing optional display name must safely fall back to the normalized email');
 
   const missingName = createContext();
   missingName.props.PM_INITIAL_ADMIN_NAMES_JSON = '{}';
@@ -145,6 +148,15 @@ test('first Administrator bootstrap requires a display name mapping for every in
     /must contain exactly one non-empty display name/i
   );
   assert.equal(missingName.openCalls(), 0);
+});
+
+test('first Administrator bootstrap normalizes mixed-case display-name mapping keys', () => {
+  const fixture = createContext();
+  fixture.props.PM_INITIAL_ADMIN_NAMES_JSON = JSON.stringify({ 'Admin@Example.test': 'Test Administrator' });
+  const result = fixture.context.initializeFirstAdministratorForSpreadsheet_(TARGET_ID, fixture.context.PMS_DATABASE_SCHEMA_MANIFEST_);
+  assert.equal(result.success, true);
+  const user = fixture.users.getRange(2, 1, 1, USERS.length).getValues()[0];
+  assert.equal(user[USERS.indexOf('Full_Name')], 'Test Administrator');
 });
 
 test('first Administrator bootstrap refuses a non-authoritative schema before opening a spreadsheet', () => {
