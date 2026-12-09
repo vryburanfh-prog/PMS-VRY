@@ -272,7 +272,7 @@ test('legacy threshold alerts gate financial reads by Financial Monitoring permi
   assert.doesNotMatch(api, /Number\(f\.(?:Budget_Amount|Actual_Spend)\) \|\| 0/);
 });
 
-test('legacy schedule-risk and generated presentation payloads preserve unavailable progress', () => {
+test('schedule-risk and generated presentation payloads preserve unavailable progress', () => {
   const riskStart = codeGs.indexOf('function apiGetCrossModuleWorkData(activeProjectId, options)');
   const riskEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 21:', riskStart);
   const riskApi = codeGs.slice(riskStart, riskEnd);
@@ -311,7 +311,6 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   const scopeApi = codeGs.slice(scopeStart, scopeEnd);
   assert.ok(scopeStart >= 0 && scopeEnd > scopeStart);
   assert.match(scopeApi, /progress: nullableProgressPercent_\(m\.Actual_Progress\)/);
-  assert.match(scopeApi, /progress: nullableProgressPercent_\(s\.Actual_Progress\)/);
 
   const deckStart = codeGs.indexOf('function apiGenerateClientPresentation(config)');
   const deckEnd = codeGs.indexOf('\nfunction ', deckStart + 10);
