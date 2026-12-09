@@ -3,19 +3,19 @@
 **Audit date:** 2026-12-09  
 **Branch:** `pms-modernization/phase4-integration-workflow`  
 **Pull request:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108)  
-**Status:** Source-derived header definitions added; manifest remains non-authoritative.
+**Status:** Source-first schema approved for guarded separate fresh initialization; no database has been initialized or bound.
 
 ## Decision applied
 
-The current approved Apps Script source and its persisted-data contracts define the fresh database. Google Sheets is the persistence layer and must be provisioned to satisfy those contracts. Historical Phase 1/2 header rows are not required merely to reproduce an obsolete layout. No undocumented legacy field or column order is carried forward without a current source or compatibility requirement.
+The current Apps Script source and its persisted-data contracts define the fresh database. The hierarchy retirement is complete: Activities reference Main WBS directly; Sub-WBS and its foreign-key fields are not part of the active source or fresh schema. Google Sheets is the persistence layer and must be provisioned to satisfy those contracts. Historical Phase 1/2 header rows are not required merely to reproduce an obsolete layout. No undocumented legacy field or column order is carried forward without a current source or compatibility requirement.
 
 ## Inventory and coverage
 
-- `DB_CONFIG.TABS`: **45** canonical table keys.
+- `DB_CONFIG.TABS`: **44** canonical table keys.
 - Auxiliary source-managed tabs: **3** — `Client_Presentations`, `Escalations`, and `PMO_Snapshots`.
-- Total represented database tabs: **48**.
+- Total represented database tabs: **47**.
 - Required fresh-initialization tabs with ordered headers: **47**.
-- Optional retired compatibility tab without a fresh header: **1** — `Sub_WBS`.
+- Optional compatibility tabs: **0**. No Sub-WBS tab or Sub-WBS foreign-key headers are retained.
 - Former required header gaps: **18**; all 18 now have source-derived ordered header arrays in `PHASE1_5_DATABASE_SCHEMA_MANIFEST.json`.
 - Remaining required header gaps: **0**.
 
@@ -29,7 +29,7 @@ The audit traced table access and record construction across `Code.gs`, `Databas
 4. Optimistic revision/change-set metadata is appended to the applicable tables, without duplicating fields already present in the base record.
 5. Read-only configuration fields are included only where the current source actually reads them.
 
-The resulting ordered headers are recorded in the canonical manifest. The old additive migration header lists remain separate compatibility evidence; they are not treated as the fresh-database header row.
+The resulting ordered headers are recorded in the canonical manifest. The source manifest and runtime projection are aligned at version `2026-12-09-subwbs-retired-1`; all 47 required table contracts have ordered headers and no retired Sub-WBS fields.
 
 ## Formerly unresolved table groups
 
