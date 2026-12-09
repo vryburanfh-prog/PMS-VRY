@@ -21,6 +21,7 @@ function makeSheet(name, values) {
   return {
     name,
     values: values.map(row => row.slice()),
+    getName() { return this.name; },
     getLastRow() { return this.values.reduce((last, row, index) => row.some(value => value !== '' && value !== null && value !== undefined) ? index + 1 : last, 0); },
     getLastColumn() { return this.values.reduce((max, row) => Math.max(max, row.length), 0); },
     getRange(row, column, rowCount, columnCount) {
