@@ -28,6 +28,86 @@ function extractFunction(name) {
 }
 
 
+function extractObjectDeclaration(sourceText, name) {
+  const marker = 'const ' + name + ' =';
+  const declarationStart = sourceText.indexOf(marker);
+  assert.notEqual(declarationStart, -1, name + ' must be declared');
+  const open = sourceText.indexOf('{', declarationStart);
+  assert.notEqual(open, -1, name + ' must have an object literal');
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+  for (let i = open; i < sourceText.length; i++) {
+    const ch = sourceText[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (ch === '\\\\') escaped = true;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    else if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        return vm.runInNewContext('(' + sourceText.slice(open, i + 1) + ')');
+      }
+    }
+  }
+  throw new Error('Unterminated object declaration: ' + name);
+}
+
+test('server-side registry configuration matches every UI registry and canonical database tab', () => {
+  const config = extractObjectDeclaration(source, 'CONTROLS_REGISTRY_CONFIG');
+  const uiSchemas = extractObjectDeclaration(indexSource, 'REGISTRY_SCHEMAS');
+  const expected = {
+    Milestones: { idCol: 'Milestone_ID', module: 'Milestones', tab: 'Milestones', prefix: 'MIL', pad: 4 },
+    Deliverables: { idCol: 'Deliverable_ID', module: 'Deliverables', tab: 'Deliverables', prefix: 'DEL', pad: 4 },
+    Permits: { idCol: 'Permit_ID', module: 'Permits', tab: 'Permits', prefix: 'PER', pad: 4 },
+    Risks: { idCol: 'Risk_ID', module: 'Risks', tab: 'Risks', prefix: 'RSK', pad: 4 },
+    Issues: { idCol: 'Issue_ID', module: 'Issues', tab: 'Issues', prefix: 'ISS', pad: 4 },
+    Repository: { idCol: 'Repository_ID', module: 'Repository', tab: 'Repository_Links', prefix: 'REP', pad: 4 },
+    Approvals: { idCol: 'Approval_ID', module: 'Approvals', tab: 'Approvals', prefix: 'APR', pad: 4 }
+  };
+  assert.deepEqual(JSON.parse(JSON.stringify(config)), expected);
+  assert.deepEqual(Object.keys(config).sort(), Object.keys(uiSchemas).sort());
+
+  const reads = [];
+  const context = {
+    CONTROLS_REGISTRY_CONFIG: config,
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+    assertPermission_: () => ({ isAdmin: false, permissions: { Repository: { view: true } } }),
+    assertUniqueVisibleRowIds_: () => {},
+    getTableRecords_: tab => { reads.push(tab); return []; }
+  };
+  const getRegistry = vm.runInNewContext('(' + extractFunction('apiGetProjectControlRegistry') + ')', context);
+  getRegistry('P-1', 'Repository');
+  assert.deepEqual(reads, ['Repository_Links']);
+
+  let savedArgs = null;
+  let locked = false;
+  const saveContext = {
+    CONTROLS_REGISTRY_CONFIG: config,
+    LockService: {
+      getScriptLock: () => ({
+        hasLock: () => locked,
+        waitLock: () => { locked = true; },
+        releaseLock: () => { locked = false; }
+      })
+    },
+    assertPermission_: () => ({ email: 'owner@example.test' }),
+    assertExecutionProjectActive_: () => {},
+    findRecordRowById_: () => null,
+    saveRecordAndAuditUnderLock_: (...args) => { savedArgs = args; return 'REP-0001'; }
+  };
+  const saveRegistry = vm.runInNewContext('(' + extractFunction('apiSaveProjectControlRecord') + ')', saveContext);
+  saveRegistry('P-1', 'Repository', { Repository_Name: 'Project folder', Repository_URL: 'https://example.test/folder' });
+  assert.equal(savedArgs[0], 'Repository_Links');
+  assert.equal(savedArgs[1], 'Repository_ID');
+  assert.equal(savedArgs[5], 'REP');
+  assert.equal(savedArgs[6], 4);
+});
+
 function runPortfolioData(options) {
   const opts = options || {};
   const fn = extractFunction('apiGetPortfolioData');
