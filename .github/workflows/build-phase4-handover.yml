@@ -46,7 +46,7 @@ jobs:
           # PMS-VRY Phase 4 Source Handover
 
           - Package build commit: $(git rev-parse HEAD)
-          - Application/test validation head: b535b26eda11a5f42089fe014b39df1309eb279d
+          - Application/test validation head: ad471680b284a902cd1f209ae8c2f6479e77c04c
           - Consolidation pull request: https://github.com/vryburanfh-prog/PMS-VRY/pull/108
 
           ## Package contents
@@ -55,6 +55,7 @@ jobs:
           - src/: dependency-free calculation, adapter, dashboard, and contract modules.
           - tests/: regression suites and fixtures.
           - docs/: modernization roadmap, Phase 4 audit log, transaction matrix, source release-gate review, API/change-set contracts, schema manifest, and Phase 5 evidence inventory.
+- First Administrator bootstrap verifies all 47 manifest tabs and ordered headers; every non-Role_Permissions table must be header-only before bootstrap.
           - .github/: CI workflows and supporting scripts used by the repository.
 
           ## Validation evidence
