@@ -179,6 +179,8 @@ test('TEST source synchronization preserves the original USER_ACCESSING deployme
   assert.match(workflow, /manifest\.webapp\.executeAs/);
   assert.match(workflow, /mode !== "USER_ACCESSING"/);
   assert.match(workflow, /TEST Web App must retain USER_ACCESSING execution mode/);
+  assert.match(workflow, /manifest\.oauthScopes/);
+  assert.match(workflow, /TEST manifest OAuth scopes/);
   assert.match(workflow, /clasp push --force/);
   assert.match(workflow, /clasp pull/);
 });
