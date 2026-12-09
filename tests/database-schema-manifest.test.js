@@ -28,13 +28,14 @@ test('Phase 1–5 schema inventory covers every current DB_CONFIG tab exactly on
   assert.equal(new Set(manifest.tables.map(item => item.tableKey)).size, manifest.tables.length);
 });
 
-test('schema draft fails closed for fresh initialization until legacy headers are recovered', () => {
+test('schema draft remains non-authoritative until source-first schema reconciliation is complete', () => {
   assert.equal(manifest.status, 'DRAFT_INCOMPLETE');
   assert.equal(manifest.authoritativeForFreshInitialization, false);
   assert.equal(manifest.liveDatabaseMutationAuthorized, false);
   assert.ok(manifest.summary.legacyOrPartialHeaderDefinitions > 0);
   assert.ok(manifest.tables.some(item => item.status === 'legacy-base-header-not-yet-canonicalized'));
-  assert.match(manifest.sourceOfTruthPolicy, /Do not initialize a fresh database from this draft/);
+  assert.match(manifest.sourceOfTruthPolicy, /current approved application source and its persisted data contracts are authoritative/i);
+  assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to the canonical schema/i);
 });
 
 test('newer architecture tables are represented, including EVM, governance, change sets and idempotency', () => {
