@@ -1,5 +1,24 @@
 # Phase 4 — Source-Level Security and Release-Gate Review
 
+## Superseding checkpoint — 2026-12-09
+
+**PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
+**Verified application/schema/test head:** `270495cd8cd385cd75f36f0af4b97b509361fe6a`  
+**Disposition:** Source schema approved for guarded separate fresh initialization; TEST deployment and live runtime acceptance remain pending.
+
+| Validation | Result | Run |
+|---|---:|---|
+| Project Controls | 814 passed / 0 failed | [#48307655800](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48307655800) |
+| PMO Snapshot Integrity | 236 passed / 0 failed | [#48307655915](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48307655915) |
+| Project Health | 243 passed / 0 failed | [#48307886791](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48307886791) |
+| **Total** | **1,293 passed / 0 failed** | |
+| Source handover package | Success | [#48307655871](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48307655871) |
+
+The Sub-WBS hierarchy and all Sub-WBS foreign-key fields have been removed from active Apps Script source, API allowlists/contracts, both HTML entry points, project controls, Gantt/progress/workload/reporting, archive/delete logic, Change Set, Governance, EVM, diagnostics, and the canonical/runtime schema manifests. The schema contains 47 required tables (44 DB_CONFIG tabs plus 3 auxiliary tabs), zero optional compatibility tabs, and zero retired Sub-WBS headers.
+
+The approval flag authorizes only guarded creation of a separate fresh database. `liveDatabaseMutationAuthorized=false`; no Google Sheet has been initialized, rebound, reset, or modified, and no Apps Script source sync or WebApp deployment has been performed. Historical review evidence below is retained as a record of earlier checkpoints and is superseded where it conflicts with this section.
+
+
 **Review date:** 2026-12-06  
 **Pull request:** #108 — `pms-modernization/phase4-integration-workflow`  
 **Latest verified application-code commit:** `0eed4eaa85b8046a2af6ea5073f8068f69b3e91d`  
