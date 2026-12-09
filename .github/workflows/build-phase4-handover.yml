@@ -46,7 +46,7 @@ jobs:
           # PMS-VRY Phase 4 Source Handover
 
           - Package build commit: $(git rev-parse HEAD)
-          - Application/test validation head: fe7be031a5c1b7675787bf8a77bce2118ffca629
+          - Application/test validation head: e7270bcc0d546e035852c367396d46a237e772ff
           - Consolidation pull request: https://github.com/vryburanfh-prog/PMS-VRY/pull/108
 
           ## Package contents
