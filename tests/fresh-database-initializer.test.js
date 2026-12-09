@@ -174,20 +174,20 @@ test('owner-run creation entry point cannot create a spreadsheet while the manif
   assert.equal(createCalls, 0, 'non-authoritative schema must block spreadsheet creation before any external side effect');
 });
 
-test('TEST source synchronization refuses an owner-managed database deployment running as the visitor', () => {
+test('TEST source synchronization preserves the original USER_ACCESSING deployment mode', () => {
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/push-phase3-to-integration-test.yml'), 'utf8');
   assert.match(workflow, /manifest\.webapp\.executeAs/);
-  assert.match(workflow, /mode !== "USER_DEPLOYING"/);
-  assert.match(workflow, /TEST Web App must be configured to execute as USER_DEPLOYING/);
+  assert.match(workflow, /mode !== "USER_ACCESSING"/);
+  assert.match(workflow, /TEST Web App must retain USER_ACCESSING execution mode/);
   assert.match(workflow, /clasp push --force/);
   assert.match(workflow, /clasp pull/);
 });
 
-test('owner-executed WebApp keeps end-user identity in the application session token', () => {
+test('USER_ACCESSING WebApp resolves the explicit database under each accessing user identity', () => {
   const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const presentationHtml = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
-  assert.match(databaseSource, /PM_DATABASE_BINDING_OWNER_EMAIL/);
-  assert.match(databaseSource, /Session\.getEffectiveUser\(\)\.getEmail\(\)/);
+  assert.doesNotMatch(databaseSource, /PM_DATABASE_BINDING_OWNER_EMAIL/);
+  assert.doesNotMatch(databaseSource, /Session\.getEffectiveUser\(\)\.getEmail\(\)/);
   assert.match(databaseSource, /SpreadsheetApp\.openById\(configuredId\)/);
   assert.match(securitySource, /const session = findValidAuthSession_\(token\)/);
   assert.match(securitySource, /AUTH_CALL_TOKEN_ = String\(token \|\| ''\)/);
@@ -203,6 +203,7 @@ test('owner-executed WebApp keeps end-user identity in the application session t
     assert.match(html, /apiDispatchV2\(prop, args, token, '', idempotencyKey\)/);
   }
 });
+
 
 function resolveDatabaseBindingForTest_(options) {
   const source = databaseSource;
@@ -234,58 +235,43 @@ function resolveDatabaseBindingForTest_(options) {
   return { spreadsheet: context.getMasterSpreadsheet_(), openedIds };
 }
 
-test('explicit database binding opens only the configured spreadsheet for the verified deploying owner', () => {
+test('explicit database binding opens the configured spreadsheet for the accessing user without an owner-only gate', () => {
   const id = 'TEST_DATABASE_SPREADSHEET_ID_1234567890';
   const target = { getId: () => id };
   const result = resolveDatabaseBindingForTest_({
-    properties: {
-      PM_DATABASE_SPREADSHEET_ID: id,
-      PM_DATABASE_BINDING_OWNER_EMAIL: 'Owner@Example.com'
-    },
-    effectiveEmail: 'owner@example.com',
+    properties: { PM_DATABASE_SPREADSHEET_ID: id },
+    effectiveEmail: 'external-user@example.test',
     openedSpreadsheet: target
   });
   assert.equal(result.spreadsheet, target);
   assert.deepEqual(result.openedIds, [id]);
 });
 
-test('explicit database binding fails closed for missing or mismatched deploying owner', () => {
+test('explicit database binding does not use the deploying-owner property as a visitor access gate', () => {
   const id = 'TEST_DATABASE_SPREADSHEET_ID_1234567890';
-  for (const ownerEmail of ['', 'different@example.com']) {
-    const openedIds = [];
-    assert.throws(() => resolveDatabaseBindingForTest_({
-      properties: {
-        PM_DATABASE_SPREADSHEET_ID: id,
-        PM_DATABASE_BINDING_OWNER_EMAIL: ownerEmail
-      },
-      effectiveEmail: 'owner@example.com',
-      openedSpreadsheet: { getId: () => id },
-      openedIds
-    }), /restricted to the verified deploying account/i);
-    assert.deepEqual(openedIds, [], 'owner mismatch must be rejected before opening any spreadsheet');
-  }
+  const target = { getId: () => id };
+  const result = resolveDatabaseBindingForTest_({
+    properties: {
+      PM_DATABASE_SPREADSHEET_ID: id,
+      PM_DATABASE_BINDING_OWNER_EMAIL: 'different-owner@example.test'
+    },
+    effectiveEmail: 'current-visitor@example.test',
+    openedSpreadsheet: target
+  });
+  assert.equal(result.spreadsheet, target);
+  assert.deepEqual(result.openedIds, [id]);
 });
 
 test('explicit database binding fails closed on invalid ID, open failure, or returned-ID mismatch', () => {
-  const owner = 'owner@example.com';
   assert.throws(() => resolveDatabaseBindingForTest_({
-    properties: { PM_DATABASE_SPREADSHEET_ID: 'bad', PM_DATABASE_BINDING_OWNER_EMAIL: owner },
-    effectiveEmail: owner
+    properties: { PM_DATABASE_SPREADSHEET_ID: 'bad' }
   }), /PM_DATABASE_SPREADSHEET_ID is invalid/i);
   assert.throws(() => resolveDatabaseBindingForTest_({
-    properties: {
-      PM_DATABASE_SPREADSHEET_ID: 'TEST_DATABASE_SPREADSHEET_ID_1234567890',
-      PM_DATABASE_BINDING_OWNER_EMAIL: owner
-    },
-    effectiveEmail: owner,
+    properties: { PM_DATABASE_SPREADSHEET_ID: 'TEST_DATABASE_SPREADSHEET_ID_1234567890' },
     openError: true
-  }), /could not be opened/i);
+  }), /could not be opened by the current Apps Script user/i);
   assert.throws(() => resolveDatabaseBindingForTest_({
-    properties: {
-      PM_DATABASE_SPREADSHEET_ID: 'TEST_DATABASE_SPREADSHEET_ID_1234567890',
-      PM_DATABASE_BINDING_OWNER_EMAIL: owner
-    },
-    effectiveEmail: owner,
+    properties: { PM_DATABASE_SPREADSHEET_ID: 'TEST_DATABASE_SPREADSHEET_ID_1234567890' },
     openedSpreadsheet: { getId: () => 'ANOTHER_DATABASE_SPREADSHEET_ID_123456789' }
   }), /identity mismatch/i);
 });
@@ -293,6 +279,24 @@ test('explicit database binding fails closed on invalid ID, open failure, or ret
 test('active-container database fallback is editor-only and missing WebApp binding fails clearly', () => {
   const active = { getId: () => 'CONTAINER_DATABASE' };
   const result = resolveDatabaseBindingForTest_({ activeSpreadsheet: active });
+  assert.equal(result.spreadsheet, active);
+  assert.deepEqual(result.openedIds, []);
+  assert.throws(() => resolveDatabaseBindingForTest_({}), /Configure the explicit TEST database spreadsheet ID/i);
+});
+
+test('login keeps explicit Google sign-in and password login but does not invoke One Tap', () => {
+  const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(indexHtml, /google\.accounts\.id\.renderButton/);
+  assert.match(indexHtml, /apiLoginWithGoogleCredential\(response\.credential\)/);
+  assert.match(indexHtml, /apiLoginWithPassword/);
+  assert.match(indexHtml, /function retryGoogleAuthentication_\(\)/);
+  assert.match(indexHtml, /Select the Google sign-in button above to try again/);
+  assert.doesNotMatch(indexHtml, /googleOneTapPromptAttempted_|promptGoogleIdentityIfEligible_|google\.accounts\.id\.prompt/);
+  const retryStart = indexHtml.indexOf('function retryGoogleAuthentication_()');
+  const retryEnd = indexHtml.indexOf('\n    function logoutPmo_()', retryStart);
+  assert.ok(retryStart >= 0 && retryEnd > retryStart, 'Google retry handler must exist');
+  assert.doesNotMatch(indexHtml.slice(retryStart, retryEnd), /apiGetSessionContext/);
+});
   assert.equal(result.spreadsheet, active);
   assert.deepEqual(result.openedIds, []);
   assert.throws(() => resolveDatabaseBindingForTest_({}), /Web App deployments require a verified owner-managed database binding/i);
