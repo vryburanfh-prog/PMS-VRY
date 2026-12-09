@@ -262,3 +262,15 @@ test('admin user status rendering treats Boolean false and textual FALSE as inac
   assert.ok(!html.includes("String(u.Is_Active || 'TRUE')"),
     'Boolean false must not be replaced by the default-active value');
 });
+
+
+test('password-login indicators require an active credential with a non-empty username', () => {
+  const list = extractFunction('apiGetUsersList');
+  assert.match(list, /isTruthySheetFlag_\(r\.Is_Active\) && String\(r\.Username \|\| ''\)\.trim\(\)/,
+    'Gmail-only or incomplete credential rows must not expose password-login controls');
+  assert.match(list, /Has_Password_Login: passwordUserIds\.has/);
+  const reset = extractFunction('apiAdminResetPassword');
+  assert.match(reset, /!isTruthySheetFlag_\(credential\.Is_Active\)/);
+  assert.match(reset, /!String\(credential\.Username \|\| ''\)\.trim\(\)/,
+    'server-side reset must reject inactive or incomplete password credentials');
+});
