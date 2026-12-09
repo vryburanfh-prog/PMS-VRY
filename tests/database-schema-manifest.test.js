@@ -137,9 +137,9 @@ test('Apps Script runtime schema projection matches the canonical JSON manifest 
   });
 });
 
-test('schema draft remains non-authoritative until source-first schema reconciliation is complete', () => {
-  assert.equal(manifest.status, 'DRAFT_INCOMPLETE');
-  assert.equal(manifest.authoritativeForFreshInitialization, false);
+test('source-derived schema is approved for fresh initialization without authorizing live database mutation', () => {
+  assert.equal(manifest.status, 'SOURCE_SCHEMA_APPROVED');
+  assert.equal(manifest.authoritativeForFreshInitialization, true);
   assert.equal(manifest.liveDatabaseMutationAuthorized, false);
   assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 0);
   assert.deepEqual(manifest.unresolvedRequiredHeaderTables, []);
@@ -154,7 +154,8 @@ test('schema draft remains non-authoritative until source-first schema reconcili
   assert.match(optionalCompatibility[0].reason, /not required for a fresh database/i);
   assert.match(manifest.statusReason, /source-derived ordered headers/i);
   assert.match(manifest.sourceOfTruthPolicy, /current approved application source and its persisted data contracts are authoritative/i);
-  assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to the canonical schema/i);
+  assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to this canonical schema/i);
+  assert.match(manifest.sourceOfTruthPolicy, /does not authorize binding, repointing, migrating, or modifying/i);
 });
 
 function sourceObjectFields(source, functionName, variableName, assignmentOnly) {
