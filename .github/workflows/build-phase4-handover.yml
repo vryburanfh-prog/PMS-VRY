@@ -46,7 +46,7 @@ jobs:
           # PMS-VRY Phase 4 Source Handover
 
           - Package build commit: $(git rev-parse HEAD)
-          - Application/test validation head: ad471680b284a902cd1f209ae8c2f6479e77c04c
+          - Application/test validation head: fe7be031a5c1b7675787bf8a77bce2118ffca629
           - Consolidation pull request: https://github.com/vryburanfh-prog/PMS-VRY/pull/108
 
           ## Package contents
@@ -55,16 +55,16 @@ jobs:
           - src/: dependency-free calculation, adapter, dashboard, and contract modules.
           - tests/: regression suites and fixtures.
           - docs/: modernization roadmap, Phase 4 audit log, transaction matrix, source release-gate review, API/change-set contracts, schema manifest, and Phase 5 evidence inventory.
-          - First Administrator bootstrap verifies all 47 manifest tabs and ordered headers; every non-Role_Permissions table must be header-only before bootstrap.
+          - First Administrator bootstrap verifies all 47 manifest tabs and ordered headers; every non-Role_Permissions table must be header-only before bootstrap.\n          - DatabaseSchemaAudit.gs provides an owner-only read-only audit with tab counts, row counts, and ordered-header hashes.
           - .github/: CI workflows and supporting scripts used by the repository.
 
           ## Validation evidence
 
           On the application/test head above, the three existing free GitHub Actions workflows passed:
-          - Project Controls: 823/823
+          - Project Controls: 829/829
           - Project Health: 243/243
           - PMO Snapshot Insert Integrity: 236/236
-          - Total: 1,302 passed / 0 failed
+          - Total: 1,308 passed / 0 failed
 
           These are Node/VM/mock/static tests. They are not live Apps Script, Google Sheets, real Google identity, browser, or production acceptance tests.
 
