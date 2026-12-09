@@ -2806,7 +2806,7 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
 }
 function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, existing, prefix, padLength,
     ctx, createAction, updateAction, moduleName, createDescription, updateDescription,
-    auditRecordIdOverride, auditPreviousValue, auditNewValue, transactionMetadata) {
+    auditRecordIdOverride, auditPreviousValue, auditNewValue, transactionMetadata, afterIdGeneratedFn) {
   const lock = LockService.getScriptLock();
   if (!lock.hasLock()) throw new Error('Save/audit transaction requires the ScriptLock.');
   let recordId = isUpdate ? String(existing[idColumn] || '').trim() : '';
@@ -2827,7 +2827,7 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
       }).map(function (row) { return String(row.Audit_ID || '').trim(); });
       updateRecordById_(tabName, idColumn, recordId, record);
     } else {
-      recordId = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record);
+      recordId = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record, null, afterIdGeneratedFn);
       if (!auditRecordId) auditRecordId = recordId;
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
         return String(row.Action || '') === String(action) &&
@@ -3140,12 +3140,15 @@ function apiSaveMainWbs(payload) {
 
   let mainWbsId = isUpdate ? String(payload.Main_WBS_ID).trim() : '';
   const mainWbsCode = String(payload.WBS_Code || mainWbsId).trim();
-  if (!mainWbsCode) throw new Error('Main WBS Code is required.');
-  if ((getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).some(function (x) {
-    return String(x.Project_ID) === String(payload.Project_ID) &&
-      String(x.WBS_Code || x.Main_WBS_ID || '').trim().toLowerCase() === mainWbsCode.toLowerCase() &&
-      String(x.Main_WBS_ID) !== mainWbsId && !isTruthySheetFlag_(x.Is_Archived);
-  })) throw new Error('Duplicate Main WBS Code in this project.');
+  const assertUniqueMainWbsCode = function (code, excludedId) {
+    if (!code) throw new Error('Main WBS Code is required.');
+    if ((getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).some(function (x) {
+      return String(x.Project_ID) === String(payload.Project_ID) &&
+        String(x.WBS_Code || x.Main_WBS_ID || '').trim().toLowerCase() === code.toLowerCase() &&
+        String(x.Main_WBS_ID) !== String(excludedId || '') && !isTruthySheetFlag_(x.Is_Archived);
+    })) throw new Error('Duplicate Main WBS Code in this project.');
+  };
+  if (isUpdate) assertUniqueMainWbsCode(mainWbsCode, mainWbsId);
   const now = getNowTimestamp_();
   const record = {
     Main_WBS_ID: mainWbsId,
@@ -3174,7 +3177,12 @@ function apiSaveMainWbs(payload) {
 
   mainWbsId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record, isUpdate, existing,
     'MWBS', 3, ctx, 'CREATE_MAIN_WBS', 'UPDATE_MAIN_WBS', 'WBS_Schedule',
-    'Created Main WBS', 'Updated Main WBS');
+    'Created Main WBS', 'Updated Main WBS', undefined, undefined, undefined, undefined,
+    function (createdRecord, generatedId) {
+      const resolvedCode = String(createdRecord.WBS_Code || generatedId).trim();
+      assertUniqueMainWbsCode(resolvedCode, generatedId);
+      createdRecord.WBS_Code = resolvedCode;
+    });
 
   return { success: true, mainWbs: record };
   } finally {
