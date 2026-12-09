@@ -75,6 +75,7 @@ test('Client project reads require an active project assignment and cannot write
     PERMISSION_ACTIONS_: ['view', 'create', 'edit', 'delete', 'approve', 'import', 'export'],
     DB_CONFIG: { TABS: { PROJECTS: 'Projects' } },
     findRecordRowById_: () => ({ Project_ID: 'P-CLIENT-1', Project_Status: 'Active' }),
+    isTruthySheetFlag_: () => false,
     assertProjectAssignment_: (ctx, pid) => {
       if (!ctx.assignedProjectIds.includes(pid)) throw new Error('Project access denied');
       return ctx;
@@ -219,4 +220,33 @@ test('fresh Role_Permissions bootstrap refuses execution outside the trusted own
   vm.runInContext(extract('initializeDefaultRolePermissions'), context);
   assert.throws(() => context.initializeDefaultRolePermissions(), /script owner \/ trusted maintainer/);
   assert.equal(seeded, false);
+});
+
+test('Client portfolio project summary uses an allowlist and excludes internal project fields', () => {
+  const start = source.indexOf('function sanitizeClientProjectSummary_(');
+  assert.ok(start >= 0, 'Client project sanitizer must exist');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}' && --depth === 0) { end = i + 1; break; }
+  }
+  assert.ok(end > start, 'Client project sanitizer must be extractable');
+  const sanitize = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+    nullableProgressPercent_: value => value == null ? null : Number(value)
+  });
+  const result = sanitize({
+    Project_ID: 'P-1', Project_Name: 'Client Project', Client: 'Client A',
+    Project_Status: 'Active', Project_Health: 'Green',
+    Overall_Actual_Progress: '25', Overall_Planned_Progress: '30',
+    Budget_Amount: 999999, Actual_Spend: 12345, Project_Manager: 'Internal PM',
+    Remarks: 'Internal PMO note', Risk_Reserve: 5000
+  });
+  assert.equal(result.Project_ID, 'P-1');
+  assert.equal(result.Overall_Actual_Progress, 25);
+  assert.equal(Object.hasOwn(result, 'Budget_Amount'), false);
+  assert.equal(Object.hasOwn(result, 'Actual_Spend'), false);
+  assert.equal(Object.hasOwn(result, 'Project_Manager'), false);
+  assert.equal(Object.hasOwn(result, 'Remarks'), false);
+  assert.equal(Object.hasOwn(result, 'Risk_Reserve'), false);
 });
