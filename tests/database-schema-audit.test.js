@@ -141,7 +141,7 @@ test('read-only schema audit output contains counts and hashes but no user or cr
   const fixture = createFixture();
   const report = fixture.context.auditPmsDatabaseSchemaReadOnly_(TARGET_ID);
   const serialized = JSON.stringify(report);
-  assert.match(serialized, /headerHash/);
+  assert.match(serialized, /HeaderHash/);
   assert.match(serialized, /rowCount/);
   assert.doesNotMatch(serialized, /owner@example\.test|Password_Hash|Token_Hash/);
 });
