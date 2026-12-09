@@ -70,15 +70,18 @@ When the explicit ID is present, `getMasterSpreadsheet_()` verifies the ID forma
 
 The candidate architecture is to deploy the WebApp as `USER_DEPLOYING` (the trusted owner) while retaining application-level user identity through the existing token-based authentication flow. The current browser client routes API calls through `PMS_SERVER_RUN` → `apiDispatchV2` → `apiDispatch`, passing a session token. Google sign-in validates the Google ID token and creates an app session; password sign-in also creates an app session. Authenticated API calls resolve the user from that session token rather than substituting the script owner identity. The no-token `Session.getActiveUser()` path remains for unauthenticated detection/editor contexts and must be covered by tests.
 
-Before adopting this candidate, validate on a disposable test instance:
-1. Google OAuth login and non-Google/password login under `USER_DEPLOYING`.
-2. Session-token propagation, expiry, logout, role checks, project assignment checks, and audit actor identity across every API wrapper.
-3. Owner-only initialization of trusted administrators and default role permissions from the Apps Script editor.
-4. Installable trigger execution and digest/report behavior under the owner identity.
-5. Backend spreadsheet access remains owner-only; application users are not granted direct access to the database file.
-6. A failed binding or rollback restores the previous property values and never points the WebApp at an unverified spreadsheet.
+The TEST project must be prepared for this candidate before source synchronization:
+1. Set the isolated TEST Apps Script project's manifest to `webapp.executeAs = USER_DEPLOYING`. This changes TEST project configuration only; it does not publish or replace an existing WebApp deployment. The source-sync workflow now checks this field and refuses to push if it is unset or still `USER_ACCESSING`.
+2. Synchronize the approved Phase 4 source to the verified TEST Script ID and pull it back for exact content comparison.
+3. Create or update a TEST WebApp deployment as `USER_DEPLOYING` only after source synchronization and the TEST database target are verified.
+4. Validate Google OAuth login and non-Google/password login under `USER_DEPLOYING`.
+5. Validate session-token propagation, expiry, logout, role checks, project assignment checks, and audit actor identity across every API wrapper.
+6. Validate owner-only initialization of trusted administrators and default role permissions from the Apps Script editor.
+7. Validate installable trigger execution and digest/report behavior under the owner identity.
+8. Verify backend spreadsheet access remains owner-only; application users are not granted direct access to the database file.
+9. Verify a failed binding or rollback restores the previous property values and never points the WebApp at an unverified spreadsheet.
 
-Only after those tests pass should the deployment manifest be changed to `USER_DEPLOYING` and a separate controlled owner action set the two Script Properties. The initializer must create the new spreadsheet and report its ID/URL and `bindingState: "not_bound"`; it must not set the properties or switch the running WebApp automatically. Binding the new database is a separate, explicitly authorized cutover action with a recorded previous target and rollback path.
+The initializer must create the new spreadsheet and report its ID/URL and `bindingState: "not_bound"`; it must not set the properties or switch the running WebApp automatically. Do not set `PM_DATABASE_SPREADSHEET_ID` or `PM_DATABASE_BINDING_OWNER_EMAIL` until the TEST spreadsheet has been independently verified and the owner explicitly authorizes binding. Binding the new database is a separate cutover action with a recorded previous target and rollback path.
 
 ### First Administrator bootstrap requirement
 
