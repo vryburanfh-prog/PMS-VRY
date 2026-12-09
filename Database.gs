@@ -142,6 +142,17 @@ function getCachedTableRecords_(tabName) {
   return records;
 }
 
+function formatDatabaseCellValue_(value, header) {
+  if (!(value instanceof Date)) return value;
+  // Google Sheets may coerce timestamp strings (yyyy-MM-dd HH:mm:ss) into
+  // Date cells. Preserve their time component so transaction after-images
+  // compare against the exact timestamp that was written. Date-only columns
+  // retain their existing yyyy-MM-dd representation.
+  const isTimestampColumn = /(?:_At|_Updated|_Timestamp|_Until|_Time)$/i.test(String(header || '').trim());
+  return Utilities.formatDate(value, Session.getScriptTimeZone(),
+    isTimestampColumn ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd');
+}
+
 function getTableRecords_(tabName) {
   const ss = getMasterSpreadsheet_();
   const sheet = ss.getSheetByName(tabName);
@@ -165,10 +176,7 @@ function getTableRecords_(tabName) {
 
     const obj = { _rowIndex: r + 1 };
     for (let c = 0; c < headers.length; c++) {
-      let val = row[c];
-      if (val instanceof Date) {
-        val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-      }
+      const val = formatDatabaseCellValue_(row[c], headers[c]);
       obj[headers[c]] = val;
     }
     records.push(obj);
