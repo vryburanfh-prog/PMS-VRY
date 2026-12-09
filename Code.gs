@@ -9957,7 +9957,8 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
   };
   var spec = map[key];
   if (!spec) throw new Error('Report export is not available for this module.');
-  var reportCtx = assertPermission_(spec[0], 'view', pid);
+  // This endpoint produces downloadable report rows, so require Export rather than View.
+  var reportCtx = assertPermission_(spec[0], 'export', pid);
   var canViewProject = Boolean(reportCtx.isAdmin ||
     (reportCtx.permissions && reportCtx.permissions['Projects'] && reportCtx.permissions['Projects'].view));
   var project = canViewProject
