@@ -51,6 +51,18 @@ function harness(existingIds, failWrite, persistThenThrow, mutateThenThrow) {
   return { fn, rows, events, setLockHeld: value => { lockHeld = Boolean(value); } };
 }
 
+test('generated-ID callback runs after ID assignment and before row mapping', () => {
+  const h = harness([], false);
+  const record = { Name: 'Main WBS', Project_ID: 'P-1', Remarks: '' };
+  const id = h.fn('Project_Baselines', 'Baseline_ID', 'MWBS', 3, record, null, (row, generatedId) => {
+    assert.equal(row.Baseline_ID, generatedId);
+    row.Remarks = generatedId;
+  });
+  assert.equal(id, 'MWBS-001');
+  assert.equal(record.Remarks, 'MWBS-001');
+  assert.deepEqual(Array.from(h.rows.at(-1)), ['Main WBS', 'P-1', 'MWBS-001', 'MWBS-001']);
+});
+
 test('generated ID and row insertion are performed under one lock; header mapping and collision retry work', () => {
   const h = harness(['BL-001', 'BL-002'], false);
   const record = { Name: 'Baseline', Project_ID: 'P-1', Remarks: 'test' };
@@ -158,6 +170,16 @@ test('progress log create path uses atomic ID insert and keeps update behavior',
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID'"));
 });
 
+
+test('Main WBS save defaults an omitted WBS_Code to the atomically generated Main_WBS_ID', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveMainWbs(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.match(fn, /String\\(createdRecord\\.WBS_Code \\|\\| generatedId\\)\\.trim\\(\\)/);
+  assert.match(fn, /assertUniqueMainWbsCode\\(resolvedCode, generatedId\\)/);
+  assert.match(fn, /WBS_Code: mainWbsCode/);
+});
 
 test('Main WBS create path uses atomic generated ID insert and retains edit path', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
