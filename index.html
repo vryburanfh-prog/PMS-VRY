@@ -8822,6 +8822,20 @@ function canManageProject_() {
 
     function closeEditUserModal_() { document.getElementById('user-edit-modal').classList.add('hidden'); }
 
+    function userRecordMatchesEditPayload_(user, payload) {
+      if (!user || !payload) return false;
+      const normalizeText = value => String(value == null ? '' : value).trim();
+      const normalizeIds = values => (Array.isArray(values) ? values : [])
+        .map(value => normalizeText(value)).filter(Boolean).sort();
+      const currentDepartment = normalizeText(user.Department || user.Department_Or_Team);
+      return normalizeText(user.Email).toLowerCase() === normalizeText(payload.email).toLowerCase() &&
+        normalizeText(user.Full_Name) === normalizeText(payload.fullName) &&
+        normalizeText(user.Role_Name) === normalizeText(payload.roleName) &&
+        currentDepartment === normalizeText(payload.department) &&
+        normalizeText(user.Position) === normalizeText(payload.position) &&
+        JSON.stringify(normalizeIds(user.Assigned_Project_IDs)) === JSON.stringify(normalizeIds(payload.assignedProjectIds));
+    }
+
     function handleEditUserSubmit(e) {
       e.preventDefault();
       if (!canManageUsers_()) return alert('Administrator access required.');
@@ -8836,29 +8850,37 @@ function canManageProject_() {
       };
       const btn = document.getElementById('btn-save-user-edit');
       btn.disabled = true; btn.textContent = 'Saving...';
-      PMS_SERVER_RUN.withSuccessHandler(res => {
-        btn.disabled = false; btn.textContent = 'Save Changes';
-        const failure = getPmsApiFailureMessage_(res, 'The server did not confirm the user update.');
-        if (failure) {
-          alert('Unable to update user: ' + failure);
-          return;
-        }
-        const updated = res && res.user;
-        if (!updated || String(updated.User_ID || '').trim() !== String(id || '').trim()) {
-          alert('The server reported success but did not return the matching updated User_ID. Refresh the list and inspect the database.');
-          return;
-        }
-        closeEditUserModal_();
+
+      // The RPC may return a legacy or versioned response. Verify the persisted
+      // record through a fresh list read instead of treating response shape as
+      // proof that the write failed (or succeeded).
+      const verifySavedUser = responseMessage => {
         reloadAdminUsersList_((users, readError) => {
+          btn.disabled = false; btn.textContent = 'Save Changes';
           const current = Array.isArray(users) ? users.find(user =>
             String(user.User_ID || '').trim() === String(id || '').trim()) : null;
-          if (readError || !current) {
-            alert('The update was accepted, but the refreshed user list could not verify the account. Check the Users sheet and deployment.');
+          if (!readError && userRecordMatchesEditPayload_(current, payload)) {
+            closeEditUserModal_();
+            const msgEl = document.getElementById('admin-user-status-msg');
+            if (msgEl) {
+              msgEl.className = 'text-sm font-medium text-emerald-700';
+              msgEl.textContent = 'User changes saved and verified from the Users sheet.';
+            }
+            return;
           }
+          const detail = readError ? readError.message :
+            (current ? 'The refreshed user record does not match the submitted changes.' : 'The user was not found in the refreshed user list.');
+          alert('Unable to verify the user update: ' + detail +
+            (responseMessage ? ' Server response: ' + responseMessage : '') +
+            ' Do not submit again until the Users sheet has been checked.');
         });
+      };
+
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        const failure = getPmsApiFailureMessage_(res, '');
+        verifySavedUser(failure);
       }).withFailureHandler(err => {
-        btn.disabled = false; btn.textContent = 'Save Changes';
-        alert('Unable to update user: ' + (err.message || 'Unknown server error'));
+        verifySavedUser(err && err.message ? err.message : 'The server call did not return a confirmation.');
       }).apiUpdateUser(id, payload);
     }
 
