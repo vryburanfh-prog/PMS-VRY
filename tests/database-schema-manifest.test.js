@@ -32,10 +32,133 @@ test('schema draft remains non-authoritative until source-first schema reconcili
   assert.equal(manifest.status, 'DRAFT_INCOMPLETE');
   assert.equal(manifest.authoritativeForFreshInitialization, false);
   assert.equal(manifest.liveDatabaseMutationAuthorized, false);
-  assert.ok(manifest.summary.legacyOrPartialHeaderDefinitions > 0);
-  assert.ok(manifest.tables.some(item => item.status === 'legacy-base-header-not-yet-canonicalized'));
+  assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 0);
+  assert.deepEqual(manifest.unresolvedRequiredHeaderTables, []);
+  assert.equal(manifest.summary.legacyOrPartialHeaderDefinitions, 1);
+  assert.equal(manifest.summary.sourceFirstReconciledTables, 18);
+  assert.match(manifest.statusReason, /source-derived ordered headers/i);
   assert.match(manifest.sourceOfTruthPolicy, /current approved application source and its persisted data contracts are authoritative/i);
   assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to the canonical schema/i);
+});
+
+function sourceObjectFields(source, functionName, variableName, assignmentOnly) {
+  const marker = 'function ' + functionName + '(';
+  const functionStart = source.indexOf(marker);
+  assert.notEqual(functionStart, -1, 'missing source function ' + functionName);
+  const afterStart = source.slice(functionStart);
+  const nextFunction = afterStart.slice(marker.length).search(/^function\s+[A-Za-z0-9_$]+\s*\(/m);
+  const body = afterStart.slice(0, nextFunction < 0 ? afterStart.length : marker.length + nextFunction);
+  const assignment = assignmentOnly
+    ? new RegExp('\\b' + variableName + '\\s*=\\s*\\{')
+    : new RegExp('(?:const|let|var)\\s+' + variableName + '\\s*=\\s*\\{');
+  const match = assignment.exec(body);
+  assert.ok(match, 'missing ' + variableName + ' object in ' + functionName);
+  const open = body.indexOf('{', match.index);
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+  const fields = [];
+  for (let i = open; i < body.length; i++) {
+    const ch = body[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (ch === '\\\\') escaped = true;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (depth === 1 && /[A-Za-z_$]/.test(ch) &&
+        (i === open + 1 || !/[A-Za-z0-9_$\\.]/.test(body[i - 1]))) {
+      const key = body.slice(i).match(/^([A-Za-z_$][A-Za-z0-9_$]*)\\s*:/);
+      if (key) fields.push(key[1]);
+    }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) break;
+    }
+  }
+  return [...new Set(fields)];
+}
+
+function sourceRegistryFields(html, registryName) {
+  const start = html.indexOf('const REGISTRY_SCHEMAS = {');
+  assert.notEqual(start, -1, 'REGISTRY_SCHEMAS must exist');
+  const end = html.indexOf('\\n    };', start);
+  assert.ok(end > start, 'REGISTRY_SCHEMAS must terminate');
+  const block = html.slice(start, end);
+  const entryStart = block.indexOf("'" + registryName + "': {");
+  assert.notEqual(entryStart, -1, 'missing UI registry ' + registryName);
+  const rest = block.slice(entryStart);
+  const nextEntry = rest.slice(1).search(/^\\s*'[A-Za-z ]+':\\s*\\{/m);
+  const entry = nextEntry < 0 ? rest : rest.slice(0, nextEntry + 1);
+  return [...entry.matchAll(/\\{\\s*name:\\s*'([^']+)'/g)].map(match => match[1]);
+}
+
+test('all 18 required legacy-gap tables now match source-derived field contracts and ordered headers', () => {
+  const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const metadata = key => manifest.tables.find(item => item.tableKey === key).changeSetMetadataHeaders || [];
+  const appendMetadata = (fields, key) => fields.concat(metadata(key).filter(field => !fields.includes(field)));
+  const registry = {
+    Milestones: ['MILESTONES', 'Milestone_ID'],
+    Deliverables: ['DELIVERABLES', 'Deliverable_ID'],
+    Permits: ['PERMITS', 'Permit_ID'],
+    Risks: ['RISKS', 'Risk_ID'],
+    Issues: ['ISSUES', 'Issue_ID'],
+    Repository: ['REPOSITORY', 'Repository_ID'],
+    Approvals: ['APPROVALS', 'Approval_ID']
+  };
+  const expected = {
+    USERS: sourceObjectFields(code, 'apiCreateUser', 'newUser', true),
+    SYSTEM_SETTINGS: ['Setting_Key', 'Setting_Value'],
+    PROJECTS: sourceObjectFields(code, 'apiCreateProject', 'record'),
+    MAIN_WBS: appendMetadata(sourceObjectFields(code, 'apiSaveMainWbs', 'record'), 'MAIN_WBS'),
+    ACTIVITIES: appendMetadata(sourceObjectFields(code, 'apiSaveActivity', 'record'), 'ACTIVITIES'),
+    DEPENDENCIES: sourceObjectFields(code, 'apiSaveExecutionDependency', 'record'),
+    PROGRESS_UPDATES: sourceObjectFields(code, 'apiSaveProgressLog', 'record'),
+    WEEKLY_REPORTS: sourceObjectFields(code, 'apiSaveWeeklyReport', 'record'),
+    TEAM_WORKLOAD: appendMetadata(sourceObjectFields(code, 'apiSaveTeamWorkloadAssignment', 'record'), 'TEAM_WORKLOAD'),
+    PROCUREMENT: sourceObjectFields(code, 'apiSaveProcurementItem', 'record'),
+    FINANCIAL: appendMetadata(sourceObjectFields(code, 'apiSaveFinancialItem', 'record'), 'FINANCIAL')
+  };
+  for (const [uiKey, [tableKey, idField]] of Object.entries(registry)) {
+    let fields = [idField, 'Project_ID', ...sourceRegistryFields(html, uiKey)];
+    if (uiKey === 'Risks') {
+      const impactIndex = fields.indexOf('Impact_Level');
+      fields.splice(impactIndex + 1, 0, 'Risk_Rating');
+      fields = appendMetadata(fields, tableKey);
+    }
+    expected[tableKey] = fields;
+  }
+
+  for (const [tableKey, headers] of Object.entries(expected)) {
+    const table = manifest.tables.find(item => item.tableKey === tableKey);
+    assert.ok(table, 'missing manifest table ' + tableKey);
+    assert.deepEqual(table.headers, headers, tableKey + ' headers differ from current source contract');
+    assert.equal(new Set(table.headers).size, table.headers.length, tableKey + ' has duplicate canonical headers');
+  }
+
+  const users = manifest.tables.find(item => item.tableKey === 'USERS');
+  assert.ok(users.additiveHeaders.includes('Role_ID'));
+  assert.ok(users.additiveHeaders.includes('Department_Or_Team'));
+  assert.ok(users.additiveHeaders.includes('Assigned_Project_IDs'));
+  assert.ok(!users.headers.includes('Assigned_Project_IDs'),
+    'legacy Assigned_Project_IDs is a migration input, not a fresh-database field');
+  const settings = manifest.tables.find(item => item.tableKey === 'SYSTEM_SETTINGS');
+  assert.equal(settings.operationalDataPolicy, 'headers-only-no-seed');
+
+  const configMatch = code.match(/const CONTROLS_REGISTRY_CONFIG = \\{([\\s\\S]*?)\\n\\};/);
+  assert.ok(configMatch, 'server-side CONTROLS_REGISTRY_CONFIG must exist');
+  const configKeys = [...configMatch[1].matchAll(/^\\s*([A-Za-z]+):\\s*\\{\\s*idCol:\\s*'([^']+)'/gm)]
+    .map(match => [match[1], match[2]]);
+  assert.deepEqual(configKeys.map(entry => entry[0]).sort(), Object.keys(registry).sort());
+  for (const [name, [tableKey, idField]] of Object.entries(registry)) {
+    assert.ok(configKeys.some(entry => entry[0] === name && entry[1] === idField),
+      'server registry ID mapping differs for ' + name);
+    const table = manifest.tables.find(item => item.tableKey === tableKey);
+    assert.ok(table.headers.includes(idField));
+  }
 });
 
 test('newer architecture tables are represented, including EVM, governance, change sets and idempotency', () => {
@@ -149,7 +272,7 @@ test('retired Sub WBS compatibility tab is not a fresh-initialization header blo
   assert.equal(subWbs.freshInitializationRequired, false);
   assert.equal(subWbs.status, 'retired-optional-compatibility-no-fresh-header');
   assert.equal(manifest.summary.optionalCompatibilityTablesWithoutFreshHeader, 1);
-  assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 18);
-  assert.equal(manifest.unresolvedRequiredHeaderTables.length, 18);
+  assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 0);
+  assert.equal(manifest.unresolvedRequiredHeaderTables.length, 0);
   assert.ok(!manifest.unresolvedRequiredHeaderTables.includes('SUB_WBS'));
 });
