@@ -55,14 +55,45 @@ A fresh database is accepted only when all Phase 1–5 canonical modules and hea
 
 ## WebApp-to-database binding requirement
 
-A header-only spreadsheet created with `SpreadsheetApp.create()` is not, by itself, a runnable PMS installation. The current `getMasterSpreadsheet_()` resolves the database using `SpreadsheetApp.getActiveSpreadsheet()`, and the existing WebApp deployment belongs to the current container-bound Apps Script project. Therefore, fresh-database provisioning must explicitly solve how the same approved application source and WebApp will use the new spreadsheet.
+A header-only spreadsheet created with `SpreadsheetApp.create()` is not, by itself, a runnable PMS installation. The current `getMasterSpreadsheet_()` originally resolved the database through `SpreadsheetApp.getActiveSpreadsheet()`. Google Apps Script documentation states that the bound-container active-spreadsheet methods are not available when a bound script runs as a WebApp. A copied container or a new standalone spreadsheet therefore does not, by itself, solve WebApp database access. The WebApp must use an explicit, validated database target.
 
-Before implementing the final initializer or declaring a fresh database ready, choose and test one supported binding strategy:
+### Preferred candidate — owner-executed WebApp with explicit database binding
 
-1. A verified copy/provisioning flow that preserves or creates the required container-bound Apps Script association and WebApp deployment; or
-2. A controlled, owner-managed database binding configuration (for example, a validated Script Property) that makes the existing Apps Script project resolve the explicitly selected database spreadsheet, with strict identity checks and a documented rollback to the previous target.
+The active branch now has a fail-closed resolver candidate using two owner-managed Script Properties:
 
-Do not assume that creating a spreadsheet with `SpreadsheetApp.create()` automatically binds the existing Apps Script project to it. The initializer must report the new spreadsheet ID/URL and its binding state. The WebApp must not silently switch databases as a side effect of creating a template. Test the chosen binding strategy on a disposable spreadsheet before any cutover. The current template-copy function is header-only and does not establish this binding.
+- `PM_DATABASE_SPREADSHEET_ID` — exact database spreadsheet ID.
+- `PM_DATABASE_BINDING_OWNER_EMAIL` — expected effective/deploying account.
+
+When the explicit ID is present, `getMasterSpreadsheet_()` verifies the ID format, verifies that `Session.getEffectiveUser().getEmail()` matches the configured owner, opens that exact spreadsheet with `SpreadsheetApp.openById()`, and verifies the returned spreadsheet ID. An invalid ID, owner mismatch, open failure, or identity mismatch throws an error; it never silently falls back to the container spreadsheet. If no explicit ID is configured, the active-container fallback remains available only in editor/menu/sidebar/trigger contexts; WebApp execution fails with a clear binding instruction.
+
+**These Script Properties are not set, and the WebApp execution mode has not been changed.** The Apps Script manifest previously supplied for this project uses `USER_ACCESSING`. Under that mode, a property-based `openById()` database would run under each accessing user's identity; each user would need direct access to the backend spreadsheet. That would expose the raw database and bypass the intended app-only access boundary. Do not configure the database ID under `USER_ACCESSING` for a multi-user deployment.
+
+The candidate architecture is to deploy the WebApp as `USER_DEPLOYING` (the trusted owner) while retaining application-level user identity through the existing token-based authentication flow. The current browser client routes API calls through `PMS_SERVER_RUN` → `apiDispatchV2` → `apiDispatch`, passing a session token. Google sign-in validates the Google ID token and creates an app session; password sign-in also creates an app session. Authenticated API calls resolve the user from that session token rather than substituting the script owner identity. The no-token `Session.getActiveUser()` path remains for unauthenticated detection/editor contexts and must be covered by tests.
+
+Before adopting this candidate, validate on a disposable test instance:
+1. Google OAuth login and non-Google/password login under `USER_DEPLOYING`.
+2. Session-token propagation, expiry, logout, role checks, project assignment checks, and audit actor identity across every API wrapper.
+3. Owner-only initialization of trusted administrators and default role permissions from the Apps Script editor.
+4. Installable trigger execution and digest/report behavior under the owner identity.
+5. Backend spreadsheet access remains owner-only; application users are not granted direct access to the database file.
+6. A failed binding or rollback restores the previous property values and never points the WebApp at an unverified spreadsheet.
+
+Only after those tests pass should the deployment manifest be changed to `USER_DEPLOYING` and a separate controlled owner action set the two Script Properties. The initializer must create the new spreadsheet and report its ID/URL and `bindingState: "not_bound"`; it must not set the properties or switch the running WebApp automatically. Binding the new database is a separate, explicitly authorized cutover action with a recorded previous target and rollback path.
+
+### Other candidate
+
+A copied spreadsheet with a copied container-bound Apps Script project could be evaluated as a separate application/database pair. However, it still requires its own WebApp deployment, and the copied bound project must not rely on `getActiveSpreadsheet()` from WebApp execution. Copying the container alone is not sufficient.
+
+The current `apiCreateDatabaseTemplateCopy()` creates a standalone spreadsheet and copies available headers; it does not establish this binding. The destructive `apiStartFreshDatabase()` remains out of scope and must not be repurposed as a fresh initializer.
+
+**Current status:** resolver support and static tests are in the active branch; no Script Property has been set, no Apps Script manifest or deployment setting has been changed, no spreadsheet has been created or repointed, and no WebApp has been deployed.
+
+Official references:
+- [Container-bound scripts](https://developers.google.com/apps-script/guides/bound)
+- [Web Apps and execution identity](https://developers.google.com/apps-script/guides/web)
+- [Web App manifest settings](https://developers.google.com/apps-script/manifest/web-app-api-executable)
+- [clasp create and parentId](https://developers.google.com/apps-script/guides/clasp)
+
 
 ## Integration with existing PMO Database Tools
 The existing Administrator-only Database & Template Import / Export modal in `index.html` already exposes:
