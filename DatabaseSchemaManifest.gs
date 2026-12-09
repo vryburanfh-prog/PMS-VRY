@@ -4,7 +4,7 @@
  * Schema approval permits only guarded creation of a separate fresh database; it does not authorize database binding or live-data mutation.
  */
 const PMS_DATABASE_SCHEMA_MANIFEST_ = {
-  "manifestVersion": "2026-12-09-subwbs-retirement-in-progress",
+  "manifestVersion": "2026-12-09-subwbs-retired-1",
   "authoritativeForFreshInitialization": false,
   "tables": [
     {
@@ -190,7 +190,6 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
         "Activity_ID",
         "Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Predecessor_ID",
         "Dependency_Type",
         "Lag_Or_Lead_Days",
@@ -760,7 +759,6 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
         "Log_ID",
         "Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Activity_ID",
         "Log_Date",
         "Quantity_Accomplished",
@@ -779,7 +777,6 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
         "Milestone_ID",
         "Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Milestone_Name",
         "Responsible_Person",
         "Milestone_Status",
@@ -797,7 +794,6 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
         "Deliverable_ID",
         "Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Deliverable_Description",
         "Responsible_Person",
         "Revision_Number",
@@ -817,7 +813,6 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
         "Permit_ID",
         "Project_ID",
         "Related_Main_WBS_ID",
-        "Related_Sub_WBS_ID",
         "Permit_Name",
         "Permit_Category",
         "Government_Agency",
@@ -840,7 +835,6 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
         "Risk_ID",
         "Project_ID",
         "Related_Main_WBS_ID",
-        "Related_Sub_WBS_ID",
         "Risk_Description",
         "Risk_Cause",
         "Potential_Impact",
@@ -867,7 +861,6 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
         "Issue_ID",
         "Project_ID",
         "Related_Main_WBS_ID",
-        "Related_Sub_WBS_ID",
         "Issue_Subject",
         "Issue_Description",
         "Impact",
@@ -941,7 +934,6 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
         "Supporting_Scope",
         "Assigned_Project_ID",
         "Main_WBS_ID",
-        "Sub_WBS_ID",
         "Assignment_Start_Date",
         "Assignment_End_Date",
         "Workload_Allocation_Pct",
@@ -961,7 +953,6 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
         "Approval_ID",
         "Project_ID",
         "Related_Main_WBS_ID",
-        "Related_Sub_WBS_ID",
         "Approval_Category",
         "Approval_Description",
         "Requesting_Person",
@@ -1070,13 +1061,7 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
       ]
     }
   ],
-  "optionalCompatibilityTabs": [
-    {
-      "tableKey": "SUB_WBS",
-      "sheetName": "Sub_WBS",
-      "reason": "Retired hierarchy level; not required for a fresh database and not part of the active execution hierarchy. Retain only as an optional legacy compatibility/archive tab when an existing database needs it. Do not create, seed, migrate, or populate historical Sub_WBS rows in a fresh database. Its historical header order is not a fresh-initialization blocker."
-    }
-  ],
+  "optionalCompatibilityTabs": [],
   "seedPolicy": {
     "rolePermissions": "seed-default-role-permission-matrix",
     "users": "empty-until-owner-only-first-administrator-bootstrap",
