@@ -1455,7 +1455,7 @@ function recalculateProjectProgressEngine_(projectId) {
     const mainWbsList = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [])
       .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
     // Activities must reference their authoritative Main WBS directly.
-    // Retired Sub_WBS records are not consulted for parent resolution.
+    // Activity records must identify their direct Main WBS parent.
     let activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
       .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
 
@@ -1629,7 +1629,7 @@ function recalculateProjectProgressEngine_(projectId) {
     progressSnapshots = {
       project: Object.assign({}, project),
       mainWbs: mainWbsList.map(row => Object.assign({}, row)),
-      // No legacy Sub_WBS progress snapshot: legacy rows are read-only references.
+      // Only active Main WBS and Activity progress snapshots are restored.
     };
 
     const progressValue = value => {
@@ -1767,7 +1767,7 @@ function recalculateProjectProgressEngine_(projectId) {
       return { planned: calculate('Planned_Progress'), actual: calculate('Actual_Progress') };
     };
 
-    // Activity-level records roll directly into Main WBS. Legacy Sub WBS is not a progress tier.
+    // Activity-level records roll directly into Main WBS.
     const mainUpdates = [];
     mainWbsList.forEach(main => {
       const mid = String(main.Main_WBS_ID || '').trim();
@@ -1969,7 +1969,7 @@ function runPMSecurityMigration_() {
       'Description', 'Created_By', 'Created_Date', 'Updated_By', 'Updated_Date'
     ], false);
     // Revised execution hierarchy: Project > Main WBS > Activity > Sub-Activity > Task.
-    // Legacy Sub_WBS is deliberately excluded from migration writes and remains untouched.
+    // Migration writes are limited to current source-defined hierarchy tables.
     // Existing Activity rows remain stable schedule/control records at level 2.
     ensureSheetAndHeaders(DB_CONFIG.TABS.ACTIVITIES, [
       'Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Created_By_Email', 'Updated_By_Email',
@@ -2179,7 +2179,7 @@ function runPMSecurityMigration_() {
       });
     });
 
-    // Legacy Sub_WBS records are not read, backfilled, renamed, or converted by this migration.
+    // Migration does not import or transform retired hierarchy data.
     // Compatibility readers resolve them only when an existing Activity still references one.
 
     const usersByEmail = {};
