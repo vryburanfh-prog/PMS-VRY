@@ -1,12 +1,12 @@
 # Fresh Phase 1–5 Database Initialization Specification
 
 ## Status
-Implementation specification. This document does not authorize clearing, resetting, or migrating any live spreadsheet.
+**Source schema:** `SOURCE_SCHEMA_APPROVED` for guarded creation of a separate fresh database. **Execution status:** not initialized. This document does not authorize clearing, resetting, binding, repointing, or migrating any existing/live spreadsheet.
 
 ## Objective
-Provision a genuinely fresh PMO database that retains the complete Phase 1–5 application architecture and modules, including all approved Phase 4 and Phase 5 additions before the final schema is frozen while containing no inherited project execution data or historical operational transactions. The final schema must reflect the completed Phase 1–5 architecture; Phase 4 and Phase 5 additions must be incorporated before the initializer is finalized.
+Provision a genuinely fresh PMO database that retains the complete Phase 1–5 application architecture and modules, including all approved Phase 4 and Phase 5 additions before the final schema is frozen while containing no inherited project execution data or historical operational transactions. The final schema reflects the completed source-first Phase 1–5 architecture, including the Main-WBS-only hierarchy and all approved Phase 4/5 additions.
 
-The initializer is separate from the additive `runPMSecurityMigration()` function. It must not repurpose or weaken that migration.
+The initializer creates 47 source-defined tabs: 44 `DB_CONFIG.TABS` tabs and 3 auxiliary tabs. There are zero optional compatibility tabs. The initializer is separate from the additive `runPMSecurityMigration()` function and must not repurpose or weaken that migration.
 
 ## Required safety model
 - Provision a new, dedicated, container-bound Google Spreadsheet. Do not clear or repurpose the user's existing database.
@@ -19,11 +19,11 @@ The initializer is separate from the additive `runPMSecurityMigration()` functio
 ## Architecture to retain
 - Preserve every canonical database module and schema required by the combined Phase 1–5 source, including authentication/RBAC, projects, WBS and scheduling, progress, reports, portfolio controls, risks/issues, milestones/deliverables/permits, repository links, workload, approvals, procurement, financial monitoring, calendars, change management, meetings/actions, document control, quality, EVM, change-set journal, audit, and system settings.
 - Preserve the execution hierarchy: Project > Main WBS > Activity > Sub-Activity > Task.
-- Retain `Sub_WBS` only as a legacy compatibility/archive table where required by the source; it is not an active hierarchy level and must not be populated with migrated historical records.
+- Do not create a `Sub_WBS` table or any `Sub_WBS_ID` / `Related_Sub_WBS_ID` columns. The active hierarchy is Project → Main WBS → Activity → Sub-Activity → Task; every Activity references its Main WBS directly.
 - Preserve all module names, field names, identifiers, and source contracts. Do not silently rename, omit, or consolidate tabs as part of initialization.
 
 ## Initial data state
-- Zero Projects, Main WBS records, Activities, Sub-Activities, Tasks, dependencies, baselines, and project assignments.
+- Zero Projects, Main WBS records, Activities, Sub-Activities, Tasks, dependencies, baselines, and project assignments. No legacy Sub-WBS table or foreign-key columns are provisioned.
 - Zero project-specific financial, EVM, procurement, quality, governance, change, meeting, action, document, risk, issue, milestone, deliverable, permit, workload, progress, and weekly-report records.
 - Zero inherited audit events, sessions, credentials, user accounts, or trusted-admin sheet records.
 - Seed only the minimum non-transactional system configuration and role-permission matrix required for the application to operate.
