@@ -47,7 +47,7 @@ The resulting ordered headers are recorded in the canonical manifest. The source
 - `SYSTEM_SETTINGS` has only the current read contract `Setting_Key` and `Setting_Value`. The digest-trigger configuration is held in Script Properties. No System_Settings row is required at fresh initialization.
 - `Role_Permissions` is the only currently confirmed static sheet seed: the owner-controlled default role/module permission matrix. `Users`, credentials, sessions, assignments, audit history, project calendars, and all business/transaction tables remain empty on a fresh install.
 - `Project_Calendars` has an explicit schema but no default calendar row is created by current source. Calendar versions are created through the Administrator-only versioned API.
-- `Sub_WBS` remains an optional retired compatibility reader. Current source does not require creating it in a fresh database. Existing `Sub_WBS_ID` fields remain only where current Activity or registry contracts still expose/preserve those references.
+- The `Sub_WBS` table and all `Sub_WBS_ID` / `Related_Sub_WBS_ID` fields are fully retired. No optional compatibility reader, table, parent fallback, API field, or UI selector remains.
 - `PROCUREMENT_LOGISTICS`, `EXCEPTION_ESCALATIONS`, and `SNAPSHOTS` are fallback aliases in readiness/resolver logic, not additional canonical `DB_CONFIG.TABS` tables. Canonical tabs are `Procurement_Logistics`, `Escalations`, and `PMO_Snapshots`.
 
 ## Runtime contract risk found and corrected
@@ -65,7 +65,7 @@ The audit also found that `apiGetProjectControlRegistry()` and `apiSaveProjectCo
 A manifest-driven initializer implementation now exists in `FreshDatabaseInitializer.gs`:
 
 - It consumes the runtime projection in `DatabaseSchemaManifest.gs`, which is parity-tested against the canonical JSON manifest.
-- It validates all 47 required tabs, the 44 required `DB_CONFIG.TABS` entries (excluding retired optional `SUB_WBS`), the three auxiliary tabs, unique sheet names, and unique ordered headers.
+- It validates all 47 required tabs: 44 `DB_CONFIG.TABS` entries, three auxiliary tabs, zero optional compatibility tabs, unique sheet names, and unique ordered headers.
 - It renames the new spreadsheet's single blank default sheet, creates the remaining tabs, writes exact header rows, freezes the header row, and verifies the complete sheet inventory and header order.
 - It seeds only the default `Role_Permissions` matrix (7 roles × 27 modules = 189 rows). `Users`, `System_Settings`, project calendars, business records, audit history, and all other operational/history tabs remain empty.
 - It returns `bindingState: "not_bound"` and `firstAdministratorSetupRequired: true`. It never sets `PM_DATABASE_SPREADSHEET_ID` or changes any Script Property.
@@ -83,6 +83,6 @@ CI on tested code/test head `0b1b9d2c8cdb2166ae8b26de4c5c623d1657dc5c`:
 - Total: **1,290 passed / 0 failed**.
 - Phase 4 source handover package workflow: success.
 
-The manifest remains `DRAFT_INCOMPLETE`, `authoritativeForFreshInitialization=false`, and `liveDatabaseMutationAuthorized=false` until the owner-executed binding/authentication path and first-Administrator bootstrap pass runtime validation on a disposable test instance. The existing `apiCreateDatabaseTemplateCopy()` still creates a standalone header template and does not bind the WebApp. `apiStartFreshDatabase()` remains a destructive reset routine and is not a fresh initializer or migration substitute.
+The manifest is `SOURCE_SCHEMA_APPROVED` and `authoritativeForFreshInitialization=true`; `liveDatabaseMutationAuthorized=false`. This permits only guarded creation of a separate fresh spreadsheet. It does not authorize database binding, repointing, deployment, or mutation of any existing/production spreadsheet. Owner-managed binding/authentication and first-Administrator bootstrap still require separate TEST-environment validation. `apiStartFreshDatabase()` remains a destructive reset routine and is not a fresh initializer or migration substitute.
 
 No Google Sheet was created, cleared, repointed, or modified. No Script Property was set, no Apps Script source was pushed to Google, no WebApp was deployed, and PR #108 remains unmerged.
