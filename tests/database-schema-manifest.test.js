@@ -393,3 +393,26 @@ test('retired Sub-WBS table and foreign-key fields are absent from the canonical
   assert.ok(!headers.includes('Sub_WBS_ID'));
   assert.ok(!headers.includes('Related_Sub_WBS_ID'));
 });
+
+test('retired Sub-WBS contract is absent from every active runtime source entry point', () => {
+  const runtimeFiles = [
+    'Code.gs',
+    'Database.gs',
+    'DatabaseSchemaManifest.gs',
+    'ExecutionHierarchyProgress.gs',
+    'WbsDiagnostic.gs',
+    'ChangeSet.gs',
+    'EVM.gs',
+    'Governance.gs',
+    'Security.gs',
+    'index.html',
+    'Presentation.html'
+  ];
+  for (const file of runtimeFiles) {
+    const source = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.doesNotMatch(source, /Sub_WBS|Sub WBS|subWbs|legacySubWbs|SUB_WBS|sub_wbs|Related_Sub_WBS_ID/i,
+      file + ' must not retain the retired Sub-WBS contract');
+  }
+  const databaseSource = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
+  assert.doesNotMatch(databaseSource, /SUB_WBS\s*:/);
+});
