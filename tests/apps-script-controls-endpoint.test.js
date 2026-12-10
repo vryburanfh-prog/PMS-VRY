@@ -270,6 +270,7 @@ function runExecutiveDashboardData(options) {
     return total;
   };
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     assertUniqueProjectIdsForRollup_: () => true,
     assertUniqueFinancialIdsForRollup_: () => true,
     assertUniqueWorkloadAssignmentIds_: vm.runInNewContext('(' + extractFunction('assertUniqueWorkloadAssignmentIds_') + ')'),
@@ -1231,6 +1232,7 @@ test('project reference names enforce each source module view permission before 
   function run(permissions) {
     const reads = [];
     const context = {
+      isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
       DB_CONFIG: { TABS: tabs },
       getCurrentUserContext_: () => ({ authenticated: true, isAdmin: false, permissions }),
       assertProjectAssignment_: () => true,
@@ -1506,6 +1508,7 @@ test('Gantt endpoint withholds schedule and project details when their module vi
   const fn = extractFunction('apiGetGanttAndBaselines');
   const reads = [];
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     DB_CONFIG: { TABS: {
       PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
       SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines'
@@ -1538,6 +1541,7 @@ test('Gantt endpoint returns the server-calculated CPM summary when schedule per
   assert.match(fn, /cpm: cpm/);
   let calls = 0;
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     DB_CONFIG: { TABS: {
       PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
       SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines'
@@ -1811,6 +1815,7 @@ test('project reference name maps reject duplicate WBS IDs and conflicting emplo
 test('Project Controls registry rejects duplicate registry and WBS reference identities', () => {
   const fn = extractFunction('apiGetProjectControlRegistry');
   const base = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs' } },
     CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
     assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true }, WBS_Schedule: { view: true } } }),
