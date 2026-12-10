@@ -75,7 +75,13 @@ test('bootstrap redacts credential fields and returns only active project assign
       { User_ID: 'U-1', Project_ID: 'P-2', Assignment_Status: 'Revoked', Is_Active: true },
       { User_ID: 'U-1', Project_ID: 'P-3', Assignment_Status: 'Active', Is_Active: false }
     ],
-    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value).toLowerCase())
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value).toLowerCase()),
+    isProjectAssignmentActive_: assignment => {
+      const status = String(assignment && assignment.Assignment_Status || '').trim().toLowerCase();
+      const flagActive = !assignment || assignment.Is_Active === undefined || assignment.Is_Active === ''
+        ? true : (assignment.Is_Active === true || ['true', 'yes', '1'].includes(String(assignment.Is_Active).trim().toLowerCase()));
+      return (!status || status === 'active') && flagActive;
+    }
   })();
   assert.equal(result.success, true);
   assert.deepEqual(JSON.parse(JSON.stringify(result.users[0].Assigned_Project_IDs)), ['P-1']);
