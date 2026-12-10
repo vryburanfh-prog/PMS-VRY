@@ -1575,8 +1575,18 @@ function apiToggleUserStatus(userId, setActive, reason) {
       return headers;
     }
     requireExactHeaders(DB_CONFIG.TABS.USERS, ['User_ID', 'Is_Active', 'Updated_At']);
-    const targetUser = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', id);
-    if (!targetUser) throw new Error('User not found.');
+    // Capture before-images through the same formatter used by every
+    // subsequent read-back. findRecordRowById_ returns raw Date objects,
+    // while getTableRecords_ formats sheet timestamps into spreadsheet-local
+    // strings; mixing those representations makes safe rollback comparisons fail.
+    invalidateTableCache_(DB_CONFIG.TABS.USERS);
+    const userRowsBefore = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (row) {
+      return String(row.User_ID || '').trim() === id;
+    });
+    if (userRowsBefore.length !== 1) {
+      throw new Error(userRowsBefore.length ? 'Duplicate User_ID found.' : 'User not found.');
+    }
+    const targetUser = Object.assign({}, userRowsBefore[0]);
 
     const targetRole = normalizeRoleName_(targetUser.Role_Name || targetUser.Role_ID);
     const targetIsActiveTrustedAdmin = targetRole === 'Administrator' &&
@@ -1686,7 +1696,10 @@ function apiToggleUserStatus(userId, setActive, reason) {
           if (beforeKeys.length !== currentKeys.length || !beforeKeys.every(function (key, index) {
             return key === currentKeys[index] && same(before[key], current[key]);
           })) throw new Error('Unrelated assignment fields changed during deactivation: ' + assignmentId);
-          if (!same(current.Assignment_Status, 'Inactive') || !same(current.Is_Active, 'FALSE') ||
+          const currentStatus = String(current.Assignment_Status == null ? '' : current.Assignment_Status).trim().toLowerCase();
+          // Checkbox cells may be returned by Sheets as Boolean false rather
+          // than the text "FALSE". Compare flags semantically, not by type.
+          if (currentStatus !== 'inactive' || isTruthySheetFlag_(current.Is_Active) ||
               !same(current.Last_Updated, assignmentTimestamp)) {
             throw new Error('Project assignment read-back did not match the inactive after-image: ' + assignmentId);
           }
@@ -1734,12 +1747,22 @@ function apiToggleUserStatus(userId, setActive, reason) {
             return key === currentKeys[index] && same(before[key], current[key]);
           })) throw new Error('Assignment differs from its before-image; restoration is unsafe: ' + assignmentId);
           const restore = {};
-          [['Assignment_Status', 'Inactive'], ['Is_Active', 'FALSE'], ['Last_Updated', assignmentTimestamp]].forEach(function (pair) {
+          [['Assignment_Status', 'Inactive'], ['Is_Active', false], ['Last_Updated', assignmentTimestamp]].forEach(function (pair) {
             const key = pair[0], expected = pair[1];
             const original = before[key] == null ? '' : before[key];
             const actual = current[key] == null ? '' : current[key];
-            if (String(actual) === String(original)) return;
-            if (String(actual) !== String(expected)) {
+            const matchesOriginal = key === 'Is_Active'
+              ? isTruthySheetFlag_(actual) === isTruthySheetFlag_(original)
+              : (key === 'Assignment_Status'
+                ? String(actual).trim().toLowerCase() === String(original).trim().toLowerCase()
+                : same(actual, original));
+            if (matchesOriginal) return;
+            const matchesTransactionAfterImage = key === 'Is_Active'
+              ? !isTruthySheetFlag_(actual)
+              : (key === 'Assignment_Status'
+                ? String(actual).trim().toLowerCase() === 'inactive'
+                : same(actual, expected));
+            if (!matchesTransactionAfterImage) {
               throw new Error('Assignment field ' + key + ' changed after deactivation; restoration is unsafe: ' + assignmentId);
             }
             restore[key] = before[key];
@@ -1769,11 +1792,11 @@ function apiToggleUserStatus(userId, setActive, reason) {
         if (originalKeys.length !== currentKeys.length || !originalKeys.every(function (key, index) {
           return key === currentKeys[index] && same(current[key], targetUser[key]);
         })) throw new Error('User profile differs from the status-change before-image; restoration is unsafe');
-        const originalActive = String(targetUser.Is_Active == null ? '' : targetUser.Is_Active);
-        const expectedActive = setActive ? 'TRUE' : 'FALSE';
+        const originalActive = isTruthySheetFlag_(targetUser.Is_Active);
+        const expectedActive = setActive;
+        const currentActive = isTruthySheetFlag_(current.Is_Active);
         const originalUpdatedAt = String(targetUser.Updated_At == null ? '' : targetUser.Updated_At);
         const expectedUpdatedAt = String(result.updated.Updated_At == null ? '' : result.updated.Updated_At);
-        const currentActive = String(current.Is_Active == null ? '' : current.Is_Active);
         const currentUpdatedAt = String(current.Updated_At == null ? '' : current.Updated_At);
         if (currentActive === originalActive && currentUpdatedAt === originalUpdatedAt) return;
         if ((currentActive !== originalActive && currentActive !== expectedActive) ||
