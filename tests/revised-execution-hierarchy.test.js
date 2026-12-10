@@ -12,7 +12,7 @@ const ui = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
 const runbook = fs.readFileSync(path.join(__dirname, '..', 'docs', 'modernization', 'PHASE3_SCHEMA_MIGRATION_RUNBOOK.md'), 'utf8');
 
-test('revised hierarchy schema provisions Tasks and Sub-Tasks additively', () => {
+test('revised hierarchy schema provisions Task and Sub-Task storage tables additively', () => {
   assert.match(database, /SUB_ACTIVITIES:\s*'Sub_Activities'/);
   assert.match(database, /TASKS:\s*'Tasks'/);
   assert.match(database, /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.SUB_ACTIVITIES,[\s\S]*?'Sub_Activity_ID'[\s\S]*?'Activity_ID'[\s\S]*?true\);/);
@@ -27,7 +27,7 @@ test('Sub-WBS table and foreign-key fields are absent from the active source sch
 
 test('schedule interfaces expose the approved Module and strict Sub-Task/Sub-Sub-Task hierarchy', () => {
   for (const client of [ui, presentation]) {
-    assert.match(client, /Project → Module → Activity → Sub-Task → Sub-Sub-Task/);
+    assert.match(client, /Project → Module → Activity → Task → Sub-Task/);
     assert.doesNotMatch(client, /Sub_WBS|Sub WBS|subWbs|legacySubWbs|sub-wbs-form/);
   }
 });
@@ -38,16 +38,16 @@ test('schema migration documentation confirms source-first Main-WBS-only structu
   assert.doesNotMatch(runbook, /No automatic promotion or deletion of legacy Sub WBS records/);
 });
 
-test('Sub-Sub-Tasks are restricted to Sub-Task parents and both clients expose the strict hierarchy', () => {
+test('Sub-Tasks are restricted to Task parents and both clients expose the strict hierarchy', () => {
   const source = codeSource();
   const start = source.indexOf('function apiSaveTask(');
   const end = source.indexOf('\nfunction ', start + 10);
   const fn = source.slice(start, end < 0 ? undefined : end);
   assert.ok(fn.includes("parentType !== 'SUB_ACTIVITY'"));
-  assert.ok(fn.includes('immediate Sub-Task parent'));
+  assert.ok(fn.includes('immediate Task parent'));
   for (const client of [ui, presentation]) {
     assert.ok(client.includes('Project → Module → Activity → Sub-Task → Sub-Sub-Task'));
-    assert.ok(client.includes('<option value="SUB_ACTIVITY">Sub-Task</option>'));
+    assert.ok(client.includes('<option value="SUB_ACTIVITY">Task</option>'));
   }
 });
 
