@@ -2121,3 +2121,17 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48496345360](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48496345360).
 - **Total: 1,362 passed / 0 failed.** Handover package build succeeded — [run #48496345505](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48496345505); artifact SHA-256: `291f7455e4b8dbb15250401e1b888ccebd754db2a2f6b97a8a99b9610312b499`.
 - Validation remains source-level Node/VM/mock/static CI only. No TEST source sync, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
+
+
+## 2026-12-10 — Project_Assignments checkbox write semantics
+
+- User deactivation now writes the Project_Assignments `Is_Active` checkbox as Boolean `false`, rather than the text string `'FALSE'`. This aligns the mutation with Google Sheets checkbox cell values.
+- Added `isExplicitFalseSheetFlag_()` so the deactivation after-image must read back as an explicit unchecked value (`false`, `FALSE`, `NO`, or `0`); blank/missing cells no longer count as proof that the checkbox was updated.
+- Rollback compare-before-restore uses the same explicit-false predicate for the transaction after-image. Existing before-image semantics and preservation of terminal assignment history remain unchanged.
+- Added a regression test covering Boolean/text unchecked values and rejecting blank/missing values.
+- Exact tested source/test head: `c9904db607057ab4451e88aca7c7fb035a4a6ea1`.
+- Project Controls: **877/877 passed** — [run #48499365963](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499365963).
+- Project Health: **247/247 passed** — [run #48499365897](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499365897).
+- PMO Snapshot Insert Integrity: **239/239 passed** — [run #48499365901](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499365901).
+- **Total: 1,363 passed / 0 failed.** Handover package build succeeded — [run #48499365841](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499365841).
+- These remain source-level Node/VM/mock/static checks. No TEST source sync, Google Sheets mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
