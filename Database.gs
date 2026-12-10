@@ -1384,7 +1384,7 @@ function assertExecutionChildOwnership_(projectId, mainRows, activityRows) {
     (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).forEach(row => {
       if (!mainIds.has(String(row.Main_WBS_ID || '').trim())) return;
       if (String(row.Project_ID || '').trim() !== pid) {
-        throw new Error('Activity ' + String(row.Activity_ID || '') + ' has missing or cross-project ownership while referencing this project Main WBS.');
+        throw new Error('Activity ' + String(row.Activity_ID || '') + ' has missing or cross-project ownership while referencing this project Module.');
       }
     });
   }
@@ -1397,7 +1397,7 @@ function assertExecutionChildOwnership_(projectId, mainRows, activityRows) {
       mainIds.has(String(row.Main_WBS_ID || '').trim());
     if (!referencesProjectParent) return;
     if (String(row.Project_ID || '').trim() !== pid) {
-      throw new Error('Sub-Activity ' + String(row.Sub_Activity_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
+      throw new Error('Task ' + String(row.Sub_Activity_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
     }
   });
   const taskSheet = ss.getSheetByName(DB_CONFIG.TABS.TASKS);
@@ -1413,7 +1413,7 @@ function assertExecutionChildOwnership_(projectId, mainRows, activityRows) {
       (parentType === 'SUB_ACTIVITY' && subIds.has(parentId));
     if (!referencesProjectParent) return;
     if (String(row.Project_ID || '').trim() !== pid) {
-      throw new Error('Task ' + String(row.Task_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
+      throw new Error('Sub-Task ' + String(row.Task_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
     }
   });
 }
@@ -1513,8 +1513,8 @@ function recalculateProjectProgressEngine_(projectId) {
     }
     const mainWbsList = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [])
       .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
-    // Activities must reference their authoritative Main WBS directly.
-    // Activity records must identify their direct Main WBS parent.
+    // Activities must reference their authoritative Module directly.
+    // Activity records must identify their direct Module parent.
     let activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
       .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
 
@@ -1531,12 +1531,12 @@ function recalculateProjectProgressEngine_(projectId) {
       });
       return seen;
     };
-    const mainIds = assertUniqueIds(mainWbsList, 'Main_WBS_ID', 'Main WBS');
+    const mainIds = assertUniqueIds(mainWbsList, 'Main_WBS_ID', 'Module');
     if (mainWbsList.length) {
       activities.forEach(activity => {
         const mainId = String(activity.Main_WBS_ID || '').trim();
         if (!mainId || !mainIds.has(mainId)) {
-          throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has a missing or cross-project Main WBS parent.');
+          throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has a missing or cross-project Module parent.');
         }
         activity.__Effective_Main_WBS_ID = mainId;
       });
@@ -1610,14 +1610,14 @@ function recalculateProjectProgressEngine_(projectId) {
             return parentType === 'SUB_ACTIVITY' && parentId === nodeId;
           });
           if (hasTasks) {
-            throw new Error('Accepted quality quantity ' + acceptanceId + ' targets a non-leaf Sub-Activity with active Tasks.');
+            throw new Error('Accepted quality quantity ' + acceptanceId + ' targets a non-leaf Task with active Tasks.');
           }
         }
         if (nodeType === 'SUB_ACTIVITY' && String(row.Activity_ID || '').trim() !== String(targetRow.Activity_ID || '').trim()) {
           throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Activity ancestry.');
         }
         if (nodeType === 'TASK' && String(row.Activity_ID || '').trim() !== String(targetRow.Activity_ID || '').trim()) {
-          throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Task Activity ancestry.');
+          throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Sub-Task Activity ancestry.');
         }
         if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Accepted quality quantity ' + acceptanceId + ' must be finite and positive.');
         const key = refs[0][0] + ':' + refs[0][1];
@@ -1688,7 +1688,7 @@ function recalculateProjectProgressEngine_(projectId) {
     progressSnapshots = {
       project: Object.assign({}, project),
       mainWbs: mainWbsList.map(row => Object.assign({}, row)),
-      // Only active Main WBS and Activity progress snapshots are restored.
+      // Only active Module and Activity progress snapshots are restored.
     };
 
     const progressValue = value => {
@@ -1741,7 +1741,7 @@ function recalculateProjectProgressEngine_(projectId) {
         }
       };
 
-      assert100(mainWbsList, 'WBS_Weight', 'Main WBS allocation');
+      assert100(mainWbsList, 'WBS_Weight', 'Module allocation');
       const mainUpdates = [];
       mainWbsList.forEach(main => {
         const mid = String(main.Main_WBS_ID || '').trim();
@@ -1753,7 +1753,7 @@ function recalculateProjectProgressEngine_(projectId) {
           actual: activity.Actual_Progress
         }));
         if (childRows.length) {
-          assert100(childRows, 'weight', 'Children of Main WBS ' + mid);
+          assert100(childRows, 'weight', 'Children of Module ' + mid);
           main.Planned_Progress = weightedMetric(childRows.map(row => ({
             weight: row.weight, progress: row.planned
           })), 'weight', 'progress');
@@ -1826,7 +1826,7 @@ function recalculateProjectProgressEngine_(projectId) {
       return { planned: calculate('Planned_Progress'), actual: calculate('Actual_Progress') };
     };
 
-    // Activity-level records roll directly into Main WBS.
+    // Activity-level records roll directly into Module.
     const mainUpdates = [];
     mainWbsList.forEach(main => {
       const mid = String(main.Main_WBS_ID || '').trim();
@@ -1851,7 +1851,7 @@ function recalculateProjectProgressEngine_(projectId) {
     });
     if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
 
-    // Main WBS -> Project. No active work or incomplete inputs means unavailable,
+    // Module -> Project. No active work or incomplete inputs means unavailable,
     // not a stale value or an invented zero.
     let projectRoll = computeWeightedAvg(mainWbsList, false);
     if (!mainWbsList.length && activities.length) projectRoll = computeWeightedAvg(activities, true);
@@ -1877,7 +1877,7 @@ function recalculateProjectProgressEngine_(projectId) {
       }
     }
     if (progressSnapshots) {
-      attemptProgressRollback('Main WBS progress', function () {
+      attemptProgressRollback('Module progress', function () {
         restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
           progressSnapshots.mainWbs, progressExpectedAfter.mainWbs, pid);
       });
@@ -1885,11 +1885,11 @@ function recalculateProjectProgressEngine_(projectId) {
         restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
           progressSnapshots.activities, progressExpectedAfter.activities, pid);
       });
-      attemptProgressRollback('Sub-Activity progress and preserved inputs', function () {
+      attemptProgressRollback('Task progress and preserved inputs', function () {
         restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
           progressSnapshots.subActivities, progressExpectedAfter.subActivities, pid);
       });
-      attemptProgressRollback('Task preserved inputs', function () {
+      attemptProgressRollback('Sub-Task preserved inputs', function () {
         restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.TASKS, 'Task_ID',
           progressSnapshots.tasks, progressExpectedAfter.tasks, pid);
       });
@@ -2027,7 +2027,7 @@ function runPMSecurityMigration_() {
       'WBS_Code', 'WBS_Level', 'WBS_Type', 'Sequence', 'Parent_WBS_ID',
       'Description', 'Created_By', 'Created_Date', 'Updated_By', 'Updated_Date'
     ], false);
-    // Revised execution hierarchy: Project > Main WBS > Activity > Sub-Activity > Task.
+    // Revised execution hierarchy: Project > Module > Activity > Task > Sub-Task.
     // Migration writes are limited to current source-defined hierarchy tables.
     // Existing Activity rows remain stable schedule/control records at level 2.
     ensureSheetAndHeaders(DB_CONFIG.TABS.ACTIVITIES, [
@@ -2233,7 +2233,7 @@ function runPMSecurityMigration_() {
     const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [];
     mainRows.forEach(function (r) {
       fillBlankFields(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', r, {
-        WBS_Code: r.Main_WBS_ID, WBS_Level: 1, WBS_Type: 'Main WBS',
+        WBS_Code: r.Main_WBS_ID, WBS_Level: 1, WBS_Type: 'Module',
         Sequence: Math.max(0, Number(r._rowIndex || 2) - 2), Description: r.Module_Description || r.Remarks || ''
       });
     });
