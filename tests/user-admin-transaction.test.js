@@ -145,7 +145,7 @@ test('Users active flag reads and writes tolerate casing-only legacy headers', (
   const readStart = database.indexOf('function getTableRecords_(');
   const readEnd = database.indexOf('\nfunction ', readStart + 10);
   const readBody = database.slice(readStart, readEnd);
-  assert.match(readBody, /tabName === DB_CONFIG\.TABS\.USERS && header\.toLowerCase\(\) === 'is_active'/);
+  assert.match(readBody, /tabName === 'Users' && header\.toLowerCase\(\) === 'is_active'/);
   assert.match(readBody, /obj\.Is_Active = val/);
   assert.match(readBody, /ambiguous Is_Active columns/);
 
