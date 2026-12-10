@@ -844,8 +844,8 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const body = document.getElementById('ws-tab-content');
       APP_STATE.projectOverviewData = data;
       const filterOptions = [
-        '<option value="ALL_MAIN">All Main WBS</option>',
-        '<optgroup label="Specific Main WBS">' + main.map(x => `<option value="MAIN:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>',
+        '<option value="ALL_MAIN">All Module</option>',
+        '<optgroup label="Specific Module">' + main.map(x => `<option value="MAIN:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>',
       ].join('');
       body.innerHTML = `
         <div class="space-y-5 text-xs">
@@ -974,7 +974,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
         return main.map(item => {
           const weight = effectiveMainWeight(item);
           const progress = percent(item.progress);
-          return { id: item.id, name: item.name || item.id, level: 'Main WBS', weight,
+          return { id: item.id, name: item.name || item.id, level: 'Module', weight,
             earned: earned(weight, progress), progress, status: item.status || '' };
         });
       }
@@ -1044,11 +1044,11 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
     function renderWbsScheduleSkeleton() {
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-6 text-xs">
-          <div class="text-right text-xs font-semibold text-slate-500">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task</div>
+          <div class="text-right text-xs font-semibold text-slate-500">Active hierarchy: Project → Module → Activity → Task → Sub-Task</div>
           <div id="wbs-structure-panels" class="hidden space-y-4">
-          <!-- Main WBS Form -->
+          <!-- Module Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Main WBS (Level 1 Module)</h3>
+            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Module (Level 1 Module)</h3>
             <form id="main-wbs-form" onsubmit="handleSaveMainWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="mwbs-id">
               <input type="text" id="mwbs-name" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
@@ -1066,7 +1066,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
               <div class="md:col-span-2 flex gap-2 justify-end">
                 <button type="button" onclick="resetMainWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="mwbs-cancel-edit" onclick="resetMainWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="mwbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Main WBS</button>
+                <button type="submit" id="mwbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Module</button>
               </div>
             </form>
           </div>
@@ -1078,7 +1078,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
             <form id="activity-form" onsubmit="handleSaveActivity(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="act-id">
               <select id="act-main-wbs" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
-                <option value="">-- Main WBS --</option>
+                <option value="">-- Module --</option>
               </select>
               <input type="text" id="act-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
               <input type="text" id="act-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1114,13 +1114,13 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
           </div>
 
 
-          <!-- Active execution-level entry: Sub-Activity and Task -->
+          <!-- Active execution-level entry: Task and Sub-Task -->
           <div class="p-4 rounded border border-indigo-200 bg-indigo-50/40">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div><h3 class="font-bold text-slate-800">Execution-Level Records</h3><p class="text-slate-500">Add a Sub-Activity under an Activity, or a Task directly under Main WBS, Activity, or Sub-Activity.</p></div>
+              <div><h3 class="font-bold text-slate-800">Execution-Level Records</h3><p class="text-slate-500">Add a Task under an Activity, or a Sub-Task under a Task.</p></div>
               <div class="flex gap-2">
-                <button type="button" onclick="setExecutionChildKind_('SUB_ACTIVITY')" class="px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold">Add Sub-Activity</button>
-                <button type="button" onclick="setExecutionChildKind_('TASK')" class="px-3 py-1.5 rounded bg-slate-800 text-white font-semibold">Add Task</button>
+                <button type="button" onclick="setExecutionChildKind_('SUB_ACTIVITY')" class="px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold">Add Task</button>
+                <button type="button" onclick="setExecutionChildKind_('TASK')" class="px-3 py-1.5 rounded bg-slate-800 text-white font-semibold">Add Sub-Task</button>
               </div>
             </div>
             <form id="execution-child-form" onsubmit="handleSaveExecutionChild_(event)" class="hidden grid grid-cols-1 md:grid-cols-6 gap-2.5">
@@ -1223,7 +1223,7 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
       const actMainSel = document.getElementById('act-main-wbs');
       if (!actMainSel) return;
       const mainOpts = mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.Main_WBS_ID)}">${escapeHtmlSafe_(m.Main_WBS_ID)}: ${escapeHtmlSafe_(m.Module_Name)}</option>`).join('');
-      actMainSel.innerHTML = '<option value="">-- Main WBS --</option>' + mainOpts;
+      actMainSel.innerHTML = '<option value="">-- Module --</option>' + mainOpts;
     }
 
     function toggleMainWbsCollapse(mainId) {
@@ -1345,7 +1345,7 @@ function taskHasParent_(task, parentType, parentId) {
     function editMainWbs(id) {
       if (!APP_STATE.wbsData || !APP_STATE.wbsData.canManageWbs) return;
       const item = APP_STATE.wbsData.mainWbs.find(x => String(x.Main_WBS_ID) === String(id));
-      if (!item) return alert('The selected Main WBS record could not be found. Refresh and try again.');
+      if (!item) return alert('The selected Module record could not be found. Refresh and try again.');
       setWbsFormValue_('mwbs-id', item.Main_WBS_ID);
       setWbsFormValue_('mwbs-name', item.Module_Name);
       setWbsFormValue_('mwbs-lead', item.Responsible_Team_Lead);
@@ -1354,7 +1354,7 @@ function taskHasParent_(task, parentType, parentId) {
       setWbsFormValue_('mwbs-b-end', item.Baseline_Finish_Date);
       setWbsFormValue_('mwbs-status', item.Status || 'Not Started');
       setWbsFormValue_('mwbs-remarks', item.Remarks);
-      setWbsEditMode_('mwbs', id, 'Edit Main WBS: ' + id, 'Update Main WBS');
+      setWbsEditMode_('mwbs', id, 'Edit Module: ' + id, 'Update Module');
     }
 
     function editActivity(id) {
@@ -1397,7 +1397,7 @@ function taskHasParent_(task, parentType, parentId) {
       const idempotencyIntent = pmsIdempotencyIntent_('apiSaveMainWbs', [APP_STATE.selectedProjectId, payload.Main_WBS_ID || 'new'].join(':'));
       PMS_SERVER_RUN
         .withIdempotencyKey(idempotencyIntent)
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Main WBS.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
+        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Module.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveMainWbs(payload);
     }
@@ -1405,8 +1405,8 @@ function taskHasParent_(task, parentType, parentId) {
     function resetMainWbsForm() {
       document.getElementById('main-wbs-form').reset();
       document.getElementById('mwbs-id').value = '';
-      document.getElementById('mwbs-form-title').textContent = '1. Add Main WBS (Level 1 Module)';
-      document.getElementById('mwbs-submit').textContent = 'Save Main WBS';
+      document.getElementById('mwbs-form-title').textContent = '1. Add Module (Level 1 Module)';
+      document.getElementById('mwbs-submit').textContent = 'Save Module';
       document.getElementById('mwbs-cancel-edit').classList.add('hidden');
     }
 
@@ -1496,7 +1496,7 @@ function taskHasParent_(task, parentType, parentId) {
     }
 
     function archiveExecutionChild_(kind, id) {
-      const label = kind === 'SUB_ACTIVITY' ? 'Sub-Activity' : 'Task';
+      const label = kind === 'SUB_ACTIVITY' ? 'Task' : 'Sub-Task';
       const reason = prompt('Reason for archiving ' + label + ' ' + id + ':', 'Archived from execution hierarchy');
       if (reason === null) return;
       if (!confirm('Archive ' + label + ' ' + id + '? The record will be retained for traceability.')) return;
@@ -1517,7 +1517,7 @@ function taskHasParent_(task, parentType, parentId) {
       document.getElementById('execution-child-id').value = '';
       type.innerHTML = normalized === 'SUB_ACTIVITY'
         ? '<option value="ACTIVITY">Activity</option>'
-        : '<option value="MAIN_WBS">Main WBS</option><option value="ACTIVITY">Activity</option><option value="SUB_ACTIVITY">Sub-Activity</option>';
+        : '<option value="MAIN_WBS">Module</option><option value="ACTIVITY">Activity</option><option value="SUB_ACTIVITY">Task</option>';
       form.classList.remove('hidden');
       populateExecutionChildParentOptions_();
     }
@@ -1543,8 +1543,8 @@ function taskHasParent_(task, parentType, parentId) {
       const data = APP_STATE.wbsData || {};
       const currentId = String(document.getElementById('execution-child-id').value || '');
       const rows = (data.activities || []).map(row => ({ id: row.Activity_ID, name: row.Activity_Name, type: 'Activity' }))
-        .concat((data.subActivities || []).map(row => ({ id: row.Sub_Activity_ID, name: row.Sub_Activity_Name, type: 'Sub-Activity' })))
-        .concat((data.tasks || []).map(row => ({ id: row.Task_ID, name: row.Task_Name, type: 'Task' })))
+        .concat((data.subActivities || []).map(row => ({ id: row.Sub_Activity_ID, name: row.Sub_Activity_Name, type: 'Task' })))
+        .concat((data.tasks || []).map(row => ({ id: row.Task_ID, name: row.Task_Name, type: 'Sub-Task' })))
         .filter(row => row.id && String(row.id) !== currentId);
       const select = document.getElementById('execution-child-predecessor');
       if (!select) return;
@@ -1987,7 +1987,7 @@ function taskHasParent_(task, parentType, parentId) {
         }
       }
 
-      // Build the active Main WBS → Activity → Sub-Activity → Task hierarchy.
+      // Build the active Module → Activity → Task → Sub-Task hierarchy.
       const rows = [];
       const usedActIds = new Set();
       mainWbs.forEach(m => {
@@ -2666,7 +2666,7 @@ function taskHasParent_(task, parentType, parentId) {
         statusField: 'Milestone_Status',
         searchFields: ['Milestone_ID', 'Milestone_Name', 'Responsible_Person', 'Milestone_Status'],
         fields: [
-          { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
+          { name: 'Main_WBS_ID', label: 'Module', type: 'main_wbs' },
           { name: 'Milestone_Name', label: 'Milestone Name *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Milestone_Status', label: 'Status', type: 'select', options: ['Pending', 'In Progress', 'Completed', 'Delayed', 'Missed'] },
@@ -2692,7 +2692,7 @@ function taskHasParent_(task, parentType, parentId) {
         statusField: 'General_Status',
         searchFields: ['Deliverable_ID', 'Deliverable_Description', 'Responsible_Person', 'Approval_Status', 'General_Status'],
         fields: [
-          { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
+          { name: 'Main_WBS_ID', label: 'Module', type: 'main_wbs' },
           { name: 'Deliverable_Description', label: 'Deliverable Description *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Revision_Number', label: 'Revision No.', type: 'text', placeholder: 'Rev 0' },
@@ -2720,7 +2720,7 @@ function taskHasParent_(task, parentType, parentId) {
         statusField: 'Permit_Status',
         searchFields: ['Permit_ID', 'Permit_Name', 'Government_Agency', 'Responsible_Person', 'Permit_Status'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Permit_Name', label: 'Permit Name *', type: 'text', required: true, span: 2 },
           { name: 'Permit_Category', label: 'Category', type: 'text', placeholder: 'Environmental / LGU / Maritime' },
           { name: 'Government_Agency', label: 'Government Agency *', type: 'text', required: true },
@@ -2750,7 +2750,7 @@ function taskHasParent_(task, parentType, parentId) {
         statusField: 'Current_Status',
         searchFields: ['Risk_ID', 'Risk_Description', 'Risk_Owner', 'Risk_Rating', 'Current_Status'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Risk_Description', label: 'Risk Description *', type: 'text', required: true, span: 2 },
           { name: 'Risk_Cause', label: 'Risk Cause', type: 'text', span: 2 },
           { name: 'Potential_Impact', label: 'Potential Impact', type: 'text', span: 2 },
@@ -2779,7 +2779,7 @@ function taskHasParent_(task, parentType, parentId) {
         statusField: 'Issue_Status',
         searchFields: ['Issue_ID', 'Issue_Subject', 'Responsible_Person', 'Issue_Status', 'Priority'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Issue_Subject', label: 'Issue Subject *', type: 'text', required: true, span: 2 },
           { name: 'Issue_Description', label: 'Issue Description', type: 'text', span: 2 },
           { name: 'Impact', label: 'Impact', type: 'text', span: 2 },
@@ -2807,7 +2807,7 @@ function taskHasParent_(task, parentType, parentId) {
         statusField: 'Access_Classification',
         searchFields: ['Repository_ID', 'Repository_Name', 'Cloud_Storage_Provider', 'Responsible_Person', 'Access_Classification'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Repository_Name', label: 'Repository / Folder Name *', type: 'text', required: true },
           { name: 'Cloud_Storage_Provider', label: 'Cloud Provider', type: 'select', options: ['Google Drive', 'SharePoint', 'OneDrive', 'Dropbox', 'Box', 'Other'] },
           { name: 'Access_Classification', label: 'Access Classification', type: 'select', options: ['Internal Team', 'Client Shared', 'Confidential / Restricted', 'Public / Reference'] },
@@ -2831,7 +2831,7 @@ function taskHasParent_(task, parentType, parentId) {
         statusField: 'Approval_Status',
         searchFields: ['Approval_ID', 'Approval_Category', 'Approval_Description', 'Requesting_Person', 'Approving_Person_Or_Authority', 'Approval_Status'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Approval_Category', label: 'Category', type: 'select', options: ['Design / Technical', 'Budget / Change Order', 'Schedule Baseline', 'Procurement / Award', 'Contractual', 'Other'] },
           { name: 'Approval_Description', label: 'Approval Description *', type: 'text', required: true, span: 2 },
           { name: 'Requesting_Person', label: 'Requester', type: 'text' },
@@ -2884,7 +2884,7 @@ function taskHasParent_(task, parentType, parentId) {
       const schema = REGISTRY_SCHEMAS[st.key];
       const container = document.getElementById('ws-tab-content');
 
-      const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
       const formFieldsHtml = schema.fields.map(f => {
         const spanClass = f.span === 2 ? 'md:col-span-2' : '';
@@ -3328,9 +3328,9 @@ function taskHasParent_(task, parentType, parentId) {
       const canWrite = st.permissions.progressCreate || st.permissions.progressEdit;
       const todayStr = new Date().toISOString().slice(0, 10);
 
-      const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const actOpts = '<option value="">-- Select Main WBS first --</option>';
+      const actOpts = '<option value="">-- Select Module first --</option>';
 
       bodyEl.innerHTML = `
         <div class="space-y-5">
@@ -3347,7 +3347,7 @@ function taskHasParent_(task, parentType, parentId) {
                   <input type="date" id="p8-log-date" value="${todayStr}" required class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="p8-log-main" onchange="onLogMainWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
@@ -3433,12 +3433,12 @@ function taskHasParent_(task, parentType, parentId) {
     }
 
     // Daily Progress Log hierarchy supports both valid two-tier paths:
-    // Main WBS -> Activity, with Sub-Activity and Task execution children.
+    // Module -> Activity, with Task and Sub-Task execution children.
     function onLogMainWbsChange(mainId) {
       const actSel = document.getElementById('p8-log-act');
       if (!actSel) return;
       if (!mainId) {
-        actSel.innerHTML = '<option value="">-- Select Main WBS first --</option>';
+        actSel.innerHTML = '<option value="">-- Select Module first --</option>';
         actSel.disabled = true;
         return;
       }
@@ -3447,7 +3447,7 @@ function taskHasParent_(task, parentType, parentId) {
       actSel.innerHTML = '<option value="">-- Select Activity --</option>' +
         activities.map(a => `<option value="${escapeHtmlSafe_(a.id)}">${escapeHtmlSafe_(a.id)}: ${escapeHtmlSafe_(a.name)}</option>`).join('');
       actSel.disabled = activities.length === 0;
-      if (!activities.length) actSel.innerHTML = '<option value="">-- No Activities under this Main WBS --</option>';
+      if (!activities.length) actSel.innerHTML = '<option value="">-- No Activities under this Module --</option>';
     }
 
     function onLogActivityChange(actId) {
@@ -3627,7 +3627,7 @@ function taskHasParent_(task, parentType, parentId) {
                   <input type="text" id="p8-wk-period" required placeholder="e.g. 2026-11-16 to 2026-11-22" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Focus Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Focus Module</label>
                   <select id="p8-wk-main" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
@@ -3971,7 +3971,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         ? (st.resourceRollup.reduce((sum, r) => sum + Number(r.totalActiveAllocationPct), 0) / uniquePeopleCount).toFixed(1)
         : null;
 
-      const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
       container.innerHTML = `
         <div class="space-y-6 text-xs">
@@ -4022,7 +4022,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="wl-main-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
@@ -4400,7 +4400,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
       const canWrite = st.permissions.procurement.create || st.permissions.procurement.edit;
-      const wbsOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
@@ -4422,7 +4422,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <input type="text" id="proc-desc" required placeholder="e.g. Submarine fiber cable / Vessel charter" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="proc-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${wbsOpts}</select>
                 </div>
 
@@ -4523,7 +4523,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
       const canWrite = st.permissions.financials.create || st.permissions.financials.edit;
-      const wbsOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
@@ -4545,7 +4545,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <input type="text" id="fin-desc" placeholder="Budget or invoice detail" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="fin-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${wbsOpts}</select>
                 </div>
 
@@ -7071,7 +7071,7 @@ function ensureClientDeckModal_() {
         <!-- WBS Selector (Shown for WBS or CUSTOM) -->
         <div id="deck-wbs-picker" class="hidden p-3.5 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-800">Select WBS Modules / Tasks to Include</span>
+            <span class="font-bold text-slate-800">Select WBS Modules / Sub-Tasks to Include</span>
             <span class="text-[11px] text-slate-500">Leave unchecked to include all WBS items in scope</span>
           </div>
           <div id="deck-wbs-checkboxes" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-40 overflow-y-auto pt-1"></div>
