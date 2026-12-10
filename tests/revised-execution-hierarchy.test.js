@@ -626,6 +626,69 @@ test('execution mutation rollback removes only the new record and audit entry, t
 });
 
 
+
+test('execution create rollback preserves a same-ID replacement instead of deleting it', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackExecutionMutationAndRecalculate_(');
+  const end = source.indexOf('\nfunction findExecutionScheduleNode_(', start);
+  const replacement = { Sub_Activity_ID: 'SA-NEW', Project_ID: 'P-2', Description: 'replacement row' };
+  const tables = {
+    SubActivities: [Object.assign({}, replacement)],
+    AuditLogs: [{ Audit_ID: 'AUD-NEW', Action: 'CREATE_SUB_ACTIVITY', Module_Name: 'WBS_Schedule', Record_ID: 'SA-NEW' }]
+  };
+  let recordDeleteCalls = 0, recalculated = 0;
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'AuditLogs' } },
+    invalidateTableCache_: () => {},
+    findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
+    deleteRecordsByIds_: (tab, field, ids) => {
+      if (tab === 'SubActivities') recordDeleteCalls++;
+      tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field])));
+    },
+    getTableRecords_: tab => tables[tab] || [],
+    recalculateProjectProgressEngine_: () => { recalculated++; }
+  };
+  const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => rollback('SubActivities', 'Sub_Activity_ID', 'SA-NEW', 'P-1', null,
+    'CREATE_SUB_ACTIVITY', [], new Error('injected progress failure'), 'WBS_Schedule',
+    { Sub_Activity_ID: 'SA-NEW', Project_ID: 'P-1' }), /automatic rollback was incomplete.*same-ID execution row/);
+  assert.deepEqual(tables.SubActivities, [replacement]);
+  assert.equal(recordDeleteCalls, 0, 'a changed same-ID row must never be deleted');
+  assert.deepEqual(tables.AuditLogs, []);
+  assert.equal(recalculated, 1);
+});
+
+test('execution update rollback preserves unrelated same-ID edits instead of overwriting them', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackExecutionMutationAndRecalculate_(');
+  const end = source.indexOf('\nfunction findExecutionScheduleNode_(', start);
+  const before = { Task_ID: 'T-1', Project_ID: 'P-1', Parent_Type: 'ACTIVITY', Parent_ID: 'A-1',
+    Main_WBS_ID: 'M-1', Activity_ID: 'A-1', Sub_Activity_ID: '', Task_Name: 'Original' };
+  const external = Object.assign({}, before, { Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-2',
+    Sub_Activity_ID: 'SA-2', Activity_ID: 'A-2', Main_WBS_ID: 'M-2', Task_Name: 'External edit' });
+  const tables = { Tasks: [Object.assign({}, external)], AuditLogs: [] };
+  let updates = 0, recalculated = 0;
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'AuditLogs' } },
+    invalidateTableCache_: () => {},
+    findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
+    updateRecordById_: () => { updates++; },
+    insertRecords_: () => {},
+    getTableRecords_: tab => tables[tab] || [],
+    deleteRecordsByIds_: (tab, field, ids) => { tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field]))); },
+    recalculateProjectProgressEngine_: () => { recalculated++; }
+  };
+  const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => rollback('Tasks', 'Task_ID', 'T-1', 'P-1', before,
+    'UPDATE_TASK', [], new Error('injected progress failure'), 'WBS_Schedule',
+    Object.assign({}, before, { Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-2',
+      Sub_Activity_ID: 'SA-2', Activity_ID: 'A-2', Main_WBS_ID: 'M-2' })),
+    /automatic rollback was incomplete.*matches neither the captured before-image nor this transaction after-image/);
+  assert.deepEqual(tables.Tasks, [external]);
+  assert.equal(updates, 0, 'a row with unrelated changes must not be overwritten');
+  assert.equal(recalculated, 1);
+});
+
 test('execution mutation rollback restores the prior parent and fields after a failed re-parent roll-up', () => {
   const source = codeSource();
   const start = source.indexOf('function rollbackExecutionMutationAndRecalculate_(');
