@@ -1,5 +1,18 @@
 # Phase 4 — Cross-Module Integration Audit Log
 
+## Current Phase 4 checkpoint — 2026-12-10
+
+**PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow` (Draft/Open/Unmerged)  
+**Latest source/test head:** `9f92fe7d702759c5fbf6e0d557eb0b92844aedd2`  
+**Latest documentation head:** `90503a37744aa5d339d7c6ffc07e33ec49388305`
+
+- User & Permissions source audit now covers canonical assignment access, preservation of terminal assignment history, profile-edit synchronization, protected hard deletion, password credential insert/reset read-back, and session revocation read-back.
+- Exact source/test-head CI: Project Controls **860/860**, Project Health **243/243**, PMO Snapshot Insert Integrity **239/239** — **1,342 passed / 0 failed**. Handover package build succeeded.
+- The broader Phase 4 cross-module endpoint/reference/rollback audit remains open. The next source-only review continues through Change Set, EVM, Governance/Quality, reporting, and database-transfer transaction boundaries.
+- These results are Node/VM/mock/static evidence only. No TEST source sync, Google Sheets mutation, WebApp deployment, LIVE change, merge, or paid service occurred. Apps Script runtime, real identity, browser, and spreadsheet migration/restore acceptance remain separate unverified gates.
+
+---
+
 ## Scope and verification boundary
 
 This log records source-level findings and regression coverage on the Phase 4 branch. It is not a runtime acceptance report. No production deployment, live database mutation, or disposable-spreadsheet rehearsal was performed.
