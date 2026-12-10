@@ -1,3 +1,24 @@
+# Current Phase 4 Release-Gate Checkpoint — 2026-12-10
+
+**PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
+**Latest source/test head:** `9f92fe7d702759c5fbf6e0d557eb0b92844aedd2`  
+**Latest documentation head:** `90503a37744aa5d339d7c6ffc07e33ec49388305`  
+**Disposition:** Source-level User & Permissions integration fixes are regression-green. PR remains Draft/Open/Unmerged; TEST synchronization and deployment have not been performed.
+
+| Validation | Result |
+|---|---:|
+| Project Controls | 860/860 passed |
+| Project Health | 243/243 passed |
+| PMO Snapshot Insert Integrity | 239/239 passed |
+| **Total** | **1,342 passed / 0 failed** |
+| Phase 4 handover package | Successful |
+
+User & Permissions fixes include canonical fail-closed project-assignment access, preservation of terminal assignment history, active-only profile synchronization, hard-delete protection where assignment history exists, credential insert/reset read-back, and session-revocation read-back. The broader cross-module source audit and final release-gate reconciliation remain open.
+
+All checks are Node/VM/mock/static. They do not verify deployed Apps Script behavior, real Google identity/authorization, browser acceptance, or live Sheets operations. No TEST source synchronization, database mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
+
+---
+
 # Superseding authentication/deployment checkpoint — 2026-12-10
 
 **PR:** #108 — `pms-modernization/phase4-integration-workflow`  
