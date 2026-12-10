@@ -73,7 +73,7 @@ test('preserves valid zero progress and treats missing child progress as unavail
 test('rejects cross-project/orphan parent links and inconsistent ancestry', () => {
   const x = fixture();
   x.tasks[0].Parent_ID = 'MISSING';
-  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /invalid, missing, or cross-project/);
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /exactly one Task parent/);
   const y = fixture();
   y.tasks[0].Main_WBS_ID = 'MISMATCH';
   assert.throws(() => calculate('P1', 'Approved Activity Weights', y.mainWbs, y.activities, y.subActivities, y.tasks), /inconsistent Main WBS ancestry/);
