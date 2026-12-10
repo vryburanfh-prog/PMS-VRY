@@ -12,6 +12,14 @@ function validateFreshDatabaseManifest_(schemaManifest) {
   if (!manifest || manifest.authoritativeForFreshInitialization !== true) {
     throw new Error('Fresh database initialization is blocked: the canonical schema manifest is not authoritative.');
   }
+  const hierarchy = manifest.architecture && manifest.architecture.executionHierarchy;
+  const hierarchyRules = manifest.architecture && manifest.architecture.executionHierarchyRules;
+  if (JSON.stringify(hierarchy) !== JSON.stringify(['Project', 'Module', 'Activity', 'Task', 'Sub-Task']) ||
+      !hierarchyRules || hierarchyRules.moduleChild !== 'Activity' || hierarchyRules.activityChild !== 'Task' ||
+      hierarchyRules.taskChild !== 'Sub-Task' ||
+      JSON.stringify(hierarchyRules.prohibitedRelationships || []) !== JSON.stringify(['Task directly under Module', 'Sub-Task directly under Activity'])) {
+    throw new Error('Fresh database initialization is blocked: the canonical strict execution hierarchy contract is missing or inconsistent.');
+  }
   if (!Array.isArray(manifest.tables) || manifest.tables.length !== 47) {
     throw new Error('Fresh database manifest must contain exactly 47 required tabs.');
   }
