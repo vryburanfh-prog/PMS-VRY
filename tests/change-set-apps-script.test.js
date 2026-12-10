@@ -1341,7 +1341,7 @@ test('Change Set immediate delete compensation refuses changed same-ID replaceme
   assert.match(body, /remainingRows\.length > 1/);
   assert.match(body, /if \(!restoredRow\)/);
   assert.match(body, /insertRecordWithProvidedId_\(cfg\.tab, cfg\.id, recordId, restore\)/);
-  assert.match(body, /restoredRow\[key\] !== current\[key\]/);
+  assert.match(body, /changeSetReconciliationSnapshotMatches_\(restoredAfterDelete, current\)/);
   assert.match(body, /Administrator reconciliation/);
 });
 
