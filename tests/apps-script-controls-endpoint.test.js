@@ -988,7 +988,7 @@ test('portfolio baseline indicators count date drift, missing active rows and st
         { Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-01', Baseline_Finish_Date: '2026-02-05' },
         { Project_ID: 'P-1', Sub_Activity_ID: 'SA-2', Baseline_Start_Date: '2026-02-06', Baseline_Finish_Date: '2026-02-10' }
       ],
-      Sub-Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-03' }],
+      Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-03' }],
       Baselines: [{ Project_ID: 'P-1', Revision_Number: 2, Snapshot_JSON: JSON.stringify({
         activities: [
           { Activity_ID: 'A', Baseline_Start_Date: '2026-01-02', Baseline_Finish_Date: '2026-01-05' },
@@ -1017,7 +1017,7 @@ test('portfolio baseline drift is reported when only a child execution node chan
     datasets: {
       Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-10' }],
       SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-02', Baseline_Finish_Date: '2026-02-10' }],
-      Sub-Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-05' }],
+      Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-05' }],
       Baselines: [{ Project_ID: 'P-1', Revision_Number: 1, Snapshot_JSON: JSON.stringify({
         activities: [{ Activity_ID: 'A-1', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-10' }],
         subActivities: [{ Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-01', Baseline_Finish_Date: '2026-02-10' }],
