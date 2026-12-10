@@ -344,7 +344,7 @@ test('change-set delete preflight protects WBS, CPM, quality, EVM and action ref
   ['EVM_Earned_Value_Evidence', 'WBS_ID', { Project_ID: 'P-1', WBS_ID: 'MW-1' }]
  ]) {
   tables[tab] = [row];
-  assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /WBS.*reference it/);
+  assert.throws(() => context.changeSetValidateDeleteSafety_('scope', 'MW-1', 'P-1', {}), /Module.*reference it/);
   tables[tab] = [];
  }
  tables.Dependencies = [{ Project_ID: 'P-1', Predecessor_ID: 'ACT-1', Successor_ID: 'ACT-2', Active: true }];
