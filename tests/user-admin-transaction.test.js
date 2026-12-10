@@ -60,6 +60,17 @@ test('apiUpdateUser profile rollback verifies the exact after-image before resto
     'profile rollback must not blindly overwrite a changed same-ID user row');
 });
 
+test('apiUpdateUser synchronizes profile changes only to operational assignments and preserves lifecycle history', () => {
+  const body = extractFunction('apiUpdateUser');
+  const syncStart = body.indexOf('// Keep legacy assignment rows in sync when an email address changes.');
+  const syncEnd = body.indexOf('desiredAssignmentIds = payload.assignedProjectIds', syncStart);
+  const syncBlock = body.slice(syncStart, syncEnd);
+  assert.match(syncBlock, /belongsToUser && isProjectAssignmentActive_\(a\)/,
+    'only active and legacy-active assignments may receive current profile identity updates');
+  assert.match(syncBlock, /Completed\/revoked\/removed and unknown lifecycle states remain immutable historical records/);
+  assert.match(body, /syncUserProjectAssignments_\(result\.updated, desiredAssignmentIds, ctx, assignmentUpdateTimestamp\)/);
+});
+
 test('apiUpdateUser assignment rollback deletes or restores only exact transaction after-images', () => {
   const body = extractFunction('apiUpdateUser');
   const captureStart = body.indexOf('const assignmentUpdateTimestamp = getNowTimestamp_()');
