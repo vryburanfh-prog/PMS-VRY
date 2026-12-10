@@ -38,7 +38,7 @@ function diagnoseWbsDashboardApi() {
 
   Logger.log("DASHBOARD API RESULT");
   Logger.log("Success: " + result.success);
-  Logger.log("Main WBS: " + result.mainWbs.length);
+  Logger.log("Module: " + result.mainWbs.length);
   Logger.log("Activities: " + result.activities.length);
   Logger.log("Dependencies: " + result.dependencies.length);
   Logger.log("Hierarchy depth: " + result.wbsHierarchyDepth);
