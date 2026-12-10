@@ -185,7 +185,7 @@ function getTableRecords_(tabName) {
       obj[header] = val;
       // Keep the Users API's canonical field contract when an older sheet has
       // a casing-only variant such as Is_active. Preserve the physical key too.
-      if (tabName === DB_CONFIG.TABS.USERS && header.toLowerCase() === 'is_active') {
+      if (tabName === 'Users' && header.toLowerCase() === 'is_active') {
         if (Object.prototype.hasOwnProperty.call(obj, 'Is_Active') && header !== 'Is_Active') {
           throw new Error('Users sheet contains ambiguous Is_Active columns.');
         }
@@ -654,17 +654,17 @@ function updateRecordById_(tabName, idColumn, recordId, updatesObj) {
     }
     const r = matchingRows[0];
     const previous = {}, updated = {}, changed = [];
-    const activeHeaderMatches = tabName === DB_CONFIG.TABS.USERS
+    const activeHeaderMatches = tabName === 'Users'
       ? headers.map((header, index) => ({ header: header, index: index }))
           .filter(item => item.header.toLowerCase() === 'is_active')
       : [];
-    if (tabName === DB_CONFIG.TABS.USERS && activeHeaderMatches.length > 1) {
+    if (tabName === 'Users' && activeHeaderMatches.length > 1) {
       throw new Error('Users sheet contains ambiguous Is_Active columns.');
     }
     headers.forEach((header, c) => {
       previous[header] = values[r][c];
       const hasExactUpdate = updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header);
-      const isCanonicalActiveUpdate = tabName === DB_CONFIG.TABS.USERS &&
+      const isCanonicalActiveUpdate = tabName === 'Users' &&
         header.toLowerCase() === 'is_active' && updatesObj &&
         Object.prototype.hasOwnProperty.call(updatesObj, 'Is_Active');
       const next = hasExactUpdate ? updatesObj[header] :
@@ -674,7 +674,7 @@ function updateRecordById_(tabName, idColumn, recordId, updatesObj) {
         changed.push({ index:c, value:next });
       }
     });
-    if (tabName === DB_CONFIG.TABS.USERS && activeHeaderMatches.length === 1) {
+    if (tabName === 'Users' && activeHeaderMatches.length === 1) {
       const activeHeader = activeHeaderMatches[0].header;
       previous.Is_Active = previous[activeHeader];
       updated.Is_Active = updated[activeHeader];
@@ -1184,11 +1184,11 @@ function findRecordRowById_(tabName, idColumn, recordId) {
 
   const r = matchingRows[0];
   const record = { _rowIndex: r + 1 };
-  const activeHeaderMatches = tabName === DB_CONFIG.TABS.USERS
+  const activeHeaderMatches = tabName === 'Users'
     ? headers.map((header, index) => ({ header: header, index: index }))
         .filter(item => item.header.toLowerCase() === 'is_active')
     : [];
-  if (tabName === DB_CONFIG.TABS.USERS && activeHeaderMatches.length > 1) {
+  if (tabName === 'Users' && activeHeaderMatches.length > 1) {
     throw new Error('Users sheet contains ambiguous Is_Active columns.');
   }
   for (let c = 0; c < headers.length; c++) {
