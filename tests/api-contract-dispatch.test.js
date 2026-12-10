@@ -509,7 +509,7 @@ test('V2 validates execution hierarchy Main WBS, Activity, Sub-Activity and opti
  }]), true);
  assert.throws(() => context.validateApiV2Request_('apiSaveTask', [{
   Project_ID: 'P-1', Task_Name: 'New Task'
- }]), /Missing required field Parent_Type for new Task/);
+ }]), /Missing required field Parent_Type for new Sub-Task/);
  assert.throws(() => context.validateApiV2Request_('apiSaveTask', [{
   Project_ID: 'P-1', Task_Name: 'Terminate fibers', Task_Weight: 'large'
  }]), /Invalid number field Task_Weight/);
