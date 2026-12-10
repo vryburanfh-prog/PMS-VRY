@@ -17,7 +17,7 @@ const SYSTEM_MODULES = [
 
 const REQUIRED_SYSTEM_ROLES = [
   'Administrator', 'Project Director', 'Project Manager',
-  'Assistant Project Manager', 'Management', 'Project Team Member'
+  'Assistant Project Manager', 'Management', 'Project Team Member', 'Client'
 ];
 
 const PERMISSION_ACTIONS_ = ['view', 'create', 'edit', 'delete', 'approve', 'import', 'export'];
@@ -28,6 +28,12 @@ function isTruthySheetFlag_(val) {
   return normalized === 'TRUE' || normalized === 'YES' || normalized === '1';
 }
 
+function isExplicitFalseSheetFlag_(val) {
+  if (val === false) return true;
+  const normalized = String(val === undefined || val === null ? '' : val).trim().toUpperCase();
+  return normalized === 'FALSE' || normalized === 'NO' || normalized === '0';
+}
+
 function normalizeRoleName_(roleName) {
   const value = String(roleName || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
   if (value === 'admin' || value === 'administrator') return 'Administrator';
@@ -36,6 +42,7 @@ function normalizeRoleName_(roleName) {
   if (value === 'assistant project manager' || value === 'apm') return 'Assistant Project Manager';
   if (value === 'management') return 'Management';
   if (value === 'project team member' || value === 'team member') return 'Project Team Member';
+  if (value === 'client' || value === 'external client') return 'Client';
   return String(roleName || '').trim();
 }
 
@@ -138,6 +145,18 @@ function getRolePermissionCeiling_(roleName, moduleName) {
     if (managementViewModules.indexOf(mod) !== -1) return view;
     return no;
   }
+  if (role === 'Client') {
+    // External client portal: strictly read-only and limited to the explicitly
+    // approved client-facing project workspace modules. Project assignment
+    // enforcement remains mandatory in assertPermission_ for every project ID.
+    const clientViewModules = [
+      'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
+      'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
+      'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
+      'Repository', 'Weekly_Reports'
+    ];
+    return clientViewModules.indexOf(mod) !== -1 ? view : no;
+  }
   if (role === 'Project Team Member') {
     if (['Portfolio', 'Projects', 'WBS_Schedule', 'Gantt_Chart', 'Team_Workload', 'Milestones', 'Deliverables'].indexOf(mod) !== -1) return view;
     if (['Schedule_Activities', 'Dependencies'].indexOf(mod) !== -1) return { view: true, create: true, edit: true, delete: false, approve: false, import: false, export: false };
@@ -157,6 +176,7 @@ function getRolePageAccess_(roleName) {
   const privileged = isPrivilegedProjectRole_(role);
   const management = role === 'Management';
   const member = role === 'Project Team Member';
+  const client = role === 'Client';
   const knownRole = REQUIRED_SYSTEM_ROLES.indexOf(role) !== -1;
   const pages = {
     Portfolio: knownRole,
@@ -185,6 +205,35 @@ function getRolePageAccess_(roleName) {
     Excel_Import_Export: knownRole && privileged,
     Audit_Logs: role === 'Administrator'
   };
+  if (client) {
+    return {
+      Portfolio: true,
+      Project_Register: false,
+      Users_Permissions: false,
+      Project_Overview: true,
+      WBS_Schedule: true,
+      Gantt_Chart: true,
+      Project_Progress: true,
+      Milestones: true,
+      Deliverables: true,
+      Permits: true,
+      Risks: true,
+      Issues: true,
+      Repository: true,
+      Weekly_Reports: true,
+      Approvals: false,
+      Change_Management: false,
+      Action_Register: false,
+      Meeting_Management: false,
+      Document_Control: false,
+      Quality_Management: false,
+      Team_Workload: false,
+      Procurement_Logistics: false,
+      Financial_Monitoring: false,
+      Excel_Import_Export: false,
+      Audit_Logs: false
+    };
+  }
   return pages;
 }
 
@@ -271,10 +320,98 @@ function seedDefaultPermissions_() {
       }
     });
   });
-  return 'Role permission matrix checked for the six required roles. Added missing role/module combinations and initialized blank permission fields in ' + updated + ' rows; explicit permission settings and other roles were preserved.';
+  return 'Role permission matrix checked for all required system roles. Added missing role/module combinations and initialized blank permission fields in ' + updated + ' rows; explicit permission settings and other roles were preserved.';
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
+}
+
+/**
+ * Public, owner-run bootstrap for a fresh Role_Permissions sheet.
+ * This deliberately initializes only the RBAC reference matrix; it does not
+ * run the broader database migration or modify users, credentials, or audit history.
+ */
+function initializeDefaultRolePermissions() {
+  const caller = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  const effective = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  if (!caller || (effective && caller !== effective)) {
+    throw new Error('Run this function from the Apps Script editor as the script owner / trusted maintainer.');
+  }
+
+  const tabName = DB_CONFIG.TABS.ROLE_PERMISSIONS;
+  const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
+  if (!sheet) throw new Error('Sheet not found: ' + tabName);
+
+  const requiredHeaders = [
+    'Permission_ID', 'Role_Name', 'Module_Name', 'Can_View', 'Can_Create',
+    'Can_Edit', 'Can_Delete', 'Can_Approve', 'Can_Import', 'Can_Export'
+  ];
+  const lastColumn = sheet.getLastColumn();
+  const headers = lastColumn > 0
+    ? sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(function (value) {
+        return String(value || '').trim();
+      })
+    : [];
+  const missingHeaders = requiredHeaders.filter(function (header) {
+    return headers.indexOf(header) === -1;
+  });
+  if (missingHeaders.length) {
+    throw new Error('Role_Permissions bootstrap stopped. Missing required headers: ' + missingHeaders.join(', '));
+  }
+
+  // The existing seed is additive and preserves explicit TRUE/FALSE settings.
+  const seedMessage = seedDefaultPermissions_();
+  SpreadsheetApp.flush();
+
+  const rows = getTableRecords_(tabName) || [];
+  const expected = {};
+  REQUIRED_SYSTEM_ROLES.forEach(function (role) {
+    SYSTEM_MODULES.forEach(function (moduleName) {
+      expected[role + '|' + moduleName] = 0;
+    });
+  });
+
+  const seenIds = {};
+  const invalidRows = [];
+  rows.forEach(function (row) {
+    const permissionId = String(row.Permission_ID || '').trim();
+    const role = normalizeRoleName_(row.Role_Name);
+    const moduleName = String(row.Module_Name || '').trim();
+    if (!permissionId) invalidRows.push('blank Permission_ID');
+    else if (seenIds[permissionId]) invalidRows.push('duplicate Permission_ID ' + permissionId);
+    else seenIds[permissionId] = true;
+
+    const key = role + '|' + moduleName;
+    if (Object.prototype.hasOwnProperty.call(expected, key)) {
+      expected[key] += 1;
+      if (['Can_View', 'Can_Create', 'Can_Edit', 'Can_Delete', 'Can_Approve', 'Can_Import', 'Can_Export']
+        .some(function (field) {
+          const value = row[field];
+          return value === undefined || value === null || String(value).trim() === '';
+        })) {
+        invalidRows.push('blank permission flags for ' + key);
+      }
+    }
+  });
+
+  const missingPairs = Object.keys(expected).filter(function (key) { return expected[key] === 0; });
+  const duplicatePairs = Object.keys(expected).filter(function (key) { return expected[key] > 1; });
+  if (missingPairs.length || duplicatePairs.length || invalidRows.length) {
+    throw new Error('Role_Permissions bootstrap validation failed. Missing combinations: ' +
+      missingPairs.length + '; duplicate combinations: ' + duplicatePairs.length +
+      '; invalid rows: ' + invalidRows.length +
+      '. Review the sheet before assigning roles. No existing permission settings were intentionally overwritten.');
+  }
+
+  return {
+    success: true,
+    rolesInitialized: REQUIRED_SYSTEM_ROLES.length,
+    modulesCovered: SYSTEM_MODULES.length,
+    requiredPermissionRows: REQUIRED_SYSTEM_ROLES.length * SYSTEM_MODULES.length,
+    totalPermissionRows: rows.length,
+    seedMessage: seedMessage,
+    message: 'Default role-permission matrix initialized and validated. Existing explicit permission settings were preserved.'
+  };
 }
 
 /**
@@ -287,74 +424,115 @@ function applyManagementViewAllPagesPolicy_() {
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  const tabName = DB_CONFIG.TABS.ROLE_PERMISSIONS;
-  const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
-  if (!sheet) throw new Error('Sheet not found: ' + tabName + '. Run the database migration first.');
+    const tabName = DB_CONFIG.TABS.ROLE_PERMISSIONS;
+    const sheet = getMasterSpreadsheet_().getSheetByName(tabName);
+    if (!sheet) throw new Error('Sheet not found: ' + tabName + '. Run the database migration first.');
 
-  const viewModules = [
-    'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
-    'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
-    'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
-    'Repository', 'Weekly_Reports', 'Team_Workload', 'Approvals',
-    'Procurement_Logistics', 'Financial_Monitoring'
-  ];
-  const rows = getTableRecords_(tabName) || [];
-  const byModule = {};
-  rows.forEach(function (row) {
-    if (normalizeRoleName_(row.Role_Name) === 'Management') {
-      const key = String(row.Module_Name || '').trim();
-      if (!byModule[key]) byModule[key] = [];
-      byModule[key].push(row);
-    }
-  });
-
-  let updated = 0;
-  let added = 0;
-  viewModules.forEach(function (moduleName) {
-    const matchingRows = byModule[moduleName] || [];
-    const values = {
-      Role_Name: 'Management', Module_Name: moduleName,
-      Can_View: true, Can_Create: false, Can_Edit: false,
-      Can_Delete: false, Can_Approve: false, Can_Import: false,
-      Can_Export: false
-    };
-    if (matchingRows.length) {
-      matchingRows.forEach(function (row) {
-        if (row.Permission_ID) {
-          updateRecordById_(tabName, 'Permission_ID', row.Permission_ID, values);
-          updated++;
-        }
-      });
-    } else {
-      values.Permission_ID = '';
-      insertRecordWithGeneratedId_(tabName, 'Permission_ID', 'PRM', 4, values);
-      added++;
-    }
-  });
-
-  // Explicitly keep administration and data-transfer modules unavailable.
-  ['Users_Admin', 'Audit_Logs', 'Excel_Import_Export'].forEach(function (moduleName) {
-    (byModule[moduleName] || []).forEach(function (row) {
-      if (row.Permission_ID) {
-        updateRecordById_(tabName, 'Permission_ID', row.Permission_ID, {
-          Role_Name: 'Management', Module_Name: moduleName,
-          Can_View: false, Can_Create: false, Can_Edit: false,
-          Can_Delete: false, Can_Approve: false, Can_Import: false,
-          Can_Export: false
-        });
-        updated++;
+    const viewModules = [
+      'Portfolio', 'Projects', 'WBS_Schedule', 'WBS_Structure',
+      'Schedule_Activities', 'Dependencies', 'Gantt_Chart', 'Progress',
+      'Milestones', 'Deliverables', 'Permits', 'Risks', 'Issues',
+      'Repository', 'Weekly_Reports', 'Team_Workload', 'Approvals',
+      'Procurement_Logistics', 'Financial_Monitoring'
+    ];
+    const rows = getTableRecords_(tabName) || [];
+    const byModule = {};
+    rows.forEach(function (row) {
+      if (normalizeRoleName_(row.Role_Name) === 'Management') {
+        const key = String(row.Module_Name || '').trim();
+        if (!byModule[key]) byModule[key] = [];
+        byModule[key].push(row);
       }
     });
-  });
 
-  return {
-    success: true,
-    role: 'Management',
-    policy: 'Read-only access to all 15 project workspace pages',
-    updatedRows: updated,
-    addedRows: added,
-    note: 'Project assignment restrictions remain in force. Project Register, Users & Permissions, Audit Logs and Excel Import/Export remain unavailable.'
-  };
+    const updatePlans = [];
+    const insertPlans = [];
+    function planUpdate(moduleName, patch) {
+      const matchingRows = byModule[moduleName] || [];
+      if (matchingRows.length > 1) {
+        throw new Error('Management permission identity is duplicated for module ' + moduleName + '; Administrator review is required.');
+      }
+      if (matchingRows.length === 1) updatePlans.push({ before: Object.assign({}, matchingRows[0]), patch: patch });
+    }
+    viewModules.forEach(function (moduleName) {
+      const values = {
+        Role_Name: 'Management', Module_Name: moduleName,
+        Can_View: true, Can_Create: false, Can_Edit: false,
+        Can_Delete: false, Can_Approve: false, Can_Import: false,
+        Can_Export: false
+      };
+      const matchingRows = byModule[moduleName] || [];
+      if (matchingRows.length > 1) {
+        throw new Error('Management permission identity is duplicated for module ' + moduleName + '; Administrator review is required.');
+      }
+      if (matchingRows.length === 1) updatePlans.push({ before: Object.assign({}, matchingRows[0]), patch: values });
+      else {
+        values.Permission_ID = '';
+        insertPlans.push(values);
+      }
+    });
+
+    // Explicitly keep administration and data-transfer modules unavailable.
+    ['Users_Admin', 'Audit_Logs', 'Excel_Import_Export'].forEach(function (moduleName) {
+      const matchingRows = byModule[moduleName] || [];
+      if (matchingRows.length > 1) {
+        throw new Error('Management permission identity is duplicated for module ' + moduleName + '; Administrator review is required.');
+      }
+      if (matchingRows.length === 1) {
+        updatePlans.push({
+          before: Object.assign({}, matchingRows[0]),
+          patch: {
+            Role_Name: 'Management', Module_Name: moduleName,
+            Can_View: false, Can_Create: false, Can_Edit: false,
+            Can_Delete: false, Can_Approve: false, Can_Import: false,
+            Can_Export: false
+          }
+        });
+      }
+    });
+
+    assertUniqueRecordIdsForMutation_(tabName, 'Permission_ID', updatePlans.map(function (plan) { return plan.before; }));
+    const appliedUpdates = [];
+    const attemptedInserts = [];
+    try {
+      updatePlans.forEach(function (plan) {
+        appliedUpdates.push(plan);
+        updateRecordById_(tabName, 'Permission_ID', plan.before.Permission_ID, plan.patch);
+      });
+      insertPlans.forEach(function (values) {
+        attemptedInserts.push(values);
+        insertRecordWithGeneratedId_(tabName, 'Permission_ID', 'PRM', 4, values);
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      function attempt(label, action) { try { action(); } catch (rollbackError) { rollbackErrors.push(label + ': ' + rollbackError.message); } }
+      for (let i = appliedUpdates.length - 1; i >= 0; i--) {
+        const plan = appliedUpdates[i];
+        attempt('permission row ' + plan.before.Permission_ID, function () {
+          updateRecordById_(tabName, 'Permission_ID', plan.before.Permission_ID, plan.before);
+        });
+      }
+      for (let i = attemptedInserts.length - 1; i >= 0; i--) {
+        const permissionId = String(attemptedInserts[i].Permission_ID || '').trim();
+        if (permissionId) attempt('new permission row ' + permissionId, function () {
+          deleteRecordsByIds_(tabName, 'Permission_ID', [permissionId]);
+        });
+      }
+      if (rollbackErrors.length) {
+        throw new Error('Management permission policy update failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+
+    return {
+      success: true,
+      role: 'Management',
+      policy: 'Read-only access to all 15 project workspace pages',
+      updatedRows: updatePlans.length,
+      addedRows: insertPlans.length,
+      note: 'Project assignment restrictions remain in force. Project Register, Users & Permissions, Audit Logs and Excel Import/Export remain unavailable.'
+    };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -389,12 +567,31 @@ function getCurrentUserContextUncached_() {
     return buildAuthenticatedUserContext_(user, String(user.Email || ('username:' + session.Username)).trim().toLowerCase(), false);
   }
 
+  // In the WebApp deployment configured as "Execute as: User accessing the web app",
+  // Apps Script supplies the visitor's Google identity directly. No GIS JavaScript
+  // origin, OAuth Client ID, or separate Google token exchange is needed.
   const activeEmail = Session.getActiveUser().getEmail();
   const normalizedEmail = String(activeEmail || '').trim().toLowerCase();
   if (!normalizedEmail) return { authenticated: false, email: '', fullName: '', role: '', error: 'Google account not detected. Sign in with your username and password, or use a registered Google account.' };
   const users = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
-  const user = users.find(u => String((u && u.Email) || '').trim().toLowerCase() === normalizedEmail);
-  if (!user) return { authenticated: false, email: normalizedEmail, fullName: '', role: '', error: 'Access denied: your Google account is not registered in the Users sheet.' };
+  const emailMatches = users.filter(u => String((u && u.Email) || '').trim().toLowerCase() === normalizedEmail);
+  if (emailMatches.length !== 1) {
+    return {
+      authenticated: false,
+      email: normalizedEmail,
+      fullName: '',
+      role: '',
+      error: emailMatches.length
+        ? 'Access denied: this Google email is linked to multiple user profiles. Contact an Administrator.'
+        : 'Access denied: your Google account is not registered in the Users sheet.'
+    };
+  }
+  const user = emailMatches[0];
+  const userId = String(user.User_ID || '').trim();
+  const userIdMatches = userId ? users.filter(candidate => String(candidate.User_ID || '').trim() === userId) : [];
+  if (!userId || userIdMatches.length !== 1) {
+    return { authenticated: false, email: normalizedEmail, fullName: '', role: '', error: 'Access denied: the registered user identity is missing or ambiguous. Contact an Administrator.' };
+  }
   if (!isTruthySheetFlag_(user.Is_Active)) return { authenticated: false, email: normalizedEmail, fullName: String(user.Full_Name || '').trim(), role: String(user.Role_Name || '').trim(), error: 'Account inactive. Contact an Administrator.' };
   const role = normalizeRoleName_(user.Role_Name || user.Role_ID);
   const isAdmin = role === 'Administrator' && isTrustedAdministratorEmail_(normalizedEmail);
@@ -411,9 +608,8 @@ function buildAuthenticatedUserContext_(user, identity, isAdmin) {
     assignedProjectIds = assignments.filter(function (a) {
       const sameUser = String(a.User_Email || '').trim().toLowerCase() === String(user.Email || '').trim().toLowerCase() ||
         (user.User_ID && String(a.User_ID || '').trim() === String(user.User_ID).trim());
-      const statusActive = a.Assignment_Status !== undefined && a.Assignment_Status !== '' ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(a.Assignment_Status).trim().toLowerCase()) : true;
-      const flagActive = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-      return sameUser && statusActive && flagActive && a.Project_ID;
+      const assignmentActive = isProjectAssignmentActive_(a);
+      return sameUser && assignmentActive && a.Project_ID;
     }).map(a => String(a.Project_ID).trim()).filter((id, index, all) => id && all.indexOf(id) === index);
   } catch (e) { Logger.log('Unable to read project assignments: ' + e.message); }
   const profile = { userId: user.User_ID || '', email: String(identity || user.Email || ''), fullName: user.Full_Name || identity || '', position: user.Position || '', department: user.Department || user.Department_Or_Team || '', roleName: roleName };
@@ -463,17 +659,39 @@ function hashPassword_(password, salt) {
   }
   return Utilities.base64EncodeWebSafe(t);
 }
-function createPasswordCredential_(userId, username, password) {
+function createPasswordCredential_(userId, username, password, creationState) {
   ensureHybridAuthTables_();
   const normalized = String(username || '').trim().toLowerCase();
   const salt = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, authRandomToken_(), Utilities.Charset.UTF_8));
   const credentialRecord = { Credential_ID: '', User_ID: userId, Username: normalized, Password_Salt: salt, Password_Hash: hashPassword_(password, salt), Is_Active: 'TRUE', Failed_Attempts: 0, Locked_Until: '', Created_At: getNowTimestamp_(), Updated_At: getNowTimestamp_() };
+  if (creationState && typeof creationState === 'object') creationState.record = credentialRecord;
   insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows) {
     const usernameIndex = headers.indexOf('Username');
-    if (usernameIndex < 0) throw new Error('Credential Username column is missing.');
+    const userIdIndex = headers.indexOf('User_ID');
+    if (usernameIndex < 0 || userIdIndex < 0) throw new Error('Credential Username or User_ID column is missing.');
     if (rows.some(row => String(row[usernameIndex] || '').trim().toLowerCase() === normalized)) throw new Error('Username is already registered.');
+    if (rows.some(row => String(row[userIdIndex] || '').trim() === String(userId || '').trim())) throw new Error('A password credential is already linked to this user.');
     recordObj.Username = normalized;
   });
+  const credentialId = String(credentialRecord.Credential_ID || '').trim();
+  if (!credentialId) throw new Error('Password credential insert did not return a Credential_ID.');
+  invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+  const persistedMatches = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (row) {
+    return String(row.Credential_ID || '').trim() === credentialId;
+  });
+  if (persistedMatches.length !== 1) throw new Error('Password credential insert read-back is missing or ambiguous.');
+  const persisted = persistedMatches[0];
+  const expectedKeys = Object.keys(credentialRecord).sort();
+  const persistedKeys = Object.keys(persisted).filter(function (key) { return key !== '_rowIndex'; }).sort();
+  const mismatches = expectedKeys.filter(function (key, index) {
+    if (persistedKeys[index] !== key) return true;
+    if (key === 'Is_Active') return isTruthySheetFlag_(persisted[key]) !== isTruthySheetFlag_(credentialRecord[key]);
+    return String(persisted[key] == null ? '' : persisted[key]) !== String(credentialRecord[key] == null ? '' : credentialRecord[key]);
+  });
+  if (expectedKeys.length !== persistedKeys.length || mismatches.length) {
+    throw new Error('Password credential insert read-back did not match the intended fields: ' + mismatches.join(', '));
+  }
+  return credentialRecord;
 }
 
 function findValidAuthSession_(token) {
@@ -485,17 +703,26 @@ function findValidAuthSession_(token) {
   if (lastRow < 2 || lastCol < 1) return null;
   const headers = sheet.getRange(1,1,1,lastCol).getValues()[0].map(v => String(v || '').trim());
   const hashCol = headers.indexOf('Token_Hash') + 1;
-  if (!hashCol) throw new Error('Token_Hash column is missing from Auth_Sessions.');
+  const sessionIdCol = headers.indexOf('Session_ID') + 1;
+  if (!hashCol || !sessionIdCol) throw new Error('Session identity columns are missing from Auth_Sessions.');
   const digest = hashToken_(raw);
   const hashes = sheet.getRange(2,hashCol,lastRow-1,1).getValues();
-  let rowNumber = -1;
-  for (let i=0; i<hashes.length; i++) if (String(hashes[i][0] || '') === digest) { rowNumber=i+2; break; }
-  if (rowNumber < 0) return null;
+  const matchingRows = [];
+  for (let i=0; i<hashes.length; i++) if (String(hashes[i][0] || '') === digest) matchingRows.push(i+2);
+  if (matchingRows.length === 0) return null;
+  if (matchingRows.length !== 1) throw new Error('Session token identity is duplicated.');
+  const rowNumber = matchingRows[0];
   const row = sheet.getRange(rowNumber,1,1,lastCol).getValues()[0];
   const record = {};
   headers.forEach((h,i) => record[h] = row[i]);
+  const sessionId = String(record.Session_ID || '').trim();
+  if (!sessionId) throw new Error('Session identity is missing.');
+  const sessionIds = sheet.getRange(2,sessionIdCol,lastRow-1,1).getValues();
+  const sessionIdMatches = sessionIds.filter(r => String(r[0] || '').trim() === sessionId);
+  if (sessionIdMatches.length !== 1) throw new Error('Session identity is duplicated.');
   const expiry = new Date(record.Expires_At).getTime();
   if (record.Revoked_At || !expiry || expiry <= Date.now()) return null;
+  record._rowIndex = rowNumber;
   return record;
 }
 
@@ -524,9 +751,12 @@ function updatePasswordLoginState_(credentialId, mode) {
     const lastRow = sheet.getLastRow();
     if (lastRow < 2) throw new Error('Credential not found.');
     const ids = sheet.getRange(2, idCol, lastRow - 1, 1).getValues();
-    let rowNumber = -1;
-    for (let i = 0; i < ids.length; i++) if (String(ids[i][0] || '').trim() === id) { rowNumber = i + 2; break; }
-    if (rowNumber < 0) throw new Error('Credential not found.');
+    const matchingRows = [];
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0] || '').trim() === id) matchingRows.push(i + 2);
+    }
+    if (matchingRows.length !== 1) throw new Error(matchingRows.length ? 'Credential identity is duplicated.' : 'Credential not found.');
+    const rowNumber = matchingRows[0];
     const attempts = Number(sheet.getRange(rowNumber, attemptsCol).getValue()) || 0;
     const lockedUntil = String(sheet.getRange(rowNumber, lockedCol).getValue() || '');
     const locked = lockedUntil && new Date(lockedUntil).getTime() > Date.now();
@@ -558,11 +788,13 @@ function apiLoginWithPassword(username, password) {
   if (!name || !pass) return { success:false, error:'Enter your username and password.' };
 
   const initialCreds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-  const initialCred = initialCreds.find(r => String(r.Username || '').trim().toLowerCase() === name);
-  if (!initialCred || !isTruthySheetFlag_(initialCred.Is_Active)) {
+  const initialMatches = initialCreds.filter(r => String(r.Username || '').trim().toLowerCase() === name);
+  // A username is an authentication identity: never choose an arbitrary row if legacy data is ambiguous.
+  if (initialMatches.length !== 1 || !isTruthySheetFlag_(initialMatches[0].Is_Active)) {
     Utilities.sleep(500);
     return { success:false, error:'Invalid username or password.' };
   }
+  const initialCred = initialMatches[0];
   if (initialCred.Locked_Until && new Date(initialCred.Locked_Until).getTime() > Date.now()) {
     return { success:false, error:'Account temporarily locked. Contact an Administrator.' };
   }
@@ -581,9 +813,18 @@ function apiLoginWithPassword(username, password) {
     invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
     invalidateTableCache_(DB_CONFIG.TABS.USERS);
     const latestCreds = getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || [];
-    const current = latestCreds.find(r => String(r.Username || '').trim().toLowerCase() === name);
+    const currentMatches = latestCreds.filter(r => String(r.Username || '').trim().toLowerCase() === name);
+    const current = currentMatches.length === 1 ? currentMatches[0] : null;
+    const credentialId = current ? String(current.Credential_ID || '').trim() : '';
+    const userCredentialMatches = current
+      ? latestCreds.filter(r => String(r.User_ID || '').trim() === String(current.User_ID || '').trim())
+      : [];
+    const credentialIdMatches = credentialId
+      ? latestCreds.filter(r => String(r.Credential_ID || '').trim() === credentialId)
+      : [];
 
-    if (!current || !isTruthySheetFlag_(current.Is_Active)) {
+    if (currentMatches.length !== 1 || !current || !credentialId || credentialIdMatches.length !== 1 ||
+        userCredentialMatches.length !== 1 || !isTruthySheetFlag_(current.Is_Active)) {
       outcome = 'invalid';
     } else if (current.Locked_Until && new Date(current.Locked_Until).getTime() > Date.now()) {
       outcome = 'locked';
@@ -597,8 +838,9 @@ function apiLoginWithPassword(username, password) {
       outcome = 'invalid';
     } else {
       const users = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
-      const currentUser = users.find(u => String(u.User_ID) === String(current.User_ID));
-      if (!currentUser || !isTruthySheetFlag_(currentUser.Is_Active) ||
+      const userMatches = users.filter(u => String(u.User_ID || '').trim() === String(current.User_ID || '').trim());
+      const currentUser = userMatches.length === 1 ? userMatches[0] : null;
+      if (userMatches.length !== 1 || !currentUser || !isTruthySheetFlag_(currentUser.Is_Active) ||
           normalizeRoleName_(currentUser.Role_Name || currentUser.Role_ID) === 'Administrator') {
         outcome = 'ineligible';
       } else {
@@ -621,8 +863,17 @@ function apiLoginWithPassword(username, password) {
           Expires_At: expiry.toISOString(),
           Revoked_At: ''
         };
-        // Session creation remains in the same lock as credential revalidation.
-        insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
+        // Persist the session and its audit event as one compensating transaction under the same lock.
+        const loginAuditCtx = {
+          email: 'username:' + name,
+          fullName: currentUser.Full_Name,
+          user: { email: 'username:' + name, fullName: currentUser.Full_Name }
+        };
+        saveRecordAndAuditUnderLock_(
+          DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionRecord, false, null, 'SES', 6,
+          loginAuditCtx, 'LOGIN', 'LOGIN', 'Authentication', 'Password login', 'Password login',
+          currentUser.User_ID, null, { Auth_Method: 'PASSWORD' }
+        );
         authenticatedUser = currentUser;
         outcome = 'success';
       }
@@ -638,12 +889,6 @@ function apiLoginWithPassword(username, password) {
     return { success:false, error:'Invalid username or password.' };
   }
 
-  writeAuditLog_(
-    {email:'username:' + name, fullName:authenticatedUser.Full_Name,
-      user:{email:'username:' + name, fullName:authenticatedUser.Full_Name}},
-    'LOGIN', 'Authentication', authenticatedUser.User_ID, null,
-    {Auth_Method:'PASSWORD'}, 'Password login'
-  );
   return {
     success:true,
     token:token,
@@ -686,8 +931,13 @@ function apiLoginWithGoogleCredential(idToken) {
   let authError = '';
   try {
     invalidateTableCache_(DB_CONFIG.TABS.USERS);
-    user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(u => String(u.Email || '').trim().toLowerCase() === email);
-    if (!user || !isTruthySheetFlag_(user.Is_Active)) {
+    const users = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
+    const emailMatches = users.filter(u => String(u.Email || '').trim().toLowerCase() === email);
+    user = emailMatches.length === 1 ? emailMatches[0] : null;
+    const userId = user ? String(user.User_ID || '').trim() : '';
+    const userIdMatches = userId ? users.filter(u => String(u.User_ID || '').trim() === userId) : [];
+    if (emailMatches.length !== 1 || !user || !userId || userIdMatches.length !== 1 ||
+        !isTruthySheetFlag_(user.Is_Active)) {
       authError = 'This Google account is not registered or is inactive.';
     } else {
       role = normalizeRoleName_(user.Role_Name || user.Role_ID);
@@ -708,8 +958,13 @@ function apiLoginWithGoogleCredential(idToken) {
           Expires_At: expiry.toISOString(),
           Revoked_At: ''
         };
-        // Revalidated user state and session insertion share one critical section.
-        insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord);
+        // Persist the session and its audit event as one compensating transaction under the same lock.
+        const loginAuditCtx = { email: email, fullName: user.Full_Name, user: { email: email, fullName: user.Full_Name } };
+        saveRecordAndAuditUnderLock_(
+          DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionRecord, false, null, 'SES', 6,
+          loginAuditCtx, 'LOGIN', 'LOGIN', 'Authentication', 'Google OAuth login', 'Google OAuth login',
+          user.User_ID, null, { Auth_Method: 'GOOGLE_OAUTH' }
+        );
       }
     }
   } finally {
@@ -717,7 +972,6 @@ function apiLoginWithGoogleCredential(idToken) {
   }
   if (authError) return { success:false, error:authError };
 
-  writeAuditLog_({email:email,fullName:user.Full_Name,user:{email:email,fullName:user.Full_Name}}, 'LOGIN', 'Authentication', user.User_ID, null, {Auth_Method:'GOOGLE_OAUTH'}, 'Google OAuth login');
   return { success:true, token:bearer, expiresAt:expiry.toISOString(), user:{fullName:user.Full_Name,role:role,isAdmin:isAdmin} };
 }
 
@@ -736,13 +990,105 @@ function apiLogout() {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
 }
-function revokeUserAuthSessions_(userId) {
+function assertUserAuthSessionIdentitiesUnique_(userId) {
+  ensureHybridAuthTables_();
+  // Destructive account operations must validate against the current sheet, not a cached session snapshot.
+  invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+  const sessions = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
+  const targetSessions = sessions.filter(r => String(r.User_ID || '').trim() === String(userId || '').trim());
+  const seen = Object.create(null);
+  targetSessions.forEach(function (session) {
+    const id = String(session.Session_ID || '').trim();
+    if (!id) throw new Error('A user authentication session is missing Session_ID; Administrator review is required.');
+    if (seen[id]) throw new Error('A user authentication Session_ID is duplicated; Administrator review is required.');
+    seen[id] = true;
+    const globalMatches = sessions.filter(r => String(r.Session_ID || '').trim() === id);
+    if (globalMatches.length !== 1) throw new Error('A user authentication Session_ID is duplicated across accounts; Administrator review is required.');
+  });
+  return targetSessions;
+}
+function revokeUserAuthSessions_(userId, requestedRevokedAt) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  ensureHybridAuthTables_();
-  (getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || []).filter(r => String(r.User_ID) === String(userId) && !r.Revoked_At).forEach(r => updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', r.Session_ID, { Revoked_At:getNowTimestamp_() }));
+    const sessions = assertUserAuthSessionIdentitiesUnique_(userId);
+    const activeSessions = sessions.filter(r => !r.Revoked_At);
+    if (!activeSessions.length) return;
+    const sheet = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.AUTH_SESSIONS);
+    if (!sheet) throw new Error('Database table not found: ' + DB_CONFIG.TABS.AUTH_SESSIONS);
+    const lastCol = sheet.getLastColumn();
+    const snapshots = activeSessions.map(function (record) {
+      const rowIndex = Number(record._rowIndex);
+      if (!Number.isInteger(rowIndex) || rowIndex < 2 || rowIndex > sheet.getLastRow()) {
+        throw new Error('A target authentication session has an invalid row reference; Administrator review is required.');
+      }
+      return { rowIndex:rowIndex, values:sheet.getRange(rowIndex, 1, 1, lastCol).getValues() };
+    });
+    const attempted = [];
+    const revokedAt = String(requestedRevokedAt || getNowTimestamp_());
+    try {
+      activeSessions.forEach(function (record, index) {
+        // Include the current row before writing: a Sheets call may persist and then throw.
+        attempted.push(index);
+        updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', record.Session_ID, { Revoked_At:revokedAt });
+      });
+      // Verify the persisted after-image before allowing deactivation or password
+      // reset callers to report success. A silent write mismatch is transactional failure.
+      // Keep this verification inside the try block so any mismatch enters the same compensating rollback path as a failed write.
+      invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+      const persistedSessions = assertUserAuthSessionIdentitiesUnique_(userId);
+      activeSessions.forEach(function (originalSession) {
+        const sessionId = String(originalSession.Session_ID || '').trim();
+        const matches = persistedSessions.filter(function (current) {
+          return String(current.Session_ID || '').trim() === sessionId;
+        });
+        if (matches.length !== 1) throw new Error('Session revocation read-back is missing or ambiguous: ' + sessionId);
+        const currentSession = matches[0];
+        assertAuthSessionRollbackMatchesBeforeImage_(currentSession, originalSession, userId);
+        if (String(currentSession.Revoked_At || '') !== revokedAt) {
+          throw new Error('Session revocation read-back did not match the intended after-image: ' + sessionId);
+        }
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      attempted.slice().reverse().forEach(function (index) {
+        try {
+          const snapshot = snapshots[index];
+          const originalSession = activeSessions[index];
+          // Re-read under the held mutation lock. Never restore a stale whole-row
+          // before-image over a same-ID session that has since changed.
+          const currentSessions = assertUserAuthSessionIdentitiesUnique_(userId);
+          const matches = currentSessions.filter(function (record) {
+            return String(record.Session_ID || '').trim() === String(originalSession.Session_ID || '').trim();
+          });
+          if (matches.length !== 1) {
+            throw new Error('Session identity is missing or ambiguous during rollback; restoration is unsafe.');
+          }
+          const currentSession = matches[0];
+          assertAuthSessionRollbackMatchesBeforeImage_(currentSession, originalSession, userId);
+          const currentRevokedAt = String(currentSession.Revoked_At || '');
+          const originalRevokedAt = String(originalSession.Revoked_At || '');
+          if (currentRevokedAt === originalRevokedAt) return;
+          if (currentRevokedAt !== String(revokedAt)) {
+            throw new Error('Session revocation timestamp changed after the attempted write; restoration is unsafe.');
+          }
+          // Restore only the field this transaction changed. Other session fields
+          // are verified above but are never rewritten during compensation.
+          updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID',
+            originalSession.Session_ID, { Revoked_At:originalSession.Revoked_At || '' });
+        } catch (rollbackError) {
+          rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
+        }
+      });
+      invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+      if (rollbackErrors.length) {
+        throw new Error('Session revocation failed and rollback was incomplete: ' +
+          String(error && error.message || error) + '; rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+    invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
@@ -751,7 +1097,7 @@ function canonicalRoleIsAdmin_(roleName) { return normalizeRoleName_(roleName) =
 
 // Dispatcher is the only RPC surface used by the dashboard frontend. The
 // wrappers below also protect direct google.script.run calls to API functions.
-var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiApplyApprovedChangeSet", "apiAcknowledgeDocumentTransmittal", "apiAssignProjectCalendar", "apiArchiveProject", "apiBuildUnifiedPmoDigest", "apiCapturePmoSnapshot", "apiCreateDatabaseBackupCopy", "apiCreateProjectCalendarVersion", "apiCreateDocumentRevision", "apiCreateQualityNcr", "apiCreateQualityAction", "apiRecordQualityAcceptance", "apiRecordQualityInspectionResult", "apiTransitionQualityAction", "apiVerifyQualityAction", "apiCreateDatabaseTemplateCopy", "apiStartFreshDatabase", "apiCreateProject", "apiCreateProjectBaseline", "apiCreateUser", "apiDeleteFinancialItem", "apiDeleteProcurementItem", "apiDeleteProjectControlRecord", "apiDeleteTeamWorkloadAssignment", "apiDeleteWbsRecord", "apiDeleteWeeklyReport", "apiDispatchPmoDigestEmail", "apiExportScopedDatasetCsv", "apiApproveEvmCostBaseline", "apiApproveEvmPeriodControl", "apiCalculateEvmPeriod", "apiCreateEvmActualCost", "apiCreateEvmCostBaseline", "apiCreateEvmEarnedValueEvidence", "apiGetEvmProjectData", "apiGenerateClientPresentation", "apiGetAlertThresholdsData", "apiGetBootstrapData", "apiGetCrossModuleWorkData", "apiGetDigestTriggerStatus", "apiGetEscalationsData", "apiGetExecutiveDashboardData", "apiGetGanttAndBaselines", "apiGetGovernanceData", "apiGetPortfolioControlsSummary", "apiGetPortfolioData", "apiGetPresentationScopeOptions", "apiGetProcurementFinancialData", "apiGetProgressAndWeeklyReports", "apiGetProjectCalendar", "apiSubmitDocumentRevisionForReview", "apiRejectDocumentRevision", "apiApproveDocumentRevision", "apiRecordChangeApproval", "apiTransitionChangeRequest", "apiTransitionQualityNcr", "apiGetProjectControlRegistry", "apiGetProjectControlsInputs", "apiGetProjectEmployeeDirectory", "apiGetProjectModuleReportData", "apiGetProjectOverviewData", "apiGetProjectReferenceNames", "apiGetProjectRegisterData", "apiGetProjectWbsAndSchedule", "apiGetRoleAccessAdminData", "apiGetScheduleRiskData", "apiGetSessionContext", "apiGetSnapshotsAndTemplatesData", "apiGetSystemReadinessStatus", "apiGetTeamWorkloadData", "apiGetUsersList", "apiImportDatabaseFromGoogleSheet", "apiLoginWithGoogleCredential", "apiQuickUpdateGanttActivity", "apiRecalculateWeightedProgress", "apiReviewEvmActualCost", "apiReviewEvmEarnedValueEvidence", "apiReviewProgressLog", "apiSaveActivity", "apiSaveSubActivity", "apiSaveTask", "apiSaveExecutionDependency", "apiArchiveExecutionRecord", "apiSaveChangeRequest", "apiSaveQualityInspection", "apiSaveDigestTriggerConfig", "apiSaveFinancialItem", "apiSaveMainWbs", "apiSaveProcurementItem", "apiSaveProgressLog", "apiSaveProjectControlRecord", "apiSaveProjectWbsDepth", "apiSaveSubWbs", "apiSaveTeamWorkloadAssignment", "apiSaveWeeklyReport", "apiSubmitEvmPeriodControl", "apiSetWbsRecordArchived", "apiToggleUserStatus", "apiUpdateProject", "apiUpdateUser", "apiUpsertEscalationItem", "apiUpsertUnifiedAction", "apiTransitionUnifiedAction", "apiSaveMeetingRecord", "apiTransitionMeetingRecord"];
+var PMS_API_ALLOWLIST_ = ["apiAdminDeleteUser", "apiAdminResetPassword", "apiApplyApprovedChangeSet", "apiReconcileChangeSetJournal", "apiAcknowledgeDocumentTransmittal", "apiAssignProjectCalendar", "apiArchiveProject", "apiBuildUnifiedPmoDigest", "apiCapturePmoSnapshot", "apiCreateDatabaseBackupCopy", "apiCreateProjectCalendarVersion", "apiCreateDocumentRevision", "apiCreateQualityNcr", "apiCreateQualityAction", "apiRecordQualityAcceptance", "apiRecordQualityInspectionResult", "apiTransitionQualityAction", "apiVerifyQualityAction", "apiCreateDatabaseTemplateCopy", "apiStartFreshDatabase", "apiCreateProject", "apiCreateProjectBaseline", "apiCreateUser", "apiDeleteFinancialItem", "apiDeleteProcurementItem", "apiDeleteProjectControlRecord", "apiDeleteTeamWorkloadAssignment", "apiDeleteWbsRecord", "apiDeleteWeeklyReport", "apiDispatchPmoDigestEmail", "apiExportScopedDatasetCsv", "apiApproveEvmCostBaseline", "apiApproveEvmPeriodControl", "apiCalculateEvmPeriod", "apiCreateEvmActualCost", "apiCreateEvmCostBaseline", "apiCreateEvmEarnedValueEvidence", "apiGetEvmProjectData", "apiGenerateClientPresentation", "apiGetAlertThresholdsData", "apiGetBootstrapData", "apiGetCrossModuleWorkData", "apiGetDigestTriggerStatus", "apiGetEscalationsData", "apiGetExecutiveDashboardData", "apiGetGanttAndBaselines", "apiGetGovernanceData", "apiGetPortfolioControlsSummary", "apiGetPortfolioData", "apiGetPresentationScopeOptions", "apiGetProcurementFinancialData", "apiGetProgressAndWeeklyReports", "apiGetProjectCalendar", "apiSubmitDocumentRevisionForReview", "apiRejectDocumentRevision", "apiApproveDocumentRevision", "apiRecordChangeApproval", "apiTransitionChangeRequest", "apiTransitionQualityNcr", "apiGetProjectControlRegistry", "apiGetProjectControlsInputs", "apiGetProjectEmployeeDirectory", "apiGetProjectModuleReportData", "apiGetProjectOverviewData", "apiGetProjectReferenceNames", "apiGetProjectRegisterData", "apiGetProjectWbsAndSchedule", "apiGetRoleAccessAdminData", "apiGetScheduleRiskData", "apiGetSessionContext", "apiGetSnapshotsAndTemplatesData", "apiGetSystemReadinessStatus", "apiGetTeamWorkloadData", "apiGetUsersList", "apiImportDatabaseFromGoogleSheet", "apiLoginWithGoogleCredential", "apiQuickUpdateGanttActivity", "apiRecalculateWeightedProgress", "apiReviewEvmActualCost", "apiReviewEvmEarnedValueEvidence", "apiReviewProgressLog", "apiSaveActivity", "apiSaveSubActivity", "apiSaveTask", "apiSaveExecutionDependency", "apiArchiveExecutionRecord", "apiSaveChangeRequest", "apiSaveQualityInspection", "apiSaveDigestTriggerConfig", "apiSaveFinancialItem", "apiSaveMainWbs", "apiSaveProcurementItem", "apiSaveProgressLog", "apiSaveProjectControlRecord", "apiSaveProjectWbsDepth", "apiSaveTeamWorkloadAssignment", "apiSaveWeeklyReport", "apiSubmitEvmPeriodControl", "apiSetWbsRecordArchived", "apiToggleUserStatus", "apiUpdateProject", "apiUpdateUser", "apiUpsertEscalationItem", "apiUpsertUnifiedAction", "apiTransitionUnifiedAction", "apiSaveMeetingRecord", "apiTransitionMeetingRecord"];
 function contractErrorCode_(error) {
   const message = String(error && error.message || error || '').trim();
   if (/authentication required|session has expired|sign in again|account inactive/i.test(message)) return 'AUTHENTICATION_REQUIRED';
@@ -775,7 +1121,6 @@ const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
   apiCreateProjectBaseline: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string', optional: true, nullable: true }] },
   apiRecalculateWeightedProgress: { args: [{ type: 'string' }, { type: 'string' }] },
   apiSaveMainWbs: { args: [{ type: 'object' }] },
-  apiSaveSubWbs: { args: [{ type: 'object' }] },
   apiSaveActivity: { args: [{ type: 'object' }] },
   apiSaveSubActivity: { args: [{ type: 'object' }] },
   apiSaveTask: { args: [{ type: 'object' }] },
@@ -825,6 +1170,7 @@ const API_V2_REQUEST_SCHEMAS_ = Object.freeze({
   apiCalculateEvmPeriod: { args: [{ type: 'string' }, { type: 'object' }] },
   apiGetEvmProjectData: { args: [{ type: 'string' }] },
   apiApplyApprovedChangeSet: { args: [{ type: 'string' }, { type: 'object' }] },
+  apiReconcileChangeSetJournal: { args: [{ type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'string' }] },
   apiGetProjectRegisterData: { args: [{ type: 'object' }] },
   apiGetGovernanceData: { args: [{ type: 'string', allowEmpty: true }] },
   apiGetProjectOverviewData: { args: [{ type: 'string', allowEmpty: true }] },
@@ -884,7 +1230,7 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
     fields: {
       Project_ID: { type: 'string', required: true },
       Module_Name: { type: 'string', required: true },
-      WBS_Code: { type: 'string', required: true },
+      WBS_Code: { type: 'string', allowEmpty: true },
       Sequence: { type: 'number' },
       WBS_Weight: { type: 'number' },
       Baseline_Start_Date: { type: 'string', allowEmpty: true },
@@ -1048,7 +1394,6 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
       Employee_Name: { type: 'string', required: true },
       Workload_Allocation_Pct: { type: 'number' },
       Main_WBS_ID: { type: 'string', allowEmpty: true },
-      Sub_WBS_ID: { type: 'string', allowEmpty: true }
     }
   },
   apiSaveProcurementItem: {
@@ -1180,7 +1525,6 @@ const API_V2_OBJECT_SCHEMAS_ = Object.freeze({
     fields: {
       Activity_ID: { type: 'string', allowEmpty: true },
       Main_WBS_ID: { type: 'string', allowEmpty: true },
-      Sub_WBS_ID: { type: 'string', allowEmpty: true },
       Log_Date: { type: 'string', allowEmpty: true },
       Quantity_Accomplished: { type: 'number' },
       Reported_Progress_Pct: { type: 'number' }
@@ -1360,16 +1704,16 @@ function validateApiV2Request_(endpoint, args) {
         return String(payload[field] || '').trim() !== '';
       }).length;
       if (childCount > 1 || (childCount === 0 && !String(payload.Activity_ID || '').trim())) {
-        throw new TypeError('Quality Acceptance must identify exactly one Activity, Sub-Activity, or Task execution node.');
+        throw new TypeError('Quality Acceptance must identify exactly one Activity, Task, or Sub-Task execution node.');
       }
     }
     if (String(endpoint || '').trim() === 'apiSaveTask' &&
         !String(payload.Task_ID || '').trim()) {
       if (!String(payload.Parent_Type || '').trim()) {
-        throw new TypeError('Missing required field Parent_Type for new Task.');
+        throw new TypeError('Missing required field Parent_Type for new Sub-Task.');
       }
       if (!String(payload.Parent_ID || '').trim()) {
-        throw new TypeError('Missing required field Parent_ID for new Task.');
+        throw new TypeError('Missing required field Parent_ID for new Sub-Task.');
       }
     }
     if (String(endpoint || '').trim() === 'apiSaveWeeklyReport' &&
@@ -1378,7 +1722,7 @@ function validateApiV2Request_(endpoint, args) {
     }
     if (String(endpoint || '').trim() === 'apiCreateEvmEarnedValueEvidence' &&
         String(payload.Sub_Activity_ID || '').trim() && String(payload.Task_ID || '').trim()) {
-      throw new TypeError('EVM evidence cannot identify both a Sub-Activity and a Task as its execution node.');
+      throw new TypeError('EVM evidence cannot identify both a Task and a Sub-Task as its execution node.');
     }
   }
   return true;
@@ -1442,8 +1786,8 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiCreateProjectBaseline: { recordKey: 'baseline', requiredRecordFields: ['Baseline_ID', 'Project_ID', 'Revision_Number', 'Baseline_Name'] },
   apiQuickUpdateGanttActivity: { recordKey: 'activity', requiredRecordFields: ['Activity_ID', 'Project_ID', 'Main_WBS_ID', 'Activity_Name'], requireRollSummary: true },
   apiSaveProcurementItem: { recordKey: 'item', requiredRecordFields: ['Procurement_ID', 'Project_ID', 'Item_Description'] },
-  apiCreateUser: { objectTopLevelFields: ['user'] },
-  apiUpdateUser: { objectTopLevelFields: ['user'] },
+  apiCreateUser: { recordKey: 'user', requiredRecordFields: ['User_ID'] },
+  apiUpdateUser: { recordKey: 'user', requiredRecordFields: ['User_ID'] },
   apiToggleUserStatus: { objectTopLevelFields: ['user'] },
   apiAdminDeleteUser: { requiredTopLevelFields: ['deletedUserId', 'retainedAuditHistory'], stringTopLevelFields: ['deletedUserId'], booleanTopLevelFields: ['retainedAuditHistory'] },
   apiDeleteWbsRecord: { requiredTopLevelFields: ['recordType', 'recordId'], stringTopLevelFields: ['recordType', 'recordId'] },
@@ -1466,13 +1810,13 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiGetProjectRegisterData: { requiredTopLevelFields: ['projects', 'includeArchived'], arrayTopLevelFields: ['projects'], booleanTopLevelFields: ['includeArchived'] },
   apiGetCrossModuleWorkData: { requiredTopLevelFields: ['items', 'restrictedModules', 'counts'], arrayTopLevelFields: ['items', 'restrictedModules'], objectTopLevelFields: ['counts'] },
   apiGetSnapshotsAndTemplatesData: { requiredTopLevelFields: ['current', 'snapshots'], objectTopLevelFields: ['current'], arrayTopLevelFields: ['snapshots'] },
-  apiGetPresentationScopeOptions: { requiredTopLevelFields: ['mainWbs', 'subWbs', 'counts', 'decks'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'decks'], objectTopLevelFields: ['counts'] },
+  apiGetPresentationScopeOptions: { requiredTopLevelFields: ['mainWbs', 'counts', 'decks'], arrayTopLevelFields: ['mainWbs', 'decks'], objectTopLevelFields: ['counts'] },
   apiGetSystemReadinessStatus: { requiredTopLevelFields: ['tabChecks'], arrayTopLevelFields: ['tabChecks'] },
   apiGetGovernanceData: { requiredTopLevelFields: ['coverage'], objectTopLevelFields: ['coverage'] },
-  apiGetGanttAndBaselines: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'canEdit', 'canManageControls', 'canApprove'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines'], booleanTopLevelFields: ['canEdit', 'canManageControls', 'canApprove'] },
-  apiGetProjectWbsAndSchedule: { requiredTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies'] },
-  apiGetProgressAndWeeklyReports: { requiredTopLevelFields: ['logs', 'weeklyReports', 'mainWbs', 'subWbs', 'activities', 'activeHierarchy', 'wbsHierarchyDepth', 'legacySubWbsActive', 'permissions'], arrayTopLevelFields: ['logs', 'weeklyReports', 'mainWbs', 'subWbs', 'activities', 'activeHierarchy'], numberTopLevelFields: ['wbsHierarchyDepth'], booleanTopLevelFields: ['legacySubWbsActive'], objectTopLevelFields: ['permissions'] },
-  apiGetTeamWorkloadData: { requiredTopLevelFields: ['assignments', 'resourceRollup', 'allocationCoverage', 'mainWbs', 'subWbs', 'permissions'], arrayTopLevelFields: ['assignments', 'resourceRollup', 'mainWbs', 'subWbs'], objectTopLevelFields: ['allocationCoverage', 'permissions'] },
+  apiGetGanttAndBaselines: { requiredTopLevelFields: ['project', 'mainWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'canEdit', 'canManageControls', 'canApprove'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines'], booleanTopLevelFields: ['canEdit', 'canManageControls', 'canApprove'] },
+  apiGetProjectWbsAndSchedule: { requiredTopLevelFields: ['mainWbs', 'activities', 'subActivities', 'tasks', 'dependencies'], arrayTopLevelFields: ['mainWbs', 'activities', 'subActivities', 'tasks', 'dependencies'] },
+  apiGetProgressAndWeeklyReports: { requiredTopLevelFields: ['logs', 'weeklyReports', 'mainWbs', 'activities', 'activeHierarchy', 'wbsHierarchyDepth', 'permissions'], arrayTopLevelFields: ['logs', 'weeklyReports', 'mainWbs', 'activities', 'activeHierarchy'], numberTopLevelFields: ['wbsHierarchyDepth'], objectTopLevelFields: ['permissions'] },
+  apiGetTeamWorkloadData: { requiredTopLevelFields: ['assignments', 'resourceRollup', 'allocationCoverage', 'mainWbs', 'permissions'], arrayTopLevelFields: ['assignments', 'resourceRollup', 'mainWbs'], objectTopLevelFields: ['allocationCoverage', 'permissions'] },
   apiGetProcurementFinancialData: { requiredTopLevelFields: ['procurementItems', 'financialItems', 'mainWbs', 'summary', 'permissions'], arrayTopLevelFields: ['procurementItems', 'financialItems', 'mainWbs'], objectTopLevelFields: ['summary', 'permissions'] },
   apiGetExecutiveDashboardData: { requiredTopLevelFields: ['projectRows', 'workloadData', 'auditLogs', 'summary'], arrayTopLevelFields: ['projectRows', 'auditLogs'], objectTopLevelFields: ['workloadData', 'summary'], stringTopLevelFields: ['reportText'] },
   apiGetAlertThresholdsData: { requiredTopLevelFields: ['thresholds', 'workloadData', 'financialData', 'procurementData', 'alerts', 'counts'], objectTopLevelFields: ['thresholds', 'workloadData', 'financialData', 'procurementData', 'counts'], arrayTopLevelFields: ['alerts'], stringTopLevelFields: ['digestText'] },
@@ -1480,18 +1824,18 @@ const API_V2_RESPONSE_SCHEMAS_ = Object.freeze({
   apiGetDigestTriggerStatus: { requiredTopLevelFields: ['isAdmin', 'config', 'activeTriggerCount', 'history'], booleanTopLevelFields: ['isAdmin'], objectTopLevelFields: ['config'], numberTopLevelFields: ['activeTriggerCount'], arrayTopLevelFields: ['history'] },
   apiGetEscalationsData: { requiredTopLevelFields: ['escalations', 'candidates', 'counts'], arrayTopLevelFields: ['escalations', 'candidates'], objectTopLevelFields: ['counts'] },
   apiGetProjectEmployeeDirectory: { requiredTopLevelFields: ['employees'], arrayTopLevelFields: ['employees'] },
-  apiGetProjectReferenceNames: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'employees'], objectTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'employees'] },
+  apiGetProjectReferenceNames: { requiredTopLevelFields: ['project', 'mainWbs', 'activities', 'employees'], objectTopLevelFields: ['project', 'mainWbs', 'activities', 'employees'] },
   apiGetUsersList: { requiredTopLevelFields: ['users', 'actor'], arrayTopLevelFields: ['users'], stringTopLevelFields: ['actor'] },
   apiGetPortfolioData: { requiredTopLevelFields: ['projects', 'filterOptions', 'kpis', 'moduleVisibility'], arrayTopLevelFields: ['projects'], objectTopLevelFields: ['filterOptions', 'kpis', 'moduleVisibility'] },
-  apiGetProjectControlRegistry: { requiredTopLevelFields: ['registryKey', 'idCol', 'records', 'mainWbs', 'subWbs', 'permissions'], stringTopLevelFields: ['registryKey', 'idCol'], arrayTopLevelFields: ['records', 'mainWbs', 'subWbs'], objectTopLevelFields: ['permissions'] },
+  apiGetProjectControlRegistry: { requiredTopLevelFields: ['registryKey', 'idCol', 'records', 'mainWbs', 'permissions'], stringTopLevelFields: ['registryKey', 'idCol'], arrayTopLevelFields: ['records', 'mainWbs'], objectTopLevelFields: ['permissions'] },
   apiGetPortfolioControlsSummary: { requiredTopLevelFields: ['projects'], arrayTopLevelFields: ['projects'] },
   apiBuildUnifiedPmoDigest: { requiredTopLevelFields: ['counts'], stringTopLevelFields: ['digestText'], objectTopLevelFields: ['counts'] },
   apiDispatchPmoDigestEmail: { requiredTopLevelFields: ['recipients', 'subject'], arrayTopLevelFields: ['recipients'], stringTopLevelFields: ['subject', 'auditWarning'] },
   apiGenerateClientPresentation: { requiredTopLevelFields: ['deckId', 'shareToken', 'shareUrl', 'deck'], stringTopLevelFields: ['deckId', 'shareToken', 'shareUrl'], objectTopLevelFields: ['deck'] },
   apiGetBootstrapData: { requiredTopLevelFields: ['context', 'scope', 'settings', 'users'], objectTopLevelFields: ['context', 'scope', 'settings'], arrayTopLevelFields: ['users'] },
   apiGetRoleAccessAdminData: { requiredTopLevelFields: ['isAdmin', 'currentUser', 'currentRole', 'rolePermissions', 'userAssignments'], booleanTopLevelFields: ['isAdmin'], stringTopLevelFields: ['currentUser', 'currentRole'], arrayTopLevelFields: ['rolePermissions', 'userAssignments'] },
-  apiGetProjectControlsInputs: { requiredTopLevelFields: ['project', 'statusDate', 'access', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], objectTopLevelFields: ['project', 'access'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], stringTopLevelFields: ['statusDate'] },
-  apiGetProjectOverviewData: { requiredTopLevelFields: ['project', 'mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'subWbs', 'activities', 'subActivities', 'tasks', 'weeklyReports'] }
+  apiGetProjectControlsInputs: { requiredTopLevelFields: ['project', 'statusDate', 'access', 'mainWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], objectTopLevelFields: ['project', 'access'], arrayTopLevelFields: ['mainWbs', 'activities', 'subActivities', 'tasks', 'dependencies', 'baselines', 'milestones', 'risks', 'issues', 'financialItems', 'qualityAcceptances'], stringTopLevelFields: ['statusDate'] },
+  apiGetProjectOverviewData: { requiredTopLevelFields: ['project', 'mainWbs', 'activities', 'subActivities', 'tasks', 'weeklyNarratives'], objectTopLevelFields: ['project'], arrayTopLevelFields: ['mainWbs', 'activities', 'subActivities', 'tasks', 'weeklyNarratives'] }
 });
 
 function validateApiV2Response_(endpoint, data) {
@@ -1557,14 +1901,384 @@ function validateApiV2Response_(endpoint, data) {
   return true;
 }
 
-function apiDispatchV2(functionName, args, token, requestIdValue) {
+
+// Phase 4 durable RPC idempotency. This is opt-in: legacy callers remain unchanged.
+const PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ = Object.freeze([
+  'apiCreateProject', 'apiUpdateProject', 'apiArchiveProject',
+  'apiSetWbsRecordArchived', 'apiDeleteWbsRecord', 'apiSaveMainWbs',
+  'apiSaveActivity', 'apiSaveExecutionDependency', 'apiSaveSubActivity',
+  'apiSaveTask', 'apiArchiveExecutionRecord', 'apiCreateProjectCalendarVersion',
+  'apiAssignProjectCalendar', 'apiCreateProjectBaseline',
+  'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord',
+  'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport', 'apiRecalculateWeightedProgress',
+  'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
+  'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
+  'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem',
+  'apiQuickUpdateGanttActivity',
+  'apiSaveMeetingRecord', 'apiTransitionMeetingRecord', 'apiSaveChangeRequest',
+  'apiRecordChangeApproval', 'apiTransitionChangeRequest', 'apiUpsertUnifiedAction',
+  'apiTransitionUnifiedAction', 'apiCreateDocumentRevision',
+  'apiSubmitDocumentRevisionForReview', 'apiAcknowledgeDocumentTransmittal',
+  'apiRejectDocumentRevision', 'apiApproveDocumentRevision',
+  'apiSaveQualityInspection', 'apiRecordQualityInspectionResult',
+  'apiCreateQualityNcr', 'apiCreateQualityAction', 'apiTransitionQualityAction',
+  'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr',
+  'apiSaveDigestTriggerConfig', 'apiUpsertEscalationItem', 'apiCapturePmoSnapshot',
+  'apiCreateEvmCostBaseline', 'apiApproveEvmCostBaseline',
+  'apiCreateEvmEarnedValueEvidence', 'apiReviewEvmEarnedValueEvidence',
+  'apiCreateEvmActualCost', 'apiReviewEvmActualCost',
+  'apiSubmitEvmPeriodControl', 'apiApproveEvmPeriodControl', 'apiCalculateEvmPeriod'
+]);
+const PMS_IDEMPOTENCY_RETENTION_DAYS_ = 90;
+const PMS_IDEMPOTENCY_MAX_RESPONSE_CHARS_ = 40000;
+const PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_ = 20;
+
+function canonicalIdempotencyJson_(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(canonicalIdempotencyJson_).join(',') + ']';
+  return '{' + Object.keys(value).sort().map(function (key) {
+    return JSON.stringify(key) + ':' + canonicalIdempotencyJson_(value[key]);
+  }).join(',') + '}';
+}
+function idempotencyDigest_(value) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    String(value), Utilities.Charset.UTF_8);
+  return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/g, '');
+}
+function idempotencyProjectScope_(endpoint, args) {
+  const projectFirstArgument = [
+    'apiUpdateProject', 'apiArchiveProject', 'apiSaveExecutionDependency',
+    'apiAssignProjectCalendar', 'apiCreateProjectBaseline',
+    'apiSaveProjectControlRecord', 'apiDeleteProjectControlRecord',
+    'apiSaveProgressLog', 'apiReviewProgressLog', 'apiSaveWeeklyReport',
+    'apiDeleteWeeklyReport', 'apiSaveTeamWorkloadAssignment',
+    'apiDeleteTeamWorkloadAssignment', 'apiSaveProcurementItem',
+    'apiDeleteProcurementItem', 'apiSaveFinancialItem', 'apiDeleteFinancialItem',
+    'apiRecalculateWeightedProgress',
+    'apiSaveMeetingRecord', 'apiTransitionMeetingRecord', 'apiSaveChangeRequest',
+    'apiRecordChangeApproval', 'apiTransitionChangeRequest', 'apiUpsertUnifiedAction',
+    'apiTransitionUnifiedAction', 'apiCreateDocumentRevision',
+    'apiSubmitDocumentRevisionForReview', 'apiAcknowledgeDocumentTransmittal',
+    'apiRejectDocumentRevision', 'apiApproveDocumentRevision',
+    'apiSaveQualityInspection', 'apiRecordQualityInspectionResult',
+    'apiCreateQualityNcr', 'apiCreateQualityAction', 'apiTransitionQualityAction',
+    'apiVerifyQualityAction', 'apiRecordQualityAcceptance', 'apiTransitionQualityNcr',
+    'apiCreateEvmCostBaseline', 'apiApproveEvmCostBaseline', 'apiCreateEvmEarnedValueEvidence',
+    'apiReviewEvmEarnedValueEvidence', 'apiCreateEvmActualCost', 'apiReviewEvmActualCost',
+    'apiSubmitEvmPeriodControl', 'apiApproveEvmPeriodControl', 'apiCalculateEvmPeriod'
+  ];
+  if (projectFirstArgument.indexOf(endpoint) !== -1 && args && args.length &&
+      typeof args[0] === 'string') return String(args[0]).trim();
+  let found = '';
+  function visit(value, depth) {
+    if (found || depth > 3 || !value || typeof value !== 'object') return;
+    if (Array.isArray(value)) { value.forEach(function (item) { visit(item, depth + 1); }); return; }
+    ['Project_ID', 'projectId', 'projectID'].some(function (key) {
+      if (value[key] != null && String(value[key]).trim()) { found = String(value[key]).trim(); return true; }
+      return false;
+    });
+    if (!found) Object.keys(value).forEach(function (key) {
+      if (key === 'project' || key === 'payload' || key === 'record') visit(value[key], depth + 1);
+    });
+  }
+  (args || []).forEach(function (arg) { if (!found) visit(arg, 0); });
+  if (found) return found;
+  const positionalProjectIndex = {
+    apiSetWbsRecordArchived: 2, apiDeleteWbsRecord: 2,
+    apiSaveDigestTriggerConfig: 1, apiUpsertEscalationItem: 1, apiCapturePmoSnapshot: 1
+  }[endpoint];
+  if (positionalProjectIndex !== undefined && args && args.length > positionalProjectIndex &&
+      typeof args[positionalProjectIndex] === 'string') return String(args[positionalProjectIndex]).trim();
+  return '';
+}
+function getIdempotencyLedgerSheet_() {
+  const ss = getMasterSpreadsheet_();
+  const name = DB_CONFIG.TABS.API_REQUEST_LEDGER;
+  const sheet = ss.getSheetByName(name);
+  if (!sheet) throw new Error('Durable idempotency is not initialized. Run the additive Phase 4 schema migration before enabling keyed mutations.');
+  const expected = ['Request_ID','Scope_Key','Endpoint','Actor_ID','Project_ID','Idempotency_Key',
+    'Payload_Fingerprint','Status','Response_JSON','Created_At','Updated_At','Expires_At','Failure_Message'];
+  const actual = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(function (v) { return String(v || '').trim(); });
+  if (actual.length !== expected.length || expected.some(function (field, index) { return actual[index] !== field; })) {
+    throw new Error('API_Request_Ledger schema mismatch. No mutation was executed.');
+  }
+  return sheet;
+}
+function pruneExpiredIdempotencyLedgerRows_(sheet, values, ix, now, protectedScopeKey) {
+  const expiredRows = [];
+  for (let r = 1; r < values.length; r++) {
+    if (String(values[r][ix.Scope_Key] || '') === String(protectedScopeKey || '')) continue;
+    if (['COMPLETED', 'RESET_INVALIDATED'].indexOf(String(values[r][ix.Status] || '')) === -1) continue;
+    const expiry = values[r][ix.Expires_At] ? new Date(values[r][ix.Expires_At]).getTime() : 0;
+    if (Number.isFinite(expiry) && expiry > 0 && expiry <= now.getTime()) expiredRows.push(r + 1);
+  }
+  expiredRows.sort(function (a, b) { return b - a; });
+  expiredRows.slice(0, PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_).forEach(function (rowNumber) {
+    sheet.deleteRow(rowNumber);
+  });
+  return Math.min(expiredRows.length, PMS_IDEMPOTENCY_CLEANUP_BATCH_SIZE_);
+}
+
+function invalidateCompletedIdempotencyReplays_(reason, updatedAt) {
+  const sheet = getIdempotencyLedgerSheet_();
+  const values = sheet.getDataRange().getValues();
+  if (!values || values.length < 2) return 0;
+  const headers = values[0].map(function (value) { return String(value || '').trim(); });
+  const ix = {}; headers.forEach(function (header, index) { ix[header] = index; });
+  let invalidated = 0;
+  const seenRequestIds = Object.create(null);
+  const seenScopeKeys = Object.create(null);
+  const completedRequestIds = [];
+  for (let row = 1; row < values.length; row++) {
+    const status = String(values[row][ix.Status] || '');
+    const requestId = String(values[row][ix.Request_ID] || '').trim();
+    const scopeKey = String(values[row][ix.Scope_Key] || '').trim();
+    if (!requestId) {
+      throw new Error('API_Request_Ledger contains a row without Request_ID; reset/import was blocked.');
+    }
+    if (!scopeKey) {
+      throw new Error('API_Request_Ledger contains a row without Scope_Key; reset/import was blocked.');
+    }
+    if (seenRequestIds[requestId]) {
+      throw new Error('API_Request_Ledger contains duplicate Request_ID values; reset/import was blocked.');
+    }
+    if (seenScopeKeys[scopeKey]) {
+      throw new Error('API_Request_Ledger contains duplicate Scope_Key values; reset/import was blocked.');
+    }
+    seenRequestIds[requestId] = true;
+    seenScopeKeys[scopeKey] = true;
+    if (status === 'COMPLETED') completedRequestIds.push(requestId);
+  }
+  completedRequestIds.forEach(function (requestId) {
+    updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
+      Status: 'RESET_INVALIDATED', Response_JSON: '',
+      Updated_At: String(updatedAt || new Date().toISOString()),
+      Failure_Message: String(reason || 'Previous successful response invalidated by database replacement/reset.')
+    });
+    invalidated++;
+  });
+  return invalidated;
+}
+
+function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
+  const normalizedKey = String(key || '').trim();
+  if (!/^[A-Za-z0-9._:-]{16,128}$/.test(normalizedKey)) throw new Error('Idempotency-Key must contain 16–128 safe characters.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    AUTH_CALL_TOKEN_ = String(token || '');
+    AUTH_CONTEXT_CACHE_ = null;
+    let ctx;
+    try { ctx = getCurrentUserContext_(); }
+    finally { AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null; }
+    if (!ctx || !ctx.authenticated) throw new Error((ctx && ctx.error) || 'Authentication required.');
+    const actor = String((ctx.user && (ctx.user.userId || ctx.user.User_ID)) || ctx.email || '').trim().toLowerCase();
+    if (!actor) throw new Error('Unable to establish an authenticated idempotency actor scope.');
+    const projectId = idempotencyProjectScope_(endpoint, args);
+    const scopeKey = idempotencyDigest_([actor, endpoint, projectId, normalizedKey].join('|'));
+    const payloadFingerprint = idempotencyDigest_(canonicalIdempotencyJson_(args));
+    const sheet = getIdempotencyLedgerSheet_();
+    const values = sheet.getDataRange().getValues();
+    const headers = values[0].map(function (v) { return String(v || '').trim(); });
+    const ix = {}; headers.forEach(function (h, i) { ix[h] = i; });
+    const seenRequestIds = Object.create(null);
+    const seenScopeKeys = Object.create(null);
+    let match = null;
+    for (let r = 1; r < values.length; r++) {
+      const storedRequestId = String(values[r][ix.Request_ID] || '').trim();
+      const storedScopeKey = String(values[r][ix.Scope_Key] || '').trim();
+      if (!storedRequestId || seenRequestIds[storedRequestId]) {
+        throw new Error('IDEMPOTENCY_LEDGER_INTEGRITY: missing or duplicate Request_ID values exist; no mutation was executed.');
+      }
+      if (!storedScopeKey || seenScopeKeys[storedScopeKey]) {
+        throw new Error('IDEMPOTENCY_LEDGER_INTEGRITY: missing or duplicate Scope_Key values exist; no mutation was executed.');
+      }
+      seenRequestIds[storedRequestId] = true;
+      seenScopeKeys[storedScopeKey] = true;
+      if (storedScopeKey === scopeKey) match = { row: r + 1, values: values[r] };
+    }
+    const now = new Date();
+    pruneExpiredIdempotencyLedgerRows_(sheet, values, ix, now, scopeKey);
+    const stamp = now.toISOString();
+    const expires = new Date(now.getTime() + PMS_IDEMPOTENCY_RETENTION_DAYS_ * 86400000);
+    const expiresStamp = expires.toISOString();
+    let reuseExpiredRow = false;
+    if (match) {
+      const old = match.values;
+      const status = String(old[ix.Status] || '');
+      const expiry = old[ix.Expires_At] ? new Date(old[ix.Expires_At]).getTime() : 0;
+      const expiredReusable = ['COMPLETED', 'RESET_INVALIDATED'].indexOf(status) !== -1 &&
+        Number.isFinite(expiry) && expiry > 0 && expiry <= now.getTime();
+      if (expiredReusable) {
+        reuseExpiredRow = true;
+      } else {
+        if (String(old[ix.Payload_Fingerprint] || '') !== payloadFingerprint) {
+          throw new Error('IDEMPOTENCY_CONFLICT: this key was already used for a different request payload.');
+        }
+        if (status === 'COMPLETED') {
+          try { return JSON.parse(String(old[ix.Response_JSON] || '')); }
+          catch (_) { throw new Error('IDEMPOTENCY_REPLAY_UNAVAILABLE: stored response is invalid; do not resubmit this mutation.'); }
+        }
+        if (status === 'RESET_INVALIDATED') {
+          throw new Error('IDEMPOTENCY_RESET_INVALIDATED: the prior successful response was invalidated by a database reset/import; submit a new intent with a new key.');
+        }
+        throw new Error('IDEMPOTENCY_IN_PROGRESS: the original request is ' + status.toLowerCase() +
+          '. It will not be executed again automatically; inspect the record and reconcile before retrying.');
+      }
+    }
+    const requestId = Utilities.getUuid();
+    const record = {
+      Request_ID: requestId, Scope_Key: scopeKey, Endpoint: endpoint, Actor_ID: actor,
+      Project_ID: projectId, Idempotency_Key: normalizedKey,
+      Payload_Fingerprint: payloadFingerprint, Status: 'IN_PROGRESS', Response_JSON: '',
+      Created_At: stamp, Updated_At: stamp, Expires_At: expiresStamp, Failure_Message: ''
+    };
+    const readLedgerRow = function () {
+      const fresh = sheet.getDataRange().getValues();
+      const rows = [];
+      for (let r = 1; r < fresh.length; r++) {
+        if (String(fresh[r][ix.Request_ID] || '').trim() === requestId) {
+          const row = {};
+          headers.forEach(function (header, index) { row[header] = fresh[r][index]; });
+          rows.push(row);
+        }
+      }
+      if (rows.length !== 1) {
+        throw new Error('Idempotency ledger read-back is missing or ambiguous for Request_ID ' + requestId + '.');
+      }
+      return rows[0];
+    };
+    const matchesAfterImage = function (actual, expected) {
+      return Object.keys(expected).every(function (field) {
+        return String(actual[field] == null ? '' : actual[field]) ===
+          String(expected[field] == null ? '' : expected[field]);
+      });
+    };
+    const verifyLedgerAfterImage = function (expected, label) {
+      const current = readLedgerRow();
+      const mismatches = Object.keys(expected).filter(function (field) {
+        return String(current[field] == null ? '' : current[field]) !==
+          String(expected[field] == null ? '' : expected[field]);
+      });
+      if (mismatches.length) {
+        throw new Error('Idempotency ' + label + ' read-back did not match the intended after-image: ' + mismatches.join(', '));
+      }
+      return current;
+    };
+    const writeLedgerAndVerify = function (patch, expected, label) {
+      try {
+        updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, patch);
+      } catch (writeError) {
+        try {
+          const afterWrite = readLedgerRow();
+          if (matchesAfterImage(afterWrite, expected)) return afterWrite;
+        } catch (_) {}
+        throw writeError;
+      }
+      return verifyLedgerAfterImage(expected, label);
+    };
+    const reservationIdentityFields = [
+      'Request_ID', 'Scope_Key', 'Endpoint', 'Actor_ID', 'Project_ID',
+      'Idempotency_Key', 'Payload_Fingerprint', 'Created_At', 'Expires_At'
+    ];
+    const matchesReservationIdentity = function (current) {
+      return current && reservationIdentityFields.every(function (field) {
+        return String(current[field] == null ? '' : current[field]) ===
+          String(record[field] == null ? '' : record[field]);
+      });
+    };
+    let reservationWriteError = null;
+    try {
+      if (reuseExpiredRow) {
+        updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID',
+          match.values[ix.Request_ID], record);
+      } else {
+        insertRecord_(DB_CONFIG.TABS.API_REQUEST_LEDGER, record);
+      }
+    } catch (writeError) {
+      // A Sheets call can persist and still throw; fresh read-back decides.
+      reservationWriteError = writeError;
+    }
+    try {
+      verifyLedgerAfterImage(record, 'reservation');
+    } catch (reservationError) {
+      const cause = reservationWriteError || reservationError;
+      throw new Error('IDEMPOTENCY_RESERVATION_UNVERIFIED: no business mutation was executed because the IN_PROGRESS ledger reservation could not be verified. ' +
+        String(cause && cause.message || cause).slice(0, 300));
+    }
+    let response;
+    let completionAfterImage = null;
+    let indeterminateAfterImage = null;
+    try {
+      AUTH_CALL_TOKEN_ = String(token || '');
+      AUTH_CONTEXT_CACHE_ = null;
+      try { response = apiDispatch(endpoint, args, token); }
+      finally { AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null; }
+      if (typeof validateApiV2Response_ === 'function') validateApiV2Response_(endpoint, response);
+      const serialized = JSON.stringify(response === undefined ? null : response);
+      if (serialized.length > PMS_IDEMPOTENCY_MAX_RESPONSE_CHARS_) {
+        const patch = {
+          Status: 'INDETERMINATE', Updated_At: stamp,
+          Failure_Message: 'Response exceeded the durable replay size limit after mutation execution.'
+        };
+        indeterminateAfterImage = Object.assign({}, record, patch);
+        writeLedgerAndVerify(patch, indeterminateAfterImage, 'oversize-response indeterminate state');
+        throw new Error('IDEMPOTENCY_RESPONSE_TOO_LARGE: mutation ran but its response cannot be safely replayed; reconcile before retrying.');
+      }
+      const completedPatch = { Status: 'COMPLETED', Response_JSON: serialized, Updated_At: stamp };
+      completionAfterImage = Object.assign({}, record, completedPatch);
+      writeLedgerAndVerify(completedPatch, completionAfterImage, 'completed response');
+      return response;
+    } catch (error) {
+      const message = String(error && error.message || error).slice(0, 500);
+      try {
+        const current = readLedgerRow();
+        if (completionAfterImage && matchesAfterImage(current, completionAfterImage)) {
+          // The Sheets update may have persisted and then thrown. Exact read-back
+          // proves the completed response is durable, so return it as success.
+          return response;
+        }
+        if (current.Status === 'INDETERMINATE') {
+          if (indeterminateAfterImage && matchesAfterImage(current, indeterminateAfterImage)) {
+            throw new Error(message);
+          }
+          throw new Error('The ledger is already INDETERMINATE but does not match the expected transaction after-image.');
+        }
+        if (!matchesReservationIdentity(current) ||
+            (current.Status !== 'IN_PROGRESS' && current.Status !== 'COMPLETED')) {
+          throw new Error('The ledger row no longer matches this request reservation; automatic status repair was refused.');
+        }
+        const indeterminatePatch = {
+          Status: 'INDETERMINATE', Response_JSON: '', Updated_At: stamp,
+          Failure_Message: message
+        };
+        const expectedIndeterminate = Object.assign({}, current, indeterminatePatch);
+        writeLedgerAndVerify(indeterminatePatch, expectedIndeterminate, 'indeterminate recovery state');
+      } catch (ledgerError) {
+        throw new Error('IDEMPOTENCY_INDETERMINATE: mutation outcome is uncertain and ledger recovery also failed. Original error: ' +
+          message + '. Ledger error: ' + String(ledgerError && ledgerError.message || ledgerError).slice(0, 300));
+      }
+      throw new Error('IDEMPOTENCY_INDETERMINATE: mutation outcome is uncertain; automatic replay is blocked. ' + message);
+    }
+  } finally {
+    AUTH_CALL_TOKEN_ = ''; AUTH_CONTEXT_CACHE_ = null;
+    lock.releaseLock();
+  }
+}
+function apiDispatchV2(functionName, args, token, requestIdValue, idempotencyKeyValue) {
   const endpoint = String(functionName || '').trim();
   const suppliedRequestId = String(requestIdValue || '').trim();
   const requestId = /^[A-Za-z0-9._:-]{1,80}$/.test(suppliedRequestId) ? suppliedRequestId : Utilities.getUuid();
   try {
     if (!Array.isArray(args)) throw new Error('API arguments must be an array.');
     validateApiV2Request_(endpoint, args);
-    const data = apiDispatch(endpoint, args, token);
+    const idempotencyKey = String(idempotencyKeyValue || '').trim();
+    const eligibleForIdempotency = typeof PMS_IDEMPOTENT_MUTATION_ENDPOINTS_ !== 'undefined' &&
+      PMS_IDEMPOTENT_MUTATION_ENDPOINTS_.indexOf(endpoint) !== -1;
+    if (idempotencyKey && !eligibleForIdempotency) throw new Error('This API endpoint does not support durable idempotency.');
+    const data = eligibleForIdempotency && idempotencyKey
+      ? dispatchIdempotentMutationV2_(endpoint, args, token, idempotencyKey)
+      : apiDispatch(endpoint, args, token);
     if (typeof validateApiV2Response_ === 'function') validateApiV2Response_(endpoint, data);
     if (data && data.meta && data.meta.contract === 'pms-vry.apps-script-rpc' &&
         data.meta.schemaVersion === 1 && typeof data.success === 'boolean' &&
@@ -1737,5 +2451,5 @@ function writeAuditLog_(userCtx, action, moduleName, recordId, prevVal, newVal, 
     Updated_Value: newVal !== undefined && newVal !== null ? JSON.stringify(newVal) : '',
     Reason_For_Change: reason || ''
   };
-  insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5, auditRecord);
+  return insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5, auditRecord);
 }

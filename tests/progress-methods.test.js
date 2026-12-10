@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DEFAULT_PROGRESS_METHOD, PROGRESS_METHODS, normalizeProgressMethod } = require('../src/progress-methods');
 
-test('progress method registry defines the four supported measurement bases', () => {
+test('progress method registry defines the five supported measurement bases', () => {
   assert.equal(DEFAULT_PROGRESS_METHOD, 'Approved Activity Weights');
   assert.deepEqual(Object.keys(PROGRESS_METHODS), [
     'Approved Activity Weights', 'Manually Approved WBS Weights',
@@ -30,4 +30,18 @@ test('Apps Script progress engine and Node registry use the same supported metho
   assert.ok(match, 'Apps Script progress engine must declare its supported method registry');
   const appsScriptMethods = [...match[1].matchAll(/'([^']+)'/g)].map(item => item[1]);
   assert.deepEqual(appsScriptMethods, Object.keys(PROGRESS_METHODS));
+});
+
+
+test('both client Gantt selectors expose all five supported progress methods', () => {
+  const expected = Object.keys(PROGRESS_METHODS).sort();
+  for (const filename of ['index.html', 'Presentation.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', filename), 'utf8');
+    const selectors = [...html.matchAll(/<select\b(?=[^>]*\bid="gantt-weight-method")[^>]*>([\s\S]*?)<\/select>/g)];
+    assert.ok(selectors.length > 0, filename + ' must render the Gantt progress-method selector');
+    for (const selector of selectors) {
+      const options = [...selector[1].matchAll(/<option\s+value="([^"]+)"/g)].map(match => match[1]).sort();
+      assert.deepEqual(options, expected, filename + ' Gantt selector must match the shared progress-method registry');
+    }
+  }
 });

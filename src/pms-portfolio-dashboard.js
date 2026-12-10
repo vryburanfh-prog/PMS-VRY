@@ -21,6 +21,8 @@ function buildPmsPortfolioDashboardModel(portfolioData, projectControlReports) {
   const canViewSchedule = context.isAdmin === true ||
     (permissions.WBS_Schedule && permissions.WBS_Schedule.view === true);
   const progressValue = value => {
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    if (typeof value === 'string' && !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim())) return null;
     if (value == null || String(value).trim() === '') return null;
     const numeric = Number(value);
     return Number.isFinite(numeric) && numeric >= 0 && numeric <= 100 ? numeric : null;

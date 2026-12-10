@@ -9,7 +9,6 @@ const DB_CONFIG = {
     SYSTEM_SETTINGS: 'System_Settings',
     PROJECTS: 'Projects',
     MAIN_WBS: 'Main_WBS',
-    SUB_WBS: 'Sub_WBS', // Retained as a legacy archive; not an active hierarchy level.
     ACTIVITIES: 'Activities_Schedule',
     SUB_ACTIVITIES: 'Sub_Activities',
     TASKS: 'Tasks',
@@ -32,6 +31,7 @@ const DB_CONFIG = {
     EVM_PERIOD_SNAPSHOTS: 'EVM_Period_Snapshots',
     EVM_PERIOD_CONTROLS: 'EVM_Period_Controls',
     CHANGE_SET_JOURNAL: 'Change_Set_Journal',
+    API_REQUEST_LEDGER: 'API_Request_Ledger',
     PROGRESS_UPDATES: 'Progress_Updates',
     MILESTONES: 'Milestones',
     DELIVERABLES: 'Deliverables',
@@ -48,20 +48,54 @@ const DB_CONFIG = {
 };
 
 /**
- * Resolve the database from the spreadsheet containing this bound script.
- * This allows a copied spreadsheet + bound script to use its own database.
- * No Script Property or hardcoded spreadsheet ID is required.
+ * Resolve the explicitly configured PM database.
+ *
+ * The WebApp retains the original USER_ACCESSING execution model. Therefore
+ * SpreadsheetApp.openById runs under the accessing Google user's identity and
+ * that user must have Editor access to the configured spreadsheet and grant
+ * the Apps Script scopes required by the application.
+ *
+ * PM_DATABASE_BINDING_OWNER_EMAIL is intentionally not an access gate here:
+ * owner-only setup, schema-audit, and first-Administrator operations enforce
+ * their own owner checks at their entry points.
  */
 function getMasterSpreadsheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) {
+  const properties = PropertiesService.getScriptProperties();
+  const configuredId = String(properties.getProperty('PM_DATABASE_SPREADSHEET_ID') || '').trim();
+
+  // A configured target always takes precedence. Never fall back to another
+  // spreadsheet if the ID is invalid or the accessing user cannot open it.
+  if (configuredId) {
+    if (!/^[A-Za-z0-9_-]{20,}$/.test(configuredId)) {
+      throw new Error('PM_DATABASE_SPREADSHEET_ID is invalid. Database access was blocked.');
+    }
+
+    let database;
+    try {
+      // Under USER_ACCESSING this call uses the current WebApp visitor's Google authorization.
+      database = SpreadsheetApp.openById(configuredId);
+    } catch (error) {
+      throw new Error(
+        'The configured PM_DATABASE_SPREADSHEET_ID could not be opened by the current Apps Script user. ' +
+        'Confirm that this Google account has Editor access to the TEST database and has authorized the required Google services.'
+      );
+    }
+    if (!database || typeof database.getId !== 'function' || String(database.getId()) !== configuredId) {
+      throw new Error('Database binding identity mismatch. No fallback database was selected.');
+    }
+    return database;
+  }
+
+  // The active-container fallback is for editor, menu, sidebar, and trigger
+  // contexts only. Apps Script does not expose the active spreadsheet to WebApps.
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!activeSpreadsheet) {
     throw new Error(
-      'Unable to resolve the database spreadsheet. This PMS must run from its ' +
-      'container-bound Google Sheet. Open the spreadsheet and launch the Web App ' +
-      'deployment associated with its bound Apps Script project.'
+      'No PM_DATABASE_SPREADSHEET_ID is configured and no active container spreadsheet is available. ' +
+      'Configure the explicit TEST database spreadsheet ID before using the Web App.'
     );
   }
-  return ss;
+  return activeSpreadsheet;
 }
 
 function getMasterSpreadsheetId_() {
@@ -108,6 +142,20 @@ function getCachedTableRecords_(tabName) {
   return records;
 }
 
+function formatDatabaseCellValue_(value, header, spreadsheetTimeZone) {
+  if (!(value instanceof Date)) return value;
+  // Google Sheets stores Date values as instants but interprets entered
+  // date/time strings in the spreadsheet timezone. Read them back in that
+  // same timezone (not merely the Apps Script project timezone) so timestamp
+  // after-images remain stable even when the two timezone settings differ.
+  const normalizedHeader = String(header || '').trim();
+  const isTimestampColumn = /(?:_At|_Updated|_Timestamp|_Until|_Time)$/i.test(normalizedHeader) ||
+    normalizedHeader === 'Assignment_Date';
+  const timeZone = String(spreadsheetTimeZone || '').trim() || Session.getScriptTimeZone();
+  return Utilities.formatDate(value, timeZone,
+    isTimestampColumn ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd');
+}
+
 function getTableRecords_(tabName) {
   const ss = getMasterSpreadsheet_();
   const sheet = ss.getSheetByName(tabName);
@@ -122,6 +170,7 @@ function getTableRecords_(tabName) {
   }
 
   const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const spreadsheetTimeZone = ss.getSpreadsheetTimeZone();
   const headers = values[0].map(h => String(h).trim());
   const records = [];
 
@@ -131,11 +180,17 @@ function getTableRecords_(tabName) {
 
     const obj = { _rowIndex: r + 1 };
     for (let c = 0; c < headers.length; c++) {
-      let val = row[c];
-      if (val instanceof Date) {
-        val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      const header = headers[c];
+      const val = formatDatabaseCellValue_(row[c], header, spreadsheetTimeZone);
+      obj[header] = val;
+      // Keep the Users API's canonical field contract when an older sheet has
+      // a casing-only variant such as Is_active. Preserve the physical key too.
+      if (tabName === 'Users' && header.toLowerCase() === 'is_active') {
+        if (Object.prototype.hasOwnProperty.call(obj, 'Is_Active') && header !== 'Is_Active') {
+          throw new Error('Users sheet contains ambiguous Is_Active columns.');
+        }
+        obj.Is_Active = val;
       }
-      obj[headers[c]] = val;
     }
     records.push(obj);
   }
@@ -187,9 +242,19 @@ function normalizeProjectCalendarDefinition_(value) {
 
 function validateProjectCalendarAssignmentHistory_(assignmentRows, projectIdValue) {
   const projectId = String(projectIdValue || '').trim();
-  const rows = (assignmentRows || []).slice().sort(function (a, b) {
-    return Number(a.Assignment_Version) - Number(b.Assignment_Version);
+  const allRows = assignmentRows || [];
+  const globalIds = new Set();
+  allRows.forEach(function (row) {
+    const id = String(row && row.Calendar_Assignment_ID || '').trim();
+    if (!id || globalIds.has(id)) {
+      throw new Error('Project calendar assignment identity is missing or duplicated across projects.');
+    }
+    globalIds.add(id);
   });
+  const rows = allRows.filter(row => String(row.Project_ID || '').trim() === projectId)
+    .slice().sort(function (a, b) {
+      return Number(a.Assignment_Version) - Number(b.Assignment_Version);
+    });
   const seenIds = {};
   let previousId = '';
   rows.forEach(function (row, index) {
@@ -222,7 +287,7 @@ function getProjectCalendarForProject_(projectIdValue) {
     return { assigned: false, assignment: null, calendar: null, reason: 'Project calendar schema has not been migrated.' };
   }
   const assignments = validateProjectCalendarAssignmentHistory_(
-    (getTableRecords_(assignmentTab) || []).filter(row => String(row.Project_ID || '').trim() === projectId),
+    (getTableRecords_(assignmentTab) || []),
     projectId
   );
   if (!assignments.length) {
@@ -410,6 +475,8 @@ function assignProjectCalendarToProject_(projectIdValue, calendarIdValue, calend
     if (!findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId)) {
       throw new Error('Project not found: ' + projectId);
     }
+    // Calendar assignment is a project mutation; archived projects remain read-only.
+    assertExecutionProjectActive_(projectId);
     const calendarId = String(calendarIdValue || '').trim();
     const calendarVersion = Number(calendarVersionValue);
     if (!calendarId || calendarVersionValue == null || String(calendarVersionValue).trim() === '' ||
@@ -517,9 +584,48 @@ function insertRecords_(tabName, records) {
     if (lastCol < 1) throw new Error('Database table has no header row: ' + tabName);
     const headers = sheet.getRange(1,1,1,lastCol).getValues()[0].map(h => String(h).trim());
     const rows = list.map(record => headers.map(header => record[header] !== undefined ? record[header] : ''));
-    sheet.getRange(sheet.getLastRow()+1,1,rows.length,headers.length).setValues(rows);
-    invalidateTableCache_(tabName);
-    return rows.length;
+    const startRow = sheet.getLastRow() + 1;
+    let writeAttempted = false;
+    try {
+      writeAttempted = true;
+      sheet.getRange(startRow, 1, rows.length, headers.length).setValues(rows);
+      invalidateTableCache_(tabName);
+      return rows.length;
+    } catch (error) {
+      let rollbackError = null;
+      if (writeAttempted) {
+        try {
+          const currentLastRow = sheet.getLastRow();
+          if (currentLastRow >= startRow + rows.length - 1) {
+            const currentRows = sheet.getRange(startRow, 1, rows.length, headers.length).getValues();
+            const sameCell = function (a, b) {
+              if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+              return a === b;
+            };
+            const exactAppend = rows.every(function (expected, rowIndex) {
+              return expected.every(function (value, colIndex) {
+                return sameCell(value, currentRows[rowIndex][colIndex]);
+              });
+            });
+            if (!exactAppend) {
+              throw new Error('Appended rows no longer match the attempted insert; refusing to delete potentially unrelated data');
+            }
+            sheet.deleteRows(startRow, rows.length);
+          } else if (currentLastRow >= startRow) {
+            throw new Error('Only part of the attempted bulk append is visible; Administrator review is required');
+          }
+        } catch (compensationError) {
+          rollbackError = compensationError;
+        }
+        invalidateTableCache_(tabName);
+      }
+      if (rollbackError) {
+        throw new Error('Bulk insert failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback error: ' +
+          String(rollbackError && rollbackError.message || rollbackError));
+      }
+      throw error;
+    }
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
@@ -536,28 +642,98 @@ function updateRecordById_(tabName, idColumn, recordId, updatesObj) {
     const headers = values[0].map(h => String(h).trim());
     const idIndex = headers.indexOf(idColumn);
     if (idIndex < 0) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
+    const matchingRows = [];
     for (let r = 1; r < values.length; r++) {
-      if (String(values[r][idIndex]).trim() !== String(recordId).trim()) continue;
-      const previous = {}, updated = {}, changed = [];
-      headers.forEach((header, c) => {
-        previous[header] = values[r][c];
-        const next = updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header) ? updatesObj[header] : values[r][c];
-        updated[header] = next;
-        if (updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header)) changed.push({ index:c, value:next });
-      });
-      // Write contiguous changed-column runs only; preserve formulas and avoid one RPC per cell.
-      changed.sort((a,b) => a.index-b.index);
-      let i = 0;
-      while (i < changed.length) {
-        let j = i;
-        while (j + 1 < changed.length && changed[j + 1].index === changed[j].index + 1) j++;
-        sheet.getRange(r + 1, changed[i].index + 1, 1, j - i + 1).setValues([changed.slice(i,j+1).map(x => x.value)]);
-        i = j + 1;
-      }
-      invalidateTableCache_(tabName);
-      return { previous:previous, updated:updated };
+      if (String(values[r][idIndex]).trim() === String(recordId).trim()) matchingRows.push(r);
     }
-    throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
+    if (matchingRows.length === 0) throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
+    if (matchingRows.length !== 1) throw new Error('Duplicate ' + idColumn + ' "' + recordId + '" found in ' + tabName);
+    if (updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, idColumn) &&
+        String(updatesObj[idColumn]).trim() !== String(recordId).trim()) {
+      throw new Error('Primary key column "' + idColumn + '" is immutable in ' + tabName + '.');
+    }
+    const r = matchingRows[0];
+    const previous = {}, updated = {}, changed = [];
+    const activeHeaderMatches = tabName === 'Users'
+      ? headers.map((header, index) => ({ header: header, index: index }))
+          .filter(item => item.header.toLowerCase() === 'is_active')
+      : [];
+    if (tabName === 'Users' && activeHeaderMatches.length > 1) {
+      throw new Error('Users sheet contains ambiguous Is_Active columns.');
+    }
+    headers.forEach((header, c) => {
+      previous[header] = values[r][c];
+      const hasExactUpdate = updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header);
+      const isCanonicalActiveUpdate = tabName === 'Users' &&
+        header.toLowerCase() === 'is_active' && updatesObj &&
+        Object.prototype.hasOwnProperty.call(updatesObj, 'Is_Active');
+      const next = hasExactUpdate ? updatesObj[header] :
+        (isCanonicalActiveUpdate ? updatesObj.Is_Active : values[r][c]);
+      updated[header] = next;
+      if (hasExactUpdate || isCanonicalActiveUpdate) {
+        changed.push({ index:c, value:next });
+      }
+    });
+    if (tabName === 'Users' && activeHeaderMatches.length === 1) {
+      const activeHeader = activeHeaderMatches[0].header;
+      previous.Is_Active = previous[activeHeader];
+      updated.Is_Active = updated[activeHeader];
+    }
+    // Build contiguous changed-column runs so formulas and untouched cells remain intact.
+    changed.sort((a,b) => a.index-b.index);
+    const runs = [];
+    let i = 0;
+    while (i < changed.length) {
+      let j = i;
+      while (j + 1 < changed.length && changed[j + 1].index === changed[j].index + 1) j++;
+      runs.push(changed.slice(i, j + 1));
+      i = j + 1;
+    }
+
+    // A Sheets write can persist and still throw. Mark each run attempted before
+    // calling setValues, then restore every attempted run in reverse order.
+    const attemptedRuns = [];
+    try {
+      runs.forEach(function (run) {
+        attemptedRuns.push(run);
+        sheet.getRange(r + 1, run[0].index + 1, 1, run.length)
+          .setValues([run.map(function (item) { return item.value; })]);
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      attemptedRuns.slice().reverse().forEach(function (run) {
+        try {
+          const targetRange = sheet.getRange(r + 1, run[0].index + 1, 1, run.length);
+          const currentValues = targetRange.getValues()[0];
+          const beforeValues = run.map(function (item) { return values[r][item.index]; });
+          const expectedValues = run.map(function (item) { return item.value; });
+          const sameCell = function (left, right) {
+            if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+            return left === right;
+          };
+          const matches = function (actual, expected) {
+            return actual.length === expected.length && actual.every(function (value, index) {
+              return sameCell(value, expected[index]);
+            });
+          };
+          if (matches(currentValues, beforeValues)) return;
+          if (!matches(currentValues, expectedValues)) {
+            throw new Error('Target cells changed after the attempted write; automatic compensation was refused.');
+          }
+          targetRange.setValues([beforeValues]);
+        } catch (rollbackError) {
+          rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
+        }
+      });
+      if (attemptedRuns.length) invalidateTableCache_(tabName);
+      if (rollbackErrors.length) {
+        throw new Error('Record update failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+    if (attemptedRuns.length) invalidateTableCache_(tabName);
+    return { previous:previous, updated:updated };
   } finally { if (ownsLock) lock.releaseLock(); }
 }
 
@@ -579,15 +755,105 @@ function deleteRecordsByIds_(tabName, idColumn, recordIds) {
     const idIndex = headers.indexOf(idColumn);
     if (idIndex < 0) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
     const rowNums = [];
-    for (let r = 1; r < values.length; r++) if (wanted.has(String(values[r][idIndex]).trim())) rowNums.push(r + 1);
+    const matchCounts = Object.create(null);
+    for (let r = 1; r < values.length; r++) {
+      const rowId = String(values[r][idIndex]).trim();
+      if (!wanted.has(rowId)) continue;
+      matchCounts[rowId] = (matchCounts[rowId] || 0) + 1;
+      if (matchCounts[rowId] > 1) throw new Error('Duplicate ' + idColumn + ' "' + rowId + '" found in ' + tabName);
+      rowNums.push(r + 1);
+    }
+    if (!rowNums.length) return 0;
+
+    // Capture formulas as well as displayed values: deleted rows may contain
+    // calculated cells that must not be restored as static results.
+    const formulas = sheet.getRange(1, 1, lastRow, lastCol).getFormulas();
     rowNums.sort((a,b) => b-a);
-    let deleted = 0, i = 0;
+    const blocks = [];
+    let i = 0;
     while (i < rowNums.length) {
       let top = rowNums[i], bottom = top;
       while (i + 1 < rowNums.length && rowNums[i + 1] === top - 1) { i++; top = rowNums[i]; }
-      sheet.deleteRows(top, bottom - top + 1);
-      deleted += bottom - top + 1;
+      const snapshots = [];
+      for (let rowNumber = top; rowNumber <= bottom; rowNumber++) {
+        snapshots.push({
+          rowNumber: rowNumber,
+          values: values[rowNumber - 1].slice(),
+          formulas: formulas[rowNumber - 1].slice()
+        });
+      }
+      blocks.push({ top: top, count: bottom - top + 1, rows: snapshots });
       i++;
+    }
+
+    const attemptedBlocks = [];
+    let deleted = 0;
+    try {
+      blocks.forEach(function (block) {
+        attemptedBlocks.push(block);
+        sheet.deleteRows(block.top, block.count);
+        deleted += block.count;
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      function sameCell(a, b) {
+        if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+        return a === b;
+      }
+      function rowAlreadyPresent(snapshot) {
+        const currentLastRow = sheet.getLastRow();
+        if (currentLastRow < 2) return false;
+        const currentValues = sheet.getRange(1, 1, currentLastRow, lastCol).getValues();
+        const currentFormulas = sheet.getRange(1, 1, currentLastRow, lastCol).getFormulas();
+        const matches = [];
+        for (let row = 1; row < currentValues.length; row++) {
+          if (String(currentValues[row][idIndex] || '').trim() ===
+              String(snapshot.values[idIndex] || '').trim()) matches.push(row);
+        }
+        if (matches.length > 1) throw new Error('Cannot safely restore ambiguous ' + idColumn + ' "' +
+          snapshot.values[idIndex] + '" in ' + tabName);
+        if (!matches.length) return false;
+        const row = matches[0];
+        for (let col = 0; col < lastCol; col++) {
+          if (snapshot.formulas[col]) {
+            if (currentFormulas[row][col] !== snapshot.formulas[col]) {
+              throw new Error('Existing ' + idColumn + ' "' + snapshot.values[idIndex] +
+                '" differs from its deleted-row formula snapshot');
+            }
+          } else if (!sameCell(currentValues[row][col], snapshot.values[col])) {
+            throw new Error('Existing ' + idColumn + ' "' + snapshot.values[idIndex] +
+              '" differs from its deleted-row value snapshot');
+          }
+        }
+        return true;
+      }
+      function restoreRow(snapshot) {
+        if (rowAlreadyPresent(snapshot)) return;
+        const maxRows = sheet.getMaxRows();
+        const insertionRow = snapshot.rowNumber > maxRows ? maxRows + 1 : snapshot.rowNumber;
+        if (snapshot.rowNumber > maxRows) sheet.insertRowsAfter(maxRows, 1);
+        else sheet.insertRowsBefore(insertionRow, 1);
+        sheet.getRange(insertionRow, 1, 1, lastCol).setValues([snapshot.values]);
+        snapshot.formulas.forEach(function (formula, col) {
+          if (formula) sheet.getRange(insertionRow, col + 1).setFormula(formula);
+        });
+      }
+      attemptedBlocks.slice().reverse().forEach(function (block) {
+        // Restore in ascending original row order so subsequent original row
+        // numbers remain valid as rows are reinserted.
+        block.rows.forEach(function (snapshot) {
+          try { restoreRow(snapshot); } catch (rollbackError) {
+            rollbackErrors.push(idColumn + ' "' + snapshot.values[idIndex] + '": ' +
+              String(rollbackError && rollbackError.message || rollbackError));
+          }
+        });
+      });
+      invalidateTableCache_(tabName);
+      if (rollbackErrors.length) {
+        throw new Error('Bulk deletion failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
     }
     if (deleted) invalidateTableCache_(tabName);
     return deleted;
@@ -606,44 +872,82 @@ function deleteRecordById_(tabName, idColumn, recordId) {
     const lastRow = sheet.getLastRow();
     const lastCol = sheet.getLastColumn();
     if (lastRow < 2 || lastCol < 1) throw new Error('No records found in ' + tabName);
-    const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+    const range = sheet.getRange(1, 1, lastRow, lastCol);
+    const values = range.getValues();
+    const formulas = range.getFormulas();
     const headers = values[0].map(h => String(h).trim());
     const idIndex = headers.indexOf(idColumn);
     if (idIndex < 0) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
+    const matchingRows = [];
     for (let r = 1; r < values.length; r++) {
-      if (String(values[r][idIndex]).trim() === String(recordId).trim()) {
-        const previous = {};
-        headers.forEach((h, c) => previous[h] = values[r][c]);
-        sheet.deleteRow(r + 1);
-        // Compact fully empty rows below the header after a physical deletion.
-        // A row is considered blank only when every cell has neither a value nor a formula.
-        const compactLastRow = sheet.getLastRow();
-        const compactLastCol = sheet.getLastColumn();
-        if (compactLastRow >= 2 && compactLastCol >= 1) {
-          const compactRange = sheet.getRange(2, 1, compactLastRow - 1, compactLastCol);
-          const compactValues = compactRange.getValues();
-          const compactFormulas = compactRange.getFormulas();
-          for (let i = compactValues.length - 1; i >= 0; i--) {
-            const hasContent = compactValues[i].some(v => v !== '' && v !== null) || compactFormulas[i].some(f => !!f);
-            if (!hasContent) sheet.deleteRow(i + 2);
+      if (String(values[r][idIndex]).trim() === String(recordId).trim()) matchingRows.push(r);
+    }
+    if (matchingRows.length === 0) throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
+    if (matchingRows.length !== 1) throw new Error('Duplicate ' + idColumn + ' "' + recordId + '" found in ' + tabName);
+    const rowIndex = matchingRows[0];
+    const rowNumber = rowIndex + 1;
+    const rowValues = values[rowIndex].slice();
+    const rowFormulas = formulas[rowIndex].slice();
+    const previous = {};
+    headers.forEach((h, c) => previous[h] = rowValues[c]);
+
+    try {
+      // A physical row deletion may persist before the Sheets call reports failure.
+      sheet.deleteRow(rowNumber);
+    } catch (error) {
+      let rollbackError = null;
+      try {
+        const currentLastRow = sheet.getLastRow();
+        let matches = [];
+        if (currentLastRow >= 2) {
+          const currentValues = sheet.getRange(1, 1, currentLastRow, lastCol).getValues();
+          const currentFormulas = sheet.getRange(1, 1, currentLastRow, lastCol).getFormulas();
+          for (let r = 1; r < currentValues.length; r++) {
+            if (String(currentValues[r][idIndex] || '').trim() === String(rowValues[idIndex] || '').trim()) {
+              matches.push({ values: currentValues[r], formulas: currentFormulas[r] });
+            }
           }
         }
-        invalidateTableCache_(tabName);
-        return previous;
+        if (matches.length > 1) throw new Error('Cannot safely restore ambiguous ' + idColumn + ' "' + recordId + '"');
+        if (matches.length === 1) {
+          for (let c = 0; c < lastCol; c++) {
+            if (rowFormulas[c]) {
+              if (matches[0].formulas[c] !== rowFormulas[c]) throw new Error('Existing record formula differs from deletion snapshot');
+            } else {
+              const before = rowValues[c], current = matches[0].values[c];
+              const equal = before instanceof Date && current instanceof Date
+                ? before.getTime() === current.getTime() : before === current;
+              if (!equal) throw new Error('Existing record value differs from deletion snapshot');
+            }
+          }
+        } else {
+          const maxRows = sheet.getMaxRows();
+          const insertionRow = rowNumber > maxRows ? maxRows + 1 : rowNumber;
+          if (rowNumber > maxRows) sheet.insertRowsAfter(maxRows, 1);
+          else sheet.insertRowsBefore(insertionRow, 1);
+          sheet.getRange(insertionRow, 1, 1, lastCol).setValues([rowValues]);
+          rowFormulas.forEach(function (formula, col) {
+            if (formula) sheet.getRange(insertionRow, col + 1).setFormula(formula);
+          });
+        }
+      } catch (compensationError) {
+        rollbackError = compensationError;
       }
+      invalidateTableCache_(tabName);
+      if (rollbackError) {
+        throw new Error('Record deletion failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback error: ' +
+          String(rollbackError && rollbackError.message || rollbackError));
+      }
+      throw error;
     }
-    throw new Error('Record with ' + idColumn + ' "' + recordId + '" not found in ' + tabName);
+    invalidateTableCache_(tabName);
+    return previous;
   } finally {
     if (ownsLock) lock.releaseLock();
   }
 }
-
-/**
- * Allocates a generated ID and appends the record while holding one script lock.
- * This prevents concurrent create requests from choosing the same ID.
- * The record object is updated with the generated ID and returned.
- */
-function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, recordObj, prepareRecordFn) {
+function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, recordObj, prepareRecordFn, afterIdGeneratedFn) {
   if (!recordObj || typeof recordObj !== 'object') throw new Error('A record object is required.');
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
@@ -678,10 +982,55 @@ function insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, reco
       candidate = String(prefix) + '-' + String(maxNum).padStart(padLength || 3, '0');
     } while (existingIds.indexOf(candidate) !== -1);
     recordObj[idColumn] = candidate;
+    if (typeof afterIdGeneratedFn === 'function') afterIdGeneratedFn(recordObj, candidate, headers, dataRows);
     const row = headers.map(header => recordObj[header] !== undefined ? recordObj[header] : '');
-    sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length).setValues([row]);
-    invalidateTableCache_(tabName);
-    return candidate;
+    const targetRow = sheet.getLastRow() + 1;
+    let writeAttempted = false;
+    try {
+      // Track before calling Sheets: an append may persist and still report failure.
+      writeAttempted = true;
+      sheet.getRange(targetRow, 1, 1, headers.length).setValues([row]);
+      invalidateTableCache_(tabName);
+      return candidate;
+    } catch (error) {
+      let rollbackError = null;
+      if (writeAttempted) {
+        try {
+          const currentLastRow = sheet.getLastRow();
+          if (currentLastRow > 1) {
+            const currentIds = sheet.getRange(2, idIndex + 1, currentLastRow - 1, 1).getValues();
+            const matches = [];
+            currentIds.forEach(function (item, index) {
+              if (String(item[0] || '').trim() === candidate) matches.push(index + 2);
+            });
+            if (matches.length > 1) throw new Error('Generated ID became ambiguous during failed insert: ' + candidate);
+            if (matches.length === 1) {
+              const persistedValues = sheet.getRange(matches[0], 1, 1, headers.length).getValues()[0];
+              const sameCell = function (left, right) {
+                if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+                return left === right;
+              };
+              if (!persistedValues || persistedValues.length !== row.length ||
+                  !persistedValues.every(function (value, index) { return sameCell(value, row[index]); })) {
+                throw new Error('Generated-ID row changed after failed insert; automatic deletion was refused: ' + candidate);
+              }
+              sheet.deleteRow(matches[0]);
+            }
+          }
+        } catch (compensationError) {
+          rollbackError = compensationError;
+        }
+        invalidateTableCache_(tabName);
+      }
+      if (rollbackError) {
+        const failure = new Error('Generated-ID insert failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback error: ' +
+          String(rollbackError && rollbackError.message || rollbackError));
+        failure.rollbackFailed = true;
+        throw failure;
+      }
+      throw error;
+    }
   } finally {
     if (ownsLock) lock.releaseLock();
   }
@@ -713,9 +1062,52 @@ function insertRecordWithProvidedId_(tabName, idColumn, providedId, recordObj) {
     if (existingIds.indexOf(id) !== -1) throw new Error('Duplicate ID "' + id + '" in ' + tabName);
     recordObj[idColumn] = id;
     const row = headers.map(header => recordObj[header] !== undefined ? recordObj[header] : '');
-    sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length).setValues([row]);
-    invalidateTableCache_(tabName);
-    return id;
+    const targetRow = sheet.getLastRow() + 1;
+    let writeAttempted = false;
+    try {
+      writeAttempted = true;
+      sheet.getRange(targetRow, 1, 1, headers.length).setValues([row]);
+      invalidateTableCache_(tabName);
+      return id;
+    } catch (error) {
+      let rollbackError = null;
+      if (writeAttempted) {
+        try {
+          const currentLastRow = sheet.getLastRow();
+          if (currentLastRow > 1) {
+            const currentIds = sheet.getRange(2, idIndex + 1, currentLastRow - 1, 1).getValues();
+            const matches = [];
+            currentIds.forEach(function (item, index) {
+              if (String(item[0] || '').trim() === id) matches.push(index + 2);
+            });
+            if (matches.length > 1) throw new Error('Caller-supplied ID became ambiguous during failed insert: ' + id);
+            if (matches.length === 1) {
+              const persistedValues = sheet.getRange(matches[0], 1, 1, headers.length).getValues()[0];
+              const sameCell = function (left, right) {
+                if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+                return left === right;
+              };
+              if (!persistedValues || persistedValues.length !== row.length ||
+                  !persistedValues.every(function (value, index) { return sameCell(value, row[index]); })) {
+                throw new Error('Caller-ID row changed after failed insert; automatic deletion was refused: ' + id);
+              }
+              sheet.deleteRow(matches[0]);
+            }
+          }
+        } catch (compensationError) {
+          rollbackError = compensationError;
+        }
+        invalidateTableCache_(tabName);
+      }
+      if (rollbackError) {
+        const failure = new Error('Caller-ID insert failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback error: ' +
+          String(rollbackError && rollbackError.message || rollbackError));
+        failure.rollbackFailed = true;
+        throw failure;
+      }
+      throw error;
+    }
   } finally {
     if (ownsLock) lock.releaseLock();
   }
@@ -741,7 +1133,32 @@ function generateNextId_(tabName, idColumn, prefix, padLength) {
 }
 
 function getNowTimestamp_() {
-  return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+  // Database timestamp strings must be generated in the same timezone used
+  // when Date cells are normalized by getTableRecords_(). Otherwise a
+  // successful Sheets write/read-back can produce a different after-image
+  // when the Apps Script and spreadsheet timezone settings differ.
+  const spreadsheet = getMasterSpreadsheet_();
+  const timeZone = String(spreadsheet.getSpreadsheetTimeZone() || '').trim() ||
+    Session.getScriptTimeZone();
+  return Utilities.formatDate(new Date(), timeZone, 'yyyy-MM-dd HH:mm:ss');
+}
+
+function assertUniqueRecordIdsForMutation_(tabName, idColumn, records) {
+  const requested = records || [];
+  if (!requested.length) return true;
+  const allRecords = getTableRecords_(tabName) || [];
+  const seen = Object.create(null);
+  requested.forEach(function (record) {
+    const id = String(record && record[idColumn] || '').trim();
+    if (!id) throw new Error('A record is missing ' + idColumn + ' in ' + tabName + '; Administrator review is required.');
+    if (seen[id]) throw new Error('Duplicate ' + idColumn + ' in the requested ' + tabName + ' mutation: "' + id + '".');
+    seen[id] = true;
+    const matches = allRecords.filter(function (row) {
+      return String(row[idColumn] || '').trim() === id;
+    });
+    if (matches.length !== 1) throw new Error('The requested ' + idColumn + ' "' + id + '" is missing or duplicated in ' + tabName + '.');
+  });
+  return true;
 }
 
 function findRecordRowById_(tabName, idColumn, recordId) {
@@ -758,20 +1175,33 @@ function findRecordRowById_(tabName, idColumn, recordId) {
   const idColIndex = headers.indexOf(idColumn);
   if (idColIndex === -1) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
 
+  const matchingRows = [];
   for (let r = 1; r < values.length; r++) {
-    if (String(values[r][idColIndex]).trim() === String(recordId).trim()) {
-      const record = { _rowIndex: r + 1 };
-      for (let c = 0; c < headers.length; c++) {
-        let val = values[r][c];
-        if (val instanceof Date) {
-          val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-        }
-        record[headers[c]] = val;
-      }
-      return record;
-    }
+    if (String(values[r][idColIndex]).trim() === String(recordId).trim()) matchingRows.push(r);
   }
-  return null;
+  if (matchingRows.length > 1) throw new Error('Duplicate ' + idColumn + ' "' + recordId + '" found in ' + tabName);
+  if (matchingRows.length === 0) return null;
+
+  const r = matchingRows[0];
+  const record = { _rowIndex: r + 1 };
+  const activeHeaderMatches = tabName === 'Users'
+    ? headers.map((header, index) => ({ header: header, index: index }))
+        .filter(item => item.header.toLowerCase() === 'is_active')
+    : [];
+  if (tabName === 'Users' && activeHeaderMatches.length > 1) {
+    throw new Error('Users sheet contains ambiguous Is_Active columns.');
+  }
+  for (let c = 0; c < headers.length; c++) {
+    let val = values[r][c];
+    if (val instanceof Date) {
+      val = formatDatabaseCellValue_(val, headers[c], ss.getSpreadsheetTimeZone());
+    }
+    record[headers[c]] = val;
+  }
+  if (activeHeaderMatches.length === 1) {
+    record.Is_Active = record[activeHeaderMatches[0].header];
+  }
+  return record;
 }
 
 /**
@@ -844,12 +1274,28 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
     const idColIndex = headers.indexOf(idColumn);
     if (idColIndex === -1) throw new Error('Column "' + idColumn + '" not found in ' + tabName);
 
-    const updateMap = {};
+    const updateMap = Object.create(null);
     updatesList.forEach(item => {
       if (!item || item.id === undefined || item.id === null || !item.updates) return;
-      updateMap[String(item.id).trim()] = item.updates;
+      const id = String(item.id).trim();
+      if (Object.prototype.hasOwnProperty.call(updateMap, id)) throw new Error('Duplicate ' + idColumn + ' in bulk update request: "' + id + '".');
+      if (Object.prototype.hasOwnProperty.call(item.updates, idColumn) &&
+          String(item.updates[idColumn]).trim() !== id) {
+        throw new Error('Primary key column "' + idColumn + '" is immutable in ' + tabName + '.');
+      }
+      updateMap[id] = item.updates;
     });
 
+    const matchCounts = Object.create(null);
+    for (let r = 1; r < values.length; r++) {
+      const rowId = String(values[r][idColIndex]).trim();
+      if (!Object.prototype.hasOwnProperty.call(updateMap, rowId)) continue;
+      matchCounts[rowId] = (matchCounts[rowId] || 0) + 1;
+      if (matchCounts[rowId] > 1) throw new Error('Duplicate ' + idColumn + ' "' + rowId + '" found in ' + tabName);
+    }
+
+    // Prebuild all row/range writes so a later failure can compensate earlier rows too.
+    const plannedWrites = [];
     let updatedCount = 0;
     for (let r = 1; r < values.length; r++) {
       const rowId = String(values[r][idColIndex]).trim();
@@ -864,8 +1310,8 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
       changedColumns.sort((a, b) => a.index - b.index);
       if (!changedColumns.length) continue;
 
-      // Write only patched columns. Rewriting the entire row/table with getValues()
-      // and setValues() would replace any existing formulas with their calculated values.
+      // Write only patched columns. Rewriting entire rows would replace formulas
+      // with calculated values, so compensation also restores only touched ranges.
       let runStart = 0;
       while (runStart < changedColumns.length) {
         let runEnd = runStart;
@@ -873,13 +1319,55 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
           changedColumns[runEnd + 1].index === changedColumns[runEnd].index + 1) {
           runEnd++;
         }
-        const run = changedColumns.slice(runStart, runEnd + 1);
-        sheet.getRange(r + 1, run[0].index + 1, 1, run.length)
-          .setValues([run.map(item => item.value)]);
+        plannedWrites.push({ rowIndex:r, run:changedColumns.slice(runStart, runEnd + 1) });
         runStart = runEnd + 1;
       }
       updatedCount++;
     }
+
+    const attemptedWrites = [];
+    try {
+      plannedWrites.forEach(function (planned) {
+        attemptedWrites.push(planned);
+        sheet.getRange(planned.rowIndex + 1, planned.run[0].index + 1, 1, planned.run.length)
+          .setValues([planned.run.map(function (item) { return item.value; })]);
+      });
+    } catch (error) {
+      const rollbackErrors = [];
+      attemptedWrites.slice().reverse().forEach(function (planned) {
+        try {
+          const targetRange = sheet.getRange(planned.rowIndex + 1, planned.run[0].index + 1, 1, planned.run.length);
+          const currentValues = targetRange.getValues()[0];
+          const beforeValues = planned.run.map(function (item) { return values[planned.rowIndex][item.index]; });
+          const expectedValues = planned.run.map(function (item) { return item.value; });
+          const sameCell = function (left, right) {
+            if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+            return left === right;
+          };
+          const matches = function (actual, expected) {
+            return actual.length === expected.length && actual.every(function (value, index) {
+              return sameCell(value, expected[index]);
+            });
+          };
+          // Do not compensate over an intervening manual/external edit. A write
+          // that is already back at its before-image needs no further action.
+          if (matches(currentValues, beforeValues)) return;
+          if (!matches(currentValues, expectedValues)) {
+            throw new Error('Target cells changed after the attempted write; automatic compensation was refused.');
+          }
+          targetRange.setValues([beforeValues]);
+        } catch (rollbackError) {
+          rollbackErrors.push(String(rollbackError && rollbackError.message || rollbackError));
+        }
+      });
+      if (attemptedWrites.length) invalidateTableCache_(tabName);
+      if (rollbackErrors.length) {
+        throw new Error('Bulk record update failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '; rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
+    }
+    if (attemptedWrites.length) invalidateTableCache_(tabName);
     return updatedCount;
   } finally {
     if (ownsLock) lock.releaseLock();
@@ -896,7 +1384,7 @@ function assertExecutionChildOwnership_(projectId, mainRows, activityRows) {
     (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || []).forEach(row => {
       if (!mainIds.has(String(row.Main_WBS_ID || '').trim())) return;
       if (String(row.Project_ID || '').trim() !== pid) {
-        throw new Error('Activity ' + String(row.Activity_ID || '') + ' has missing or cross-project ownership while referencing this project Main WBS.');
+        throw new Error('Activity ' + String(row.Activity_ID || '') + ' has missing or cross-project ownership while referencing this project Module.');
       }
     });
   }
@@ -909,7 +1397,7 @@ function assertExecutionChildOwnership_(projectId, mainRows, activityRows) {
       mainIds.has(String(row.Main_WBS_ID || '').trim());
     if (!referencesProjectParent) return;
     if (String(row.Project_ID || '').trim() !== pid) {
-      throw new Error('Sub-Activity ' + String(row.Sub_Activity_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
+      throw new Error('Task ' + String(row.Sub_Activity_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
     }
   });
   const taskSheet = ss.getSheetByName(DB_CONFIG.TABS.TASKS);
@@ -925,7 +1413,7 @@ function assertExecutionChildOwnership_(projectId, mainRows, activityRows) {
       (parentType === 'SUB_ACTIVITY' && subIds.has(parentId));
     if (!referencesProjectParent) return;
     if (String(row.Project_ID || '').trim() !== pid) {
-      throw new Error('Task ' + String(row.Task_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
+      throw new Error('Sub-Task ' + String(row.Task_ID || '') + ' has missing or cross-project ownership while referencing this project hierarchy.');
     }
   });
 }
@@ -952,17 +1440,65 @@ function initializeExecutionProgressInputs_(tabName, idField, rows) {
 
 /**
  * Configurable Weighted Progress Roll-Up Engine:
- * Rolls up Planned_Progress and Actual_Progress from Activities -> Sub_WBS -> Main_WBS -> Projects
+ * Rolls up Planned_Progress and Actual_Progress from Activities -> Main_WBS -> Projects
  * according to the project's Progress_Method.
  */
+function restoreProgressRowsIfUnchanged_(tabName, idField, snapshots, expectedById, projectId) {
+  const rollbackUpdates = [];
+  const expectedProjectId = String(projectId || '').trim();
+  if (!expectedProjectId) throw new Error('Project_ID is required for progress rollback ownership verification.');
+  // Re-read the table after cache invalidation. A first-match ID lookup is not
+  // sufficient for compensation because duplicate or re-owned IDs must fail closed.
+  invalidateTableCache_(tabName);
+  const tableRows = getTableRecords_(tabName) || [];
+  (snapshots || []).forEach(function (before) {
+    const id = String(before[idField] || '').trim();
+    if (!id || String(before.Project_ID || '').trim() !== expectedProjectId) {
+      throw new Error(tabName + ' before-image identity or project ownership is inconsistent during progress rollback.');
+    }
+    const expected = expectedById && expectedById[id] || {};
+    const matches = tableRows.filter(function (row) {
+      return String(row[idField] || '').trim() === id;
+    });
+    if (matches.length !== 1) {
+      throw new Error(tabName + ' record ' + id + ' is missing or duplicated during progress rollback.');
+    }
+    const current = matches[0];
+    if (String(current.Project_ID || '').trim() !== expectedProjectId) {
+      throw new Error(tabName + ' record ' + id + ' changed project ownership during progress rollback; automatic restoration was refused.');
+    }
+    const restore = {};
+    Object.keys(expected).forEach(function (field) {
+      const beforeValue = before[field];
+      const currentValue = current[field];
+      const expectedValue = expected[field];
+      const equal = function (left, right) {
+        if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
+        return left === right || (left == null && right == null);
+      };
+      if (equal(currentValue, beforeValue)) return;
+      if (!equal(currentValue, expectedValue)) {
+        throw new Error(tabName + ' record ' + id + ' field ' + field +
+          ' changed outside the recalculation; automatic restoration was refused.');
+      }
+      restore[field] = beforeValue == null ? '' : beforeValue;
+    });
+    if (Object.keys(restore).length) rollbackUpdates.push({ id: id, updates: restore });
+  });
+  if (rollbackUpdates.length) batchUpdateRecordsById_(tabName, idField, rollbackUpdates);
+  return rollbackUpdates.length;
+}
+
 function recalculateProjectProgressEngine_(projectId) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   let progressSnapshots = null;
+  let progressExpectedAfter = { project: {}, mainWbs: {}, activities: {}, subActivities: {}, tasks: {} };
   let acceptedQuantityByExecutionNode = {};
+  let pid = '';
   try {
-    const pid = String(projectId || '').trim();
+    pid = String(projectId || '').trim();
     if (!pid) throw new Error('Project_ID is required.');
     const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
     if (!project) throw new Error('Project not found: ' + pid);
@@ -977,11 +1513,8 @@ function recalculateProjectProgressEngine_(projectId) {
     }
     const mainWbsList = (getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [])
       .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE');
-    // Legacy Sub_WBS rows are lookup-only for resolving historical Activity parents.
-    // They never receive progress and are never included as an earned-work level.
-    const legacySubWbsList = getMasterSpreadsheet_().getSheetByName(DB_CONFIG.TABS.SUB_WBS)
-      ? (getOptionalTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).filter(s => String(s.Project_ID || '').trim() === pid)
-      : [];
+    // Activities must reference their authoritative Module directly.
+    // Activity records must identify their direct Module parent.
     let activities = (getTableRecords_(DB_CONFIG.TABS.ACTIVITIES) || [])
       .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE');
 
@@ -998,35 +1531,14 @@ function recalculateProjectProgressEngine_(projectId) {
       });
       return seen;
     };
-    const mainIds = assertUniqueIds(mainWbsList, 'Main_WBS_ID', 'Main WBS');
-    const legacySubRowsById = new Map();
-    legacySubWbsList.forEach(sub => {
-      const subId = String(sub.Sub_WBS_ID || '').trim();
-      if (!subId) return; // Unreferenced legacy samples do not participate in active validation.
-      if (!legacySubRowsById.has(subId)) legacySubRowsById.set(subId, []);
-      legacySubRowsById.get(subId).push(sub);
-    });
+    const mainIds = assertUniqueIds(mainWbsList, 'Main_WBS_ID', 'Module');
     if (mainWbsList.length) {
       activities.forEach(activity => {
-        const subId = String(activity.Sub_WBS_ID || '').trim();
         const mainId = String(activity.Main_WBS_ID || '').trim();
-        let legacyParentId = '';
-        if (subId) {
-          const matches = legacySubRowsById.get(subId) || [];
-          if (matches.length !== 1) throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references a missing or ambiguous legacy Sub WBS.');
-          legacyParentId = String(matches[0].Parent_Main_WBS_ID || matches[0].Parent_WBS_ID || '').trim();
-          if (!legacyParentId || !mainIds.has(legacyParentId)) {
-            throw new Error('Activity ' + String(activity.Activity_ID || '') + ' references a legacy Sub WBS with a missing or cross-project Main WBS parent.');
-          }
+        if (!mainId || !mainIds.has(mainId)) {
+          throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has a missing or cross-project Module parent.');
         }
-        if (mainId && legacyParentId && mainId !== legacyParentId) {
-          throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has inconsistent legacy Sub WBS parent context.');
-        }
-        const effectiveMainId = mainId || legacyParentId;
-        if (!effectiveMainId || !mainIds.has(effectiveMainId)) {
-          throw new Error('Activity ' + String(activity.Activity_ID || '') + ' has a missing or cross-project Main WBS parent.');
-        }
-        activity.__Effective_Main_WBS_ID = effectiveMainId;
+        activity.__Effective_Main_WBS_ID = mainId;
       });
     }
 
@@ -1098,14 +1610,14 @@ function recalculateProjectProgressEngine_(projectId) {
             return parentType === 'SUB_ACTIVITY' && parentId === nodeId;
           });
           if (hasTasks) {
-            throw new Error('Accepted quality quantity ' + acceptanceId + ' targets a non-leaf Sub-Activity with active Tasks.');
+            throw new Error('Accepted quality quantity ' + acceptanceId + ' targets a non-leaf Task with active Sub-Tasks.');
           }
         }
         if (nodeType === 'SUB_ACTIVITY' && String(row.Activity_ID || '').trim() !== String(targetRow.Activity_ID || '').trim()) {
           throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Activity ancestry.');
         }
         if (nodeType === 'TASK' && String(row.Activity_ID || '').trim() !== String(targetRow.Activity_ID || '').trim()) {
-          throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Task Activity ancestry.');
+          throw new Error('Accepted quality quantity ' + acceptanceId + ' has inconsistent Sub-Task Activity ancestry.');
         }
         if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Accepted quality quantity ' + acceptanceId + ' must be finite and positive.');
         const key = refs[0][0] + ':' + refs[0][1];
@@ -1126,27 +1638,45 @@ function recalculateProjectProgressEngine_(projectId) {
         subActivities: executionSubActivities.map(row => Object.assign({}, row)),
         tasks: executionTasks.map(row => Object.assign({}, row))
       };
-      initializeExecutionProgressInputs_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activities);
-      initializeExecutionProgressInputs_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', executionSubActivities);
-      initializeExecutionProgressInputs_(DB_CONFIG.TABS.TASKS, 'Task_ID', executionTasks);
+      [
+        [DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activities, progressExpectedAfter.activities],
+        [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', executionSubActivities, progressExpectedAfter.subActivities],
+        [DB_CONFIG.TABS.TASKS, 'Task_ID', executionTasks, progressExpectedAfter.tasks]
+      ].forEach(function (entry) {
+        entry[2].forEach(function (row) {
+          if (row.Progress_Input_Initialized === true || String(row.Progress_Input_Initialized || '').toUpperCase() === 'TRUE') return;
+          entry[3][String(row[entry[1]])] = {
+            Reported_Planned_Progress: row.Planned_Progress == null ? '' : row.Planned_Progress,
+            Reported_Actual_Progress: row.Actual_Progress == null ? '' : row.Actual_Progress,
+            Progress_Input_Initialized: true
+          };
+        });
+        initializeExecutionProgressInputs_(entry[0], entry[1], entry[2]);
+      });
 
       const hierarchyResult = calculateExecutionHierarchyProgress_(
         pid, method, mainWbsList, activities, executionSubActivities, executionTasks, acceptedQuantityByExecutionNode
       );
-      if (hierarchyResult.activityUpdates.length) {
-        batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', hierarchyResult.activityUpdates);
-      }
-      if (hierarchyResult.subActivityUpdates.length) {
-        batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', hierarchyResult.subActivityUpdates);
-      }
-      if (hierarchyResult.mainUpdates.length) {
-        batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', hierarchyResult.mainUpdates);
-      }
-      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+      [
+        [hierarchyResult.activityUpdates, progressExpectedAfter.activities],
+        [hierarchyResult.subActivityUpdates, progressExpectedAfter.subActivities],
+        [hierarchyResult.mainUpdates, progressExpectedAfter.mainWbs]
+      ].forEach(function (entry) {
+        entry[0].forEach(function (item) {
+          const id = String(item.id || '').trim();
+          entry[1][id] = Object.assign({}, entry[1][id] || {}, item.updates || {});
+        });
+      });
+      if (hierarchyResult.activityUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', hierarchyResult.activityUpdates);
+      if (hierarchyResult.subActivityUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', hierarchyResult.subActivityUpdates);
+      if (hierarchyResult.mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', hierarchyResult.mainUpdates);
+      const projectProgressPatch = {
         Overall_Planned_Progress: hierarchyResult.overallPlanned,
         Overall_Actual_Progress: hierarchyResult.overallActual,
         Updated_At: getNowTimestamp_()
-      });
+      };
+      progressExpectedAfter.project[pid] = projectProgressPatch;
+      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, projectProgressPatch);
       return {
         projectId: pid, method: method,
         overallPlanned: hierarchyResult.overallPlanned, overallActual: hierarchyResult.overallActual,
@@ -1156,18 +1686,9 @@ function recalculateProjectProgressEngine_(projectId) {
     }
 
     progressSnapshots = {
-      project: {
-        Project_ID: project.Project_ID,
-        Overall_Planned_Progress: project.Overall_Planned_Progress,
-        Overall_Actual_Progress: project.Overall_Actual_Progress,
-        Updated_At: project.Updated_At
-      },
-      mainWbs: mainWbsList.map(row => ({
-        Main_WBS_ID: row.Main_WBS_ID,
-        Planned_Progress: row.Planned_Progress,
-        Actual_Progress: row.Actual_Progress
-      })),
-      // No legacy Sub_WBS progress snapshot: legacy rows are read-only references.
+      project: Object.assign({}, project),
+      mainWbs: mainWbsList.map(row => Object.assign({}, row)),
+      // Only active Module and Activity progress snapshots are restored.
     };
 
     const progressValue = value => {
@@ -1220,7 +1741,7 @@ function recalculateProjectProgressEngine_(projectId) {
         }
       };
 
-      assert100(mainWbsList, 'WBS_Weight', 'Main WBS allocation');
+      assert100(mainWbsList, 'WBS_Weight', 'Module allocation');
       const mainUpdates = [];
       mainWbsList.forEach(main => {
         const mid = String(main.Main_WBS_ID || '').trim();
@@ -1232,7 +1753,7 @@ function recalculateProjectProgressEngine_(projectId) {
           actual: activity.Actual_Progress
         }));
         if (childRows.length) {
-          assert100(childRows, 'weight', 'Children of Main WBS ' + mid);
+          assert100(childRows, 'weight', 'Children of Module ' + mid);
           main.Planned_Progress = weightedMetric(childRows.map(row => ({
             weight: row.weight, progress: row.planned
           })), 'weight', 'progress');
@@ -1247,15 +1768,21 @@ function recalculateProjectProgressEngine_(projectId) {
           Planned_Progress: main.Planned_Progress, Actual_Progress: main.Actual_Progress
         }});
       });
+      mainUpdates.forEach(function (item) {
+        progressExpectedAfter.mainWbs[String(item.id || '').trim()] = Object.assign(
+          {}, progressExpectedAfter.mainWbs[String(item.id || '').trim()] || {}, item.updates || {});
+      });
       if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
 
       const overallPlanned = weightedMetric(mainWbsList, 'WBS_Weight', 'Planned_Progress');
       const overallActual = weightedMetric(mainWbsList, 'WBS_Weight', 'Actual_Progress');
-      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+      const projectProgressPatch = {
         Overall_Planned_Progress: overallPlanned,
         Overall_Actual_Progress: overallActual,
         Updated_At: getNowTimestamp_()
-      });
+      };
+      progressExpectedAfter.project[pid] = projectProgressPatch;
+      updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, projectProgressPatch);
       return {
         projectId: pid, method: method,
         overallPlanned: overallPlanned, overallActual: overallActual,
@@ -1299,7 +1826,7 @@ function recalculateProjectProgressEngine_(projectId) {
       return { planned: calculate('Planned_Progress'), actual: calculate('Actual_Progress') };
     };
 
-    // Activity-level records roll directly into Main WBS. Legacy Sub WBS is not a progress tier.
+    // Activity-level records roll directly into Module.
     const mainUpdates = [];
     mainWbsList.forEach(main => {
       const mid = String(main.Main_WBS_ID || '').trim();
@@ -1318,19 +1845,25 @@ function recalculateProjectProgressEngine_(projectId) {
         Planned_Progress: main.Planned_Progress, Actual_Progress: main.Actual_Progress
       }});
     });
+    mainUpdates.forEach(function (item) {
+      progressExpectedAfter.mainWbs[String(item.id || '').trim()] = Object.assign(
+        {}, progressExpectedAfter.mainWbs[String(item.id || '').trim()] || {}, item.updates || {});
+    });
     if (mainUpdates.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
 
-    // Main WBS -> Project. No active work or incomplete inputs means unavailable,
+    // Module -> Project. No active work or incomplete inputs means unavailable,
     // not a stale value or an invented zero.
     let projectRoll = computeWeightedAvg(mainWbsList, false);
     if (!mainWbsList.length && activities.length) projectRoll = computeWeightedAvg(activities, true);
     const finalPlanned = projectRoll ? projectRoll.planned : null;
     const finalActual = projectRoll ? projectRoll.actual : null;
-    updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+    const projectProgressPatch = {
       Overall_Planned_Progress: finalPlanned,
       Overall_Actual_Progress: finalActual,
       Updated_At: getNowTimestamp_()
-    });
+    };
+    progressExpectedAfter.project[pid] = projectProgressPatch;
+    updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, projectProgressPatch);
     return {
       projectId: pid, method: method,
       overallPlanned: finalPlanned, overallActual: finalActual,
@@ -1344,42 +1877,26 @@ function recalculateProjectProgressEngine_(projectId) {
       }
     }
     if (progressSnapshots) {
-      attemptProgressRollback('Main WBS progress', function () {
-        if (progressSnapshots.mainWbs.length) {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
-            progressSnapshots.mainWbs.map(function (row) { return { id: row.Main_WBS_ID, updates: row }; }));
-        }
+      attemptProgressRollback('Module progress', function () {
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
+          progressSnapshots.mainWbs, progressExpectedAfter.mainWbs, pid);
       });
       attemptProgressRollback('Activity progress and preserved inputs', function () {
-        if (progressSnapshots.activities && progressSnapshots.activities.length) {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
-            progressSnapshots.activities.map(row => {
-              const snapshot = Object.assign({}, row); delete snapshot._rowIndex;
-              return { id: row.Activity_ID, updates: snapshot };
-            }));
-        }
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
+          progressSnapshots.activities, progressExpectedAfter.activities, pid);
       });
-      attemptProgressRollback('Sub-Activity progress and preserved inputs', function () {
-        if (progressSnapshots.subActivities && progressSnapshots.subActivities.length) {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
-            progressSnapshots.subActivities.map(row => {
-              const snapshot = Object.assign({}, row); delete snapshot._rowIndex;
-              return { id: row.Sub_Activity_ID, updates: snapshot };
-            }));
-        }
+      attemptProgressRollback('Task progress and preserved inputs', function () {
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
+          progressSnapshots.subActivities, progressExpectedAfter.subActivities, pid);
       });
-      attemptProgressRollback('Task preserved inputs', function () {
-        if (progressSnapshots.tasks && progressSnapshots.tasks.length) {
-          batchUpdateRecordsById_(DB_CONFIG.TABS.TASKS, 'Task_ID',
-            progressSnapshots.tasks.map(row => {
-              const snapshot = Object.assign({}, row); delete snapshot._rowIndex;
-              return { id: row.Task_ID, updates: snapshot };
-            }));
-        }
+      attemptProgressRollback('Sub-Task preserved inputs', function () {
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.TASKS, 'Task_ID',
+          progressSnapshots.tasks, progressExpectedAfter.tasks, pid);
       });
       attemptProgressRollback('Project progress', function () {
-        updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID',
-          progressSnapshots.project.Project_ID, progressSnapshots.project);
+        const before = [progressSnapshots.project];
+        restoreProgressRowsIfUnchanged_(DB_CONFIG.TABS.PROJECTS, 'Project_ID',
+          before, progressExpectedAfter.project, pid);
       });
     }
     if (rollbackErrors.length) {
@@ -1397,6 +1914,50 @@ function recalculateProjectProgressEngine_(projectId) {
  * hierarchy. Run manually from the Apps Script editor after reviewing the
  * backup copy created by this function. Existing headers and records are kept.
  */
+/**
+ * Additive Phase 4 ledger-only migration. This deliberately avoids DriveApp,
+ * backup creation, destructive reset routines, and changes to existing tables.
+ * Run only against an explicitly selected non-production test spreadsheet
+ * until a separately authorized database migration window is approved.
+ */
+function runPMPhase4IdempotencyMigration_() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const ss = getMasterSpreadsheet_();
+    const name = DB_CONFIG.TABS.API_REQUEST_LEDGER;
+    const headers = [
+      'Request_ID', 'Scope_Key', 'Endpoint', 'Actor_ID', 'Project_ID', 'Idempotency_Key',
+      'Payload_Fingerprint', 'Status', 'Response_JSON', 'Created_At', 'Updated_At',
+      'Expires_At', 'Failure_Message'
+    ];
+    let sheet = ss.getSheetByName(name);
+    if (!sheet) {
+      sheet = ss.insertSheet(name);
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      return { success: true, created: true, sheet: name, headers: headers.slice(), rowsPreserved: 0 };
+    }
+    if (sheet.getLastRow() === 0 && sheet.getLastColumn() === 0) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      return { success: true, created: false, initialized: true, sheet: name, headers: headers.slice(), rowsPreserved: 0 };
+    }
+    const width = sheet.getLastColumn();
+    if (width !== headers.length) {
+      throw new Error('API_Request_Ledger already exists with an unexpected column count. No changes were made.');
+    }
+    const actual = sheet.getRange(1, 1, 1, width).getValues()[0].map(function (v) { return String(v || '').trim(); });
+    if (headers.some(function (header, index) { return actual[index] !== header; })) {
+      throw new Error('API_Request_Ledger header mismatch. No changes were made.');
+    }
+    return {
+      success: true, created: false, initialized: false, sheet: name,
+      headers: headers.slice(), rowsPreserved: Math.max(0, sheet.getLastRow() - 1)
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function runPMSecurityMigration_() {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -1450,7 +2011,8 @@ function runPMSecurityMigration_() {
     ], true);
     ensureSheetAndHeaders(DB_CONFIG.TABS.USERS, [
       'User_ID', 'Email', 'Full_Name', 'Role_Name', 'Department', 'Position',
-      'Assigned_Project_IDs', 'Is_Active', 'Created_At', 'Updated_At'
+      'Assigned_Project_IDs', 'Is_Active', 'Created_At', 'Updated_At',
+      'Role_ID', 'Department_Or_Team'
     ], false);
     ensureSheetAndHeaders(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [
       'Assignment_ID', 'User_ID', 'User_Email', 'Project_ID', 'Project_Role',
@@ -1465,8 +2027,8 @@ function runPMSecurityMigration_() {
       'WBS_Code', 'WBS_Level', 'WBS_Type', 'Sequence', 'Parent_WBS_ID',
       'Description', 'Created_By', 'Created_Date', 'Updated_By', 'Updated_Date'
     ], false);
-    // Revised execution hierarchy: Project > Main WBS > Activity > Sub-Activity > Task.
-    // Legacy Sub_WBS is deliberately excluded from migration writes and remains untouched.
+    // Revised execution hierarchy: Project > Module > Activity > Task > Sub-Task.
+    // Migration writes are limited to current source-defined hierarchy tables.
     // Existing Activity rows remain stable schedule/control records at level 2.
     ensureSheetAndHeaders(DB_CONFIG.TABS.ACTIVITIES, [
       'Predecessor_ID', 'Dependency_Type', 'Lag_Or_Lead_Days', 'Created_By_Email', 'Updated_By_Email',
@@ -1613,7 +2175,15 @@ function runPMSecurityMigration_() {
     ensureSheetAndHeaders(DB_CONFIG.TABS.CHANGE_SET_JOURNAL, [
       'Change_Set_ID', 'Project_ID', 'Change_Request_ID', 'Actor_ID', 'Status',
       'Operations_JSON', 'Request_Fingerprint', 'Failure_Message', 'Rollback_Errors_JSON',
-      'Created_At', 'Updated_At'
+      'Created_At', 'Updated_At', 'Before_Images_Hash', 'Reconciliation_Outcome', 'Reconciliation_Evidence_Hash',
+      'Reconciliation_Previous_Status', 'Reconciled_By', 'Reconciled_At'
+    ], true);
+
+    // Phase 4 durable replay ledger. Existing operational data is not modified.
+    ensureSheetAndHeaders(DB_CONFIG.TABS.API_REQUEST_LEDGER, [
+      'Request_ID', 'Scope_Key', 'Endpoint', 'Actor_ID', 'Project_ID', 'Idempotency_Key',
+      'Payload_Fingerprint', 'Status', 'Response_JSON', 'Created_At', 'Updated_At',
+      'Expires_At', 'Failure_Message'
     ], true);
 
     // Optimistic revisions and change provenance are additive metadata on the
@@ -1663,12 +2233,12 @@ function runPMSecurityMigration_() {
     const mainRows = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || [];
     mainRows.forEach(function (r) {
       fillBlankFields(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', r, {
-        WBS_Code: r.Main_WBS_ID, WBS_Level: 1, WBS_Type: 'Main WBS',
+        WBS_Code: r.Main_WBS_ID, WBS_Level: 1, WBS_Type: 'Module',
         Sequence: Math.max(0, Number(r._rowIndex || 2) - 2), Description: r.Module_Description || r.Remarks || ''
       });
     });
 
-    // Legacy Sub_WBS records are not read, backfilled, renamed, or converted by this migration.
+    // Migration does not import or transform retired hierarchy data.
     // Compatibility readers resolve them only when an existing Activity still references one.
 
     const usersByEmail = {};

@@ -35,7 +35,7 @@ test('versioned API dispatcher normalizes errors without returning stack traces'
 
 test('legacy dispatcher remains available and V2 is an intentional gateway exception', () => {
  assert.ok(security.includes('function apiDispatch(functionName, args, token)'));
- assert.ok(security.includes('function apiDispatchV2(functionName, args, token, requestIdValue)'));
+ assert.ok(security.includes('function apiDispatchV2(functionName, args, token, requestIdValue, idempotencyKeyValue)'));
  const auth = fs.readFileSync(path.join(__dirname, 'api-auth-coverage.test.js'), 'utf8');
  assert.ok(auth.includes("'apiDispatchV2'"));
 });
@@ -250,10 +250,10 @@ function countCallArguments_(source, openIndex) {
 
 test('main PMO RPC adapter uses V2 and preserves legacy success/failure callback semantics', () => {
  const start = indexHtml.indexOf('const PMS_SERVER_RUN =');
- const end = indexHtml.indexOf('window.addEventListener', start);
+ const end = indexHtml.indexOf('function showLoginPanel_(', start);
  const adapter = indexHtml.slice(start, end);
  assert.ok(start >= 0 && end > start);
- assert.ok(adapter.includes('.apiDispatchV2(prop, args, token)'));
+ assert.ok(adapter.includes(".apiDispatchV2(prop, args, token, '', idempotencyKey)"));
  assert.ok(adapter.includes("result.meta.contract === 'pms-vry.apps-script-rpc'"));
  assert.ok(adapter.includes('ok(result.data)'));
  assert.ok(adapter.includes('success: false'));
@@ -297,7 +297,7 @@ test('Presentation dashboard routes every API call through its V2 adapter', () =
  const end = presentationHtml.indexOf(endMarker, start) + endMarker.length;
  assert.ok(start >= 0 && end > start, 'Presentation V2 adapter must be present');
  const adapter = presentationHtml.slice(start, end);
- assert.ok(adapter.includes('.apiDispatchV2(prop, args, token)'));
+ assert.ok(adapter.includes(".apiDispatchV2(prop, args, token, '', idempotencyKey)"));
  assert.ok(adapter.includes("result.meta.contract === 'pms-vry.apps-script-rpc'"));
  assert.ok(!presentationHtml.slice(end).includes('google.script.run'),
   'all Presentation dashboard RPC calls outside the adapter must use PMS_SERVER_RUN');
@@ -325,12 +325,12 @@ test('main client authentication, session and logout calls use the V2 adapter', 
  const end = indexHtml.indexOf('    })();', start) + '    })();'.length;
  assert.ok(start >= 0 && end > start);
  const adapter = indexHtml.slice(start, end);
- assert.ok(adapter.includes("prop === 'apiLoginWithGoogleCredential'"));
  assert.ok(adapter.includes("prop === 'apiLoginWithPassword'"));
- assert.ok(indexHtml.includes('.apiLoginWithGoogleCredential(response.credential)'));
  assert.ok(indexHtml.includes('.apiLoginWithPassword('));
  assert.ok(indexHtml.includes('.apiGetSessionContext()'));
  assert.ok(indexHtml.includes('.apiLogout()'));
+ assert.ok(!indexHtml.includes('.apiLoginWithGoogleCredential('),
+  'the browser must not invoke the unused Google OAuth credential endpoint');
  assert.ok(!indexHtml.includes('.apiDispatch('), 'the browser must not call the legacy generic dispatcher directly');
  assert.ok(!indexHtml.slice(end).includes('google.script.run'), 'all main-client RPCs outside the adapter must use V2');
 });
@@ -465,6 +465,10 @@ test('V2 validates execution hierarchy Main WBS, Activity, Sub-Activity and opti
   Project_ID: 'P-1', Module_Name: 'Network Deployment', WBS_Code: '1.0',
   WBS_Weight: 0, Planned_Progress: 0, Actual_Progress: 0, Sequence: 1
  }]), true);
+ // WBS_Code may be omitted for a new record; apiSaveMainWbs assigns it from the generated ID.
+ assert.equal(context.validateApiV2Request_('apiSaveMainWbs', [{
+  Project_ID: 'P-1', Module_Name: 'Network Deployment'
+ }]), true);
  assert.throws(() => context.validateApiV2Request_('apiSaveMainWbs', [{
   Project_ID: 'P-1', Module_Name: 'Network Deployment', WBS_Code: '1.0',
   WBS_Weight: 'heavy'
@@ -505,7 +509,7 @@ test('V2 validates execution hierarchy Main WBS, Activity, Sub-Activity and opti
  }]), true);
  assert.throws(() => context.validateApiV2Request_('apiSaveTask', [{
   Project_ID: 'P-1', Task_Name: 'New Task'
- }]), /Missing required field Parent_Type for new Task/);
+ }]), /Missing required field Parent_Type for new Sub-Task/);
  assert.throws(() => context.validateApiV2Request_('apiSaveTask', [{
   Project_ID: 'P-1', Task_Name: 'Terminate fibers', Task_Weight: 'large'
  }]), /Invalid number field Task_Weight/);
@@ -765,7 +769,16 @@ test('V2 validates admin, calendar, project-control and database-transfer respon
 
  assert.throws(() => context.validateApiV2Response_('apiCreateUser', {
   success: true, user: null
- }), /Invalid response field user/);
+ }), /Malformed user response record/);
+ assert.throws(() => context.validateApiV2Response_('apiCreateUser', {
+  success: true, user: { Email: 'pm@example.test' }
+ }), /Missing response field user.User_ID/);
+ assert.throws(() => context.validateApiV2Response_('apiUpdateUser', {
+  success: true, user: { Email: 'pm@example.test' }
+ }), /Missing response field user.User_ID/);
+ assert.equal(context.validateApiV2Response_('apiUpdateUser', {
+  success: true, user: { User_ID: 'U-1' }
+ }), true);
  assert.throws(() => context.validateApiV2Response_('apiAdminDeleteUser', {
   success: true, deletedUserId: 'U-1', retainedAuditHistory: 'true'
  }), /Invalid response field retainedAuditHistory/);

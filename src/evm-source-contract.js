@@ -46,17 +46,21 @@ function collectApprovedPeriodSources(records, config) {
     if (String(record.Project_ID || '').trim() !== config.projectId) return;
     if (config.baselineId && String(record.Cost_Baseline_ID || '').trim() !== config.baselineId) return;
     if (config.baselineRevision != null && Number(record.Baseline_Revision) !== Number(config.baselineRevision)) return;
+    const date = evmDateOnly(record[config.dateField], config.dateField);
+    // Future-period records are intentionally outside a cumulative-to-date
+    // calculation. For records on or before the status date, however, an
+    // unknown/mismatched period must fail closed rather than disappear from
+    // EV/AC totals silently.
+    if (date > config.asOfDate) return;
     const periodDefinition = config.periodMap[String(record.Control_Period || '').trim()];
-    if (!periodDefinition) return;
+    if (!periodDefinition || date < periodDefinition.startDate || date > periodDefinition.endDate) {
+      const idForError = String(record[config.idField] || '').trim() || '(missing ID)';
+      throw new Error(config.collectionLabel + ' record date is outside the selected control period: ' + idForError);
+    }
     const id = String(record[config.idField] || '').trim();
     if (!id) throw new Error(config.collectionLabel + ' record ID is required');
     if (seen.has(id)) throw new Error(config.collectionLabel + ' contains duplicate record ID ' + id);
     seen.add(id);
-    const date = evmDateOnly(record[config.dateField], config.dateField);
-    if (date < periodDefinition.startDate || date > periodDefinition.endDate) {
-      throw new Error(config.collectionLabel + ' record date is outside the selected control period: ' + id);
-    }
-    if (date > config.asOfDate) return;
     if (String(record.Approval_Status || '') === 'Rejected') return;
     if (String(record.Approval_Status || '') !== 'Approved') {
       throw new Error(config.collectionLabel + ' contains unreviewed evidence for the selected period: ' + id);

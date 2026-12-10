@@ -111,3 +111,13 @@ test('blocks risk status and target-resolution workflow fields from generic chan
   assert.throws(() => validateStructuredChangeSet(input), /dedicated workflow field/);
  }
 });
+
+
+test('rejects multiple operations that target the same domain record', () => {
+  const duplicateTarget = validChangeSet();
+  duplicateTarget.operations[1] = {
+    operationId: 'OP-2', domain: 'schedule', action: 'update',
+    recordId: 'ACT-1', expectedRevision: 2, payload: { finishDate: '2027-01-20' }
+  };
+  assert.throws(() => validateStructuredChangeSet(duplicateTarget), /Each domain record may appear only once/);
+});

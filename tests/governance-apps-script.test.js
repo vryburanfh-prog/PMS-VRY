@@ -22,6 +22,7 @@ function extract(name) {
   throw new Error('Unterminated function ' + name);
 }
 function runFunctions(names, context) {
+  context = Object.assign({ assertExecutionProjectActive_: () => true }, context || {});
   vm.createContext(context);
   vm.runInContext(names.map(extract).join('\n'), context);
   return context;
@@ -73,7 +74,8 @@ test('governance evidence accepts only unique approved document revisions in the
     DB_CONFIG: { TABS: { DOCUMENT_REGISTER: 'Document_Register' } },
     getTableRecords_: () => documents,
     assertRecordProjectOwnership_: (row, projectId, label) => {
-      if (!row || String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
+      if (!row) throw new Error(label + ' not found');
+      if (String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
       return row;
     }
   });
@@ -84,9 +86,27 @@ test('governance evidence accepts only unique approved document revisions in the
   assert.throws(() => context.assertGovernanceDocumentEvidence_('P-1', ['DOC-1', 'DOC-1'], 'Evidence', true), /duplicate document references/);
 });
 
+test('governance read and approval authorization require strict boolean permissions', () => {
+ const readStart = source.indexOf('function apiGetGovernanceData(');
+ const readEnd = source.indexOf('\nfunction ', readStart + 10);
+ assert.ok(readStart >= 0 && readEnd > readStart);
+ const read = source.slice(readStart, readEnd);
+ assert.match(read, /ctx\.isAdmin === true/);
+ assert.match(read, /ctx\.permissions\[moduleName\]\.view === true/);
+ assert.doesNotMatch(read, /Boolean\(ctx\.isAdmin \|\|/);
+
+ const approvalStart = source.indexOf('function apiRecordChangeApproval(');
+ assert.ok(approvalStart >= 0);
+ const approvalEnd = source.indexOf('\nfunction ', approvalStart + 10);
+ assert.ok(approvalEnd > approvalStart);
+ const approval = source.slice(approvalStart, approvalEnd);
+ assert.match(approval, /ctx\.isAdmin !== true/);
+ assert.doesNotMatch(approval, /!ctx\.isAdmin/);
+});
+
 test('governance read endpoint distinguishes restricted, available and unmigrated modules', () => {
   const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions', 'Meetings']);
-  const context = runFunctions(['apiGetGovernanceData'], {
+  const context = runFunctions(['governanceAssertUniqueRows_', 'apiGetGovernanceData'], {
     getCurrentUserContext_: () => ({
       authenticated: true, isAdmin: false, assignedProjectIds: ['P-1'],
       permissions: { Change_Management: { view: true }, Approvals: { view: true }, Action_Register: { view: false }, Meeting_Management: { view: true }, Quality_Management: { view: true } }
@@ -99,7 +119,7 @@ test('governance read endpoint distinguishes restricted, available and unmigrate
       QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
       QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
     } },
-    getTableRecords_: () => [{ Project_ID: 'P-1', Record_ID: 'R-1', Status: 'Pending', Due_At: '2026-12-02', _rowIndex: 7 }],
+    getTableRecords_: () => [{ Project_ID: 'P-1', Change_Request_ID: 'CR-1', Change_Approval_ID: 'CA-1', Action_ID: 'ACT-1', Meeting_ID: 'MTG-1', Document_Record_ID: 'DOC-1', Inspection_ID: 'INSP-1', NCR_ID: 'NCR-1', Quality_Action_ID: 'QA-1', Acceptance_ID: 'QACC-1', Status: 'Pending', Due_At: '2026-12-02', _rowIndex: 7 }],
     Utilities: { formatDate: () => '2026-12-03' },
     Session: { getScriptTimeZone: () => 'Asia/Hong_Kong' }
   });
@@ -121,6 +141,7 @@ test('change request create endpoint stores a Draft linked to the latest project
   const context = runFunctions(['governanceText_', 'governanceObject_', 'assertGovernanceDocumentEvidence_', 'apiSaveChangeRequest'], {
     assertPermission_: () => ({ email: 'pm@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', BASELINES: 'Baselines', CHANGE_REQUESTS: 'Change_Requests' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1' }),
@@ -164,12 +185,12 @@ test('change requester cannot approve their own change; assigned approver can li
       DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals', BASELINES: 'Project_Baselines', CHANGE_SET_JOURNAL: 'Change_Set_Journal' } },
       findRecordRowById_: (tab, key, id) => tab === 'Project_Baselines'
         ? (id === 'BL-1'
-          ? { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
-          : { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" })
+          ? { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
+          : { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" })
         : current,
       getTableRecords_: tab => tab === 'Project_Baselines' ? [
-        { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" },
-        { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"subWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
+        { Project_ID: 'P-1', Baseline_ID: 'BL-1', Revision_Number: 1, Approved_By: 'pm@example.com', Approved_Date: '2026-12-02', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" },
+        { Project_ID: 'P-1', Baseline_ID: 'BL-2', Revision_Number: 2, Approved_By: 'pmo@example.com', Approved_Date: '2026-12-03', Snapshot_JSON: "{\"schemaVersion\":3,\"mainWbs\":[],\"activities\":[],\"dependencies\":[],\"scheduleCalendar\":{\"status\":\"unassigned\",\"calendarId\":null,\"version\":null,\"assignmentVersion\":null,\"definitionHash\":null,\"applied\":false}}" }
       ] : tab === 'Change_Requests' ? [current] : tab === 'Change_Set_Journal' ? [] : approvals,
       assertRecordProjectOwnership_: () => true,
       getNowTimestamp_: () => '2026-12-03T00:00:00Z',
@@ -193,7 +214,7 @@ test('change requester cannot approve their own change; assigned approver can li
 test('change approval baseline snapshots require complete schedule and calendar provenance', () => {
   const context = runFunctions(['assertChangeApprovalBaselineSnapshot_'], {});
   const valid = {
-    schemaVersion: 3, mainWbs: [], subWbs: [], activities: [], dependencies: [],
+    schemaVersion: 3, mainWbs: [], activities: [], dependencies: [],
     scheduleCalendar: {
       status: 'unassigned', calendarId: null, version: null,
       assignmentVersion: null, definitionHash: null, applied: false
@@ -230,6 +251,7 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
     assertPermission_: () => ({ email: 'other@example.com', role: 'Project Manager', isAdmin: false }),
     normalizeRoleName_: value => String(value || '').trim(),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Status: 'InReview' }),
@@ -241,6 +263,31 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
   assert.throws(() => context.apiRecordChangeApproval('P-1', 'CR-1', {
     Stage_Key: 'PMO', Stage_Order: 1, Required_Role: 'PMO', Assigned_To: 'pmo@example.com', Status: 'Approved'
   }), /role is not authorized/);
+});
+
+test('governance approver eligibility fails closed on ambiguous users, blank flags, and duplicate active assignments', () => {
+  const users = [{ User_ID: 'U-1', Email: 'approver@example.com', Is_Active: true }];
+  const assignments = [{
+    Assignment_ID: 'ASG-1', User_ID: 'U-1', User_Email: 'approver@example.com',
+    Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true
+  }];
+  const context = runFunctions(['assertGovernanceProjectUser_'], {
+    DB_CONFIG: { TABS: { USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    getTableRecords_: tab => tab === 'Users' ? users : assignments,
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase())
+  });
+  assert.equal(context.assertGovernanceProjectUser_('P-1', 'approver@example.com', 'Approver').User_ID, 'U-1');
+  assignments[0].Is_Active = '';
+  assert.throws(() => context.assertGovernanceProjectUser_('P-1', 'approver@example.com', 'Approver'),
+    /one explicitly active assignment/);
+  assignments[0].Is_Active = true;
+  assignments.push({ ...assignments[0], Assignment_ID: 'ASG-2' });
+  assert.throws(() => context.assertGovernanceProjectUser_('P-1', 'approver@example.com', 'Approver'),
+    /multiple active assignments/);
+  assignments.splice(1, 1);
+  users.push({ User_ID: 'U-2', Email: 'approver@example.com', Is_Active: true });
+  assert.throws(() => context.assertGovernanceProjectUser_('P-1', 'approver@example.com', 'Approver'),
+    /multiple active PMS users/);
 });
 
 test('Administrator cannot configure an approval stage for a user with a mismatched role', () => {
@@ -664,41 +711,30 @@ test('unified action transition API enforces terminal states and audit attributi
   assert.throws(() => context.apiTransitionUnifiedAction('P-1', 'ACT-1', 'Open'), /Invalid action transition/);
 });
 
-test('quality WBS references must resolve uniquely to the same active project and valid ancestry', () => {
+test('quality WBS references resolve only to an active Module in the same project', () => {
   const records = {
-    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }],
-    Sub_WBS: [{ Project_ID: 'P-1', Sub_WBS_ID: 'SW-1', Parent_Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }]
+    Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }]
   };
   const context = runFunctions(['assertGovernanceWbsReference_'], {
-    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS' } },
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
     getTableRecords_: tab => records[tab] || [],
-    getOptionalTableRecords_: tab => records[tab] || [],
+    findRecordRowById_: (tab, field, id) => (records[tab] || []).find(row => String(row[field] || '') === String(id)) || null,
     assertRecordProjectOwnership_: (row, projectId, label) => {
       if (!row || String(row.Project_ID) !== String(projectId)) throw new Error(label + ' project ownership mismatch');
       return row;
     }
   });
   assert.equal(context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS').Main_WBS_ID, 'MW-1');
-  assert.equal(context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS').Sub_WBS_ID, 'SW-1');
   assert.equal(context.assertGovernanceWbsReference_('P-1', '', 'WBS'), null);
+  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /not found|project ownership mismatch/);
   records.Main_WBS[0].Is_Archived = 'TRUE';
   assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /archived/);
-  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /archived/);
   records.Main_WBS[0].Is_Archived = 'FALSE';
-  records.Sub_WBS[0].Is_Archived = 'TRUE';
-  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /archived/);
-  records.Sub_WBS[0].Is_Archived = 'FALSE';
-  records.Sub_WBS[0].Parent_Main_WBS_ID = 'MW-MISSING';
-  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'SW-1', 'WBS'), /parent Main WBS is missing or ambiguous/);
-  records.Sub_WBS[0].Parent_Main_WBS_ID = 'MW-1';
-  records.Sub_WBS.push({ Project_ID: 'P-1', Sub_WBS_ID: 'MW-1' });
-  assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /ambiguous/);
-  records.Sub_WBS.pop();
   records.Main_WBS[0].Project_ID = 'P-2';
   assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /project ownership mismatch/);
 });
 
-test('quality inspection and NCR activity links reject archived Activity or Main WBS parents', () => {
+test('quality inspection and NCR activity links reject archived Activity or Module parents', () => {
   const records = {
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }],
     Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }]
@@ -716,7 +752,7 @@ test('quality inspection and NCR activity links reject archived Activity or Main
   assert.throws(() => context.assertGovernanceActiveExecutionReference_('P-1', 'ACT-1', 'Inspection Activity'), /archived/);
   records.Activities[0].Is_Archived = 'FALSE';
   records.Main_WBS[0].Is_Archived = 'TRUE';
-  assert.throws(() => context.assertGovernanceActiveExecutionReference_('P-1', 'ACT-1', 'NCR Activity'), /Main WBS is archived/);
+  assert.throws(() => context.assertGovernanceActiveExecutionReference_('P-1', 'ACT-1', 'NCR Activity'), /Module is archived/);
 });
 
 test('quality corrective action lifecycle requires NCR linkage and evidence-backed verification', () => {
@@ -724,6 +760,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   const shared = {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: {
       QUALITY_NCR: 'Quality_NCR', QUALITY_ACTIONS: 'Quality_Actions', DOCUMENT_REGISTER: 'Document_Register',
@@ -760,7 +797,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   assert.throws(() => unassigned.apiCreateQualityAction('P-1', {
     NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Unassigned owner',
     Owner_Email: 'owner@example.com', Due_Date: '2026-12-15', Verification_Method: 'Re-inspection'
-  }), /must be assigned to this project/);
+  }), /one explicitly active assignment/);
 
   const transition = runFunctions(['governanceText_', 'apiTransitionQualityAction'], { ...shared });
   assert.equal(transition.apiTransitionQualityAction('P-1', 'QACT-1', 'InProgress').status, 'InProgress');
@@ -774,9 +811,11 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
 
 test('quality acceptance requires positive accepted quantity, activity ownership and evidence', () => {
   let saved = null;
+  let rollbackCalls = 0;
   const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiRecordQualityAcceptance'], {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', QUALITY_ACCEPTANCE: 'Quality_Acceptance', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Activity_ID: 'A-1' }),
@@ -785,6 +824,8 @@ test('quality acceptance requires positive accepted quantity, activity ownership
     assertRecordProjectOwnership_: () => true,
     resolveExecutionParent_: (type, id) => ({ Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' }),
     getNowTimestamp_: () => '2026-12-03T00:00:00Z',
+    recalculateProjectProgressEngine_: () => ({ projectId: 'P-1' }),
+    rollbackExecutionMutationAndRecalculate_: () => { rollbackCalls++; },
     saveRecordAndAuditUnderLock_: (...args) => { saved = args; return 'QACC-1'; }
   });
   assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
@@ -800,7 +841,14 @@ test('quality acceptance requires positive accepted quantity, activity ownership
     Unit: 'm', evidenceIds: ['DOC-1']
   });
   assert.equal(result.acceptedQuantity, 10);
+  assert.deepEqual(result.rollSummary, { projectId: 'P-1' });
   assert.equal(saved[2].Status, 'Accepted');
+  context.recalculateProjectProgressEngine_ = () => { throw new Error('progress roll-up failed'); };
+  assert.throws(() => context.apiRecordQualityAcceptance('P-1', {
+    Activity_ID: 'A-1', Acceptance_Type: 'Installed Quantity', Accepted_Quantity: 11,
+    Unit: 'm', evidenceIds: ['DOC-1']
+  }), /progress roll-up failed/);
+  assert.equal(rollbackCalls, 1, 'failed progress roll-up must compensate the new acceptance and audit entry');
 });
 
 test('quality inspection results require a valid date, allowed result and evidence', () => {
@@ -808,6 +856,7 @@ test('quality inspection results require a valid date, allowed result and eviden
   const context = runFunctions(['governanceText_', 'governanceDate_', 'assertGovernanceDocumentEvidence_', 'apiRecordQualityInspectionResult'], {
     assertPermission_: () => ({ email: 'inspector@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { QUALITY_INSPECTIONS: 'Quality_Inspections', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({ Project_ID: 'P-1', Inspection_ID: 'INSP-1', Status: 'Requested' }),
@@ -833,6 +882,7 @@ test('quality NCR closure requires verification and evidence before a transactio
   const context = runFunctions(['governanceText_', 'assertGovernanceDocumentEvidence_', 'apiTransitionQualityNcr'], {
     assertPermission_: () => ({ email: 'qa@example.com' }),
     assertProjectAssignment_: () => true,
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     LockService: { getScriptLock: () => ({ hasLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     DB_CONFIG: { TABS: { QUALITY_NCR: 'Quality_NCR', DOCUMENT_REGISTER: 'Document_Register' } },
     findRecordRowById_: () => ({
@@ -963,4 +1013,140 @@ test('approved change requests block new schedule baselines until a fingerprinte
  assert.ok(source.includes('assertNoUnappliedApprovedChangeRequest_(projectId, current.Change_Request_ID)'));
  assert.ok(source.includes('latest approved source baseline'));
  assert.ok(source.includes('latest consecutive source and target baseline revisions'));
+});
+
+
+test('shared save/audit transaction removes a partially persisted generated-ID row when append throws', () => {
+ const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+ const start = code.indexOf('function saveRecordAndAuditUnderLock_(');
+ const open = code.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < code.length; i++) {
+  if (code[i] === '{') depth++;
+  if (code[i] === '}') {
+   depth--;
+   if (depth === 0) { end = i + 1; break; }
+  }
+ }
+ assert.ok(start >= 0 && end > start, 'shared save/audit helper must exist');
+ const tables = { Meetings: [], Audit_Logs: [
+  { Audit_ID: 'AUD-OLD', Action: 'CREATE_MEETING', Module_Name: 'Meeting_Management', Record_ID: 'MTG-OLD' }
+ ] };
+ let auditWrites = 0;
+ const context = {
+  LockService: { getScriptLock: () => ({ hasLock: () => true }) },
+  DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+  insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+   record[idField] = 'MTG-000001';
+   tables[tab].push({ ...record });
+   throw new Error('simulated partial Sheets append');
+  },
+  getTableRecords_: tab => tables[tab] || [],
+  findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
+  deleteRecordsByIds_: (tab, field, ids) => {
+   tables[tab] = tables[tab].filter(row => !ids.includes(row[field]));
+  },
+  invalidateTableCache_: () => {},
+  writeAuditLog_: () => { auditWrites++; throw new Error('audit must not run after failed append'); }
+ };
+ const save = vm.runInNewContext('(' + code.slice(start, end) + ')', context);
+ assert.throws(() => save(
+  'Meetings', 'Meeting_ID', { Title: 'Test meeting' }, false, null,
+  'MTG', 6, { email: 'pm@example.com' }, 'CREATE_MEETING', '',
+  'Meeting_Management', 'Created meeting', ''
+ ), /simulated partial Sheets append/);
+ assert.deepEqual(tables.Meetings, []);
+ assert.equal(tables.Audit_Logs.length, 1);
+ assert.equal(tables.Audit_Logs[0].Audit_ID, 'AUD-OLD');
+ assert.equal(auditWrites, 0);
+});
+
+test('shared save/audit transaction removes only the new audit row when audit append partially persists then throws', () => {
+ const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+ const start = code.indexOf('function saveRecordAndAuditUnderLock_(');
+ const open = code.indexOf('{', start);
+ let depth = 0, end = -1;
+ for (let i = open; i < code.length; i++) {
+  if (code[i] === '{') depth++;
+  if (code[i] === '}') {
+   depth--;
+   if (depth === 0) { end = i + 1; break; }
+  }
+ }
+ assert.ok(start >= 0 && end > start, 'shared save/audit helper must exist');
+ const tables = { Meetings: [], Audit_Logs: [
+  { Audit_ID: 'AUD-OLD', Action: 'CREATE_MEETING', Module_Name: 'Meeting_Management', Record_ID: 'MTG-OLD' }
+ ] };
+ const context = {
+  LockService: { getScriptLock: () => ({ hasLock: () => true }) },
+  DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+  insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+   record[idField] = 'MTG-000002';
+   tables[tab].push({ ...record });
+   return record[idField];
+  },
+  getTableRecords_: tab => tables[tab] || [],
+  findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
+  deleteRecordsByIds_: (tab, field, ids) => {
+   tables[tab] = tables[tab].filter(row => !ids.includes(row[field]));
+  },
+  invalidateTableCache_: () => {},
+  writeAuditLog_: () => {
+   tables.Audit_Logs.push({
+    Audit_ID: 'AUD-NEW', Action: 'CREATE_MEETING',
+    Module_Name: 'Meeting_Management', Record_ID: 'MTG-000002'
+   });
+   throw new Error('simulated partial audit append');
+  }
+ };
+ const save = vm.runInNewContext('(' + code.slice(start, end) + ')', context);
+ assert.throws(() => save(
+  'Meetings', 'Meeting_ID', { Title: 'Test meeting' }, false, null,
+  'MTG', 6, { email: 'pm@example.com' }, 'CREATE_MEETING', '',
+  'Meeting_Management', 'Created meeting', ''
+ ), /simulated partial audit append/);
+ assert.deepEqual(tables.Meetings, []);
+ assert.deepEqual(tables.Audit_Logs, [{
+  Audit_ID: 'AUD-OLD', Action: 'CREATE_MEETING',
+  Module_Name: 'Meeting_Management', Record_ID: 'MTG-OLD'
+ }]);
+});
+
+
+test('governance read endpoint rejects missing or duplicate identities in authorized visible module rows', () => {
+  const tabs = new Set(['Change_Requests', 'Change_Approvals', 'Unified_Actions', 'Meetings']);
+  const baseContext = {
+    getCurrentUserContext_: () => ({
+      authenticated: true, isAdmin: false, assignedProjectIds: ['P-1'],
+      permissions: { Change_Management: { view: true }, Approvals: { view: true }, Action_Register: { view: false }, Meeting_Management: { view: true }, Quality_Management: { view: true } }
+    }),
+    assertProjectAssignment_: () => true,
+    getMasterSpreadsheet_: () => ({ getSheetByName: name => tabs.has(name) ? {} : null }),
+    DB_CONFIG: { TABS: {
+      CHANGE_REQUESTS: 'Change_Requests', CHANGE_APPROVALS: 'Change_Approvals',
+      UNIFIED_ACTIONS: 'Unified_Actions', MEETINGS: 'Meetings', DOCUMENT_REGISTER: 'Document_Register',
+      QUALITY_INSPECTIONS: 'Quality_Inspections', QUALITY_NCR: 'Quality_NCR',
+      QUALITY_ACTIONS: 'Quality_Actions', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
+    } },
+    Utilities: { formatDate: () => '2026-12-03' },
+    Session: { getScriptTimeZone: () => 'Asia/Hong_Kong' }
+  };
+  const unique = {
+    Project_ID: 'P-1', Change_Request_ID: 'CR-1', Change_Approval_ID: 'CA-1',
+    Action_ID: 'ACT-1', Meeting_ID: 'MTG-1', Document_Record_ID: 'DOC-1',
+    Inspection_ID: 'INSP-1', NCR_ID: 'NCR-1', Quality_Action_ID: 'QA-1',
+    Acceptance_ID: 'QACC-1', Status: 'Pending'
+  };
+  const duplicateContext = runFunctions(['governanceAssertUniqueRows_', 'apiGetGovernanceData'], Object.assign({}, baseContext, {
+    getTableRecords_: () => [
+      Object.assign({}, unique, { Change_Approval_ID: 'CA-1', Meeting_ID: 'MTG-1' }),
+      Object.assign({}, unique, { Change_Approval_ID: 'CA-2', Meeting_ID: 'MTG-2' })
+    ]
+  }));
+  assert.throws(() => duplicateContext.apiGetGovernanceData('P-1'), /duplicate Change_Request_ID/);
+
+  const missingContext = runFunctions(['governanceAssertUniqueRows_', 'apiGetGovernanceData'], Object.assign({}, baseContext, {
+    getTableRecords_: () => [Object.assign({}, unique, { Change_Request_ID: '' })]
+  }));
+  assert.throws(() => missingContext.apiGetGovernanceData('P-1'), /missing Change_Request_ID/);
 });

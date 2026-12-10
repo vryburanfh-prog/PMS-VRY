@@ -586,8 +586,10 @@ function buildPmsPortfolioControlsSummary(reports) {
       ? projects.reduce((sum, project) => sum + (project.overdueMilestones == null ? 0 : project.overdueMilestones), 0) : null,
     delayedActivities: projects.some(project => project.delayedActivities != null)
       ? projects.reduce((sum, project) => sum + (project.delayedActivities == null ? 0 : project.delayedActivities), 0) : null,
-    projectsOverBudget: projects.filter(project => project.overBudget).length,
-    projectsOverCommitted: projects.filter(project => project.overCommitment).length,
+    projectsOverBudget: projects.some(project => project.overBudget != null)
+      ? projects.filter(project => project.overBudget === true).length : null,
+    projectsOverCommitted: projects.some(project => project.overCommitment != null)
+      ? projects.filter(project => project.overCommitment === true).length : null,
     projects
   };
 }

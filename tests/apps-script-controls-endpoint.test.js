@@ -28,6 +28,86 @@ function extractFunction(name) {
 }
 
 
+function extractObjectDeclaration(sourceText, name) {
+  const marker = 'const ' + name + ' =';
+  const declarationStart = sourceText.indexOf(marker);
+  assert.notEqual(declarationStart, -1, name + ' must be declared');
+  const open = sourceText.indexOf('{', declarationStart);
+  assert.notEqual(open, -1, name + ' must have an object literal');
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+  for (let i = open; i < sourceText.length; i++) {
+    const ch = sourceText[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (ch === '\\\\') escaped = true;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    else if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        return vm.runInNewContext('(' + sourceText.slice(open, i + 1) + ')');
+      }
+    }
+  }
+  throw new Error('Unterminated object declaration: ' + name);
+}
+
+test('server-side registry configuration matches every UI registry and canonical database tab', () => {
+  const config = extractObjectDeclaration(source, 'CONTROLS_REGISTRY_CONFIG');
+  const uiSchemas = extractObjectDeclaration(indexSource, 'REGISTRY_SCHEMAS');
+  const expected = {
+    Milestones: { idCol: 'Milestone_ID', module: 'Milestones', tab: 'Milestones', prefix: 'MIL', pad: 4 },
+    Deliverables: { idCol: 'Deliverable_ID', module: 'Deliverables', tab: 'Deliverables', prefix: 'DEL', pad: 4 },
+    Permits: { idCol: 'Permit_ID', module: 'Permits', tab: 'Permits', prefix: 'PER', pad: 4 },
+    Risks: { idCol: 'Risk_ID', module: 'Risks', tab: 'Risks', prefix: 'RSK', pad: 4 },
+    Issues: { idCol: 'Issue_ID', module: 'Issues', tab: 'Issues', prefix: 'ISS', pad: 4 },
+    Repository: { idCol: 'Repository_ID', module: 'Repository', tab: 'Repository_Links', prefix: 'REP', pad: 4 },
+    Approvals: { idCol: 'Approval_ID', module: 'Approvals', tab: 'Approvals', prefix: 'APR', pad: 4 }
+  };
+  assert.deepEqual(JSON.parse(JSON.stringify(config)), expected);
+  assert.deepEqual(Object.keys(config).sort(), Object.keys(uiSchemas).sort());
+
+  const reads = [];
+  const context = {
+    CONTROLS_REGISTRY_CONFIG: config,
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
+    assertPermission_: () => ({ isAdmin: false, permissions: { Repository: { view: true } } }),
+    assertUniqueVisibleRowIds_: () => {},
+    getTableRecords_: tab => { reads.push(tab); return []; }
+  };
+  const getRegistry = vm.runInNewContext('(' + extractFunction('apiGetProjectControlRegistry') + ')', context);
+  getRegistry('P-1', 'Repository');
+  assert.deepEqual(reads, ['Repository_Links']);
+
+  let savedArgs = null;
+  let locked = false;
+  const saveContext = {
+    CONTROLS_REGISTRY_CONFIG: config,
+    LockService: {
+      getScriptLock: () => ({
+        hasLock: () => locked,
+        waitLock: () => { locked = true; },
+        releaseLock: () => { locked = false; }
+      })
+    },
+    assertPermission_: () => ({ email: 'owner@example.test' }),
+    assertExecutionProjectActive_: () => {},
+    findRecordRowById_: () => null,
+    saveRecordAndAuditUnderLock_: (...args) => { savedArgs = args; return 'REP-0001'; }
+  };
+  const saveRegistry = vm.runInNewContext('(' + extractFunction('apiSaveProjectControlRecord') + ')', saveContext);
+  saveRegistry('P-1', 'Repository', { Repository_Name: 'Project folder', Repository_URL: 'https://example.test/folder' });
+  assert.equal(savedArgs[0], 'Repository_Links');
+  assert.equal(savedArgs[1], 'Repository_ID');
+  assert.equal(savedArgs[5], 'REP');
+  assert.equal(savedArgs[6], 4);
+});
+
 function runPortfolioData(options) {
   const opts = options || {};
   const fn = extractFunction('apiGetPortfolioData');
@@ -41,12 +121,34 @@ function runPortfolioData(options) {
     role: 'Viewer', permissions: {}
   };
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     DB_CONFIG: { TABS: tabs },
+    assertUniqueProjectIdsForRollup_: () => true,
+    assertUniqueFinancialIdsForRollup_: () => true,
+    assertUniqueWorkloadAssignmentIds_: vm.runInNewContext('(' + extractFunction('assertUniqueWorkloadAssignmentIds_') + ')'),
+    isActiveTeamWorkloadAssignment_: vm.runInNewContext('(' + extractFunction('isActiveTeamWorkloadAssignment_') + ')'),
     assertPermission_: () => ctx,
     isPrivilegedProjectRole_: () => false,
     getTableRecords_: tab => (opts.datasets || {})[tab] || [],
     Utilities: { formatDate: () => '2026-12-02' },
-    Session: { getScriptTimeZone: () => 'Asia/Manila' }
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    getConsistentProjectCurrency_: projects => {
+      if (!Array.isArray(projects) || !projects.length) return null;
+      const currencies = projects.map(project => String(project && project.Currency || '').trim().toUpperCase());
+      if (currencies.some(currency => !currency)) return null;
+      const unique = Array.from(new Set(currencies));
+      return unique.length === 1 ? unique[0] : null;
+    },
+    sumNullableNonNegativeField_: (rows, field) => {
+      if (!Array.isArray(rows) || !rows.length) return null;
+      let total = 0;
+      for (const row of rows) {
+        const amount = Number(row && row[field]);
+        if (row[field] == null || String(row[field]).trim() === '' || !Number.isFinite(amount) || amount < 0) return null;
+        total += amount;
+      }
+      return Number.isFinite(total) ? total : null;
+    }
   };
   return vm.runInNewContext('(' + fn + ')', context)(opts.filters || {});
 }
@@ -56,7 +158,8 @@ function runProjectControlsEndpoint(options) {
   const fn = extractFunction('apiGetProjectControlsInputs');
   const reads = [];
   const tabs = {
-    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies',
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
+    SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies',
     BASELINES: 'Baselines', MILESTONES: 'Milestones', RISKS: 'Risks',
     ISSUES: 'Issues', FINANCIAL: 'Financial', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
   };
@@ -120,6 +223,8 @@ function runProcurementFinancialData(options) {
     return total;
   };
   const context = {
+    assertUniqueProcurementIdsForRollup_: () => true,
+    assertUniqueFinancialIdsForRollup_: () => true,
     DB_CONFIG: { TABS: { MAIN_WBS: 'MainWbs' } },
     assertPermission_: (moduleName, action, projectId) => {
       assert.equal(action, 'view');
@@ -130,7 +235,14 @@ function runProcurementFinancialData(options) {
     resolvePhase10TabName_: kind => kind === 'procurement' ? 'Procurement' : 'Financial',
     safeGetRecordsBySheetName_: tab => datasets[tab] || [],
     nullableNonNegativeNumber_: nullableNumber,
-    sumNullableNonNegativeField_: sumField
+    sumNullableNonNegativeField_: sumField,
+    getConsistentProjectCurrency_: projects => {
+      if (!Array.isArray(projects) || !projects.length) return null;
+      const currencies = projects.map(project => String(project && project.Currency || '').trim().toUpperCase());
+      if (currencies.some(currency => !currency)) return null;
+      const unique = Array.from(new Set(currencies));
+      return unique.length === 1 ? unique[0] : null;
+    }
   };
   return vm.runInNewContext('(' + extractFunction('apiGetProcurementFinancialData') + ')', context)(opts.projectId || 'P-1');
 }
@@ -159,6 +271,11 @@ function runExecutiveDashboardData(options) {
     return total;
   };
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
+    assertUniqueProjectIdsForRollup_: () => true,
+    assertUniqueFinancialIdsForRollup_: () => true,
+    assertUniqueWorkloadAssignmentIds_: vm.runInNewContext('(' + extractFunction('assertUniqueWorkloadAssignmentIds_') + ')'),
+    isActiveTeamWorkloadAssignment_: vm.runInNewContext('(' + extractFunction('isActiveTeamWorkloadAssignment_') + ')'),
     assertPermission_: () => ctx,
     resolvePhase11TabName_: kind => ({
       projects: 'Projects', workload: 'Workload', financials: 'Financial',
@@ -166,7 +283,14 @@ function runExecutiveDashboardData(options) {
     })[kind],
     safePhase11Records_: tab => datasets[tab] || [],
     nullableNonNegativeNumber_: nullableNumber,
-    sumNullableNonNegativeField_: sumField
+    sumNullableNonNegativeField_: sumField,
+    getConsistentProjectCurrency_: projects => {
+      if (!Array.isArray(projects) || !projects.length) return null;
+      const currencies = projects.map(project => String(project && project.Currency || '').trim().toUpperCase());
+      if (currencies.some(currency => !currency)) return null;
+      const unique = Array.from(new Set(currencies));
+      return unique.length === 1 ? unique[0] : null;
+    }
   };
   context.buildExecutiveReportText_ = vm.runInNewContext(
     '(' + extractFunction('buildExecutiveReportText_') + ')', context
@@ -205,7 +329,7 @@ test('project-controls endpoint independently gates every module dataset', () =>
   for (const moduleName of ['WBS_Schedule', 'Milestones', 'Risks', 'Issues', 'Financial_Monitoring', 'Quality_Management']) {
     assert.ok(fn.includes("canView('" + moduleName + "')"), 'missing permission gate: ' + moduleName);
   }
-  for (const tabName of ['MAIN_WBS', 'SUB_WBS', 'ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL', 'QUALITY_ACCEPTANCE']) {
+  for (const tabName of ['MAIN_WBS', 'ACTIVITIES', 'DEPENDENCIES', 'BASELINES', 'MILESTONES', 'RISKS', 'ISSUES', 'FINANCIAL', 'QUALITY_ACCEPTANCE']) {
     assert.ok(fn.includes('DB_CONFIG.TABS.' + tabName), 'missing scoped dataset: ' + tabName);
   }
   assert.match(fn, /String\(row\.Project_ID \|\| ''\)\.trim\(\) === pid/);
@@ -217,7 +341,7 @@ test('project-controls endpoint independently gates every module dataset', () =>
 
 test('runtime: project endpoint scopes every returned dataset and strips internal row metadata', () => {
   const rows = { Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Progress_Method: 'Quantity-Based Accomplishment', Is_Archived: false }] };
-  for (const tab of ['MainWbs','SubWbs','Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial','Quality_Acceptance']) {
+  for (const tab of ['MainWbs','Activities','Dependencies','Baselines','Milestones','Risks','Issues','Financial','Quality_Acceptance']) {
     rows[tab] = [
       { Project_ID: 'P-1', Record_ID: tab + '-1', Is_Archived: false, _rowIndex: 9 },
       { Project_ID: 'P-2', Record_ID: tab + '-2', Is_Archived: false, _rowIndex: 10 }
@@ -226,7 +350,7 @@ test('runtime: project endpoint scopes every returned dataset and strips interna
   const { result } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: true, permissions: {} } });
   assert.equal(result.success, true);
   assert.equal(result.project.Progress_Method, 'Quantity-Based Accomplishment');
-  for (const key of ['mainWbs','subWbs','activities','dependencies','baselines','milestones','risks','issues','financialItems','qualityAcceptances']) {
+  for (const key of ['mainWbs','activities','dependencies','baselines','milestones','risks','issues','financialItems','qualityAcceptances']) {
     assert.equal(result[key].length, 1, key + ' must be project scoped');
     assert.equal(result[key][0]._rowIndex, undefined);
   }
@@ -238,9 +362,9 @@ test('runtime: denied module permissions return null without reading that module
   assert.equal(JSON.stringify(result.access), JSON.stringify({ schedule: true, milestones: false, risks: false, issues: false, financialMonitoring: false, qualityManagement: false }));
   assert.equal(result.activities.length, 1);
   assert.equal(result.mainWbs.length, 0);
-  assert.equal(result.subWbs.length, 0);
   for (const key of ['milestones','risks','issues','financialItems','qualityAcceptances']) assert.equal(result[key], null);
-  assert.ok(reads.includes('MainWbs') && reads.includes('SubWbs'));
+  assert.ok(reads.includes('MainWbs'));
+  assert.ok(!reads.includes('SubWbs'));
   assert.ok(!reads.includes('Milestones') && !reads.includes('Risks') && !reads.includes('Issues') && !reads.includes('Financial') && !reads.includes('Quality_Acceptance'));
 });
 
@@ -248,13 +372,11 @@ test('runtime: archived rows and archived projects are excluded', () => {
   const rows = {
     Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Is_Archived: false }],
     MainWbs: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
-    SubWbs: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
     Activities: [{ Project_ID: 'P-1', Is_Archived: false }, { Project_ID: 'P-1', Is_Archived: true }],
     Milestones: [{ Project_ID: 'P-1', Is_Archived: true }]
   };
   const { result } = runProjectControlsEndpoint({ datasets: rows, context: { isAdmin: true, permissions: {} } });
   assert.equal(result.mainWbs.length, 1);
-  assert.equal(result.subWbs.length, 1);
   assert.equal(result.activities.length, 1);
   assert.equal(result.milestones.length, 0);
   assert.throws(() => runProjectControlsEndpoint({
@@ -343,9 +465,11 @@ test('legacy portfolio milestone KPI validates forecast dates and completed stat
 
 test('legacy portfolio endpoint gates schedule progress fields and KPIs by WBS permission', () => {
   const fn = extractFunction('apiGetPortfolioData');
-  assert.match(fn, /canViewSchedule = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['WBS_Schedule'\]/);
+  assert.match(fn, /canViewSchedule = canViewModule\('WBS_Schedule'\)/);
+  assert.match(fn, /ctx\.isAdmin === true/);
+  assert.match(fn, /ctx\.permissions\[moduleName\]\.view === true/);
   assert.match(fn, /if \(canViewSchedule\) \{[\s\S]*progressSum \+= actual/);
-  assert.match(fn, /projects: canViewSchedule \? visibleProjects : visibleProjects\.map/);
+  assert.match(fn, /projects: ctx\.role === 'Client'[\s\S]*visibleProjects\.map\(sanitizeClientProjectSummary_\)/);
   assert.match(fn, /delete safeProject\.Overall_Planned_Progress/);
   assert.match(fn, /delete safeProject\.Overall_Actual_Progress/);
   assert.match(fn, /progressCount\+\+/);
@@ -420,9 +544,10 @@ test('portfolio watchlist opens a permission-aware project controls drill-down',
 });
 
 test('legacy portfolio KPI response hides module metrics without view permission', () => {
-  assert.match(source, /const canViewMilestones = Boolean\(ctx\.isAdmin \|\|/);
-  assert.match(source, /const canViewRisks = Boolean\(ctx\.isAdmin \|\|/);
-  assert.match(source, /const canViewIssues = Boolean\(ctx\.isAdmin \|\|/);
+  assert.match(source, /const canViewModule = function \(moduleName\)/);
+  assert.match(source, /const canViewMilestones = canViewModule\('Milestones'\)/);
+  assert.match(source, /const canViewRisks = canViewModule\('Risks'\)/);
+  assert.match(source, /const canViewIssues = canViewModule\('Issues'\)/);
   assert.match(source, /delayedMilestones: canViewMilestones \? delayedMilestones : null/);
   assert.match(source, /criticalRisks: canViewRisks \? criticalRisks : null/);
   assert.match(source, /openIssues: canViewIssues \? openIssues : null/);
@@ -602,7 +727,7 @@ test('project controls drill-down renders derived progress, exception and financ
     'missingExecutionNodeCount',
     'snapshotOnlyExecutionNodeCount',
     'changedExecutionNodeCount',
-    'Execution nodes (Activities, Sub-Activities, Tasks)',
+    'Execution nodes (Activities, Tasks, Sub-Tasks)',
     'critical execution nodes',
     'Array.isArray(cpm.criticalNodeIds)',
     'rowsFor(\'subActivities\')',
@@ -1030,7 +1155,7 @@ test('financial UI displays unavailable amounts instead of formatting them as ze
 test('executive portfolio financial totals remain unavailable when source rows are incomplete', () => {
   const result = runExecutiveDashboardData({
     datasets: {
-      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }, { Project_ID: 'P-2', Project_Name: 'Beta' }],
+      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Currency: 'USD' }, { Project_ID: 'P-2', Project_Name: 'Beta', Currency: 'USD' }],
       Financial: [
         { Project_ID: 'P-1', Budget_Amount: '', Actual_Spend: 50 },
         { Project_ID: 'P-2', Budget_Amount: 200, Actual_Spend: 100 }
@@ -1046,10 +1171,32 @@ test('executive portfolio financial totals remain unavailable when source rows a
   assert.match(result.reportText, /Budget \/ Actual \/ Variance: Not available/);
 });
 
+test('executive portfolio totals are unavailable across mixed project currencies', () => {
+  const result = runExecutiveDashboardData({
+    datasets: {
+      Projects: [
+        { Project_ID: 'P-1', Project_Name: 'Alpha', Currency: 'USD' },
+        { Project_ID: 'P-2', Project_Name: 'Beta', Currency: 'PHP' }
+      ],
+      Financial: [
+        { Project_ID: 'P-1', Budget_Amount: 100, Committed_Amount: 80, Actual_Spend: 50 },
+        { Project_ID: 'P-2', Budget_Amount: 200, Committed_Amount: 100, Actual_Spend: 150 }
+      ]
+    }
+  });
+  assert.equal(result.summary.portfolioCurrency, null);
+  assert.equal(result.summary.portfolioBudget, null);
+  assert.equal(result.summary.portfolioCommitted, null);
+  assert.equal(result.summary.portfolioActual, null);
+  assert.equal(result.summary.portfolioVariance, null);
+  assert.equal(result.projectRows[0].Budget_Amount, 100);
+  assert.equal(result.projectRows[1].Budget_Amount, 200);
+});
+
 test('executive portfolio financial totals preserve genuine zero and complete sums', () => {
   const result = runExecutiveDashboardData({
     datasets: {
-      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }, { Project_ID: 'P-2', Project_Name: 'Beta' }],
+      Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha', Currency: 'USD' }, { Project_ID: 'P-2', Project_Name: 'Beta', Currency: 'USD' }],
       Financial: [
         { Project_ID: 'P-1', Budget_Amount: 100, Actual_Spend: 50 },
         { Project_ID: 'P-2', Budget_Amount: 0, Actual_Spend: 0 }
@@ -1075,22 +1222,22 @@ test('executive dashboard UI formats missing portfolio and project amounts as un
 test('project reference names enforce each source module view permission before reading data', () => {
   const fn = extractFunction('apiGetProjectReferenceNames');
   const tabs = {
-    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
-    ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
   };
   const datasets = {
     Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }],
     MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main' }],
-    SubWbs: [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1', Task_Name: 'Sub' }],
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Activity_Name: 'Activity' }],
     Workload: [{ Assigned_Project_ID: 'P-1', Employee_ID: 'E-1', Employee_Name: 'Engineer' }]
   };
   function run(permissions) {
     const reads = [];
     const context = {
+      isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
       DB_CONFIG: { TABS: tabs },
       getCurrentUserContext_: () => ({ authenticated: true, isAdmin: false, permissions }),
       assertProjectAssignment_: () => true,
+      assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
       getTableRecords_: tab => { reads.push(tab); return datasets[tab] || []; },
       isTruthySheetFlag_: value => String(value).toUpperCase() === 'TRUE'
     };
@@ -1100,18 +1247,17 @@ test('project reference names enforce each source module view permission before 
 
   const restricted = run({});
   assert.equal(JSON.stringify(restricted.result), JSON.stringify({
-    project: {}, mainWbs: {}, subWbs: {}, activities: {}, employees: {}
+    project: {}, mainWbs: {}, activities: {}, employees: {}
   }));
   assert.deepEqual(restricted.reads, [],
     'no source module should be read when the caller has no module view permissions');
 
   const scheduleOnly = run({ WBS_Schedule: { view: true } });
   assert.deepEqual(Object.keys(scheduleOnly.result.mainWbs), ['M-1']);
-  assert.deepEqual(Object.keys(scheduleOnly.result.subWbs), ['S-1']);
   assert.deepEqual(Object.keys(scheduleOnly.result.activities), ['A-1']);
   assert.equal(JSON.stringify(scheduleOnly.result.project), '{}');
   assert.equal(JSON.stringify(scheduleOnly.result.employees), '{}');
-  assert.deepEqual(scheduleOnly.reads.sort(), ['Activities', 'MainWbs', 'SubWbs']);
+  assert.deepEqual(scheduleOnly.reads.sort(), ['Activities', 'MainWbs']);
 
   const workloadOnly = run({ Team_Workload: { view: true } });
   assert.equal(JSON.stringify(workloadOnly.result.employees), JSON.stringify({ 'E-1': 'Engineer' }));
@@ -1124,20 +1270,19 @@ test('progress reports do not read schedule, weekly-report, or project data with
   const fn = extractFunction('apiGetProgressAndWeeklyReports');
   const tabs = {
     PROGRESS_UPDATES: 'Progress', WEEKLY_REPORTS: 'Weekly',
-    MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
-    PROJECTS: 'Projects'
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities'
   };
   const datasets = {
     Progress: [{ Project_ID: 'P-1', Log_ID: 'L-1', Actual_Progress: 25 }],
     Weekly: [{ Project_ID: 'P-1', Report_ID: 'W-1' }],
     MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main' }],
-    SubWbs: [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1', Task_Name: 'Sub' }],
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Activity_Name: 'Activity', Status: 'In Progress', Actual_Progress: 25 }],
     Projects: [{ Project_ID: 'P-1', Project_Name: 'Alpha' }]
   };
   function run(permissions) {
     const reads = [];
     const context = {
+      isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
       DB_CONFIG: { TABS: tabs },
       assertPermission_: (moduleName, action, projectId) => {
         assert.equal(moduleName, 'Progress');
@@ -1162,13 +1307,12 @@ test('progress reports do not read schedule, weekly-report, or project data with
   assert.equal(progressOnly.result.logs.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.weeklyReports)), []);
   assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.mainWbs)), []);
-  assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.subWbs)), []);
   assert.deepEqual(JSON.parse(JSON.stringify(progressOnly.result.activities)), []);
   assert.equal(progressOnly.result.project, null);
 
   const scheduleAccess = run({ Progress: { view: true }, WBS_Schedule: { view: true } });
   assert.ok(scheduleAccess.reads.includes('MainWbs'));
-  assert.ok(scheduleAccess.reads.includes('SubWbs'));
+  assert.ok(!scheduleAccess.reads.includes('SubWbs'));
   assert.ok(scheduleAccess.reads.includes('Activities'));
   assert.ok(!scheduleAccess.reads.includes('Projects:find'));
   assert.equal(scheduleAccess.result.project, null);
@@ -1185,16 +1329,16 @@ test('project control registry does not read WBS references without WBS schedule
   const fn = extractFunction('apiGetProjectControlRegistry');
   const reads = [];
   const context = {
+    DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs' } },
     CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
-    DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs' } },
     assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true } } }),
+    assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
     getTableRecords_: tab => { reads.push(tab); return [{ Project_ID: 'P-1', Risk_ID: 'R-1' }]; }
   };
   const result = vm.runInNewContext('(' + fn + ')', context)('P-1', 'risk');
   assert.deepEqual(reads, ['Risks']);
   assert.equal(result.records.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(result.mainWbs)), []);
-  assert.deepEqual(JSON.parse(JSON.stringify(result.subWbs)), []);
 });
 
 test('schedule dependency inputs validate supported relationship types and whole-day lag/lead values', () => {
@@ -1208,18 +1352,17 @@ test('schedule dependency inputs validate supported relationship types and whole
   assert.throws(() => normalize('FS', 1.5), /whole number of working days/);
 });
 
-test('Progress Log linkage is immutable after creation while omitted legacy fields are preserved', () => {
+test('Progress Log linkage is immutable after creation', () => {
   const scopeFn = extractFunction('assertProgressLogScopeImmutable_');
   const scope = vm.runInNewContext('(' + scopeFn + ')', {})(
-    { Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1', Activity_ID: 'A-1' },
+    { Main_WBS_ID: 'M-1', Activity_ID: 'A-1' },
     { Notes: 'Corrected note' }
   );
   assert.equal(scope.Main_WBS_ID, 'M-1');
-  assert.equal(scope.Sub_WBS_ID, 'S-1');
   assert.equal(scope.Activity_ID, 'A-1');
   assert.equal(scope.Notes, 'Corrected note');
   assert.throws(() => vm.runInNewContext('(' + scopeFn + ')', {})(
-    { Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1', Activity_ID: 'A-1' },
+    { Main_WBS_ID: 'M-1', Activity_ID: 'A-1' },
     { Activity_ID: 'A-2' }
   ), /cannot be changed after a Progress Log is created/);
 });
@@ -1256,13 +1399,10 @@ test('repeating the same Progress Log review decision is idempotent and does not
   assert.match(reviewFn, /idempotent: true/);
 });
 
-test('Progress review revalidates saved WBS hierarchy against the linked activity', () => {
+test('Progress review revalidates saved Module against the linked Activity', () => {
   const reviewFn = extractFunction('apiReviewProgressLog');
-  assert.match(reviewFn, /Progress log Main WBS no longer matches the linked activity/);
-  assert.match(reviewFn, /Progress log legacy Sub WBS no longer matches the linked activity/);
-  assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Main WBS'\)/);
-  assert.match(reviewFn, /assertRecordProjectOwnership_\(subWbs, pid, 'Legacy Progress Sub WBS'\)/);
-  assert.match(reviewFn, /subWbs\.Parent_Main_WBS_ID/);
+  assert.match(reviewFn, /Progress log Module no longer matches the linked activity/);
+  assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Module'\)/);
 });
 
 test('Progress Log save and review endpoints enforce the immutable scope and decision guards', () => {
@@ -1273,10 +1413,10 @@ test('Progress Log save and review endpoints enforce the immutable scope and dec
   assert.match(reviewFn, /assertProgressLogDecisionTransition_\(existing\.Approval_Status, normalized\)/);
 });
 
-test('WBS schedule RPC exposes the revised execution hierarchy and legacy compatibility fields', () => {
+test('WBS schedule RPC exposes the revised active execution hierarchy', () => {
   const fn = extractFunction('apiGetProjectWbsAndSchedule');
   const context = {
-    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies' } },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies' } },
     assertPermission_: () => ({ role: 'Project Manager', permissions: {
       WBS_Schedule: { view: true, create: true, edit: true }
     } }),
@@ -1284,9 +1424,7 @@ test('WBS schedule RPC exposes the revised execution hierarchy and legacy compat
     getMasterSpreadsheet_: () => ({ getSheetByName: () => true }),
     getTableRecords_: tab => tab === 'MainWbs'
       ? [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1' }]
-      : tab === 'SubWbs'
-        ? [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1' }]
-        : tab === 'Activities'
+      : tab === 'Activities'
           ? [{ Project_ID: 'P-1', Activity_ID: 'A-1' }]
           : tab === 'Dependencies' ? [{ Project_ID: 'P-1', Predecessor_ID: 'A-1', Successor_ID: 'A-2' }] : [],
     isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value || '').toLowerCase()),
@@ -1302,17 +1440,14 @@ test('WBS schedule RPC exposes the revised execution hierarchy and legacy compat
   assert.equal(result.meta.schemaVersion, 1);
   assert.equal(result.meta.endpoint, 'project-wbs-and-schedule');
   assert.equal(result.meta.wbsHierarchyDepth, 4);
-  assert.equal(result.meta.legacySubWbsActive, false);
   assert.equal(result.meta.childHierarchySchemaAvailable, true);
   assert.equal(result.meta.calendarApplied, false);
   assert.equal(result.meta.cpmAvailable, true);
   assert.equal(result.cpm.available, true);
   assert.deepEqual(Array.from(result.cpm.criticalActivityIds), ['A-1']);
   assert.equal(result.mainWbs.length, 1);
-  assert.equal(result.subWbs.length, 1);
   assert.equal(result.subActivities.length, 0);
   assert.equal(result.tasks.length, 0);
-  assert.equal(result.legacySubWbs.length, 1);
   assert.equal(result.wbsHierarchyDepth, 4);
 });
 
@@ -1324,7 +1459,6 @@ test('WBS schedule endpoint uses accepted quality quantities only with Quality M
   ];
   const context = {
     DB_CONFIG: { TABS: {
-      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
       ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
     } },
     assertPermission_: (moduleName) => {
@@ -1354,7 +1488,6 @@ test('WBS schedule endpoint withholds accepted quantity when Quality Management 
   const fn = extractFunction('apiGetProjectWbsAndSchedule');
   const context = {
     DB_CONFIG: { TABS: {
-      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
       ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies', QUALITY_ACCEPTANCE: 'Quality_Acceptance'
     } },
     assertPermission_: moduleName => {
@@ -1377,9 +1510,10 @@ test('Gantt endpoint withholds schedule and project details when their module vi
   const fn = extractFunction('apiGetGanttAndBaselines');
   const reads = [];
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     DB_CONFIG: { TABS: {
-      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
-      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
+      SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines'
     } },
     assertPermission_: () => ({ isAdmin: false, role: 'Viewer', permissions: { Gantt_Chart: { view: true } } }),
     findRecordRowById_: tab => { reads.push(tab + ':find'); return { Project_ID: 'P-1', Project_Name: 'Alpha' }; },
@@ -1390,7 +1524,7 @@ test('Gantt endpoint withholds schedule and project details when their module vi
   const result = vm.runInNewContext('(' + fn + ')', context)('P-1');
   assert.deepEqual(reads, []);
   assert.deepEqual(JSON.parse(JSON.stringify(result.project)), { Project_ID: 'P-1', Project_Name: '', Progress_Method: '', Overall_Planned_Progress: null, Overall_Actual_Progress: null });
-  for (const key of ['mainWbs', 'subWbs', 'activities', 'dependencies', 'baselines']) {
+  for (const key of ['mainWbs', 'activities', 'dependencies', 'baselines']) {
     assert.deepEqual(JSON.parse(JSON.stringify(result[key])), []);
   }
   assert.equal(result.canEdit, false);
@@ -1409,9 +1543,10 @@ test('Gantt endpoint returns the server-calculated CPM summary when schedule per
   assert.match(fn, /cpm: cpm/);
   let calls = 0;
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     DB_CONFIG: { TABS: {
-      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
-      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
+      SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines'
     } },
     assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
       Gantt_Chart: { view: true }, WBS_Schedule: { view: true, edit: true, approve: true },
@@ -1519,9 +1654,10 @@ test('project calendar APIs enforce schedule and administrator authorization bou
 test('Gantt endpoint applies assigned calendar dates to CPM forecast fields', () => {
   const fn = extractFunction('apiGetGanttAndBaselines');
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     DB_CONFIG: { TABS: {
-      MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs', ACTIVITIES: 'Activities',
-      DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines', PROJECTS: 'Projects'
+      PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
+      SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines'
     } },
     assertPermission_: () => ({ isAdmin: false, role: 'Project Manager', permissions: {
       Gantt_Chart: { view: true }, WBS_Schedule: { view: true }, Projects: { view: true }
@@ -1575,7 +1711,10 @@ test('module report exports omit project metadata unless Projects view permissio
     const reads = [];
     const context = {
       DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress', PROJECTS: 'Projects' } },
-      assertPermission_: () => ({ isAdmin: false, role: 'Viewer', email: 'viewer@example.test', permissions }),
+      assertPermission_: (moduleName, action) => {
+        assert.equal(action, 'export');
+        return { isAdmin: false, role: 'Viewer', email: 'viewer@example.test', permissions };
+      },
       findRecordRowById_: tab => { reads.push(tab + ':find'); return { Project_ID: 'P-1', Project_Name: 'Alpha' }; },
       getTableRecords_: tab => { reads.push(tab); return [{ Project_ID: 'P-1', Log_ID: 'L-1' }]; },
       normalizeRoleName_: role => role,
@@ -1583,10 +1722,10 @@ test('module report exports omit project metadata unless Projects view permissio
     };
     return { result: vm.runInNewContext('(' + fn + ')', context)('P-1', 'Project Progress'), reads };
   }
-  const restricted = run({ Progress: { view: true } });
+  const restricted = run({ Progress: { view: true, export: false } });
   assert.deepEqual(restricted.reads, ['Progress']);
   assert.deepEqual(JSON.parse(JSON.stringify(restricted.result.project)), { id: 'P-1', name: '' });
-  const allowed = run({ Progress: { view: true }, Projects: { view: true } });
+  const allowed = run({ Progress: { view: true, export: true }, Projects: { view: true } });
   assert.deepEqual(allowed.reads, ['Projects:find', 'Progress']);
   assert.equal(allowed.result.project.name, 'Alpha');
 });
@@ -1597,4 +1736,112 @@ test('financial drill-down never aggregates amounts across missing or mixed curr
  assert.ok(indexSource.includes('Currency not inferred'));
  assert.ok(indexSource.includes('if (!financeRows.length || !financeCurrency) return null'));
  assert.ok(indexSource.includes('Budget: Not available · Committed: Not available · Spent: Not available'));
+});
+
+
+test('project-control registry validates every supplied WBS reference before saving all registry families', () => {
+  const configs = {
+    Milestones: { idCol: 'Milestone_ID', module: 'Milestones', tab: 'Milestones', prefix: 'MIL', pad: 4 },
+    Deliverables: { idCol: 'Deliverable_ID', module: 'Deliverables', tab: 'Deliverables', prefix: 'DEL', pad: 4 },
+    Permits: { idCol: 'Permit_ID', module: 'Permits', tab: 'Permits', prefix: 'PER', pad: 4 },
+    Risks: { idCol: 'Risk_ID', module: 'Risks', tab: 'Risks', prefix: 'RSK', pad: 4 },
+    Issues: { idCol: 'Issue_ID', module: 'Issues', tab: 'Issues', prefix: 'ISS', pad: 4 },
+    Repository: { idCol: 'Repository_ID', module: 'Repository', tab: 'Repository', prefix: 'REP', pad: 4 },
+    Approvals: { idCol: 'Approval_ID', module: 'Approvals', tab: 'Approvals', prefix: 'APR', pad: 4 }
+  };
+  const validations = [];
+  let locked = false;
+  const context = {
+    CONTROLS_REGISTRY_CONFIG: configs,
+    LockService: { getScriptLock: () => ({ hasLock: () => locked, waitLock: () => { locked = true; }, releaseLock: () => { locked = false; } }) },
+    assertPermission_: () => ({ email: 'pm@example.test' }),
+    assertExecutionProjectActive_: projectId => assert.equal(projectId, 'P-1'),
+    findRecordRowById_: () => null,
+    changeSetValidateProjectReferences_: (domain, projectId, record) => validations.push({ domain, projectId, record: { ...record } }),
+    computeRiskRatingLabel_: () => ({ label: '3 - Medium' }),
+    saveRecordAndAuditUnderLock_: (tab, idCol, record) => { record[idCol] = 'NEW-1'; return 'NEW-1'; }
+  };
+  const save = vm.runInNewContext('(' + extractFunction('apiSaveProjectControlRecord') + ')', context);
+  const cases = [
+    ['Milestones', { Main_WBS_ID: 'MW-1' }],
+    ['Deliverables', { Main_WBS_ID: 'MW-1' }],
+    ['Permits', { Related_Main_WBS_ID: 'MW-1' }],
+    ['Risks', { Related_Main_WBS_ID: 'MW-1' }],
+    ['Issues', { Related_Main_WBS_ID: 'MW-1' }],
+    ['Repository', { Related_Main_WBS_ID: 'MW-1' }],
+    ['Approvals', { Related_Main_WBS_ID: 'MW-1' }]
+  ];
+  for (const [key, references] of cases) {
+    save('P-1', key, { ...references, Description: 'Reference test' });
+  }
+  assert.equal(validations.length, cases.length, 'every registry module carrying WBS fields must validate them');
+  for (const validation of validations) {
+    assert.equal(validation.domain, 'risk');
+    assert.equal(validation.projectId, 'P-1');
+  }
+  assert.equal(locked, false, 'registry mutation lock must be released');
+});
+
+
+test('project reference name maps reject duplicate WBS IDs and conflicting employee names', () => {
+  const fn = extractFunction('apiGetProjectReferenceNames');
+  const tabs = {
+    PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities', TEAM_WORKLOAD: 'Workload'
+  };
+  function run(permissions, datasets) {
+    const context = {
+      DB_CONFIG: { TABS: tabs },
+      getCurrentUserContext_: () => ({ authenticated: true, isAdmin: false, assignedProjectIds: ['P-1'], permissions }),
+      assertProjectAssignment_: () => true,
+      assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
+      getTableRecords_: tab => datasets[tab] || [],
+      getOptionalTableRecords_: tab => datasets[tab] || [],
+      isTruthySheetFlag_: value => value === true || String(value || '').toLowerCase() === 'true'
+    };
+    return vm.runInNewContext('(' + fn + ')', context)('P-1');
+  }
+  assert.throws(() => run({ WBS_Schedule: { view: true } }, {
+    MainWbs: [
+      { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main A' },
+      { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'Main B' }
+    ]
+  }), /duplicate Main_WBS_ID/);
+  assert.throws(() => run({ Team_Workload: { view: true } }, {
+    Workload: [
+      { Assigned_Project_ID: 'P-1', Employee_ID: 'E-1', Employee_Name: 'Alice' },
+      { Assigned_Project_ID: 'P-1', Employee_ID: 'E-1', Employee_Name: 'Alicia' }
+    ]
+  }), /conflicting Employee_Name values/);
+});
+
+
+test('Project Controls registry rejects duplicate registry and WBS reference identities', () => {
+  const fn = extractFunction('apiGetProjectControlRegistry');
+  const base = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
+    DB_CONFIG: { TABS: { RISKS: 'Risks', MAIN_WBS: 'MainWbs' } },
+    CONTROLS_REGISTRY_CONFIG: { risk: { module: 'Risks', tab: 'Risks', idCol: 'Risk_ID' } },
+    assertPermission_: () => ({ isAdmin: false, permissions: { Risks: { view: true }, WBS_Schedule: { view: true } } }),
+    assertUniqueVisibleRowIds_: vm.runInNewContext('(' + extractFunction('assertUniqueVisibleRowIds_') + ')'),
+    getOptionalTableRecords_: tab => datasets[tab] || []
+  };
+  let datasets = {
+    Risks: [
+      { Project_ID: 'P-1', Risk_ID: 'R-1' },
+      { Project_ID: 'P-1', Risk_ID: 'R-1' }
+    ],
+    MainWbs: []
+  };
+  let context = Object.assign({}, base, { getTableRecords_: tab => datasets[tab] || [] });
+  assert.throws(() => vm.runInNewContext('(' + fn + ')', context)('P-1', 'risk'), /duplicate Risk_ID/);
+
+  datasets = {
+    Risks: [{ Project_ID: 'P-1', Risk_ID: 'R-1' }],
+    MainWbs: [
+      { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'A' },
+      { Project_ID: 'P-1', Main_WBS_ID: 'M-1', Module_Name: 'B' }
+    ],
+  };
+  context = Object.assign({}, base, { getTableRecords_: tab => datasets[tab] || [] });
+  assert.throws(() => vm.runInNewContext('(' + fn + ')', context)('P-1', 'risk'), /duplicate Main_WBS_ID/);
 });

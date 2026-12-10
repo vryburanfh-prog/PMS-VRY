@@ -45,7 +45,6 @@ Root identity: `Project_ID`. Project register access also uses page-access and p
 - `apiSetWbsRecordArchived`
 - `apiDeleteWbsRecord`
 - `apiSaveMainWbs`
-- `apiSaveSubWbs`
 - `apiSaveProjectWbsDepth`
 - `apiSaveActivity`
 - `apiGetGanttAndBaselines`
@@ -77,7 +76,7 @@ Root identity: `Project_ID`. Project register access also uses page-access and p
 - `apiRecalculateWeightedProgress`
 - `apiQuickUpdateGanttActivity`
 
-Core identities: `Project_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, `Activity_ID`, `Baseline_ID`, and baseline revision. Dependencies link activities through `Predecessor_ID` and `Successor_ID` within a project. Mutating endpoints must validate project ownership and preserve the shared ScriptLock/rollback pattern.
+Core identities: `Project_ID`, `Main_WBS_ID`, `Activity_ID`, `Baseline_ID`, and baseline revision. Dependencies link activities through `Predecessor_ID` and `Successor_ID` within a project. Mutating endpoints must validate project ownership and preserve the shared ScriptLock/rollback pattern.
 
 ### Progress and weekly reporting
 - `apiGetProgressAndWeeklyReports`
@@ -86,7 +85,7 @@ Core identities: `Project_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, `Activity_ID`, `Base
 - `apiSaveWeeklyReport`
 - `apiDeleteWeeklyReport`
 
-Core identities: `Log_ID`, `Activity_ID`, `Main_WBS_ID`, `Sub_WBS_ID`, and weekly report identity. Progress log review can update the linked activity and trigger WBS/project roll-up; this is a cross-module transaction and must remain auditable and compensating on failure.
+Core identities: `Log_ID`, `Activity_ID`, `Main_WBS_ID`, and weekly report identity. Progress log review can update the linked activity and trigger WBS/project roll-up; this is a cross-module transaction and must remain auditable and compensating on failure.
 
 ### Project reference data and team workload
 - `apiGetProjectReferenceNames`
@@ -136,7 +135,7 @@ These endpoints combine source modules for reports, PMO snapshots, escalations, 
 - `apiSaveProjectControlRecord`
 - `apiDeleteProjectControlRecord`
 
-Phase 2 project-controls endpoints are read-only for calculations and explicitly carry module access/coverage metadata. Project-control registry mutations remain separate, permission-aware write operations. The current `apiGetProjectControlsInputs()` response also carries `Progress_Method`, `mainWbs`, and `subWbs` under WBS Schedule permission so downstream controls calculations can reproduce the selected project hierarchy/method. It returns accepted quality quantities only when Quality Management view permission is granted; the `Accepted Quantity-Based Accomplishment` method is unavailable without that permission. The Gantt endpoint now carries a permission-gated server CPM summary.
+Phase 2 project-controls endpoints are read-only for calculations and explicitly carry module access/coverage metadata. Project-control registry mutations remain separate, permission-aware write operations. The current `apiGetProjectControlsInputs()` response also carries `Progress_Method`, `mainWbs` under WBS Schedule permission so downstream controls calculations can reproduce the selected project hierarchy/method. It returns accepted quality quantities only when Quality Management view permission is granted; the `Accepted Quantity-Based Accomplishment` method is unavailable without that permission. The Gantt endpoint now carries a permission-gated server CPM summary.
 
 ### Database transfer and backup
 - `apiStartFreshDatabase`
@@ -155,8 +154,8 @@ The current source already has important integration paths that Phase 3 must pre
 | Activity create/update | Activity and dependency rows | Dependency validation/synchronization, progress roll-up, audit |
 | Gantt quick update | Activity dates/progress/status | Project progress roll-up, audit |
 | Progress log save/review | Progress log and approval state | Linked activity quantity/progress/status/dates, WBS/project roll-up, audit |
-| Weighted progress recalculation | Sub WBS, Main WBS, Project progress | Multi-level derived progress and audit |
-| Baseline capture | Project_Baselines snapshot | Captures Main/Sub WBS, activities, active dependencies |
+| Weighted progress recalculation | Activity, Main WBS, Project progress | Direct Activity-to-Main-WBS roll-up and audit |
+| Baseline capture | Project_Baselines snapshot | Captures Main WBS, Activities, Sub-Activities, Tasks, and active dependencies |
 | Approved change-set | Approved change request/stage and source/target baseline provenance | Lock-protected, revision-preflighted allowlisted mutation with durable journal, audit, reverse-order compensation, and recovery block on uncertain rollback; dedicated document/quality decisions remain in their own workflows |
 
 ## 4. Versioned metadata introduced on modern controls endpoints
@@ -230,7 +229,7 @@ The following legacy RPC index records JavaScript entry-point parameter names; i
 | `apiSetWbsRecordArchived` | `recordType, recordId, projectId, archiveFlag, reason` |
 | `apiDeleteWbsRecord` | `recordType, recordId, projectId, reason` |
 | `apiSaveMainWbs` | `payload` |
-| `apiSaveSubWbs` | `payload` |
+
 | `apiSaveProjectWbsDepth` | `projectId, depth` |
 | `apiSaveActivity` | `payload` |
 | `apiGetGanttAndBaselines` | `projectId` |
@@ -348,7 +347,7 @@ The integration model is an explicit, permission-aware call graph inside Apps Sc
 | Owning source / record | Authoritative APIs | Consumers / derived views | Direction and invariant |
 |---|---|---|---|
 | Project calendar catalog + assignment history | `apiCreateProjectCalendarVersion`, `apiAssignProjectCalendar`, `apiGetProjectCalendar` | `apiGetGanttAndBaselines`, schedule baselines, Gantt renderers | Immutable calendar version → project assignment (compare-and-set) → CPM date mapping. No implicit workweek or default holidays. |
-| WBS activities + dependencies | `apiSaveMainWbs`, `apiSaveSubWbs`, `apiSaveActivity`, `apiGetProjectWbsAndSchedule` | CPM, Gantt, project controls, progress, baselines, reports | Activity/dependency rows are the schedule source of truth; relationship type and lag are explicit; cross-project links and cycles fail closed. |
+| WBS activities + dependencies | `apiSaveMainWbs`, `apiSaveActivity`, `apiGetProjectWbsAndSchedule` | CPM, Gantt, project controls, progress, baselines, reports | Activity/dependency rows are the schedule source of truth; relationship type and lag are explicit; cross-project links and cycles fail closed. |
 | Progress logs + accepted quantities | `apiSaveProgressLog`, `apiReviewProgressLog`, `apiRecordQualityAcceptance`, `apiRecalculateWeightedProgress` | Activity actuals, WBS/project roll-ups, Gantt, project controls, weekly reports | Progress is method-specific. Accepted quantity contributes only when explicitly selected and Quality Management permission is present; source acceptance rows are not rewritten by roll-up. |
 | Approved schedule baseline | `apiCreateProjectBaseline` | Baseline drift, schedule forecast, change control, project-controls summary | Immutable snapshot captures WBS, activities, active dependencies, and exact calendar identity/version/hash. New baseline revision does not mutate prior snapshots. |
 | Financial source records | `apiSaveFinancialItem`, `apiDeleteFinancialItem`, `apiGetProcurementFinancialData`, EVM cost-baseline/EV/AC APIs | Portfolio financial controls and EVM ledgers | Budget, commitment, and actual spend remain separate. Aggregate finance fields are not substitutes for time-phased PV, objective EV, or period AC; the EVM ledger supplies the separately reviewed period basis. |
@@ -368,7 +367,7 @@ The integration model is an explicit, permission-aware call graph inside Apps Sc
 
 ### Remaining integration gates
 
-- Positive per-domain field allowlists now restrict generic change-set updates to descriptive/administrative metadata; generic creates are disabled until required fields and side effects are validated. Dedicated Financial Monitoring and Procurement writes now validate their Main WBS references against the active project; Team Workload writes validate Main/Sub WBS ownership and parent consistency before persistence. Dedicated Financial Monitoring deletion now blocks linked EVM Actual Cost records, and Risk registry deletion blocks linked Unified Actions. Sub WBS re-parenting is blocked while Activities, Financial Monitoring, Team Workload, Risks, Quality records or EVM evidence still reference the Sub WBS, preventing stale Main/Sub hierarchy pairs. The legacy Activity form now synchronizes only its own marked single-predecessor dependency and preserves independent CPM links for the same successor; conflicting attempts to edit an independently managed link are rejected. Activity saves also recalculate method-specific Sub WBS, Main WBS and Project progress under the same ScriptLock, and restore the prior hierarchy roll-up if dependency synchronization or audit writing fails. Dedicated Activity deletion now recalculates the same roll-up after the audited delete and restores the Activity record, removes the failed delete audit entry, and restores the prior roll-up if recalculation fails. Weekly Report, Activity, Sub WBS, Quality, EVM, and change-set paths retain their respective project-reference checks. Delete preflight protects Main WBS references across WBS, schedule, financial, workload, risk, quality and EVM rows; Activity references across CPM dependencies, EVM evidence, quality records and Unified Actions; Financial Monitoring to EVM Actual Cost links; and Risk to Unified Action links. Matching references with missing project ownership fail closed. Quality NCR links are also checked before Main WBS, Activity or inspection rollback deletion. Generic document/quality deletes remain restricted. Remaining foreign-key families and broader dependency/CPM/progress side-effect integration remain release gates.
+- Positive per-domain field allowlists now restrict generic change-set updates to descriptive/administrative metadata; generic creates are disabled until required fields and side effects are validated. Dedicated Financial Monitoring and Procurement writes now validate their Main WBS references against the active project; Team Workload writes validate direct Main WBS ownership before persistence. Dedicated Financial Monitoring deletion now blocks linked EVM Actual Cost records, and Risk registry deletion blocks linked Unified Actions. Sub-WBS parent resolution, re-parenting and foreign-key checks are removed; active records reference Main WBS directly. The legacy Activity form now synchronizes only its own marked single-predecessor dependency and preserves independent CPM links for the same successor; conflicting attempts to edit an independently managed link are rejected. Activity saves recalculate method-specific Main WBS and Project progress under the same ScriptLock, and restore the prior hierarchy roll-up if dependency synchronization or audit writing fails. Dedicated Activity deletion now recalculates the same roll-up after the audited delete and restores the Activity record, removes the failed delete audit entry, and restores the prior roll-up if recalculation fails. Weekly Report, Activity, Quality, EVM, and change-set paths retain their respective Main-WBS/project-reference checks. Delete preflight protects Main WBS references across WBS, schedule, financial, workload, risk, quality and EVM rows; Activity references across CPM dependencies, EVM evidence, quality records and Unified Actions; Financial Monitoring to EVM Actual Cost links; and Risk to Unified Action links. Matching references with missing project ownership fail closed. Quality NCR links are also checked before Main WBS, Activity or inspection rollback deletion. Generic document/quality deletes remain restricted. Remaining foreign-key families and broader dependency/CPM/progress side-effect integration remain release gates.
 - The lock-protected change-set transaction and operational EVM APIs are implemented at source level; their migration and deployed-runtime acceptance remain outstanding.
 - Complete endpoint-specific nested request/response schemas, stable error semantics, and idempotency/transaction metadata for remaining API families. V2 currently validates top-level argument arity/types for 105 endpoints and is adopted by every browser RPC in the main `index.html` client and the `Presentation.html` dashboard.
 - Rehearse the additive schema migration and all workflows on a disposable spreadsheet copy, then perform real-identity Apps Script and browser acceptance before production release. This gate remains waived/unperformed under the current no-live-testing constraint.
@@ -447,7 +446,7 @@ The project-controls drilldown now consumes the latest validated cumulative EVM 
 
 ## Revised execution hierarchy — 2026-12-04
 
-The active hierarchy contract is **Project → Main WBS → Activity → Sub-Activity → Task**. `Activities_Schedule` remains the stable Activity-level table; the additive migration provisions `Sub_Activities` and `Tasks` with explicit parent and project keys, and sets `Execution_Hierarchy_Depth=4` plus `Execution_Hierarchy_Version=2` on projects. The retired `Sub_WBS` table is not a required migration input and is not read, written, backfilled, renamed, converted, or deleted by migration. It is consulted only by compatibility paths when a current Activity still has a historical `Sub_WBS_ID`. The legacy `apiSaveSubWbs` endpoint now rejects writes, and new Activity-to-Sub-WBS assignments are rejected.
+The active hierarchy contract is **Project → Main WBS → Activity → Sub-Activity → Task**. `Activities_Schedule` remains the stable Activity-level table; the additive migration provisions `Sub_Activities` and `Tasks` with explicit parent and project keys, and sets `Execution_Hierarchy_Depth=4` plus `Execution_Hierarchy_Version=2` on projects. The `Sub_WBS` table and all `Sub_WBS_ID` / `Related_Sub_WBS_ID` fields have been fully removed from the active source and canonical fresh schema. Activities must reference `Main_WBS_ID` directly; no compatibility lookup, fallback, or legacy endpoint remains.
 
 The main and presentation clients align the WBS tree, Gantt, overview filters, progress-log Activity selector, and historical reference fields to the active hierarchy. Sub-Activity and Task save/archive APIs, child-level dependency handling, hierarchy progress roll-up, Quality Acceptance and EVM evidence references, baseline comparison, and schedule/overview display are now implemented in source with regression coverage. Activity-only projects continue to roll Activity progress directly to Main WBS and Project without requiring Tasks. This does not establish complete cross-module foreign-key coverage, full report/export parity, or deployed Apps Script runtime acceptance; those remain separate release gates.
 
@@ -611,7 +610,7 @@ The response registry now contains **100 endpoint-specific contracts** (up from 
 
 The digest-dispatch response contract also treats auditWarning as an optional string because an empty string is a valid successful outcome and must not be rejected as a missing required field. Regression coverage validates the four new response shapes and malformed container/number types.
 
-The remaining APIs without dedicated response schemas are either retired/disabled (apiSaveSubWbs), success-only delete/reset helpers whose meaningful result is already constrained by the common success envelope, or an administrative password-reset success response. They are not represented as richer payload contracts.
+The remaining APIs without dedicated response schemas are success-only delete/reset helpers whose meaningful result is already constrained by the common success envelope, or an administrative password-reset success response. They are not represented as richer payload contracts.
 
 **Runtime acceptance exclusions:** At the user's direction, the following are explicitly out of Phase 3 completion scope and will not be treated as pending tasks: real Google account identity/role acceptance, deployed Apps Script runtime behavior, browser acceptance of dashboards/Gantt/reports/exports, and disposable Google Sheets migration/restore rehearsal. These remain unverified and must not be described as passed. Phase 3 source completion will be judged on repository code, static/mock regression coverage, and zero-cost GitHub Actions verification only.
 

@@ -12,7 +12,7 @@ const ui = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const presentation = fs.readFileSync(path.join(__dirname, '..', 'Presentation.html'), 'utf8');
 const runbook = fs.readFileSync(path.join(__dirname, '..', 'docs', 'modernization', 'PHASE3_SCHEMA_MIGRATION_RUNBOOK.md'), 'utf8');
 
-test('revised hierarchy schema provisions Sub-Activities and Tasks additively', () => {
+test('revised hierarchy schema provisions Task and Sub-Task storage tables additively', () => {
   assert.match(database, /SUB_ACTIVITIES:\s*'Sub_Activities'/);
   assert.match(database, /TASKS:\s*'Tasks'/);
   assert.match(database, /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.SUB_ACTIVITIES,[\s\S]*?'Sub_Activity_ID'[\s\S]*?'Activity_ID'[\s\S]*?true\);/);
@@ -20,41 +20,40 @@ test('revised hierarchy schema provisions Sub-Activities and Tasks additively', 
   assert.match(database, /'Task_ID', 'Project_ID', 'Parent_Type', 'Parent_ID', 'Main_WBS_ID', 'Activity_ID', 'Sub_Activity_ID'/);
 });
 
-test('legacy Sub WBS is optional and is not deleted or promoted by migration', () => {
-  const migration = database.match(/function runPMSecurityMigration_\(\) \{[\s\S]*?\n\}/);
-  assert.ok(migration);
-  assert.doesNotMatch(migration[0], /requiredExistingTabs\s*=\s*\[[^\]]*SUB_WBS/);
-  assert.doesNotMatch(migration[0], /ensureSheetAndHeaders\(DB_CONFIG\.TABS\.SUB_WBS/);
-  assert.doesNotMatch(migration[0], /getTableRecords_\(DB_CONFIG\.TABS\.SUB_WBS/);
-  assert.match(migration[0], /Legacy Sub_WBS records are not read, backfilled, renamed, or converted/);
-  assert.doesNotMatch(migration[0], /deleteSheet\([^)]*SUB_WBS/);
+test('Sub-WBS table and foreign-key fields are absent from the active source schema', () => {
+  assert.doesNotMatch(database, /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID/);
+  assert.doesNotMatch(codeSource(), /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID|subWbs|legacySubWbs/);
 });
 
-test('schedule interface no longer presents legacy Sub WBS as an active hierarchy tier', () => {
-  assert.match(ui, /Project → Main WBS → Activity → Sub-Activity → Task/);
-  assert.match(ui, /Legacy Sub WBS records are retained in the database for traceability only/);
-  assert.match(ui, /const childSubs = \[\]; \/\/ Legacy Sub WBS is not an active hierarchy level/);
-  assert.match(ui, /const directMainActs = activities\.filter/);
-});
-
-test('migration documentation describes the no-remap and no-delete compatibility boundary', () => {
-  assert.match(runbook, /Existing `Activities_Schedule` rows remain stable Activity-level records/);
-  assert.match(runbook, /No automatic promotion or deletion of legacy Sub WBS records/);
-});
-
-
-test('Task display and Gantt support direct Main WBS, Activity, and Sub-Activity parents in both clients', () => {
+test('schedule interfaces expose the approved Module and strict Sub-Task/Sub-Task hierarchy', () => {
   for (const client of [ui, presentation]) {
-    assert.match(client, /function taskHasParent_\(task, parentType, parentId\)/);
-    assert.match(client, /taskHasParent_\(task, 'MAIN_WBS', m\.Main_WBS_ID\)/);
-    assert.match(client, /taskHasParent_\(task, 'ACTIVITY', a\.Activity_ID\)/);
-    assert.match(client, /taskHasParent_\(task, 'SUB_ACTIVITY', sa\.Sub_Activity_ID\)/);
+    assert.match(client, /Project → Module → Activity → Task → Sub-Task/);
+    assert.doesNotMatch(client, /Sub_WBS|Sub WBS|subWbs|legacySubWbs|sub-wbs-form/);
+  }
+});
+
+test('schema migration documentation confirms source-first Main-WBS-only structure', () => {
+  assert.match(runbook, /Existing `Activities_Schedule` rows remain stable Activity-level records/);
+  assert.match(runbook, /Module/);
+  assert.doesNotMatch(runbook, /No automatic promotion or deletion of legacy Sub WBS records/);
+});
+
+test('Sub-Tasks are restricted to Task parents and both clients expose the strict hierarchy', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiSaveTask(');
+  const end = source.indexOf('\nfunction ', start + 10);
+  const fn = source.slice(start, end < 0 ? undefined : end);
+  assert.ok(fn.includes("parentType !== 'SUB_ACTIVITY'"));
+  assert.ok(fn.includes('immediate Task parent'));
+  for (const client of [ui, presentation]) {
+    assert.ok(client.includes('Project → Module → Activity → Task → Sub-Task'));
+    assert.ok(client.includes('<option value="SUB_ACTIVITY">Task</option>'));
   }
 });
 
 
 
-test('quality acceptance supports exactly one Activity, Sub-Activity or Task with mutable parent Activity resolution', () => {
+test('quality acceptance supports exactly one Activity, Task or Sub-Task with mutable parent Activity resolution', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'Governance.gs'), 'utf8');
   const start = source.indexOf('function apiRecordQualityAcceptance(');
   const end = source.indexOf('\nfunction ', start + 10);
@@ -64,8 +63,8 @@ test('quality acceptance supports exactly one Activity, Sub-Activity or Task wit
   assert.match(fn, /activityId = String\(sub\.Activity_ID \|\| ''\)\.trim\(\)/);
   assert.match(fn, /activityId = taskActivityId/);
   assert.match(fn, /Execution_Node_Type: subActivityId \? 'SUB_ACTIVITY' : taskId \? 'TASK' : 'ACTIVITY'/);
-  assert.match(fn, /Archived Sub-Activities cannot receive quality acceptance/);
   assert.match(fn, /Archived Tasks cannot receive quality acceptance/);
+  assert.match(fn, /Archived Sub-Tasks cannot receive quality acceptance/);
   assert.match(fn, /Archived Activities cannot receive quality acceptance/);
 });
 
@@ -89,6 +88,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', ACTIVITIES: 'Activities' } },
     LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
     assertPermission_: () => ({ email: 'qa@example.com' }),
+    assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
     assertProjectAssignment_: () => {},
     isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
     findOptionalRecordRowById_: (tab, field, id) => ({
@@ -98,6 +98,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
       'Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '', Is_Archived: true }
     })[tab + ':' + id] || null,
     getOptionalTableRecords_: tab => executionRows[tab] || [],
+    getTableRecords_: () => [],
     findRecordRowById_: (tab, field, id) => ({
       'Projects:P-1': { Project_ID: 'P-1', Progress_Method: 'Accepted Quantity-Based Accomplishment' },
       'Activities:ACT-1': { Project_ID: 'P-1' },
@@ -118,6 +119,8 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     assertGovernanceDocumentEvidence_: () => ['DOC-1'],
     governanceText_: value => String(value),
     getNowTimestamp_: () => '2026-12-04T00:00:00Z',
+    recalculateProjectProgressEngine_: () => ({ projectId: 'P-1' }),
+    rollbackExecutionMutationAndRecalculate_: () => {},
     saveRecordAndAuditUnderLock_: (tab, field, record) => { fn.lastRecord = record; return 'QACC-1'; }
   });
   const payload = { Accepted_Quantity: 12, Unit: 'pcs', Acceptance_Type: 'Inspection', evidenceIds: ['DOC-1'] };
@@ -131,7 +134,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
   assert.equal(fn.lastRecord.Execution_Node_Type, 'TASK');
   assert.throws(() => fn('P-1', { ...payload, Sub_Activity_ID: 'SA-FOREIGN' }), /belongs to another project/);
   assert.throws(() => fn('P-1', { ...payload, Sub_Activity_ID: 'SA-1', Task_ID: 'T-1' }), /exactly one Activity_ID/);
-  assert.throws(() => fn('P-1', { ...payload, Task_ID: 'T-ARCH' }), /Archived Tasks/);
+  assert.throws(() => fn('P-1', { ...payload, Task_ID: 'T-ARCH' }), /Archived Sub-Tasks/);
   assert.throws(() => fn('P-1', { ...payload, Activity_ID: 'ACT-ARCH' }), /Archived Activities/);
   executionRows.SubActivities.push({ Project_ID: 'P-1', Activity_ID: 'ACT-1' });
   assert.throws(() => fn('P-1', { ...payload, Activity_ID: 'ACT-1' }), /leaf execution node/);
@@ -141,7 +144,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
 });
 
 
-test('progress recalculation restores Activity, Sub-Activity and Task rows when the outer audit write fails', () => {
+test('progress recalculation restores Activity, Task and Sub-Task rows when the outer audit write fails', () => {
   const source = codeSource();
   const start = source.indexOf('function apiRecalculateWeightedProgress(');
   const open = source.indexOf('{', start);
@@ -158,7 +161,7 @@ test('progress recalculation restores Activity, Sub-Activity and Task rows when 
     Projects: [{ Project_ID: 'P-1', Progress_Method: 'Approved Activity Weights', Updated_At: 'before',
       Overall_Planned_Progress: 20, Overall_Actual_Progress: 10 }],
     MainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', Planned_Progress: 20, Actual_Progress: 10 }],
-    SubWbs: [],
+    
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Progress: 10, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
     SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Activity_ID: 'A-1', Actual_Progress: 20, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
     Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Activity_ID: 'A-1', Sub_Activity_ID: 'SA-1', Actual_Progress: 30, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
@@ -166,7 +169,7 @@ test('progress recalculation restores Activity, Sub-Activity and Task rows when 
   };
   const before = JSON.parse(JSON.stringify(tables));
   const context = {
-    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', SUB_WBS: 'SubWbs',
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'MainWbs',
       ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', AUDIT_LOGS: 'AuditLogs' } },
     LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
     assertPermission_: () => ({ isAdmin: true }),
@@ -207,7 +210,7 @@ test('progress recalculation restores Activity, Sub-Activity and Task rows when 
   assert.deepEqual(tables, before);
 });
 
-test('execution re-parenting fails closed while Tasks, Quality or EVM references retain old ancestry', () => {
+test('execution re-parenting fails closed while Sub-Tasks, Quality or EVM references retain old ancestry', () => {
   const source = codeSource();
   const start = source.indexOf('function assertExecutionReparentSafe_(');
   const open = source.indexOf('{', start);
@@ -238,12 +241,12 @@ test('execution re-parenting fails closed while Tasks, Quality or EVM references
   assert.ok(source.slice(subSaveStart, taskSaveStart).includes("assertExecutionReparentSafe_('SUB_ACTIVITY', requestedId, projectId)"));
   assert.ok(source.slice(taskSaveStart, archiveStart).includes("if (parentChanged) assertExecutionReparentSafe_('TASK', requestedId, projectId)"));
   tables.SubActivities = [{ Project_ID: 'P1', Activity_ID: 'A-1' }];
-  assert.throws(() => guard('ACTIVITY', 'A-1', 'P1'), /Sub-Activity records reference it/);
+  assert.throws(() => guard('ACTIVITY', 'A-1', 'P1'), /Task records reference it/);
   tables.SubActivities = [];
   tables.EVM = [{ Project_ID: 'P1', Activity_ID: 'A-1' }];
   assert.throws(() => guard('ACTIVITY', 'A-1', 'P1'), /Earned Value evidence records reference it/);
   tables.EVM = [];
-  assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /Task records reference it/);
+  assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /Sub-Task records reference it/);
   tables.Tasks = [];
   tables.Acceptance = [{ Project_ID: 'P2', Sub_Activity_ID: 'SA-1' }];
   assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /missing or inconsistent project ownership/);
@@ -267,13 +270,20 @@ test('execution child parent resolution rejects archived ancestors at every hier
   }
   assert.ok(start >= 0 && end > start);
   const records = {
+    Projects: { P1: { Project_ID: 'P1', Project_Status: 'Active', Is_Archived: 'FALSE' } },
     Main_WBS: { M1: { Project_ID: 'P1', Is_Archived: 'TRUE' } },
     Activities: { A1: { Project_ID: 'P1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' } },
     Sub_Activities: { S1: { Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Is_Archived: 'FALSE' } }
   };
   const context = {
-    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities' } },
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities', SUB_ACTIVITIES: 'Sub_Activities' } },
     findRecordRowById_: (tab, field, id) => records[tab] && records[tab][id] || null,
+    assertExecutionProjectActive_: id => {
+      const project = records.Projects[id];
+      if (!project) throw new Error('Project not found.');
+      if (String(project.Project_Status || '').toLowerCase() === 'archived' || String(project.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived projects cannot receive new or updated execution records.');
+      return project;
+    },
     assertRecordProjectOwnership_: (row, projectId, label) => {
       if (!row) throw new Error(label + ' not found.');
       if (String(row.Project_ID) !== String(projectId)) throw new Error(label + ' belongs to another project.');
@@ -281,16 +291,16 @@ test('execution child parent resolution rejects archived ancestors at every hier
     isTruthySheetFlag_: value => value === true || String(value || '').toUpperCase() === 'TRUE'
   };
   const resolve = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
-  assert.throws(() => resolve('ACTIVITY', 'A1', 'P1'), /Archived Main WBS/);
+  assert.throws(() => resolve('ACTIVITY', 'A1', 'P1'), /Archived Module/);
   records.Main_WBS.M1.Is_Archived = 'FALSE';
   records.Activities.A1.Is_Archived = 'TRUE';
   assert.throws(() => resolve('SUB_ACTIVITY', 'S1', 'P1'), /Archived Activity/);
   records.Activities.A1.Is_Archived = 'FALSE';
   records.Main_WBS.M1.Is_Archived = 'TRUE';
-  assert.throws(() => resolve('SUB_ACTIVITY', 'S1', 'P1'), /Archived Main WBS/);
+  assert.throws(() => resolve('SUB_ACTIVITY', 'S1', 'P1'), /Archived Module/);
 });
 
-test('Sub-Activity and Task write APIs are authenticated, allowlisted, and parent-scoped', () => {
+test('Task and Sub-Task write APIs are authenticated, allowlisted, and parent-scoped', () => {
   const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
   assert.match(codeSource(), /function apiSaveSubActivity\(payload\)/);
   assert.match(codeSource(), /function apiSaveTask\(payload\)/);
@@ -305,7 +315,7 @@ test('Sub-Activity and Task write APIs are authenticated, allowlisted, and paren
 
 
 
-test('Sub-Activity and Task writes remain enabled when Accepted Quantity-Based Accomplishment is selected', () => {
+test('Task and Sub-Task writes remain enabled when Accepted Quantity-Based Accomplishment is selected', () => {
   const source = codeSource();
   for (const name of ['apiSaveSubActivity', 'apiSaveTask']) {
     const start = source.indexOf('function ' + name + '(');
@@ -324,15 +334,15 @@ test('Sub-Activity and Task writes remain enabled when Accepted Quantity-Based A
   }
 });
 
-test('both PMO interfaces expose active Sub-Activity and Task entry with all supported Task parent levels', () => {
+test('both PMO interfaces expose strict Task and Sub-Task parent choices', () => {
   for (const client of [ui, presentation]) {
     assert.match(client, /function setExecutionChildKind_\(kind\)/);
     assert.match(client, /function handleSaveExecutionChild_\(event\)/);
     assert.match(client, /apiSaveSubActivity\(payload\)/);
     assert.match(client, /apiSaveTask\(payload\)/);
-    assert.match(client, /<option value="MAIN_WBS">Main WBS<\/option>/);
-    assert.match(client, /<option value="ACTIVITY">Activity<\/option>/);
-    assert.match(client, /<option value="SUB_ACTIVITY">Sub-Activity<\/option>/);
+    assert.ok(client.includes('<option value="ACTIVITY">Activity</option>'));
+    assert.ok(client.includes('<option value="SUB_ACTIVITY">Task</option>'));
+    assert.ok(!client.includes('<option value="MAIN_WBS">Module</option>'));
   }
 });
 
@@ -355,15 +365,15 @@ test('both PMO clients provide edit and archive controls for child execution rec
 });
 
 
-test('parent archive and delete preflight protect active Sub-Activity and Task references', () => {
+test('parent archive and delete preflight protect active Task and Sub-Task references', () => {
   const changes = fs.readFileSync(path.join(__dirname, '..', 'ChangeSet.gs'), 'utf8');
   const source = codeSource();
   assert.match(changes, /DB_CONFIG\.TABS\.SUB_ACTIVITIES, 'Main_WBS_ID'/);
   assert.match(changes, /DB_CONFIG\.TABS\.TASKS, 'Main_WBS_ID'/);
   assert.match(changes, /DB_CONFIG\.TABS\.SUB_ACTIVITIES, 'Activity_ID'/);
   assert.match(changes, /DB_CONFIG\.TABS\.TASKS, 'Activity_ID'/);
-  assert.match(source, /Archive or reassign active Activities, Sub-Activities and Tasks before archiving this Main WBS/);
-  assert.match(source, /Archive or reassign active Sub-Activities and Tasks before archiving this Activity/);
+  assert.match(source, /Archive or reassign active Activities, Tasks and Sub-Tasks before archiving this Module/);
+  assert.match(source, /Archive or reassign active Tasks and Sub-Tasks before archiving this Activity/);
 });
 
 
@@ -422,6 +432,10 @@ test('execution dependency creation and update roll back partial writes and audi
         throw new Error('injected dependency audit failure');
       }
     };
+    const helperStart = database.indexOf('function assertUniqueRecordIdsForMutation_(');
+    const helperEnd = database.indexOf('\nfunction ', helperStart + 1);
+    assert.ok(helperStart >= 0 && helperEnd > helperStart, 'shared unique-ID preflight helper must be present');
+    vm.runInNewContext(database.slice(helperStart, helperEnd), context);
     const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
     assert.throws(() => fn('P-1', payload), /injected dependency audit failure/);
     assert.deepEqual(tables.Dependencies, expectedRows);
@@ -462,12 +476,12 @@ test('execution child archive fails closed while active CPM dependencies referen
 });
 
 
-test('project baseline snapshots exclude Sub WBS, Sub-Activity and Task rows owned by other projects', () => {
+test('project baseline snapshots exclude Task and Sub-Task rows owned by other projects', () => {
   const source = codeSource();
   const start = source.indexOf('function buildProjectBaselineSnapshotUnderLock_(');
   const end = source.indexOf('\\nfunction ', start + 10);
   const fn = source.slice(start, end < 0 ? undefined : end);
-  for (const field of ['subWbs', 'subActivities', 'tasks']) {
+  for (const field of ['subActivities', 'tasks']) {
     assert.match(fn, new RegExp(field + ': readOptionalRecords\\(DB_CONFIG\\.TABS\\.[A-Z_]+\\)\\.filter\\(r => String\\(r\\.Project_ID \\|\\| \'\'\\)\\.trim\\(\\) === pid\\)'));
   }
 });
@@ -505,6 +519,7 @@ test('execution archive fails closed on missing or foreign ownership in matching
         hasLock: () => false, waitLock: () => {}, releaseLock: () => {}
       }) },
       assertPrivilegedWbsRole_: () => ({ email: 'pm@example.com' }),
+      assertExecutionProjectActive_: () => true,
       findRecordRowById_: (tab, field, id) =>
         tab === 'Tasks' && id === 'T-1' ? { Task_ID: 'T-1', Project_ID: 'P-1' } : null,
       assertRecordProjectOwnership_: (row, projectId, label) => {
@@ -591,13 +606,15 @@ test('execution mutation rollback removes only the new record and audit entry, t
         tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field])));
       },
       invalidateTableCache_: () => {},
+      findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
       getTableRecords_: tab => tables[tab] || [],
       recalculateProjectProgressEngine_: () => { recalculated++; },
     };
     const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
     return { tables, get recalculated() { return recalculated; }, invoke: () => rollback(
       'SubActivities', 'Sub_Activity_ID', 'SA-NEW', 'P-1', null,
-      'CREATE_SUB_ACTIVITY', ['AUD-OLD'], new Error('injected progress write failure')
+      'CREATE_SUB_ACTIVITY', ['AUD-OLD'], new Error('injected progress write failure'), 'WBS_Schedule',
+      { Sub_Activity_ID: 'SA-NEW', Project_ID: 'P-1' }
     ) };
   }
   const successful = run(false);
@@ -612,6 +629,69 @@ test('execution mutation rollback removes only the new record and audit entry, t
   assert.equal(failed.recalculated, 1);
 });
 
+
+
+test('execution create rollback preserves a same-ID replacement instead of deleting it', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackExecutionMutationAndRecalculate_(');
+  const end = source.indexOf('\nfunction findExecutionScheduleNode_(', start);
+  const replacement = { Sub_Activity_ID: 'SA-NEW', Project_ID: 'P-2', Description: 'replacement row' };
+  const tables = {
+    SubActivities: [Object.assign({}, replacement)],
+    AuditLogs: [{ Audit_ID: 'AUD-NEW', Action: 'CREATE_SUB_ACTIVITY', Module_Name: 'WBS_Schedule', Record_ID: 'SA-NEW' }]
+  };
+  let recordDeleteCalls = 0, recalculated = 0;
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'AuditLogs' } },
+    invalidateTableCache_: () => {},
+    findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
+    deleteRecordsByIds_: (tab, field, ids) => {
+      if (tab === 'SubActivities') recordDeleteCalls++;
+      tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field])));
+    },
+    getTableRecords_: tab => tables[tab] || [],
+    recalculateProjectProgressEngine_: () => { recalculated++; }
+  };
+  const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => rollback('SubActivities', 'Sub_Activity_ID', 'SA-NEW', 'P-1', null,
+    'CREATE_SUB_ACTIVITY', [], new Error('injected progress failure'), 'WBS_Schedule',
+    { Sub_Activity_ID: 'SA-NEW', Project_ID: 'P-1' }), /automatic rollback was incomplete.*same-ID execution row/);
+  assert.deepEqual(tables.SubActivities, [replacement]);
+  assert.equal(recordDeleteCalls, 0, 'a changed same-ID row must never be deleted');
+  assert.deepEqual(tables.AuditLogs, []);
+  assert.equal(recalculated, 1);
+});
+
+test('execution update rollback preserves unrelated same-ID edits instead of overwriting them', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackExecutionMutationAndRecalculate_(');
+  const end = source.indexOf('\nfunction findExecutionScheduleNode_(', start);
+  const before = { Task_ID: 'T-1', Project_ID: 'P-1', Parent_Type: 'ACTIVITY', Parent_ID: 'A-1',
+    Main_WBS_ID: 'M-1', Activity_ID: 'A-1', Sub_Activity_ID: '', Task_Name: 'Original' };
+  const external = Object.assign({}, before, { Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-2',
+    Sub_Activity_ID: 'SA-2', Activity_ID: 'A-2', Main_WBS_ID: 'M-2', Task_Name: 'External edit' });
+  const tables = { Tasks: [Object.assign({}, external)], AuditLogs: [] };
+  let updates = 0, recalculated = 0;
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'AuditLogs' } },
+    invalidateTableCache_: () => {},
+    findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
+    updateRecordById_: () => { updates++; },
+    insertRecords_: () => {},
+    getTableRecords_: tab => tables[tab] || [],
+    deleteRecordsByIds_: (tab, field, ids) => { tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field]))); },
+    recalculateProjectProgressEngine_: () => { recalculated++; }
+  };
+  const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => rollback('Tasks', 'Task_ID', 'T-1', 'P-1', before,
+    'UPDATE_TASK', [], new Error('injected progress failure'), 'WBS_Schedule',
+    Object.assign({}, before, { Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-2',
+      Sub_Activity_ID: 'SA-2', Activity_ID: 'A-2', Main_WBS_ID: 'M-2' })),
+    /automatic rollback was incomplete.*matches neither the captured before-image nor this transaction after-image/);
+  assert.deepEqual(tables.Tasks, [external]);
+  assert.equal(updates, 0, 'a row with unrelated changes must not be overwritten');
+  assert.equal(recalculated, 1);
+});
 
 test('execution mutation rollback restores the prior parent and fields after a failed re-parent roll-up', () => {
   const source = codeSource();
@@ -643,12 +723,13 @@ test('execution mutation rollback restores the prior parent and fields after a f
       tables[tab] = (tables[tab] || []).filter(row => !ids.map(String).includes(String(row[field])));
     },
     invalidateTableCache_: () => {},
+    findRecordRowById_: (tab, field, id) => (tables[tab] || []).find(row => String(row[field]) === String(id)) || null,
     getTableRecords_: tab => tables[tab] || [],
     recalculateProjectProgressEngine_: () => { recalculated++; }
   };
   const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
   rollback('Tasks', 'Task_ID', 'T-1', 'P-1', before, 'UPDATE_TASK', ['AUD-OLD'],
-    new Error('injected re-parent recalculation failure'), 'WBS_Schedule');
+    new Error('injected re-parent recalculation failure'), 'WBS_Schedule', tables.Tasks[0]);
   assert.deepEqual(tables.Tasks[0], before);
   assert.deepEqual(tables.AuditLogs.map(row => row.Audit_ID), ['AUD-OLD']);
   assert.equal(recalculated, 1);
@@ -667,7 +748,8 @@ test('Daily Progress Log save fails closed on a stale supplied Log_ID instead of
   const body = source.slice(start, end);
   assert.match(body, /const existing = rawId \? findRecordRowById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', rawId\) : null;/);
   assert.match(body, /if \(rawId && !existing\)\s*\{\s*throw new Error\('Progress log not found:/);
-  assert.ok(body.indexOf('if (rawId && !existing)') < body.indexOf('const isUpdate = Boolean(existing);'));
+  assert.ok(body.indexOf("assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid)") < body.indexOf("findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', rawId)"));
+  assert.ok(body.indexOf('if (rawId && !existing)') > body.indexOf("assertPermission_('Progress', isUpdate ? 'edit' : 'create', pid)"));
 });
 
 test('project-control registry, weekly report, workload, procurement and financial saves reject stale supplied IDs', () => {
@@ -693,13 +775,13 @@ test('project-control registry, weekly report, workload, procurement and financi
   });
 });
 
-test('Main WBS and Activity updates fail closed on stale IDs after project-scoped authorization', () => {
+test('Module and Activity updates fail closed on stale IDs after project-scoped authorization', () => {
   const source = codeSource();
   const mainStart = source.indexOf('function apiSaveMainWbs(payload)');
-  const mainEnd = source.indexOf('\nfunction apiSaveSubWbs(', mainStart);
+  const mainEnd = source.indexOf('\nfunction apiSaveActivity(', mainStart);
   const main = source.slice(mainStart, mainEnd);
   assert.ok(main.indexOf('assertPrivilegedWbsRole_') < main.indexOf('findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS'));
-  assert.match(main, /requestedMainWbsId && !existing\) throw new Error\('Main WBS record not found\.'/);
+  assert.match(main, /requestedMainWbsId && !existing\) throw new Error\('Module record not found\.'/);
 
   const activityStart = source.indexOf('function apiSaveActivity(payload)');
   const activityEnd = source.indexOf('\nfunction ', activityStart + 20);
@@ -709,7 +791,7 @@ test('Main WBS and Activity updates fail closed on stale IDs after project-scope
 });
 
 
-test('Main WBS and Activity archive preflight blocks governed cross-module references', () => {
+test('Module and Activity archive preflight blocks governed cross-module references', () => {
   const source = codeSource();
   const start = source.indexOf('function assertWbsArchiveReferenceSafe_(');
   const end = source.indexOf('\nfunction apiSetWbsRecordArchived(', start);
@@ -749,7 +831,7 @@ test('Main WBS and Activity archive preflight blocks governed cross-module refer
 });
 
 
-test('permanent user deletion fails closed while Tasks, Unified Actions or Quality Actions retain user foreign keys', () => {
+test('permanent user deletion fails closed while Sub-Tasks, Unified Actions or Quality Actions retain user foreign keys', () => {
   const source = codeSource();
   const start = source.indexOf('function assertUserDeletionHasNoGovernedReferences_(');
   const end = source.indexOf('\nfunction apiAdminDeleteUser(', start);
@@ -837,7 +919,7 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
   const tabs = {
     CHANGE_APPROVALS: 'Change_Approvals',
     DOCUMENT_REGISTER: 'Document_Register',
-    MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities',
+    MAIN_WBS: 'Main_WBS', ACTIVITIES: 'Activities',
     SUB_ACTIVITIES: 'Sub_Activities', TASKS: 'Tasks',
     CHANGE_REQUESTS: 'Change_Requests',
     EVM_COST_BASELINES: 'EVM_Cost_Baselines',
@@ -878,7 +960,7 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Quality_Inspections', 'INSP-1', 'P-1', { Status: 'Accepted' }), /Accepted Quality Inspection records are immutable/);
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Document_Register', 'DOC-2', 'P-1', { Status: 'approved' }), /Approved document revisions are immutable/);
   assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_('Change_Requests', 'CR-2', 'P-1', { Status: 'in review' }), /Submitted or decided Change Requests/);
-  for (const tab of ['Main_WBS', 'Sub_WBS', 'Activities', 'Sub_Activities', 'Tasks']) {
+  for (const tab of ['Main_WBS', 'Activities', 'Sub_Activities', 'Tasks']) {
     assert.throws(() => context.assertGovernedRegistryRecordDeleteSafe_(tab, 'NODE-1', 'P-1', {}),
       /dedicated archive\/delete workflows/);
   }
@@ -889,7 +971,7 @@ test('registry deletion preserves Change Approval, EVM baseline and Quality depe
 });
 
 
-test('Main WBS deletion recalculates progress and restores its record/audit if recalculation fails', () => {
+test('Module deletion recalculates progress and restores its record/audit if recalculation fails', () => {
   const source = codeSource();
   const start = source.indexOf('function rollbackDeletedWbsRecordAndRecalculate_(');
   const end = source.indexOf('\nfunction apiDeleteWbsRecord(', start);
@@ -925,6 +1007,54 @@ test('Main WBS deletion recalculates progress and restores its record/audit if r
   assert.match(deleteBody, /rollbackDeletedWbsRecordAndRecalculate_/);
 });
 
+
+test('WBS delete rollback preserves a same-ID replacement row instead of accepting it as restored', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackDeletedWbsRecordAndRecalculate_(');
+  const end = source.indexOf('\nfunction apiDeleteWbsRecord(', start);
+  const replacement = { Main_WBS_ID: 'MW-1', Project_ID: 'P-2', Is_Archived: 'FALSE', Module_Name: 'Replacement' };
+  let stored = Object.assign({}, replacement);
+  let recalculations = 0;
+  const audit = [{ Audit_ID: 'AUD-NEW', Action: 'DELETE_WBS_RECORD', Module_Name: 'WBS_Structure', Record_ID: 'MW-1' }];
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+    findRecordRowById_: () => stored,
+    insertRecords_: () => { throw new Error('must not overwrite replacement'); },
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => audit,
+    deleteRecordsByIds_: (tab, field, ids) => { for (let i=audit.length-1;i>=0;i--) if(ids.includes(audit[i][field])) audit.splice(i,1); },
+    recalculateProjectProgressEngine_: () => { recalculations++; }
+  };
+  const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => rollback('Main_WBS', 'Main_WBS_ID', 'MW-1', 'P-1',
+    { Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: 'FALSE', Module_Name: 'Original' },
+    [], new Error('roll-up failed')), /automatic rollback was incomplete.*replacement row/);
+  assert.deepEqual(stored, replacement);
+  assert.deepEqual(audit, []);
+  assert.equal(recalculations, 1);
+});
+
+test('WBS delete rollback verifies the restored before-image after reinsertion', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackDeletedWbsRecordAndRecalculate_(');
+  const end = source.indexOf('\nfunction apiDeleteWbsRecord(', start);
+  const original = { Main_WBS_ID: 'MW-2', Project_ID: 'P-1', Is_Archived: 'FALSE', Module_Name: 'Original' };
+  let stored = null, recalculations = 0;
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+    findRecordRowById_: () => stored,
+    insertRecords_: () => { stored = Object.assign({}, original); },
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => [],
+    deleteRecordsByIds_: () => {},
+    recalculateProjectProgressEngine_: () => { recalculations++; }
+  };
+  const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  rollback('Main_WBS', 'Main_WBS_ID', 'MW-2', 'P-1', original, [], new Error('roll-up failed'));
+  assert.deepEqual(stored, original);
+  assert.equal(recalculations, 1);
+});
+
 test('execution restore rejects stale stored ancestry and repairs missing legacy ancestry from the resolved parent', () => {
   const source = codeSource();
   const start = source.indexOf('function apiArchiveExecutionRecord(');
@@ -947,6 +1077,7 @@ test('execution restore rejects stale stored ancestry and repairs missing legacy
         hasLock: () => false, waitLock: () => {}, releaseLock: () => {}
       }) },
       assertPrivilegedWbsRole_: () => ({ email: 'pm@example.com' }),
+      assertExecutionProjectActive_: () => ({ Project_ID: 'P-1', Project_Status: 'Active' }),
       findRecordRowById_: () => existing,
       assertRecordProjectOwnership_: () => true,
       resolveExecutionParent_: () => resolvedParent,
@@ -989,35 +1120,32 @@ test('execution restore rejects stale stored ancestry and repairs missing legacy
   assert.equal(subActivity.savedUpdates.Activity_ID, 'A-1');
 });
 
-test('ordinary Sub-Activity and Task saves cannot implicitly restore archived records', () => {
+test('ordinary Task and Sub-Task saves cannot implicitly restore archived records', () => {
   const source = codeSource();
   const subStart = source.indexOf('function apiSaveSubActivity(');
   const taskStart = source.indexOf('function apiSaveTask(');
   const archiveStart = source.indexOf('function apiArchiveExecutionRecord(');
   const subSource = source.slice(subStart, taskStart);
   const taskSource = source.slice(taskStart, archiveStart);
-  assert.match(subSource, /if \(existing && isTruthySheetFlag_\(existing\.Is_Archived\)\)\s*\{\s*throw new Error\('Archived Sub-Activities cannot be edited through the ordinary save endpoint; restore the Sub-Activity first\.'/);
-  assert.match(taskSource, /if \(existing && isTruthySheetFlag_\(existing\.Is_Archived\)\)\s*\{\s*throw new Error\('Archived Tasks cannot be edited through the ordinary save endpoint; restore the Task first\.'/);
-  assert.ok(subSource.indexOf('Archived Sub-Activities cannot be edited') < subSource.indexOf("Is_Archived: 'FALSE'"));
-  assert.ok(taskSource.indexOf('Archived Tasks cannot be edited') < taskSource.indexOf("Is_Archived: 'FALSE'"));
+  assert.match(subSource, /if \(existing && isTruthySheetFlag_\(existing\.Is_Archived\)\)\s*\{\s*throw new Error\('Archived Tasks cannot be edited through the ordinary save endpoint; restore the Task first\.'/);
+  assert.match(taskSource, /if \(existing && isTruthySheetFlag_\(existing\.Is_Archived\)\)\s*\{\s*throw new Error\('Archived Sub-Tasks cannot be edited through the ordinary save endpoint; restore the Sub-Task first\.'/);
+  assert.ok(subSource.indexOf('Archived Tasks cannot be edited') < subSource.indexOf("Is_Archived: 'FALSE'"));
+  assert.ok(taskSource.indexOf('Archived Sub-Tasks cannot be edited') < taskSource.indexOf("Is_Archived: 'FALSE'"));
 });
 
-test('Activity save captures prior audit IDs before the first Activity or dependency mutation', () => {
+test('Activity update captures audit IDs before writes and Activity create captures them after ID generation', () => {
   const source = codeSource();
   const start = source.indexOf('function apiSaveActivity(payload)');
   const end = source.indexOf('function assertExecutionReparentSafe_(', start);
   const fn = source.slice(start, end);
-  const auditSnapshot = fn.indexOf('const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS)');
+  const updateAuditSnapshot = fn.indexOf('if (isUpdate) {\n      priorAuditIds =');
+  const createAuditSnapshot = fn.indexOf('if (!isUpdate) {\n        priorAuditIds =');
   const activityWrite = fn.indexOf('updateRecordById_(DB_CONFIG.TABS.ACTIVITIES');
   const activityInsert = fn.indexOf('insertRecordWithGeneratedId_(DB_CONFIG.TABS.ACTIVITIES');
-  assert.ok(auditSnapshot >= 0, 'Activity audit identity snapshot must be captured');
-  const firstMutation = Math.min(
-    activityWrite < 0 ? Infinity : activityWrite,
-    activityInsert < 0 ? Infinity : activityInsert
-  );
-  assert.ok(firstMutation >= 0, 'Activity save must contain a record write');
-  assert.ok(auditSnapshot < firstMutation,
-    'Audit snapshot read failures must occur before Activity or dependency writes begin');
+  assert.ok(updateAuditSnapshot >= 0 && activityWrite > updateAuditSnapshot,
+    'Activity update audit IDs must be captured before its first write');
+  assert.ok(activityInsert >= 0 && createAuditSnapshot > activityInsert,
+    'Activity create audit IDs must be captured after the generated Activity_ID is known');
 });
 
 test('Presentation Gantt stays aligned with the main client calendar and earned-weight controls', () => {
@@ -1034,4 +1162,95 @@ test('Presentation Gantt stays aligned with the main client calendar and earned-
     assert.match(client, /Total Earned Weight/);
     assert.match(renderer, /gantt-earned-weight-val/);
   }
+});
+
+
+test('CPM output retains inferred immediate parent metadata for legacy Sub-Tasks', () => {
+  const source = codeSource();
+  const start = source.indexOf('function buildAppsScriptExecutionCpmSummary_(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start);
+  let capturedNodes = [];
+  const cpm = vm.runInNewContext('(' + source.slice(start, end) + ')', {
+    DB_CONFIG: { TABS: { MAIN_WBS: 'Main_WBS' } },
+    getTableRecords_: () => [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }],
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    assertExecutionChildOwnership_: () => true,
+    resolveExecutionParent_: (type, id) => {
+      if (type === 'ACTIVITY') return { Main_WBS_ID: 'MW-1', Activity_ID: id, Sub_Activity_ID: '' };
+      throw new Error('Unexpected parent type: ' + type);
+    },
+    buildAppsScriptCpmSummary_: nodes => {
+      capturedNodes = nodes;
+      return { available: true, criticalActivityIds: [], activities: nodes.map(node => ({ activityId: node.Activity_ID })) };
+    },
+    calculateDurationDays_: () => 1
+  });
+  const result = cpm(
+    [{ Project_ID: 'P-1', Activity_ID: 'A-1', Main_WBS_ID: 'MW-1', Activity_Name: 'Activity', Baseline_Duration: 5 }],
+    [],
+    [{ Project_ID: 'P-1', Task_ID: 'T-1', Task_Name: 'Legacy Sub-Task', Main_WBS_ID: 'MW-1',
+      Activity_ID: 'A-1', Sub_Activity_ID: '', Baseline_Duration: 2 }],
+    [],
+    'P-1'
+  );
+  const taskNode = result.activities.find(row => row.activityId === 'T-1');
+  assert.ok(taskNode);
+  assert.equal(taskNode.parentType, 'ACTIVITY');
+  assert.equal(taskNode.parentId, 'A-1');
+  assert.equal(capturedNodes.find(row => row.Activity_ID === 'T-1').Node_Parent_Type, 'ACTIVITY');
+});
+
+
+test('execution dependency update restores a before-image when the Sheets write partially persists then throws', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiSaveExecutionDependency(');
+  const open = source.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+  }
+  assert.ok(end > start);
+  const original = { Dependency_ID: 'DEP-1', Project_ID: 'P-1', Predecessor_ID: 'T-1', Successor_ID: 'T-2',
+    Dependency_Type: 'FS', Lag_Or_Lead_Days: 0, Is_Active: 'TRUE', Updated_By: '', Updated_At: '',
+    Remarks: 'Linked via Execution Hierarchy' };
+  const tables = { Dependencies: [{ ...original }], AuditLogs: [] };
+  let failPartialUpdate = true;
+  const context = {
+    DB_CONFIG: { TABS: { DEPENDENCIES: 'Dependencies', UNIFIED_ACTIONS: 'UnifiedActions', AUDIT_LOGS: 'AuditLogs' } },
+    LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
+    assertPermission_: () => ({ email: 'scheduler@example.com' }),
+    findExecutionScheduleNode_: (pid, id) => ({ type: 'TASK', id }),
+    getTableRecords_: tab => tables[tab] || [],
+    isActiveDependencyRecord_: row => String(row.Is_Active || '').toUpperCase() !== 'FALSE',
+    normalizeScheduleDependencyInput_: (type, lag) => ({ type: String(type || 'FS'), lag: Number(lag || 0) }),
+    wouldCreateDependencyCycle_: () => false,
+    getNowTimestamp_: () => 'now',
+    updateRecordById_: (tab, field, id, updates) => {
+      const row = tables[tab].find(item => String(item[field]) === String(id));
+      const previous = { ...row };
+      Object.assign(row, updates);
+      if (failPartialUpdate) { failPartialUpdate = false; throw new Error('partial dependency write'); }
+      return { previous, updated: { ...row } };
+    },
+    deleteRecordsByIds_: (tab, field, ids) => { tables[tab] = tables[tab].filter(row => !ids.includes(row[field])); },
+    invalidateTableCache_: () => {},
+    writeAuditLog_: () => {}
+  };
+  const helperStart = database.indexOf('function assertUniqueRecordIdsForMutation_(');
+  const helperEnd = database.indexOf('\nfunction ', helperStart + 1);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'shared unique-ID preflight helper must be present');
+  vm.runInNewContext(database.slice(helperStart, helperEnd), context);
+  const fn = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => fn('P-1', { Predecessor_ID: 'T-1', Successor_ID: 'T-2', Dependency_Type: 'SS', Lag_Or_Lead_Days: 2 }), /partial dependency write/);
+  assert.deepEqual(tables.Dependencies, [original]);
 });

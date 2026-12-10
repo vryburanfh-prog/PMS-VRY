@@ -104,7 +104,7 @@ test('API adapter gates accepted-quantity progress on Quality Management permiss
   const apiData = {
     success: true, project: { ...project, Progress_Method: 'Accepted Quantity-Based Accomplishment' },
     statusDate: '2026-02-01', activities: activities.map(row => ({ ...row, Target_Quantity: 100 })),
-    mainWbs: [], subWbs: [], dependencies: [],
+    mainWbs: [], dependencies: [],
     qualityAcceptances: [{ Project_ID: 'P-1', Acceptance_ID: 'QA-1', Activity_ID: 'A', Accepted_Quantity: 10, Status: 'Accepted' }],
     access: { schedule: true, qualityManagement: false, financialMonitoring: false }
   };
@@ -265,11 +265,9 @@ function hierarchyInput(method) {
     project: { Project_ID: 'P-1', Project_Name: 'Hierarchy sample', Progress_Method: method },
     statusDate: '2026-02-01',
     mainWbs: [{ Project_ID: 'P-1', Main_WBS_ID: 'M-1', WBS_Weight: 100, Target_Quantity: 100, Baseline_Duration: 10 }],
-    subWbs: [{ Project_ID: 'P-1', Sub_WBS_ID: 'S-1', Parent_Main_WBS_ID: 'M-1',
-      WBS_Weight: 40, Target_Quantity: 40, Baseline_Duration: 4 }],
     activities: [
-      { Project_ID: 'P-1', Activity_ID: 'A-SUB', Main_WBS_ID: 'M-1', Sub_WBS_ID: 'S-1',
-        Activity_Weight: 100, Target_Quantity: 40, Actual_Quantity: 20, Baseline_Duration: 4,
+      { Project_ID: 'P-1', Activity_ID: 'A-SUB', Main_WBS_ID: 'M-1',
+        Activity_Weight: 40, Target_Quantity: 40, Actual_Quantity: 20, Baseline_Duration: 4,
         Planned_Progress: 60, Actual_Progress: 10 },
       { Project_ID: 'P-1', Activity_ID: 'A-DIRECT', Main_WBS_ID: 'M-1',
         Activity_Weight: 60, Target_Quantity: 60, Actual_Quantity: 30, Baseline_Duration: 6,
@@ -278,7 +276,7 @@ function hierarchyInput(method) {
   };
 }
 
-test('approved activity weights roll up consistently through Sub WBS, Main WBS and Project', () => {
+test('approved Activity weights roll up directly through Main WBS and Project', () => {
   const report = buildPmsProjectControlsReport(hierarchyInput('Approved Activity Weights'));
   assert.equal(report.progress.planned.available, true);
   assert.equal(report.progress.planned.value, 48);
@@ -315,7 +313,7 @@ test('manually approved WBS weights require complete 100-percent sibling allocat
 
 test('hierarchical progress is unavailable when a child references a missing or cross-project parent', () => {
   const input = hierarchyInput('Approved Activity Weights');
-  input.subWbs[0].Parent_Main_WBS_ID = 'M-OTHER';
+  input.activities[0].Main_WBS_ID = 'M-OTHER';
   const report = buildPmsProjectControlsReport(input);
   assert.equal(report.progress.planned.available, false);
   assert.equal(report.progress.actual.available, false);
@@ -330,7 +328,6 @@ test('permission-aware API adapter passes the authorized WBS hierarchy and selec
     statusDate: input.statusDate,
     access: { schedule: true, milestones: true, risks: true, issues: true, financialMonitoring: true },
     mainWbs: input.mainWbs,
-    subWbs: input.subWbs,
     activities: input.activities,
     dependencies: [],
     baselines: [],
@@ -538,6 +535,24 @@ test('portfolio summaries preserve unavailable module values as null', () => {
   assert.equal(summary.highOrCriticalOpenRisks, null);
   assert.equal(summary.overdueMilestones, null);
   assert.equal(summary.openIssues, 2);
+});
+
+test('portfolio financial exception counts remain unavailable when no project has financial data', () => {
+  const summary = buildPmsPortfolioControlsSummary([
+    { projectId: 'P-1', availability: { financialMonitoring: false }, finance: null },
+    { projectId: 'P-2', availability: { financialMonitoring: false }, finance: null }
+  ]);
+  assert.equal(summary.projectsOverBudget, null);
+  assert.equal(summary.projectsOverCommitted, null);
+});
+
+test('portfolio financial exception counts distinguish zero from unavailable projects', () => {
+  const summary = buildPmsPortfolioControlsSummary([
+    { projectId: 'P-1', finance: { overBudget: false, overCommitment: false } },
+    { projectId: 'P-2', finance: null }
+  ]);
+  assert.equal(summary.projectsOverBudget, 0);
+  assert.equal(summary.projectsOverCommitted, 0);
 });
 
 test('continues risk and issue reporting when an authorized schedule has no activities', () => {

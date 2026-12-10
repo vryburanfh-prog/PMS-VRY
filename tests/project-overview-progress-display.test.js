@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const codeGs = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const securityGs = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 const valueMatch = html.match(/    function overviewProgressValue_\([\s\S]*?\n    }\n/);
 const formatMatch = html.match(/    function formatOverviewProgress_\([\s\S]*?\n    }\n/);
 const rowsMatch = html.match(/    function getOverviewWeightedRows_\(selected\) \{[\s\S]*?\n    }\n\n    function updateProjectMainWbsChart_/);
@@ -36,7 +37,7 @@ test('project overview preserves a genuine zero and rejects missing or invalid p
       { id: 'M-2', weight: 0, progress: '' },
       { id: 'M-3', weight: 0, progress: 120 }
     ],
-    subWbs: [], activities: []
+    activities: []
   };
   const rows = sandbox.getOverviewWeightedRows('ALL_MAIN');
   assert.equal(rows[0].progress, 0);
@@ -54,7 +55,7 @@ test('earned-weight rollup inputs are unavailable when any main WBS progress is 
       { id: 'M-1', WBS_Weight: 60, progress: 50 },
       { id: 'M-2', WBS_Weight: 40, progress: '' }
     ],
-    subWbs: [], activities: []
+    activities: []
   };
   const rows = sandbox.getOverviewWeightedRows('ALL_MAIN');
   assert.equal(rows[0].weight, 60);
@@ -71,7 +72,7 @@ test('missing weight basis does not become a zero-weight WBS contribution', () =
       { id: 'M-1', WBS_Weight: 60, progress: 50 },
       { id: 'M-2', WBS_Weight: '', progress: 50 }
     ],
-    subWbs: [], activities: []
+    activities: []
   };
   const rows = sandbox.getOverviewWeightedRows('ALL_MAIN');
   assert.equal(rows[0].weight, null);
@@ -81,14 +82,10 @@ test('missing weight basis does not become a zero-weight WBS contribution', () =
 });
 
 
-test('calculates Activity peer shares directly under Main WBS and ignores legacy Sub WBS rows', () => {
+test('calculates Activity peer shares directly under Main WBS', () => {
   sandbox.APP_STATE.projectOverviewData = {
     project: { Progress_Method: 'Approved Activity Weights' },
     mainWbs: [{ id: 'M-1', WBS_Weight: 100, progress: 50 }],
-    subWbs: [
-      { id: 'S-1', parentId: 'M-1', WBS_Weight: 30, progress: 50 },
-      { id: 'S-2', parentId: 'M-1', WBS_Weight: 70, progress: 50 }
-    ],
     activities: [
       { id: 'A-1', mainWbsId: 'M-1', weight: 30, progress: 50 },
       { id: 'A-2', mainWbsId: 'M-1', weight: 70, progress: 50 }
@@ -212,7 +209,7 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   const end = codeGs.indexOf('\nfunction buildExecutiveReportText_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
+  assert.ok(api.includes("const canViewFinancial = ctx.isAdmin === true || Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view === true);"));
   assert.match(api, /const finAll = canViewFinancial \? safePhase11Records_/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Budget_Amount'\)/);
   assert.match(api, /sumNullableNonNegativeField_\(pFin, 'Actual_Spend'\)/);
@@ -224,14 +221,37 @@ test('executive dashboard financial roll-up uses nullable sums and permission ga
   assert.doesNotMatch(api, /Number\([^\n]*(?:Budget_Amount|Actual_Spend|portfolioBudget|portfolioActual)[^\n]*\|\|\s*0/);
 });
 
+test('portfolio financial roll-ups suppress sums when project currencies are mixed or missing', () => {
+ const helperStart = codeGs.indexOf('function getConsistentProjectCurrency_(');
+ const helperEnd = codeGs.indexOf('function sumNullableNonNegativeField_', helperStart + 10);
+ assert.ok(helperStart >= 0 && helperEnd > helperStart);
+ const helperSource = codeGs.slice(helperStart, helperEnd);
+ assert.match(helperSource, /currencies\.some/);
+ assert.match(helperSource, /unique\.length === 1/);
+ const executiveStart = codeGs.indexOf('function apiGetExecutiveDashboardData(');
+ const executiveEnd = codeGs.indexOf('function buildExecutiveReportText_', executiveStart);
+ const executive = codeGs.slice(executiveStart, executiveEnd);
+ assert.match(executive, /getConsistentProjectCurrency_\(projectRows\)/);
+ assert.match(executive, /portfolioCurrency \? sumNullableNonNegativeField_/);
+ const portfolioStart = codeGs.indexOf('function apiGetPortfolioData(filters)');
+ const portfolioEnd = codeGs.indexOf('Creates a new project in Projects', portfolioStart);
+ const portfolio = codeGs.slice(portfolioStart, portfolioEnd);
+ assert.match(portfolio, /getConsistentProjectCurrency_\(visibleProjects\)/);
+ assert.match(portfolio, /financialCoverageComplete = canViewFinancial && Boolean\(financialCurrency\) && visibleProjects\.every/);
+ assert.match(portfolio, /sumNullableNonNegativeField_\(rows, 'Budget_Amount'\) !== null/);
+ assert.match(portfolio, /sumNullableNonNegativeField_\(rows, 'Actual_Spend'\) !== null/);
+ assert.match(executive, /portfolioCurrency: portfolioCurrency/);
+});
+
 test('executive portfolio API preserves nullable legacy financial totals and commitments', () => {
   const start = codeGs.indexOf('function apiGetPortfolioData(filters)');
   const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
-  assert.match(api, /const totalBudget = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Approved_Budget'\) : null/);
-  assert.match(api, /const totalActualSpend = canViewFinancial \? sumNullableNonNegativeField_\(visibleFinancialRows, 'Actual_Expenditure'\) : null/);
+  assert.match(api, /const canViewFinancial = canViewModule\('Financial_Monitoring'\)/);
+  assert.match(api, /const totalBudget = financialCoverageComplete \?/);
+  assert.match(api, /const totalActualSpend = financialCoverageComplete \?/);
+  assert.match(api, /financialRowsByProject = new Map\(\)/);
   assert.doesNotMatch(api, /totalBudget \+= parseFloat/);
 });
 
@@ -240,7 +260,7 @@ test('legacy threshold alerts gate financial reads by Financial Monitoring permi
   const end = codeGs.indexOf('\nfunction resolvePhase15TabName_', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewFinancial = Boolean\(ctx\.isAdmin \|\| \(ctx\.permissions\['Financial_Monitoring'\] && ctx\.permissions\['Financial_Monitoring'\]\.view\)\)/);
+  assert.ok(api.includes("const canViewFinancial = ctx.isAdmin === true || Boolean(ctx.permissions['Financial_Monitoring'] && ctx.permissions['Financial_Monitoring'].view === true);"));
   assert.match(api, /const financialRows = canViewFinancial\s*\?\s*safePhase14Rows_/);
   assert.match(api, /: \[\];/);
   assert.match(api, /nullableNonNegativeNumber_\(f\.Budget_Amount\)/);
@@ -252,7 +272,7 @@ test('legacy threshold alerts gate financial reads by Financial Monitoring permi
   assert.doesNotMatch(api, /Number\(f\.(?:Budget_Amount|Actual_Spend)\) \|\| 0/);
 });
 
-test('legacy schedule-risk and generated presentation payloads preserve unavailable progress', () => {
+test('schedule-risk and generated presentation payloads preserve unavailable progress', () => {
   const riskStart = codeGs.indexOf('function apiGetCrossModuleWorkData(activeProjectId, options)');
   const riskEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 21:', riskStart);
   const riskApi = codeGs.slice(riskStart, riskEnd);
@@ -262,9 +282,8 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   assert.doesNotMatch(riskApi, /pct === 0\) pct = 100/);
   assert.doesNotMatch(riskApi, /pct === null\) pct = 100/);
   assert.match(riskApi, /dataUnavailable:/);
-  assert.match(riskApi, /permission: 'WBS_Schedule'/);
+  assert.doesNotMatch(riskApi, /Sub_WBS|subWbs|legacySubWbs/);
   assert.match(riskApi, /permission: 'Deliverables'/);
-  assert.match(riskApi, /rows: canViewModule\('WBS_Schedule'\) \?/);
   assert.match(riskApi, /restrictedModules/);
   assert.match(html, /pctClamped === null \? '—' : pctClamped \+ '%'/);
   assert.match(html, /Some schedule modules are excluded because view permission is not granted/);
@@ -273,9 +292,7 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   const scheduleEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 16:', scheduleStart);
   const scheduleApi = codeGs.slice(scheduleStart, scheduleEnd);
   assert.ok(scheduleStart >= 0 && scheduleEnd > scheduleStart);
-  assert.match(scheduleApi, /permission: 'WBS_Schedule'/);
   assert.match(scheduleApi, /permission: 'Deliverables'/);
-  assert.match(scheduleApi, /rows: canViewModule\('WBS_Schedule'\) \?/);
   assert.match(scheduleApi, /restrictedModules/);
   assert.match(scheduleApi, /dataUnavailableCount \+= 1/);
   assert.match(scheduleApi, /dataUnavailable: dataUnavailableCount/);
@@ -284,7 +301,6 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   const crossEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 21:', crossStart);
   const crossApi = codeGs.slice(crossStart, crossEnd);
   assert.ok(crossStart >= 0 && crossEnd > crossStart);
-  assert.match(crossApi, /permission: 'WBS_Schedule'/);
   assert.match(crossApi, /permission: 'Deliverables'/);
   assert.match(crossApi, /permission: 'Milestones'/);
   assert.match(crossApi, /permission: 'Permits'/);
@@ -295,7 +311,6 @@ test('legacy schedule-risk and generated presentation payloads preserve unavaila
   const scopeApi = codeGs.slice(scopeStart, scopeEnd);
   assert.ok(scopeStart >= 0 && scopeEnd > scopeStart);
   assert.match(scopeApi, /progress: nullableProgressPercent_\(m\.Actual_Progress\)/);
-  assert.match(scopeApi, /progress: nullableProgressPercent_\(s\.Actual_Progress\)/);
 
   const deckStart = codeGs.indexOf('function apiGenerateClientPresentation(config)');
   const deckEnd = codeGs.indexOf('\nfunction ', deckStart + 10);
@@ -333,7 +348,7 @@ test('new project creation preserves missing financial and progress inputs', () 
   assert.ok(html.includes("p.Approved_Budget == null ? '' : p.Approved_Budget"));
 });
 
-test('Main WBS and Activity saves preserve blank values while legacy Sub WBS writes are retired', () => {
+test('Main WBS and Activity saves preserve blank values without a Sub-WBS API', () => {
   const mainStart = codeGs.indexOf('function apiSaveMainWbs(payload)');
   const mainEnd = codeGs.indexOf('\nfunction ', mainStart + 10);
   const mainApi = codeGs.slice(mainStart, mainEnd);
@@ -345,15 +360,12 @@ test('Main WBS and Activity saves preserve blank values while legacy Sub WBS wri
   assert.match(mainApi, /resolveDurationInput\('Actual_Duration'/);
   assert.doesNotMatch(mainApi, /Number\(payload\.(?:WBS_Weight|Planned_Progress|Actual_Progress)\) \|\| 0/);
 
-  const subStart = codeGs.indexOf('function apiSaveSubWbs(payload)');
-  const subEnd = codeGs.indexOf('\nfunction ', subStart + 10);
-  const subApi = codeGs.slice(subStart, subEnd);
-  assert.match(subApi, /Sub WBS is a retired legacy hierarchy level and cannot be created or updated/);
+  assert.equal(codeGs.includes('function apiSaveSubWbs('), false);
 
   const activityStart = codeGs.indexOf('function apiSaveActivity(payload)');
   const activityEnd = codeGs.indexOf('\nfunction ', activityStart + 10);
   const activityApi = codeGs.slice(activityStart, activityEnd);
-  assert.match(activityApi, /New Sub WBS assignments are retired/);
+  assert.doesNotMatch(activityApi, /Sub_WBS_ID|Sub WBS/);
   assert.match(activityApi, /resolveNonNegativeInput\('Activity_Weight'\)/);
   assert.match(activityApi, /resolveNonNegativeInput\('Target_Quantity'\)/);
 });
@@ -407,21 +419,25 @@ test('executive and threshold alerts gate workload and procurement data by permi
   const execEnd = codeGs.indexOf('\nfunction buildExecutiveReportText_', execStart);
   const execApi = codeGs.slice(execStart, execEnd);
   assert.ok(execStart >= 0 && execEnd > execStart);
-  assert.match(execApi, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
+  assert.ok(execApi.includes("const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);"));
   assert.match(execApi, /const workloadAll = canViewWorkload[\s\S]*?: \[\]/);
   assert.match(execApi, /workloadData: \{/);
-  assert.match(execApi, /overallocatedCount: workloadCoverageComplete \?/);
-  assert.match(execApi, /Latest_Progress: canViewProgress \?/);
+  assert.match(execApi, /overallocatedCount: workloadCoverageComplete && workloadHasRecords \?/);
+  assert.match(execApi, /status: !canViewWorkload \? 'restricted' : \(!workloadHasRecords \? 'no_records'/);
+  assert.match(execApi, /Latest_Progress: canViewProgress && latestProgressRecord/);
   assert.match(execApi, /Procurement_Count: canViewProcurement \?/);
 
   const alertStart = codeGs.indexOf('function apiGetAlertThresholdsData(activeProjectId, options)');
   const alertEnd = codeGs.indexOf('\n// ============================================================================\n// PHASE 15:', alertStart);
   const alertApi = codeGs.slice(alertStart, alertEnd);
   assert.ok(alertStart >= 0 && alertEnd > alertStart);
-  assert.match(alertApi, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
-  assert.match(alertApi, /const canViewProcurement = Boolean\(ctx\.isAdmin/);
+  assert.ok(alertApi.includes("const canViewWorkload = ctx.isAdmin === true || Boolean(ctx.permissions['Team_Workload'] && ctx.permissions['Team_Workload'].view === true);"));
+  assert.ok(alertApi.includes("const canViewProcurement = ctx.isAdmin === true || Boolean(ctx.permissions['Procurement_Logistics'] && ctx.permissions['Procurement_Logistics'].view === true);"));
   assert.match(alertApi, /nullableNonNegativeNumber_\(w\.Workload_Allocation_Pct\)/);
   assert.match(alertApi, /workloadCoverageComplete/);
+  assert.match(alertApi, /const workloadHasRecords = workloadRows\.length > 0/);
+  assert.match(alertApi, /status: !canViewWorkload \? 'restricted' : \(!workloadHasRecords \? 'no_records'/);
+  assert.match(alertApi, /isActiveTeamWorkloadAssignment_\(w\)/);
   assert.match(alertApi, /openProcurement: canViewProcurement \?/);
   assert.doesNotMatch(alertApi, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
   assert.match(codeGs, /Executive workload coverage:/);
@@ -525,13 +541,13 @@ test('portfolio reporting withholds restricted or incomplete workload and procur
   const end = codeGs.indexOf('\nfunction apiGetProjectRegisterData', start);
   const api = codeGs.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(api, /const canViewWorkload = Boolean\(ctx\.isAdmin/);
+  assert.match(api, /const canViewWorkload = canViewModule\('Team_Workload'\)/);
   assert.match(api, /const workload = canViewWorkload \? getTableRecords_/);
   assert.match(api, /nullableNonNegativeNumber_\(w\.Workload_Allocation_Pct\)/);
   assert.match(api, /avgResourceUtilization = workloadCoverageComplete[\s\S]*?\: null/);
   assert.match(api, /const totalProcurementItems = canViewProcurement[\s\S]*?\: null/);
   assert.match(api, /const pendingPermitsAndApprovals = permitApprovalVisible[\s\S]*?\: null/);
-  assert.match(api, /const canViewDeliverables = Boolean\(ctx\.isAdmin/);
+  assert.match(api, /const canViewDeliverables = canViewModule\('Deliverables'\)/);
   assert.match(api, /const pendingDeliverables = canViewDeliverables[\s\S]*?\: null/);
   assert.doesNotMatch(api, /parseFloat\(w\.Workload_Allocation_Pct\) \|\| 0/);
   assert.ok(html.includes("k.pendingDeliverables == null ? '—' : k.pendingDeliverables"));
@@ -593,7 +609,6 @@ test('project overview and progress APIs return nullable progress and WBS inputs
   assert.match(overviewApi, /Overall_Actual_Progress: canViewSchedule \? nullableProgressPercent_\(project\.Overall_Actual_Progress\) : null/);
   assert.match(overviewApi, /progress: nullableProgressPercent_\(w\.Actual_Progress\)/);
   assert.match(overviewApi, /weight: nullableNonNegativeNumber_\(w\.WBS_Weight\)/);
-  assert.match(overviewApi, /subWbs:[\s\S]*?weight: nullableNonNegativeNumber_\(w\.WBS_Weight\)/);
   assert.match(overviewApi, /Earned_Weight:[\s\S]*?: null/);
   assert.match(progressApi, /actualPct: progressPercent\(a\.Actual_Progress\)/);
   assert.match(progressApi, /Overall_Actual_Progress: progressPercent\(proj\.Overall_Actual_Progress\)/);
@@ -650,4 +665,22 @@ test('overview no longer offers a Sub WBS filter or uses legacy Sub WBS as a pro
   const overview = html.slice(overviewStart, overviewEnd);
   assert.doesNotMatch(overview, /Specific Sub WBS/);
   assert.doesNotMatch(rowsMatch[0], /Sub WBS|subById|selected\.startsWith\('SUB:'/);
+});
+
+
+test('project overview V2 response contract matches the API weekly narrative payload', () => {
+  const responseSchemasStart = securityGs.indexOf('const API_V2_RESPONSE_SCHEMAS_');
+  assert.ok(responseSchemasStart >= 0, 'expected V2 response schema registry');
+  const schemaLine = securityGs.slice(responseSchemasStart).split(String.fromCharCode(10))
+    .find(line => line.includes('apiGetProjectOverviewData:'));
+  assert.ok(schemaLine, 'expected a V2 response schema for project overview');
+  assert.match(schemaLine, /weeklyNarratives/);
+  assert.doesNotMatch(schemaLine, /weeklyReports/);
+
+  const overviewStart = codeGs.indexOf('function apiGetProjectOverviewData(projectId)');
+  const overviewEnd = codeGs.indexOf(String.fromCharCode(10) + 'function apiGetPortfolioData(', overviewStart + 10);
+  assert.ok(overviewStart >= 0, 'expected Project Overview endpoint');
+  assert.ok(overviewEnd > overviewStart, 'expected endpoint boundary');
+  const overviewApi = codeGs.slice(overviewStart, overviewEnd);
+  assert.match(overviewApi, /weeklyNarratives:/);
 });

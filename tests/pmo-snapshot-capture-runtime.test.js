@@ -10,7 +10,7 @@ const end = source.indexOf('\nfunction ', start + 1);
 assert.notEqual(start, -1, 'snapshot API function must exist');
 const functionSource = source.slice(start, end === -1 ? source.length : end);
 
-function createHarness(existingId) {
+function createHarness(existingId, readback) {
   const events = [];
   const headers = ['Project_ID', 'Label', 'Snapshot_ID', 'Notes', 'Captured_By', 'Captured_At',
     'Total_Budget', 'Total_Committed', 'Total_Actual', 'Budget_Variance', 'Open_Escalations',
@@ -53,7 +53,7 @@ function createHarness(existingId) {
     invalidateTableCache_: tab => events.push('invalidate:' + tab),
     deleteRecordsByIds_: (tab, idCol, ids) => { events.push('delete:' + tab); for (let i = rows.length - 1; i >= 1; i--) if (ids.includes(rows[i][headers.indexOf(idCol)])) rows.splice(i,1); },
     DB_CONFIG: {TABS: {AUDIT_LOGS: 'Audit_Logs'}},
-    apiGetSnapshotsAndTemplatesData: () => ({success: true}),
+    apiGetSnapshotsAndTemplatesData: () => { events.push('readback'); return readback ? readback() : ({success: true}); },
     String, Date, Math: {floor: Math.floor, random: () => (randomCalls++ === 0 ? 0.2 : 0.3)},
   };
   const capture = vm.runInNewContext('(' + functionSource + ')', sandbox);
@@ -72,4 +72,16 @@ test('runtime mock: collision retry uses Snapshot_ID header position and lock pr
   assert.ok(h.events.indexOf('metrics') < h.events.indexOf('append'), 'metrics are captured before append under lock');
   assert.ok(h.events.indexOf('append') < h.events.indexOf('audit:CAPTURE_SNAPSHOT'));
   assert.ok(h.events.indexOf('audit:CAPTURE_SNAPSHOT') < h.events.indexOf('release'));
+});
+
+
+test('runtime mock: a snapshot readback failure compensates the new snapshot and audit', () => {
+  const h = createHarness('SNP-20261128-120000-280000', () => { throw new Error('injected snapshot readback failure'); });
+  assert.throws(() => h.capture({Project_ID: 'P-1', Label: 'readback failure'}, 'P-1'),
+    /injected snapshot readback failure/);
+  assert.equal(h.rows.length, 2, 'the just-appended snapshot must be removed');
+  assert.ok(h.events.includes('delete:PMO_Snapshots'), 'snapshot compensation must run');
+  assert.ok(h.events.includes('delete:Audit_Logs'), 'audit compensation must run');
+  assert.ok(h.events.indexOf('readback') < h.events.indexOf('delete:PMO_Snapshots'));
+  assert.equal(h.events.at(-1), 'release', 'the lock must be released after compensation');
 });

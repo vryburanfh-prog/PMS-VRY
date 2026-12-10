@@ -10,13 +10,14 @@ const end = source.indexOf('\nfunction ', start + 1);
 assert.notEqual(start, -1, 'atomic generated-ID insert helper must exist');
 const helperSource = source.slice(start, end === -1 ? source.length : end);
 
-function harness(existingIds, failWrite) {
+function harness(existingIds, failWrite, persistThenThrow, mutateThenThrow) {
   const headers = ['Name', 'Project_ID', 'Baseline_ID', 'Remarks'];
   const rows = [headers, ...existingIds.map(id => ['existing', 'P-1', id, ''])];
   const events = [];
   const sheet = {
     getLastColumn: () => headers.length,
     getLastRow: () => rows.length,
+    deleteRow(rowNumber) { events.push('deleteRow:' + rowNumber); rows.splice(rowNumber - 1, 1); },
     getRange(row, col, numRows, numCols) {
       events.push('read:' + row + ':' + col);
       return {
@@ -27,7 +28,9 @@ function harness(existingIds, failWrite) {
         setValues(values) {
           events.push('write');
           if (failWrite) throw new Error('mock write failure');
-          rows.push(values[0]);
+          rows.push(values[0].slice());
+          if (mutateThenThrow) { rows[rows.length - 1][0] = 'external edit'; throw new Error('mock append persisted then changed before transport failure'); }
+          if (persistThenThrow) throw new Error('mock append persisted before transport failure');
         }
       };
     }
@@ -47,6 +50,18 @@ function harness(existingIds, failWrite) {
   const fn = vm.runInNewContext('(' + helperSource + ')', sandbox);
   return { fn, rows, events, setLockHeld: value => { lockHeld = Boolean(value); } };
 }
+
+test('generated-ID callback runs after ID assignment and before row mapping', () => {
+  const h = harness([], false);
+  const record = { Name: 'Main WBS', Project_ID: 'P-1', Remarks: '' };
+  const id = h.fn('Project_Baselines', 'Baseline_ID', 'MWBS', 3, record, null, (row, generatedId) => {
+    assert.equal(row.Baseline_ID, generatedId);
+    row.Remarks = generatedId;
+  });
+  assert.equal(id, 'MWBS-001');
+  assert.equal(record.Remarks, 'MWBS-001');
+  assert.deepEqual(Array.from(h.rows.at(-1)), ['Main WBS', 'P-1', 'MWBS-001', 'MWBS-001']);
+});
 
 test('generated ID and row insertion are performed under one lock; header mapping and collision retry work', () => {
   const h = harness(['BL-001', 'BL-002'], false);
@@ -68,7 +83,20 @@ test('lock is released when insertion fails', () => {
   const h = harness([], true);
   assert.throws(() => h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, { Project_ID: 'P-1' }), /mock write failure/);
   assert.ok(h.events.includes('unlock'));
-  assert.ok(!h.events.includes('invalidate:Project_Baselines'));
+  assert.ok(h.events.includes('invalidate:Project_Baselines'), 'cache must be invalidated after an attempted write even when it throws');
+});
+
+
+test('generated-ID insert removes a row when append persists and then throws', () => {
+  const h = harness([], false, true);
+  const record = { Name: 'Persist-then-throw', Project_ID: 'P-1' };
+  assert.throws(() => h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, record),
+    /mock append persisted before transport failure/);
+  assert.equal(record.Baseline_ID, 'BL-001');
+  assert.equal(h.rows.length, 1, 'the partially appended data row must be removed');
+  assert.ok(h.events.includes('deleteRow:2'), 'compensation must delete the unique generated-ID row');
+  assert.ok(h.events.includes('invalidate:Project_Baselines'));
+  assert.ok(h.events.includes('unlock'));
 });
 
 test('helper rejects a missing ID column before attempting a write and releases lock', () => {
@@ -143,6 +171,17 @@ test('progress log create path uses atomic ID insert and keeps update behavior',
 });
 
 
+test('Main WBS save defaults an omitted WBS_Code to the atomically generated Main_WBS_ID', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiSaveMainWbs(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('String(createdRecord.WBS_Code || generatedId).trim()'));
+  assert.ok(fn.includes('assertUniqueMainWbsCode(resolvedCode, generatedId)'));
+  assert.ok(fn.includes('WBS_Code: mainWbsCode'));
+});
+
+
 test('Main WBS create path uses atomic generated ID insert and retains edit path', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiSaveMainWbs(');
@@ -154,31 +193,14 @@ test('Main WBS create path uses atomic generated ID insert and retains edit path
 });
 
 
-test('retired Sub WBS API blocks new writes', () => {
+test('retired Sub-WBS API and table are absent from the active source', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-  const start = code.indexOf('function apiSaveSubWbs(');
-  const end = code.indexOf('\nfunction ', start + 1);
-  const fn = code.slice(start, end < 0 ? code.length : end);
-  assert.match(fn, /Sub WBS is a retired legacy hierarchy level and cannot be created or updated/);
-  assert.doesNotMatch(fn, /saveRecordAndAuditUnderLock_|insertRecordWithGeneratedId_|updateRecordById_/);
+  const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  assert.equal(code.includes('function apiSaveSubWbs('), false);
+  assert.doesNotMatch(code, /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID|subWbs|legacySubWbs/);
+  assert.doesNotMatch(database, /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID/);
 });
 
-
-
-test('legacy Sub WBS cannot be edited and dependent records remain protected on deletion', () => {
-  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-  const saveStart = code.indexOf('function apiSaveSubWbs(');
-  const saveEnd = code.indexOf('\nfunction ', saveStart + 1);
-  const saveFn = code.slice(saveStart, saveEnd < 0 ? code.length : saveEnd);
-  assert.match(saveFn, /Sub WBS is a retired legacy hierarchy level/);
-
-  const deleteStart = code.indexOf('function apiDeleteWbsRecord(');
-  const deleteEnd = code.indexOf('\nfunction ', deleteStart + 1);
-  const deleteFn = code.slice(deleteStart, deleteEnd < 0 ? code.length : deleteEnd);
-  for (const field of ['Sub_WBS_ID', 'Related_Sub_WBS_ID']) {
-    assert.ok(deleteFn.includes(field), field + ' legacy references must remain part of deletion preflight');
-  }
-});
 test('project-control registry create path uses configured atomic ID helper and update remains intact', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiSaveProjectControlRecord(');
@@ -244,6 +266,96 @@ test('provided-ID insert helper checks duplicates and appends under a single scr
   assert.throws(()=>fn2('Project_Baselines','Baseline_ID','BL-001',{}),/Duplicate ID/);
 });
 
+
+test('caller-ID insert removes a row when append persists and then throws', () => {
+  const dbSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const start = dbSource.indexOf('function insertRecordWithProvidedId_(');
+  const end = dbSource.indexOf('\nfunction ', start + 1);
+  const helper = dbSource.slice(start, end < 0 ? dbSource.length : end);
+  const headers = ['Name', 'Project_ID', 'Baseline_ID', 'Remarks'];
+  const rows = [headers];
+  const events = [];
+  const sheet = {
+    getLastColumn: () => headers.length,
+    getLastRow: () => rows.length,
+    getRange(row, col, numRows, numCols) {
+      return {
+        getValues() {
+          if (row === 1) return [headers.slice(col - 1, col - 1 + numCols)];
+          return rows.slice(row - 1, row - 1 + numRows).map(values => values.slice(col - 1, col - 1 + numCols));
+        },
+        setValues(values) {
+          rows.push(values[0]);
+          throw new Error('mock caller-ID append persisted before transport failure');
+        }
+      };
+    },
+    deleteRow(rowNumber) { events.push('deleteRow:' + rowNumber); rows.splice(rowNumber - 1, 1); }
+  };
+  let lockHeld = false;
+  const lock = {
+    hasLock: () => lockHeld,
+    waitLock: () => { lockHeld = true; },
+    releaseLock: () => { lockHeld = false; events.push('unlock'); }
+  };
+  const context = {
+    LockService: { getScriptLock: () => lock },
+    getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }),
+    invalidateTableCache_: tab => events.push('invalidate:' + tab),
+    String, Error
+  };
+  const insert = vm.runInNewContext('(' + helper + ')', context);
+  assert.throws(() => insert('Project_Baselines', 'Baseline_ID', 'BL-900', {
+    Name: 'Caller ID partial row', Project_ID: 'P-1'
+  }), /mock caller-ID append persisted before transport failure/);
+  assert.equal(rows.length, 1, 'the partially appended caller-ID row must be removed');
+  assert.ok(events.includes('deleteRow:2'));
+  assert.ok(events.includes('invalidate:Project_Baselines'));
+  assert.ok(events.includes('unlock'));
+});
+
+
+test('caller-ID insert preserves a changed same-ID row when append compensation runs', () => {
+  const dbSource = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const start = dbSource.indexOf('function insertRecordWithProvidedId_(');
+  const end = dbSource.indexOf('\nfunction ', start + 1);
+  const helper = dbSource.slice(start, end < 0 ? dbSource.length : end);
+  const headers = ['Name', 'Project_ID', 'Baseline_ID', 'Remarks'];
+  const rows = [headers];
+  const events = [];
+  const sheet = {
+    getLastColumn: () => headers.length,
+    getLastRow: () => rows.length,
+    getRange(row, col, numRows, numCols) {
+      return {
+        getValues() {
+          if (row === 1) return [headers.slice(col - 1, col - 1 + numCols)];
+          return rows.slice(row - 1, row - 1 + numRows).map(values => values.slice(col - 1, col - 1 + numCols));
+        },
+        setValues(values) {
+          rows.push(values[0].slice());
+          rows[rows.length - 1][0] = 'external edit';
+          throw new Error('mock caller-ID append persisted then changed');
+        }
+      };
+    },
+    deleteRow(rowNumber) { events.push('deleteRow:' + rowNumber); rows.splice(rowNumber - 1, 1); }
+  };
+  let lockHeld = false;
+  const lock = { hasLock: () => lockHeld, waitLock: () => { lockHeld = true; }, releaseLock: () => { lockHeld = false; events.push('unlock'); } };
+  const context = { LockService: { getScriptLock: () => lock }, getMasterSpreadsheet_: () => ({ getSheetByName: () => sheet }), invalidateTableCache_: tab => events.push('invalidate:' + tab), String, Error };
+  const insert = vm.runInNewContext('(' + helper + ')', context);
+  let failure;
+  try { insert('Project_Baselines', 'Baseline_ID', 'BL-900', { Name: 'Caller ID partial row', Project_ID: 'P-1' }); } catch (error) { failure = error; }
+  assert.match(String(failure && failure.message), /automatic rollback was incomplete.*Caller-ID row changed/);
+  assert.equal(failure.rollbackFailed, true, 'outer transactions must be told that insert compensation was incomplete');
+  assert.equal(rows.length, 2, 'unexpected same-ID row must remain for controlled review');
+  assert.equal(rows[1][0], 'external edit');
+  assert.ok(!events.some(event => event.startsWith('deleteRow:')));
+  assert.ok(events.includes('invalidate:Project_Baselines'));
+  assert.ok(events.includes('unlock'));
+});
+
 test('project creation uses atomic insert for generated IDs and locked duplicate-check insert for caller IDs', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiCreateProject(');
@@ -269,7 +381,8 @@ test('Security generated-ID creation paths use atomic insert helpers', () => {
   const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
   assert.ok(security.includes("insertRecordWithGeneratedId_(tabName, 'Permission_ID', 'PRM', 4, values)"));
   assert.ok(security.includes("insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows)"));
-  assert.equal((security.match(/insertRecordWithGeneratedId_\(DB_CONFIG\.TABS\.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord\)/g) || []).length, 2);
+  assert.equal((security.match(/insertRecordWithGeneratedId_\(DB_CONFIG\.TABS\.AUTH_SESSIONS, 'Session_ID', 'SES', 6, sessionRecord\)/g) || []).length, 0);
+  assert.equal((security.match(/saveRecordAndAuditUnderLock_\(\s*DB_CONFIG\.TABS\.AUTH_SESSIONS, 'Session_ID', sessionRecord, false, null, 'SES', 6/g) || []).length, 2);
   assert.ok(security.includes("insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', 'AUD', 5, auditRecord)"));
   assert.ok(security.includes("Credential_ID: ''"));
   assert.match(security, /Session_ID:\s*''/);
@@ -325,7 +438,6 @@ test('project-controls registry rendering escapes untrusted text and restricts l
   const start = html.indexOf('function renderControlsRegistryShell(');
   const end = html.indexOf('\nfunction ', start + 1);
   const shell = html.slice(start, end < 0 ? html.length : end);
-  assert.ok(shell.includes("escapeHtmlSafe_(s.id)"));
   assert.ok(shell.includes("escapeHtmlSafe_(f.label)"));
   assert.ok(shell.includes("escapeHtmlSafe_(o)"));
   assert.ok(shell.includes("escapeHtmlSafe_(s)"));
@@ -370,7 +482,6 @@ test('WBS, baseline, portfolio, project register, and filter renderers escape dy
   const required = [
     "escapeHtmlSafe_(m.Main_WBS_ID)",
     "escapeHtmlSafe_(m.WBS_Weight == null || m.WBS_Weight === '' ? '—' : m.WBS_Weight)",
-    "escapeHtmlSafe_(s.WBS_Weight == null || s.WBS_Weight === '' ? '—' : s.WBS_Weight)",
     "escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)",
     "escapeHtmlSafe_(d.Lag_Or_Lead_Days || 0)",
     "escapeHtmlSafe_(b.Approved_By || '-')",
@@ -499,7 +610,6 @@ test('baseline snapshot helper reads project-filtered tables and active dependen
   const helper = code.slice(start, end < 0 ? code.length : end);
   const sheets = {
     Main_WBS: [['Main_WBS_ID','Project_ID','Module_Name'],['MWBS-001','PRJ-001','Main One'],['MWBS-002','PRJ-002','Other Project']],
-    Sub_WBS: [['Sub_WBS_ID','Project_ID','Task_Name'],['SWBS-001','PRJ-001','Sub One']],
     Activities_Schedule: [['Activity_ID','Project_ID','Activity_Name'],['ACT-0001','PRJ-001','Activity One']],
     Schedule_Dependencies: [['Dependency_ID','Project_ID','Status'],['DEP-0001','PRJ-001','Active'],['DEP-0002','PRJ-001','Inactive'],['DEP-0003','PRJ-002','Active']]
   };
@@ -507,11 +617,10 @@ test('baseline snapshot helper reads project-filtered tables and active dependen
   Object.entries(sheets).forEach(([name,rows])=>{
     sheetObjs[name]={getLastColumn:()=>rows[0].length,getLastRow:()=>rows.length,getRange(r,c,nr,nc){return {getValues:()=>rows.slice(r-1,r-1+nr).map(row=>row.slice(c-1,c-1+nc))};}};
   });
-  const fn=vm.runInNewContext('('+helper+')',{getMasterSpreadsheet_:()=>({getSheetByName:name=>sheetObjs[name]}),DB_CONFIG:{TABS:{MAIN_WBS:'Main_WBS',SUB_WBS:'Sub_WBS',ACTIVITIES:'Activities_Schedule',DEPENDENCIES:'Schedule_Dependencies'}},getNowTimestamp_:()=> '2026-11-28T00:00:00Z',isActiveDependencyRecord_:r=>r.Status==='Active',String,Error});
+  const fn=vm.runInNewContext('('+helper+')',{getMasterSpreadsheet_:()=>({getSheetByName:name=>sheetObjs[name]}),DB_CONFIG:{TABS:{MAIN_WBS:'Main_WBS',ACTIVITIES:'Activities_Schedule',DEPENDENCIES:'Schedule_Dependencies'}},getNowTimestamp_:()=> '2026-11-28T00:00:00Z',isActiveDependencyRecord_:r=>r.Status==='Active',String,Error});
   const snapshot=fn('PRJ-001');
   assert.equal(snapshot.capturedAt,'2026-11-28T00:00:00Z');
   assert.equal(snapshot.mainWbs.length,1);
-  assert.equal(snapshot.subWbs.length,1);
   assert.equal(snapshot.activities.length,1);
   assert.equal(snapshot.dependencies.length,1);
   assert.equal(snapshot.dependencies[0].Dependency_ID,'DEP-0001');
@@ -565,7 +674,14 @@ test('password credential username uniqueness is checked inside atomic insertion
   const fn = security.slice(start, end < 0 ? security.length : end);
   assert.ok(fn.includes("insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows)"));
   assert.ok(fn.includes("rows.some(row => String(row[usernameIndex] || '').trim().toLowerCase() === normalized)"));
-  assert.ok(!fn.includes("getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS)"));
+  const insert = fn.indexOf("insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows)");
+  const callbackEnd = fn.indexOf("\n  });", insert);
+  const uniqueness = fn.indexOf("rows.some(row => String(row[usernameIndex] || '').trim().toLowerCase() === normalized)");
+  const readback = fn.indexOf("const persistedMatches = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS)", callbackEnd);
+  assert.ok(insert >= 0 && callbackEnd > insert && uniqueness > insert && uniqueness < callbackEnd,
+    'username uniqueness must remain inside the atomic generated-ID insertion callback');
+  assert.ok(readback > callbackEnd,
+    'post-insert read-back is allowed only after the atomic uniqueness check and append complete');
 });
 
 
@@ -605,23 +721,77 @@ test('user creation compensates partial cross-sheet writes while retaining the o
   assert.ok(fn.includes('attemptRollback(\'project assignments\''));
   assert.ok(fn.includes('attemptRollback(\'password credentials\''));
   assert.ok(fn.includes('attemptRollback(\'user profile\''));
+  assert.ok(fn.includes('createdUserAfterImage = Object.assign({}, createdUserMatches[0])'));
+  assert.ok(fn.includes('Created user differs from its transaction after-image; deletion is unsafe.'));
+  assert.ok(fn.includes('Partially persisted user differs from its generated insert payload; deletion is unsafe.'));
+
   assert.ok(fn.includes('automatic rollback was incomplete'));
   assert.match(fn, /throw error;\s*\} finally \{\s*lock\.releaseLock\(\);/);
 });
 
 
-test('user creation rollback restores pre-existing legacy email assignments instead of deleting them', () => {
+test('password credential creation exposes its generated insert image before a partial append can throw', () => {
+  const security = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+  const start = security.indexOf('function createPasswordCredential_(userId, username, password, creationState) {');
+  const open = security.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < security.length; i += 1) {
+    if (security[i] === '{') depth += 1;
+    if (security[i] === '}') { depth -= 1; if (depth === 0) { end = i + 1; break; } }
+  }
+  assert.ok(start >= 0 && end > start);
+  const context = {
+    ensureHybridAuthTables_: () => {},
+    Utilities: { Charset: { UTF_8: 'UTF_8' }, DigestAlgorithm: { SHA_256: 'SHA_256' }, base64EncodeWebSafe: () => 'encoded-salt', computeDigest: () => [] },
+    authRandomToken_: () => 'random-token',
+    hashPassword_: () => 'password-hash',
+    getNowTimestamp_: () => '2026-12-08 00:00:00',
+    DB_CONFIG: { TABS: { AUTH_CREDENTIALS: 'Auth_Credentials' } },
+    insertRecordWithGeneratedId_: (tab, idField, prefix, pad, record) => {
+      record[idField] = 'CRD-00001';
+      throw new Error('credential append persisted then threw');
+    }
+  };
+  vm.createContext(context);
+  const create = vm.runInContext('(' + security.slice(start, end) + ')', context);
+  const state = { record: null };
+  assert.throws(() => create('USR-001', 'new.user', 'long-temporary-password', state), /credential append persisted then threw/);
+  assert.equal(state.record.Credential_ID, 'CRD-00001',
+    'the exact generated credential ID must remain available to the outer compensation');
+});
+
+test('user creation credential rollback removes only the exact transaction-created credential', () => {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+  const start = code.indexOf('function apiCreateUser(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  const fn = code.slice(start, end < 0 ? code.length : end);
+  assert.ok(fn.includes('credentialCreationAttempted = true'));
+  assert.ok(fn.includes('credentialCreationState.record'));
+  assert.ok(fn.includes('Created credential identity is missing, duplicated, or accompanied by unexpected rows; cleanup is unsafe.'));
+  assert.ok(fn.includes('Created credential differs from its generated insert image; deletion is unsafe.'));
+  assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', [credentialId])"));
+  assert.ok(fn.includes('Created credential cleanup readback found a row that remains.'));
+});
+
+test('user creation assignment rollback restores legacy rows only from exact transaction after-images', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
   const start = code.indexOf('function apiCreateUser(');
   const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end < 0 ? code.length : end);
   assert.ok(fn.includes('originalEmailAssignments ='));
-  assert.ok(fn.includes('originalEmailAssignments.forEach(function (row)'));
-  assert.ok(fn.includes('const originalsById = {}'));
-  assert.ok(fn.includes('updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, \'Assignment_ID\', row.Assignment_ID, restored)'));
-  assert.ok(fn.includes('rowsToDelete.push(row.Assignment_ID)'));
+  assert.ok(fn.includes('assignmentSyncAttempted = true'));
+  assert.ok(fn.includes('assignmentAfterImages = Object.create(null)'));
+  assert.ok(fn.includes('An unrelated assignment field changed during user creation; after-image is unsafe'));
+  assert.ok(fn.includes('Existing assignment differs from both before-image and intended new-user sync'));
+  assert.ok(fn.includes('Created assignment differs from its transaction after-image; deletion is unsafe'));
+  assert.ok(fn.includes('Created assignment is missing, ambiguous, or changed from its transaction after-image'));
+  assert.ok(fn.includes('Original assignment differs from its transaction after-image; restoration is unsafe'));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', id, restore)"));
+  assert.ok(!fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', row.Assignment_ID, restored)"),
+    'user creation rollback must not blindly overwrite a stale assignment snapshot');
+  assert.ok(!fn.includes('insertRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, [row])'),
+    'user creation rollback must not recreate an assignment that disappeared outside the transaction');
 });
-
 
 test('apiUpdateUser snapshots and compensates all related records when a post-write step fails', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
@@ -634,8 +804,17 @@ test('apiUpdateUser snapshots and compensates all related records when a post-wr
   assert.ok(fn.includes('sessions: oldSessions'));
   assert.ok(fn.includes('assignments: oldAssignments'));
   assert.ok(fn.includes('trustedAdminEmails: oldTrustedAdminEmails'));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', userId, rollbackSnapshots.user)"));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', session.Session_ID, session)"));
+  assert.ok(fn.includes("updatedUserAfterImage = Object.assign({}, result.updated)"));
+  assert.ok(fn.includes("matchesImage(current, updatedUserAfterImage)"));
+  assert.ok(fn.includes("User profile differs from the attempted update after-image; restoration is unsafe"));
+  assert.ok(fn.includes("assertAuthSessionRollbackMatchesBeforeImage_(currentSession, session, userId)"));
+  assert.ok(fn.includes("currentRevokedAt !== sessionRevocationTimestamp"));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', sessionId, {"));
+  assert.ok(fn.includes("if (!sessionRevocationAttempted) return;"));
+  assert.ok(fn.includes("Session disappeared during rollback; restoration is unsafe"));
+  assert.ok(!fn.includes("insertRecords_(DB_CONFIG.TABS.AUTH_SESSIONS, [session])"),
+    'user update rollback must not recreate a session that disappeared outside the transaction');
+  assert.ok(fn.includes("Session restoration errors"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', createdIds)"));
   assert.ok(fn.includes('setTrustedAdminEmails_(rollbackSnapshots.trustedAdminEmails)'));
   assert.ok(fn.includes('automatic rollback was incomplete'));
@@ -673,12 +852,14 @@ test('project progress recalculation snapshots and restores project and active h
   const end = db.indexOf('function runPMSecurityMigration_()', start + 1);
   const fn = db.slice(start, end < 0 ? db.length : end);
   assert.ok(fn.includes('progressSnapshots = {'));
-  assert.ok(fn.includes('Project_ID: project.Project_ID'));
-  assert.ok(fn.includes('Overall_Planned_Progress: project.Overall_Planned_Progress'));
-  assert.match(fn, /Planned_Progress:\s*row\.Planned_Progress,\s*Actual_Progress:\s*row\.Actual_Progress/);
-  assert.ok(fn.includes('mainWbs: mainWbsList.map'));
-  assert.ok(!fn.includes('subWbs: subWbsList.map'), 'legacy Sub WBS must not be included in active progress snapshots');
-  assert.ok(!fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"), 'legacy Sub WBS rows must never receive progress writes');
+  assert.ok(fn.includes('project: Object.assign({}, project)'),
+    'the project rollback snapshot must retain its full ownership and before-image fields');
+  assert.ok(fn.includes('mainWbs: mainWbsList.map(row => Object.assign({}, row))'),
+    'Main WBS rollback snapshots must retain full rows, including Project_ID');
+  assert.ok(fn.includes('progressExpectedAfter.mainWbs, pid)'),
+    'progress rollback must bind each restore to the project being recalculated');
+  assert.doesNotMatch(fn, /SUB_WBS|Sub_WBS_ID|subWbs/, 'retired Sub-WBS must not be included in active progress snapshots');
+  assert.doesNotMatch(fn, /batchUpdateRecordsById_\(DB_CONFIG\.TABS\.SUB_WBS/, 'retired Sub-WBS rows must never receive progress writes');
   assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'"));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID'"));
   assert.ok(fn.includes('Project progress recalculation failed and rollback was incomplete'));
@@ -717,8 +898,10 @@ test('progress log review restores approval, activity, and audit state if schedu
   assert.ok(fn.includes('activitySnapshot ='));
   assert.ok(fn.includes('priorAuditIds ='));
   assert.ok(fn.includes('Progress review failed and automatic rollback was incomplete'));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, existing)"));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID"));
+  assert.ok(fn.includes("restoreProgressLogIfUnchanged_(logId, pid, prevClean, patch)"));
+  assert.ok(fn.includes("restoreProgressLogActivityIfUnchanged_(existing.Activity_ID, pid, activitySnapshot, expectedActivityAfterImage)"));
+  assert.ok(fn.includes("progressPersistedFieldsMatch_(persistedLog, expectedLogAfterImage, Object.keys(patch))"));
+  assert.ok(fn.includes("progressPersistedFieldsMatch_(persistedActivity, expectedActivityAfterImage, Object.keys(actPatch))"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
 });
 
@@ -732,7 +915,14 @@ test('user activation and deactivation compensate profile, sessions, allowlist, 
   assert.ok(fn.includes('oldTrustedAdminEmails ='));
   assert.ok(fn.includes('priorAuditIds ='));
   assert.ok(fn.includes('User activation/deactivation failed and automatic rollback was incomplete'));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, targetUser)"));
+  assert.ok(fn.includes('userMutationAttempted = true;'));
+  assert.ok(fn.includes('if (!userMutationAttempted) return;'));
+  assert.ok(fn.includes('const expectedUpdatedAt = String(userUpdateTimestamp'));
+  assert.ok(fn.includes("User_ID is missing or ambiguous during status rollback; restoration is unsafe"));
+  assert.ok(fn.includes("User profile differs from the status-change before-image; restoration is unsafe"));
+  assert.ok(fn.includes("User status fields changed after the attempted status update; restoration is unsafe"));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, restorePatch)"));
+  assert.ok(!fn.includes("updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, targetUser)"));
   assert.ok(fn.includes("setTrustedAdminEmails_(oldTrustedAdminEmails)"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
 });
@@ -758,7 +948,7 @@ test('project-scoped delete APIs serialize authorization and compensate delete/a
   assert.ok(wbs.includes("changeSetValidateDeleteSafety_('scope', recordId, pid, existing, null)"));
   assert.ok(wbs.includes("changeSetValidateDeleteSafety_('schedule', recordId, pid, existing, null)"));
   assert.ok(wbs.includes('changeSetHasProjectReference_'));
-  assert.ok(wbs.includes('Cannot delete this Sub WBS'));
+  assert.doesNotMatch(wbs, /type === 'sub'|SUB_WBS|Sub_WBS_ID/);
   const helper = code.slice(code.indexOf('function deleteRecordWithAuditRollbackUnderLock_'), code.indexOf('function apiDeleteWbsRecord('));
   assert.ok(helper.includes('automatic rollback was incomplete'));
   assert.ok(helper.includes('insertRecords_(tabName, [snapshot])'));
@@ -793,7 +983,9 @@ test('weekly report and workload saves use transactional audit rollback helper',
   const helperEnd = code.indexOf('\nfunction ', helperStart + 10);
   const helper = code.slice(helperStart, helperEnd < 0 ? code.length : helperEnd);
   assert.ok(helper.includes('writeAuditLog_(ctx, action'));
-  assert.ok(helper.includes('updateRecordById_(tabName, idColumn, attemptedRecordId, snapshot)'));
+  assert.ok(helper.includes('findRecordRowById_(tabName, idColumn, attemptedRecordId)'));
+  assert.ok(helper.includes('restorePatch'));
+  assert.ok(helper.includes('expected transaction after-image'));
   assert.ok(helper.includes('deleteRecordsByIds_(tabName, idColumn, [attemptedRecordId])'));
   assert.ok(helper.includes('automatic rollback was incomplete'));
 });
@@ -834,21 +1026,25 @@ test('dedicated financial delete runs EVM reference preflight before deleting', 
     'financial delete must run reference preflight before deleting');
 });
 
-test('financial and workload writes validate project-owned WBS references before persistence', () => {
+test('financial, procurement and workload writes validate Main WBS references before persistence', () => {
   const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
-  for (const [name, domain] of [
-    ['apiSaveFinancialItem', 'cost'],
-    ['apiSaveProcurementItem', 'cost'],
-    ['apiSaveTeamWorkloadAssignment', 'resources']
-  ]) {
+  for (const name of ['apiSaveFinancialItem', 'apiSaveProcurementItem']) {
     const start = code.indexOf('function ' + name + '(');
     const end = code.indexOf('\\nfunction ', start + 10);
     const fn = code.slice(start, end < 0 ? code.length : end);
-    const validation = "changeSetValidateProjectReferences_('" + domain + "', pid, record)";
-    assert.ok(fn.includes(validation), name + ' must validate WBS ownership');
+    const validation = "changeSetValidateProjectReferences_('cost', pid, record)";
+    assert.ok(fn.includes(validation), name + ' must validate Main WBS ownership');
     assert.ok(fn.indexOf(validation) < fn.indexOf('saveRecordAndAuditUnderLock_'),
       name + ' must validate references before writing');
   }
+  const start = code.indexOf('function apiSaveTeamWorkloadAssignment(');
+  const end = code.indexOf('\\nfunction ', start + 10);
+  const workload = code.slice(start, end < 0 ? code.length : end);
+  const validation = "findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID)";
+  assert.ok(workload.includes(validation), 'workload must resolve the direct Main WBS');
+  assert.ok(workload.includes("assertRecordProjectOwnership_(main, pid, 'Workload Module')"));
+  assert.ok(workload.indexOf(validation) < workload.indexOf('saveRecordAndAuditUnderLock_'),
+    'workload must validate Main WBS before writing');
 });
 
 
@@ -917,8 +1113,16 @@ test('administrator password reset restores credential, sessions, and audit on p
   assert.ok(fn.includes('oldCredential = Object.assign({}, credential)'));
   assert.ok(fn.includes('oldSessions ='));
   assert.ok(fn.includes('Password reset failed and automatic rollback was incomplete'));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, oldCredential)"));
+  assert.ok(fn.includes('resetCredentialPatch = {'));
+  assert.ok(fn.includes('Credential record differs from the password-reset before-image; restoration is unsafe'));
+  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', oldCredential.Credential_ID, restorePatch)"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
+  assert.ok(fn.includes('oldSessions.forEach(function(row)'));
+  assert.ok(fn.includes('catch (deleteError)'), 'each newly created session cleanup must be isolated');
+  assert.ok(fn.includes('catch (restoreError)'), 'each prior session restoration must be isolated');
+  assert.ok(fn.includes('invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS)'));
+  assert.ok(fn.includes('Duplicate Session_ID; restoration is unsafe'));
+  assert.ok(fn.includes('Session rollback errors'));
 });
 
 test('WBS archive/restore uses transactional audit helper', () => {
@@ -1002,7 +1206,7 @@ test('weighted progress recalculation restores project and WBS fields if audit f
   assert.ok(fn.includes('Weighted progress recalculation failed and automatic rollback was incomplete'));
   assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, snapshots.project)"));
   assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID'"));
-  assert.ok(fn.includes("batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID'"));
+  assert.doesNotMatch(fn, /SUB_WBS|Sub_WBS_ID/);
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newIds)"));
 });
 
@@ -1076,3 +1280,21 @@ test('Main WBS and Activity deletion refresh progress and restore record plus au
   assert.ok(restore > 0 && auditCleanup > restore && restoreRollup > auditCleanup,
     'failed recalculation must restore the hierarchy record, remove the new delete audit, then restore the prior roll-up');
 });
+
+
+test('generated-ID insert preserves a changed same-ID row when append compensation runs', () => {
+  const h = harness([], false, false, true);
+  const record = { Name: 'Expected row', Project_ID: 'P-1' };
+  let failure;
+  try { h.fn('Project_Baselines', 'Baseline_ID', 'BL', 3, record); } catch (error) { failure = error; }
+  assert.match(String(failure && failure.message), /automatic rollback was incomplete.*Generated-ID row changed/);
+  assert.equal(failure.rollbackFailed, true, 'outer transactions must be told that insert compensation was incomplete');
+  assert.equal(h.rows.length, 2, 'unexpected same-ID row must remain for controlled review');
+  assert.equal(h.rows[1][0], 'external edit');
+  assert.ok(!h.events.some(event => event.startsWith('deleteRow:')), 'compensation must not delete an externally changed row');
+  assert.ok(h.events.includes('invalidate:Project_Baselines'));
+  assert.ok(h.events.includes('unlock'));
+});
+
+
+

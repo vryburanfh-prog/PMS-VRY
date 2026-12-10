@@ -66,10 +66,21 @@ test('rejects dates outside the selected period and ignores records for other pr
   const result = buildApprovedEvmPeriodInput({
     ...input,
     earnedValueEvidence: [...earnedValueEvidence, { ...earnedValueEvidence[0], EV_Evidence_ID: 'EV-OTHER', Project_ID: 'P-OTHER' }],
-    actualCostRecords: [...actualCostRecords, { ...actualCostRecords[0], Actual_Cost_ID: 'AC-OTHER', Control_Period: '2027-01' }]
+    actualCostRecords: [...actualCostRecords, { ...actualCostRecords[0], Actual_Cost_ID: 'AC-OTHER', Control_Period: '2027-01', Cost_Date: '2027-01-02' }]
   });
   assert.equal(result.ev, 200);
   assert.equal(result.ac, 150);
+});
+
+test('rejects an as-of EV or AC record assigned to an unknown or mismatched control period', () => {
+  assert.throws(() => buildApprovedEvmPeriodInput({
+    ...input,
+    earnedValueEvidence: [{ ...earnedValueEvidence[0], Control_Period: '2026-11' }]
+  }), /outside the selected control period/);
+  assert.throws(() => buildApprovedEvmPeriodInput({
+    ...input,
+    actualCostRecords: [{ ...actualCostRecords[0], Control_Period: '2027-01' }]
+  }), /outside the selected control period/);
 });
 
 test('period calculator derives EV and AC from approved source records rather than caller-supplied totals', () => {

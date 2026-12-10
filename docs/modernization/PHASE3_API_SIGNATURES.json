@@ -6,7 +6,7 @@
     "EVM.gs",
     "ChangeSet.gs"
   ],
-  "generatedAt": "2026-12-04",
+  "generatedAt": "2026-12-06",
   "applicationEndpointCount": 107,
   "securityEntryPointCount": 5,
   "count": 112,
@@ -20,6 +20,19 @@
         "rawChangeSet"
       ],
       "guard": "authenticated context check + project-scoped Approvals permission guard"
+    },
+    {
+      "file": "ChangeSet.gs",
+      "name": "apiReconcileChangeSetJournal",
+      "parameters": [
+        "projectId",
+        "changeSetId",
+        "expectedStatus",
+        "expectedFingerprint",
+        "disposition",
+        "evidence"
+      ],
+      "guard": "trusted Administrator only + ScriptLock + immutable request fingerprint + before-image attestation + journal-only disposition"
     },
     {
       "file": "Code.gs",
@@ -581,14 +594,6 @@
     },
     {
       "file": "Code.gs",
-      "name": "apiSaveSubWbs",
-      "parameters": [
-        "payload"
-      ],
-      "guard": "specialized privileged WBS guard"
-    },
-    {
-      "file": "Code.gs",
       "name": "apiSaveTask",
       "parameters": [
         "payload"
@@ -990,7 +995,8 @@
         "functionName",
         "args",
         "token",
-        "requestIdValue"
+        "requestIdValue",
+        "idempotencyKeyValue"
       ],
       "guard": "authenticated dispatcher gateway with versioned response envelope"
     },

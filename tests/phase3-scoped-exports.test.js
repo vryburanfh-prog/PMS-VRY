@@ -27,6 +27,17 @@ function extract(source, name) {
 
 const exportSource = extract(code, 'apiExportScopedDatasetCsv');
 
+function assertUniqueExportRows(rows, field, label) {
+  const seen = new Set();
+  (Array.isArray(rows) ? rows : []).forEach((row, index) => {
+    const id = String(row && row[field] || '').trim();
+    if (!id) throw new Error(label + ' cannot continue: a visible row is missing ' + field + ' (row index ' + index + ').');
+    if (seen.has(id)) throw new Error(label + ' cannot continue: duplicate ' + field + ' "' + id + '" (row index ' + index + ').');
+    seen.add(id);
+  });
+  return true;
+}
+
 function runExport(dataset, rowsByTab, options) {
   const reads = [];
   const audits = [];
@@ -60,7 +71,11 @@ function runExport(dataset, rowsByTab, options) {
     writeAuditLog_: (...args) => audits.push(args),
     isPhase12AdminCtx_: () => false,
     resolvePhase12TabName_: kind => kind,
-    resolvePhase10PermCtx_: () => ({ email: 'pm@example.test' })
+    resolvePhase10PermCtx_: () => ({ email: 'pm@example.test' }),
+    assertUniqueProcurementIdsForRollup_: rows => assertUniqueExportRows(rows, 'Procurement_ID', 'Procurement CSV export'),
+    assertUniqueFinancialIdsForRollup_: rows => assertUniqueExportRows(rows, 'Financial_ID', 'Financial CSV export'),
+    assertUniqueProjectIdsForRollup_: rows => assertUniqueExportRows(rows, 'Project_ID', 'Portfolio CSV export'),
+    assertUniqueWorkloadAssignmentIds_: rows => assertUniqueExportRows(rows, 'Assignment_ID', 'Team Workload CSV export')
   };
   vm.createContext(context);
   const fn = vm.runInContext('(' + exportSource + ')', context);
@@ -83,7 +98,7 @@ test('schedule CSV export includes hierarchy and baseline rows but filters every
   });
   assert.equal(result.result.rowCount, 9);
   assert.deepEqual(JSON.parse(result.result.csvContent).map(row => row.Export_Record_Type),
-    ['Main_WBS', 'Activity', 'Sub_Activity', 'Task', 'Dependency', 'Schedule_Baseline', 'Project_Calendar_Assignment', 'Milestone', 'Deliverable']);
+    ['Main_WBS', 'Activity', 'Sub_Activity', 'Sub-Task', 'Dependency', 'Schedule_Baseline', 'Project_Calendar_Assignment', 'Milestone', 'Deliverable']);
   assert.ok(result.reads.includes('Main_WBS'));
   assert.deepEqual(result.permissionCalls, [['WBS_Schedule', 'export', 'P-1']]);
   assert.equal(result.audits.length, 1);
@@ -170,4 +185,77 @@ test('scoped exports fail rather than silently returning an empty dataset when a
   }, { readErrorTab: 'Activities' });
   assert.match(result.error.message, /Unable to read export source table "Activities": simulated source read failure/);
   assert.equal(result.audits.length, 0);
+});
+
+
+test('project module report exports reject ambiguous procurement and financial row identities after access and project scoping', () => {
+  const report = extract(code, 'apiGetProjectModuleReportData');
+  const permission = report.indexOf('var reportCtx = assertPermission_(spec[0], \'export\', pid);');
+  const read = report.indexOf('var rows = getTableRecords_(spec[1]).filter');
+  const procurement = report.indexOf("assertUniqueProcurementIdsForRollup_(rows, 'Project module report export');");
+  const financial = report.indexOf("assertUniqueFinancialIdsForRollup_(rows, 'Project module report export');");
+  const sanitize = report.indexOf('rows = rows.map(function(r)');
+  assert.ok(permission >= 0 && read > permission && procurement > read && financial > procurement && sanitize > financial,
+    'exports must authorize first, scope rows, reject missing/duplicate source identities, then project output fields');
+  assert.match(report, /spec\[0\] === 'Procurement_Logistics'/);
+  assert.match(report, /spec\[0\] === 'Financial_Monitoring'/);
+});
+
+
+test('scoped Procurement and Financial CSV exports reject ambiguous source IDs before serialization', () => {
+  const exportFn = extract(code, 'apiExportScopedDatasetCsv');
+  const procurementFilter = exportFn.indexOf("rows = readExportRows(resolvePhase12TabName_('procurement')).filter");
+  const procurementGuard = exportFn.indexOf("assertUniqueProcurementIdsForRollup_(rows, 'Procurement CSV export');");
+  const financialFilter = exportFn.indexOf("rows = readExportRows(resolvePhase12TabName_('financials')).filter");
+  const financialGuard = exportFn.indexOf("assertUniqueFinancialIdsForRollup_(rows, 'Financial CSV export');");
+  const serialize = exportFn.indexOf('const csvText = convertRecordsToCsv_(rows);');
+  assert.ok(procurementFilter >= 0 && procurementGuard > procurementFilter &&
+    financialFilter > procurementFilter && financialGuard > financialFilter && serialize > financialGuard,
+    'each export must scope records, validate unique source identities, and only then serialize CSV');
+  assert.match(exportFn, /resolvePhase10PermCtx_\('export', pid, \['Procurement_Logistics'/);
+  assert.match(exportFn, /resolvePhase10PermCtx_\('export', pid, \['Financial_Monitoring'/);
+});
+
+
+test('Procurement and Financial CSV exports reject missing and duplicate visible source identities', () => {
+  const duplicateProcurement = runExport('procurement', {
+    procurement: [
+      { Project_ID: 'P-1', Procurement_ID: 'PROC-1' },
+      { Project_ID: 'P-1', Procurement_ID: 'PROC-1' }
+    ]
+  });
+  assert.match(duplicateProcurement.error.message, /duplicate Procurement_ID/);
+  const missingProcurement = runExport('procurement', {
+    procurement: [{ Project_ID: 'P-1', Procurement_ID: '' }]
+  });
+  assert.match(missingProcurement.error.message, /missing Procurement_ID/);
+
+  const duplicateFinancial = runExport('financials', {
+    financials: [
+      { Project_ID: 'P-1', Financial_ID: 'FIN-1' },
+      { Project_ID: 'P-1', Financial_ID: 'FIN-1' }
+    ]
+  });
+  assert.match(duplicateFinancial.error.message, /duplicate Financial_ID/);
+  const missingFinancial = runExport('financials', {
+    financials: [{ Project_ID: 'P-1', Financial_ID: '' }]
+  });
+  assert.match(missingFinancial.error.message, /missing Financial_ID/);
+});
+
+
+test('portfolio CSV export rejects duplicate visible Project_ID values before serialization', () => {
+  const duplicatePortfolio = runExport('portfolio', {
+    projects: [
+      { Project_ID: 'P-1', Project_Name: 'Project One' },
+      { Project_ID: 'P-1', Project_Name: 'Duplicate Project One' }
+    ]
+  });
+  assert.match(duplicatePortfolio.error.message, /duplicate Project_ID/);
+  const exportFn = extract(code, 'apiExportScopedDatasetCsv');
+  const filter = exportFn.indexOf('rows = allProjs.filter');
+  const guard = exportFn.indexOf("assertUniqueProjectIdsForRollup_(rows, 'Portfolio CSV export');");
+  const serialize = exportFn.indexOf('const csvText = convertRecordsToCsv_(rows);');
+  assert.ok(filter >= 0 && guard > filter && serialize > guard,
+    'portfolio project identity validation must follow visibility filtering and precede CSV serialization');
 });

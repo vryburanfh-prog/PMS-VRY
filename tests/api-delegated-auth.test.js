@@ -75,7 +75,13 @@ test('bootstrap redacts credential fields and returns only active project assign
       { User_ID: 'U-1', Project_ID: 'P-2', Assignment_Status: 'Revoked', Is_Active: true },
       { User_ID: 'U-1', Project_ID: 'P-3', Assignment_Status: 'Active', Is_Active: false }
     ],
-    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value).toLowerCase())
+    isTruthySheetFlag_: value => value === true || ['true', 'yes', '1'].includes(String(value).toLowerCase()),
+    isProjectAssignmentActive_: assignment => {
+      const status = String(assignment && assignment.Assignment_Status || '').trim().toLowerCase();
+      const flagActive = !assignment || assignment.Is_Active === undefined || assignment.Is_Active === ''
+        ? true : (assignment.Is_Active === true || ['true', 'yes', '1'].includes(String(assignment.Is_Active).trim().toLowerCase()));
+      return (!status || status === 'active') && flagActive;
+    }
   })();
   assert.equal(result.success, true);
   assert.deepEqual(JSON.parse(JSON.stringify(result.users[0].Assigned_Project_IDs)), ['P-1']);
@@ -172,3 +178,72 @@ test('direct API-to-API delegation map is explicit and fully reviewed', () => {
   assert.deepEqual(actual, normalizedExpected,
     'Any new direct API delegation must be added to this map and receive an authorization-path test');
 });
+
+test('authenticated user project scope uses the canonical fail-closed assignment access policy', () => {
+  const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+  const start = securitySource.indexOf('function buildAuthenticatedUserContext_(');
+  assert.ok(start >= 0, 'buildAuthenticatedUserContext_ must exist in Security.gs');
+  const open = securitySource.indexOf('{', start);
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < securitySource.length; i++) {
+    if (securitySource[i] === '{') depth++;
+    if (securitySource[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start, 'buildAuthenticatedUserContext_ must have a complete function body');
+  const body = securitySource.slice(start, end);
+  assert.match(body, /isProjectAssignmentActive_\(a\)/,
+    'authenticated project scope must share the canonical assignment lifecycle/access policy');
+  assert.doesNotMatch(body, /statusActive\s*=\s*a\.Assignment_Status/,
+    'authentication must not independently treat unknown assignment lifecycle states as active');
+});
+
+
+test('password credential creation verifies the inserted row before user creation can commit', () => {
+  const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+  const start = securitySource.indexOf('function createPasswordCredential_(');
+  assert.ok(start >= 0, 'createPasswordCredential_ must exist in Security.gs');
+  const open = securitySource.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < securitySource.length; i++) {
+    if (securitySource[i] === '{') depth++;
+    if (securitySource[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  const body = securitySource.slice(start, end);
+  assert.match(body, /invalidateTableCache_\(DB_CONFIG\.TABS\.AUTH_CREDENTIALS\)/);
+  assert.match(body, /const persistedMatches = \(getTableRecords_\(DB_CONFIG\.TABS\.AUTH_CREDENTIALS\)/);
+  assert.match(body, /Password credential insert read-back did not match the intended fields/);
+});
+
+
+test('session revocation verifies every persisted Revoked_At after-image before returning', () => {
+  const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+  const start = securitySource.indexOf('function revokeUserAuthSessions_(');
+  assert.ok(start >= 0, 'revokeUserAuthSessions_ must exist in Security.gs');
+  const open = securitySource.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < securitySource.length; i++) {
+    if (securitySource[i] === '{') depth++;
+    if (securitySource[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  const body = securitySource.slice(start, end);
+  const write = body.indexOf("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID'");
+  const invalidate = body.indexOf('invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS)', write);
+  const readback = body.indexOf('const persistedSessions = assertUserAuthSessionIdentitiesUnique_(userId)', invalidate);
+  const beforeImage = body.indexOf('assertAuthSessionRollbackMatchesBeforeImage_(currentSession, originalSession, userId)', readback);
+  const afterImage = body.indexOf('Session revocation read-back did not match the intended after-image', beforeImage);
+  const catchBlock = body.indexOf('} catch (error)', afterImage);
+  assert.ok(write >= 0 && invalidate > write && readback > invalidate &&
+    beforeImage > readback && afterImage > beforeImage && catchBlock > afterImage,
+    'session revocation read-back must run inside the transaction try block so mismatch triggers compensation');
+});
+

@@ -1,4 +1,4 @@
-name: Push Phase 4 source to Integration Test Apps Script
+name: Push Phase 4 source to Integration Test Apps Script (source sync only)
 
 on:
   workflow_dispatch:
@@ -67,7 +67,9 @@ jobs:
           test -f appsscript.json || { echo "::error::The existing Apps Script manifest was not retrieved; refusing to push"; exit 1; }
           CLONED_SCRIPT_ID="$(node -p "require('./.clasp.json').scriptId")"
           test "$CLONED_SCRIPT_ID" = "$GAS_TEST_SCRIPT_ID" || { echo "::error::Cloned Script ID does not match GAS_TEST_SCRIPT_ID"; exit 1; }
-          echo "Cloned and verified the configured test Apps Script project."
+          node -e 'const manifest=require("./appsscript.json"); const mode=manifest && manifest.webapp && manifest.webapp.executeAs; if (mode !== "USER_ACCESSING") { console.error("::error::TEST Web App must retain USER_ACCESSING execution mode. Current mode: " + String(mode || "unset")); process.exit(1); } console.log("TEST Web App execution mode verified: USER_ACCESSING.");'
+          node -e 'const manifest=require("./appsscript.json"); const scopes=Array.isArray(manifest.oauthScopes)?manifest.oauthScopes:null; console.log("TEST Web App access mode: "+String(manifest.webapp&&manifest.webapp.access||"unset")); console.log("TEST manifest OAuth scopes: "+(scopes?JSON.stringify(scopes):"not explicitly declared; Apps Script derives scopes from source"));'
+          echo "Cloned, identity-checked, and execution-mode-checked the configured test Apps Script project."
 
       - name: Overlay all repository Apps Script server and HTML source while preserving test project configuration
         shell: bash
@@ -105,7 +107,8 @@ jobs:
           test "$CLONED_SCRIPT_ID" = "$GAS_TEST_SCRIPT_ID" || { echo "::error::Target identity check failed"; exit 1; }
           clasp push --force
           echo "All staged source files pushed to the verified GAS_TEST_SCRIPT_ID."
-          echo "No web-app deployment, migration, Start Fresh, or spreadsheet data operation was run."
+          echo "No web-app deployment, database migration, Start Fresh, or spreadsheet data operation was run."
+          echo "See docs/modernization/TEST_ENVIRONMENT_UPDATE_WORKFLOW.md for the gated next steps."
 
       - name: Pull back and verify uploaded source contents
         shell: bash
@@ -118,7 +121,7 @@ jobs:
           while IFS= read -r -d '' expected; do
             name="$(basename "$expected")"
             test -f "$name" || { echo "::error::Remote Apps Script file missing after pull: $name"; exit 1; }
-            cmp -s "$expected" "$name" || { echo "::error::Remote Apps Script content differs from Phase 3 source: $name"; exit 1; }
+            cmp -s "$expected" "$name" || { echo "::error::Remote Apps Script content differs from Phase 4 source: $name"; exit 1; }
             count=$((count + 1))
           done < <(find "$EXPECTED" -maxdepth 1 -type f -print0)
           test "$count" -gt 0

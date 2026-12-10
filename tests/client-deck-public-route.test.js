@@ -24,7 +24,9 @@ test('published deck lookup requires a well-formed token and published status', 
   assert.ok(start >= 0 && end > start, 'published-deck lookup must exist');
   const fn = code.slice(start, end);
   assert.ok(fn.includes('/^[a-f0-9]{32}$/i.test(cleanToken)'), 'token format must be validated');
-  assert.ok(fn.includes("String(d.Status || 'PUBLISHED') === 'PUBLISHED'"), 'only published decks may be returned');
+  assert.ok(fn.includes('const tokenMatches = decks.filter('), 'share tokens must be resolved across all matching rows');
+  assert.ok(fn.includes('if (tokenMatches.length !== 1)'), 'ambiguous share tokens must fail closed');
+  assert.ok(fn.includes("String(found.Status || 'PUBLISHED') !== 'PUBLISHED'"), 'only the single matching published deck may be returned');
   assert.ok(fn.includes("JSON.parse(found.Deck_JSON || '{}')"), 'stored snapshot must be returned as structured deck data');
 });
 
@@ -117,7 +119,7 @@ test('client presentation mutation rechecks project permission and assignment un
 
 test('published deck lookup returns only the projected public slide fields at runtime', () => {
   const start = code.indexOf('function apiGetPublishedClientDeckByToken(');
-  const end = code.indexOf('\\nfunction ', start + 1);
+  const end = code.indexOf('\nfunction ', start + 1);
   const fn = code.slice(start, end);
   const stored = {
     deckTitle: 'Client Update',
@@ -153,4 +155,48 @@ test('published deck lookup returns only the projected public slide fields at ru
   assert.equal(Object.prototype.hasOwnProperty.call(result.deck, 'speakerNotes'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(result.deck.slides[0], 'rawMetrics'), false);
   assert.equal(Object.prototype.hasOwnProperty.call(result.deck.slides[0], 'speakerNotes'), false);
+});
+
+
+test('client deck IDs resolve same-second collisions under the write lock before insertion', () => {
+  const start = code.indexOf('function apiGenerateClientPresentation(');
+  const end = code.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0 && end > start, 'client presentation generator must exist');
+  const api = code.slice(start, end);
+  const lock = api.indexOf('const deckLock = LockService.getScriptLock();');
+  const lockWait = api.indexOf('if (ownsDeckLock) deckLock.waitLock(10000);', lock);
+  const existing = api.indexOf('const existingIds =', lockWait);
+  const base = api.indexOf("const baseId = 'DECK-'", existing);
+  const collision = api.indexOf('while (existingIds.indexOf(deckId) !== -1)', base);
+  const update = api.indexOf("deckId = baseId + '-' + String(suffix).padStart(3, '0');", collision);
+  const payload = api.indexOf('fullDeckPayload.deckId = deckId;', update);
+  const insert = api.indexOf("insertRecordWithProvidedId_(CLIENT_DECKS_SHEET_, 'Deck_ID', deckId", payload);
+  assert.ok(lock >= 0 && lockWait > lock && existing > lockWait && base > existing &&
+    collision > base && update > collision && payload > update && insert > payload,
+    'deck ID read/check/suffix allocation and insertion must remain in one locked sequence');
+});
+
+
+test('published deck lookup fails closed when a share token matches multiple rows', () => {
+  const start = code.indexOf('function apiGetPublishedClientDeckByToken(');
+  const end = code.indexOf('\\nfunction ', start + 1);
+  const fn = code.slice(start, end);
+  const token = 'a'.repeat(32);
+  const rows = [
+    { Share_Token: token, Status: 'PUBLISHED', Deck_JSON: JSON.stringify({ deckTitle: 'First' }) },
+    { Share_Token: token, Status: 'PUBLISHED', Deck_JSON: JSON.stringify({ deckTitle: 'Second' }) }
+  ];
+  const context = {
+    CLIENT_DECKS_SHEET_: 'Client_Decks',
+    readSheetObjectsSafe_: () => rows
+  };
+  vm.createContext(context);
+  vm.runInContext(fn, context);
+  const result = context.apiGetPublishedClientDeckByToken(token.toUpperCase());
+  assert.equal(result.success, false);
+  assert.equal(result.error, 'Presentation not found or link has been archived.');
+  rows[1].Status = 'ARCHIVED';
+  const mixedStatus = context.apiGetPublishedClientDeckByToken(token);
+  assert.equal(mixedStatus.success, false,
+    'a published row must not be selected when another row carries the same bearer token');
 });

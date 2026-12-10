@@ -6,8 +6,7 @@
   <title>Project Portfolio & Controls System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer onload="window.dispatchEvent(new Event('pmo-google-id-loaded'))"></script>
-<style>
+  <style>
 :focus-visible { outline: 3px solid #6366f1 !important; outline-offset: 2px; }
 button, input, select, textarea { min-height: 2.25rem; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
@@ -140,11 +139,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           <div><label class="block text-xs font-semibold mb-1" for="auth-password">Password</label><input id="auth-password" type="password" required autocomplete="current-password" class="w-full border rounded-lg px-3 py-2" /></div>
           <button id="auth-login-button" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 font-semibold">Sign In</button>
         </form>
-        <div class="text-center text-xs text-slate-400 my-4">— or —</div>
-        <div id="google-signin-button" class="flex justify-center"></div>
-        <button type="button" onclick="retryGoogleAuthentication_()" class="w-full border border-slate-300 rounded-lg px-4 py-2 text-sm font-semibold hover:bg-slate-50 mt-2">Retry signed-in Google account</button>
+        <div class="flex items-center gap-3 my-5 text-xs text-slate-500" aria-hidden="true"><span class="flex-1 border-t border-slate-200"></span><span>or</span><span class="flex-1 border-t border-slate-200"></span></div>
+        <button id="auth-google-retry-button" type="button" onclick="retrySignedInGoogleAccount_()" class="w-full border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg px-4 py-2.5 font-semibold">Retry signed-in Google account</button>
         <p id="auth-login-message" class="text-sm text-rose-600 mt-3" role="alert"></p>
-        <p class="text-[11px] text-slate-400 mt-4 text-center">Administrators must use their trusted Google account.</p>
+        <p class="text-[11px] text-slate-400 mt-4 text-center">Google email users must use their registered Google account. Administrators must use their trusted Google account.</p>
       </section>
 
       <div id="error-box" class="hidden bg-red-50 border border-red-300 text-red-800 p-6 rounded-lg shadow-sm">
@@ -484,7 +482,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div class="mb-3 flex items-center gap-2"><span class="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">2</span><div><h4 class="text-sm font-semibold text-slate-800">Login and access</h4><p class="text-xs text-slate-500">Administrators must use a trusted Google account. Other roles may use password login.</p></div></div>
               <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <div><label for="new-user-role" class="mb-1 block text-xs font-semibold text-slate-700">System Role <span class="text-rose-600">*</span></label><select id="new-user-role" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="">Select role</option><option value="Administrator">Administrator</option><option value="Project Director">Project Director</option><option value="Project Manager">Project Manager</option><option value="Assistant Project Manager">Assistant Project Manager</option><option value="Management">Management</option><option value="Project Team Member">Project Team Member</option></select></div>
+                <div><label for="new-user-role" class="mb-1 block text-xs font-semibold text-slate-700">System Role <span class="text-rose-600">*</span></label><select id="new-user-role" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="">Select role</option><option value="Administrator">Administrator</option><option value="Project Director">Project Director</option><option value="Project Manager">Project Manager</option><option value="Assistant Project Manager">Assistant Project Manager</option><option value="Management">Management</option><option value="Project Team Member">Project Team Member</option><option value="Client">Client</option></select></div>
                 <div><label for="new-user-username" class="mb-1 block text-xs font-semibold text-slate-700">Username <span class="font-normal text-slate-400">(password login)</span></label><input id="new-user-username" type="text" autocomplete="off" placeholder="e.g. jdoe" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm" /></div>
                 <div><label for="new-user-password" class="mb-1 block text-xs font-semibold text-slate-700">Temporary Password</label><input id="new-user-password" type="password" autocomplete="new-password" placeholder="At least 12 characters" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm" /><p class="mt-1 text-[11px] text-slate-500">Leave username and password blank for Google-only users.</p></div>
               </div>
@@ -529,9 +527,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             </div>
             <form id="edit-user-form" onsubmit="handleEditUserSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
               <input type="hidden" id="edit-user-id">
-              <div><label class="block text-xs font-semibold mb-1">Email Address</label><input id="edit-user-email" type="email" required class="w-full border rounded-lg px-3 py-2"></div>
+              <div><label class="block text-xs font-semibold mb-1">Google Email Address (optional for password-login users)</label><input id="edit-user-email" type="email" autocomplete="email" placeholder="Leave blank for username/password login" class="w-full border rounded-lg px-3 py-2"></div>
               <div><label class="block text-xs font-semibold mb-1">Full Name</label><input id="edit-user-name" required class="w-full border rounded-lg px-3 py-2"></div>
-              <div><label class="block text-xs font-semibold mb-1">Role</label><select id="edit-user-role" required class="w-full border rounded-lg px-3 py-2 bg-white"><option>Administrator</option><option>Project Director</option><option>Project Manager</option><option>Assistant Project Manager</option><option>Management</option><option>Project Team Member</option></select></div>
+              <div><label class="block text-xs font-semibold mb-1">Role</label><select id="edit-user-role" required class="w-full border rounded-lg px-3 py-2 bg-white"><option>Administrator</option><option>Project Director</option><option>Project Manager</option><option>Assistant Project Manager</option><option>Management</option><option>Project Team Member</option><option>Client</option></select></div>
               <div><label class="block text-xs font-semibold mb-1">Department</label><input id="edit-user-dept" class="w-full border rounded-lg px-3 py-2"></div>
               <div><label class="block text-xs font-semibold mb-1">Position</label><input id="edit-user-position" class="w-full border rounded-lg px-3 py-2"></div>
               <div class="md:col-span-2"><label class="block text-xs font-semibold mb-1">Assigned Projects</label><select id="edit-user-projects" multiple size="6" class="w-full border rounded-lg px-3 py-2 bg-white"></select><p class="text-[11px] text-slate-500 mt-1">Changes apply on the user's next authorized backend request.</p></div>
@@ -568,36 +566,65 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
   <script>
 
-    const GOOGLE_OAUTH_CLIENT_ID = <?!= JSON.stringify(googleClientId || '') ?>;
-    function initializeGoogleIdentityButton_() {
-      if (!GOOGLE_OAUTH_CLIENT_ID || !window.google || !google.accounts || !google.accounts.id) return;
-      google.accounts.id.initialize({ client_id: GOOGLE_OAUTH_CLIENT_ID, callback: response => {
-        const msg = document.getElementById('auth-login-message'); if (msg) msg.textContent = 'Verifying Google account...';
-        PMS_SERVER_RUN.withSuccessHandler(result => {
-          if (result && result.success && result.token) {
-            sessionStorage.setItem('pmo_auth_token', result.token);
-            sessionStorage.removeItem('pmo_explicit_signout');
-            restoreAuthenticatedShell_(); initApp();
-          } else if (msg) msg.textContent = (result && result.error) || 'Google sign-in failed.';
-        }).withFailureHandler(error => { if (msg) msg.textContent = error.message || 'Google sign-in failed.'; })
-          .apiLoginWithGoogleCredential(response.credential);
-      }});
-      const target = document.getElementById('google-signin-button');
-      if (target) google.accounts.id.renderButton(target, { theme:'outline', size:'large', text:'signin_with', shape:'rectangular', width:280 });
-    }
+    // Authentication uses Apps Script active-user identity or username/password.
 
     // Versioned authentication RPC adapter. Login calls intentionally send no prior token;
     // all other calls carry the current session token through the V2 gateway.
+    function pmsIdempotencyStorageGet_(key) {
+      try { return window.localStorage.getItem(key) || ''; } catch (error) {}
+      try { return window.sessionStorage.getItem(key) || ''; } catch (error) {}
+      return '';
+    }
+    function pmsIdempotencyStorageSet_(key, value) {
+      try { window.localStorage.setItem(key, value); return; } catch (error) {}
+      try { window.sessionStorage.setItem(key, value); } catch (error) {}
+    }
+    function pmsIdempotencyStorageRemove_(key) {
+      try { window.localStorage.removeItem(key); return; } catch (error) {}
+      try { window.sessionStorage.removeItem(key); } catch (error) {}
+    }
+    function pmsIdempotencyIntent_(endpoint, intentId) {
+      const projectScope = typeof APP_STATE !== 'undefined' && APP_STATE ? String(APP_STATE.selectedProjectId || '') : '';
+      const storageKey = 'pmo-idempotency:v1:' + projectScope + ':' + String(endpoint || '') + ':' + String(intentId || 'default');
+      let key = pmsIdempotencyStorageGet_(storageKey);
+      if (!key) {
+        const randomPart = window.crypto && typeof window.crypto.randomUUID === 'function'
+          ? window.crypto.randomUUID()
+          : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2));
+        key = 'pmo-' + randomPart;
+        pmsIdempotencyStorageSet_(storageKey, key);
+      }
+      return { key: key, storageKey: storageKey };
+    }
+
+    function getPmsApiFailureMessage_(response, fallback) {
+      if (response && response.success === true) return '';
+      const error = response && response.error;
+      const message = response && (response.message ||
+        (typeof error === 'string' ? error : (error && error.message)));
+      return String(message || fallback || 'The server did not confirm the operation.').trim();
+    }
+
     const PMS_SERVER_RUN = (() => {
-      let successHandler = null, failureHandler = null;
+      let successHandler = null, failureHandler = null, pendingIdempotencyKey = '', pendingIdempotencyStorageKey = '';
       const proxy = new Proxy({}, { get(_target, prop) {
         if (prop === 'withSuccessHandler') return fn => { successHandler = fn; return proxy; };
         if (prop === 'withFailureHandler') return fn => { failureHandler = fn; return proxy; };
+        if (prop === 'withIdempotencyKey') return value => {
+          const request = value && typeof value === 'object' ? value : { key: String(value || ''), storageKey: '' };
+          pendingIdempotencyKey = String(request.key || '');
+          pendingIdempotencyStorageKey = String(request.storageKey || '');
+          return proxy;
+        };
         if (typeof prop === 'string' && prop.indexOf('api') === 0) return (...args) => {
-          const ok = successHandler, fail = failureHandler;
-          successHandler = null; failureHandler = null;
+          const ok = successHandler, fail = failureHandler, idempotencyKey = pendingIdempotencyKey;
+          const idempotencyStorageKey = pendingIdempotencyStorageKey;
+          successHandler = null; failureHandler = null; pendingIdempotencyKey = ''; pendingIdempotencyStorageKey = '';
           const token = (prop === 'apiLoginWithGoogleCredential' || prop === 'apiLoginWithPassword') ? '' : (sessionStorage.getItem('pmo_auth_token') || '');
           google.script.run.withSuccessHandler(result => {
+            const idempotencyMessage = String((result && result.error && result.error.message) || (result && result.message) || '');
+            const unresolvedIdempotency = /IDEMPOTENCY_(IN_PROGRESS|INDETERMINATE|REPLAY_UNAVAILABLE|RESPONSE_TOO_LARGE)/.test(idempotencyMessage);
+            if (idempotencyStorageKey && !unresolvedIdempotency) pmsIdempotencyStorageRemove_(idempotencyStorageKey);
             if (result && result.meta && result.meta.contract === 'pms-vry.apps-script-rpc' && result.meta.schemaVersion === 1) {
               if (result.success === true) {
                 if (ok) ok(result.data);
@@ -620,15 +647,13 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             if (ok) ok(result);
           })
             .withFailureHandler(error => { if (fail) fail(error); else console.error(error); })
-            .apiDispatchV2(prop, args, token);
+            .apiDispatchV2(prop, args, token, '', idempotencyKey);
         };
         return undefined;
       }});
       return proxy;
     })();
 
-    window.addEventListener('load', initializeGoogleIdentityButton_);
-    window.addEventListener('pmo-google-id-loaded', initializeGoogleIdentityButton_);
 
     function showLoginPanel_(message) {
       document.body.classList.add('pmo-auth-logged-out');
@@ -636,7 +661,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       document.getElementById('error-box')?.classList.add('hidden');
       document.getElementById('auth-login-panel')?.classList.remove('hidden');
       const msg = document.getElementById('auth-login-message'); if (msg) msg.textContent = message || '';
-      initializeGoogleIdentityButton_();
     }
     function restoreAuthenticatedShell_() {
       document.body.classList.remove('pmo-auth-logged-out');
@@ -659,13 +683,12 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         button.disabled = false; button.textContent = 'Sign In'; message.textContent = error.message || 'Login failed.';
       }).apiLoginWithPassword(document.getElementById('auth-username').value, document.getElementById('auth-password').value);
     }
-    function retryGoogleAuthentication_() {
+    // Re-check the Google identity supplied by the Apps Script web-app deployment.
+    function retrySignedInGoogleAccount_() {
       sessionStorage.removeItem('pmo_auth_token');
-      PMS_SERVER_RUN.withSuccessHandler(result => {
-        if (result && result.success) { sessionStorage.removeItem('pmo_explicit_signout'); restoreAuthenticatedShell_(); initApp(); }
-        else showLoginPanel_((result && result.error) || 'Google account could not be authenticated.');
-      }).withFailureHandler(error => showLoginPanel_(error.message || 'Google authentication failed.'))
-        .apiGetSessionContext();
+      sessionStorage.removeItem('pmo_explicit_signout');
+      restoreAuthenticatedShell_();
+      initApp();
     }
     function logoutPmo_() {
       const token = sessionStorage.getItem('pmo_auth_token') || '';
@@ -692,8 +715,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       kpis: null,
       selectedProjectId: '',
       selectedProjectTab: 'Project Overview',
-      wbsData: { mainWbs: [], subWbs: [], activities: [], dependencies: [] },
-      ganttData: { mainWbs: [], subWbs: [], activities: [], dependencies: [], baselines: [], project: null },
+      wbsData: { mainWbs: [], activities: [], dependencies: [] },
+      ganttData: { mainWbs: [], activities: [], dependencies: [], baselines: [], project: null },
       ganttZoom: 'week', // 'day' | 'week' | 'month' | 'quarter'
       selectedBaselineId: 'CURRENT',
       collapsedMainIds: {},
@@ -1057,7 +1080,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             '<input id="gov-quality-action-method" required placeholder="Verification method" class="border rounded px-2 py-2">' +
             '<button class="rounded bg-indigo-600 text-white px-3 py-2 font-semibold">Create Quality Action</button></form>' +
             '<form onsubmit="submitGovernanceForm_(event, \'acceptance\')" class="grid md:grid-cols-6 gap-2 p-3 border rounded-lg bg-white">' +
-            '<select id="gov-acceptance-node-type" class="border rounded px-2 py-2"><option value="ACTIVITY">Activity</option><option value="SUB_ACTIVITY">Sub-Activity</option><option value="TASK">Task</option></select>' +
+            '<select id="gov-acceptance-node-type" class="border rounded px-2 py-2"><option value="ACTIVITY">Activity</option><option value="SUB_ACTIVITY">Task</option><option value="TASK">Sub-Task</option></select>' +
             '<input id="gov-acceptance-node-id" required placeholder="Execution record ID" class="border rounded px-2 py-2">' +
             '<input id="gov-acceptance-quantity" type="number" min="0.000001" step="any" required placeholder="Accepted quantity" class="border rounded px-2 py-2">' +
             '<input id="gov-acceptance-unit" required placeholder="Unit" class="border rounded px-2 py-2">' +
@@ -1129,15 +1152,16 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             summary: value('gov-impact-summary-' + area)
           };
         });
-        runner.apiSaveChangeRequest(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveChangeRequest', 'submitGovernanceForm_'))
+        .apiSaveChangeRequest(projectId, {
           Title: value('gov-change-title'), Rationale: value('gov-change-rationale'),
           Impact_Assessment_JSON: impactAssessment
         });
       } else if (kind === 'change-transition') {
-        runner.apiTransitionChangeRequest(projectId, value('gov-transition-change-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionChangeRequest', 'submitGovernanceForm_')).apiTransitionChangeRequest(projectId, value('gov-transition-change-id'),
           value('gov-transition-status'), value('gov-transition-reason'), value('gov-transition-baseline'));
       } else if (kind === 'approval') {
-        runner.apiRecordChangeApproval(projectId, value('gov-approval-change-id'), {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRecordChangeApproval', 'submitGovernanceForm_')).apiRecordChangeApproval(projectId, value('gov-approval-change-id'), {
           Stage_Key: value('gov-approval-stage'), Stage_Order: Number(value('gov-approval-order')),
           Required_Role: value('gov-approval-role'), Assigned_To: value('gov-approval-assignee'),
           Status: value('gov-approval-status'), Decision: value('gov-approval-decision'),
@@ -1146,66 +1170,67 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       } else if (kind === 'document-transition') {
         const id = value('gov-doc-action-id');
         const action = value('gov-doc-action');
-        if (action === 'submit') runner.apiSubmitDocumentRevisionForReview(projectId, id);
-        else if (action === 'approve') runner.apiApproveDocumentRevision(projectId, id, value('gov-doc-action-comments'));
-        else runner.apiRejectDocumentRevision(projectId, id, value('gov-doc-action-comments'));
+        if (action === 'submit') runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSubmitDocumentRevisionForReview', 'submitGovernanceForm_')).apiSubmitDocumentRevisionForReview(projectId, id);
+        else if (action === 'approve') runner.withIdempotencyKey(pmsIdempotencyIntent_('apiApproveDocumentRevision', 'submitGovernanceForm_')).apiApproveDocumentRevision(projectId, id, value('gov-doc-action-comments'));
+        else runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRejectDocumentRevision', 'submitGovernanceForm_')).apiRejectDocumentRevision(projectId, id, value('gov-doc-action-comments'));
       } else if (kind === 'transmittal-receipt') {
-        runner.apiAcknowledgeDocumentTransmittal(projectId, value('gov-transmittal-doc-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiAcknowledgeDocumentTransmittal', 'submitGovernanceForm_')).apiAcknowledgeDocumentTransmittal(projectId, value('gov-transmittal-doc-id'),
           value('gov-transmittal-recipient'), value('gov-transmittal-comments'));
       } else if (kind === 'ncr-transition') {
-        runner.apiTransitionQualityNcr(projectId, value('gov-ncr-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionQualityNcr', 'submitGovernanceForm_')).apiTransitionQualityNcr(projectId, value('gov-ncr-transition-id'),
           value('gov-ncr-transition-status'),
           value('gov-ncr-transition-evidence').split(',').map(item => item.trim()).filter(Boolean),
           Boolean(document.getElementById('gov-ncr-verification-passed').checked));
       } else if (kind === 'quality-action-transition') {
-        runner.apiTransitionQualityAction(projectId, value('gov-quality-action-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionQualityAction', 'submitGovernanceForm_')).apiTransitionQualityAction(projectId, value('gov-quality-action-transition-id'),
           value('gov-quality-action-transition-status'));
       } else if (kind === 'quality-action-verify') {
-        runner.apiVerifyQualityAction(projectId, value('gov-quality-action-verify-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiVerifyQualityAction', 'submitGovernanceForm_')).apiVerifyQualityAction(projectId, value('gov-quality-action-verify-id'),
           value('gov-quality-action-verify-evidence').split(',').map(item => item.trim()).filter(Boolean), true);
       } else if (kind === 'action') {
-        runner.apiUpsertUnifiedAction(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertUnifiedAction', 'submitGovernanceForm_')).apiUpsertUnifiedAction(projectId, {
           Source_Module: value('gov-action-source'), Source_Record_ID: value('gov-action-source-id'),
           Title: value('gov-action-title'), Owner_Email: value('gov-action-owner'),
           Priority: value('gov-action-priority'), Due_Date: value('gov-action-due'), Status: 'Open'
         });
       } else if (kind === 'action-transition') {
-        runner.apiTransitionUnifiedAction(projectId, value('gov-action-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionUnifiedAction', 'submitGovernanceForm_')).apiTransitionUnifiedAction(projectId, value('gov-action-transition-id'),
           value('gov-action-transition-status'));
       } else if (kind === 'meeting') {
-        runner.apiSaveMeetingRecord(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveMeetingRecord', 'submitGovernanceForm_'))
+        .apiSaveMeetingRecord(projectId, {
           Meeting_Type: value('gov-meeting-type'), Title: value('gov-meeting-title'),
           Meeting_Date: value('gov-meeting-date'), Chair_Email: value('gov-meeting-chair'),
           Attendees: value('gov-meeting-attendees').split(',').map(item => item.trim()).filter(Boolean),
           Agenda_JSON: value('gov-meeting-agenda') || '{}'
         });
       } else if (kind === 'meeting-transition') {
-        runner.apiTransitionMeetingRecord(projectId, value('gov-meeting-transition-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiTransitionMeetingRecord', 'submitGovernanceForm_')).apiTransitionMeetingRecord(projectId, value('gov-meeting-transition-id'),
           value('gov-meeting-transition-status'), {
             Minutes: value('gov-meeting-minutes'),
             Decisions_JSON: value('gov-meeting-decisions') || '{}',
             Cancellation_Reason: value('gov-meeting-cancel-reason')
           });
       } else if (kind === 'document') {
-        runner.apiCreateDocumentRevision(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiCreateDocumentRevision', 'submitGovernanceForm_')).apiCreateDocumentRevision(projectId, {
           Document_Number: value('gov-doc-number'), Title: value('gov-doc-title'),
           Document_Type: value('gov-doc-type'), Revision: Number(value('gov-doc-revision')),
           Drive_File_ID: value('gov-doc-drive-id')
         });
       } else if (kind === 'inspection') {
-        runner.apiSaveQualityInspection(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveQualityInspection', 'submitGovernanceForm_')).apiSaveQualityInspection(projectId, {
           Inspection_Type: value('gov-inspection-type'), Activity_ID: value('gov-inspection-activity')
         });
       } else if (kind === 'inspection-result') {
-        runner.apiRecordQualityInspectionResult(projectId, value('gov-inspection-result-id'),
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRecordQualityInspectionResult', 'submitGovernanceForm_')).apiRecordQualityInspectionResult(projectId, value('gov-inspection-result-id'),
           value('gov-inspection-result'), value('gov-inspection-date'), value('gov-inspector'),
           value('gov-inspection-evidence').split(',').map(item => item.trim()).filter(Boolean));
       } else if (kind === 'ncr') {
-        runner.apiCreateQualityNcr(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiCreateQualityNcr', 'submitGovernanceForm_')).apiCreateQualityNcr(projectId, {
           Description: value('gov-ncr-description'), Severity: value('gov-ncr-severity')
         });
       } else if (kind === 'quality-action') {
-        runner.apiCreateQualityAction(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiCreateQualityAction', 'submitGovernanceForm_')).apiCreateQualityAction(projectId, {
           NCR_ID: value('gov-quality-action-ncr'), Action_Type: value('gov-quality-action-type'),
           Description: value('gov-quality-action-description'), Owner_Email: value('gov-quality-action-owner'),
           Due_Date: value('gov-quality-action-due'), Verification_Method: value('gov-quality-action-method')
@@ -1215,7 +1240,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         const acceptanceNodeId = value('gov-acceptance-node-id');
         const acceptanceTarget = acceptanceNodeType === 'SUB_ACTIVITY' ? { Sub_Activity_ID: acceptanceNodeId } :
           acceptanceNodeType === 'TASK' ? { Task_ID: acceptanceNodeId } : { Activity_ID: acceptanceNodeId };
-        runner.apiRecordQualityAcceptance(projectId, {
+        runner.withIdempotencyKey(pmsIdempotencyIntent_('apiRecordQualityAcceptance', 'submitGovernanceForm_')).apiRecordQualityAcceptance(projectId, {
           ...acceptanceTarget, Accepted_Quantity: Number(value('gov-acceptance-quantity')),
           Unit: value('gov-acceptance-unit'),
           evidenceIds: value('gov-acceptance-evidence').split(',').map(item => item.trim()).filter(Boolean),
@@ -1242,8 +1267,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const body = document.getElementById('ws-tab-content');
       APP_STATE.projectOverviewData = data;
       const filterOptions = [
-        '<option value="ALL_MAIN">All Main WBS</option>',
-        '<optgroup label="Specific Main WBS">' + main.map(x => `<option value="MAIN:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>'
+        '<option value="ALL_MAIN">All Module</option>',
+        '<optgroup label="Specific Module">' + main.map(x => `<option value="MAIN:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>'
       ].join('');
       body.innerHTML = `
         <div class="space-y-5 text-xs">
@@ -1288,7 +1313,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             </div>
             ${narrative.length ? narrative.map(r => `<article class="border-t py-4 first:border-t-0">
               <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-                <div class="min-w-0 flex-1"><h4 class="font-bold text-sm">Project Module: ${escapeHtmlSafe_(r.Project_Module || 'Unnamed Main WBS')}</h4>
+                <div class="min-w-0 flex-1"><h4 class="font-bold text-sm">Project Module: ${escapeHtmlSafe_(r.Project_Module || 'Unnamed Module')}</h4>
                   <p class="text-slate-600 mt-1">Project Module Lead: ${escapeHtmlSafe_(r.Project_Module_Lead || '—')}</p>
                   <p class="text-slate-600">Reporting Week: ${escapeHtmlSafe_(r.Reporting_Week || data.currentReportingWeek || '—')}</p>
                 </div>
@@ -1307,7 +1332,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                 <div><strong>Management Attention Required</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Management_Attention_Required || '—')}</p></div>
                 <div class="md:col-span-2"><strong>Next Steps (Upcoming Week)</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Next_Steps || '—')}</p></div>
               </div>
-            </article>`).join('') : '<p class="text-slate-500 py-3">No Main WBS modules have been configured for this project.</p>'}
+            </article>`).join('') : '<p class="text-slate-500 py-3">No Module modules have been configured for this project.</p>'}
           </div>
           <div class="text-slate-500"><strong>Contract:</strong> ${escapeHtmlSafe_(p.Contract_Start_Date || '—')} → ${escapeHtmlSafe_(p.Contract_Completion_Date || '—')} · <strong>Forecast completion:</strong> ${escapeHtmlSafe_(p.Forecast_Completion_Date || '—')}</div>
           <div><strong>Description:</strong> ${escapeHtmlSafe_(p.Project_Description || 'No description provided.')}</div><div><strong>Remarks:</strong> ${escapeHtmlSafe_(p.Remarks || 'None.')}</div>
@@ -1412,7 +1437,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         return main.map(item => {
           const weight = effectiveMainWeight(item);
           const progress = percent(item.progress);
-          return { id: item.id, name: item.name || item.id, level: 'Main WBS', weight,
+          return { id: item.id, name: item.name || item.id, level: 'Module', weight,
             earned: earned(weight, progress), progress, status: item.status || '' };
         });
       }
@@ -1491,12 +1516,11 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     function renderWbsScheduleSkeleton() {
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
-          <div class="text-right text-xs font-semibold text-slate-500">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task</div>
+          <div class="text-right text-xs font-semibold text-slate-500">Active hierarchy: Project → Module → Activity → Task → Sub-Task</div>
           <div id="wbs-structure-panels" class="hidden space-y-4">
-          <div class="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">Legacy Sub WBS records are retained in the database for traceability only. They are no longer displayed or managed as an active hierarchy level.</div>
-          <!-- Main WBS Form -->
+          <!-- Module Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Main WBS (Level 1 Module)</h3>
+            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Module (Level 1)</h3>
             <form id="main-wbs-form" onsubmit="handleSaveMainWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="mwbs-id">
               <input type="text" id="mwbs-name" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
@@ -1514,35 +1538,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               <div class="md:col-span-2 flex gap-2 justify-end">
                 <button type="button" onclick="resetMainWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="mwbs-cancel-edit" onclick="resetMainWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="mwbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Main WBS</button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Sub WBS Form -->
-          <div id="wbs-sub-panel" class="hidden p-4 rounded border border-slate-200 bg-slate-50/60" aria-hidden="true">
-            <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Sub WBS (Level 2 Task)</h3>
-            <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
-              <input type="hidden" id="swbs-id">
-              <select id="swbs-parent" required class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
-                <option value="">-- Select Parent Main WBS * --</option>
-              </select>
-              <input type="text" id="swbs-name" required placeholder="Sub WBS Task Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
-              <input type="text" id="swbs-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="swbs-weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="swbs-b-start" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="swbs-b-end" class="border rounded px-2.5 py-1.5 bg-white">
-              <select id="swbs-dep-type" class="border rounded px-2.5 py-1.5 bg-white">
-                <option value="FS">FS (Finish-to-Start)</option>
-                <option value="SS">SS (Start-to-Start)</option>
-                <option value="FF">FF (Finish-to-Finish)</option>
-                <option value="SF">SF (Start-to-Finish)</option>
-              </select>
-              <input type="number" id="swbs-lag" placeholder="Lag/Lead Days (+ / -)" class="border rounded px-2.5 py-1.5 bg-white">
-              <div class="md:col-span-2 flex gap-2 justify-end">
-                <button type="button" onclick="resetSubWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                <button type="button" id="swbs-cancel-edit" onclick="resetSubWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="swbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Sub WBS</button>
+                <button type="submit" id="mwbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Module</button>
               </div>
             </form>
           </div>
@@ -1554,10 +1550,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             <form id="activity-form" onsubmit="handleSaveActivity(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="act-id">
               <select id="act-main-wbs" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
-                <option value="">-- Main WBS --</option>
-              </select>
-              <select id="act-sub-wbs" class="hidden border rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">
-                <option value="">-- Main WBS only / optional Sub WBS --</option>
+                <option value="">-- Module --</option>
               </select>
               <input type="text" id="act-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
               <input type="text" id="act-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1593,13 +1586,13 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           </div>
 
 
-          <!-- Active execution-level entry: Sub-Activity and Task -->
+          <!-- Active execution-level entry: Task and Sub-Task -->
           <div class="p-4 rounded border border-indigo-200 bg-indigo-50/40">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div><h3 class="font-bold text-slate-800">Execution-Level Records</h3><p class="text-slate-500">Add a Sub-Activity under an Activity, or a Task directly under Main WBS, Activity, or Sub-Activity.</p></div>
+              <div><h3 class="font-bold text-slate-800">Execution-Level Records</h3><p class="text-slate-500">Add a Task under an Activity, or a Sub-Task under a Task.</p></div>
               <div class="flex gap-2">
-                <button type="button" onclick="setExecutionChildKind_('SUB_ACTIVITY')" class="px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold">Add Sub-Activity</button>
-                <button type="button" onclick="setExecutionChildKind_('TASK')" class="px-3 py-1.5 rounded bg-slate-800 text-white font-semibold">Add Task</button>
+                <button type="button" onclick="setExecutionChildKind_('SUB_ACTIVITY')" class="px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold">Add Task</button>
+                <button type="button" onclick="setExecutionChildKind_('TASK')" class="px-3 py-1.5 rounded bg-slate-800 text-white font-semibold">Add Sub-Task</button>
               </div>
             </div>
             <form id="execution-child-form" onsubmit="handleSaveExecutionChild_(event)" class="hidden grid grid-cols-1 md:grid-cols-6 gap-2.5">
@@ -1687,12 +1680,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           populateExecutionChildParentOptions_();
           const structurePanel = document.getElementById('wbs-structure-panels');
           const activityPanel = document.getElementById('schedule-activity-panel');
-          const subPanel = document.getElementById('wbs-sub-panel');
-          const activitySubSelect = document.getElementById('act-sub-wbs');
           if (structurePanel) structurePanel.classList.toggle('hidden', !res.canManageWbs);
           if (activityPanel) activityPanel.classList.toggle('hidden', !res.canCreateActivities);
-          if (subPanel) subPanel.classList.add('hidden');
-          if (activitySubSelect) activitySubSelect.classList.add('hidden');
           populateWbsDropdowns();
           renderWbsTree();
           renderDependenciesTable();
@@ -1702,27 +1691,15 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     }
 
     function populateWbsDropdowns() {
-      const { mainWbs, subWbs } = APP_STATE.wbsData;
-      const parentSel = document.getElementById('swbs-parent');
+      const mainWbs = APP_STATE.wbsData.mainWbs || [];
       const actMainSel = document.getElementById('act-main-wbs');
-      const actSubSel = document.getElementById('act-sub-wbs');
-      if (!parentSel) return;
-
+      if (!actMainSel) return;
       const mainOpts = mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.Main_WBS_ID)}">${escapeHtmlSafe_(m.Main_WBS_ID)}: ${escapeHtmlSafe_(m.Module_Name)}</option>`).join('');
-      parentSel.innerHTML = '<option value="">-- Select Parent Main WBS * --</option>' + mainOpts;
-      actMainSel.innerHTML = '<option value="">-- Main WBS --</option>' + mainOpts;
-
-      const subOpts = subWbs.map(s => `<option value="${escapeHtmlSafe_(s.Sub_WBS_ID)}">${escapeHtmlSafe_(s.Sub_WBS_ID)}: ${escapeHtmlSafe_(s.Task_Name)}</option>`).join('');
-      actSubSel.innerHTML = '<option value="">-- Main WBS only / optional Sub WBS --</option>';
+      actMainSel.innerHTML = '<option value="">-- Module --</option>' + mainOpts;
     }
 
     function toggleMainWbsCollapse(mainId) {
       APP_STATE.collapsedMainIds[mainId] = !APP_STATE.collapsedMainIds[mainId];
-      renderWbsTree();
-    }
-
-    function toggleSubWbsCollapse(subId) {
-      APP_STATE.collapsedSubIds[subId] = !APP_STATE.collapsedSubIds[subId];
       renderWbsTree();
     }
 
@@ -1749,7 +1726,7 @@ function taskHasParent_(task, parentType, parentId) {
       const tbody = document.getElementById('wbs-tree-tbody');
       if (!tbody) return;
 
-      const { mainWbs, subWbs, activities } = APP_STATE.wbsData;
+      const { mainWbs, activities } = APP_STATE.wbsData;
       const cpmSummary = APP_STATE.wbsData.cpm || null;
       const cpmAvailable = Boolean(cpmSummary && cpmSummary.available === true && Array.isArray(cpmSummary.criticalActivityIds));
       const cpmCriticalIds = new Set(cpmAvailable ? cpmSummary.criticalActivityIds.map(String) : []);
@@ -1764,7 +1741,7 @@ function taskHasParent_(task, parentType, parentId) {
         html += `
           <tr class="bg-indigo-50/40 font-semibold text-slate-900">
             <td class="py-2 px-3 font-mono">
-              <button type="button" aria-label="${collapsed ? 'Expand' : 'Collapse'} Main WBS ${escapeHtmlSafe_(m.Main_WBS_ID)}" aria-expanded="${!collapsed}" title="${collapsed ? 'Expand' : 'Collapse'} Main WBS" onclick="toggleMainWbsCollapse(${safeJsArg_(m.Main_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${collapsed ? '▸' : '▾'}</button>
+              <button type="button" aria-label="${collapsed ? 'Expand' : 'Collapse'} Module ${escapeHtmlSafe_(m.Main_WBS_ID)}" aria-expanded="${!collapsed}" title="${collapsed ? 'Expand' : 'Collapse'} Module" onclick="toggleMainWbsCollapse(${safeJsArg_(m.Main_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${collapsed ? '▸' : '▾'}</button>
               ${escapeHtmlSafe_(m.Main_WBS_ID)}
             </td>
             <td class="py-2 px-3">${escapeHtmlSafe_(m.Module_Name)}</td>
@@ -1779,13 +1756,7 @@ function taskHasParent_(task, parentType, parentId) {
         `;
 
         if (!collapsed) {
-          // Existing Activities are the active Level 2 records. Legacy Sub WBS parent links are resolved only to retain their Activity rows under the correct Main WBS.
-          const legacySubById = new Map(subWbs.map(row => [String(row.Sub_WBS_ID || ''), row]));
-          const directMainActs = activities.filter(a => {
-            const legacyParent = legacySubById.get(String(a.Sub_WBS_ID || ''));
-            const effectiveMainId = String(a.Main_WBS_ID || (legacyParent && legacyParent.Parent_Main_WBS_ID) || '');
-            return effectiveMainId === String(m.Main_WBS_ID);
-          });
+          const directMainActs = activities.filter(a => String(a.Main_WBS_ID || '') === String(m.Main_WBS_ID));
           (APP_STATE.wbsData.tasks || []).filter(task => taskHasParent_(task, 'MAIN_WBS', m.Main_WBS_ID)).forEach(task => {
             html += '<tr class="bg-slate-50 text-slate-600"><td class="py-1.5 px-3 pl-8 font-mono">• ' + escapeHtmlSafe_(task.Task_ID || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Name || '') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Assigned_To_Email || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Task_Weight == null || task.Task_Weight === '' ? '—' : task.Task_Weight) + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Start_Date || '-') + ' → ' + escapeHtmlSafe_(task.Baseline_Finish_Date || '-') + '</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Baseline_Duration == null || task.Baseline_Duration === '' ? '—' : task.Baseline_Duration) + '</td><td class="py-1.5 px-3">—</td><td class="py-1.5 px-3">' + escapeHtmlSafe_(task.Status || '-') + '</td><td class="py-1.5 px-3 text-right">' + executionChildActions_('TASK', task.Task_ID) + '</td></tr>';
           });
@@ -1803,42 +1774,7 @@ function taskHasParent_(task, parentType, parentId) {
               });
             });
           });
-          const childSubs = []; // Legacy Sub WBS is not an active hierarchy level.
-          childSubs.forEach(s => {
-            const subCollapsed = Boolean(APP_STATE.collapsedSubIds[s.Sub_WBS_ID]);
-            html += `
-              <tr class="bg-white text-slate-800">
-                <td class="py-1.5 px-3 pl-8 font-mono text-slate-600"><button type="button" aria-label="${subCollapsed ? 'Expand' : 'Collapse'} Sub WBS ${escapeHtmlSafe_(s.Sub_WBS_ID)}" aria-expanded="${!subCollapsed}" title="${subCollapsed ? 'Expand' : 'Collapse'} Sub WBS" onclick="toggleSubWbsCollapse(${safeJsArg_(s.Sub_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${subCollapsed ? '▸' : '▾'}</button>↳ ${escapeHtmlSafe_(s.Sub_WBS_ID)}</td>
-                <td class="py-1.5 px-3 font-medium">${escapeHtmlSafe_(s.Task_Name)}</td>
-                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Responsible_Person || '-')}</td>
-                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.WBS_Weight == null || s.WBS_Weight === '' ? '—' : s.WBS_Weight)}</td>
-                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(s.Baseline_Finish_Date || '-')}</td>
-                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Baseline_Duration == null || s.Baseline_Duration === '' ? '—' : s.Baseline_Duration)}</td>
-                <td class="py-1.5 px-3">-</td>
-                <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Status || '-')}</td>
-                <td class="py-1.5 px-3 text-right whitespace-nowrap">${APP_STATE.wbsData.canManageWbs ? `<button type="button" onclick="editSubWbs(${safeJsArg_(s.Sub_WBS_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button> <button type="button" onclick="archiveWbsRecord_('sub', ${safeJsArg_(s.Sub_WBS_ID)}, true)" class="px-2 py-1 rounded border border-amber-300 text-amber-700 hover:bg-amber-50">Archive</button> <button type="button" onclick="deleteWbsRecord_('sub', ${safeJsArg_(s.Sub_WBS_ID)})" class="px-2 py-1 rounded border border-rose-300 text-rose-700 hover:bg-rose-50">Delete</button>` : '<span class="text-slate-400">View only</span>'}</td>
-              </tr>
-            `;
-            const childActs = activities.filter(a => String(a.Sub_WBS_ID) === String(s.Sub_WBS_ID));
-            if (!subCollapsed) childActs.forEach(a => {
-              const critBadge = cpmAvailable && cpmCriticalIds.has(String(a.Activity_ID))
-                ? '<span title="Calculated by the authoritative CPM engine" class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>'
-                : '';
-              html += `
-                <tr class="bg-slate-50/50 text-slate-700">
-                  <td class="py-1.5 px-3 pl-14 font-mono text-slate-500">• ${escapeHtmlSafe_(a.Activity_ID)}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Name)}${critBadge}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Responsible_Person || '-')}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Activity_Weight == null || a.Activity_Weight === '' ? '—' : a.Activity_Weight)}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Start_Date || '-')} → ${escapeHtmlSafe_(a.Baseline_Finish_Date || '-')}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Baseline_Duration == null || a.Baseline_Duration === '' ? '—' : a.Baseline_Duration)}</td>
-                  <td class="py-1.5 px-3 ${Number(a.Schedule_Variance_Days) > 0 ? 'text-rose-600 font-semibold' : ''}">${a.Schedule_Variance_Days == null || a.Schedule_Variance_Days === '' ? '—' : escapeHtmlSafe_(a.Schedule_Variance_Days) + 'd'}</td>
-                  <td class="py-1.5 px-3">${escapeHtmlSafe_(a.Status || '-')}</td>
-                  <td class="py-1.5 px-3 text-right whitespace-nowrap">${canEditScheduleActivity_(a) ? `<button type="button" onclick="editActivity(${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">Edit</button>` : '<span class="text-slate-400">View only</span>'}${APP_STATE.wbsData.canManageWbs ? ` <button type="button" onclick="archiveWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)}, true)" class="px-2 py-1 rounded border border-amber-300 text-amber-700">Archive</button> <button type="button" onclick="deleteWbsRecord_('activity', ${safeJsArg_(a.Activity_ID)})" class="px-2 py-1 rounded border border-rose-300 text-rose-700">Delete</button>` : ''}</td>
-                </tr>
-              `;
-            });
-          });
+
         }
       });
 
@@ -1846,22 +1782,24 @@ function taskHasParent_(task, parentType, parentId) {
     }
 
     function archiveWbsRecord_(recordType, recordId, archiveFlag) {
-      const label = recordType === 'main' ? 'Main WBS' : recordType === 'sub' ? 'Sub WBS' : 'Activity';
+      const label = recordType === 'main' ? 'Module' : 'Activity';
       const reason = prompt(`Reason for archiving ${label} ${recordId}:`, 'Archived from Hierarchical WBS & Schedule Tree');
       if (reason === null) return;
       if (!confirm(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
         .withFailureHandler(err => alert('Unable to archive record: ' + (err && err.message ? err.message : err)))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSetWbsRecordArchived', 'archiveWbsRecord_'))
         .apiSetWbsRecordArchived(recordType, recordId, APP_STATE.selectedProjectId, Boolean(archiveFlag), reason);
     }
 
     function deleteWbsRecord_(recordType, recordId) {
-      const label = recordType === 'main' ? 'Main WBS' : recordType === 'sub' ? 'Sub WBS' : 'Activity';
+      const label = recordType === 'main' ? 'Module' : 'Activity';
       const reason = prompt(`Reason for permanently deleting ${label} ${recordId}:`, 'Deleted from Hierarchical WBS & Schedule Tree');
       if (reason === null) return;
       if (!confirm(`Permanently delete ${label} ${recordId}? This cannot be undone. Records with child items or active schedule dependencies cannot be deleted.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
         .withFailureHandler(err => alert('Unable to delete record: ' + (err && err.message ? err.message : err)))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteWbsRecord', 'deleteWbsRecord_'))
         .apiDeleteWbsRecord(recordType, recordId, APP_STATE.selectedProjectId, reason);
     }
 
@@ -1897,7 +1835,7 @@ function taskHasParent_(task, parentType, parentId) {
       if (submitEl) submitEl.textContent = submitLabel;
       if (cancelEl) cancelEl.classList.remove('hidden');
       const form = document.getElementById(
-        type === 'mwbs' ? 'main-wbs-form' : type === 'swbs' ? 'sub-wbs-form' : 'activity-form'
+        type === 'mwbs' ? 'main-wbs-form' : 'activity-form'
       );
       if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -1905,7 +1843,7 @@ function taskHasParent_(task, parentType, parentId) {
     function editMainWbs(id) {
       if (!APP_STATE.wbsData || !APP_STATE.wbsData.canManageWbs) return;
       const item = APP_STATE.wbsData.mainWbs.find(x => String(x.Main_WBS_ID) === String(id));
-      if (!item) return alert('The selected Main WBS record could not be found. Refresh and try again.');
+      if (!item) return alert('The selected Module record could not be found. Refresh and try again.');
       setWbsFormValue_('mwbs-id', item.Main_WBS_ID);
       setWbsFormValue_('mwbs-name', item.Module_Name);
       setWbsFormValue_('mwbs-lead', item.Responsible_Team_Lead);
@@ -1914,23 +1852,7 @@ function taskHasParent_(task, parentType, parentId) {
       setWbsFormValue_('mwbs-b-end', item.Baseline_Finish_Date);
       setWbsFormValue_('mwbs-status', item.Status || 'Not Started');
       setWbsFormValue_('mwbs-remarks', item.Remarks);
-      setWbsEditMode_('mwbs', id, 'Edit Main WBS: ' + id, 'Update Main WBS');
-    }
-
-    function editSubWbs(id) {
-      if (!APP_STATE.wbsData || !APP_STATE.wbsData.canManageWbs) return;
-      const item = APP_STATE.wbsData.subWbs.find(x => String(x.Sub_WBS_ID) === String(id));
-      if (!item) return alert('The selected Sub WBS record could not be found. Refresh and try again.');
-      setWbsFormValue_('swbs-id', item.Sub_WBS_ID);
-      setWbsFormValue_('swbs-parent', item.Parent_Main_WBS_ID);
-      setWbsFormValue_('swbs-name', item.Task_Name);
-      setWbsFormValue_('swbs-owner', item.Responsible_Person);
-      setWbsFormValue_('swbs-weight', item.WBS_Weight);
-      setWbsFormValue_('swbs-b-start', item.Baseline_Start_Date);
-      setWbsFormValue_('swbs-b-end', item.Baseline_Finish_Date);
-      setWbsFormValue_('swbs-dep-type', item.Dependency_Type || 'FS');
-      setWbsFormValue_('swbs-lag', item.Lag_Or_Lead);
-      setWbsEditMode_('swbs', id, 'Edit Sub WBS: ' + id, 'Update Sub WBS');
+      setWbsEditMode_('mwbs', id, 'Edit Module: ' + id, 'Update Module');
     }
 
     function editActivity(id) {
@@ -1939,8 +1861,6 @@ function taskHasParent_(task, parentType, parentId) {
       if (!item) return alert('The selected Activity could not be found. Refresh and try again.');
       setWbsFormValue_('act-id', item.Activity_ID);
       setWbsFormValue_('act-main-wbs', item.Main_WBS_ID);
-      onActivityMainWbsChange(item.Main_WBS_ID || '');
-      setWbsFormValue_('act-sub-wbs', item.Sub_WBS_ID);
       setWbsFormValue_('act-name', item.Activity_Name);
       setWbsFormValue_('act-owner', item.Responsible_Person);
       setWbsFormValue_('act-weight', item.Activity_Weight);
@@ -1971,8 +1891,10 @@ function taskHasParent_(task, parentType, parentId) {
         Status: document.getElementById('mwbs-status').value,
         Remarks: document.getElementById('mwbs-remarks').value
       };
+      const idempotencyIntent = pmsIdempotencyIntent_('apiSaveMainWbs', [APP_STATE.selectedProjectId, payload.Main_WBS_ID || 'new'].join(':'));
       PMS_SERVER_RUN
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Main WBS.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
+        .withIdempotencyKey(idempotencyIntent)
+        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Module.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveMainWbs(payload);
     }
@@ -1980,45 +1902,9 @@ function taskHasParent_(task, parentType, parentId) {
     function resetMainWbsForm() {
       document.getElementById('main-wbs-form').reset();
       document.getElementById('mwbs-id').value = '';
-      document.getElementById('mwbs-form-title').textContent = '1. Add Main WBS (Level 1 Module)';
-      document.getElementById('mwbs-submit').textContent = 'Save Main WBS';
+      document.getElementById('mwbs-form-title').textContent = '1. Add Module (Level 1 Module)';
+      document.getElementById('mwbs-submit').textContent = 'Save Module';
       document.getElementById('mwbs-cancel-edit').classList.add('hidden');
-    }
-
-    function handleSaveSubWbs(e) {
-      e.preventDefault();
-      const payload = {
-        Project_ID: APP_STATE.selectedProjectId,
-        Sub_WBS_ID: document.getElementById('swbs-id').value,
-        Parent_Main_WBS_ID: document.getElementById('swbs-parent').value,
-        Task_Name: document.getElementById('swbs-name').value,
-        Responsible_Person: document.getElementById('swbs-owner').value,
-        WBS_Weight: document.getElementById('swbs-weight').value,
-        Baseline_Start_Date: document.getElementById('swbs-b-start').value,
-        Baseline_Finish_Date: document.getElementById('swbs-b-end').value,
-        Dependency_Type: document.getElementById('swbs-dep-type').value,
-        Lag_Or_Lead: document.getElementById('swbs-lag').value
-      };
-      PMS_SERVER_RUN
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Sub WBS.'); resetSubWbsForm(); loadProjectWbsSchedule(); })
-        .withFailureHandler(err => alert('Error: ' + err.message))
-        .apiSaveSubWbs(payload);
-    }
-
-    function resetSubWbsForm() {
-      document.getElementById('sub-wbs-form').reset();
-      document.getElementById('swbs-id').value = '';
-      document.getElementById('swbs-form-title').textContent = '2. Add Sub WBS (Level 2 Task)';
-      document.getElementById('swbs-submit').textContent = 'Save Sub WBS';
-      document.getElementById('swbs-cancel-edit').classList.add('hidden');
-    }
-
-    function onActivityMainWbsChange(mainId) {
-      const subSel = document.getElementById('act-sub-wbs');
-      if (!subSel) return;
-      subSel.value = '';
-      const rows = (APP_STATE.wbsData && APP_STATE.wbsData.subWbs || []).filter(x => String(x.Parent_Main_WBS_ID) === String(mainId));
-      subSel.innerHTML = '<option value="">-- Main WBS only (optional Sub WBS) --</option>' + rows.map(x => `<option value="${escapeHtmlSafe_(x.Sub_WBS_ID)}">${escapeHtmlSafe_(x.Sub_WBS_ID)}: ${escapeHtmlSafe_(x.Task_Name)}</option>`).join('');
     }
 
     function saveWbsDepth_() { return; // WBS hierarchy is fixed at two tiers.
@@ -2030,7 +1916,6 @@ function taskHasParent_(task, parentType, parentId) {
         Project_ID: APP_STATE.selectedProjectId,
         Activity_ID: document.getElementById('act-id').value,
         Main_WBS_ID: document.getElementById('act-main-wbs').value,
-        Sub_WBS_ID: document.getElementById('act-sub-wbs').value,
         Activity_Name: document.getElementById('act-name').value,
         Responsible_Person: document.getElementById('act-owner').value,
         Activity_Weight: document.getElementById('act-weight').value,
@@ -2048,6 +1933,7 @@ function taskHasParent_(task, parentType, parentId) {
       PMS_SERVER_RUN
         .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Activity.'); resetActivityForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveActivity', 'handleSaveActivity'))
         .apiSaveActivity(payload);
     }
 
@@ -2107,7 +1993,7 @@ function taskHasParent_(task, parentType, parentId) {
     }
 
     function archiveExecutionChild_(kind, id) {
-      const label = kind === 'SUB_ACTIVITY' ? 'Sub-Activity' : 'Task';
+      const label = kind === 'SUB_ACTIVITY' ? 'Task' : 'Sub-Task';
       const reason = prompt('Reason for archiving ' + label + ' ' + id + ':', 'Archived from execution hierarchy');
       if (reason === null) return;
       if (!confirm('Archive ' + label + ' ' + id + '? The record will be retained for traceability.')) return;
@@ -2115,6 +2001,7 @@ function taskHasParent_(task, parentType, parentId) {
         if (result && result.success === false) return alert(result.error || 'Unable to archive execution record.');
         loadProjectWbsSchedule();
       }).withFailureHandler(error => alert('Error: ' + error.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiArchiveExecutionRecord', 'archiveExecutionChild_'))
         .apiArchiveExecutionRecord(kind, id, APP_STATE.selectedProjectId, true, reason);
     }
 
@@ -2127,7 +2014,7 @@ function taskHasParent_(task, parentType, parentId) {
       document.getElementById('execution-child-id').value = '';
       type.innerHTML = normalized === 'SUB_ACTIVITY'
         ? '<option value="ACTIVITY">Activity</option>'
-        : '<option value="MAIN_WBS">Main WBS</option><option value="ACTIVITY">Activity</option><option value="SUB_ACTIVITY">Sub-Activity</option>';
+        : '<option value="SUB_ACTIVITY">Task</option>';
       form.classList.remove('hidden');
       populateExecutionChildParentOptions_();
     }
@@ -2153,8 +2040,8 @@ function taskHasParent_(task, parentType, parentId) {
       const data = APP_STATE.wbsData || {};
       const currentId = String(document.getElementById('execution-child-id').value || '');
       const rows = (data.activities || []).map(row => ({ id: row.Activity_ID, name: row.Activity_Name, type: 'Activity' }))
-        .concat((data.subActivities || []).map(row => ({ id: row.Sub_Activity_ID, name: row.Sub_Activity_Name, type: 'Sub-Activity' })))
-        .concat((data.tasks || []).map(row => ({ id: row.Task_ID, name: row.Task_Name, type: 'Task' })))
+        .concat((data.subActivities || []).map(row => ({ id: row.Sub_Activity_ID, name: row.Sub_Activity_Name, type: 'Task' })))
+        .concat((data.tasks || []).map(row => ({ id: row.Task_ID, name: row.Task_Name, type: 'Sub-Task' })))
         .filter(row => row.id && String(row.id) !== currentId);
       const select = document.getElementById('execution-child-predecessor');
       if (!select) return;
@@ -2218,11 +2105,13 @@ function taskHasParent_(task, parentType, parentId) {
         }).withFailureHandler(error => {
           alert('Record saved, but dependency update failed: ' + error.message);
           loadProjectWbsSchedule();
-        }).apiSaveExecutionDependency(APP_STATE.selectedProjectId, dependencyPayload);
+        }).withIdempotencyKey(pmsIdempotencyIntent_('apiSaveExecutionDependency', 'handleSaveExecutionChild_'))
+        .apiSaveExecutionDependency(APP_STATE.selectedProjectId, dependencyPayload);
       };
       const call = PMS_SERVER_RUN.withSuccessHandler(finishSave).withFailureHandler(error => alert('Error: ' + error.message));
-      if (kind === 'SUB_ACTIVITY') call.apiSaveSubActivity(payload);
-      else if (kind === 'TASK') call.apiSaveTask(payload);
+      if (kind === 'SUB_ACTIVITY') call.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveSubActivity', 'handleSaveExecutionChild_'))
+        .apiSaveSubActivity(payload);
+      else if (kind === 'TASK') call.withIdempotencyKey(pmsIdempotencyIntent_('apiSaveTask', 'handleSaveExecutionChild_')).apiSaveTask(payload);
       else alert('Select a valid execution record type.');
     }
 
@@ -2238,6 +2127,7 @@ function taskHasParent_(task, parentType, parentId) {
               <select id="gantt-weight-method" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 <option value="Approved Activity Weights">Approved Activity Weights</option>
                 <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
+                <option value="Accepted Quantity-Based Accomplishment">Accepted Quantity-Based Accomplishment</option>
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
               </select>
@@ -2442,10 +2332,12 @@ function taskHasParent_(task, parentType, parentId) {
             loadGanttAndBaselines();
           }).withFailureHandler(error => {
             if (status) status.textContent = error && error.message ? error.message : 'Calendar assignment failed.';
-          }).apiAssignProjectCalendar(projectId, definition.calendarId, definition.version, expectedVersion);
+          }).withIdempotencyKey(pmsIdempotencyIntent_('apiAssignProjectCalendar', 'saveProjectCalendarFromGantt_'))
+        .apiAssignProjectCalendar(projectId, definition.calendarId, definition.version, expectedVersion);
         }).withFailureHandler(error => {
           if (status) status.textContent = error && error.message ? error.message : 'Calendar version creation failed.';
-        }).apiCreateProjectCalendarVersion(definition, reason);
+        }).withIdempotencyKey(pmsIdempotencyIntent_('apiCreateProjectCalendarVersion', 'saveProjectCalendarFromGantt_'))
+        .apiCreateProjectCalendarVersion(definition, reason);
       }).withFailureHandler(error => {
         if (status) status.textContent = error && error.message ? error.message : 'Calendar preflight failed; no calendar was changed.';
       }).apiGetProjectCalendar(projectId);
@@ -2517,6 +2409,7 @@ function taskHasParent_(task, parentType, parentId) {
           loadGanttAndBaselines();
         })
         .withFailureHandler(err => alert('Error capturing baseline: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiCreateProjectBaseline', 'promptCreateBaseline'))
         .apiCreateProjectBaseline(APP_STATE.selectedProjectId, name, remarks);
     }
 
@@ -2542,6 +2435,7 @@ function taskHasParent_(task, parentType, parentId) {
           btn.textContent = '⟳ Recalculate Weighted Progress';
           alert('Error recalculating progress: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiRecalculateWeightedProgress', 'runWeightedProgressRollup'))
         .apiRecalculateWeightedProgress(APP_STATE.selectedProjectId, method);
     }
 
@@ -2574,7 +2468,7 @@ function taskHasParent_(task, parentType, parentId) {
       const container = document.getElementById('gantt-container');
       if (!container) return;
 
-      const { mainWbs, subWbs, activities, dependencies, baselines } = APP_STATE.ganttData;
+      const { mainWbs, activities, dependencies, baselines } = APP_STATE.ganttData;
 
       // Optional frozen baseline map
       let baselineLookup = {};
@@ -2584,7 +2478,6 @@ function taskHasParent_(task, parentType, parentId) {
           try {
             const snap = JSON.parse(foundBl.Snapshot_JSON);
             (snap.mainWbs || []).forEach(m => { baselineLookup[m.Main_WBS_ID] = { start: m.Baseline_Start_Date, end: m.Baseline_Finish_Date }; });
-            (snap.subWbs || []).forEach(s => { baselineLookup[s.Sub_WBS_ID] = { start: s.Baseline_Start_Date, end: s.Baseline_Finish_Date }; });
             (snap.activities || []).forEach(a => { baselineLookup[a.Activity_ID] = { start: a.Baseline_Start_Date, end: a.Baseline_Finish_Date }; });
             (snap.subActivities || []).forEach(a => { baselineLookup[a.Sub_Activity_ID] = { start: a.Baseline_Start_Date, end: a.Baseline_Finish_Date }; });
             (snap.tasks || []).forEach(a => { baselineLookup[a.Task_ID] = { start: a.Baseline_Start_Date, end: a.Baseline_Finish_Date }; });
@@ -2592,29 +2485,19 @@ function taskHasParent_(task, parentType, parentId) {
         }
       }
 
-      // Build active execution hierarchy rows. Legacy Sub WBS is lookup-only and never displayed.
+      // Build the active Module → Activity → Task → Sub-Task hierarchy.
       const rows = [];
       const usedActIds = new Set();
-      const legacySubById = new Map((subWbs || []).map(row => [String(row.Sub_WBS_ID || ''), row]));
       mainWbs.forEach(m => {
         const bl = baselineLookup[m.Main_WBS_ID] || { start: m.Baseline_Start_Date, end: m.Baseline_Finish_Date };
         rows.push({ type: 'MAIN', id: m.Main_WBS_ID, label: m.Module_Name, bStart: bl.start, bEnd: bl.end,
           fStart: m.Actual_Start_Date || m.Baseline_Start_Date, fEnd: m.Actual_Finish_Date || m.Baseline_Finish_Date,
           actualPct: overviewProgressValue_(m.Actual_Progress), status: m.Status, isCritical: false, depText: '' });
-        (APP_STATE.ganttData.tasks || []).filter(task => taskHasParent_(task, 'MAIN_WBS', m.Main_WBS_ID)).forEach(task => {
-          rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name, bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date, fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date, actualPct: overviewProgressValue_(task.Actual_Progress), status: task.Status, isCritical: false, depText: '' });
-        });
-        const mainActivities = activities.filter(activity => {
-          const legacySub = legacySubById.get(String(activity.Sub_WBS_ID || ''));
-          const effectiveMainId = String(activity.Main_WBS_ID || (legacySub && legacySub.Parent_Main_WBS_ID) || '');
-          return effectiveMainId === String(m.Main_WBS_ID);
-        });
+        ;
+        const mainActivities = activities.filter(activity => String(activity.Main_WBS_ID || '') === String(m.Main_WBS_ID));
         mainActivities.forEach(activity => {
           usedActIds.add(activity.Activity_ID);
           rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
-          (APP_STATE.ganttData.tasks || []).filter(task => taskHasParent_(task, 'ACTIVITY', activity.Activity_ID)).forEach(task => {
-            rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name, bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date, fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date, actualPct: overviewProgressValue_(task.Actual_Progress), status: task.Status, isCritical: false, depText: '' });
-          });
           (APP_STATE.ganttData.subActivities || []).filter(sa => String(sa.Activity_ID || '') === String(activity.Activity_ID)).forEach(sa => {
             rows.push({ type: 'SUBSUB', id: sa.Sub_Activity_ID, label: sa.Sub_Activity_Name,
               bStart: sa.Baseline_Start_Date, bEnd: sa.Baseline_Finish_Date,
@@ -2634,7 +2517,6 @@ function taskHasParent_(task, parentType, parentId) {
       });
       const selectedMethod = String(APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method || document.getElementById('gantt-weight-method')?.value || 'Approved Activity Weights');
       const mainById = new Map(mainWbs.map(m => [String(m.Main_WBS_ID), m]));
-      const subById = new Map(subWbs.map(s => [String(s.Sub_WBS_ID), s]));
       const nonNegativeBasis = value => {
         if (value === null || value === undefined || String(value).trim() === '') return null;
         const parsed = Number(value);
@@ -2653,11 +2535,7 @@ function taskHasParent_(task, parentType, parentId) {
         return total > 0 ? itemBasis / total : null;
       };
       const mainPeerShare = (item, parent, isActivity) => {
-        const peers = activities.filter(activity => {
-          const legacySub = subById.get(String(activity.Sub_WBS_ID || ''));
-          const effectiveMainId = String(activity.Main_WBS_ID || (legacySub && legacySub.Parent_Main_WBS_ID) || '');
-          return effectiveMainId === String(parent.Main_WBS_ID);
-        });
+        const peers = activities.filter(activity => String(activity.Main_WBS_ID || '') === String(parent.Main_WBS_ID));
         const values = peers.map(peer => basis(peer, true));
         const itemBasis = basis(item, isActivity);
         if (itemBasis === null || values.some(value => value === null)) return null;
@@ -2689,20 +2567,9 @@ function taskHasParent_(task, parentType, parentId) {
         let assigned = null;
         if (r.type === 'MAIN') {
           assigned = projectMainWeight(mainById.get(String(r.id)) || {});
-        } else if (r.type === 'SUB') {
-          const sub = subById.get(String(r.id));
-          const parent = sub && mainById.get(String(sub.Parent_Main_WBS_ID));
-          if (parent) {
-            const parentWeight = projectMainWeight(parent);
-            const subShare = selectedMethod === 'Manually Approved WBS Weights'
-              ? (basis(sub, false) === null ? null : basis(sub, false) / 100)
-              : mainPeerShare(sub, parent, false);
-            assigned = parentWeight === null || subShare === null ? null : parentWeight * subShare;
-          }
         } else if (r.type === 'ACT') {
           const a = activities.find(x => String(x.Activity_ID) === String(r.id));
-          const legacySub = a && subById.get(String(a.Sub_WBS_ID || ''));
-          const parent = a && mainById.get(String(a.Main_WBS_ID || (legacySub || {}).Parent_Main_WBS_ID || ''));
+          const parent = a && mainById.get(String(a.Main_WBS_ID || ''));
           if (a && parent) {
             const parentWeight = projectMainWeight(parent);
             const activityShare = selectedMethod === 'Manually Approved WBS Weights'
@@ -2881,6 +2748,7 @@ function taskHasParent_(task, parentType, parentId) {
       e.preventDefault();
       const actId = document.getElementById('ge-id').value;
       const updates = {
+        Project_ID: APP_STATE.selectedProjectId,
         Baseline_Start_Date: document.getElementById('ge-b-start').value,
         Baseline_Finish_Date: document.getElementById('ge-b-end').value,
         Forecast_Finish_Date: document.getElementById('ge-f-end').value,
@@ -2896,6 +2764,7 @@ function taskHasParent_(task, parentType, parentId) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error updating activity: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiQuickUpdateGanttActivity', 'submitGanttQuickEdit'))
         .apiQuickUpdateGanttActivity(actId, updates);
     }
 
@@ -3138,7 +3007,7 @@ function renderProjectControlsKPIs(data) {
           : 'EVM unavailable: no approved cumulative period snapshot';
         const sections = [
           { title: 'Schedule & baselines', allowed: res.access.schedule, value: res.access.schedule ? metric(count(res.activities) + count(res.subActivities) + count(res.tasks)) : 'Restricted',
-            detail: 'Execution nodes (Activities, Sub-Activities, Tasks) · Planned: ' + (res.access.schedule ? projectProgress(res.project.Overall_Planned_Progress) : 'Restricted') +
+            detail: 'Execution nodes (Activities, Tasks, Sub-Tasks) · Planned: ' + (res.access.schedule ? projectProgress(res.project.Overall_Planned_Progress) : 'Restricted') +
               ' · Actual: ' + (res.access.schedule ? projectProgress(res.project.Overall_Actual_Progress) : 'Restricted'),
             extra: 'Late: ' + (res.access.schedule ? overdue(executionRows, 'Forecast_Finish_Date', 'Status') : 'Restricted') +
               ' · CPM: ' + cpmSummary + (criticalPath ? ' · Critical path: ' + criticalPath + (cpm.criticalNodeIds.length > 8 ? ' …' : '') : '') + (cpmReason ? ' (' + cpmReason + ')' : '') +
@@ -3293,6 +3162,7 @@ function renderProjectControlsKPIs(data) {
       PMS_SERVER_RUN
         .withSuccessHandler(() => refreshAll())
         .withFailureHandler(err => alert('Error: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiArchiveProject', 'archiveProject'))
         .apiArchiveProject(projectId, archiveFlag, reason);
     }
 
@@ -3342,9 +3212,11 @@ function renderProjectControlsKPIs(data) {
       };
 
       if (editingId) {
-        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).apiUpdateProject(editingId, payload, 'Updated via Project Register');
+        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).withIdempotencyKey(pmsIdempotencyIntent_('apiUpdateProject', 'archiveProject'))
+        .apiUpdateProject(editingId, payload, 'Updated via Project Register');
       } else {
-        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).apiCreateProject(payload);
+        PMS_SERVER_RUN.withSuccessHandler(onDone).withFailureHandler(onErr).withIdempotencyKey(pmsIdempotencyIntent_('apiCreateProject', 'archiveProject'))
+        .apiCreateProject(payload);
       }
     });
 
@@ -3498,7 +3370,6 @@ function renderProjectControlsKPIs(data) {
       idCol: '',
       records: [],
       mainWbs: [],
-      subWbs: [],
       permissions: { create: false, edit: false, delete: false, approve: false }
     };
 
@@ -3508,8 +3379,7 @@ function renderProjectControlsKPIs(data) {
         statusField: 'Milestone_Status',
         searchFields: ['Milestone_ID', 'Milestone_Name', 'Responsible_Person', 'Milestone_Status'],
         fields: [
-          { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
-          { name: 'Sub_WBS_ID', label: 'Legacy Sub WBS (historical)', type: 'sub_wbs' },
+          { name: 'Main_WBS_ID', label: 'Module', type: 'main_wbs' },
           { name: 'Milestone_Name', label: 'Milestone Name *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Milestone_Status', label: 'Status', type: 'select', options: ['Pending', 'In Progress', 'Completed', 'Delayed', 'Missed'] },
@@ -3535,8 +3405,7 @@ function renderProjectControlsKPIs(data) {
         statusField: 'General_Status',
         searchFields: ['Deliverable_ID', 'Deliverable_Description', 'Responsible_Person', 'Approval_Status', 'General_Status'],
         fields: [
-          { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
-          { name: 'Sub_WBS_ID', label: 'Legacy Sub WBS (historical)', type: 'sub_wbs' },
+          { name: 'Main_WBS_ID', label: 'Module', type: 'main_wbs' },
           { name: 'Deliverable_Description', label: 'Deliverable Description *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Revision_Number', label: 'Revision No.', type: 'text', placeholder: 'Rev 0' },
@@ -3564,8 +3433,7 @@ function renderProjectControlsKPIs(data) {
         statusField: 'Permit_Status',
         searchFields: ['Permit_ID', 'Permit_Name', 'Government_Agency', 'Responsible_Person', 'Permit_Status'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Permit_Name', label: 'Permit Name *', type: 'text', required: true, span: 2 },
           { name: 'Permit_Category', label: 'Category', type: 'text', placeholder: 'Environmental / LGU / Maritime' },
           { name: 'Government_Agency', label: 'Government Agency *', type: 'text', required: true },
@@ -3595,8 +3463,7 @@ function renderProjectControlsKPIs(data) {
         statusField: 'Current_Status',
         searchFields: ['Risk_ID', 'Risk_Description', 'Risk_Owner', 'Risk_Rating', 'Current_Status'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Risk_Description', label: 'Risk Description *', type: 'text', required: true, span: 2 },
           { name: 'Risk_Cause', label: 'Risk Cause', type: 'text', span: 2 },
           { name: 'Potential_Impact', label: 'Potential Impact', type: 'text', span: 2 },
@@ -3625,8 +3492,7 @@ function renderProjectControlsKPIs(data) {
         statusField: 'Issue_Status',
         searchFields: ['Issue_ID', 'Issue_Subject', 'Responsible_Person', 'Issue_Status', 'Priority'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Issue_Subject', label: 'Issue Subject *', type: 'text', required: true, span: 2 },
           { name: 'Issue_Description', label: 'Issue Description', type: 'text', span: 2 },
           { name: 'Impact', label: 'Impact', type: 'text', span: 2 },
@@ -3654,7 +3520,7 @@ function renderProjectControlsKPIs(data) {
         statusField: 'Access_Classification',
         searchFields: ['Repository_ID', 'Repository_Name', 'Cloud_Storage_Provider', 'Responsible_Person', 'Access_Classification'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Repository_Name', label: 'Repository / Folder Name *', type: 'text', required: true },
           { name: 'Cloud_Storage_Provider', label: 'Cloud Provider', type: 'select', options: ['Google Drive', 'SharePoint', 'OneDrive', 'Dropbox', 'Box', 'Other'] },
           { name: 'Access_Classification', label: 'Access Classification', type: 'select', options: ['Internal Team', 'Client Shared', 'Confidential / Restricted', 'Public / Reference'] },
@@ -3678,8 +3544,7 @@ function renderProjectControlsKPIs(data) {
         statusField: 'Approval_Status',
         searchFields: ['Approval_ID', 'Approval_Category', 'Approval_Description', 'Requesting_Person', 'Approving_Person_Or_Authority', 'Approval_Status'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Legacy Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Approval_Category', label: 'Category', type: 'select', options: ['Design / Technical', 'Budget / Change Order', 'Schedule Baseline', 'Procurement / Award', 'Contractual', 'Other'] },
           { name: 'Approval_Description', label: 'Approval Description *', type: 'text', required: true, span: 2 },
           { name: 'Requesting_Person', label: 'Requester', type: 'text' },
@@ -3716,7 +3581,6 @@ function renderProjectControlsKPIs(data) {
             idCol: res.idCol,
             records: res.records || [],
             mainWbs: res.mainWbs || [],
-            subWbs: res.subWbs || [],
             permissions: res.permissions || {}
           };
           renderControlsRegistryShell();
@@ -3733,11 +3597,8 @@ function renderProjectControlsKPIs(data) {
       const schema = REGISTRY_SCHEMAS[st.key];
       const container = document.getElementById('ws-tab-content');
 
-      const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Optional Sub WBS --</option>' +
-        st.subWbs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
-
       const formFieldsHtml = schema.fields.map(f => {
         const spanClass = f.span === 2 ? 'md:col-span-2' : '';
         const reqAttr = f.required ? 'required' : '';
@@ -3745,10 +3606,6 @@ function renderProjectControlsKPIs(data) {
 
         if (f.type === 'main_wbs') {
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>`;
-        } else if (f.type === 'sub_wbs') {
-          // Retain historical field values for editing old records, but do not
-          // expose retired Sub WBS as a selectable level in new forms.
-          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="hidden" aria-hidden="true" tabindex="-1">${subOpts}</select>`;
         } else if (f.type === 'select') {
           const opts = f.options.map(o => `<option value="${escapeHtmlSafe_(o)}">${escapeHtmlSafe_(o)}</option>`).join('');
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${opts}</select>`;
@@ -3758,8 +3615,8 @@ function renderProjectControlsKPIs(data) {
         }
 
         return `
-          <div class="${spanClass} ${f.type === 'sub_wbs' ? 'hidden' : ''}">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1 ${f.type === 'sub_wbs' ? 'hidden' : ''}">${escapeHtmlSafe_(f.label)}</label>
+          <div class="${spanClass}">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">${escapeHtmlSafe_(f.label)}</label>
             ${control}
           </div>
         `;
@@ -4064,6 +3921,7 @@ function renderProjectControlsKPIs(data) {
           btn.textContent = `Save ${schema.singular}`;
           alert('Error saving record: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveProjectControlRecord', 'submitControlsRegistryForm'))
         .apiSaveProjectControlRecord(APP_STATE.selectedProjectId, st.key, payload);
     }
 
@@ -4077,6 +3935,7 @@ function renderProjectControlsKPIs(data) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting record: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteProjectControlRecord', 'deleteControlsRegistryRecord'))
         .apiDeleteProjectControlRecord(APP_STATE.selectedProjectId, st.key, recordId);
     }
     
@@ -4090,7 +3949,6 @@ function renderProjectControlsKPIs(data) {
       logs: [],
       weeklyReports: [],
       mainWbs: [],
-      subWbs: [],
       activities: [],
       permissions: {}
     };
@@ -4111,7 +3969,6 @@ function renderProjectControlsKPIs(data) {
             logs: res.logs || [],
             weeklyReports: res.weeklyReports || [],
             mainWbs: res.mainWbs || [],
-            subWbs: res.subWbs || [],
             activities: res.activities || [],
             wbsHierarchyDepth: res.wbsHierarchyDepth || 2,
             permissions: res.permissions || {}
@@ -4194,10 +4051,10 @@ function renderProjectControlsKPIs(data) {
       const canWrite = st.permissions.progressCreate || st.permissions.progressEdit;
       const todayStr = new Date().toISOString().slice(0, 10);
 
-      const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Select Main WBS first --</option>';
-      const actOpts = '<option value="">-- Select Main WBS first --</option>';
+      const subOpts = '<option value="">-- Select Module first --</option>';
+      const actOpts = '<option value="">-- Select Module first --</option>';
 
       bodyEl.innerHTML = `
         <div class="space-y-5">
@@ -4214,12 +4071,8 @@ function renderProjectControlsKPIs(data) {
                   <input type="date" id="p8-log-date" value="${todayStr}" required class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="p8-log-main" onchange="onLogMainWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Legacy Sub WBS reference</label>
-                  <select id="p8-log-sub" onchange="onLogSubWbsChange(this.value)" class="hidden w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">${subOpts}</select>
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Schedule Activity</label>
@@ -4252,7 +4105,7 @@ function renderProjectControlsKPIs(data) {
                 </div>
                 <div class="flex items-end">
                   <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded px-2.5 py-1.5 w-full">
-                    <input type="checkbox" id="p8-log-apply" checked> Sync Activity & Roll Up % (approved logs only)
+                    <input type="checkbox" id="p8-log-apply" checked> Sync Activity Progress (leaf Activities only)
                   </label>
                 </div>
 
@@ -4304,59 +4157,32 @@ function renderProjectControlsKPIs(data) {
     }
 
     // Daily Progress Log hierarchy supports both valid two-tier paths:
-    // Main WBS -> direct Activity, and Main WBS -> Sub WBS -> Activity.
+    // Module -> Activity, with Task and Sub-Task execution children.
     function onLogMainWbsChange(mainId) {
-      const st = APP_STATE.phase8State;
-      const subSel = document.getElementById('p8-log-sub');
-      const actSel = document.getElementById('p8-log-act');
-      if (!subSel || !actSel) return;
-      subSel.innerHTML = '<option value="">Legacy reference retained only</option>';
-      subSel.disabled = true;
-      if (!mainId) {
-        actSel.innerHTML = '<option value="">-- Select Main WBS first --</option>';
-        actSel.disabled = true;
-        return;
-      }
-      onLogSubWbsChange('');
-    }
-
-    // The hidden Sub WBS field is retained only when editing an old log.
-    // Active selection lists all Activity records directly under Main WBS.
-    function onLogSubWbsChange(_legacySubId) {
-      const st = APP_STATE.phase8State;
-      const mainId = document.getElementById('p8-log-main')?.value || '';
       const actSel = document.getElementById('p8-log-act');
       if (!actSel) return;
       if (!mainId) {
-        actSel.innerHTML = '<option value="">-- Select Main WBS first --</option>';
+        actSel.innerHTML = '<option value="">-- Select Module first --</option>';
         actSel.disabled = true;
         return;
       }
-      const legacySubById = new Map((st.subWbs || []).map(row => [String(row.id || row.Sub_WBS_ID || ''), row]));
-      const activities = (st.activities || []).filter(activity => {
-        const legacySub = legacySubById.get(String(activity.subWbsId || ''));
-        const effectiveMainId = String(activity.mainWbsId || (legacySub && (legacySub.parentId || legacySub.Parent_Main_WBS_ID)) || '');
-        return effectiveMainId === String(mainId);
-      });
+      const activities = (APP_STATE.phase8State.activities || []).filter(activity =>
+        String(activity.mainWbsId || '') === String(mainId));
       actSel.innerHTML = '<option value="">-- Select Activity --</option>' +
         activities.map(a => `<option value="${escapeHtmlSafe_(a.id)}">${escapeHtmlSafe_(a.id)}: ${escapeHtmlSafe_(a.name)}</option>`).join('');
       actSel.disabled = activities.length === 0;
-      if (!activities.length) actSel.innerHTML = '<option value="">-- No Activities under this Main WBS --</option>';
+      if (!activities.length) actSel.innerHTML = '<option value="">-- No Activities under this Module --</option>';
     }
 
     function onLogActivityChange(actId) {
       if (!actId) return;
       const act = APP_STATE.phase8State.activities.find(a => String(a.id) === String(actId));
       if (!act) return;
-      const legacySub = (APP_STATE.phase8State.subWbs || []).find(row =>
-        String(row.id || row.Sub_WBS_ID || '') === String(act.subWbsId || ''));
-      const effectiveMainId = act.mainWbsId || (legacySub && (legacySub.parentId || legacySub.Parent_Main_WBS_ID)) || '';
-      if (effectiveMainId) {
-        document.getElementById('p8-log-main').value = effectiveMainId;
-        onLogMainWbsChange(effectiveMainId);
+      const mainId = act.mainWbsId || '';
+      if (mainId) {
+        document.getElementById('p8-log-main').value = mainId;
+        onLogMainWbsChange(mainId);
       }
-      document.getElementById('p8-log-sub').value = '';
-      onLogSubWbsChange('');
       document.getElementById('p8-log-act').value = act.id;
       if (!document.getElementById('p8-log-pct').value) {
         document.getElementById('p8-log-pct').value = act.actualPct == null ? '' : act.actualPct;
@@ -4373,7 +4199,7 @@ function renderProjectControlsKPIs(data) {
       const filtered = st.logs.filter(l => {
         if (statusFilter !== 'ALL' && String(l.Approval_Status || '').trim() !== statusFilter) return false;
         if (q) {
-          const hay = `${l.Log_ID} ${l.Activity_ID} ${l.Main_WBS_ID} ${l.Sub_WBS_ID} ${l.Submitted_By} ${l.Notes}`.toLowerCase();
+          const hay = `${l.Log_ID} ${l.Activity_ID} ${l.Main_WBS_ID} ${l.Submitted_By} ${l.Notes}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -4390,7 +4216,7 @@ function renderProjectControlsKPIs(data) {
           : status === 'Rejected' ? 'bg-rose-100 text-rose-800'
           : 'bg-amber-100 text-amber-800';
 
-        const scopeLabel = [l.Activity_ID, l.Main_WBS_ID, l.Sub_WBS_ID].filter(Boolean).join(' / ') || '-';
+        const scopeLabel = [l.Activity_ID, l.Main_WBS_ID].filter(Boolean).join(' / ') || '-';
         const viewBtn = `<button onclick="viewDailyLog(${safeJsArg_(l.Log_ID)})" class="text-indigo-600 hover:underline font-medium">View</button>`;
         const editBtn = st.permissions.progressEdit
           ? `<button onclick="editDailyLog(${safeJsArg_(l.Log_ID)})" class="text-indigo-600 hover:underline font-medium">Edit</button>`
@@ -4433,8 +4259,6 @@ function renderProjectControlsKPIs(data) {
       document.getElementById('p8-log-date').value = log.Log_Date || '';
       document.getElementById('p8-log-main').value = log.Main_WBS_ID || '';
       onLogMainWbsChange(log.Main_WBS_ID || '');
-      document.getElementById('p8-log-sub').value = log.Sub_WBS_ID || '';
-      onLogSubWbsChange(log.Sub_WBS_ID || '');
       document.getElementById('p8-log-act').value = log.Activity_ID || '';
       document.getElementById('p8-log-qty').value = log.Quantity_Accomplished == null ? '' : log.Quantity_Accomplished;
       document.getElementById('p8-log-pct').value = log.Reported_Progress_Pct == null ? '' : log.Reported_Progress_Pct;
@@ -4461,7 +4285,6 @@ function renderProjectControlsKPIs(data) {
         Log_ID: document.getElementById('p8-log-id').value,
         Log_Date: document.getElementById('p8-log-date').value,
         Main_WBS_ID: document.getElementById('p8-log-main').value,
-        Sub_WBS_ID: document.getElementById('p8-log-sub').value,
         Activity_ID: document.getElementById('p8-log-act').value,
         Quantity_Accomplished: document.getElementById('p8-log-qty').value,
         Reported_Progress_Pct: document.getElementById('p8-log-pct').value,
@@ -4487,6 +4310,7 @@ function renderProjectControlsKPIs(data) {
           btn.textContent = 'Save Progress Log';
           alert('Error saving progress log: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveProgressLog', 'submitDailyLogForm'))
         .apiSaveProgressLog(APP_STATE.selectedProjectId, payload, applyToSchedule);
     }
 
@@ -4502,6 +4326,7 @@ function renderProjectControlsKPIs(data) {
           refreshAll();
         })
         .withFailureHandler(err => alert('Error reviewing progress log: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiReviewProgressLog', 'reviewDailyLog'))
         .apiReviewProgressLog(APP_STATE.selectedProjectId, logId, decision, decision === 'Approved' && applyToSchedule);
     }
 
@@ -4533,7 +4358,7 @@ function renderProjectControlsKPIs(data) {
                   <input type="text" id="p8-wk-period" required placeholder="e.g. 2026-11-16 to 2026-11-22" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Focus Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Focus Module</label>
                   <select id="p8-wk-main" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
@@ -4697,6 +4522,7 @@ function renderProjectControlsKPIs(data) {
           btn.textContent = 'Save Weekly Report';
           alert('Error saving weekly report: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveWeeklyReport', 'submitWeeklyReportForm'))
         .apiSaveWeeklyReport(APP_STATE.selectedProjectId, payload);
     }
 
@@ -4705,6 +4531,7 @@ function renderProjectControlsKPIs(data) {
       PMS_SERVER_RUN
         .withSuccessHandler(() => openProgressAndWeeklyReportsModule('weekly'))
         .withFailureHandler(err => alert('Error deleting weekly report: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteWeeklyReport', 'deleteWeeklyReport'))
         .apiDeleteWeeklyReport(APP_STATE.selectedProjectId, reportId);
     }
 
@@ -4765,7 +4592,7 @@ function renderProjectControlsKPIs(data) {
                   <td>${escapeHtmlSafe_(l.Log_ID || '')}</td>
                   <td>${escapeHtmlSafe_(l.Log_Date || '')}</td>
                   <td>${escapeHtmlSafe_(l.Activity_ID || '')}</td>
-                  <td>${escapeHtmlSafe_([l.Main_WBS_ID, l.Sub_WBS_ID].filter(Boolean).join(' / '))}</td>
+                  <td>${escapeHtmlSafe_(l.Main_WBS_ID || '-')}</td>
                   <td>${l.Quantity_Accomplished == null || l.Quantity_Accomplished === '' ? '—' : escapeHtmlSafe_(l.Quantity_Accomplished)}</td>
                   <td>${formatOverviewProgress_(l.Reported_Progress_Pct, 1)}</td>
                   <td>${escapeHtmlSafe_(l.Submitted_By || '')}</td>
@@ -4838,7 +4665,6 @@ button, input, select, textarea { min-height: 2.25rem; }
       resourceRollup: [],
       allocationCoverage: { status: 'incomplete' },
       mainWbs: [],
-      subWbs: [],
       permissions: {}
     };
 
@@ -4855,7 +4681,6 @@ button, input, select, textarea { min-height: 2.25rem; }
             resourceRollup: res.resourceRollup || [],
             allocationCoverage: res.allocationCoverage || { status: 'incomplete' },
             mainWbs: res.mainWbs || [],
-            subWbs: res.subWbs || [],
             permissions: res.permissions || {}
           };
           renderTeamWorkloadView();
@@ -4881,11 +4706,8 @@ button, input, select, textarea { min-height: 2.25rem; }
         ? (st.resourceRollup.reduce((sum, r) => sum + Number(r.totalActiveAllocationPct), 0) / uniquePeopleCount).toFixed(1)
         : null;
 
-      const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Optional Sub WBS --</option>' +
-        st.subWbs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
-
       container.innerHTML = `
         <div class="space-y-6 text-xs">
           <!-- KPI Strip (Deduplicated Unique People) -->
@@ -4936,12 +4758,8 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="wl-main-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
-                </div>
-                <div>
-                  <label class="hidden block text-[11px] font-semibold text-slate-600 mb-1">Legacy Sub WBS reference</label>
-                  <select id="wl-sub-wbs" class="hidden w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white" aria-hidden="true" tabindex="-1">${subOpts}</select>
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Workload Allocation (%) *</label>
@@ -5060,7 +4878,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       }
 
       tbody.innerHTML = st.assignments.map(w => {
-        const wbsStr = [w.Main_WBS_ID, w.Sub_WBS_ID].filter(Boolean).join(' / ') || '-';
+        const wbsStr = w.Main_WBS_ID || '-';
         const dateStr = (w.Assignment_Start_Date || w.Assignment_End_Date)
           ? `${w.Assignment_Start_Date || '-'} → ${w.Assignment_End_Date || '-'}`
           : '-';
@@ -5146,7 +4964,6 @@ button, input, select, textarea { min-height: 2.25rem; }
       document.getElementById('wl-pos').value = w.Position || '';
       document.getElementById('wl-dept').value = w.Department_Or_Team || '';
       document.getElementById('wl-main-wbs').value = w.Main_WBS_ID || '';
-      document.getElementById('wl-sub-wbs').value = w.Sub_WBS_ID || '';
       document.getElementById('wl-alloc').value = w.Workload_Allocation_Pct == null ? '' : w.Workload_Allocation_Pct;
       document.getElementById('wl-status').value = w.Assignment_Status || 'Active';
       document.getElementById('wl-start').value = w.Assignment_Start_Date || '';
@@ -5175,7 +4992,6 @@ button, input, select, textarea { min-height: 2.25rem; }
         Position: document.getElementById('wl-pos').value,
         Department_Or_Team: document.getElementById('wl-dept').value,
         Main_WBS_ID: document.getElementById('wl-main-wbs').value,
-        Sub_WBS_ID: document.getElementById('wl-sub-wbs').value,
         Workload_Allocation_Pct: document.getElementById('wl-alloc').value,
         Assignment_Status: document.getElementById('wl-status').value,
         Assignment_Start_Date: document.getElementById('wl-start').value,
@@ -5201,6 +5017,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.textContent = 'Save Assignment';
           alert('Error saving workload assignment: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveTeamWorkloadAssignment', 'submitWorkloadForm'))
         .apiSaveTeamWorkloadAssignment(APP_STATE.selectedProjectId, payload);
     }
 
@@ -5212,6 +5029,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting workload assignment: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteTeamWorkloadAssignment', 'deleteWorkloadAssignment'))
         .apiDeleteTeamWorkloadAssignment(APP_STATE.selectedProjectId, assignmentId);
     }
 
@@ -5325,7 +5143,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
       const canWrite = st.permissions.procurement.create || st.permissions.procurement.edit;
-      const wbsOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
@@ -5347,7 +5165,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <input type="text" id="proc-desc" required placeholder="e.g. Submarine fiber cable / Vessel charter" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="proc-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${wbsOpts}</select>
                 </div>
 
@@ -5449,7 +5267,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
       const canWrite = st.permissions.financials.create || st.permissions.financials.edit;
-      const wbsOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
@@ -5471,7 +5289,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <input type="text" id="fin-desc" placeholder="Budget or invoice detail" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="fin-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${wbsOpts}</select>
                 </div>
 
@@ -5575,8 +5393,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const wbs = APP_STATE.wbsData || {};
       const overview = APP_STATE.projectOverviewData || {};
       const main = [...(wbs.mainWbs || []), ...(overview.mainWbs || [])];
-      const sub = [...(wbs.subWbs || []), ...(overview.subWbs || [])];
-      const acts = [...(wbs.activities || []), ...(overview.activities || [])];
+            const acts = [...(wbs.activities || []), ...(overview.activities || [])];
       const projects = APP_STATE.allProjects || [];
       const workloads = (APP_STATE.workloadState && (APP_STATE.workloadState.assignments || APP_STATE.workloadState.records)) || [];
       const directory = APP_STATE.referenceNameDirectory || {};
@@ -5585,9 +5402,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         Main_WBS_ID: directory.mainWbs && directory.mainWbs[id] || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.Module_Name || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.name,
         Related_Main_WBS_ID: directory.mainWbs && directory.mainWbs[id] || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.Module_Name || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.name,
         Parent_Main_WBS_ID: directory.mainWbs && directory.mainWbs[id] || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.Module_Name || main.find(x => String(x.Main_WBS_ID || x.id) === id)?.name,
-        Sub_WBS_ID: directory.subWbs && directory.subWbs[id] || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.Task_Name || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.name,
-        Related_Sub_WBS_ID: directory.subWbs && directory.subWbs[id] || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.Task_Name || sub.find(x => String(x.Sub_WBS_ID || x.id) === id)?.name,
-        Activity_ID: directory.activities && directory.activities[id] || acts.find(x => String(x.Activity_ID || x.id) === id)?.Activity_Name || acts.find(x => String(x.Activity_ID || x.id) === id)?.name,
+            Activity_ID: directory.activities && directory.activities[id] || acts.find(x => String(x.Activity_ID || x.id) === id)?.Activity_Name || acts.find(x => String(x.Activity_ID || x.id) === id)?.name,
         Employee_ID: directory.employees && directory.employees[id] || workloads.find(x => String(x.Employee_ID) === id)?.Employee_Name,
         Assignment_ID: workloads.find(x => String(x.Assignment_ID) === id)?.Employee_Name
       };
@@ -5617,7 +5432,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const labelFor = key => ({
         Issue_ID:'Issue ID', Issue_Subject:'Issue Subject', Issue_Description:'Issue Description',
         Course_Of_Action:'Course of Action', Corrective_Action:'Corrective Action',
-        Related_Main_WBS_ID:'Related Main WBS', Related_Sub_WBS_ID:'Related Sub WBS',
+        Related_Main_WBS_ID:'Related Module',
         Responsible_Person:'Responsible Person', Resolution_Date:'Resolution Date',
         Management_Attention_Required:'Management Attention Required', Reporting_Week:'Reporting Week',
         Project_ID:'Project ID', Due_Date:'Due Date', Project_Status:'Project Status'
@@ -5636,7 +5451,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const field = (key, opts={}) => {
         if (!(key in data) || hiddenKeys.has(key)) return '';
         const value = formatValue(data[key]);
-        const referenceName = /(^|_)(Project_ID|Main_WBS_ID|Sub_WBS_ID|Activity_ID|Employee_ID|Assignment_ID)$/.test(key) ? resolveRecordReferenceName_(key, data[key]) : '';
+        const referenceName = /(^|_)(Project_ID|Main_WBS_ID|Activity_ID|Employee_ID|Assignment_ID)$/.test(key) ? resolveRecordReferenceName_(key, data[key]) : '';
         return `<div class="${opts.wide ? 'sm:col-span-2' : ''} rounded-xl border border-slate-200 bg-white p-3.5 min-w-0"><div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">${escapeHtmlSafe_(labelFor(key))}</div><div class="text-sm leading-6 text-slate-800 whitespace-pre-wrap break-words">${escapeHtmlSafe_(value)}</div>${referenceName ? `<div class="mt-1 text-xs text-indigo-700 font-medium">${escapeHtmlSafe_(referenceName)}</div>` : ''}</div>`;
       };
       const section = (heading, keys, wideKeys=[]) => {
@@ -5645,9 +5460,9 @@ button, input, select, textarea { min-height: 2.25rem; }
       };
       let content = '';
       if (isIssue) {
-        const used = new Set(['Issue_ID','Issue_Subject','Issue_Description','Priority','Issue_Status','Project_ID','Due_Date','Responsible_Person','Related_Main_WBS_ID','Related_Sub_WBS_ID','Course_Of_Action','Corrective_Action','Resolution_Date','Remarks']);
+        const used = new Set(['Issue_ID','Issue_Subject','Issue_Description','Priority','Issue_Status','Project_ID','Due_Date','Responsible_Person','Related_Main_WBS_ID','Course_Of_Action','Corrective_Action','Resolution_Date','Remarks']);
         content += `<div class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5"><div class="flex flex-wrap items-center gap-2 mb-2">${badge(status, status.toLowerCase()==='open'?'warning':'neutral')}${badge(priority, priority.toLowerCase()==='critical'?'danger':'neutral')}<span class="text-xs text-slate-500">${escapeHtmlSafe_(String(data.Issue_ID || ''))}</span></div><div class="text-lg font-bold text-slate-900">${escapeHtmlSafe_(subject || 'Issue Details')}</div></div>`;
-        content += section('Issue Overview', ['Project_ID','Due_Date','Responsible_Person','Related_Main_WBS_ID','Related_Sub_WBS_ID']);
+        content += section('Issue Overview', ['Project_ID','Due_Date','Responsible_Person','Related_Main_WBS_ID']);
         content += section('Issue Description & Impact', ['Issue_Description','Impact','Remarks'], ['Issue_Description','Impact','Remarks']);
         content += section('Response & Resolution', ['Course_Of_Action','Corrective_Action','Resolution_Date'], ['Course_Of_Action','Corrective_Action']);
         const remaining = Object.keys(data).filter(k => !used.has(k) && !hiddenKeys.has(k));
@@ -5661,7 +5476,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           groupKeys.forEach(k => used.add(k));
           if (groupKeys.length) content += section(heading, groupKeys, groupKeys.filter(k => wideMatcher.test(k)));
         };
-        addGroup('Record Overview', /(^|_)(ID|Code|Name|Title|Subject|Category|Type|Status|Priority|Project_ID|Main_WBS_ID|Sub_WBS_ID)(_|$)/i, /Subject|Name|Title/i);
+        addGroup('Record Overview', /(^|_)(ID|Code|Name|Title|Subject|Category|Type|Status|Priority|Project_ID|Main_WBS_ID)(_|$)/i, /Subject|Name|Title/i);
         addGroup('Scope & Description', /(Description|Scope|Specification|Requirement|Deliverable|Milestone|Objective|Justification|Purpose|Impact|Accomplishment)/i, /(Description|Scope|Specification|Requirement|Deliverable|Objective|Justification|Purpose|Impact|Accomplishment)/i);
         addGroup('Schedule & Ownership', /(Date|Due|Start|End|Schedule|Duration|Responsible|Owner|Lead|Assigned|Employee|Team|Department|Vendor|Supplier|Contractor|Location)/i, /(Responsible|Owner|Lead|Assigned|Team|Department|Location)/i);
         addGroup('Progress & Commercial Details', /(Progress|Percent|Quantity|Unit|Rate|Amount|Cost|Budget|Actual|Committed|Variance|Currency|Payment|Invoice|PO_|Reference|Burn)/i, /(Description|Reference)/i);
@@ -5751,6 +5566,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.textContent = 'Save Procurement Item';
           alert('Error saving procurement item: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveProcurementItem', 'submitProcurementForm'))
         .apiSaveProcurementItem(APP_STATE.selectedProjectId, payload);
     }
 
@@ -5762,6 +5578,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting procurement item: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteProcurementItem', 'deleteProcurementItem'))
         .apiDeleteProcurementItem(APP_STATE.selectedProjectId, procId);
     }
 
@@ -5820,6 +5637,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           btn.textContent = 'Save Financial Item';
           alert('Error saving financial item: ' + err.message);
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveFinancialItem', 'submitFinancialForm'))
         .apiSaveFinancialItem(APP_STATE.selectedProjectId, payload);
     }
 
@@ -5831,6 +5649,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           refreshAll();
         })
         .withFailureHandler(err => alert('Error deleting financial item: ' + err.message))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiDeleteFinancialItem', 'deleteFinancialItem'))
         .apiDeleteFinancialItem(APP_STATE.selectedProjectId, finId);
     }
 
@@ -6009,7 +5828,7 @@ button, input, select, textarea { min-height: 2.25rem; }
               <div class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtmlSafe_(sum.visibleProjectsCount || 0)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Portfolio Budget</div>
+              <div class="text-[11px] text-slate-400 uppercase font-semibold">Portfolio Budget · ${escapeHtmlSafe_(sum.portfolioCurrency || 'Currency unavailable')}</div>
               <div class="text-lg font-bold text-slate-900 mt-0.5">${formatCurrencyNum(sum.portfolioBudget)}</div>
             </div>
             <div class="p-3 bg-slate-50 rounded border border-slate-200">
@@ -6131,13 +5950,13 @@ button, input, select, textarea { min-height: 2.25rem; }
         const subActivities = d.subActivities || [];
         const tasks = d.tasks || [];
         (d.mainWbs || []).forEach(main => {
-          rows.push({'Level':'Main WBS','ID':main.id,'Name':main.name,'Weight (%)':main.weight,'Actual (%)':main.progress,'Planned (%)':main.planned,'Status':main.status});
+          rows.push({'Level':'Module','ID':main.id,'Name':main.name,'Weight (%)':main.weight,'Actual (%)':main.progress,'Planned (%)':main.planned,'Status':main.status});
           (d.activities || []).filter(activity => String(activity.mainWbsId) === String(main.id)).forEach(activity => {
             rows.push({'Level':'  Activity','ID':activity.id,'Name':activity.name,'Weight (%)':activity.weight,'Actual (%)':activity.progress,'Planned (%)':'—','Status':activity.status});
             subActivities.filter(sub => String(sub.Activity_ID || '') === String(activity.id)).forEach(sub => {
-              rows.push({'Level':'    Sub-Activity','ID':sub.Sub_Activity_ID,'Name':sub.Sub_Activity_Name,'Weight (%)':sub.Activity_Weight,'Actual (%)':sub.Actual_Progress,'Planned (%)':sub.Planned_Progress,'Status':sub.Status});
+              rows.push({'Level':'    Task','ID':sub.Sub_Activity_ID,'Name':sub.Sub_Activity_Name,'Weight (%)':sub.Activity_Weight,'Actual (%)':sub.Actual_Progress,'Planned (%)':sub.Planned_Progress,'Status':sub.Status});
               tasks.filter(task => String(task.Sub_Activity_ID || '') === String(sub.Sub_Activity_ID || '')).forEach(task => {
-                rows.push({'Level':'      Task','ID':task.Task_ID,'Name':task.Task_Name,'Weight (%)':task.Task_Weight,'Actual (%)':task.Actual_Progress,'Planned (%)':task.Planned_Progress,'Status':task.Status});
+                rows.push({'Level':'      Sub-Task','ID':task.Task_ID,'Name':task.Task_Name,'Weight (%)':task.Task_Weight,'Actual (%)':task.Actual_Progress,'Planned (%)':task.Planned_Progress,'Status':task.Status});
               });
             });
           });
@@ -6158,21 +5977,18 @@ button, input, select, textarea { min-height: 2.25rem; }
       const subActivities = w.subActivities || [];
       const tasks = w.tasks || [];
       (w.mainWbs || []).forEach(main => {
-        rows.push({'Level':'Main WBS','ID':main.Main_WBS_ID,'Name':main.Module_Name,'Responsible':main.Responsible_Team_Lead,'Weight':main.WBS_Weight,'Progress':main.Actual_Progress,'Baseline Start':main.Baseline_Start_Date,'Baseline Finish':main.Baseline_Finish_Date,'Duration (days)':main.Baseline_Duration,'Status':main.Status});
-        (w.activities || []).filter(activity => {
-          const legacy = (w.legacySubWbs || w.subWbs || []).find(row => String(row.Sub_WBS_ID || '') === String(activity.Sub_WBS_ID || ''));
-          return String(activity.Main_WBS_ID || (legacy && legacy.Parent_Main_WBS_ID) || '') === String(main.Main_WBS_ID);
-        }).forEach(activity => {
+        rows.push({'Level':'Module','ID':main.Main_WBS_ID,'Name':main.Module_Name,'Responsible':main.Responsible_Team_Lead,'Weight':main.WBS_Weight,'Progress':main.Actual_Progress,'Baseline Start':main.Baseline_Start_Date,'Baseline Finish':main.Baseline_Finish_Date,'Duration (days)':main.Baseline_Duration,'Status':main.Status});
+        (w.activities || []).filter(activity => String(activity.Main_WBS_ID || '') === String(main.Main_WBS_ID)).forEach(activity => {
           rows.push({'Level':'  Activity','ID':activity.Activity_ID,'Name':activity.Activity_Name,'Responsible':activity.Responsible_Person,'Weight':activity.Activity_Weight,'Progress':activity.Actual_Progress,'Baseline Start':activity.Baseline_Start_Date,'Baseline Finish':activity.Baseline_Finish_Date,'Forecast Finish':activity.Forecast_Finish_Date,'Duration (days)':activity.Baseline_Duration,'Variance (days)':activity.Schedule_Variance_Days,'Critical Path':criticalIds.has(String(activity.Activity_ID)),'Status':activity.Status});
           subActivities.filter(sub => String(sub.Activity_ID || '') === String(activity.Activity_ID)).forEach(sub => {
-            rows.push({'Level':'    Sub-Activity','ID':sub.Sub_Activity_ID,'Name':sub.Sub_Activity_Name,'Responsible':sub.Responsible_Person,'Weight':sub.Activity_Weight,'Progress':sub.Actual_Progress,'Baseline Start':sub.Baseline_Start_Date,'Baseline Finish':sub.Baseline_Finish_Date,'Duration (days)':sub.Baseline_Duration,'Status':sub.Status});
+            rows.push({'Level':'    Task','ID':sub.Sub_Activity_ID,'Name':sub.Sub_Activity_Name,'Responsible':sub.Responsible_Person,'Weight':sub.Activity_Weight,'Progress':sub.Actual_Progress,'Baseline Start':sub.Baseline_Start_Date,'Baseline Finish':sub.Baseline_Finish_Date,'Duration (days)':sub.Baseline_Duration,'Status':sub.Status});
             tasks.filter(task => String(task.Sub_Activity_ID || '') === String(sub.Sub_Activity_ID || '')).forEach(task => {
-              rows.push({'Level':'      Task','ID':task.Task_ID,'Name':task.Task_Name,'Responsible':task.Assigned_To_Email,'Weight':task.Task_Weight,'Progress':task.Actual_Progress,'Baseline Start':task.Baseline_Start_Date,'Baseline Finish':task.Baseline_Finish_Date,'Duration (days)':task.Baseline_Duration,'Status':task.Status});
+              rows.push({'Level':'      Sub-Task','ID':task.Task_ID,'Name':task.Task_Name,'Responsible':task.Assigned_To_Email,'Weight':task.Task_Weight,'Progress':task.Actual_Progress,'Baseline Start':task.Baseline_Start_Date,'Baseline Finish':task.Baseline_Finish_Date,'Duration (days)':task.Baseline_Duration,'Status':task.Status});
             });
           });
         });
       });
-      openPrintDocument_('Project Execution Hierarchy & Schedule Tree', reportHeader_('Project Execution Hierarchy & Schedule Tree', project) + '<p class="muted">Active hierarchy: Project → Main WBS → Activity → Sub-Activity → Task. Legacy Sub WBS records are retained separately for traceability.</p><h2>Execution Hierarchy &amp; Schedule</h2>' + reportTable_(rows) + '<h2>Schedule Dependencies</h2>' + reportTable_((w.dependencies || []).map(d => ({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
+      openPrintDocument_('Project Execution Hierarchy & Schedule Tree', reportHeader_('Project Execution Hierarchy & Schedule Tree', project) + '<p class="muted">Active hierarchy: Project → Module → Activity → Task → Sub-Task.</p><h2>Execution Hierarchy &amp; Schedule</h2>' + reportTable_(rows) + '<h2>Schedule Dependencies</h2>' + reportTable_((w.dependencies || []).map(d => ({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
     }
     function exportCurrentModuleReport_() {
       const tab=APP_STATE.selectedProjectTab; const pid=APP_STATE.selectedProjectId; if(!pid)return;
@@ -7217,6 +7033,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to save schedule: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiSaveDigestTriggerConfig', 'saveDigestScheduleConfig_'))
         .apiSaveDigestTriggerConfig(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -7476,6 +7293,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       PMS_SERVER_RUN
         .withSuccessHandler(res => renderEscalationsContent_(res))
         .withFailureHandler(err => alert('Failed to resolve escalation: ' + (err && err.message ? err.message : err)))
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertEscalationItem', 'resolveEscalationRow_'))
         .apiUpsertEscalationItem(updated, APP_STATE.selectedProjectId || '');
     }
 
@@ -7523,6 +7341,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to save escalation: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiUpsertEscalationItem', 'saveEscalationForm_'))
         .apiUpsertEscalationItem(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -7769,6 +7588,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           }
           alert('Failed to capture snapshot: ' + (err && err.message ? err.message : err));
         })
+        .withIdempotencyKey(pmsIdempotencyIntent_('apiCapturePmoSnapshot', 'capturePhase19Snapshot_'))
         .apiCapturePmoSnapshot(payload, APP_STATE.selectedProjectId || '');
     }
 
@@ -7907,8 +7727,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <label class="block text-[10px] font-semibold text-slate-600 mb-1">Module</label>
             <select id="cw-module-filter" onchange="syncCrossWorkFiltersFromDom_()" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
               <option value="ALL" ${st.moduleFilter === 'ALL' ? 'selected' : ''}>All Modules</option>
-              <option value="Sub_WBS" ${st.moduleFilter === 'Sub_WBS' ? 'selected' : ''}>Sub_WBS (Tasks)</option>
-              <option value="Milestones" ${st.moduleFilter === 'Milestones' ? 'selected' : ''}>Milestones</option>
+                            <option value="Milestones" ${st.moduleFilter === 'Milestones' ? 'selected' : ''}>Milestones</option>
               <option value="Deliverables" ${st.moduleFilter === 'Deliverables' ? 'selected' : ''}>Deliverables</option>
               <option value="Permits" ${st.moduleFilter === 'Permits' ? 'selected' : ''}>Permits</option>
             </select>
@@ -8200,7 +8019,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 // PHASE 22: AI CLIENT PRESENTATION GENERATOR MODAL
 // ========================================================================
 
-let DECK_SCOPE_CACHE_ = { mainWbs: [], subWbs: [], counts: {}, decks: [] };
+let DECK_SCOPE_CACHE_ = { mainWbs: [], counts: {}, decks: [] };
 
 function ensureClientDeckModal_() {
   let modal = document.getElementById('client-deck-modal');
@@ -8251,7 +8070,7 @@ function ensureClientDeckModal_() {
         <!-- WBS Selector (Shown for WBS or CUSTOM) -->
         <div id="deck-wbs-picker" class="hidden p-3.5 rounded-lg border border-slate-200 bg-slate-50 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-slate-800">Select WBS Modules / Tasks to Include</span>
+            <span class="font-bold text-slate-800">Select WBS Modules / Sub-Tasks to Include</span>
             <span class="text-[11px] text-slate-500">Leave unchecked to include all WBS items in scope</span>
           </div>
           <div id="deck-wbs-checkboxes" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-40 overflow-y-auto pt-1"></div>
@@ -8490,7 +8309,7 @@ function renderUsersTable(users) {
 
   tbody.innerHTML = users
     .map(u => {
-      const isActive = u.Is_Active === true || String(u.Is_Active).toUpperCase() === 'TRUE';
+      const isActive = u.Is_Active === true || ['TRUE', 'YES', '1'].includes(String(u.Is_Active == null ? '' : u.Is_Active).trim().toUpperCase());
       const userId = u.User_ID || '';
       const badgeClass = isActive
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -8620,11 +8439,22 @@ function canManageProject_() {
       }, 60);
     }
 
-    function reloadAdminUsersList_() {
+    function reloadAdminUsersList_(onLoaded) {
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
           if (res && res.success) {
-            renderAdminUsersTable(res.users || []);
+            const users = Array.isArray(res.users) ? res.users : [];
+            renderAdminUsersTable(users);
+            if (typeof onLoaded === 'function') onLoaded(users, null);
+          } else {
+            const failure = getPmsApiFailureMessage_(res, 'The server did not return a successful user-list response.');
+            const error = new Error(failure);
+            const msgEl = document.getElementById('admin-user-status-msg');
+            if (msgEl) {
+              msgEl.className = 'text-sm font-medium text-rose-600';
+              msgEl.textContent = failure;
+            }
+            if (typeof onLoaded === 'function') onLoaded(null, error);
           }
         })
         .withFailureHandler(err => {
@@ -8633,6 +8463,7 @@ function canManageProject_() {
             msgEl.className = 'text-sm font-medium text-rose-600';
             msgEl.textContent = err.message || 'Could not load users.';
           }
+          if (typeof onLoaded === 'function') onLoaded(null, err);
         })
         .apiGetUsersList();
     }
@@ -8655,7 +8486,7 @@ function canManageProject_() {
         const dept = String(u.Department || u.Department_Or_Team || '');
         const posDept = [pos, dept].filter(Boolean).join(' / ') || '-';
         const assigned = Array.isArray(u.Assigned_Project_IDs) ? u.Assigned_Project_IDs.map(id => { const p = (APP_STATE.allProjects || []).find(x => String(x.Project_ID) === String(id)); return p ? (p.Project_Name + ' (' + id + ')') : id; }).join(', ') : '';
-        const isActive = String(u.Is_Active || 'TRUE').toUpperCase() === 'TRUE';
+        const isActive = u.Is_Active === true || ['TRUE', 'YES', '1'].includes(String(u.Is_Active == null ? '' : u.Is_Active).trim().toUpperCase());
 
         const statusBadge = isActive
           ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Active</span>'
@@ -8665,7 +8496,7 @@ function canManageProject_() {
         const statusAction = isActive
           ? `<button type="button" onclick="handleToggleUserStatus(${safeUid}, false)" class="text-xs font-semibold text-rose-600 hover:underline">Deactivate</button>`
           : `<button type="button" onclick="handleToggleUserStatus(${safeUid}, true)" class="text-xs font-semibold text-emerald-700 hover:underline">Activate</button>`;
-        const actionBtn = `<button type="button" onclick="openEditUserModal_(${safeUid})" class="text-xs font-semibold text-indigo-700 hover:underline mr-2">Edit</button>${u.Has_Password_Login && role.toLowerCase() !== 'administrator' ? `<button type="button" onclick="resetPasswordForUser_(${safeUid})" class="text-xs font-semibold text-amber-700 hover:underline mr-2">Reset Password</button>` : ''}${statusAction}<button type="button" onclick="deleteUserAccount_(${safeUid})" class="ml-2 text-xs font-semibold text-rose-700 hover:underline">Delete</button>`;
+        const actionBtn = `<button type="button" onclick="openEditUserModal_(${safeUid})" class="text-xs font-semibold text-indigo-700 hover:underline mr-2">Edit</button>${u.Has_Password_Login === true && role.toLowerCase() !== 'administrator' ? `<button type="button" onclick="resetPasswordForUser_(${safeUid})" class="text-xs font-semibold text-amber-700 hover:underline mr-2">Reset Password</button>` : ''}${statusAction}<button type="button" onclick="deleteUserAccount_(${safeUid})" class="ml-2 text-xs font-semibold text-rose-700 hover:underline">Delete</button>`;
 
         return `
           <tr class="hover:bg-slate-50">
@@ -8688,7 +8519,12 @@ function canManageProject_() {
       if (password === null) return;
       if (password.length < 12) return alert('Password must be at least 12 characters.');
       if (!confirm('Reset this user password and revoke all existing sessions?')) return;
-      PMS_SERVER_RUN.withSuccessHandler(() => {
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        const failure = getPmsApiFailureMessage_(res, 'The server did not confirm the password reset.');
+        if (failure) {
+          alert('Password reset failed: ' + failure);
+          return;
+        }
         alert('Password reset successfully. Share the temporary password with the user through a secure channel.');
         reloadAdminUsersList_();
       }).withFailureHandler(err => alert('Password reset failed: ' + (err.message || 'Unknown error')))
@@ -8706,7 +8542,9 @@ function canManageProject_() {
     function openEditUserModal_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        const user = (res.users || []).find(u => String(u.User_ID) === String(userId));
+        const failure = getPmsApiFailureMessage_(res, 'The server could not load the user list.');
+        if (failure) return alert('Unable to load user: ' + failure);
+        const user = (Array.isArray(res.users) ? res.users : []).find(u => String(u.User_ID || '').trim() === String(userId || '').trim());
         if (!user) return alert('User record not found. Refresh the list and try again.');
         populateUserProjectOptions_();
         document.getElementById('edit-user-id').value = user.User_ID;
@@ -8723,12 +8561,26 @@ function canManageProject_() {
 
     function closeEditUserModal_() { document.getElementById('user-edit-modal').classList.add('hidden'); }
 
+    function userRecordMatchesEditPayload_(user, payload) {
+      if (!user || !payload) return false;
+      const normalizeText = value => String(value == null ? '' : value).trim();
+      const normalizeIds = values => (Array.isArray(values) ? values : [])
+        .map(value => normalizeText(value)).filter(Boolean).sort();
+      const currentDepartment = normalizeText(user.Department || user.Department_Or_Team);
+      return normalizeText(user.Email).toLowerCase() === normalizeText(payload.email).toLowerCase() &&
+        normalizeText(user.Full_Name) === normalizeText(payload.fullName) &&
+        normalizeText(user.Role_Name) === normalizeText(payload.roleName) &&
+        currentDepartment === normalizeText(payload.department) &&
+        normalizeText(user.Position) === normalizeText(payload.position) &&
+        JSON.stringify(normalizeIds(user.Assigned_Project_IDs)) === JSON.stringify(normalizeIds(payload.assignedProjectIds));
+    }
+
     function handleEditUserSubmit(e) {
       e.preventDefault();
       if (!canManageUsers_()) return alert('Administrator access required.');
       const id = document.getElementById('edit-user-id').value;
       const payload = {
-        email: document.getElementById('edit-user-email').value,
+        email: document.getElementById('edit-user-email').value.trim(),
         fullName: document.getElementById('edit-user-name').value,
         roleName: document.getElementById('edit-user-role').value,
         department: document.getElementById('edit-user-dept').value,
@@ -8737,11 +8589,37 @@ function canManageProject_() {
       };
       const btn = document.getElementById('btn-save-user-edit');
       btn.disabled = true; btn.textContent = 'Saving...';
-      PMS_SERVER_RUN.withSuccessHandler(() => {
-        btn.disabled = false; btn.textContent = 'Save Changes';
-        closeEditUserModal_(); reloadAdminUsersList_();
+
+      // The RPC may return a legacy or versioned response. Verify the persisted
+      // record through a fresh list read instead of treating response shape as
+      // proof that the write failed (or succeeded).
+      const verifySavedUser = responseMessage => {
+        reloadAdminUsersList_((users, readError) => {
+          btn.disabled = false; btn.textContent = 'Save Changes';
+          const current = Array.isArray(users) ? users.find(user =>
+            String(user.User_ID || '').trim() === String(id || '').trim()) : null;
+          if (!readError && userRecordMatchesEditPayload_(current, payload)) {
+            closeEditUserModal_();
+            const msgEl = document.getElementById('admin-user-status-msg');
+            if (msgEl) {
+              msgEl.className = 'text-sm font-medium text-emerald-700';
+              msgEl.textContent = 'User changes saved and verified from the Users sheet.';
+            }
+            return;
+          }
+          const detail = readError ? readError.message :
+            (current ? 'The refreshed user record does not match the submitted changes.' : 'The user was not found in the refreshed user list.');
+          alert('Unable to verify the user update: ' + detail +
+            (responseMessage ? ' Server response: ' + responseMessage : '') +
+            ' Do not submit again until the Users sheet has been checked.');
+        });
+      };
+
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        const failure = getPmsApiFailureMessage_(res, '');
+        verifySavedUser(failure);
       }).withFailureHandler(err => {
-        btn.disabled = false; btn.textContent = 'Save Changes'; alert('Unable to update user: ' + err.message);
+        verifySavedUser(err && err.message ? err.message : 'The server call did not return a confirmation.');
       }).apiUpdateUser(id, payload);
     }
 
@@ -8776,13 +8654,28 @@ function canManageProject_() {
             btn.disabled = false;
             btn.textContent = '+ Add User';
           }
-          if (res && res.success) {
-            document.getElementById('add-user-form').reset();
-            if (msgEl) {
-              msgEl.className = 'text-sm font-medium text-emerald-700';
-              msgEl.textContent = 'Added ' + (res.user && res.user.Email ? res.user.Email : 'user') + '.';
-            }
-            reloadAdminUsersList_();
+          if (res && res.success && res.user && res.user.User_ID) {
+            const createdId = String(res.user.User_ID).trim();
+            reloadAdminUsersList_((users, readError) => {
+              const visible = Array.isArray(users) && users.some(user =>
+                String(user.User_ID || '').trim() === createdId
+              );
+              if (visible) {
+                document.getElementById('add-user-form').reset();
+                if (msgEl) {
+                  msgEl.className = 'text-sm font-medium text-emerald-700';
+                  msgEl.textContent = 'Added ' + createdId + ' and verified it in the refreshed user list.';
+                }
+              } else if (msgEl) {
+                msgEl.className = 'text-sm font-medium text-rose-600';
+                msgEl.textContent = readError
+                  ? 'The server reported a save, but the refreshed user list could not be verified: ' + readError.message
+                  : 'The server reported a save, but User_ID ' + createdId + ' was not present in the refreshed user list. Do not submit again until the database is checked.';
+              }
+            });
+          } else if (msgEl) {
+            msgEl.className = 'text-sm font-medium text-rose-600';
+            msgEl.textContent = getPmsApiFailureMessage_(res, 'The server did not return a verified User_ID. Refresh the list and inspect the database before retrying.');
           }
         })
         .withFailureHandler(err => {
@@ -8800,14 +8693,35 @@ function canManageProject_() {
 
     function deleteUserAccount_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
-      const warning = 'Permanently delete user account ' + userId + '?\n\nThis removes the user profile, project assignments, password credentials, and active sessions. Historical audit logs and project records are retained. This action cannot be undone.';
+      const warning = 'Permanently delete user account ' + userId + '?\n\nThis permanently removes the user profile, password credentials, and active sessions. Project assignment history and governed work records prevent hard deletion; deactivate the account instead to preserve those records. Historical audit logs are retained. This action cannot be undone.';
       if (!confirm(warning)) return;
       const typed = prompt('To confirm permanent deletion, enter this exact User ID:\n' + userId);
       if (typed === null) return;
       if (typed.trim() !== userId) return alert('User ID did not match. No changes were made.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        alert('User ' + (res.deletedUserId || userId) + ' was deleted. Historical audit records were retained.');
-        reloadAdminUsersList_();
+        const expectedId = String(userId || '').trim();
+        const failure = getPmsApiFailureMessage_(res, 'The server did not return a matching deletion confirmation.');
+        if (failure) {
+          alert('Unable to delete user: ' + failure);
+          reloadAdminUsersList_();
+          return;
+        }
+        if (String(res.deletedUserId || '').trim() !== expectedId) {
+          alert('The server reported deletion but returned a different User_ID. Refresh the list and inspect the database before retrying.');
+          reloadAdminUsersList_();
+          return;
+        }
+        reloadAdminUsersList_((users, readError) => {
+          if (readError || !Array.isArray(users)) {
+            alert('The delete request returned success, but fresh user-list verification failed. Check the Users sheet before taking further action.');
+            return;
+          }
+          if (users.some(user => String(user.User_ID || '').trim() === expectedId)) {
+            alert('The server reported deletion, but ' + expectedId + ' is still present in the refreshed user list. No success is claimed; investigate the deployment/database connection.');
+            return;
+          }
+          alert('User ' + expectedId + ' was deleted and absence was verified. Historical audit records were retained.');
+        });
       }).withFailureHandler(err => alert('Unable to delete user: ' + (err.message || 'Unknown error')))
         .apiAdminDeleteUser(userId, typed.trim());
     }
@@ -8820,7 +8734,32 @@ function canManageProject_() {
       if (reason === null) return;
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => reloadAdminUsersList_())
+        .withSuccessHandler(res => {
+          const failure = getPmsApiFailureMessage_(res, 'The server did not return the expected user status.');
+          if (failure) {
+            alert('Error updating user status: ' + failure);
+            reloadAdminUsersList_();
+            return;
+          }
+          const updated = res && res.user;
+          if (!updated ||
+              String(updated.User_ID || '').trim() !== String(userId || '').trim() ||
+              !(['TRUE', 'YES', '1'].includes(String(updated.Is_Active == null ? '' : updated.Is_Active).trim().toUpperCase()) === setActive)) {
+            alert('The server did not return the expected user status. Refresh the list and inspect the database.');
+            reloadAdminUsersList_();
+            return;
+          }
+          reloadAdminUsersList_((users, readError) => {
+            const current = Array.isArray(users)
+              ? users.find(user => String(user.User_ID || '').trim() === String(userId || '').trim())
+              : null;
+            const currentActive = current && (current.Is_Active === true ||
+              ['TRUE', 'YES', '1'].includes(String(current.Is_Active == null ? '' : current.Is_Active).trim().toUpperCase()));
+            if (readError || !current || currentActive !== setActive) {
+              alert('The status update was accepted, but the refreshed user list does not confirm the expected state. Check the Users sheet and deployment.');
+            }
+          });
+        })
         .withFailureHandler(err => alert('Error updating user status: ' + err.message))
         .apiToggleUserStatus(userId, setActive, reason);
     }
