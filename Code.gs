@@ -5656,6 +5656,30 @@ function restoreProgressLogActivityIfUnchanged_(activityId, projectId, beforeIma
   return Object.keys(restore).length;
 }
 
+function progressPersistedFieldsMatch_(current, expected, fields) {
+  if (!current || !expected || !Array.isArray(fields)) return false;
+  const timezone = getMasterSpreadsheet_().getSpreadsheetTimeZone();
+  function normalize(value, field) {
+    return value instanceof Date ? formatDatabaseCellValue_(value, field, timezone) : value;
+  }
+  function equal(left, right, field) {
+    const a = normalize(left, field), b = normalize(right, field);
+    if (/^(?:Is_|Can_|Has_|Allow_|Requires_|Progress_Input_Initialized)/i.test(String(field || ''))) {
+      const flag = function (value) {
+        return value === true || ['TRUE', 'YES', '1'].indexOf(String(value == null ? '' : value).trim().toUpperCase()) !== -1;
+      };
+      return flag(a) === flag(b);
+    }
+    if (a == null || a === '') return b == null || b === '';
+    if (b == null || b === '') return false;
+    const an = Number(a), bn = Number(b);
+    if (String(a).trim() !== '' && String(b).trim() !== '' &&
+        Number.isFinite(an) && Number.isFinite(bn)) return an === bn;
+    return String(a) === String(b);
+  }
+  return fields.every(function (field) { return equal(current[field], expected[field], field); });
+}
+
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
@@ -5881,140 +5905,132 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   const ownsMutationLock = !mutationLock.hasLock();
   if (ownsMutationLock) mutationLock.waitLock(15000);
   try {
-  if (!projectId || !logId) throw new Error('Project_ID and Log_ID are required.');
-  const pid = String(projectId).trim();
-  const ctx = assertPermission_('Progress', 'approve', pid);
-  assertExecutionProjectActive_(pid);
-
-  const normalized = String(decision || '').trim();
-  if (!['Approved', 'Rejected'].includes(normalized)) {
-    throw new Error('Decision must be Approved or Rejected.');
-  }
-
-  const existing = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId);
-  if (!existing) throw new Error('Progress log not found: ' + logId);
-  if (String(existing.Project_ID || '').trim() !== pid) {
-    throw new Error('Progress log does not belong to the active project.');
-  }
-  assertProgressLogDecisionTransition_(existing.Approval_Status, normalized);
-  if (String(existing.Approval_Status || 'Submitted').trim() === normalized) {
-    const unchanged = Object.assign({}, existing);
-    delete unchanged._rowIndex;
-    return { success: true, log: unchanged, rollupSummary: null, idempotent: true };
-  }
-
-  const prevClean = Object.assign({}, existing);
-  delete prevClean._rowIndex;
-
-  const linkedActivity = existing.Activity_ID
-    ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID) : null;
-  if (existing.Activity_ID) {
-    assertRecordProjectOwnership_(linkedActivity, pid, 'Progress activity');
-    if (isTruthySheetFlag_(linkedActivity.Is_Archived)) throw new Error('Archived Activities cannot receive new or updated Progress Logs.');
-    // Revalidate the saved WBS path at approval time: the activity may have
-    // been re-parented after submission, or the referenced WBS may be stale.
-    const savedMainWbsId = String(existing.Main_WBS_ID || '').trim();
+    if (!projectId || !logId) throw new Error('Project_ID and Log_ID are required.');
+    const pid = String(projectId).trim();
+    const ctx = assertPermission_('Progress', 'approve', pid);
+    assertExecutionProjectActive_(pid);
+    const normalized = String(decision || '').trim();
+    if (!['Approved', 'Rejected'].includes(normalized)) throw new Error('Decision must be Approved or Rejected.');
+    const existing = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId);
+    if (!existing) throw new Error('Progress log not found: ' + logId);
+    if (String(existing.Project_ID || '').trim() !== pid) throw new Error('Progress log does not belong to the active project.');
+    assertProgressLogDecisionTransition_(existing.Approval_Status, normalized);
+    if (String(existing.Approval_Status || 'Submitted').trim() === normalized) {
+      const unchanged = Object.assign({}, existing);
+      delete unchanged._rowIndex;
+      return { success: true, log: unchanged, rollupSummary: null, idempotent: true };
+    }
+    const prevClean = Object.assign({}, existing);
+    delete prevClean._rowIndex;
+    const linkedActivity = existing.Activity_ID
+      ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID) : null;
+    if (existing.Activity_ID) {
+      assertRecordProjectOwnership_(linkedActivity, pid, 'Progress activity');
+      if (isTruthySheetFlag_(linkedActivity.Is_Archived)) throw new Error('Archived Activities cannot receive new or updated Progress Logs.');
+      const savedMainWbsId = String(existing.Main_WBS_ID || '').trim();
       const activityMainWbsId = String(linkedActivity.Main_WBS_ID || '').trim();
-    if (!savedMainWbsId || savedMainWbsId !== activityMainWbsId) {
-      throw new Error('Progress log Main WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
-    }
-    const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', savedMainWbsId);
-    assertRecordProjectOwnership_(mainWbs, pid, 'Progress Main WBS');
-    if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Progress Logs.');
-  }
-  const reviewActivity = normalized === 'Approved' && applyToSchedule ? linkedActivity : null;
-  if (reviewActivity) assertProgressLogActivityLeaf_(pid, existing.Activity_ID);
-  const activitySnapshot = reviewActivity ? Object.assign({}, reviewActivity) : null;
-  const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-    return String(row.Action || '') === 'REVIEW_PROGRESS_LOG' &&
-      String(row.Module_Name || '') === 'Progress' &&
-      String(row.Record_ID || '') === String(logId || '');
-  }).map(function (row) { return String(row.Audit_ID || '').trim(); });
-
-  const patch = {
-    Approval_Status: normalized,
-    Approved_By: ctx.user.fullName + ' (' + ctx.user.email + ')'
-  };
-
-  let updatedClean = null;
-  let rollupSummary = null;
-  try {
-    const res = updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, patch);
-    updatedClean = Object.assign({}, res.updated);
-    delete updatedClean._rowIndex;
-
-    writeAuditLog_(ctx, 'REVIEW_PROGRESS_LOG', 'Progress', logId, prevClean, updatedClean, 'Progress log ' + normalized);
-
-    if (activitySnapshot) {
-      const pctVal = nullableProgressPercent_(existing.Reported_Progress_Pct);
-      if (pctVal !== null) {
-        const qtyDone = nullableNonNegativeNumber_(existing.Quantity_Accomplished);
-        const existingActualQuantity = nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity);
-        const actPatch = {
-          Actual_Progress: pctVal,
-          Reported_Planned_Progress: (activitySnapshot.Progress_Input_Initialized === true ||
-            String(activitySnapshot.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
-            ? activitySnapshot.Reported_Planned_Progress : activitySnapshot.Planned_Progress,
-          Reported_Actual_Progress: pctVal,
-          Progress_Input_Initialized: true,
-          Actual_Quantity: qtyDone !== null ? qtyDone : (existingActualQuantity === null ? '' : existingActualQuantity),
-          Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
-        };
-        if (!activitySnapshot.Actual_Start_Date && pctVal > 0) {
-          actPatch.Actual_Start_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-        }
-        if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) {
-          actPatch.Actual_Finish_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-        }
-        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, actPatch);
-        rollupSummary = recalculateProjectProgressEngine_(pid);
-      } else {
-        rollupSummary = { status: 'not_applied', message: 'Reported progress is unavailable; the linked activity was not changed.' };
+      if (!savedMainWbsId || savedMainWbsId !== activityMainWbsId) {
+        throw new Error('Progress log Main WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
       }
+      const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', savedMainWbsId);
+      assertRecordProjectOwnership_(mainWbs, pid, 'Progress Main WBS');
+      if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Progress Logs.');
     }
-  } catch (error) {
-    const rollbackErrors = [];
-    function attemptRollback(label, action) {
-      try { action(); } catch (rollbackError) {
-        rollbackErrors.push(label + ': ' + rollbackError.message);
+    const reviewActivity = normalized === 'Approved' && applyToSchedule ? linkedActivity : null;
+    if (reviewActivity) assertProgressLogActivityLeaf_(pid, existing.Activity_ID);
+    const activitySnapshot = reviewActivity ? Object.assign({}, reviewActivity) : null;
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === 'REVIEW_PROGRESS_LOG' &&
+        String(row.Module_Name || '') === 'Progress' &&
+        String(row.Record_ID || '') === String(logId || '');
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
+    const patch = {
+      Approval_Status: normalized,
+      Approved_By: ctx.user.fullName + ' (' + ctx.user.email + ')'
+    };
+    const expectedLogAfterImage = Object.assign({}, prevClean, patch);
+    let expectedActivityAfterImage = null;
+    let rollupSummary = null;
+    try {
+      updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, patch);
+      invalidateTableCache_(DB_CONFIG.TABS.PROGRESS_UPDATES);
+      const persistedLog = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId);
+      if (!progressPersistedFieldsMatch_(persistedLog, expectedLogAfterImage, Object.keys(patch))) {
+        throw new Error('Progress review decision read-back did not match the intended after-image.');
       }
-    }
-    attemptRollback('progress review decision', function () {
-      updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, existing);
-    });
-    if (activitySnapshot) {
-      attemptRollback('linked activity', function () {
-        updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, {
-          Actual_Progress: activitySnapshot.Actual_Progress,
-          Reported_Actual_Progress: activitySnapshot.Reported_Actual_Progress,
-          Progress_Input_Initialized: activitySnapshot.Progress_Input_Initialized,
-          Actual_Quantity: activitySnapshot.Actual_Quantity,
-          Status: activitySnapshot.Status,
-          Actual_Start_Date: activitySnapshot.Actual_Start_Date,
-          Actual_Finish_Date: activitySnapshot.Actual_Finish_Date
-        });
+      const updatedClean = Object.assign({}, persistedLog);
+      delete updatedClean._rowIndex;
+      writeAuditLog_(ctx, 'REVIEW_PROGRESS_LOG', 'Progress', logId, prevClean, updatedClean, 'Progress log ' + normalized);
+      if (activitySnapshot) {
+        const pctVal = nullableProgressPercent_(existing.Reported_Progress_Pct);
+        if (pctVal !== null) {
+          const qtyDone = nullableNonNegativeNumber_(existing.Quantity_Accomplished);
+          const existingActualQuantity = nullableNonNegativeNumber_(activitySnapshot.Actual_Quantity);
+          const actPatch = {
+            Actual_Progress: pctVal,
+            Reported_Planned_Progress: (activitySnapshot.Progress_Input_Initialized === true ||
+              String(activitySnapshot.Progress_Input_Initialized || '').toUpperCase() === 'TRUE')
+              ? activitySnapshot.Reported_Planned_Progress : activitySnapshot.Planned_Progress,
+            Reported_Actual_Progress: pctVal,
+            Progress_Input_Initialized: true,
+            Actual_Quantity: qtyDone !== null ? qtyDone : (existingActualQuantity === null ? '' : existingActualQuantity),
+            Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : activitySnapshot.Status)
+          };
+          if (!activitySnapshot.Actual_Start_Date && pctVal > 0) {
+            actPatch.Actual_Start_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+          }
+          if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) {
+            actPatch.Actual_Finish_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+          }
+          expectedActivityAfterImage = Object.assign({}, activitySnapshot, actPatch);
+          updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, actPatch);
+          invalidateTableCache_(DB_CONFIG.TABS.ACTIVITIES);
+          const persistedActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID);
+          if (!progressPersistedFieldsMatch_(persistedActivity, expectedActivityAfterImage, Object.keys(actPatch))) {
+            throw new Error('Linked Activity progress read-back did not match the intended after-image.');
+          }
+          rollupSummary = recalculateProjectProgressEngine_(pid);
+        } else {
+          rollupSummary = { status: 'not_applied', message: 'Reported progress is unavailable; the linked activity was not changed.' };
+        }
+      }
+      return { success: true, log: updatedClean, rollupSummary: rollupSummary };
+    } catch (error) {
+      const rollbackErrors = [];
+      function attemptRollback(label, action) {
+        try { action(); } catch (rollbackError) {
+          rollbackErrors.push(label + ': ' + String(rollbackError && rollbackError.message || rollbackError));
+        }
+      }
+      attemptRollback('progress review decision', function () {
+        restoreProgressLogIfUnchanged_(logId, pid, prevClean, expectedLogAfterImage);
       });
+      if (activitySnapshot && expectedActivityAfterImage) {
+        attemptRollback('linked activity', function () {
+          restoreProgressLogActivityIfUnchanged_(existing.Activity_ID, pid, activitySnapshot, expectedActivityAfterImage);
+        });
+        attemptRollback('restored hierarchy progress', function () {
+          recalculateProjectProgressEngine_(pid);
+        });
+      }
+      attemptRollback('progress review audit entry', function () {
+        invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
+        const priorIds = {};
+        priorAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
+        const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === 'REVIEW_PROGRESS_LOG' &&
+            String(row.Module_Name || '') === 'Progress' &&
+            String(row.Record_ID || '') === String(logId) &&
+            !priorIds[String(row.Audit_ID || '').trim()];
+        }).map(function (row) { return row.Audit_ID; });
+        deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
+      });
+      if (rollbackErrors.length) {
+        throw new Error('Progress review failed and automatic rollback was incomplete. Original error: ' +
+          String(error && error.message || error) + '. Rollback errors: ' + rollbackErrors.join(' | '));
+      }
+      throw error;
     }
-    attemptRollback('progress review audit entry', function () {
-      invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
-      const priorIds = {};
-      priorAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
-      const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
-        return String(row.Action || '') === 'REVIEW_PROGRESS_LOG' &&
-          String(row.Module_Name || '') === 'Progress' &&
-          String(row.Record_ID || '') === String(logId) &&
-          !priorIds[String(row.Audit_ID || '').trim()];
-      }).map(function (row) { return row.Audit_ID; });
-      deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
-    });
-    if (rollbackErrors.length) {
-      throw new Error('Progress review failed and automatic rollback was incomplete. Original error: ' +
-        error.message + '. Rollback errors: ' + rollbackErrors.join(' | '));
-    }
-    throw error;
-  }
-
-  return { success: true, log: updatedClean, rollupSummary: rollupSummary };
   } finally {
     if (ownsMutationLock) mutationLock.releaseLock();
   }
