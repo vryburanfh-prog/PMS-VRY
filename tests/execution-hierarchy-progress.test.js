@@ -28,7 +28,7 @@ function fixture() {
   return { mainWbs, activities, subActivities, tasks };
 }
 
-test('activity-only execution rolls Activity progress to Main WBS and Project without requiring Tasks', () => {
+test('activity-only execution rolls Activity progress to Module and Project without requiring Sub-Tasks', () => {
   const mainWbs = [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }];
   const activities = [
     { Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 25, Planned_Progress: 40, Actual_Progress: 20 },
@@ -43,7 +43,7 @@ test('activity-only execution rolls Activity progress to Main WBS and Project wi
   assert.equal(result.overallActual, 50);
 });
 
-test('rolls Tasks to Sub-Activity, Activity, Main WBS and Project without double counting parents', () => {
+test('rolls Sub-Tasks to Task, Activity, Module and Project without double counting parents', () => {
   const x = fixture();
   const result = calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks);
   assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 80);
@@ -52,12 +52,12 @@ test('rolls Tasks to Sub-Activity, Activity, Main WBS and Project without double
   assert.equal(result.overallActual, 80);
 });
 
-test('rejects direct Sub-Task parents at Module and Activity levels', () => {
+test('rejects direct Sub-Sub-Task parents at Module and Activity levels', () => {
   const x = fixture();
   x.tasks[0].Parent_Type = 'ACTIVITY'; x.tasks[0].Parent_ID = 'A1'; x.tasks[0].Sub_Activity_ID = '';
-  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Task parent/);
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Sub-Task parent/);
   x.tasks[0].Parent_Type = 'MAIN_WBS'; x.tasks[0].Parent_ID = 'M1'; x.tasks[0].Activity_ID = ''; x.tasks[0].Main_WBS_ID = 'M1';
-  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Task parent/);
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Sub-Task parent/);
 });
 
 test('preserves valid zero progress and treats missing child progress as unavailable', () => {
@@ -73,10 +73,10 @@ test('preserves valid zero progress and treats missing child progress as unavail
 test('rejects cross-project/orphan parent links and inconsistent ancestry', () => {
   const x = fixture();
   x.tasks[0].Parent_ID = 'MISSING';
-  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /exactly one Task parent/);
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /exactly one Sub-Task parent/);
   const y = fixture();
   y.tasks[0].Main_WBS_ID = 'MISMATCH';
-  assert.throws(() => calculate('P1', 'Approved Activity Weights', y.mainWbs, y.activities, y.subActivities, y.tasks), /inconsistent Main WBS ancestry/);
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', y.mainWbs, y.activities, y.subActivities, y.tasks), /inconsistent Module ancestry/);
 });
 
 test('manual sibling weights must total 100 at every active parent level', () => {
@@ -115,7 +115,7 @@ test('accepted-quantity mode returns unavailable when a child has no accepted qu
 });
 
 
-test('requires Parent_ID when a Task explicitly declares Parent_Type', () => {
+test('requires Parent_ID when a Sub-Task explicitly declares Parent_Type', () => {
   const x = fixture();
   x.tasks[0].Parent_ID = '';
   assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /Parent_Type but no explicit Parent_ID/);
@@ -155,7 +155,7 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
     Main_WBS: [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }],
     Activities: [{ Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 40 }],
     Sub_Activities: [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Activity_Weight: 100, Planned_Progress: 20, Actual_Progress: 10 }],
-    Tasks: [
+    Sub-Tasks: [
       { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 100, Planned_Progress: 100, Actual_Progress: 80 },
     ]
   };
@@ -200,20 +200,20 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
   assert.equal(tables.Main_WBS[0].Actual_Progress, 80);
   assert.equal(tables.Activities[0].Reported_Actual_Progress, 40);
   assert.equal(tables.Sub_Activities[0].Reported_Actual_Progress, 10);
-  assert.equal(tables.Tasks[0].Reported_Actual_Progress, 80);
+  assert.equal(tables.Sub-Tasks[0].Reported_Actual_Progress, 80);
 
-  tables.Tasks[0].Reported_Actual_Progress = 0;
+  tables.Sub-Tasks[0].Reported_Actual_Progress = 0;
   const zero = sandbox.runEngine('P1');
   assert.equal(zero.overallActual, 0);
   assert.equal(tables.Sub_Activities[0].Actual_Progress, 0);
 
-  tables.Tasks[0].Is_Archived = 'TRUE';
+  tables.Sub-Tasks[0].Is_Archived = 'TRUE';
   const archived = sandbox.runEngine('P1');
   assert.equal(archived.overallActual, 10);
   assert.equal(tables.Sub_Activities[0].Actual_Progress, 10);
 });
 
-test('Accepted Quantity progress supports quality acceptance at Activity, Sub-Activity, and Task leaves', () => {
+test('Accepted Quantity progress supports quality acceptance at Activity, Task, and Sub-Task leaves', () => {
   const x = fixture();
   x.mainWbs[0].Target_Quantity = 10;
   x.activities[0].Target_Quantity = 60;
