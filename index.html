@@ -8697,7 +8697,7 @@ function canManageProject_() {
 
     function deleteUserAccount_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
-      const warning = 'Permanently delete user account ' + userId + '?\n\nThis removes the user profile, project assignments, password credentials, and active sessions. Historical audit logs and project records are retained. This action cannot be undone.';
+      const warning = 'Permanently delete user account ' + userId + '?\n\nThis permanently removes the user profile, password credentials, and active sessions. Project assignment history and governed work records prevent hard deletion; deactivate the account instead to preserve those records. Historical audit logs are retained. This action cannot be undone.';
       if (!confirm(warning)) return;
       const typed = prompt('To confirm permanent deletion, enter this exact User ID:\n' + userId);
       if (typed === null) return;
