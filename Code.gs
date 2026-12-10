@@ -2316,7 +2316,6 @@ function apiGetPortfolioData(filters) {
   assertUniqueProjectIdsForRollup_(visibleProjects, 'Portfolio reporting');
 
   // Optional archive filter (by default hide archived unless includeArchived = true)
-  const includeArchived = isTruthySheetFlag_(filters.includeArchived);
   if (!includeArchived) {
     visibleProjects = visibleProjects.filter(p => !isTruthySheetFlag_(p.Is_Archived) &&
       String(p.Project_Status || '').trim().toLowerCase() !== 'archived');
