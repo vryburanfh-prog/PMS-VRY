@@ -121,6 +121,24 @@ test('read-only schema audit reports missing tabs, unexpected tabs and header mi
   assert.equal(report.tables.find(table => table.sheetName === 'Users').status, 'HEADER_MISMATCH');
 });
 
+
+test('read-only audit detects Sub-Tasks assigned directly to an Activity', () => {
+  const fixture = createFixture();
+  const rows = {
+    MAIN_WBS: { Project_ID: 'P1', Main_WBS_ID: 'M1' },
+    ACTIVITIES: { Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1' },
+    SUB_ACTIVITIES: { Project_ID: 'P1', Sub_Activity_ID: 'T1', Activity_ID: 'A1', Main_WBS_ID: 'M1' },
+    TASKS: { Project_ID: 'P1', Task_ID: 'ST1', Parent_Type: 'ACTIVITY', Parent_ID: 'A1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: '' }
+  };
+  Object.entries(rows).forEach(([key, record]) => {
+    const definition = manifest.tables.find(table => table.tableKey === key);
+    fixture.sheets[definition.sheetName].values.push(definition.headers.map(header => record[header] == null ? '' : record[header]));
+  });
+  const report = fixture.context.auditPmsDatabaseSchemaReadOnly_();
+  assert.equal(report.hierarchyDataMatch, false);
+  assert.equal(report.success, false);
+  assert.ok(Array.from(report.hierarchyDataIssues).some(issue => issue.includes('single Task parent')));
+});
 test('read-only schema audit rejects non-owner editor identity before opening a spreadsheet', () => {
   const fixture = createFixture({ activeEmail: 'other@example.test' });
   assert.throws(() => fixture.context.auditPmsDatabaseSchemaReadOnly_(TARGET_ID), /restricted to the configured owner/i);
