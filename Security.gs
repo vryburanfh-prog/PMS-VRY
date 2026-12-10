@@ -1704,16 +1704,16 @@ function validateApiV2Request_(endpoint, args) {
         return String(payload[field] || '').trim() !== '';
       }).length;
       if (childCount > 1 || (childCount === 0 && !String(payload.Activity_ID || '').trim())) {
-        throw new TypeError('Quality Acceptance must identify exactly one Activity, Sub-Activity, or Task execution node.');
+        throw new TypeError('Quality Acceptance must identify exactly one Activity, Task, or Sub-Task execution node.');
       }
     }
     if (String(endpoint || '').trim() === 'apiSaveTask' &&
         !String(payload.Task_ID || '').trim()) {
       if (!String(payload.Parent_Type || '').trim()) {
-        throw new TypeError('Missing required field Parent_Type for new Task.');
+        throw new TypeError('Missing required field Parent_Type for new Sub-Task.');
       }
       if (!String(payload.Parent_ID || '').trim()) {
-        throw new TypeError('Missing required field Parent_ID for new Task.');
+        throw new TypeError('Missing required field Parent_ID for new Sub-Task.');
       }
     }
     if (String(endpoint || '').trim() === 'apiSaveWeeklyReport' &&
@@ -1722,7 +1722,7 @@ function validateApiV2Request_(endpoint, args) {
     }
     if (String(endpoint || '').trim() === 'apiCreateEvmEarnedValueEvidence' &&
         String(payload.Sub_Activity_ID || '').trim() && String(payload.Task_ID || '').trim()) {
-      throw new TypeError('EVM evidence cannot identify both a Sub-Activity and a Task as its execution node.');
+      throw new TypeError('EVM evidence cannot identify both a Task and a Sub-Task as its execution node.');
     }
   }
   return true;
