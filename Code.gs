@@ -3065,6 +3065,23 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
   let auditAttempted = false;
   let auditRecordId = auditRecordIdOverride !== undefined && auditRecordIdOverride !== null
     ? String(auditRecordIdOverride) : '';
+  const sameCell = function (left, right, field) {
+    const normalize = function (value) {
+      return value instanceof Date
+        ? formatDatabaseCellValue_(value, field, getMasterSpreadsheet_().getSpreadsheetTimeZone())
+        : value;
+    };
+    const normalizedLeft = normalize(left);
+    const normalizedRight = normalize(right);
+    if (/^(?:Is_|Can_|Has_|Allow_|Requires_)/i.test(String(field || ''))) {
+      const flag = function (value) {
+        return value === true || ['TRUE', 'YES', '1'].indexOf(String(value == null ? '' : value).trim().toUpperCase()) !== -1;
+      };
+      return flag(normalizedLeft) === flag(normalizedRight);
+    }
+    return String(normalizedLeft == null ? '' : normalizedLeft) ===
+      String(normalizedRight == null ? '' : normalizedRight);
+  };
   try {
     if (isUpdate) {
       if (!auditRecordId) auditRecordId = recordId;
@@ -3126,21 +3143,6 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
         if (String(current[idColumn] || '').trim() !== attemptedRecordId) {
           throw new Error('Target record identity changed; automatic compensation was refused.');
         }
-        const transactionTimeZone = getMasterSpreadsheet_().getSpreadsheetTimeZone();
-        const sameCell = function (left, right, field) {
-          const normalize = function (value) {
-            return value instanceof Date
-              ? formatDatabaseCellValue_(value, field, transactionTimeZone)
-              : value;
-          };
-          const normalizedLeft = normalize(left);
-          const normalizedRight = normalize(right);
-          if (/^(?:Is_|Can_|Has_|Allow_|Requires_)/i.test(String(field || ''))) {
-            return isTruthySheetFlag_(normalizedLeft) === isTruthySheetFlag_(normalizedRight);
-          }
-          return String(normalizedLeft == null ? '' : normalizedLeft) ===
-            String(normalizedRight == null ? '' : normalizedRight);
-        };
         if (isUpdate) {
           const restorePatch = {};
           Object.keys(record || {}).forEach(function (field) {
