@@ -727,7 +727,7 @@ test('project controls drill-down renders derived progress, exception and financ
     'missingExecutionNodeCount',
     'snapshotOnlyExecutionNodeCount',
     'changedExecutionNodeCount',
-    'Execution nodes (Activities, Sub-Activities, Tasks)',
+    'Execution nodes (Activities, Tasks, Sub-Tasks)',
     'critical execution nodes',
     'Array.isArray(cpm.criticalNodeIds)',
     'rowsFor(\'subActivities\')',
@@ -1401,7 +1401,7 @@ test('repeating the same Progress Log review decision is idempotent and does not
 
 test('Progress review revalidates saved Main WBS against the linked Activity', () => {
   const reviewFn = extractFunction('apiReviewProgressLog');
-  assert.match(reviewFn, /Progress log Main WBS no longer matches the linked activity/);
+  assert.match(reviewFn, /Progress log Module no longer matches the linked activity/);
   assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Main WBS'\)/);
 });
 
