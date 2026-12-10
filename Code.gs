@@ -744,8 +744,16 @@ function apiUpdateUser(userId, payload) {
       const assignmentUpdateTimestamp = getNowTimestamp_();
       try {
         (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).forEach(function (a) {
-          if ((a.User_ID && String(a.User_ID).trim() === String(userId)) || String(a.User_Email || '').trim().toLowerCase() === oldEmail) {
-            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, { User_ID: userId, User_Email: email, Assigned_Role: roleName, Project_Role: roleName, Last_Updated: assignmentUpdateTimestamp });
+          const belongsToUser = (a.User_ID && String(a.User_ID).trim() === String(userId)) ||
+            String(a.User_Email || '').trim().toLowerCase() === oldEmail;
+          // Assignment rows are lifecycle records. Profile changes synchronize
+          // only currently operational assignments; completed/revoked/removed
+          // and unknown lifecycle states remain immutable historical records.
+          if (belongsToUser && isProjectAssignmentActive_(a)) {
+            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, {
+              User_ID: userId, User_Email: email, Assigned_Role: roleName,
+              Project_Role: roleName, Last_Updated: assignmentUpdateTimestamp
+            });
           }
         });
         desiredAssignmentIds = payload.assignedProjectIds !== undefined ? payload.assignedProjectIds : getUserAssignedProjectIds_(userId, email);
