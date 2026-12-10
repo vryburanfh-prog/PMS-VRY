@@ -121,6 +121,7 @@ function runPortfolioData(options) {
     role: 'Viewer', permissions: {}
   };
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     DB_CONFIG: { TABS: tabs },
     assertUniqueProjectIdsForRollup_: () => true,
     assertUniqueFinancialIdsForRollup_: () => true,
@@ -1281,6 +1282,7 @@ test('progress reports do not read schedule, weekly-report, or project data with
   function run(permissions) {
     const reads = [];
     const context = {
+      isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
       DB_CONFIG: { TABS: tabs },
       assertPermission_: (moduleName, action, projectId) => {
         assert.equal(moduleName, 'Progress');
@@ -1652,6 +1654,7 @@ test('project calendar APIs enforce schedule and administrator authorization bou
 test('Gantt endpoint applies assigned calendar dates to CPM forecast fields', () => {
   const fn = extractFunction('apiGetGanttAndBaselines');
   const context = {
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
     DB_CONFIG: { TABS: {
       PROJECTS: 'Projects', MAIN_WBS: 'MainWbs', ACTIVITIES: 'Activities',
       SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', DEPENDENCIES: 'Dependencies', BASELINES: 'Baselines'
