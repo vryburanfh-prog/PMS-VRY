@@ -803,22 +803,22 @@ test('user deletion and deactivation snapshot sessions from the refreshed identi
 
 test('Google users are recognized through the Apps Script active-user identity without GIS or an OAuth Client ID', () => {
   const doGetStart = code.indexOf('function doGet(');
-  const doGetEnd = code.indexOf('\\nfunction ', doGetStart + 1);
+  const doGetEnd = code.indexOf('\nfunction ', doGetStart + 1);
   assert.ok(doGetStart >= 0 && doGetEnd > doGetStart, 'WebApp doGet must be present');
   const doGet = code.slice(doGetStart, doGetEnd);
-  assert.doesNotMatch(indexHtml, /accounts\\.google\\.com\\/gsi\\/client|GOOGLE_OAUTH_CLIENT_ID|apiLoginWithGoogleCredential/);
+  assert.doesNotMatch(indexHtml, /accounts\.google\.com\/gsi\/client|GOOGLE_OAUTH_CLIENT_ID|apiLoginWithGoogleCredential/);
   assert.doesNotMatch(doGet, /GOOGLE_OAUTH_CLIENT_ID|googleClientId/,
     'the WebApp template must not inject a Google OAuth Client ID');
   const start = security.indexOf('function getCurrentUserContextUncached_(');
-  const end = security.indexOf('\\nfunction ', start + 10);
+  const end = security.indexOf('\nfunction ', start + 10);
   assert.ok(start >= 0 && end > start, 'active-user context resolver must be present');
   const resolver = security.slice(start, end);
-  assert.match(resolver, /Session\\.getActiveUser\\(\\)\\.getEmail\\(\\)/);
-  assert.match(resolver, /emailMatches\\.length !== 1/,
+  assert.match(resolver, /Session\.getActiveUser\(\)\.getEmail\(\)/);
+  assert.match(resolver, /emailMatches\.length !== 1/,
     'automatic Google login must reject missing and duplicate email matches');
-  assert.match(resolver, /userIdMatches\\.length !== 1/,
+  assert.match(resolver, /userIdMatches\.length !== 1/,
     'automatic Google login must reject missing and duplicate user IDs');
-  assert.match(resolver, /isTruthySheetFlag_\\(user\\.Is_Active\\)/,
+  assert.match(resolver, /isTruthySheetFlag_\(user\.Is_Active\)/,
     'automatic Google login must reject inactive profiles');
 });
 
