@@ -194,10 +194,10 @@ function changeSetAssertProjectReference_(tab, idField, referenceId, projectId, 
 function changeSetValidateProjectReferences_(domain, projectId, record) {
   if (['schedule', 'cost', 'resources', 'risk'].indexOf(domain) === -1) return true;
   const mainWbsId = String(record && record.Main_WBS_ID || '').trim();
-  if (mainWbsId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainWbsId, projectId, 'Record Main WBS');
+  if (mainWbsId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainWbsId, projectId, 'Record Module');
   if (domain === 'risk') {
     const relatedMainWbsId = String(record && record.Related_Main_WBS_ID || '').trim();
-    if (relatedMainWbsId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', relatedMainWbsId, projectId, 'Risk Main WBS');
+    if (relatedMainWbsId) changeSetAssertProjectReference_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', relatedMainWbsId, projectId, 'Risk Module');
   }
   return true;
 }
@@ -271,9 +271,9 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
         String(row.Parent_Type || '').trim().toUpperCase() === 'MAIN_WBS' &&
         String(row.Parent_ID || '').trim() === id;
     });
-    if (hasReferences) throw new Error('Cannot delete this Main WBS while Activities, Sub-Activities, Tasks, progress, financial/procurement/workload records, risks, quality records or EVM evidence still reference it; use the dedicated WBS workflow.');
+    if (hasReferences) throw new Error('Cannot delete this Module while Activities, Tasks, Sub-Tasks, progress, financial/procurement/workload records, risks, quality records or EVM evidence still reference it; use the dedicated WBS workflow.');
     if (changeSetHasUnifiedActionReference_('WBS_Structure', id, pid)) {
-      throw new Error('Cannot delete this Main WBS while a Unified Action references it.');
+      throw new Error('Cannot delete this Module while a Unified Action references it.');
     }
   } else if (domain === 'schedule') {
     const dependencies = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES);
@@ -308,7 +308,7 @@ function changeSetValidateDeleteSafety_(domain, recordId, projectId, record, rol
     if (directTaskParent || linkedActivityRecords.some(function (entry) {
       return changeSetHasProjectReference_(entry[0], entry[1], id, pid);
     }) || changeSetHasUnifiedActionReference_('WBS_Schedule', id, pid)) {
-      throw new Error('Cannot delete this Activity while Sub-Activities, Tasks, progress logs, Earned Value evidence, quality records or Unified Actions reference it.');
+      throw new Error('Cannot delete this Activity while Tasks, Sub-Tasks, progress logs, Earned Value evidence, quality records or Unified Actions reference it.');
     }
   } else if (domain === 'cost') {
     const linkedActualCosts = getTableRecords_(DB_CONFIG.TABS.EVM_ACTUAL_COSTS).some(function (row) {
@@ -648,7 +648,7 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
     },
     deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage) {
       if (domain === 'scope' || domain === 'schedule') {
-        throw new Error('Main WBS and Activity deletions must use the dedicated WBS workflow so project progress is recalculated and compensated.');
+        throw new Error('Module and Activity deletions must use the dedicated WBS workflow so project progress is recalculated and compensated.');
       }
       const cfg = changeSetDomainConfig_(domain);
       const current = changeSetDomainRecord_(domain, recordId, pid);
