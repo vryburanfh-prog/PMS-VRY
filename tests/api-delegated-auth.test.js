@@ -221,3 +221,28 @@ test('password credential creation verifies the inserted row before user creatio
   assert.match(body, /Password credential insert read-back did not match the intended fields/);
 });
 
+
+test('session revocation verifies every persisted Revoked_At after-image before returning', () => {
+  const start = securitySource.indexOf('function revokeUserAuthSessions_(');
+  assert.ok(start >= 0, 'revokeUserAuthSessions_ must exist in Security.gs');
+  const open = securitySource.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < securitySource.length; i++) {
+    if (securitySource[i] === '{') depth++;
+    if (securitySource[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  const body = securitySource.slice(start, end);
+  const write = body.indexOf("updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID'");
+  const invalidate = body.indexOf('invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS)', write);
+  const readback = body.indexOf('const persistedSessions = assertUserAuthSessionIdentitiesUnique_(userId)', invalidate);
+  const beforeImage = body.indexOf('assertAuthSessionRollbackMatchesBeforeImage_(currentSession, originalSession, userId)', readback);
+  const afterImage = body.indexOf('Session revocation read-back did not match the intended after-image', beforeImage);
+  const catchBlock = body.indexOf('} catch (error)', afterImage);
+  assert.ok(write >= 0 && invalidate > write && readback > invalidate &&
+    beforeImage > readback && afterImage > beforeImage && catchBlock > afterImage,
+    'session revocation read-back must run inside the transaction try block so mismatch triggers compensation');
+});
+
