@@ -3175,6 +3175,13 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
           if (Object.keys(restorePatch).length) {
             updateRecordById_(tabName, idColumn, attemptedRecordId, restorePatch);
           }
+          invalidateTableCache_(tabName);
+          const restoredAfterImage = findRecordRowById_(tabName, idColumn, attemptedRecordId);
+          if (!restoredAfterImage || Object.keys(snapshot || {}).some(function (field) {
+            return field !== '_rowIndex' && !sameCell(restoredAfterImage[field], snapshot[field], field);
+          })) {
+            throw new Error('Restored record read-back did not match the captured before-image.');
+          }
         } else {
           Object.keys(record || {}).forEach(function (field) {
             if (!sameCell(current[field], record[field], field)) {
@@ -3182,6 +3189,10 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
             }
           });
           deleteRecordsByIds_(tabName, idColumn, [attemptedRecordId]);
+          invalidateTableCache_(tabName);
+          if (findRecordRowById_(tabName, idColumn, attemptedRecordId)) {
+            throw new Error('Created record remains after compensating delete.');
+          }
         }
       });
       if (auditAttempted && priorAuditIds) attempt('failed audit entry', function () {
