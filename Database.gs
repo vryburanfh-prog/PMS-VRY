@@ -1184,12 +1184,22 @@ function findRecordRowById_(tabName, idColumn, recordId) {
 
   const r = matchingRows[0];
   const record = { _rowIndex: r + 1 };
+  const activeHeaderMatches = tabName === DB_CONFIG.TABS.USERS
+    ? headers.map((header, index) => ({ header: header, index: index }))
+        .filter(item => item.header.toLowerCase() === 'is_active')
+    : [];
+  if (tabName === DB_CONFIG.TABS.USERS && activeHeaderMatches.length > 1) {
+    throw new Error('Users sheet contains ambiguous Is_Active columns.');
+  }
   for (let c = 0; c < headers.length; c++) {
     let val = values[r][c];
     if (val instanceof Date) {
       val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
     }
     record[headers[c]] = val;
+  }
+  if (activeHeaderMatches.length === 1) {
+    record.Is_Active = record[activeHeaderMatches[0].header];
   }
   return record;
 }
