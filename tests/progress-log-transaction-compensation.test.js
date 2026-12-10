@@ -124,6 +124,54 @@ test('Progress Log create rollback deletes only the exact persisted after-image 
 });
 
 
+
+test('Progress Log save verifies create/update and linked Activity after-images before audit or roll-up', () => {
+  const body = extractFunction('apiSaveProgressLog');
+  const updateWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, record)");
+  const updateRead = body.indexOf("progressPersistedFieldsMatch_(persistedProgressLog, record, Object.keys(record))");
+  const updateAudit = body.indexOf("writeAuditLog_(ctx, 'UPDATE_PROGRESS_LOG'");
+  assert.ok(updateWrite >= 0 && updateRead > updateWrite && updateAudit > updateRead,
+    'Progress Log update must verify its persisted after-image before audit append');
+  const createRead = body.indexOf("progressPersistedFieldsMatch_(progressLogAfterImage, record, Object.keys(record))");
+  const createAudit = body.indexOf("writeAuditLog_(ctx, 'CREATE_PROGRESS_LOG'");
+  assert.ok(createRead >= 0 && createAudit > createRead,
+    'Progress Log create must verify all intended fields before audit append');
+  const activityWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID, actPatch)");
+  const activityRead = body.indexOf("progressPersistedFieldsMatch_(persistedActivity, activityExpectedAfterImage, Object.keys(actPatch))");
+  const rollup = body.indexOf("rollupSummary = recalculateProjectProgressEngine_(pid)", activityRead);
+  assert.ok(activityWrite >= 0 && activityRead > activityWrite && rollup > activityRead,
+    'linked Activity must be verified before progress roll-up');
+});
+
+test('Progress review uses compare-before-restore and verifies both persisted after-images', () => {
+  const body = extractFunction('apiReviewProgressLog');
+  assert.match(body, /progressPersistedFieldsMatch_\(persistedLog, expectedLogAfterImage, Object\.keys\(patch\)\)/);
+  assert.match(body, /progressPersistedFieldsMatch_\(persistedActivity, expectedActivityAfterImage, Object\.keys\(actPatch\)\)/);
+  assert.match(body, /restoreProgressLogIfUnchanged_\(logId, pid, prevClean, expectedLogAfterImage\)/);
+  assert.match(body, /restoreProgressLogActivityIfUnchanged_\(existing\.Activity_ID, pid, activitySnapshot, expectedActivityAfterImage\)/);
+  assert.match(body, /restored hierarchy progress/);
+  assert.doesNotMatch(body, /updateRecordById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', logId, existing\)/,
+    'review rollback must not blindly overwrite a Progress Log changed by another transaction');
+  assert.doesNotMatch(body, /updateRecordById_\(DB_CONFIG\.TABS\.ACTIVITIES, 'Activity_ID', existing\.Activity_ID, \{/,
+    'review rollback must use the compare-before-restore helper for Activity fields');
+});
+
+test('progress persisted-field comparison normalizes checkbox, numeric and date representations', () => {
+  const vm = require('node:vm');
+  const helper = extractFunction('progressPersistedFieldsMatch_');
+  const context = {
+    getMasterSpreadsheet_: () => ({ getSpreadsheetTimeZone: () => 'Asia/Shanghai' }),
+    formatDatabaseCellValue_: value => value.toISOString().slice(0, 10)
+  };
+  const matches = vm.runInNewContext('(' + helper + ')', context);
+  assert.equal(matches({
+    Progress_Input_Initialized: true, Reported_Progress_Pct: 50, Log_Date: new Date('2026-12-10T00:00:00Z')
+  }, {
+    Progress_Input_Initialized: 'TRUE', Reported_Progress_Pct: '50.0', Log_Date: '2026-12-10'
+  }, ['Progress_Input_Initialized', 'Reported_Progress_Pct', 'Log_Date']), true);
+  assert.equal(matches({ Approval_Status: 'Approved' }, { Approval_Status: 'Rejected' }, ['Approval_Status']), false);
+});
+
 test('Progress Log update rollback restores only transaction fields and preserves unrelated edits', () => {
   const vm = require('node:vm');
   const start = source.indexOf('function restoreProgressLogIfUnchanged_(');
