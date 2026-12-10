@@ -273,7 +273,7 @@ test('change-set adapter rejects reserved and workflow fields instead of silentl
  assert.ok(source.includes("'Probability', 'Impact_Level', 'Risk_Rating'"));
 });
 
-test('dedicated WBS delete endpoint uses Main WBS and Activity preflight only', () => {
+test('dedicated WBS delete endpoint uses Module and Activity preflight only', () => {
  const start = code.indexOf('function apiDeleteWbsRecord(');
  const end = code.indexOf('\nfunction assertScheduleActivityPermission_', start);
  assert.ok(start >= 0 && end > start);
@@ -285,11 +285,11 @@ test('dedicated WBS delete endpoint uses Main WBS and Activity preflight only', 
 
 test('WBS restore validates active project and parent ancestry before restoring descendants', () => {
  assert.ok(code.includes("if (!archiveFlag) {"));
- assert.ok(code.includes("Restore the project before restoring its Main WBS records."));
+ assert.ok(code.includes("Restore the project before restoring its Module records."));
  assert.ok(code.includes("resolveExecutionParent_('MAIN_WBS', existing.Main_WBS_ID, pid)"));
 });
 
-test('change-set validates Main WBS references by project ownership only', () => {
+test('change-set validates Module references by project ownership only', () => {
  const start = source.indexOf('function changeSetAssertProjectReference_(');
  const end = source.indexOf('\nfunction changeSetDomainRecord_(', start);
  assert.ok(start >= 0 && end > start);
@@ -514,7 +514,7 @@ test('Weekly Report deletion preserves Unified Action source references', () => 
 });
 
 
-test('cross-module WBS references reject archived Main WBS and preserve Weekly Report links', () => {
+test('cross-module WBS references reject archived Module and preserve Weekly Report links', () => {
  const start = source.indexOf('function changeSetAssertProjectReference_(');
  const end = source.indexOf('\nfunction changeSetValidateProjectReferences_(', start);
  assert.ok(start >= 0 && end > start);
@@ -527,19 +527,19 @@ test('cross-module WBS references reject archived Main WBS and preserve Weekly R
  };
  vm.createContext(context);
  vm.runInContext(source.slice(start, end), context);
- assert.throws(() => context.changeSetAssertProjectReference_('Main_WBS', 'Main_WBS_ID', 'MW-1', 'P-1', 'Record Main WBS'), /reference is archived/);
+ assert.throws(() => context.changeSetAssertProjectReference_('Main_WBS', 'Main_WBS_ID', 'MW-1', 'P-1', 'Record Module'), /reference is archived/);
  const mainDeleteStart = source.indexOf('function changeSetValidateDeleteSafety_(');
  const mainDeleteEnd = source.indexOf('\nfunction changeSetDomainRecord_(', mainDeleteStart);
  const deleteBody = source.slice(mainDeleteStart, mainDeleteEnd);
  assert.ok(deleteBody.includes("[DB_CONFIG.TABS.WEEKLY_REPORTS, 'Main_WBS_ID']"));
  assert.ok(code.includes("[DB_CONFIG.TABS.WEEKLY_REPORTS, ['Main_WBS_ID'], 'Weekly Report']"));
- assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Activities."));
- assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Progress Logs."));
+ assert.ok(code.includes("Archived Module records cannot receive new or updated Activities."));
+ assert.ok(code.includes("Archived Module records cannot receive new or updated Progress Logs."));
  assert.ok(code.includes("Archived Activities cannot receive new or updated Progress Logs."));
- assert.ok(code.includes("Archived Main WBS records cannot receive new or updated Weekly Reports."));
+ assert.ok(code.includes("Archived Module records cannot receive new or updated Weekly Reports."));
 });
 
-test('Main WBS archive guards preserve Deliverable and Milestone references', () => {
+test('Module archive guards preserve Deliverable and Milestone references', () => {
  const start = code.indexOf('function assertWbsArchiveReferenceSafe_(');
  const end = code.indexOf('\nfunction apiSetWbsRecordArchived(', start);
  assert.ok(start >= 0 && end > start);
@@ -566,27 +566,27 @@ test('Main WBS archive guards preserve Deliverable and Milestone references', ()
  tabs.Milestones = [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }];
  assert.throws(() => context.assertWbsArchiveReferenceSafe_('main', 'MW-1', 'P-1'), /Milestone record references it/);
 });
-test('Main WBS ordinary save cannot bypass archived record or project restore controls', () => {
+test('Module ordinary save cannot bypass archived record or project restore controls', () => {
  const start = code.indexOf('function apiSaveMainWbs(');
  const end = code.indexOf('\nfunction ', start + 1);
  assert.ok(start >= 0 && end > start);
  const body = code.slice(start, end);
- assert.ok(body.includes('Archived projects cannot receive new or updated Main WBS records'));
- assert.ok(body.includes('Archived Main WBS records cannot be edited through the ordinary save endpoint'));
- assert.ok(body.indexOf('Archived Main WBS records cannot be edited') < body.indexOf('saveRecordAndAuditUnderLock_'));
+ assert.ok(body.includes('Archived projects cannot receive new or updated Module records'));
+ assert.ok(body.includes('Archived Module records cannot be edited through the ordinary save endpoint'));
+ assert.ok(body.indexOf('Archived Module records cannot be edited') < body.indexOf('saveRecordAndAuditUnderLock_'));
 });
 
 test('progress, activity and weekly report mutations reject archived hierarchy targets', () => {
  const activityStart = code.indexOf('function apiSaveActivity(');
  const activityEnd = code.indexOf('\nfunction ', activityStart + 1);
  const activityBody = code.slice(activityStart, activityEnd);
- assert.ok(activityBody.includes('Archived Main WBS records cannot receive new or updated Activities.'));
+ assert.ok(activityBody.includes('Archived Module records cannot receive new or updated Activities.'));
  assert.ok(activityBody.includes('Archived Activities cannot be edited through the ordinary Activity save endpoint'));
  assert.ok(activityBody.includes('Archived predecessor Activities cannot be selected'));
  const progressStart = code.indexOf('function apiSaveProgressLog(');
  const progressEnd = code.indexOf('\nfunction ', progressStart + 1);
  const progressBody = code.slice(progressStart, progressEnd);
- assert.ok(progressBody.includes('Archived Main WBS records cannot receive new or updated Progress Logs.'));
+ assert.ok(progressBody.includes('Archived Module records cannot receive new or updated Progress Logs.'));
  assert.ok(progressBody.includes('Archived Activities cannot receive new or updated Progress Logs.'));
  const reviewStart = code.indexOf('function apiReviewProgressLog(');
  const reviewEnd = code.indexOf('\nfunction ', reviewStart + 1);
@@ -595,7 +595,7 @@ test('progress, activity and weekly report mutations reject archived hierarchy t
  const weeklyStart = code.indexOf('function apiSaveWeeklyReport(');
  const weeklyEnd = code.indexOf('\nfunction ', weeklyStart + 1);
  const weeklyBody = code.slice(weeklyStart, weeklyEnd);
- assert.ok(weeklyBody.includes('Archived Main WBS records cannot receive new or updated Weekly Reports.'));
+ assert.ok(weeklyBody.includes('Archived Module records cannot receive new or updated Weekly Reports.'));
 });
 
 
