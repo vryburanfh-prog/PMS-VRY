@@ -395,7 +395,7 @@ test('user creation treats Sheets checkbox booleans and TRUE/FALSE text as equiv
 
 
 test('project assignment access requires an Active lifecycle state and an enabled operational flag', () => {
-  const helper = vm.runInNewContext('(' + extractFunction('isProjectAssignmentActive_') + ')');
+  const helper = vm.runInNewContext('(' + extractFunction('isProjectAssignmentActive_') + ')', { isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()) });
   assert.equal(helper({ Assignment_Status: 'Active', Is_Active: true }), true);
   assert.equal(helper({ Assignment_Status: 'active', Is_Active: 'TRUE' }), true);
   assert.equal(helper({ Assignment_Status: '', Is_Active: true }), true, 'blank legacy status remains compatible');
@@ -456,7 +456,7 @@ test('user status transaction captures user before-images through the same forma
 
 test('user status transaction compares checkbox flags semantically and restores the exact original value', () => {
   const body = extractFunction('apiToggleUserStatus');
-  assert.match(body, /currentStatus !== 'inactive' \|\| isTruthySheetFlag_\(current\.Is_Active\)/);
+  assert.match(body, /!same\(current\.Assignment_Status, expectedStatus\) \|\| isTruthySheetFlag_\(current\.Is_Active\)/);
   assert.match(body, /key === 'Is_Active'[\s\S]*?isTruthySheetFlag_\(actual\) === isTruthySheetFlag_\(original\)/);
   assert.match(body, /key === 'Is_Active'[\s\S]*?!isTruthySheetFlag_\(actual\)/);
   assert.match(body, /restore\[key\] = before\[key\]/);
