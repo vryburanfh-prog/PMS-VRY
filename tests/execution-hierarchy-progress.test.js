@@ -52,7 +52,7 @@ test('rolls Sub-Tasks to Task, Activity, Module and Project without double count
   assert.equal(result.overallActual, 80);
 });
 
-test('rejects direct Sub-Sub-Task parents at Module and Activity levels', () => {
+test('rejects direct Sub-Task parents at Module and Activity levels', () => {
   const x = fixture();
   x.tasks[0].Parent_Type = 'ACTIVITY'; x.tasks[0].Parent_ID = 'A1'; x.tasks[0].Sub_Activity_ID = '';
   assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Task parent/);
