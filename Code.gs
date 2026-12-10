@@ -4010,37 +4010,80 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
   function attempt(label, action) {
     try { action(); } catch (error) { rollbackErrors.push(label + ': ' + error.message); }
   }
+  function sameCell(left, right, field) {
+    const normalize = function (value) {
+      return value instanceof Date
+        ? formatDatabaseCellValue_(value, field, getMasterSpreadsheet_().getSpreadsheetTimeZone())
+        : value;
+    };
+    const a = normalize(left), b = normalize(right);
+    if (/^(?:Is_|Can_|Has_|Allow_|Requires_)/i.test(String(field || ''))) {
+      const flag = function (value) {
+        return value === true || ['TRUE', 'YES', '1'].indexOf(String(value == null ? '' : value).trim().toUpperCase()) !== -1;
+      };
+      return flag(a) === flag(b);
+    }
+    return String(a == null ? '' : a) === String(b == null ? '' : b);
+  }
+  function isBlankExtra(value, field) {
+    if (value == null || value === '') return true;
+    if (/^(?:Is_|Can_|Has_|Allow_|Requires_)/i.test(String(field || ''))) {
+      return !sameCell(value, false, field);
+    }
+    return false;
+  }
+  function matchesImage(row, image) {
+    if (!row || !image) return false;
+    const imageKeys = Object.keys(image).filter(key => key !== '_rowIndex');
+    const imageKeySet = Object.create(null);
+    imageKeys.forEach(key => { imageKeySet[key] = true; });
+    const mismatchedFields = imageKeys.filter(key => !sameCell(row[key], image[key], key));
+    const unexpectedNonblankFields = Object.keys(row).filter(key =>
+      key !== '_rowIndex' && !imageKeySet[key] && !isBlankExtra(row[key], key));
+    return mismatchedFields.length === 0 && unexpectedNonblankFields.length === 0;
+  }
   attempt('execution record', function () {
     // Refresh before inspecting the target. Restore/delete only when the current
     // row is either the captured before-image or the exact after-image produced
     // by this transaction; never overwrite an unrelated same-ID row.
     invalidateTableCache_(tabName);
     const current = findRecordRowById_(tabName, idField, recordId);
-    function matchesImage(row, image) {
-      if (!row || !image) return false;
-      const keys = Array.from(new Set(Object.keys(image).concat(Object.keys(row))))
-        .filter(key => key !== '_rowIndex');
-      return keys.every(key => row[key] === image[key]);
-    }
     if (!existing) {
       if (!current) return;
       if (!matchesImage(current, expectedAfterImage)) {
         throw new Error('A same-ID execution row does not match the created transaction record; cleanup requires Administrator reconciliation.');
       }
-      deleteRecordsByIds_(tabName, idField, [recordId]);
+      let deleteError = null;
+      try { deleteRecordsByIds_(tabName, idField, [recordId]); }
+      catch (error) { deleteError = error; }
+      if (findRecordRowById_(tabName, idField, recordId)) {
+        throw deleteError || new Error('Created execution row remains after compensating delete.');
+      }
       return;
     }
     const snapshot = Object.assign({}, existing);
     delete snapshot._rowIndex;
     if (!current) {
-      insertRecords_(tabName, [snapshot]);
+      let insertError = null;
+      try { insertRecords_(tabName, [snapshot]); }
+      catch (error) { insertError = error; }
+      const restored = findRecordRowById_(tabName, idField, recordId);
+      if (!matchesImage(restored, snapshot)) {
+        throw insertError || new Error('Restored execution record read-back did not match the captured before-image.');
+      }
       return;
     }
     if (matchesImage(current, snapshot)) return;
     if (!matchesImage(current, expectedAfterImage)) {
       throw new Error('A same-ID execution row matches neither the captured before-image nor this transaction after-image; restoration requires Administrator reconciliation.');
     }
-    updateRecordById_(tabName, idField, recordId, snapshot);
+    let updateError = null;
+    try { updateRecordById_(tabName, idField, recordId, snapshot); }
+    catch (error) { updateError = error; }
+    const restored = findRecordRowById_(tabName, idField, recordId);
+    if (!matchesImage(restored, snapshot)) {
+      throw updateError || new Error('Restored execution record read-back did not match the captured before-image.');
+    }
   });
   attempt('execution audit entry', function () {
     invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
@@ -4062,7 +4105,6 @@ function rollbackExecutionMutationAndRecalculate_(tabName, idField, recordId, pr
       String(originalError && originalError.message || originalError) + '. Rollback errors: ' + rollbackErrors.join(' | '));
   }
 }
-
 function findExecutionScheduleNode_(projectId, nodeId) {
   const pid = String(projectId || '').trim();
   const id = String(nodeId || '').trim();
