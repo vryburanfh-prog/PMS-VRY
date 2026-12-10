@@ -6,8 +6,7 @@
   <title>Project Portfolio & Controls System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer onload="window.dispatchEvent(new Event('pmo-google-id-loaded'))"></script>
-<style>
+  <style>
 :focus-visible { outline: 3px solid #6366f1 !important; outline-offset: 2px; }
 button, input, select, textarea { min-height: 2.25rem; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
@@ -140,9 +139,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           <div><label class="block text-xs font-semibold mb-1" for="auth-password">Password</label><input id="auth-password" type="password" required autocomplete="current-password" class="w-full border rounded-lg px-3 py-2" /></div>
           <button id="auth-login-button" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 font-semibold">Sign In</button>
         </form>
-        <div class="text-center text-xs text-slate-400 my-4">— or —</div>
-        <div id="google-signin-button" class="flex justify-center"></div>
-        <button type="button" onclick="retryGoogleAuthentication_()" class="w-full border border-slate-300 rounded-lg px-4 py-2 text-sm font-semibold hover:bg-slate-50 mt-2">Retry sign-in with Google</button>
         <p id="auth-login-message" class="text-sm text-rose-600 mt-3" role="alert"></p>
         <p class="text-[11px] text-slate-400 mt-4 text-center">Administrators must use their trusted Google account.</p>
       </section>
@@ -568,31 +564,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
   <script>
 
-    const GOOGLE_OAUTH_CLIENT_ID = <?!= JSON.stringify(googleClientId || '') ?>;
-    let googleIdentityInitialized_ = false;
-
-    function initializeGoogleIdentityButton_() {
-      if (!GOOGLE_OAUTH_CLIENT_ID || !window.google || !google.accounts || !google.accounts.id) return;
-      if (!googleIdentityInitialized_) {
-        google.accounts.id.initialize({ client_id: GOOGLE_OAUTH_CLIENT_ID, callback: response => {
-          const msg = document.getElementById('auth-login-message'); if (msg) msg.textContent = 'Verifying Google account...';
-          PMS_SERVER_RUN.withSuccessHandler(result => {
-            if (result && result.success && result.token) {
-              sessionStorage.setItem('pmo_auth_token', result.token);
-              sessionStorage.removeItem('pmo_explicit_signout');
-              restoreAuthenticatedShell_(); initApp();
-            } else if (msg) msg.textContent = (result && result.error) || 'Google sign-in failed.';
-          }).withFailureHandler(error => { if (msg) msg.textContent = error.message || 'Google sign-in failed.'; })
-            .apiLoginWithGoogleCredential(response.credential);
-        }});
-        googleIdentityInitialized_ = true;
-      }
-      const target = document.getElementById('google-signin-button');
-      if (target && !target.dataset.googleButtonRendered) {
-        google.accounts.id.renderButton(target, { theme:'outline', size:'large', text:'signin_with', shape:'rectangular', width:280 });
-        target.dataset.googleButtonRendered = 'true';
-      }
-    }
+    // Authentication uses Apps Script active-user identity or username/password.
 
     // Versioned authentication RPC adapter. Login calls intentionally send no prior token;
     // all other calls carry the current session token through the V2 gateway.
@@ -680,8 +652,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       return proxy;
     })();
 
-    window.addEventListener('load', initializeGoogleIdentityButton_);
-    window.addEventListener('pmo-google-id-loaded', initializeGoogleIdentityButton_);
 
     function showLoginPanel_(message) {
       document.body.classList.add('pmo-auth-logged-out');
@@ -689,7 +659,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       document.getElementById('error-box')?.classList.add('hidden');
       document.getElementById('auth-login-panel')?.classList.remove('hidden');
       const msg = document.getElementById('auth-login-message'); if (msg) msg.textContent = message || '';
-      initializeGoogleIdentityButton_();
     }
     function restoreAuthenticatedShell_() {
       document.body.classList.remove('pmo-auth-logged-out');
@@ -711,20 +680,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       }).withFailureHandler(error => {
         button.disabled = false; button.textContent = 'Sign In'; message.textContent = error.message || 'Login failed.';
       }).apiLoginWithPassword(document.getElementById('auth-username').value, document.getElementById('auth-password').value);
-    }
-    function retryGoogleAuthentication_() {
-      sessionStorage.removeItem('pmo_auth_token');
-      sessionStorage.removeItem('pmo_explicit_signout');
-      showLoginPanel_('');
-      initializeGoogleIdentityButton_();
-      const message = document.getElementById('auth-login-message');
-      const target = document.getElementById('google-signin-button');
-      if (target && target.dataset.googleButtonRendered) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        if (message) message.textContent = 'Google sign-in is ready. Select the Google sign-in button above to try again, or use username and password.';
-      } else if (message) {
-        message.textContent = 'Google sign-in is not ready yet. Wait for the Google button to load, then try again.';
-      }
     }
     function logoutPmo_() {
       const token = sessionStorage.getItem('pmo_auth_token') || '';
