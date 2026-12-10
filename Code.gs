@@ -368,15 +368,27 @@ function apiCreateUser(userPayload) {
         }
       } else {
         const desired = Array.isArray(userPayload.assignedProjectIds) ? userPayload.assignedProjectIds : [];
-        if (!sameValue(row.User_ID, newUser.User_ID) || !sameValue(row.User_Email, email) ||
-            !sameValue(row.Assigned_Role, canonicalRole) || !sameValue(row.Project_Role, canonicalRole) ||
-            !sameValue(row.Assignment_Status, 'Active') || !sameValue(row.Is_Active, 'TRUE') ||
-            !sameValue(row.Last_Updated, assignmentUpdateTimestamp) ||
-            !sameValue(row.Assigned_At, assignmentUpdateTimestamp) ||
-            !sameValue(row.Assignment_Date, assignmentUpdateTimestamp) ||
-            desired.map(function (value) { return String(value || '').trim(); })
-              .indexOf(String(row.Project_ID || '').trim()) === -1) {
-          throw new Error('New assignment does not match the intended user-creation insert: ' + id);
+        const expectedAssignmentFields = {
+          User_ID: newUser.User_ID,
+          User_Email: email,
+          Assigned_Role: canonicalRole,
+          Project_Role: canonicalRole,
+          Assignment_Status: 'Active',
+          Is_Active: 'TRUE',
+          Last_Updated: assignmentUpdateTimestamp,
+          Assigned_At: assignmentUpdateTimestamp,
+          Assignment_Date: assignmentUpdateTimestamp
+        };
+        const assignmentMismatchFields = Object.keys(expectedAssignmentFields).filter(function (field) {
+          return !sameValue(row[field], expectedAssignmentFields[field]);
+        });
+        if (desired.map(function (value) { return String(value || '').trim(); })
+            .indexOf(String(row.Project_ID || '').trim()) === -1) {
+          assignmentMismatchFields.push('Project_ID');
+        }
+        if (assignmentMismatchFields.length) {
+          throw new Error('New assignment does not match the intended user-creation insert: ' +
+            id + ' (mismatched fields: ' + assignmentMismatchFields.join(', ') + ')');
         }
       }
       assignmentAfterImages[id] = Object.assign({}, row);
@@ -506,13 +518,20 @@ function apiCreateUser(userPayload) {
         const same = function (left, right) {
           return String(left == null ? '' : left) === String(right == null ? '' : right);
         };
-        const matchesInsert = currentKeys.every(function (key) {
+        const credentialMismatchFields = currentKeys.filter(function (key) {
           const expectedValue = Object.prototype.hasOwnProperty.call(expected, key) ? expected[key] : '';
-          return same(current[key], expectedValue);
-        }) && expectedKeys.every(function (key) {
-          return currentKeys.indexOf(key) !== -1 && same(current[key], expected[key]);
+          return !same(current[key], expectedValue);
         });
-        if (!matchesInsert) throw new Error('Created credential differs from its generated insert image; deletion is unsafe.');
+        expectedKeys.forEach(function (key) {
+          if (currentKeys.indexOf(key) === -1 && credentialMismatchFields.indexOf(key) === -1) {
+            credentialMismatchFields.push(key);
+          }
+        });
+        if (credentialMismatchFields.length) {
+          // Report field names only. Never expose password salts or hashes in logs/errors.
+          throw new Error('Created credential differs from its generated insert image; deletion is unsafe. ' +
+            'Mismatched fields: ' + credentialMismatchFields.join(', ') + '.');
+        }
         deleteRecordsByIds_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', [credentialId]);
         invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
         const remaining = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (row) {
