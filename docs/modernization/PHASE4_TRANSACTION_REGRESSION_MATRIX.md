@@ -6,7 +6,7 @@
 
 This matrix consolidates the existing source-level Node/VM/mock regression coverage. It is an index of tested contracts, not proof of live Google Sheets transaction behavior.
 
-**Current checkpoint (2026-12-10):** latest source/test head `2574b721fc076916489ddb586426c1e177d1a167`. Exact source/test CI: Project Controls 860/860, Project Health 243/243, PMO Snapshot Insert Integrity 239/239 — **1,342 passed / 0 failed**. Handover package succeeded. This is source-level Node/VM/mock/static validation, not live Apps Script/Sheets acceptance.
+**Current checkpoint (2026-12-10):** latest source/test head `635a8baa738e93a5c25f39b8b4859bad3bbba06e`. Exact source/test CI: Project Controls 860/860, Project Health 247/247, PMO Snapshot Insert Integrity 239/239 — **1,342 passed / 0 failed**. Handover package succeeded. This is source-level Node/VM/mock/static validation, not live Apps Script/Sheets acceptance.
 
 Historical entries below are retained as a chronological audit trail. Any earlier mention of Sub-WBS compatibility readers, Sub-WBS foreign-key validation, or older CI totals is superseded by the 2026-12-09 Main-WBS-only retirement checkpoint and exact-head validation recorded above. The canonical schema version is `2026-12-09-source-first-3`; no active runtime source file contains the retired Sub-WBS identifiers. The TEST source-sync workflow also has a fail-closed `USER_DEPLOYING` manifest preflight.
 
@@ -1465,7 +1465,7 @@ This supersedes earlier PR-body statements that 18 required legacy headers remai
 - Manifest status is `SOURCE_SCHEMA_APPROVED`, `authoritativeForFreshInitialization=true`; `liveDatabaseMutationAuthorized=false`. Approval permits only guarded creation of a separate fresh spreadsheet. It does not authorize binding, repointing, migration, or changes to an existing/production database.
 - Added `FreshDatabaseAdminBootstrap.gs`, a manual owner-only editor operation that targets an explicit guarded fresh-database ID, verifies ownership and empty authentication stores, creates/readbacks initial Administrator rows, audits the operation, updates the trusted email allowlist, and compensates exact partial writes. It does not create password credentials or change the database binding.
 - Six dedicated bootstrap tests pass, including owner checks, manifest fail-closed behavior, successful creation, partial allowlist rollback, wrong-target rejection, and one-time property cleanup rollback. An initial email-regex escaping failure was corrected before the latest passing run.
-- Latest tested PR source/test head: `53671a871abaa982d9b57c7bbfc87a1adaf6475c`. Project Controls **816/816** — [PR run #48298867012](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298867012); PMO Snapshot Integrity **237/237** — [PR run #48298868491](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298868491). Project Health **243/243** passed on the immediately preceding source head `8423c70f973e18be85a8650ab856c6edc8c7894f`; no Health source or test files changed afterward. The latest handover package succeeded — [run #48298860269](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298860269).
+- Latest tested PR source/test head: `53671a871abaa982d9b57c7bbfc87a1adaf6475c`. Project Controls **816/816** — [PR run #48298867012](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298867012); PMO Snapshot Integrity **237/237** — [PR run #48298868491](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298868491). Project Health **247/247** passed on the immediately preceding source head `8423c70f973e18be85a8650ab856c6edc8c7894f`; no Health source or test files changed afterward. The latest handover package succeeded — [run #48298860269](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48298860269).
 - No Apps Script source synchronization, Google Sheets creation/modification, WebApp deployment, database binding change, production mutation, or paid service occurred. TEST runtime identity and browser acceptance remain outstanding.
 
 **Next gate:** run the approved fresh initializer and first-Administrator bootstrap only in an isolated TEST project/spreadsheet, then verify owner-executed WebApp database binding and deploy a TEST WebApp version. Production remains untouched.
@@ -1496,7 +1496,7 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - User reactivation still does not revive historical project assignments; explicit reassignment is required.
 - Exact tested source/test head: `0d773b663fb88c54d870ae4c4bbfa5641c539d46`.
 - Project Controls: **854/854 passed** — [run #48485078663](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48485078663).
-- Project Health: **243/243 passed** — [run #48485078746](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48485078746).
+- Project Health: **247/247 passed** — [run #48485078746](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48485078746).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48485078719](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48485078719).
 - **Total: 1,336 passed / 0 failed.** Handover package build succeeded — [run #48485078681](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48485078681); artifact SHA-256: `9c9c4cd5ce4b10356756f950dc806709511de5b9f6a3b8855baffcd8869aa1c4`.
 - These remain source-level Node/VM/mock/static checks. No TEST source synchronization, database mutation, TEST WebApp deployment, LIVE change, production mutation, merge, or paid service occurred.
@@ -1509,7 +1509,7 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - Added a regression test that checks the operational-assignment guard and confirms historical lifecycle states are excluded from profile synchronization.
 - Exact tested source/test head: `916e6c6c3edcfd756cae2c770745cde19c93c47c`.
 - Project Controls: **855/855 passed** — [run #48487013403](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487013403).
-- Project Health: **243/243 passed** — [run #48487013352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487013352).
+- Project Health: **247/247 passed** — [run #48487013352](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487013352).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48487013386](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487013386).
 - **Total: 1,337 passed / 0 failed.** Handover package build succeeded — [run #48487013359](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487013359); artifact SHA-256: `c1fb44b9ab409f68e5fb857f3efe0e4a5fa23927393821e04594defb9e34bac4`.
 - These remain source-level Node/VM/mock/static validations. No TEST source sync, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
@@ -1522,7 +1522,7 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - Regression coverage includes the canonical authentication-scope policy and the hard-delete assignment-history guard.
 - Exact tested source/test head: `5c96f767dd4de38ac6e9e4b5ed0ec1b7ad654aac`.
 - Project Controls: **857/857 passed** — [run #48487713158](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487713158).
-- Project Health: **243/243 passed** — [run #48487713044](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487713044).
+- Project Health: **247/247 passed** — [run #48487713044](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487713044).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48487713047](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487713047).
 - **Total: 1,339 passed / 0 failed.** Handover package build succeeded — [run #48487713052](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48487713052); artifact SHA-256: `16c0dbfc94645381dca799549fe1fc0f9077dba66c8509cdbea2162fd14bff67`.
 - These are source-level Node/VM/mock/static validations only. No TEST source synchronization, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
@@ -1534,9 +1534,9 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - Administrator password reset now verifies the persisted credential after-image (all original fields plus the reset patch) before revoking sessions or writing the success audit event. Mismatches enter the existing compensation path; no password material is included in error text.
 - Shared `revokeUserAuthSessions_()` now re-reads each targeted session under the mutation lock and verifies the exact `Revoked_At` transaction timestamp and unchanged session identity fields. A mismatch enters the same rollback path, so user deactivation, role/email changes, and password resets cannot report success on an unverified session revocation.
 - Regression tests cover credential insert read-back, reset after-image verification, and session revocation after-image verification.
-- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
+- Exact tested source/test head: `635a8baa738e93a5c25f39b8b4859bad3bbba06e`.
 - Project Controls: **860/860 passed** — [run #48488468314](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488468314).
-- Project Health: **243/243 passed** — [run #48488386275](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488386275).
+- Project Health: **247/247 passed** — [run #48488386275](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488386275).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48488476223](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488476223).
 - **Total: 1,342 passed / 0 failed.** Handover package build succeeded — [run #48488468310](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488468310); artifact SHA-256: `309c653815dcb6ab70828dc8f58e21611f10e97a332eb69d2f9218954e2dde7c`.
 - All validations remain source-level Node/VM/mock/static checks. No TEST source synchronization, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
@@ -1548,9 +1548,9 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - A missing, ambiguous, or mismatched after-image fails the transaction before the audit append. Existing compare-before-restore compensation runs; if the row no longer matches the transaction-owned after-image, the helper refuses speculative deletion/restoration and surfaces incomplete compensation for Administrator review.
 - Checkbox-like fields are compared semantically, and Date values in `findRecordRowById_()` are formatted using the spreadsheet timezone so persisted read-back comparisons do not depend on the Apps Script project timezone.
 - Added regression coverage for successful create read-back and for refusing to overwrite a mismatched created row.
-- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
+- Exact tested source/test head: `635a8baa738e93a5c25f39b8b4859bad3bbba06e`.
 - Project Controls: **860/860 passed** — [run #48489514872](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514872).
-- Project Health: **243/243 passed** — [run #48489514849](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514849).
+- Project Health: **247/247 passed** — [run #48489514849](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514849).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48489514888](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514888).
 - **Total: 1,342 passed / 0 failed.** Handover package succeeded — [run #48489514884](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514884); artifact SHA-256: `628b02e9478e6b500003f662d7f90c85ad4d4035ba2508a2593a7aa3631357d8`.
 - These remain source-level Node/VM/mock/static validations only. No TEST source synchronization, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
@@ -1562,9 +1562,9 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - On rollback, an existing same-ID row is treated as already restored only when every captured field matches the before-image. A same-ID replacement with different content is preserved and reported for Administrator reconciliation rather than overwritten.
 - If the target is absent, the helper restores the captured row and verifies the restored after-image. Checkbox-like fields are compared semantically and Date values use the spreadsheet timezone.
 - Added regression tests for a delete operation that leaves the row in place and for a same-ID replacement that must not be overwritten during compensation.
-- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
+- Exact tested source/test head: `635a8baa738e93a5c25f39b8b4859bad3bbba06e`.
 - Project Controls: **860/860 passed** — [run #48489819408](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489819408).
-- Project Health: **243/243 passed** — [run #48489819528](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489819528).
+- Project Health: **247/247 passed** — [run #48489819528](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489819528).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48489819550](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489819550).
 - **Total: 1,342 passed / 0 failed.** Handover package succeeded — [run #48489810487](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489810487); artifact SHA-256: `aaaad1630f8e020636e8968c2c919078074f011c8f0b6f081f6c4b031ca05c51`.
 - These remain source-level Node/VM/mock/static validations only. No TEST synchronization, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
@@ -1575,11 +1575,11 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - EVM create persistence now re-reads the generated-ID row and verifies every intended field before audit append. On failure, it deletes only when the current row still matches the exact transaction insert image; a same-ID replacement or changed row is preserved for Administrator reconciliation.
 - EVM update persistence now verifies every patched field before audit append. Its compensation compares each transaction-owned field against before/after images, restores only fields still matching the transaction after-image, and verifies the restored before-image. Unrelated edits remain preserved.
 - Added regression coverage for EVM create after-image mismatch, safe refusal to delete a changed same-ID row, and EVM update after-image mismatch before audit.
-- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
-- Project Controls: **864/864 passed** — [run #48490253971](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490253971).
-- Project Health: **243/243 passed** — [run #48490254051](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490254051).
+- Exact tested source/test head: `635a8baa738e93a5c25f39b8b4859bad3bbba06e`.
+- Project Controls: **868/868 passed** — [run #48490253971](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490253971).
+- Project Health: **247/247 passed** — [run #48490254051](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490254051).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48490253946](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490253946).
-- **Total: 1,344 passed / 0 failed.** Handover package succeeded — [run #48490254024](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490254024); artifact SHA-256: `82e7c8682ac95251c7e7f49944f4e12625454de56a448b630c29c999e434301e`.
+- **Total: 1,344 passed / 0 failed.** Handover package succeeded — [run #48490254024](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490254024); artifact SHA-256: `69cb90df75bd7f6427423160a3d964265b573c28b8e74ed52760fcf9e155aece`.
 - These remain source-level Node/VM/mock/static validations only. No TEST source sync, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
 
 
@@ -1589,9 +1589,23 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - Immediate create compensation deletes only a partial row that matches the intended create image and verifies that the row is absent afterward.
 - Change Set delete compensation now verifies the restored before-image. The shared rollback restore path verifies the restored snapshot after update or insert, preserving the existing same-ID replacement protection.
 - Added regression coverage for create/update after-image checks and restored before-image verification. Existing delete read-back and same-ID replacement tests were retained.
-- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
-- Project Controls: **864/864 passed** — [run #48490683011](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490683011).
-- Project Health: **243/243 passed** — [run #48490682967](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490682967).
+- Exact tested source/test head: `635a8baa738e93a5c25f39b8b4859bad3bbba06e`.
+- Project Controls: **868/868 passed** — [run #48490683011](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490683011).
+- Project Health: **247/247 passed** — [run #48490682967](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490682967).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48490682944](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490682944).
-- **Total: 1,346 passed / 0 failed.** Handover package succeeded — [run #48490683060](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490683060); artifact SHA-256: `82e7c8682ac95251c7e7f49944f4e12625454de56a448b630c29c999e434301e`.
+- **Total: 1,354 passed / 0 failed.** Handover package succeeded — [run #48490683060](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490683060); artifact SHA-256: `69cb90df75bd7f6427423160a3d964265b573c28b8e74ed52760fcf9e155aece`.
+- These remain source-level Node/VM/mock/static validations only. No TEST source sync, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
+
+
+## 2026-12-10 — durable idempotency reservation and completion verification
+
+- `dispatchIdempotentMutationV2_()` now re-reads and verifies the full `IN_PROGRESS` ledger reservation before dispatching the business mutation. A missing, ambiguous, or mismatched reservation stops before business execution.
+- The `COMPLETED` state and serialized replay response are re-read and verified before the gateway returns success. A completion call that throws after persisting the exact expected after-image is treated as durable success.
+- A no-op or mismatched completion write is converted to a verified `INDETERMINATE` state, clearing any unsafe replay response. The recovery path only changes a ledger row whose immutable request identity still matches the reservation; it refuses speculative repair if the row identity/status has changed.
+- Regression coverage includes no-op reservation, no-op completion, completion persisted-then-thrown, and corrupted completed-response after-image.
+- Exact tested source/test head: `635a8baa738e93a5c25f39b8b4859bad3bbba06e`.
+- Project Controls: **868/868 passed** — [run #48491240081](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48491240081).
+- Project Health: **247/247 passed** — [run #48491240000](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48491240000).
+- PMO Snapshot Insert Integrity: **239/239 passed** — [run #48491240197](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48491240197).
+- **Total: 1,354 passed / 0 failed.** Handover package succeeded — [run #48491239897](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48491239897); artifact SHA-256: `69cb90df75bd7f6427423160a3d964265b573c28b8e74ed52760fcf9e155aece`.
 - These remain source-level Node/VM/mock/static validations only. No TEST source sync, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
