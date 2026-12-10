@@ -125,6 +125,7 @@ test('Apps Script runtime schema projection matches the canonical JSON manifest 
     .map(item => ({ tableKey: item.tableKey, sheetName: item.sheetName, reason: item.reason }));
   assert.equal(runtime.manifestVersion, manifest.manifestVersion);
   assert.equal(runtime.authoritativeForFreshInitialization, manifest.authoritativeForFreshInitialization);
+  assert.deepEqual(JSON.parse(JSON.stringify(runtime.architecture)), manifest.architecture);
   assert.deepEqual(JSON.parse(JSON.stringify(runtime.tables)), expectedTables);
   assert.deepEqual(JSON.parse(JSON.stringify(runtime.optionalCompatibilityTabs)), expectedOptional);
   assert.deepEqual(JSON.parse(JSON.stringify(runtime.seedPolicy)), {
