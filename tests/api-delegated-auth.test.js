@@ -178,3 +178,26 @@ test('direct API-to-API delegation map is explicit and fully reviewed', () => {
   assert.deepEqual(actual, normalizedExpected,
     'Any new direct API delegation must be added to this map and receive an authorization-path test');
 });
+
+test('authenticated user project scope uses the canonical fail-closed assignment access policy', () => {
+  const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+  const start = securitySource.indexOf('function buildAuthenticatedUserContext_(');
+  assert.ok(start >= 0, 'buildAuthenticatedUserContext_ must exist in Security.gs');
+  const open = securitySource.indexOf('{', start);
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < securitySource.length; i++) {
+    if (securitySource[i] === '{') depth++;
+    if (securitySource[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start, 'buildAuthenticatedUserContext_ must have a complete function body');
+  const body = securitySource.slice(start, end);
+  assert.match(body, /isProjectAssignmentActive_\(a\)/,
+    'authenticated project scope must share the canonical assignment lifecycle/access policy');
+  assert.doesNotMatch(body, /statusActive\s*=\s*a\.Assignment_Status/,
+    'authentication must not independently treat unknown assignment lifecycle states as active');
+});
+
