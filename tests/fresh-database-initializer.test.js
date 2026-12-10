@@ -112,20 +112,19 @@ test('fresh database initializer refuses to run while the canonical manifest is 
   assert.throws(() => context.validateFreshDatabaseManifest_(), /manifest is not authoritative/i);
 });
 
-test('fresh database manifest validation accepts the complete 47-tab source-first inventory only after approval', () => {
-  const { context, manifest: testManifest } = createInitializerContext(true);
-  assert.equal(context.validateFreshDatabaseManifest_(), testManifest);
+test('fresh database manifest rejects legacy hierarchy storage even if an approval flag is forced', () => {
+  const { context } = createInitializerContext(true);
+  assert.throws(() => context.validateFreshDatabaseManifest_(), /execution hierarchy storage alignment is incomplete/i);
 });
 
-test('fresh database initializer creates exactly 47 tabs, seeds only Role_Permissions, and verifies all headers', () => {
+test('fresh database initializer cannot create a schema while hierarchy storage alignment is pending', () => {
   const { context, manifest: testManifest } = createInitializerContext(true);
   const spreadsheet = createFakeSpreadsheet();
-  const report = context.initializeFreshDatabaseSpreadsheet_(spreadsheet, testManifest);
-  assert.equal(report.initializedTabCount, 47);
-  assert.equal(report.seededRolePermissionRows, 7 * 27);
-  assert.equal(report.emptyNonSeededTabCount, 46);
-  assert.equal(report.operationalRowsSeeded, 0);
-  assert.equal(report.bindingState, 'not_bound');
+  assert.throws(() => context.initializeFreshDatabaseSpreadsheet_(spreadsheet, testManifest), /execution hierarchy storage alignment is incomplete/i);
+  assert.equal(spreadsheet.getSheets().length, 1);
+});
+
+test(.equal(report.bindingState, 'not_bound');
   assert.equal(report.firstAdministratorSetupRequired, true);
   assert.equal(spreadsheet.getSheets().length, 47);
   assert.equal(spreadsheet.getSheetByName('Sub_WBS'), null);

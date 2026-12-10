@@ -1,11 +1,11 @@
 {
   "manifestName": "PMS-VRY Phase 1–5 Database Schema Manifest",
-  "manifestVersion": "2026-12-10-hierarchy-standard-1",
+  "manifestVersion": "2026-12-10-hierarchy-storage-alignment-pending",
   "generatedAt": "2026-12-10",
-  "status": "SOURCE_SCHEMA_APPROVED",
-  "authoritativeForFreshInitialization": true,
+  "status": "HIERARCHY_STORAGE_ALIGNMENT_PENDING",
+  "authoritativeForFreshInitialization": false,
   "liveDatabaseMutationAuthorized": false,
-  "sourceOfTruthPolicy": "The current Apps Script source and its persisted-data contracts define the authoritative schema. Google Sheets must adapt to this canonical schema through controlled fresh initialization or migration. This manifest authorizes only guarded creation of a separate fresh database after owner checks; it does not authorize binding, repointing, migrating, or modifying any existing or production database. Undocumented legacy headers are not copied forward.",
+  "sourceOfTruthPolicy": "The target source-first schema is Project > Module > Activity > Task > Sub-Task. The current Apps Script implementation still contains legacy physical table and identifier mappings. This manifest is non-authoritative and blocks fresh initialization until all source modules, API contracts, clients, tests, and ordered headers are aligned. It does not authorize binding, repointing, migrating, or modifying any existing or production database.",
   "architecture": {
     "executionHierarchy": [
       "Project",
@@ -37,6 +37,14 @@
         "Activity": "Activities_Schedule / Activity_ID",
         "Task": "Sub_Activities / Sub_Activity_ID",
         "Sub-Task": "Tasks / Task_ID"
+      },
+      "storageAlignmentStatus": "PENDING",
+      "requiredStorageMapping": {
+        "Project": "Projects / Project_ID",
+        "Module": "Modules / Module_ID",
+        "Activity": "Activities / Activity_ID",
+        "Task": "Tasks / Task_ID",
+        "Sub-Task": "Sub_Tasks / Sub_Task_ID"
       }
     }
   },
@@ -1635,7 +1643,7 @@
     }
   ],
   "unresolvedRequiredHeaderTables": [],
-  "statusReason": "Source-first hierarchy retirement is complete: all 47 required tables are source-derived, the 44 DB_CONFIG tabs and 3 auxiliary tables are reconciled, no optional compatibility tabs or retired Sub-WBS foreign-key fields remain, and the runtime/UI/API/schema/test contracts are aligned. All three CI validation suites passed. This approval authorizes only guarded creation of a separate fresh database; it does not authorize binding, repointing, migrating, or modifying any existing or production database.",
+  "statusReason": "The logical hierarchy labels are approved, but persisted table names, identifier fields, parent-type enums, API contracts, and dependent calculations still use legacy storage mappings. Fresh initialization remains blocked until the full source refactor and regression suite are complete.",
   "optionalCompatibilityTabs": [],
   "seedPolicy": {
     "rolePermissions": "seed-default-role-permission-matrix",

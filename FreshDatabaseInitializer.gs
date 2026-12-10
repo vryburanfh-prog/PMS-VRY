@@ -20,6 +20,17 @@ function validateFreshDatabaseManifest_(schemaManifest) {
       JSON.stringify(hierarchyRules.prohibitedRelationships || []) !== JSON.stringify(['Task directly under Module', 'Sub-Task directly under Activity'])) {
     throw new Error('Fresh database initialization is blocked: the canonical strict execution hierarchy contract is missing or inconsistent.');
   }
+  const requiredStorageMapping = {
+    Project: 'Projects / Project_ID',
+    Module: 'Modules / Module_ID',
+    Activity: 'Activities / Activity_ID',
+    Task: 'Tasks / Task_ID',
+    'Sub-Task': 'Sub_Tasks / Sub_Task_ID'
+  };
+  if (hierarchyRules.storageAlignmentStatus !== 'ALIGNED' ||
+      JSON.stringify(hierarchyRules.requiredStorageMapping || {}) !== JSON.stringify(requiredStorageMapping)) {
+    throw new Error('Fresh database initialization is blocked: execution hierarchy storage alignment is incomplete.');
+  }
   if (!Array.isArray(manifest.tables) || manifest.tables.length !== 47) {
     throw new Error('Fresh database manifest must contain exactly 47 required tabs.');
   }

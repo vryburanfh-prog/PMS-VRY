@@ -138,9 +138,14 @@ test('Apps Script runtime schema projection matches the canonical JSON manifest 
   });
 });
 
-test('source-first Main-WBS-only schema is approved for separate fresh initialization', () => {
-  assert.equal(manifest.status, 'SOURCE_SCHEMA_APPROVED');
-  assert.equal(manifest.authoritativeForFreshInitialization, true);
+test('fresh initialization remains blocked until the logical hierarchy has canonical physical storage', () => {
+  assert.equal(manifest.status, 'HIERARCHY_STORAGE_ALIGNMENT_PENDING');
+  assert.equal(manifest.authoritativeForFreshInitialization, false);
+  assert.equal(manifest.architecture.executionHierarchyRules.storageAlignmentStatus, 'PENDING');
+  assert.deepEqual(manifest.architecture.executionHierarchyRules.requiredStorageMapping, {
+    Project: 'Projects / Project_ID', Module: 'Modules / Module_ID', Activity: 'Activities / Activity_ID',
+    Task: 'Tasks / Task_ID', 'Sub-Task': 'Sub_Tasks / Sub_Task_ID'
+  });
   assert.equal(manifest.liveDatabaseMutationAuthorized, false);
   assert.equal(manifest.summary.requiredFreshInitializationHeaderGaps, 0);
   assert.deepEqual(manifest.unresolvedRequiredHeaderTables, []);
@@ -155,7 +160,7 @@ test('source-first Main-WBS-only schema is approved for separate fresh initializ
   assert.equal(manifest.summary.optionalCompatibilityTablesWithoutFreshHeader, 0);
   assert.equal(manifest.summary.databaseTabs, 47);
   assert.equal(manifest.summary.dbConfigTabs, 44);
-  assert.match(manifest.statusReason, /source-first hierarchy retirement is complete/i);
+  assert.match(manifest.statusReason, /persisted table names.*legacy storage mappings/i);
   assert.match(manifest.sourceOfTruthPolicy, /current Apps Script source and its persisted-data contracts define the authoritative schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /Google Sheets must adapt to this canonical schema/i);
   assert.match(manifest.sourceOfTruthPolicy, /does not authorize binding, repointing, migrating, or modifying/i);
