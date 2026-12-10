@@ -380,6 +380,11 @@ function apiCreateUser(userPayload) {
           Assignment_Date: assignmentUpdateTimestamp
         };
         const assignmentMismatchFields = Object.keys(expectedAssignmentFields).filter(function (field) {
+          // Sheets checkbox cells are read back as booleans even when the
+          // inserted value was the text 'TRUE'/'FALSE'. Compare their meaning.
+          if (field === 'Is_Active') {
+            return isTruthySheetFlag_(row[field]) !== isTruthySheetFlag_(expectedAssignmentFields[field]);
+          }
           return !sameValue(row[field], expectedAssignmentFields[field]);
         });
         if (desired.map(function (value) { return String(value || '').trim(); })
@@ -520,6 +525,9 @@ function apiCreateUser(userPayload) {
         };
         const credentialMismatchFields = currentKeys.filter(function (key) {
           const expectedValue = Object.prototype.hasOwnProperty.call(expected, key) ? expected[key] : '';
+          if (key === 'Is_Active') {
+            return isTruthySheetFlag_(current[key]) !== isTruthySheetFlag_(expectedValue);
+          }
           return !same(current[key], expectedValue);
         });
         expectedKeys.forEach(function (key) {
