@@ -4,8 +4,18 @@
  * Schema approval permits only guarded creation of a separate fresh database; it does not authorize database binding or live-data mutation.
  */
 const PMS_DATABASE_SCHEMA_MANIFEST_ = {
-  "manifestVersion": "2026-12-09-source-first-3",
+  "manifestVersion": "2026-12-10-hierarchy-standard-1",
   "authoritativeForFreshInitialization": true,
+  "architecture": {
+    "executionHierarchy": ["Project", "Module", "Activity", "Task", "Sub-Task"],
+    "executionHierarchyRules": {
+      "moduleChild": "Activity", "activityChild": "Task", "taskChild": "Sub-Task",
+      "optionalLevels": ["Task", "Sub-Task"],
+      "executableLeafLevels": ["Activity", "Task", "Sub-Task"],
+      "prohibitedRelationships": ["Task directly under Module", "Sub-Task directly under Activity"],
+      "internalStorageMapping": {"Module": "Main_WBS / Main_WBS_ID", "Task": "Sub_Activities / Sub_Activity_ID", "SubTask": "Tasks / Task_ID"}
+    }
+  },
   "tables": [
     {
       "tableKey": "USERS",
