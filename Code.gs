@@ -3074,9 +3074,30 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
           String(row.Record_ID || '') === String(auditRecordId);
       }).map(function (row) { return String(row.Audit_ID || '').trim(); });
       updateRecordById_(tabName, idColumn, recordId, record);
+      invalidateTableCache_(tabName);
+      const updatedAfterImage = findRecordRowById_(tabName, idColumn, recordId);
+      if (!updatedAfterImage || String(updatedAfterImage[idColumn] || '').trim() !== recordId) {
+        throw new Error('Updated record read-back is missing or has an unexpected identity.');
+      }
+      const updateMismatches = Object.keys(record || {}).filter(function (field) {
+        return field !== '_rowIndex' && !sameCell(updatedAfterImage[field], record[field], field);
+      });
+      if (updateMismatches.length) {
+        throw new Error('Updated record read-back did not match the intended after-image: ' + updateMismatches.join(', '));
+      }
     } else {
       recordId = insertRecordWithGeneratedId_(tabName, idColumn, prefix, padLength, record, null, afterIdGeneratedFn);
       if (!auditRecordId) auditRecordId = recordId;
+      const createdAfterImage = findRecordRowById_(tabName, idColumn, recordId);
+      if (!createdAfterImage || String(createdAfterImage[idColumn] || '').trim() !== recordId) {
+        throw new Error('Created record read-back is missing or has an unexpected identity.');
+      }
+      const createMismatches = Object.keys(record || {}).filter(function (field) {
+        return field !== '_rowIndex' && !sameCell(createdAfterImage[field], record[field], field);
+      });
+      if (createMismatches.length) {
+        throw new Error('Created record read-back did not match the intended after-image: ' + createMismatches.join(', '));
+      }
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
         return String(row.Action || '') === String(action) &&
           String(row.Module_Name || '') === String(moduleName) &&
@@ -3105,9 +3126,20 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
         if (String(current[idColumn] || '').trim() !== attemptedRecordId) {
           throw new Error('Target record identity changed; automatic compensation was refused.');
         }
-        const sameCell = function (left, right) {
-          if (left instanceof Date && right instanceof Date) return left.getTime() === right.getTime();
-          return left === right;
+        const transactionTimeZone = getMasterSpreadsheet_().getSpreadsheetTimeZone();
+        const sameCell = function (left, right, field) {
+          const normalize = function (value) {
+            return value instanceof Date
+              ? formatDatabaseCellValue_(value, field, transactionTimeZone)
+              : value;
+          };
+          const normalizedLeft = normalize(left);
+          const normalizedRight = normalize(right);
+          if (/^(?:Is_|Can_|Has_|Allow_|Requires_)/i.test(String(field || ''))) {
+            return isTruthySheetFlag_(normalizedLeft) === isTruthySheetFlag_(normalizedRight);
+          }
+          return String(normalizedLeft == null ? '' : normalizedLeft) ===
+            String(normalizedRight == null ? '' : normalizedRight);
         };
         if (isUpdate) {
           const restorePatch = {};
@@ -3115,8 +3147,8 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
             const beforeValue = snapshot[field];
             const expectedValue = record[field];
             const currentValue = current[field];
-            if (sameCell(currentValue, beforeValue)) return;
-            if (!sameCell(currentValue, expectedValue)) {
+            if (sameCell(currentValue, beforeValue, field)) return;
+            if (!sameCell(currentValue, expectedValue, field)) {
               throw new Error('Field "' + field + '" changed outside the expected transaction after-image; automatic compensation was refused.');
             }
             restorePatch[field] = beforeValue;
@@ -3126,7 +3158,7 @@ function saveRecordAndAuditUnderLock_(tabName, idColumn, record, isUpdate, exist
           }
         } else {
           Object.keys(record || {}).forEach(function (field) {
-            if (!sameCell(current[field], record[field])) {
+            if (!sameCell(current[field], record[field], field)) {
               throw new Error('Created record field "' + field + '" no longer matches the transaction insert image; automatic deletion was refused.');
             }
           });
