@@ -699,6 +699,9 @@ test('Project Register rejects duplicate visible Project_ID values after access 
    'the register must scope projects first, reject duplicate visible IDs, then return the collection');
  assert.ok(endpoint.includes('ctx.assignedProjectIds.indexOf(pid) === -1'),
    'non-admin visibility filtering must remain before duplicate validation');
- assert.ok(endpoint.includes('!includeArchived && isTruthySheetFlag_(p.Is_Archived)'),
-   'the archive filter must remain before duplicate validation');
+ assert.ok(endpoint.includes('!includeArchived && (isTruthySheetFlag_(p.Is_Archived)'),
+   'the normalized archive filter must remain before duplicate validation');
+ assert.ok(endpoint.includes("String(p.Project_Status || '').trim().toLowerCase() === 'archived'"));
+ assert.ok(endpoint.includes('if (includeArchived && !isPrivilegedProjectRole_(ctx.role))'),
+   'archived register rows must remain restricted to privileged project roles');
 });
