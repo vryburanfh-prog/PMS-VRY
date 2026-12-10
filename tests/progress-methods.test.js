@@ -37,10 +37,10 @@ test('both client Gantt selectors expose all five supported progress methods', (
   const expected = Object.keys(PROGRESS_METHODS);
   for (const filename of ['index.html', 'Presentation.html']) {
     const html = fs.readFileSync(path.join(__dirname, '..', filename), 'utf8');
-    const selectors = [...html.matchAll(/<select\\b(?=[^>]*\\bid="gantt-weight-method")[^>]*>([\\s\\S]*?)<\\/select>/g)];
+    const selectors = [...html.matchAll(/<select\b(?=[^>]*\bid="gantt-weight-method")[^>]*>([\s\S]*?)<\/select>/g)];
     assert.ok(selectors.length > 0, filename + ' must render the Gantt progress-method selector');
     for (const selector of selectors) {
-      const options = [...selector[1].matchAll(/<option\\s+value="([^"]+)"/g)].map(match => match[1]);
+      const options = [...selector[1].matchAll(/<option\s+value="([^"]+)"/g)].map(match => match[1]);
       assert.deepEqual(options, expected, filename + ' Gantt selector must match the shared progress-method registry');
     }
   }
