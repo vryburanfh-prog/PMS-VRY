@@ -1,3 +1,21 @@
+## Superseding reporting checkpoint — Archive visibility and scope — 2026-12-10
+
+**Exact source/test head:** `07ff6a21f3b0fd1d90446014a8bedafd56f4ceac`
+
+| Read surface | Required invariant |
+|---|---|
+| Portfolio | `includeArchived` is normalized; archived records are included only for privileged project roles; default scope excludes archived flags and archived project status. |
+| Project Register | Explicit privileged-role authorization is required to include archived projects; default filtering also checks archived project status. |
+| Executive dashboard / PMO digest | Archived projects are excluded from the default executive portfolio scope. |
+| WBS/schedule reference reads | Archive flags use the shared Boolean/TRUE/YES/1 normalizer, not a literal-TRUE-only comparison. |
+| Project WBS/schedule endpoint | An archived project status is rejected even when its archive flag is inconsistent. |
+
+Project Controls **881/881** ([#48505114602](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114602)); Project Health **248/248** ([#48505114703](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114703)); PMO Snapshot Insert Integrity **239/239** ([#48505114769](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114769)); **1,368 passed / 0 failed**. Handover package succeeded ([#48505114578](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114578)).
+
+Source-level Node/VM/mock/static validation only; deployed Apps Script and live Sheets behavior remain unverified.
+
+---
+
 ## Superseding transaction checkpoint — Governance approver eligibility — 2026-12-10
 
 **Exact source/test head:** `0f77831659c1bd28abb74ce7a8575cc5d0c0c9da`
