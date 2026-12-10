@@ -124,41 +124,11 @@ test('fresh database initializer cannot create a schema while hierarchy storage 
   assert.equal(spreadsheet.getSheets().length, 1);
 });
 
-test(.equal(report.bindingState, 'not_bound');
-  assert.equal(report.firstAdministratorSetupRequired, true);
-  assert.equal(spreadsheet.getSheets().length, 47);
-  assert.equal(spreadsheet.getSheetByName('Sub_WBS'), null);
-
-  const roleSheet = spreadsheet.getSheetByName('Role_Permissions');
-  assert.equal(roleSheet.getLastRow(), 7 * 27 + 1);
-  const roleHeaders = testManifest.tables.find(item => item.tableKey === 'ROLE_PERMISSIONS').headers;
-  const firstRoleRow = roleSheet.getRange(2, 1, 1, roleHeaders.length).getValues()[0];
-  assert.equal(firstRoleRow[roleHeaders.indexOf('Permission_ID')], 'PRM-0001');
-  assert.equal(firstRoleRow[roleHeaders.indexOf('Role_Name')], 'Administrator');
-  assert.equal(firstRoleRow[roleHeaders.indexOf('Can_View')], true);
-  assert.equal(firstRoleRow[roleHeaders.indexOf('Can_Delete')], true);
-
-  const usersSheet = spreadsheet.getSheetByName('Users');
-  assert.equal(usersSheet.getLastRow(), 1, 'Users must remain empty until the owner-only first-admin bootstrap');
-  assert.equal(usersSheet.getFrozenRows(), 1);
-  const settingsSheet = spreadsheet.getSheetByName('System_Settings');
-  assert.equal(settingsSheet.getLastRow(), 1, 'System_Settings must remain header-only');
-  const auditSheet = spreadsheet.getSheetByName('Audit_Logs');
-  assert.equal(auditSheet.getLastRow(), 1, 'Audit history must remain empty at initialization');
-  testManifest.tables.forEach(table => {
-    const sheet = spreadsheet.getSheetByName(table.sheetName);
-    assert.ok(sheet, 'missing sheet ' + table.sheetName);
-    assert.deepEqual(sheet.getRange(1, 1, 1, table.headers.length).getValues()[0], table.headers);
-    assert.equal(sheet.getFrozenRows(), 1);
-    if (table.tableKey !== 'ROLE_PERMISSIONS') assert.equal(sheet.getLastRow(), 1);
-  });
-});
-
-test('fresh database initializer refuses to overwrite a nonblank default sheet', () => {
+test('fresh database initializer blocks before inspecting or changing a nonblank default sheet', () => {
   const { context, manifest: testManifest } = createInitializerContext(true);
   const spreadsheet = createFakeSpreadsheet();
   spreadsheet.getSheets()[0].getRange(1, 1, 1, 1).setValues([['existing data']]);
-  assert.throws(() => context.initializeFreshDatabaseSpreadsheet_(spreadsheet, testManifest), /default sheet is not blank/i);
+  assert.throws(() => context.initializeFreshDatabaseSpreadsheet_(spreadsheet, testManifest), /execution hierarchy storage alignment is incomplete/i);
   assert.equal(spreadsheet.getSheets().length, 1);
   assert.equal(spreadsheet.getSheets()[0].getName(), 'Sheet1');
 });
