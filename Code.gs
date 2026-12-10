@@ -2277,7 +2277,8 @@ function sanitizeClientProjectSummary_(project) {
 function apiGetPortfolioData(filters) {
   const ctx = assertPermission_('Portfolio', 'view', null);
   filters = filters || {};
-  if (filters.includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
+  const includeArchived = isTruthySheetFlag_(filters.includeArchived);
+  if (includeArchived && !isPrivilegedProjectRole_(ctx.role)) throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
 
   const allProjects = getTableRecords_(DB_CONFIG.TABS.PROJECTS);
   const assignments = ctx.isAdmin === true ? getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) : [];
@@ -2315,8 +2316,10 @@ function apiGetPortfolioData(filters) {
   assertUniqueProjectIdsForRollup_(visibleProjects, 'Portfolio reporting');
 
   // Optional archive filter (by default hide archived unless includeArchived = true)
-  if (!filters.includeArchived) {
-    visibleProjects = visibleProjects.filter(p => String(p.Is_Archived || '').toUpperCase() !== 'TRUE');
+  const includeArchived = isTruthySheetFlag_(filters.includeArchived);
+  if (!includeArchived) {
+    visibleProjects = visibleProjects.filter(p => !isTruthySheetFlag_(p.Is_Archived) &&
+      String(p.Project_Status || '').trim().toLowerCase() !== 'archived');
   }
 
   // Apply user-selected filters
@@ -2539,7 +2542,8 @@ function apiGetProjectRegisterData(filters) {
     const pid = String(p.Project_ID || '').trim();
     if (!pid) return false;
     if (ctx.isAdmin !== true && (!Array.isArray(ctx.assignedProjectIds) || ctx.assignedProjectIds.indexOf(pid) === -1)) return false;
-    if (!includeArchived && isTruthySheetFlag_(p.Is_Archived)) return false;
+    if (!includeArchived && (isTruthySheetFlag_(p.Is_Archived) ||
+        String(p.Project_Status || '').trim().toLowerCase() === 'archived')) return false;
     return true;
   });
   // Match portfolio/report/export behavior: ambiguous visible project identities
@@ -2822,10 +2826,11 @@ function apiGetProjectWbsAndSchedule(projectId) {
 
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-  if (!project || isTruthySheetFlag_(project.Is_Archived)) throw new Error('Project not found or archived.');
+  if (!project || isTruthySheetFlag_(project.Is_Archived) ||
+      String(project.Project_Status || '').trim().toLowerCase() === 'archived') throw new Error('Project not found or archived.');
   const progressMethod = String(project.Progress_Method || 'Approved Activity Weights');
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE');
+    .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
 
   const activities = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
     .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived));
@@ -4674,10 +4679,10 @@ function apiGetGanttAndBaselines(projectId) {
   if (canViewProjects && !project) throw new Error('Project not found: ' + pid);
 
   const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
+    .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived)) : [];
 
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(r => String(r.Project_ID).trim() === pid && String(r.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
+    .filter(r => String(r.Project_ID).trim() === pid && !isTruthySheetFlag_(r.Is_Archived)) : [];
   const ganttSpreadsheet = canViewSchedule && typeof getMasterSpreadsheet_ === 'function' ? getMasterSpreadsheet_() : null;
   const subActivities = canViewSchedule && ganttSpreadsheet && ganttSpreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES)
     ? (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).filter(r => String(r.Project_ID || '').trim() === pid && !isTruthySheetFlag_(r.Is_Archived))
@@ -5155,7 +5160,7 @@ function apiGetProjectControlRegistry(projectId, registryKey) {
   const canViewSchedule = ctx.isAdmin === true ||
     Boolean(ctx.permissions && ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].view === true);
   const mainWbsRows = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE') : [];
+    .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived)) : [];
   if (canViewSchedule) assertUniqueVisibleRowIds_(mainWbsRows, 'Main_WBS_ID', 'Project Controls registry WBS references');
   const mainWbs = mainWbsRows.map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
@@ -5476,11 +5481,11 @@ function apiGetProgressAndWeeklyReports(projectId) {
   }
 
   const mainWbs = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
+    .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived))
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name })) : [];
 
   const activities = canViewSchedule ? getTableRecords_(DB_CONFIG.TABS.ACTIVITIES)
-    .filter(a => String(a.Project_ID || '').trim() === pid && String(a.Is_Archived || '').toUpperCase() !== 'TRUE')
+    .filter(a => String(a.Project_ID || '').trim() === pid && !isTruthySheetFlag_(a.Is_Archived))
     .filter(a => ['Not Started', 'In Progress'].indexOf(String(a.Status || '').trim()) !== -1 &&
       (progressPercent(a.Actual_Progress) === null || progressPercent(a.Actual_Progress) < 100))
     .map(a => ({
@@ -6374,7 +6379,7 @@ function apiGetTeamWorkloadData(projectId) {
     .sort((a, b) => b.totalActiveAllocationPct - a.totalActiveAllocationPct || a.employeeName.localeCompare(b.employeeName));
 
   const mainWbs = getTableRecords_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
+    .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived))
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
   return {
@@ -6611,7 +6616,7 @@ function apiGetProcurementFinancialData(projectId) {
     ? Number(((totalActual / totalBudget) * 100).toFixed(1)) : null;
 
   const mainWbs = safeGetRecordsBySheetName_(DB_CONFIG.TABS.MAIN_WBS)
-    .filter(m => String(m.Project_ID || '').trim() === pid && String(m.Is_Archived || '').toUpperCase() !== 'TRUE')
+    .filter(m => String(m.Project_ID || '').trim() === pid && !isTruthySheetFlag_(m.Is_Archived))
     .map(m => ({ id: m.Main_WBS_ID, name: m.Module_Name }));
 
   return {
@@ -6878,7 +6883,8 @@ function apiGetExecutiveDashboardData(activeProjectId) {
   const projectsAll = safePhase11Records_(resolvePhase11TabName_('projects'));
   const visibleProjects = projectsAll.filter(p => {
     const pKey = String(p.Project_ID || '').trim();
-    if (!pKey) return false;
+    if (!pKey || isTruthySheetFlag_(p.Is_Archived) ||
+        String(p.Project_Status || '').trim().toLowerCase() === 'archived') return false;
     return ctx.isGlobalViewer === true || ctx.assignedProjectIds.includes(pKey);
   });
   assertUniqueProjectIdsForRollup_(visibleProjects, 'Executive dashboard');
