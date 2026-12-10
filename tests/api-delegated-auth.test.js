@@ -223,6 +223,7 @@ test('password credential creation verifies the inserted row before user creatio
 
 
 test('session revocation verifies every persisted Revoked_At after-image before returning', () => {
+  const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
   const start = securitySource.indexOf('function revokeUserAuthSessions_(');
   assert.ok(start >= 0, 'revokeUserAuthSessions_ must exist in Security.gs');
   const open = securitySource.indexOf('{', start);
