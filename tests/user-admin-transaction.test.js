@@ -518,5 +518,5 @@ test('user status transaction compares checkbox flags semantically and restores 
   assert.match(body, /key === 'Is_Active'[\s\S]*?isExplicitFalseSheetFlag_\(actual\)/);
   assert.match(body, /restore\[key\] = before\[key\]/);
   assert.match(body, /const originalActive = isTruthySheetFlag_\(targetUser\.Is_Active\)/);
-  assert.match(body, /const currentActive = !isExplicitFalseSheetFlag_\(current\.Is_Active\)/);
+  assert.match(body, /const currentActive = isTruthySheetFlag_\(current\.Is_Active\)/);
 });
