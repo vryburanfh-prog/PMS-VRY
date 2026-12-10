@@ -6,6 +6,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const governance = fs.readFileSync(path.join(root, 'Governance.gs'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
 const evm = fs.readFileSync(path.join(root, 'EVM.gs'), 'utf8');
@@ -58,6 +59,14 @@ test('login and session context entry points are explicitly present', () => {
   for (const name of authEntryPoints) {
     assert.ok(apiNames.has(name), name + ' must remain in the API inventory');
   }
+});
+
+
+test('web login does not depend on Google Identity Services or an OAuth Client ID', () => {
+  assert.doesNotMatch(code, /tpl\.googleClientId\s*=|GOOGLE_OAUTH_CLIENT_ID/);
+  assert.doesNotMatch(html, /accounts\.google\.com\/gsi\/client|GOOGLE_OAUTH_CLIENT_ID|initializeGoogleIdentityButton_|google-signin-button/);
+  assert.match(security, /Session\.getActiveUser\(\)\.getEmail\(\)/);
+  assert.match(html, /apiLoginWithPassword\(/);
 });
 
 
