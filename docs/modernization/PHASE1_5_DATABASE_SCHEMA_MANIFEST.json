@@ -1,7 +1,7 @@
 {
   "manifestName": "PMS-VRY Phase 1–5 Database Schema Manifest",
-  "manifestVersion": "2026-12-09-source-first-3",
-  "generatedAt": "2026-12-09",
+  "manifestVersion": "2026-12-10-hierarchy-standard-1",
+  "generatedAt": "2026-12-10",
   "status": "SOURCE_SCHEMA_APPROVED",
   "authoritativeForFreshInitialization": true,
   "liveDatabaseMutationAuthorized": false,
@@ -9,11 +9,34 @@
   "architecture": {
     "executionHierarchy": [
       "Project",
-      "Main_WBS",
+      "Module",
       "Activity",
-      "Sub_Activity",
-      "Task"
-    ]
+      "Task",
+      "Sub-Task"
+    ],
+    "executionHierarchyRules": {
+      "moduleChild": "Activity",
+      "activityChild": "Task",
+      "taskChild": "Sub-Task",
+      "optionalLevels": [
+        "Task",
+        "Sub-Task"
+      ],
+      "executableLeafLevels": [
+        "Activity",
+        "Task",
+        "Sub-Task"
+      ],
+      "prohibitedRelationships": [
+        "Task directly under Module",
+        "Sub-Task directly under Activity"
+      ],
+      "internalStorageMapping": {
+        "Module": "Main_WBS / Main_WBS_ID",
+        "Task": "Sub_Activities / Sub_Activity_ID",
+        "SubTask": "Tasks / Task_ID"
+      }
+    }
   },
   "summary": {
     "databaseTabs": 47,
