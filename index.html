@@ -1520,7 +1520,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           <div id="wbs-structure-panels" class="hidden space-y-4">
           <!-- Module Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Module (Level 1 Module)</h3>
+            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Module (Level 1)</h3>
             <form id="main-wbs-form" onsubmit="handleSaveMainWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="mwbs-id">
               <input type="text" id="mwbs-name" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
@@ -2014,7 +2014,7 @@ function taskHasParent_(task, parentType, parentId) {
       document.getElementById('execution-child-id').value = '';
       type.innerHTML = normalized === 'SUB_ACTIVITY'
         ? '<option value="ACTIVITY">Activity</option>'
-        : '<option value="MAIN_WBS">Module</option><option value="ACTIVITY">Activity</option><option value="SUB_ACTIVITY">Task</option>';
+        : '<option value="SUB_ACTIVITY">Task</option>';
       form.classList.remove('hidden');
       populateExecutionChildParentOptions_();
     }
