@@ -54,11 +54,12 @@ test('rolls Tasks to Sub-Activity, Activity, Main WBS and Project without double
   assert.equal(result.overallActual, 36);
 });
 
-test('supports direct Tasks under Main WBS and Activity alongside deeper branches', () => {
+test('rejects direct Sub-Task parents at Module and Activity levels', () => {
   const x = fixture();
-  const result = calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks);
-  assert.equal(result.taskCount, 3);
-  assert.equal(result.activityUpdates[0].updates.Actual_Progress, 60);
+  x.tasks[0].Parent_Type = 'ACTIVITY'; x.tasks[0].Parent_ID = 'A1'; x.tasks[0].Sub_Activity_ID = '';
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Task parent/);
+  x.tasks[0].Parent_Type = 'MAIN_WBS'; x.tasks[0].Parent_ID = 'M1'; x.tasks[0].Activity_ID = ''; x.tasks[0].Main_WBS_ID = 'M1';
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Task parent/);
 });
 
 test('preserves valid zero progress and treats missing child progress as unavailable', () => {
