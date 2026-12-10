@@ -653,6 +653,40 @@ test('workload reporting rejects missing and duplicate visible Assignment_ID val
 });
 
 
+test('portfolio, Project Register and executive reporting apply consistent fail-closed archive visibility', () => {
+  const endpoint = name => {
+    const start = appsScriptSource.indexOf('function ' + name + '(');
+    const end = appsScriptSource.indexOf('\\nfunction ', start + 10);
+    assert.ok(start >= 0 && end > start, name + ' must exist');
+    return appsScriptSource.slice(start, end);
+  };
+  const portfolio = endpoint('apiGetPortfolioData');
+  assert.ok(portfolio.includes('const includeArchived = isTruthySheetFlag_(filters.includeArchived)'));
+  assert.ok(portfolio.includes('if (includeArchived && !isPrivilegedProjectRole_(ctx.role))'));
+  assert.ok(portfolio.includes('!isTruthySheetFlag_(p.Is_Archived)'));
+  assert.ok(portfolio.includes("String(p.Project_Status || '').trim().toLowerCase() !== 'archived'"));
+
+  const register = endpoint('apiGetProjectRegisterData');
+  assert.ok(register.includes('const includeArchived = isTruthySheetFlag_(options.includeArchived)'));
+  assert.ok(register.includes('if (includeArchived && !isPrivilegedProjectRole_(ctx.role))'));
+  assert.ok(register.includes('isTruthySheetFlag_(p.Is_Archived)'));
+  assert.ok(register.includes("String(p.Project_Status || '').trim().toLowerCase() === 'archived'"));
+
+  const executive = endpoint('apiGetExecutiveDashboardData');
+  assert.ok(executive.includes('isTruthySheetFlag_(p.Is_Archived)'));
+  assert.ok(executive.includes("String(p.Project_Status || '').trim().toLowerCase() === 'archived'"));
+
+  [
+    'apiGetProjectWbsAndSchedule', 'apiGetGanttAndBaselines',
+    'apiGetProjectControlRegistry', 'apiGetProgressAndWeeklyReports',
+    'apiGetTeamWorkloadData', 'apiGetProcurementFinancialData'
+  ].forEach(name => {
+    const body = endpoint(name);
+    assert.ok(body.includes('!isTruthySheetFlag_('), name + ' must normalize archived-row flags');
+  });
+  assert.doesNotMatch(appsScriptSource, /String\\([a-zA-Z]+\\.Is_Archived \\|\\| ''\\)\\.toUpperCase\\(\\) !== 'TRUE'/);
+});
+
 test('Project Register rejects duplicate visible Project_ID values after access and archive filtering', () => {
  const start = appsScriptSource.indexOf('function apiGetProjectRegisterData(');
  const end = appsScriptSource.indexOf('\nfunction ', start + 10);
