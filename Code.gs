@@ -1336,7 +1336,7 @@ function assertUserDeletionHasNoGovernedReferences_(userId, emailValue) {
   const email = String(emailValue || '').trim().toLowerCase();
   if (!id) throw new Error('User_ID is required for account-reference validation.');
   const checks = [
-    [DB_CONFIG.TABS.TASKS, ['Assigned_To_User_ID'], ['Assigned_To_Email'], 'Task assignee'],
+    [DB_CONFIG.TABS.TASKS, ['Assigned_To_User_ID'], ['Assigned_To_Email'], 'Sub-Task assignee'],
     [DB_CONFIG.TABS.UNIFIED_ACTIONS, ['Owner_User_ID'], ['Owner_Email'], 'Unified Action owner'],
     [DB_CONFIG.TABS.QUALITY_ACTIONS, ['Owner_User_ID'], ['Owner_Email'], 'Quality Action owner']
   ];
@@ -2176,7 +2176,7 @@ function apiGetProjectOverviewData(projectId) {
     const previous = latestReportByMainWbs[mainId];
     if (!previous || getSubmissionSortValue_(r) >= getSubmissionSortValue_(previous)) latestReportByMainWbs[mainId] = r;
   });
-  // Completed Main WBS modules are omitted from the narrative panel. Their records
+  // Completed Module modules are omitted from the narrative panel. Their records
   // remain in the WBS hierarchy and all project progress calculations.
   const activeNarrativeMainWbs = mainWbs.filter(function (w) {
     const progress = nullableProgressPercent_(w.Actual_Progress);
@@ -2820,7 +2820,7 @@ function apiArchiveProject(projectId, archiveFlag, reason) {
 }
 
 /**
- * Fetches the active Main WBS, Activities, and Schedule Dependencies for a project.
+ * Fetches the active Module, Activities, and Schedule Dependencies for a project.
  */
 function apiGetProjectWbsAndSchedule(projectId) {
   const ctx = assertPermission_('WBS_Schedule', 'view', projectId);
@@ -2903,7 +2903,7 @@ function apiGetProjectWbsAndSchedule(projectId) {
       schemaVersion: 1,
       endpoint: 'project-wbs-and-schedule',
       wbsHierarchyDepth: 4,
-      activeHierarchy: ['Project', 'Module', 'Activity', 'Task', 'Sub-Task'],
+      activeHierarchy: ['Project', 'Module', 'Activity', 'Sub-Task', 'Sub-Sub-Task'],
       childHierarchySchemaAvailable: Boolean(spreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES) && spreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)),
       progressMethod: progressMethod,
       qualityAcceptanceStatus: qualityAcceptanceStatus,
@@ -2927,7 +2927,7 @@ function apiGetProjectWbsAndSchedule(projectId) {
 }
 
 /**
- * Creates or updates a Main WBS module.
+ * Creates or updates a Module module.
  */
 function assertPrivilegedWbsRole_(projectId, action) {
   const ctx = getCurrentUserContext_();
@@ -2937,7 +2937,7 @@ function assertPrivilegedWbsRole_(projectId, action) {
   return assertPermission_('WBS_Structure', action || 'edit', projectId);
 }
 
-/** Archive or restore a Main WBS or Activity. */
+/** Archive or restore a Module or Activity. */
 function assertWbsArchiveReferenceSafe_(recordType, recordId, projectId) {
   const type = String(recordType || '').trim().toLowerCase();
   const id = String(recordId || '').trim();
@@ -3029,14 +3029,14 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
           String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
         (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
           String(row.Project_ID || '').trim() === pid && String(row.Main_WBS_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived));
-      if (hasActiveChildren) throw new Error('Archive or reassign active Activities, Sub-Activities and Tasks before archiving this Main WBS.');
+      if (hasActiveChildren) throw new Error('Archive or reassign active Activities, Tasks and Sub-Tasks before archiving this Module.');
     }
     if (archiveFlag && type === 'activity') {
       const hasActiveChildren = (getTableRecords_(DB_CONFIG.TABS.SUB_ACTIVITIES) || []).some(row =>
         String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived)) ||
         (getTableRecords_(DB_CONFIG.TABS.TASKS) || []).some(row =>
           String(row.Project_ID || '').trim() === pid && String(row.Activity_ID || '').trim() === String(recordId) && !isTruthySheetFlag_(row.Is_Archived));
-      if (hasActiveChildren) throw new Error('Archive or reassign active Sub-Activities and Tasks before archiving this Activity.');
+      if (hasActiveChildren) throw new Error('Archive or reassign active Tasks and Sub-Tasks before archiving this Activity.');
     }
     if (archiveFlag) {
       assertWbsArchiveReferenceSafe_(type, recordId, pid);
@@ -3050,9 +3050,9 @@ function apiSetWbsRecordArchived(recordType, recordId, projectId, archiveFlag, r
       // become active beneath an archived or missing parent.
       if (type === 'main') {
         const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
-        assertRecordProjectOwnership_(project, pid, 'Main WBS project');
+        assertRecordProjectOwnership_(project, pid, 'Module project');
         if (isTruthySheetFlag_(project.Is_Archived)) {
-          throw new Error('Restore the project before restoring its Main WBS records.');
+          throw new Error('Restore the project before restoring its Module records.');
         }
       } else if (type === 'activity') {
         resolveExecutionParent_('MAIN_WBS', existing.Main_WBS_ID, pid);
@@ -3399,8 +3399,8 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
       reason || 'Deleted WBS record');
     if (type === 'activity' || type === 'main') {
       try {
-        // Removing either an Activity or Main WBS changes a weighted-progress
-        // denominator and can change the owning Main WBS/project roll-up.
+        // Removing either an Activity or Module changes a weighted-progress
+        // denominator and can change the owning Module/project roll-up.
         deletion.rollSummary = recalculateProjectProgressEngine_(pid);
       } catch (progressError) {
         rollbackDeletedWbsRecordAndRecalculate_(cfg[0], cfg[1], String(recordId), pid,
@@ -3437,23 +3437,23 @@ function apiSaveMainWbs(payload) {
   const ctx = assertPrivilegedWbsRole_(payload.Project_ID, requestedMainWbsId ? 'edit' : 'create');
   const existing = requestedMainWbsId
     ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', requestedMainWbsId) : null;
-  if (requestedMainWbsId && !existing) throw new Error('Main WBS record not found.');
+  if (requestedMainWbsId && !existing) throw new Error('Module record not found.');
   const isUpdate = Boolean(existing);
-  if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Main WBS record');
+  if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Module record');
   // Preserve fields not exposed by the current edit form.
   if (isUpdate) payload = Object.assign({}, existing, payload);
 
   const depthProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', payload.Project_ID);
   if (!depthProject) throw new Error('Project not found.');
   if (isTruthySheetFlag_(depthProject.Is_Archived) || String(depthProject.Project_Status || '').trim().toLowerCase() === 'archived') {
-    throw new Error('Archived projects cannot receive new or updated Main WBS records; restore the project first.');
+    throw new Error('Archived projects cannot receive new or updated Module records; restore the project first.');
   }
   if (isUpdate && isTruthySheetFlag_(existing.Is_Archived)) {
-    throw new Error('Archived Main WBS records cannot be edited through the ordinary save endpoint; restore the record through the WBS archive workflow first.');
+    throw new Error('Archived Module records cannot be edited through the ordinary save endpoint; restore the record through the WBS archive workflow first.');
   }
   if (Number(depthProject.WBS_Hierarchy_Depth || 2) < 1) throw new Error('Invalid WBS hierarchy configuration.');
   if (!payload.Project_ID || !String(payload.Module_Name || '').trim()) {
-    throw new Error('Project ID and Module Name are required for Main WBS.');
+    throw new Error('Project ID and Module Name are required for Module.');
   }
 
   const resolveNonNegativeInput = function (field) {
@@ -3490,18 +3490,18 @@ function apiSaveMainWbs(payload) {
   let mainWbsId = isUpdate ? String(payload.Main_WBS_ID).trim() : '';
   const mainWbsCode = String(payload.WBS_Code || mainWbsId).trim();
   const assertUniqueMainWbsCode = function (code, excludedId) {
-    if (!code) throw new Error('Main WBS Code is required.');
+    if (!code) throw new Error('Module Code is required.');
     if ((getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).some(function (x) {
       return String(x.Project_ID) === String(payload.Project_ID) &&
         String(x.WBS_Code || x.Main_WBS_ID || '').trim().toLowerCase() === code.toLowerCase() &&
         String(x.Main_WBS_ID) !== String(excludedId || '') && !isTruthySheetFlag_(x.Is_Archived);
-    })) throw new Error('Duplicate Main WBS Code in this project.');
+    })) throw new Error('Duplicate Module Code in this project.');
   };
   if (isUpdate) assertUniqueMainWbsCode(mainWbsCode, mainWbsId);
   const now = getNowTimestamp_();
   const record = {
     Main_WBS_ID: mainWbsId,
-    WBS_Code: mainWbsCode, WBS_Level: 1, WBS_Type: 'Main WBS',
+    WBS_Code: mainWbsCode, WBS_Level: 1, WBS_Type: 'Module',
     Sequence: Number(payload.Sequence) || 0, Parent_WBS_ID: '',
     Description: String(payload.Description || payload.Module_Description || '').trim(),
     Created_By: isUpdate ? existing.Created_By : ctx.email, Created_Date: isUpdate ? existing.Created_Date : now,
@@ -3526,7 +3526,7 @@ function apiSaveMainWbs(payload) {
 
   mainWbsId = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record, isUpdate, existing,
     'MWBS', 3, ctx, 'CREATE_MAIN_WBS', 'UPDATE_MAIN_WBS', 'WBS_Schedule',
-    'Created Main WBS', 'Updated Main WBS', undefined, undefined, undefined, undefined,
+    'Created Module', 'Updated Module', undefined, undefined, undefined, undefined,
     function (createdRecord, generatedId) {
       const resolvedCode = String(createdRecord.WBS_Code || generatedId).trim();
       assertUniqueMainWbsCode(resolvedCode, generatedId);
@@ -3623,11 +3623,11 @@ function apiSaveActivity(payload) {
     let activityMain = null;
     if (payload.Main_WBS_ID) {
       activityMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
-      assertRecordProjectOwnership_(activityMain, payload.Project_ID, 'Activity Main WBS');
-      if (isTruthySheetFlag_(activityMain.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Activities.');
+      assertRecordProjectOwnership_(activityMain, payload.Project_ID, 'Activity Module');
+      if (isTruthySheetFlag_(activityMain.Is_Archived)) throw new Error('Archived Module records cannot receive new or updated Activities.');
     }
-    // Activities belong directly to a Main WBS; Sub-WBS is not a valid parent tier.
-    if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS for this Schedule Activity.');
+    // Activities belong directly to a Module; Sub-WBS is not a valid parent tier.
+    if (!payload.Main_WBS_ID) throw new Error('Select a Module for this Schedule Activity.');
     if (isUpdate && String(existing.Main_WBS_ID || '').trim() !== String(payload.Main_WBS_ID || '').trim()) {
       assertExecutionReparentSafe_('ACTIVITY', requestedActivityId, String(payload.Project_ID));
     }
@@ -3926,15 +3926,15 @@ function assertExecutionReparentSafe_(recordTypeValue, recordIdValue, projectIdV
     throw new Error('A valid execution record type, ID and project are required for re-parent validation.');
   }
   const referenceSpecs = type === 'ACTIVITY' ? [
-    [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Activity_ID', 'Sub-Activity'],
-    [DB_CONFIG.TABS.TASKS, 'Activity_ID', 'Task'],
+    [DB_CONFIG.TABS.SUB_ACTIVITIES, 'Activity_ID', 'Task'],
+    [DB_CONFIG.TABS.TASKS, 'Activity_ID', 'Sub-Task'],
     [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Activity_ID', 'Progress update'],
     [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Activity_ID', 'Quality inspection'],
     [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Activity_ID', 'Quality Acceptance'],
     [DB_CONFIG.TABS.QUALITY_NCR, 'Activity_ID', 'Quality NCR'],
     [DB_CONFIG.TABS.EVM_EARNED_VALUE_EVIDENCE, 'Activity_ID', 'Earned Value evidence']
   ] : type === 'SUB_ACTIVITY' ? [
-    [DB_CONFIG.TABS.TASKS, 'Sub_Activity_ID', 'Task'],
+    [DB_CONFIG.TABS.TASKS, 'Sub_Activity_ID', 'Sub-Task'],
     [DB_CONFIG.TABS.PROGRESS_UPDATES, 'Sub_Activity_ID', 'Progress update'],
     [DB_CONFIG.TABS.QUALITY_INSPECTIONS, 'Sub_Activity_ID', 'Quality inspection'],
     [DB_CONFIG.TABS.QUALITY_ACCEPTANCE, 'Sub_Activity_ID', 'Quality Acceptance'],
@@ -4008,20 +4008,20 @@ function resolveExecutionParent_(parentTypeValue, parentIdValue, projectIdValue)
     const mainId = String(parent.Main_WBS_ID || '').trim();
     if (!mainId) throw new Error('Activity parent has no Main_WBS_ID.');
     const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
-    assertRecordProjectOwnership_(mainWbs, projectId, 'Activity Main WBS');
-    if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated descendants.');
+    assertRecordProjectOwnership_(mainWbs, projectId, 'Activity Module');
+    if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Module records cannot receive new or updated descendants.');
     return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: mainId, Activity_ID: parentId, Sub_Activity_ID: '' };
   }
   const activityId = String(parent.Activity_ID || '').trim();
   const mainId = String(parent.Main_WBS_ID || '').trim();
-  if (!activityId || !mainId) throw new Error('Sub-Activity parent is missing its Activity or Main WBS ancestry.');
+  if (!activityId || !mainId) throw new Error('Task parent is missing its Activity or Module ancestry.');
   const activity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
-  assertRecordProjectOwnership_(activity, projectId, 'Sub-Activity Activity');
+  assertRecordProjectOwnership_(activity, projectId, 'Task Activity');
   if (isTruthySheetFlag_(activity.Is_Archived)) throw new Error('Archived Activity records cannot receive new or updated descendants.');
-  if (String(activity.Main_WBS_ID || '').trim() !== mainId) throw new Error('Sub-Activity ancestry does not match its Activity parent.');
+  if (String(activity.Main_WBS_ID || '').trim() !== mainId) throw new Error('Task ancestry does not match its Activity parent.');
   const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
-  assertRecordProjectOwnership_(mainWbs, projectId, 'Sub-Activity Main WBS');
-  if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated descendants.');
+  assertRecordProjectOwnership_(mainWbs, projectId, 'Task Module');
+  if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Module records cannot receive new or updated descendants.');
   return { Parent_Type: parentType, Parent_ID: parentId, Main_WBS_ID: mainId, Activity_ID: activityId, Sub_Activity_ID: parentId };
 }
 
@@ -4339,16 +4339,16 @@ function apiSaveSubActivity(payload) {
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
-    if (!payload || typeof payload !== 'object') throw new Error('Sub-Activity payload is required.');
+    if (!payload || typeof payload !== 'object') throw new Error('Task payload is required.');
     const projectId = String(payload.Project_ID || '').trim();
     const requestedId = String(payload.Sub_Activity_ID || '').trim();
     const ctx = assertPrivilegedWbsRole_(projectId, requestedId ? 'edit' : 'create');
     const project = assertExecutionProjectActive_(projectId);
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', requestedId) : null;
-    if (requestedId && !existing) throw new Error('Sub-Activity record not found.');
-    if (existing) assertRecordProjectOwnership_(existing, projectId, 'Sub-Activity record');
+    if (requestedId && !existing) throw new Error('Task record not found.');
+    if (existing) assertRecordProjectOwnership_(existing, projectId, 'Task record');
     if (existing && isTruthySheetFlag_(existing.Is_Archived)) {
-      throw new Error('Archived Sub-Activities cannot be edited through the ordinary save endpoint; restore the Sub-Activity first.');
+      throw new Error('Archived Tasks cannot be edited through the ordinary save endpoint; restore the Task first.');
     }
     const activityId = String(payload.Activity_ID || (existing && existing.Activity_ID) || '').trim();
     const ancestry = resolveExecutionParent_('ACTIVITY', activityId, projectId);
@@ -4367,7 +4367,7 @@ function apiSaveSubActivity(payload) {
       Actual_Start_Date: payload.Actual_Start_Date, Actual_Finish_Date: payload.Actual_Finish_Date,
       Actual_Duration: payload.Actual_Duration, Planned_Progress: payload.Planned_Progress,
       Actual_Progress: payload.Actual_Progress, Status: payload.Status
-    }, 'Sub-Activity');
+    }, 'Task');
     normalized.Baseline_Duration = resolveExecutionBaselineDuration_(normalized);
     const now = getNowTimestamp_();
     const record = Object.assign({}, ancestry, {
@@ -4409,7 +4409,7 @@ function apiSaveSubActivity(payload) {
     ).map(row => String(row.Audit_ID || '').trim());
     const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', record,
       Boolean(existing), existing, 'SAC', 4, ctx, 'CREATE_SUB_ACTIVITY', 'UPDATE_SUB_ACTIVITY',
-      'WBS_Schedule', 'Created Sub-Activity', 'Updated Sub-Activity');
+      'WBS_Schedule', 'Created Task', 'Updated Task');
     let rollSummary;
     try { rollSummary = recalculateProjectProgressEngine_(projectId); }
     catch (error) {
@@ -4426,16 +4426,16 @@ function apiSaveTask(payload) {
   const ownsLock = !lock.hasLock();
   if (ownsLock) lock.waitLock(15000);
   try {
-    if (!payload || typeof payload !== 'object') throw new Error('Task payload is required.');
+    if (!payload || typeof payload !== 'object') throw new Error('Sub-Task payload is required.');
     const projectId = String(payload.Project_ID || '').trim();
     const requestedId = String(payload.Task_ID || '').trim();
     const ctx = assertPrivilegedWbsRole_(projectId, requestedId ? 'edit' : 'create');
     const project = assertExecutionProjectActive_(projectId);
     const existing = requestedId ? findRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', requestedId) : null;
-    if (requestedId && !existing) throw new Error('Task record not found.');
-    if (existing) assertRecordProjectOwnership_(existing, projectId, 'Task record');
+    if (requestedId && !existing) throw new Error('Sub-Task record not found.');
+    if (existing) assertRecordProjectOwnership_(existing, projectId, 'Sub-Task record');
     if (existing && isTruthySheetFlag_(existing.Is_Archived)) {
-      throw new Error('Archived Tasks cannot be edited through the ordinary save endpoint; restore the Task first.');
+      throw new Error('Archived Sub-Tasks cannot be edited through the ordinary save endpoint; restore the Sub-Task first.');
     }
     const inferredLegacyParentType = existing ?
       (String(existing.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
@@ -4445,7 +4445,7 @@ function apiSaveTask(payload) {
       parentType === 'ACTIVITY' ? existing.Activity_ID : existing.Main_WBS_ID) : '';
     const parentId = String(payload.Parent_ID || (existing && existing.Parent_ID) || inferredLegacyParentId || '').trim();
     if (parentType !== 'SUB_ACTIVITY') {
-      throw new Error('Sub-Tasks must be assigned to an immediate Task parent. Direct Module or Activity parent relationships are not permitted.');
+      throw new Error('Sub-Sub-Tasks must be assigned to an immediate Sub-Task parent. Direct Module or Activity parent relationships are not permitted.');
     }
     const ancestry = resolveExecutionParent_(parentType, parentId, projectId);
     const existingParentType = existing ? String(existing.Parent_Type || '').trim().toUpperCase() || inferredLegacyParentType : '';
@@ -4467,7 +4467,7 @@ function apiSaveTask(payload) {
       Actual_Start_Date: payload.Actual_Start_Date, Actual_Finish_Date: payload.Actual_Finish_Date,
       Actual_Duration: payload.Actual_Duration, Planned_Progress: payload.Planned_Progress,
       Actual_Progress: payload.Actual_Progress, Status: payload.Status
-    }, 'Task');
+    }, 'Sub-Task');
     normalized.Baseline_Duration = resolveExecutionBaselineDuration_(normalized);
     const now = getNowTimestamp_();
     const record = Object.assign({}, ancestry, {
@@ -4509,7 +4509,7 @@ function apiSaveTask(payload) {
     ).map(row => String(row.Audit_ID || '').trim());
     const id = saveRecordAndAuditUnderLock_(DB_CONFIG.TABS.TASKS, 'Task_ID', record,
       Boolean(existing), existing, 'TSK', 4, ctx, 'CREATE_TASK', 'UPDATE_TASK',
-      'WBS_Schedule', 'Created Task', 'Updated Task');
+      'WBS_Schedule', 'Created Sub-Task', 'Updated Sub-Task');
     let rollSummary;
     try { rollSummary = recalculateProjectProgressEngine_(projectId); }
     catch (error) {
@@ -4541,7 +4541,7 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
          (String(row.Parent_Type || '').trim().toUpperCase() === 'SUB_ACTIVITY' &&
           String(row.Parent_ID || '').trim() === String(recordIdValue).trim())) &&
         !isTruthySheetFlag_(row.Is_Archived));
-      if (activeTasks.length) throw new Error('Archive or reassign active Tasks before archiving this Sub-Activity.');
+      if (activeTasks.length) throw new Error('Archive or reassign active Sub-Tasks before archiving this Task.');
     }
     if (archiveFlag) {
       const readOptionalReferences = function (tabName) {
@@ -4618,7 +4618,7 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
         restoreAncestry = resolveExecutionParent_('ACTIVITY', existing.Activity_ID, projectIdValue);
         const storedMainId = String(existing.Main_WBS_ID || '').trim();
         if (storedMainId && storedMainId !== restoreAncestry.Main_WBS_ID) {
-          throw new Error('Cannot restore this Sub-Activity: stored Main WBS ancestry does not match its Activity parent.');
+          throw new Error('Cannot restore this Task: stored Module ancestry does not match its Activity parent.');
         }
         restoreAncestry = {
           Main_WBS_ID: restoreAncestry.Main_WBS_ID,
@@ -4635,7 +4635,7 @@ function apiArchiveExecutionRecord(recordTypeValue, recordIdValue, projectIdValu
           const stored = String(existing[field] || '').trim();
           const expected = String(resolvedParent[field] || '').trim();
           if (stored && stored !== expected) {
-            throw new Error('Cannot restore this Task: stored ' + field + ' ancestry does not match its resolved parent.');
+            throw new Error('Cannot restore this Sub-Task: stored ' + field + ' ancestry does not match its resolved parent.');
           }
         });
         restoreAncestry = {
@@ -5024,7 +5024,7 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
       attempt('Project progress fields', function() {
         updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, snapshots.project);
       });
-      attempt('Main WBS progress fields', function() {
+      attempt('Module progress fields', function() {
         if (snapshots.main.length) batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
           snapshots.main.map(function(row) { return { id: row.Main_WBS_ID, updates: row }; }));
       });
@@ -5032,11 +5032,11 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
         if (snapshots.activities.length) batchUpdateRecordsById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID',
           snapshots.activities.map(function(row) { return { id: row.Activity_ID, updates: row }; }));
       });
-      attempt('Sub-Activity progress and preserved inputs', function() {
+      attempt('Task progress and preserved inputs', function() {
         if (snapshots.subActivities.length) batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID',
           snapshots.subActivities.map(function(row) { return { id: row.Sub_Activity_ID, updates: row }; }));
       });
-      attempt('Task progress and preserved inputs', function() {
+      attempt('Sub-Task progress and preserved inputs', function() {
         if (snapshots.tasks.length) batchUpdateRecordsById_(DB_CONFIG.TABS.TASKS, 'Task_ID',
           snapshots.tasks.map(function(row) { return { id: row.Task_ID, updates: row }; }));
       });
@@ -5526,7 +5526,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
     mainWbs: mainWbs,
     activities: activities,
     wbsHierarchyDepth: 4,
-    activeHierarchy: ['Project', 'Module', 'Activity', 'Task', 'Sub-Task'],
+    activeHierarchy: ['Project', 'Module', 'Activity', 'Sub-Task', 'Sub-Sub-Task'],
     permissions: {
       progressCreate: Boolean(progPerms.create),
       progressEdit: Boolean(progPerms.edit),
@@ -5588,7 +5588,7 @@ function assertProgressLogActivityLeaf_(projectIdValue, activityIdValue) {
     String(row.Activity_ID || '').trim() === activityId &&
     !isTruthySheetFlag_(row.Is_Archived));
   if (subActivities.length) {
-    throw new Error('Daily Progress Logs can synchronize only to leaf Activities. This Activity has active Sub-Activities; update progress on the child execution records instead.');
+    throw new Error('Daily Progress Logs can synchronize only to leaf Activities. This Activity has active Tasks; update progress on the child execution records instead.');
   }
   const directTasks = readRows(DB_CONFIG.TABS.TASKS).filter(row => {
     if (String(row.Project_ID || '').trim() !== projectId || isTruthySheetFlag_(row.Is_Archived)) return false;
@@ -5600,7 +5600,7 @@ function assertProgressLogActivityLeaf_(projectIdValue, activityIdValue) {
     return parentType === 'ACTIVITY' && parentId === activityId;
   });
   if (directTasks.length) {
-    throw new Error('Daily Progress Logs can synchronize only to leaf Activities. This Activity has direct Tasks; update progress on the Task records instead.');
+    throw new Error('Daily Progress Logs can synchronize only to leaf Activities. This Activity has direct Sub-Tasks; update progress on the Sub-Task records instead.');
   }
   return true;
 }
@@ -5754,8 +5754,8 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   let progressActivity = null;
   if (payload.Main_WBS_ID) {
     const progressMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
-    assertRecordProjectOwnership_(progressMain, pid, 'Progress Main WBS');
-    if (isTruthySheetFlag_(progressMain.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Progress Logs.');
+    assertRecordProjectOwnership_(progressMain, pid, 'Progress Module');
+    if (isTruthySheetFlag_(progressMain.Is_Archived)) throw new Error('Archived Module records cannot receive new or updated Progress Logs.');
   }
   if (payload.Activity_ID) {
     progressActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID);
@@ -5764,7 +5764,7 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     const activityMainWbsId = String(progressActivity.Main_WBS_ID || '').trim();
     const selectedMainWbsId = String(payload.Main_WBS_ID || '').trim();
     if (!selectedMainWbsId || activityMainWbsId !== selectedMainWbsId) {
-      throw new Error('Selected activity does not belong to the selected Main WBS.');
+      throw new Error('Selected activity does not belong to the selected Module.');
     }
     if (['Completed', 'Closed'].indexOf(String(progressActivity.Status || '').trim()) !== -1 || Number(progressActivity.Actual_Progress || 0) >= 100) throw new Error('Completed activities cannot be selected for a new Daily Progress Log.');
     if (!['Not Started', 'In Progress'].includes(String(progressActivity.Status || '').trim())) throw new Error('Only Not Started or In Progress activities can be selected.');
@@ -5968,11 +5968,11 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
       const savedMainWbsId = String(existing.Main_WBS_ID || '').trim();
       const activityMainWbsId = String(linkedActivity.Main_WBS_ID || '').trim();
       if (!savedMainWbsId || savedMainWbsId !== activityMainWbsId) {
-        throw new Error('Progress log Main WBS no longer matches the linked activity. Correct the log through the controlled correction process.');
+        throw new Error('Progress log Module no longer matches the linked activity. Correct the log through the controlled correction process.');
       }
       const mainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', savedMainWbsId);
-      assertRecordProjectOwnership_(mainWbs, pid, 'Progress Main WBS');
-      if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Progress Logs.');
+      assertRecordProjectOwnership_(mainWbs, pid, 'Progress Module');
+      if (isTruthySheetFlag_(mainWbs.Is_Archived)) throw new Error('Archived Module records cannot receive new or updated Progress Logs.');
     }
     const reviewActivity = normalized === 'Approved' && applyToSchedule ? linkedActivity : null;
     if (reviewActivity) assertProgressLogActivityLeaf_(pid, existing.Activity_ID);
@@ -6101,8 +6101,8 @@ function apiSaveWeeklyReport(projectId, payload) {
 
   if (payload.Main_WBS_ID) {
     const weeklyMainWbs = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID);
-    assertRecordProjectOwnership_(weeklyMainWbs, pid, 'Weekly report Main WBS');
-    if (isTruthySheetFlag_(weeklyMainWbs.Is_Archived)) throw new Error('Archived Main WBS records cannot receive new or updated Weekly Reports.');
+    assertRecordProjectOwnership_(weeklyMainWbs, pid, 'Weekly report Module');
+    if (isTruthySheetFlag_(weeklyMainWbs.Is_Archived)) throw new Error('Archived Module records cannot receive new or updated Weekly Reports.');
   }
   const reportingWeek = String(payload.Reporting_Week || '').trim();
   const reportingPeriod = String(payload.Reporting_Period || '').trim();
@@ -6462,8 +6462,8 @@ function apiSaveTeamWorkloadAssignment(projectId, payload) {
 
   if (record.Main_WBS_ID) {
     const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID);
-    assertRecordProjectOwnership_(main, pid, 'Workload Main WBS');
-    if (isTruthySheetFlag_(main.Is_Archived)) throw new Error('Archived Main WBS records cannot receive workload assignments.');
+    assertRecordProjectOwnership_(main, pid, 'Workload Module');
+    if (isTruthySheetFlag_(main.Is_Archived)) throw new Error('Archived Module records cannot receive workload assignments.');
   }
 
   let prevClean = null;
@@ -6714,7 +6714,7 @@ function apiSaveProcurementItem(projectId, payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
-  // Procurement records carry Main WBS references and must remain project-scoped.
+  // Procurement records carry Module references and must remain project-scoped.
   changeSetValidateProjectReferences_('cost', pid, record);
 
   let prevClean = null;
@@ -7223,7 +7223,7 @@ function apiExportScopedDatasetCsv(datasetKey, projectId) {
       schedule: {
         module: 'WBS_Schedule', tabs: [
           ['MAIN_WBS', 'Main_WBS'], ['ACTIVITIES', 'Activity'],
-          ['SUB_ACTIVITIES', 'Sub_Activity'], ['TASKS', 'Task'],
+          ['SUB_ACTIVITIES', 'Sub_Activity'], ['TASKS', 'Sub-Task'],
           ['DEPENDENCIES', 'Dependency'], ['BASELINES', 'Schedule_Baseline'],
           ['PROJECT_CALENDAR_ASSIGNMENTS', 'Project_Calendar_Assignment'],
           ['MILESTONES', 'Milestone'], ['DELIVERABLES', 'Deliverable']
@@ -10350,7 +10350,7 @@ function buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, d
   (subActivities || []).forEach(row => {
     const ancestry = resolveExecutionParent_('ACTIVITY', row.Activity_ID, projectId);
     if (String(row.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID) {
-      throw new Error('CPM unavailable: Sub-Activity has inconsistent Activity/Main WBS ancestry.');
+      throw new Error('CPM unavailable: Task has inconsistent Activity/Module ancestry.');
     }
   });
   const resolvedTaskParents = {};
@@ -10361,13 +10361,13 @@ function buildAppsScriptExecutionCpmSummary_(activities, subActivities, tasks, d
       type = row.Sub_Activity_ID ? 'SUB_ACTIVITY' : row.Activity_ID ? 'ACTIVITY' : 'MAIN_WBS';
       id = type === 'SUB_ACTIVITY' ? row.Sub_Activity_ID : type === 'ACTIVITY' ? row.Activity_ID : row.Main_WBS_ID;
     } else if (!id) {
-      throw new Error('CPM unavailable: Task Parent_Type is set but Parent_ID is missing.');
+      throw new Error('CPM unavailable: Sub-Task Parent_Type is set but Parent_ID is missing.');
     }
     const ancestry = resolveExecutionParent_(type, id, projectId);
     if (String(row.Main_WBS_ID || '').trim() !== ancestry.Main_WBS_ID ||
         String(row.Activity_ID || '').trim() !== ancestry.Activity_ID ||
         String(row.Sub_Activity_ID || '').trim() !== ancestry.Sub_Activity_ID) {
-      throw new Error('CPM unavailable: Task has inconsistent immediate parent ancestry.');
+      throw new Error('CPM unavailable: Sub-Task has inconsistent immediate parent ancestry.');
     }
     resolvedTaskParents[String(row.Task_ID || '').trim()] = { type: type, id: id };
   });
@@ -10477,9 +10477,9 @@ function buildAppsScriptBaselineSummary_(activities, baselines, projectId, subAc
   try {
     activitySummary = summarizeNodeType(snapshot.activities, activities, 'Activity_ID', 'Activity');
     if (!activitySummary.available) return { available: false, reason: activitySummary.reason };
-    subActivitySummary = summarizeNodeType(snapshot.subActivities, subActivities, 'Sub_Activity_ID', 'Sub-Activity');
+    subActivitySummary = summarizeNodeType(snapshot.subActivities, subActivities, 'Sub_Activity_ID', 'Task');
     if (!subActivitySummary.available) return { available: false, reason: subActivitySummary.reason };
-    taskSummary = summarizeNodeType(snapshot.tasks, tasks, 'Task_ID', 'Task');
+    taskSummary = summarizeNodeType(snapshot.tasks, tasks, 'Task_ID', 'Sub-Task');
     if (!taskSummary.available) return { available: false, reason: taskSummary.reason };
   } catch (error) {
     return { available: false, reason: String(error && error.message || error) };
