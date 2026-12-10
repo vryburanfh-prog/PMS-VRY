@@ -39,7 +39,7 @@ test('EVM project access rejects both archived flag and Archived project status'
 
 test('EVM cost-baseline revisions require an approved cost-impacting change request used only once', () => {
   const helperStart = source.indexOf('function evmAssertApprovedCostChangeRequest_(');
-  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  const helperEnd = source.indexOf('\nfunction ', helperStart + 10);
   assert.ok(helperStart >= 0 && helperEnd > helperStart, 'cost change-request guard must exist');
   const helper = source.slice(helperStart, helperEnd);
   const context = {
