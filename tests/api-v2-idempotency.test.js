@@ -363,6 +363,64 @@ test('retention cleanup never deletes expired INDETERMINATE records', () => {
 });
 
 
+
+test('ledger reservation must be read back before the business mutation can execute', () => {
+  const h = createHarness();
+  h.context.insertRecord_ = () => {};
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_RESERVATION_UNVERIFIED/);
+  assert.equal(h.calls, 0, 'business mutation must not run without a verified IN_PROGRESS reservation');
+  assert.equal(h.rows.length, 1, 'a missing reservation is not silently recreated by the gateway');
+});
+
+test('completion no-op is converted to verified INDETERMINATE state and blocks replay', () => {
+  const h = createHarness();
+  const originalUpdate = h.context.updateRecordById_;
+  h.context.updateRecordById_ = function (tab, idField, id, patch) {
+    if (patch.Status === 'COMPLETED') return;
+    return originalUpdate(tab, idField, id, patch);
+  };
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_INDETERMINATE/);
+  assert.equal(h.rows[1][h.headers.indexOf('Status')], 'INDETERMINATE');
+  assert.equal(h.rows[1][h.headers.indexOf('Response_JSON')], '');
+  assert.equal(h.calls, 1);
+  h.context.updateRecordById_ = originalUpdate;
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_IN_PROGRESS/);
+  assert.equal(h.calls, 1);
+});
+
+test('completion write that throws after persisting exact after-image is treated as durable success', () => {
+  const h = createHarness();
+  const originalUpdate = h.context.updateRecordById_;
+  h.context.updateRecordById_ = function (tab, idField, id, patch) {
+    originalUpdate(tab, idField, id, patch);
+    if (patch.Status === 'COMPLETED') throw new Error('completion call threw after persistence');
+  };
+  const result = h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { success: true, recordId: 'REC-1' });
+  assert.equal(h.rows[1][h.headers.indexOf('Status')], 'COMPLETED');
+  assert.equal(h.calls, 1);
+});
+
+test('mismatched completed ledger after-image is invalidated to prevent unsafe replay', () => {
+  const h = createHarness();
+  const originalUpdate = h.context.updateRecordById_;
+  h.context.updateRecordById_ = function (tab, idField, id, patch) {
+    if (patch.Status === 'COMPLETED') {
+      return originalUpdate(tab, idField, id, Object.assign({}, patch, { Response_JSON: '{"success":false}' }));
+    }
+    return originalUpdate(tab, idField, id, patch);
+  };
+  assert.throws(() => h.context.dispatchIdempotentMutationV2_(endpoint,
+    [{ Project_ID: 'P-1' }], 'token', key), /IDEMPOTENCY_INDETERMINATE/);
+  assert.equal(h.rows[1][h.headers.indexOf('Status')], 'INDETERMINATE');
+  assert.equal(h.rows[1][h.headers.indexOf('Response_JSON')], '');
+  assert.equal(h.calls, 1);
+});
+
 test('completion persistence failure is converted to INDETERMINATE and blocks replay', () => {
   const h = createHarness();
   const originalUpdate = h.context.updateRecordById_;
