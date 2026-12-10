@@ -250,7 +250,7 @@ function countCallArguments_(source, openIndex) {
 
 test('main PMO RPC adapter uses V2 and preserves legacy success/failure callback semantics', () => {
  const start = indexHtml.indexOf('const PMS_SERVER_RUN =');
- const end = indexHtml.indexOf('function showLoginPanel_()', start);
+ const end = indexHtml.indexOf('function showLoginPanel_(', start);
  const adapter = indexHtml.slice(start, end);
  assert.ok(start >= 0 && end > start);
  assert.ok(adapter.includes(".apiDispatchV2(prop, args, token, '', idempotencyKey)"));
