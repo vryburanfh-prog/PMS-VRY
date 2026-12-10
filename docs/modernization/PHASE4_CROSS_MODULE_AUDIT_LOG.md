@@ -1,3 +1,24 @@
+## Superseding checkpoint — Portfolio and archive visibility reconciliation — 2026-12-10
+
+**Exact source/test head:** `07ff6a21f3b0fd1d90446014a8bedafd56f4ceac`
+
+The reporting audit found inconsistent archive handling: some portfolio, executive, and WBS-related read paths excluded only the literal string `TRUE`, while the shared flag normalizer also recognizes Boolean `true`, `YES`, and `1`. The Project Register's optional archived-record path also lacked an explicit privileged-role check.
+
+**Correction:**
+- Portfolio `includeArchived` is normalized as a sheet flag and remains restricted to privileged project roles. Default portfolio visibility excludes either an archived flag or `Project_Status = Archived`.
+- Project Register now applies the same privileged-role gate when archived records are requested and excludes archived flag/status values by default.
+- Executive dashboard excludes archived projects by default; the Unified PMO Digest inherits that same accessible active-portfolio scope through its executive data source.
+- Project WBS/schedule, Gantt, Project Controls registry, Progress/Weekly Reports, Team Workload, and Procurement/Financial WBS-reference reads now use the shared archive-flag normalizer rather than comparing only to literal `TRUE`.
+- The project-level WBS/schedule read guard also rejects `Project_Status = Archived`, even if the archive flag is inconsistent.
+
+Regression coverage verifies normalized archive filtering, explicit Project Register privilege checks, executive dashboard exclusion, and normalized WBS-reference reads.
+
+**Validation:** Project Controls **881/881 passed** ([run #48505114602](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114602)); Project Health **248/248 passed** ([run #48505114703](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114703)); PMO Snapshot Insert Integrity **239/239 passed** ([run #48505114769](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114769)); **total 1,368 passed / 0 failed**. Handover package build succeeded ([run #48505114578](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114578)).
+
+These remain Node/VM/mock/static checks only. No TEST source sync, Sheets mutation, WebApp deployment, LIVE change, merge, or paid service occurred. Phase 4 remains open for the remaining reporting and cross-module audit and final release gate.
+
+---
+
 ## Superseding checkpoint — Governance approver identity and assignment validation — 2026-12-10
 
 **Exact source/test head:** `0f77831659c1bd28abb74ce7a8575cc5d0c0c9da`
