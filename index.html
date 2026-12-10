@@ -139,8 +139,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           <div><label class="block text-xs font-semibold mb-1" for="auth-password">Password</label><input id="auth-password" type="password" required autocomplete="current-password" class="w-full border rounded-lg px-3 py-2" /></div>
           <button id="auth-login-button" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 font-semibold">Sign In</button>
         </form>
+        <div class="flex items-center gap-3 my-5 text-xs text-slate-500" aria-hidden="true"><span class="flex-1 border-t border-slate-200"></span><span>or</span><span class="flex-1 border-t border-slate-200"></span></div>
+        <button id="auth-google-retry-button" type="button" onclick="retrySignedInGoogleAccount_()" class="w-full border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg px-4 py-2.5 font-semibold">Retry signed-in Google account</button>
         <p id="auth-login-message" class="text-sm text-rose-600 mt-3" role="alert"></p>
-        <p class="text-[11px] text-slate-400 mt-4 text-center">Administrators must use their trusted Google account.</p>
+        <p class="text-[11px] text-slate-400 mt-4 text-center">Google email users must use their registered Google account. Administrators must use their trusted Google account.</p>
       </section>
 
       <div id="error-box" class="hidden bg-red-50 border border-red-300 text-red-800 p-6 rounded-lg shadow-sm">
@@ -680,6 +682,15 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       }).withFailureHandler(error => {
         button.disabled = false; button.textContent = 'Sign In'; message.textContent = error.message || 'Login failed.';
       }).apiLoginWithPassword(document.getElementById('auth-username').value, document.getElementById('auth-password').value);
+    }
+    // Re-check the Google identity supplied by the Apps Script web-app deployment.
+    // This intentionally uses Session.getActiveUser() on the server; it does not use GIS,
+    // an ID token, or GOOGLE_OAUTH_CLIENT_ID.
+    function retrySignedInGoogleAccount_() {
+      sessionStorage.removeItem('pmo_auth_token');
+      sessionStorage.removeItem('pmo_explicit_signout');
+      restoreAuthenticatedShell_();
+      initApp();
     }
     function logoutPmo_() {
       const token = sessionStorage.getItem('pmo_auth_token') || '';
