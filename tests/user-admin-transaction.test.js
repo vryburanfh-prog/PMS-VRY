@@ -459,7 +459,7 @@ test('project assignment access requires an Active lifecycle state and an enable
 
 test('user deactivation preserves terminal assignment lifecycle states while disabling operational access', () => {
   const body = extractFunction('apiToggleUserStatus');
-  assert.match(body, /const updates = \{ Is_Active: 'FALSE', Last_Updated: assignmentTimestamp \}/);
+  assert.match(body, /const updates = \{ Is_Active: false, Last_Updated: assignmentTimestamp \}/);
   assert.match(body, /if \(!status \|\| status === 'active'\) updates\.Assignment_Status = 'Inactive'/);
   assert.match(body, /Completed, Revoked, Removed, and unknown states remain historically intact/);
   assert.match(body, /expectedStatus = \(!beforeStatus \|\| beforeStatus === 'active'\) \? 'Inactive' : before\.Assignment_Status/);
@@ -475,7 +475,7 @@ test('user deactivation preflights exact schema and deactivates related project 
   assert.ok(usersSchema >= 0 && assignmentSchema > usersSchema && userWrite > assignmentSchema);
   assert.ok(assignmentWrite > userWrite,
     'related project assignments must be updated as part of the same locked deactivation transaction');
-  assert.match(body, /const updates = \{ Is_Active: 'FALSE', Last_Updated: assignmentTimestamp \}/);
+  assert.match(body, /const updates = \{ Is_Active: false, Last_Updated: assignmentTimestamp \}/);
   assert.match(body, /Project assignment read-back did not match the intended inactive access after-image/);
   assert.match(body, /Assignment differs from its before-image; restoration is unsafe/);
   assert.match(body, /Assignment field ' \+ key \+ ' changed after deactivation; restoration is unsafe/);
@@ -505,12 +505,18 @@ test('user status transaction captures user before-images through the same forma
   assert.doesNotMatch(body, /const targetUser = findRecordRowById_/);
 });
 
+test('explicit unchecked checkbox values are distinguished from blank or missing cells', () => {
+  const helper = vm.runInNewContext('(' + extractFunction('isExplicitFalseSheetFlag_') + ')');
+  for (const value of [false, 'FALSE', 'false', ' NO ', '0']) assert.equal(helper(value), true);
+  for (const value of [true, 'TRUE', 'YES', '1', '', null, undefined]) assert.equal(helper(value), false);
+});
+
 test('user status transaction compares checkbox flags semantically and restores the exact original value', () => {
   const body = extractFunction('apiToggleUserStatus');
-  assert.match(body, /!same\(current\.Assignment_Status, expectedStatus\) \|\| isTruthySheetFlag_\(current\.Is_Active\)/);
+  assert.match(body, /!same\(current\.Assignment_Status, expectedStatus\) \|\| !isExplicitFalseSheetFlag_\(current\.Is_Active\)/);
   assert.match(body, /key === 'Is_Active'[\s\S]*?isTruthySheetFlag_\(actual\) === isTruthySheetFlag_\(original\)/);
-  assert.match(body, /key === 'Is_Active'[\s\S]*?!isTruthySheetFlag_\(actual\)/);
+  assert.match(body, /key === 'Is_Active'[\s\S]*?isExplicitFalseSheetFlag_\(actual\)/);
   assert.match(body, /restore\[key\] = before\[key\]/);
   assert.match(body, /const originalActive = isTruthySheetFlag_\(targetUser\.Is_Active\)/);
-  assert.match(body, /const currentActive = isTruthySheetFlag_\(current\.Is_Active\)/);
+  assert.match(body, /const currentActive = !isExplicitFalseSheetFlag_\(current\.Is_Active\)/);
 });
