@@ -1390,6 +1390,37 @@ test('Change Set journal transitions use compare-and-set and never overwrite an 
 
 
 
+
+test('Change Set create and update adapters verify persisted after-images before returning', () => {
+  const factoryStart = source.indexOf('function createAppsScriptChangeSetAdapter_(');
+  const factoryEnd = source.indexOf('\nfunction changeSetRequireProject_(', factoryStart);
+  const factory = source.slice(factoryStart, factoryEnd);
+  const createStart = factory.indexOf('createRecord: function (domain, recordId, payload)');
+  const updateStart = factory.indexOf('updateRecord: function (domain, recordId, payload)');
+  const deleteStart = factory.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage)');
+  const create = factory.slice(createStart, updateStart);
+  const update = factory.slice(updateStart, deleteStart);
+  assert.match(create, /const persisted = changeSetDomainRecord_\(domain, recordId, pid\)/);
+  assert.match(create, /changeSetReconciliationSnapshotMatches_\(persisted, clean\)/);
+  assert.match(create, /partially created change-set record remains after compensating delete/);
+  assert.match(update, /changeSetReconciliationSnapshotMatches_\(persisted, expectedAfterImage\)/);
+  assert.match(update, /Change-set update readback did not match the intended record after-image/);
+});
+
+test('Change Set rollback verifies restored before-images after update, delete, or insert compensation', () => {
+  const factoryStart = source.indexOf('function createAppsScriptChangeSetAdapter_(');
+  const factoryEnd = source.indexOf('\nfunction changeSetRequireProject_(', factoryStart);
+  const factory = source.slice(factoryStart, factoryEnd);
+  const deleteStart = factory.indexOf('deleteRecord: function (domain, recordId, rollbackChangeSetId, expectedAfterImage)');
+  const restoreStart = factory.indexOf('restoreRecord: function (domain, recordId, snapshot, rollbackChangeSetId, operationAction, expectedAfterImage)', deleteStart);
+  const auditStart = factory.indexOf('writeAudit: function (event)', restoreStart);
+  const deletion = factory.slice(deleteStart, restoreStart);
+  const restore = factory.slice(restoreStart, auditStart);
+  assert.match(deletion, /changeSetReconciliationSnapshotMatches_\(restoredAfterDelete, current\)/);
+  assert.match(restore, /changeSetReconciliationSnapshotMatches_\(restoredAfterImage, restored\)/);
+  assert.match(restore, /Change-set rollback restore readback did not match the captured before-image/);
+});
+
 test('Change Set audit append must pass a fresh exact readback before execution proceeds', () => {
  const start = source.indexOf('function createAppsScriptChangeSetAdapter_(');
  const end = source.indexOf('\nfunction ', start + 1);
