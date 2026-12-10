@@ -188,6 +188,21 @@ test('apiToggleUserStatus rejects non-Boolean status inputs before acquiring the
   assert.throws(() => api('user-1', null), /setActive must be a Boolean/);
 });
 
+test('hard user deletion preserves project assignment history by requiring deactivation instead', () => {
+  const guard = extractFunction('assertUserDeletionHasNoGovernedReferences_');
+  const assignmentCheck = guard.indexOf('const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS)');
+  const rejection = guard.indexOf('Cannot permanently delete this user while project assignment history exists');
+  const approvalChecks = guard.indexOf('const approvalTab = DB_CONFIG.TABS.CHANGE_APPROVALS');
+  assert.ok(assignmentCheck >= 0 && rejection > assignmentCheck && approvalChecks > rejection,
+    'project assignment history must block hard deletion before any destructive operation');
+  const deletion = extractFunction('apiAdminDeleteUser');
+  const preflight = deletion.indexOf('assertUserDeletionHasNoGovernedReferences_(id, target.Email)');
+  const assignmentSnapshot = deletion.indexOf('const assignmentSnapshots =');
+  const assignmentDelete = deletion.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID'");
+  assert.ok(preflight >= 0 && assignmentSnapshot > preflight && assignmentDelete > assignmentSnapshot,
+    'the assignment-history guard must run before the deletion transaction can reach assignment deletion');
+});
+
 test('apiAdminDeleteUser verifies the user profile is absent before returning success', () => {
   const body = extractFunction('apiAdminDeleteUser');
   const deleteCall = body.indexOf("deleteRecordsByIds_(DB_CONFIG.TABS.USERS, 'User_ID', [id])");
