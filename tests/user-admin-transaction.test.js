@@ -484,6 +484,22 @@ test('user deactivation preflights exact schema and deactivates related project 
   assert.match(body, /deactivated: assignmentBeforeImages\.length/);
 });
 
+test('user status rollback covers a persisted update that throws before returning its result', () => {
+  const body = extractFunction('apiToggleUserStatus');
+  const timestampCapture = body.indexOf('userUpdateTimestamp = getNowTimestamp_()');
+  const mutationFlag = body.indexOf('userMutationAttempted = true', timestampCapture);
+  const write = body.indexOf("result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id", mutationFlag);
+  const rollback = body.indexOf("attemptRollback('user active flag'");
+  const rollbackGate = body.indexOf('if (!userMutationAttempted) return;', rollback);
+  const expectedTimestamp = body.indexOf('const expectedUpdatedAt = String(userUpdateTimestamp', rollbackGate);
+  assert.ok(timestampCapture >= 0 && mutationFlag > timestampCapture && write > mutationFlag &&
+    rollback > write && rollbackGate > rollback && expectedTimestamp > rollbackGate,
+    'the user mutation attempt and intended timestamp must be captured before the write so compensation can recover a persist-then-throw failure');
+  assert.doesNotMatch(body.slice(rollback, body.indexOf("attemptRollback('authentication sessions'", rollback)),
+    /if \(!result\) return;/,
+    'user status compensation must not depend on the update helper returning a result object');
+});
+
 test('user reactivation does not silently restore historical project assignments', () => {
   const body = extractFunction('apiToggleUserStatus');
   assert.match(body, /const assignmentBeforeImages = !setActive \? relatedAssignments\.filter/);
