@@ -749,6 +749,7 @@ function apiUpdateUser(userId, payload) {
           // Assignment rows are lifecycle records. Profile changes synchronize
           // only currently operational assignments; completed/revoked/removed
           // and unknown lifecycle states remain immutable historical records.
+          // Historical assignment snapshots are not rewritten by user-profile edits.
           if (belongsToUser && isProjectAssignmentActive_(a)) {
             updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', a.Assignment_ID, {
               User_ID: userId, User_Email: email, Assigned_Role: roleName,
