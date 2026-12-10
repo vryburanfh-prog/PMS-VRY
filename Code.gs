@@ -34,6 +34,7 @@ function doGet(e) {
   }
 
   const tpl = HtmlService.createTemplateFromFile('index');
+  tpl.googleClientId = PropertiesService.getScriptProperties().getProperty('GOOGLE_OAUTH_CLIENT_ID') || '';
   return tpl.evaluate().setTitle('Project Portfolio & Controls System');
 }
 
