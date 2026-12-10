@@ -5796,12 +5796,20 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   try {
     if (isUpdate) {
       updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, record);
-      writeAuditLog_(ctx, 'UPDATE_PROGRESS_LOG', 'Progress', logId, prevClean, record, 'Updated daily progress log');
+      invalidateTableCache_(DB_CONFIG.TABS.PROGRESS_UPDATES);
+      const persistedProgressLog = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId);
+      if (!progressPersistedFieldsMatch_(persistedProgressLog, record, Object.keys(record))) {
+        throw new Error('Updated Progress Log read-back did not match the intended after-image.');
+      }
+      writeAuditLog_(ctx, 'UPDATE_PROGRESS_LOG', 'Progress', logId, prevClean, persistedProgressLog, 'Updated daily progress log');
     } else {
       logId = insertRecordWithGeneratedId_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', 'LOG', 4, record);
       progressLogAfterImage = findRecordRowById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId);
       if (!progressLogAfterImage || String(progressLogAfterImage.Log_ID || '').trim() !== String(logId)) {
         throw new Error('Created Progress Log could not be verified by its unique generated ID.');
+      }
+      if (!progressPersistedFieldsMatch_(progressLogAfterImage, record, Object.keys(record))) {
+        throw new Error('Created Progress Log read-back did not match the intended after-image.');
       }
       priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
         return String(row.Action || '') === auditAction &&
@@ -5829,6 +5837,11 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
       if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) actPatch.Actual_Finish_Date = logDate;
       activityExpectedAfterImage = Object.assign({}, actPatch);
       updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID, actPatch);
+      invalidateTableCache_(DB_CONFIG.TABS.ACTIVITIES);
+      const persistedActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID);
+      if (!progressPersistedFieldsMatch_(persistedActivity, activityExpectedAfterImage, Object.keys(actPatch))) {
+        throw new Error('Linked Activity progress read-back did not match the intended after-image.');
+      }
       rollupSummary = recalculateProjectProgressEngine_(pid);
     }
   } catch (error) {
