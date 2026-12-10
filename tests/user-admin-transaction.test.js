@@ -149,6 +149,12 @@ test('Users active flag reads and writes tolerate casing-only legacy headers', (
   assert.match(readBody, /obj\.Is_Active = val/);
   assert.match(readBody, /ambiguous Is_Active columns/);
 
+  const findStart = database.indexOf('function findRecordRowById_(');
+  const findEnd = database.indexOf('\nfunction ', findStart + 10);
+  const findBody = database.slice(findStart, findEnd);
+  assert.match(findBody, /record\.Is_Active = record\[activeHeaderMatches\[0\]\.header\]/);
+  assert.match(findBody, /ambiguous Is_Active columns/);
+
   const updateStart = database.indexOf('function updateRecordById_(');
   const updateEnd = database.indexOf('\nfunction ', updateStart + 10);
   const updateBody = database.slice(updateStart, updateEnd);
