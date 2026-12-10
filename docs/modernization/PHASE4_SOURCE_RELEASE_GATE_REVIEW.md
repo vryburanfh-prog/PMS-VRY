@@ -1,3 +1,23 @@
+## Superseding checkpoint — Governance approver eligibility — 2026-12-10
+
+**PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
+**Exact source/test head:** `0f77831659c1bd28abb74ce7a8575cc5d0c0c9da`  
+**Disposition:** Governance approver/owner identity and assignment guard is source-level regression-green. PR remains Draft/Open/Unmerged.
+
+| Validation | Result |
+|---|---:|
+| Project Controls | 880/880 passed — [run #48503960198](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960198) |
+| Project Health | 247/247 passed — [run #48503960279](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960279) |
+| PMO Snapshot Insert Integrity | 239/239 passed — [run #48503960234](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960234) |
+| **Total** | **1,366 passed / 0 failed** |
+| Phase 4 handover package | Successful — [run #48503960334](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960334) |
+
+Governance user eligibility now requires one unambiguous active PMS identity and one explicitly active project assignment. Blank `Is_Active` values and duplicate active identity/assignment rows no longer qualify. The same guard protects approval-stage assignees and quality-action owners.
+
+All results are Node/VM/mock/static CI, not deployed Apps Script behavior, real Google identity/authorization, browser acceptance, or live Sheets operations. No TEST source synchronization, database mutation, WebApp deployment, LIVE change, merge, or paid service occurred. The broader Phase 4 audit and final release-gate reconciliation remain open.
+
+---
+
 ## Superseding checkpoint — EVM cost-baseline governance — 2026-12-10
 
 **PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
