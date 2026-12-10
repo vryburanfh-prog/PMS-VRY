@@ -797,7 +797,7 @@ test('quality corrective action lifecycle requires NCR linkage and evidence-back
   assert.throws(() => unassigned.apiCreateQualityAction('P-1', {
     NCR_ID: 'NCR-1', Action_Type: 'Corrective', Description: 'Unassigned owner',
     Owner_Email: 'owner@example.com', Due_Date: '2026-12-15', Verification_Method: 'Re-inspection'
-  }), /must be assigned to this project/);
+  }), /one explicitly active assignment/);
 
   const transition = runFunctions(['governanceText_', 'apiTransitionQualityAction'], { ...shared });
   assert.equal(transition.apiTransitionQualityAction('P-1', 'QACT-1', 'InProgress').status, 'InProgress');
