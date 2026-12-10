@@ -140,6 +140,24 @@ test('admin user listing validates unique user, email, credential and assignment
   assert.throws(() => helper([{ User_ID: 'USR-3', Email: '' }], 'User test', new Set(['USR-4'])), /missing Email and no active password-login credential/);
 });
 
+test('Users active flag reads and writes tolerate casing-only legacy headers', () => {
+  const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const readStart = database.indexOf('function getTableRecords_(');
+  const readEnd = database.indexOf('\nfunction ', readStart + 10);
+  const readBody = database.slice(readStart, readEnd);
+  assert.match(readBody, /tabName === DB_CONFIG\.TABS\.USERS && header\.toLowerCase\(\) === 'is_active'/);
+  assert.match(readBody, /obj\.Is_Active = val/);
+  assert.match(readBody, /ambiguous Is_Active columns/);
+
+  const updateStart = database.indexOf('function updateRecordById_(');
+  const updateEnd = database.indexOf('\nfunction ', updateStart + 10);
+  const updateBody = database.slice(updateStart, updateEnd);
+  assert.match(updateBody, /item\.header\.toLowerCase\(\) === 'is_active'/);
+  assert.match(updateBody, /isCanonicalActiveUpdate/);
+  assert.match(updateBody, /updated\.Is_Active = updated\[activeHeader\]/);
+  assert.match(updateBody, /ambiguous Is_Active columns/);
+});
+
 test('apiToggleUserStatus rejects non-Boolean status inputs before acquiring the mutation lock', () => {
   const body = extractFunction('apiToggleUserStatus');
   const validation = body.indexOf("if (typeof setActive !== 'boolean') throw new Error('setActive must be a Boolean.')");
