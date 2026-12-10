@@ -1105,7 +1105,14 @@ function generateNextId_(tabName, idColumn, prefix, padLength) {
 }
 
 function getNowTimestamp_() {
-  return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+  // Database timestamp strings must be generated in the same timezone used
+  // when Date cells are normalized by getTableRecords_(). Otherwise a
+  // successful Sheets write/read-back can produce a different after-image
+  // when the Apps Script and spreadsheet timezone settings differ.
+  const spreadsheet = getMasterSpreadsheet_();
+  const timeZone = String(spreadsheet.getSpreadsheetTimeZone() || '').trim() ||
+    Session.getScriptTimeZone();
+  return Utilities.formatDate(new Date(), timeZone, 'yyyy-MM-dd HH:mm:ss');
 }
 
 function assertUniqueRecordIdsForMutation_(tabName, idColumn, records) {
