@@ -337,3 +337,24 @@ test('successful user deletion retains the audit trail while rollback removes on
   assert.match(body, /deleteRecordsByIds_\(DB_CONFIG\.TABS\.AUDIT_LOGS, 'Audit_ID', newAuditIds\)/);
 });
 
+
+test('new-user creation reports exact assignment and credential after-image mismatch fields without secret values', () => {
+  const body = extractFunction('apiCreateUser');
+  assert.match(body, /mismatched fields: ' \+ assignmentMismatchFields\.join\(', '\)/);
+  assert.match(body, /Mismatched fields: ' \+ credentialMismatchFields\.join\(', '\)/);
+  assert.match(body, /Never expose password salts or hashes/);
+  assert.match(body, /New assignment does not match the intended user-creation insert/);
+  assert.match(body, /Created credential differs from its generated insert image/);
+});
+
+test('database timestamps are generated in the spreadsheet timezone used for read-back normalization', () => {
+  const database = fs.readFileSync(path.join(__dirname, '..', 'Database.gs'), 'utf8');
+  const start = database.indexOf('function getNowTimestamp_()');
+  const end = database.indexOf('\n}', start);
+  assert.ok(start >= 0 && end > start, 'getNowTimestamp_ must exist');
+  const body = database.slice(start, end + 2);
+  assert.match(body, /getMasterSpreadsheet_\(\)/);
+  assert.match(body, /getSpreadsheetTimeZone\(\)/);
+  assert.match(body, /Session\.getScriptTimeZone\(\)/);
+  assert.match(body, /yyyy-MM-dd HH:mm:ss/);
+});
