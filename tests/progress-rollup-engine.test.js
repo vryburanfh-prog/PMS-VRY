@@ -34,7 +34,7 @@ function runRollup({ method = 'Approved Activity Weights', main = {}, activities
       });
       if (name === 'Main_WBS' && shouldFailMainWrite) {
         shouldFailMainWrite = false;
-        throw new Error('simulated Main WBS batch-write failure');
+        throw new Error('simulated Module batch-write failure');
       }
     },
     updateRecordById_: (name, key, id, updates) => {
@@ -79,19 +79,19 @@ test('Activity parent validation requires a direct Main_WBS_ID', () => {
     activities: [{ Activity_ID: 'A-1', Main_WBS_ID: '',
       Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 60 }]
   });
-  assert.match(orphanActivity.error && orphanActivity.error.message, /missing or cross-project Main WBS parent/);
+  assert.match(orphanActivity.error && orphanActivity.error.message, /missing or cross-project Module parent/);
   assert.equal(orphanActivity.tables.Main_WBS[0].Planned_Progress, 12);
   assert.equal(orphanActivity.tables.Projects[0].Overall_Actual_Progress, 77);
 });
 
-test('partial Main WBS write failure restores prior Main WBS and Project progress', () => {
+test('partial Module write failure restores prior Module and Project progress', () => {
   const { error, tables } = runRollup({
     main: { Planned_Progress: 12, Actual_Progress: 13 },
     activities: [{ Activity_ID: 'A-1', Activity_Weight: 100,
       Planned_Progress: 50, Actual_Progress: 60 }],
     failMainWriteOnce: true
   });
-  assert.match(error && error.message, /simulated Main WBS batch-write failure/);
+  assert.match(error && error.message, /simulated Module batch-write failure/);
   assert.equal(tables.Main_WBS[0].Planned_Progress, 12);
   assert.equal(tables.Main_WBS[0].Actual_Progress, 13);
   assert.equal(tables.Projects[0].Overall_Planned_Progress, 88);
@@ -151,7 +151,7 @@ test('quantity-based progress is unavailable when actual quantity is missing', (
   assert.equal(tables.Projects[0].Overall_Actual_Progress, null);
 });
 
-test('quantity-based accomplishment measures direct Main WBS activities from actual quantity', () => {
+test('quantity-based accomplishment measures direct Module activities from actual quantity', () => {
   const { result, tables } = runRollup({
     method: 'Quantity-Based Accomplishment',
     main: { Target_Quantity: 10 },
@@ -183,7 +183,7 @@ test('out-of-range progress remains unavailable instead of being clamped', () =>
 });
 
 
-test('Activity progress rolls directly into Main WBS', () => {
+test('Activity progress rolls directly into Module', () => {
   const { result, tables } = runRollup({
     activities: [{ Activity_ID: 'A-1', Main_WBS_ID: 'M-1', Activity_Weight: 100,
       Planned_Progress: 50, Actual_Progress: 60 }]
