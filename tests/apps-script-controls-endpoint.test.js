@@ -1402,7 +1402,7 @@ test('repeating the same Progress Log review decision is idempotent and does not
 test('Progress review revalidates saved Main WBS against the linked Activity', () => {
   const reviewFn = extractFunction('apiReviewProgressLog');
   assert.match(reviewFn, /Progress log Module no longer matches the linked activity/);
-  assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Main WBS'\)/);
+  assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Module'\)/);
 });
 
 test('Progress Log save and review endpoints enforce the immutable scope and decision guards', () => {
