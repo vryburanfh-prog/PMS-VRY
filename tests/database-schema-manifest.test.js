@@ -417,3 +417,20 @@ test('retired Sub-WBS contract is absent from every active runtime source entry 
   const databaseSource = fs.readFileSync(path.join(root, 'Database.gs'), 'utf8');
   assert.doesNotMatch(databaseSource, /SUB_WBS\s*:/);
 });
+
+const presentationSource = fs.readFileSync(path.join(root, 'Presentation.html'), 'utf8');
+const indexHtmlSource = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+test('canonical hierarchy terminology and physical storage mapping remain aligned', () => {
+  assert.deepEqual(manifest.architecture.executionHierarchy,
+    ['Project', 'Module', 'Activity', 'Task', 'Sub-Task']);
+  assert.deepEqual(manifest.architecture.executionHierarchyRules.internalStorageMapping, {
+    Module: 'Main_WBS / Main_WBS_ID',
+    Task: 'Sub_Activities / Sub_Activity_ID',
+    'Sub-Task': 'Tasks / Task_ID'
+  });
+  for (const html of [presentationSource, indexHtmlSource]) {
+    assert.match(html, /Active hierarchy: Project → Module → Activity → Task → Sub-Task/);
+    assert.doesNotMatch(html, /Main WBS|Sub-Activity|Sub WBS|Activities Schedule|Sub Activities/);
+  }
+});
