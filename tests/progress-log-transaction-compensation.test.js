@@ -147,7 +147,7 @@ test('Progress review uses compare-before-restore and verifies both persisted af
   const body = extractFunction('apiReviewProgressLog');
   assert.match(body, /progressPersistedFieldsMatch_\(persistedLog, expectedLogAfterImage, Object\.keys\(patch\)\)/);
   assert.match(body, /progressPersistedFieldsMatch_\(persistedActivity, expectedActivityAfterImage, Object\.keys\(actPatch\)\)/);
-  assert.match(body, /restoreProgressLogIfUnchanged_\(logId, pid, prevClean, expectedLogAfterImage\)/);
+  assert.match(body, /restoreProgressLogIfUnchanged_\\(logId, pid, prevClean, patch\\)/);
   assert.match(body, /restoreProgressLogActivityIfUnchanged_\(existing\.Activity_ID, pid, activitySnapshot, expectedActivityAfterImage\)/);
   assert.match(body, /restored hierarchy progress/);
   assert.doesNotMatch(body, /updateRecordById_\(DB_CONFIG\.TABS\.PROGRESS_UPDATES, 'Log_ID', logId, existing\)/,
@@ -160,6 +160,7 @@ test('progress persisted-field comparison normalizes checkbox, numeric and date 
   const vm = require('node:vm');
   const helper = extractFunction('progressPersistedFieldsMatch_');
   const context = {
+    Date,
     getMasterSpreadsheet_: () => ({ getSpreadsheetTimeZone: () => 'Asia/Shanghai' }),
     formatDatabaseCellValue_: value => value.toISOString().slice(0, 10)
   };
