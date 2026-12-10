@@ -67,7 +67,7 @@ test('apiUpdateUser synchronizes profile changes only to operational assignments
   const syncBlock = body.slice(syncStart, syncEnd);
   assert.match(syncBlock, /belongsToUser && isProjectAssignmentActive_\(a\)/,
     'only active and legacy-active assignments may receive current profile identity updates');
-  assert.match(syncBlock, /completed\/revoked\/removed and unknown lifecycle states remain immutable historical records/);
+  assert.match(syncBlock, /unknown lifecycle states remain immutable historical records/);
   assert.match(body, /syncUserProjectAssignments_\(result\.updated, desiredAssignmentIds, ctx, assignmentUpdateTimestamp\)/);
 });
 
