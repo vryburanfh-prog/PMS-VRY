@@ -1042,7 +1042,7 @@ test('financial, procurement and workload writes validate Main WBS references be
   const workload = code.slice(start, end < 0 ? code.length : end);
   const validation = "findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', record.Main_WBS_ID)";
   assert.ok(workload.includes(validation), 'workload must resolve the direct Main WBS');
-  assert.ok(workload.includes("assertRecordProjectOwnership_(main, pid, 'Workload Main WBS')"));
+  assert.ok(workload.includes("assertRecordProjectOwnership_(main, pid, 'Workload Module')"));
   assert.ok(workload.indexOf(validation) < workload.indexOf('saveRecordAndAuditUnderLock_'),
     'workload must validate Main WBS before writing');
 });
