@@ -522,6 +522,7 @@ test('EVM create transaction removes a partially written record when the sheet a
     deleteRecordsByIds_: (tab, field, ids) => {
       for (let i = rows.length - 1; i >= 0; i--) if (ids.includes(rows[i][field])) rows.splice(i, 1);
     },
+    findRecordRowById_: (_tab, field, id) => rows.find(row => String(row[field]) === String(id)) || null,
     evmPriorAuditIds_: () => [],
     evmWriteAudit_: () => { throw new Error('audit must not run after failed insert'); },
     evmRemoveFailedAudit_: () => {}
@@ -549,6 +550,7 @@ test('EVM create transaction removes a partially persisted audit entry after wri
       const target = tab === 'Evidence' ? rows : audits;
       for (let i = target.length - 1; i >= 0; i--) if (ids.map(String).includes(String(target[i][field]))) target.splice(i, 1);
     },
+    findRecordRowById_: (_tab, field, id) => rows.find(row => String(row[field]) === String(id)) || null,
     evmPriorAuditIds_: () => ['AUD-OLD'],
     evmWriteAudit_: () => { audits.push({ Audit_ID: 'AUD-NEW' }); throw new Error('injected audit flush failure'); },
     evmRemoveFailedAudit_: (_action, _id, prior) => {
@@ -561,6 +563,53 @@ test('EVM create transaction removes a partially persisted audit entry after wri
     /injected audit flush failure/);
   assert.equal(rows.length, 0);
   assert.deepEqual(audits.map(row => row.Audit_ID), ['AUD-OLD']);
+});
+
+
+test('EVM create transaction refuses to delete a mismatched same-ID row during after-image failure', () => {
+  const start = source.indexOf('function evmPersistNewRecordAndAuditUnderLock_(');
+  const end = source.indexOf('\nfunction evmPersistUpdateAndAuditUnderLock_(', start);
+  const rows = [];
+  let auditCalls = 0;
+  const context = {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'EVM-MISMATCH';
+      rows.push(Object.assign({}, record, { Description: 'changed externally' }));
+      return 'EVM-MISMATCH';
+    },
+    findRecordRowById_: (_tab, field, id) => rows.find(row => String(row[field]) === String(id)) || null,
+    deleteRecordsByIds_: () => { throw new Error('must not delete the replacement row'); },
+    evmPriorAuditIds_: () => [],
+    evmWriteAudit_: () => { auditCalls++; },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('Evidence', 'EVM_Evidence_ID', 'EVM-EV', 5,
+    { EVM_Evidence_ID: '', Description: 'expected' }, {}, 'CREATE_EVM', 'test'),
+    /automatic rollback was incomplete.*changed outside the transaction after-image/);
+  assert.equal(rows.length, 1, 'same-ID replacement must remain for Administrator review');
+  assert.equal(auditCalls, 0, 'audit must not be written when create after-image is mismatched');
+});
+
+test('EVM update transaction verifies its persisted after-image before audit', () => {
+  const start = source.indexOf('function evmPersistUpdateAndAuditUnderLock_(');
+  const end = source.indexOf('\nfunction evmNormalizePeriods_(', start);
+  const before = { EV_Evidence_ID: 'EVM-VERIFY', Project_ID: 'P-1', Approval_Status: 'Submitted', Record_Revision: 1 };
+  const row = Object.assign({}, before);
+  let auditCalls = 0;
+  const context = {
+    evmPriorAuditIds_: () => [],
+    findRecordRowById_: () => Object.assign({}, row),
+    updateRecordById_: (_tab, _field, _id, patch) => { row.Approval_Status = 'Suspended'; },
+    evmWriteAudit_: () => { auditCalls++; },
+    evmRemoveFailedAudit_: () => {}
+  };
+  const persist = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => persist('Evidence', 'EV_Evidence_ID', 'EVM-VERIFY', before,
+    { Approval_Status: 'Approved', Record_Revision: 2 }, {}, 'REVIEW_EVM', 'test'),
+    /automatic rollback was incomplete.*changed outside the expected transaction after-image/);
+  assert.equal(row.Approval_Status, 'Suspended');
+  assert.equal(auditCalls, 0, 'audit must not be written when update after-image is mismatched');
 });
 
 test('EVM update transaction restores the before-image and removes only the failed audit entry', () => {
@@ -705,6 +754,7 @@ test('EVM create transaction reports incomplete rollback when a partially persis
       throw new Error('injected EVM create write failure');
     },
     deleteRecordsByIds_: () => { throw new Error('injected EVM create compensation failure'); },
+    findRecordRowById_: (_tab, field, id) => rows.find(row => String(row[field]) === String(id)) || null,
     evmPriorAuditIds_: () => [],
     evmWriteAudit_: () => { throw new Error('audit must not run'); },
     evmRemoveFailedAudit_: () => {}
