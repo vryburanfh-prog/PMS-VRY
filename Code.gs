@@ -1550,8 +1550,8 @@ function apiToggleUserStatus(userId, setActive, reason) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    // Authorization, target read, invariant check, status write, and session
-    // revocation must be serialized with administrator deletion and updates.
+    // Authorization, schema preflight, identity checks, and all related writes
+    // are serialized with administrator deletion and updates.
     const ctx = assertPermission_('Users_Admin', 'edit', null);
     if (!userId) throw new Error('User ID is required.');
     const id = String(userId).trim();
@@ -1559,12 +1559,28 @@ function apiToggleUserStatus(userId, setActive, reason) {
       throw new Error('You cannot deactivate your own active Administrator account.');
     }
 
+    const ss = getMasterSpreadsheet_();
+    function requireExactHeaders(tabName, requiredHeaders) {
+      const sheet = ss.getSheetByName(tabName);
+      if (!sheet) throw new Error('Database table not found: ' + tabName);
+      const lastColumn = sheet.getLastColumn();
+      const headers = lastColumn > 0
+        ? sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(function (value) { return String(value || '').trim(); })
+        : [];
+      const missing = requiredHeaders.filter(function (header) { return headers.indexOf(header) === -1; });
+      if (missing.length) {
+        throw new Error('Database schema mismatch in ' + tabName + ': missing exact required column(s): ' +
+          missing.join(', ') + '. Header names are case-sensitive; expected the source-defined schema.');
+      }
+      return headers;
+    }
+    requireExactHeaders(DB_CONFIG.TABS.USERS, ['User_ID', 'Is_Active', 'Updated_At']);
     const targetUser = findRecordRowById_(DB_CONFIG.TABS.USERS, 'User_ID', id);
     if (!targetUser) throw new Error('User not found.');
+
     const targetRole = normalizeRoleName_(targetUser.Role_Name || targetUser.Role_ID);
     const targetIsActiveTrustedAdmin = targetRole === 'Administrator' &&
       isTruthySheetFlag_(targetUser.Is_Active) && isTrustedAdministratorEmail_(targetUser.Email);
-
     if (!setActive && targetIsActiveTrustedAdmin) {
       const activeTrustedAdmins = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (u) {
         return normalizeRoleName_(u.Role_Name || u.Role_ID) === 'Administrator' &&
@@ -1575,20 +1591,46 @@ function apiToggleUserStatus(userId, setActive, reason) {
       }
     }
 
+    const assignmentHeaders = requireExactHeaders(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS,
+      ['Assignment_ID', 'User_ID', 'User_Email', 'Assignment_Status', 'Is_Active', 'Last_Updated']);
+    const allAssignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+    assertUniqueVisibleRowIds_(allAssignmentRows, 'Assignment_ID', 'User status assignment preflight');
+    const targetEmail = String(targetUser.Email || '').trim().toLowerCase();
+    const relatedAssignments = allAssignmentRows.filter(function (row) {
+      return String(row.User_ID || '').trim() === id ||
+        (targetEmail && String(row.User_Email || '').trim().toLowerCase() === targetEmail);
+    }).map(function (row) { return Object.assign({}, row); });
+    const assignmentBeforeImages = !setActive ? relatedAssignments.filter(function (row) {
+      const status = String(row.Assignment_Status == null ? '' : row.Assignment_Status).trim().toLowerCase();
+      const statusInactive = ['inactive', 'revoked', 'removed', 'false', '0'].indexOf(status) !== -1;
+      const flagActive = row.Is_Active === undefined || row.Is_Active === ''
+        ? true : isTruthySheetFlag_(row.Is_Active);
+      // Normalize either-sided inconsistencies to inactive when the account is disabled.
+      return !statusInactive || flagActive;
+    }) : [];
+    assignmentBeforeImages.forEach(function (row) {
+      if (!String(row.Assignment_ID || '').trim()) {
+        throw new Error('Cannot deactivate user: a related Project_Assignments row has no Assignment_ID.');
+      }
+    });
+
     const oldSessions = !setActive
-      ? assertUserAuthSessionIdentitiesUnique_(id).map(function (r) { return Object.assign({}, r); })
+      ? assertUserAuthSessionIdentitiesUnique_(id).map(function (row) { return Object.assign({}, row); })
       : [];
     const oldTrustedAdminEmails = getTrustedAdminEmails_().slice();
     const auditAction = setActive ? 'ACTIVATE_USER' : 'DEACTIVATE_USER';
-    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
-      return String(r.Action || '') === auditAction &&
-        String(r.Module_Name || '') === 'Users_Admin' &&
-        String(r.Record_ID || '') === id;
-    }).map(function (r) { return String(r.Audit_ID || '').trim(); });
+    const priorAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+      return String(row.Action || '') === auditAction &&
+        String(row.Module_Name || '') === 'Users_Admin' &&
+        String(row.Record_ID || '') === id;
+    }).map(function (row) { return String(row.Audit_ID || '').trim(); });
     let auditAttempted = false;
     let sessionRevocationTimestamp = '';
     let sessionRevocationAttempted = false;
+    let assignmentMutationAttempted = false;
+    let assignmentTimestamp = '';
     let result = null;
+    let verifiedUser = null;
     try {
       if (setActive && targetRole === 'Administrator') addTrustedAdminEmail_(targetUser.Email);
       const activeFlagStr = setActive ? 'TRUE' : 'FALSE';
@@ -1596,11 +1638,61 @@ function apiToggleUserStatus(userId, setActive, reason) {
         Is_Active: activeFlagStr,
         Updated_At: getNowTimestamp_()
       });
+
+      // Deactivation revokes all currently active (or inconsistent) project
+      // assignments. Activation does not resurrect historical assignments;
+      // an Administrator must explicitly assign projects again.
+      if (assignmentBeforeImages.length) {
+        assignmentTimestamp = getNowTimestamp_();
+        assignmentMutationAttempted = true;
+        batchUpdateRecordsById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID',
+          assignmentBeforeImages.map(function (row) {
+            return {
+              id: row.Assignment_ID,
+              updates: { Assignment_Status: 'Inactive', Is_Active: 'FALSE', Last_Updated: assignmentTimestamp }
+            };
+          }));
+      }
+
       if (!setActive) {
         sessionRevocationTimestamp = getNowTimestamp_();
         sessionRevocationAttempted = true;
         revokeUserAuthSessions_(id, sessionRevocationTimestamp);
       }
+
+      invalidateTableCache_(DB_CONFIG.TABS.USERS);
+      const userMatches = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (row) {
+        return String(row.User_ID || '').trim() === id;
+      });
+      if (userMatches.length !== 1 || isTruthySheetFlag_(userMatches[0].Is_Active) !== setActive) {
+        throw new Error('User status read-back did not match the requested state in the Users sheet.');
+      }
+      verifiedUser = Object.assign({}, userMatches[0]);
+
+      if (assignmentMutationAttempted) {
+        invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+        const currentAssignments = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+        assignmentBeforeImages.forEach(function (before) {
+          const assignmentId = String(before.Assignment_ID || '').trim();
+          const matches = currentAssignments.filter(function (row) {
+            return String(row.Assignment_ID || '').trim() === assignmentId;
+          });
+          if (matches.length !== 1) throw new Error('Assignment_ID is missing or ambiguous after deactivation: ' + assignmentId);
+          const current = matches[0];
+          const transactionFields = { Assignment_Status: true, Is_Active: true, Last_Updated: true };
+          const beforeKeys = Object.keys(before).filter(function (key) { return key !== '_rowIndex' && !transactionFields[key]; }).sort();
+          const currentKeys = Object.keys(current).filter(function (key) { return key !== '_rowIndex' && !transactionFields[key]; }).sort();
+          const same = function (left, right) { return String(left == null ? '' : left) === String(right == null ? '' : right); };
+          if (beforeKeys.length !== currentKeys.length || !beforeKeys.every(function (key, index) {
+            return key === currentKeys[index] && same(before[key], current[key]);
+          })) throw new Error('Unrelated assignment fields changed during deactivation: ' + assignmentId);
+          if (!same(current.Assignment_Status, 'Inactive') || !same(current.Is_Active, 'FALSE') ||
+              !same(current.Last_Updated, assignmentTimestamp)) {
+            throw new Error('Project assignment read-back did not match the inactive after-image: ' + assignmentId);
+          }
+        });
+      }
+
       auditAttempted = true;
       writeAuditLog_(
         ctx,
@@ -1608,10 +1700,14 @@ function apiToggleUserStatus(userId, setActive, reason) {
         'Users_Admin',
         id,
         result.previous,
-        result.updated,
-        reason || (setActive ? 'Reactivated user account' : 'Deactivated/removed user access')
+        verifiedUser,
+        reason || (setActive ? 'Reactivated user account' : 'Deactivated user access and project assignments')
       );
-      return { success: true, user: result.updated };
+      return {
+        success: true,
+        user: verifiedUser,
+        assignments: { deactivated: assignmentBeforeImages.length, reactivationRequiresExplicitReassignment: setActive }
+      };
     } catch (error) {
       const rollbackErrors = [];
       function attemptRollback(label, action) {
@@ -1619,6 +1715,40 @@ function apiToggleUserStatus(userId, setActive, reason) {
           rollbackErrors.push(label + ': ' + rollbackError.message);
         }
       }
+      attemptRollback('project assignments', function () {
+        if (!assignmentMutationAttempted) return;
+        invalidateTableCache_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS);
+        const currentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+        assignmentBeforeImages.forEach(function (before) {
+          const assignmentId = String(before.Assignment_ID || '').trim();
+          const matches = currentRows.filter(function (row) {
+            return String(row.Assignment_ID || '').trim() === assignmentId;
+          });
+          if (matches.length !== 1) throw new Error('Assignment_ID is missing or ambiguous during rollback: ' + assignmentId);
+          const current = matches[0];
+          const transactionFields = { Assignment_Status: true, Is_Active: true, Last_Updated: true };
+          const beforeKeys = Object.keys(before).filter(function (key) { return key !== '_rowIndex' && !transactionFields[key]; }).sort();
+          const currentKeys = Object.keys(current).filter(function (key) { return key !== '_rowIndex' && !transactionFields[key]; }).sort();
+          const same = function (left, right) { return String(left == null ? '' : left) === String(right == null ? '' : right); };
+          if (beforeKeys.length !== currentKeys.length || !beforeKeys.every(function (key, index) {
+            return key === currentKeys[index] && same(before[key], current[key]);
+          })) throw new Error('Assignment differs from its before-image; restoration is unsafe: ' + assignmentId);
+          const restore = {};
+          [['Assignment_Status', 'Inactive'], ['Is_Active', 'FALSE'], ['Last_Updated', assignmentTimestamp]].forEach(function (pair) {
+            const key = pair[0], expected = pair[1];
+            const original = before[key] == null ? '' : before[key];
+            const actual = current[key] == null ? '' : current[key];
+            if (String(actual) === String(original)) return;
+            if (String(actual) !== String(expected)) {
+              throw new Error('Assignment field ' + key + ' changed after deactivation; restoration is unsafe: ' + assignmentId);
+            }
+            restore[key] = before[key];
+          });
+          if (Object.keys(restore).length) {
+            updateRecordById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignmentId, restore);
+          }
+        });
+      });
       attemptRollback('user active flag', function () {
         if (!result) return;
         invalidateTableCache_(DB_CONFIG.TABS.USERS);
@@ -1638,9 +1768,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
         }).sort();
         if (originalKeys.length !== currentKeys.length || !originalKeys.every(function (key, index) {
           return key === currentKeys[index] && same(current[key], targetUser[key]);
-        })) {
-          throw new Error('User profile differs from the status-change before-image; restoration is unsafe');
-        }
+        })) throw new Error('User profile differs from the status-change before-image; restoration is unsafe');
         const originalActive = String(targetUser.Is_Active == null ? '' : targetUser.Is_Active);
         const expectedActive = setActive ? 'TRUE' : 'FALSE';
         const originalUpdatedAt = String(targetUser.Updated_At == null ? '' : targetUser.Updated_At);
@@ -1655,9 +1783,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
         const restorePatch = {};
         if (currentActive !== originalActive) restorePatch.Is_Active = targetUser.Is_Active;
         if (currentUpdatedAt !== originalUpdatedAt) restorePatch.Updated_At = targetUser.Updated_At;
-        if (Object.keys(restorePatch).length) {
-          updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, restorePatch);
-        }
+        if (Object.keys(restorePatch).length) updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, restorePatch);
       });
       attemptRollback('authentication sessions', function () {
         if (!sessionRevocationAttempted) return;
@@ -1668,9 +1794,6 @@ function apiToggleUserStatus(userId, setActive, reason) {
           if (!sessionId || snapshotIds[sessionId]) sessionErrors.push('Invalid or duplicate Session_ID in rollback snapshot: ' + (sessionId || '[missing]'));
           else snapshotIds[sessionId] = true;
         });
-
-        // Remove sessions created during the deactivation window, but keep
-        // each cleanup independent so original sessions are still checked.
         try {
           invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
           const current = getTableRecords_(DB_CONFIG.TABS.AUTH_SESSIONS) || [];
@@ -1690,7 +1813,6 @@ function apiToggleUserStatus(userId, setActive, reason) {
         } catch (scanError) {
           sessionErrors.push('New session scan: ' + String(scanError && scanError.message || scanError));
         }
-
         oldSessions.forEach(function (session) {
           const sessionId = String(session.Session_ID || '').trim();
           try {
@@ -1725,17 +1847,15 @@ function apiToggleUserStatus(userId, setActive, reason) {
       });
       attemptRollback('activation audit entry', function () {
         if (!auditAttempted) return;
-        // A failed audit append may have reached Sheets before throwing.
-        // Refresh before locating the row to compensate.
         invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
         const priorIds = {};
         priorAuditIds.forEach(function (auditId) { priorIds[auditId] = true; });
-        const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (r) {
-          return String(r.Action || '') === auditAction &&
-            String(r.Module_Name || '') === 'Users_Admin' &&
-            String(r.Record_ID || '') === id &&
-            !priorIds[String(r.Audit_ID || '').trim()];
-        }).map(function (r) { return r.Audit_ID; });
+        const newAuditIds = (getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || []).filter(function (row) {
+          return String(row.Action || '') === auditAction &&
+            String(row.Module_Name || '') === 'Users_Admin' &&
+            String(row.Record_ID || '') === id &&
+            !priorIds[String(row.Audit_ID || '').trim()];
+        }).map(function (row) { return row.Audit_ID; });
         deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds);
       });
       if (rollbackErrors.length) {
@@ -1744,12 +1864,10 @@ function apiToggleUserStatus(userId, setActive, reason) {
       }
       throw error;
     }
-    return { success: true, user: result.updated };
   } finally {
     lock.releaseLock();
   }
 }
-
 function assertPrivilegedManagementRole_(projectId) {
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error((ctx && ctx.error) || 'Authentication required.');
