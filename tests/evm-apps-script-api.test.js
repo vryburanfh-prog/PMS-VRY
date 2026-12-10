@@ -37,6 +37,43 @@ test('EVM project access rejects both archived flag and Archived project status'
  assert.ok(guard.includes("String(project.Project_Status || '').trim().toLowerCase() === 'archived'"));
 });
 
+test('EVM cost-baseline revisions require an approved cost-impacting change request used only once', () => {
+  const helperStart = source.indexOf('function evmAssertApprovedCostChangeRequest_(');
+  const helperEnd = source.indexOf('\\nfunction ', helperStart + 10);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'cost change-request guard must exist');
+  const helper = source.slice(helperStart, helperEnd);
+  const context = {
+    DB_CONFIG: { TABS: { CHANGE_REQUESTS: 'Change_Requests', EVM_COST_BASELINES: 'EVM_Cost_Baselines' } },
+    evmFindOwnedRecord_: (_tab, _field, id, projectId) => {
+      assert.equal(id, 'CR-1');
+      assert.equal(projectId, 'P-1');
+      return context.change;
+    },
+    getTableRecords_: tab => tab === 'EVM_Cost_Baselines' ? context.baselines : []
+  };
+  context.change = {
+    Status: 'Approved',
+    Impact_Assessment_JSON: JSON.stringify({ cost: { affected: true, summary: 'Approved budget impact' } })
+  };
+  context.baselines = [];
+  vm.runInNewContext(helper, context);
+  assert.equal(context.evmAssertApprovedCostChangeRequest_('P-1', 'CR-1', ''), context.change);
+  context.change.Status = 'Submitted';
+  assert.throws(() => context.evmAssertApprovedCostChangeRequest_('P-1', 'CR-1', ''), /must already be approved/);
+  context.change.Status = 'Approved';
+  context.change.Impact_Assessment_JSON = JSON.stringify({ cost: { affected: false, summary: 'No cost impact' } });
+  assert.throws(() => context.evmAssertApprovedCostChangeRequest_('P-1', 'CR-1', ''), /explicit cost impact assessment/);
+  context.change.Impact_Assessment_JSON = JSON.stringify({ cost: { affected: true, summary: 'Approved budget impact' } });
+  context.baselines = [{ Project_ID: 'P-1', Source_Change_Request_ID: 'CR-1', Status: 'Approved', Cost_Baseline_ID: 'EVM-CB-1' }];
+  assert.throws(() => context.evmAssertApprovedCostChangeRequest_('P-1', 'CR-1', ''), /only one approved EVM cost-baseline revision/);
+  assert.equal(context.evmAssertApprovedCostChangeRequest_('P-1', 'CR-1', 'EVM-CB-1'), context.change,
+    'the current baseline is excluded during its own approval check');
+  const create = source.slice(source.indexOf('function apiCreateEvmCostBaseline('), source.indexOf('function apiApproveEvmCostBaseline('));
+  const approve = source.slice(source.indexOf('function apiApproveEvmCostBaseline('), source.indexOf('function apiCreateEvmEarnedValueEvidence('));
+  assert.ok(create.includes('evmAssertApprovedCostChangeRequest_('));
+  assert.ok(approve.includes('evmAssertApprovedCostChangeRequest_('));
+});
+
 test('EVM approvals enforce submitter and approver separation', () => {
   assert.ok(source.includes('The baseline creator cannot approve their own baseline.'));
   assert.ok(source.includes('The evidence submitter cannot approve their own evidence.'));
