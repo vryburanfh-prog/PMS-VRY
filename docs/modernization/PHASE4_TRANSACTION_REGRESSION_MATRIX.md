@@ -1,3 +1,19 @@
+## Superseding transaction checkpoint — EVM cost-baseline governance — 2026-12-10
+
+**Exact source/test head:** `7d5a570715fa15eb80810ca1255f88cd005c5f78`
+
+| Transaction boundary | Regression contract |
+|---|---|
+| Cost-baseline draft creation | A supplied Change Request must be project-owned, Approved, and explicitly mark `cost.affected = true` with a non-empty impact summary. |
+| Cost-baseline approval | The cost-impact and approval checks are repeated at approval time; a stale draft cannot rely solely on its creation-time validation. |
+| Change Request reuse | One approved Change Request cannot authorize more than one approved EVM cost-baseline revision. The baseline currently being approved is excluded from the duplicate-use check. |
+
+Project Controls: **879/879** ([#48503333356](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503333356)); PMO Snapshot Insert Integrity: **239/239** ([#48503333334](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503333334)); Project Health unchanged at **247/247** ([#48499365897](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499365897)); handover package succeeded ([#48503333335](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503333335)). Combined: **1,365 passed / 0 failed**; the unchanged Health suite was not rerun for this source slice.
+
+Source-level Node/VM/mock/static checks only; no live Apps Script/Sheets acceptance is claimed.
+
+---
+
 # Phase 4 — Transaction and Rollback Regression Coverage Matrix
 
 **Review date:** 2026-12-09  
