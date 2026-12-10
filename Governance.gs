@@ -160,11 +160,11 @@ function assertGovernanceActiveExecutionReference_(projectId, activityIdValue, l
     throw new Error(label + ' is archived and cannot receive new or updated quality records.');
   }
   const mainId = String(activity.Main_WBS_ID || '').trim();
-  if (!mainId) throw new Error(label + ' has no Main WBS parent.');
+  if (!mainId) throw new Error(label + ' has no Module parent.');
   const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
-  assertRecordProjectOwnership_(main, projectId, label + ' Main WBS');
+  assertRecordProjectOwnership_(main, projectId, label + ' Module');
   if (main.Is_Archived === true || ['TRUE', 'YES', '1'].indexOf(String(main.Is_Archived || '').trim().toUpperCase()) !== -1) {
-    throw new Error(label + ' Main WBS is archived.');
+    throw new Error(label + ' Module is archived.');
   }
   return activity;
 }
@@ -1236,18 +1236,18 @@ function apiRecordQualityAcceptance(projectId, payload) {
     const suppliedActivityId = activityId;
     if (subActivityId) {
       const sub = findOptionalRecordRowById_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', subActivityId);
-      assertRecordProjectOwnership_(sub, projectId, 'Acceptance Sub-Activity');
+      assertRecordProjectOwnership_(sub, projectId, 'Acceptance Task');
       activityId = String(sub.Activity_ID || '').trim();
-      if (suppliedActivityId && suppliedActivityId !== activityId) throw new Error('Acceptance Activity_ID must match the Sub-Activity ancestry.');
-      if (String(sub.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Sub-Activities cannot receive quality acceptance.');
+      if (suppliedActivityId && suppliedActivityId !== activityId) throw new Error('Acceptance Activity_ID must match the Task ancestry.');
+      if (String(sub.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Tasks cannot receive quality acceptance.');
       const subAncestry = resolveExecutionParent_('ACTIVITY', activityId, projectId);
       if (String(sub.Main_WBS_ID || '').trim() !== String(subAncestry.Main_WBS_ID || '').trim()) {
-        throw new Error('Acceptance Sub-Activity Main WBS ancestry is inconsistent.');
+        throw new Error('Acceptance Task Module ancestry is inconsistent.');
       }
     }
     if (taskId) {
       const task = findOptionalRecordRowById_(DB_CONFIG.TABS.TASKS, 'Task_ID', taskId);
-      assertRecordProjectOwnership_(task, projectId, 'Acceptance Task');
+      assertRecordProjectOwnership_(task, projectId, 'Acceptance Sub-Task');
       const taskParentType = String(task.Parent_Type || '').trim().toUpperCase() ||
         (String(task.Sub_Activity_ID || '').trim() ? 'SUB_ACTIVITY' :
          String(task.Activity_ID || '').trim() ? 'ACTIVITY' : 'MAIN_WBS');
@@ -1258,12 +1258,12 @@ function apiRecordQualityAcceptance(projectId, payload) {
       if (String(task.Main_WBS_ID || '').trim() !== String(taskAncestry.Main_WBS_ID || '').trim() ||
           String(task.Activity_ID || '').trim() !== String(taskAncestry.Activity_ID || '').trim() ||
           String(task.Sub_Activity_ID || '').trim() !== String(taskAncestry.Sub_Activity_ID || '').trim()) {
-        throw new Error('Acceptance Task hierarchy ancestry is inconsistent.');
+        throw new Error('Acceptance Sub-Task hierarchy ancestry is inconsistent.');
       }
       const taskActivityId = String(taskAncestry.Activity_ID || '').trim();
-      if (suppliedActivityId && suppliedActivityId !== taskActivityId) throw new Error('Acceptance Task Activity ancestry is inconsistent.');
+      if (suppliedActivityId && suppliedActivityId !== taskActivityId) throw new Error('Acceptance Sub-Task Activity ancestry is inconsistent.');
       activityId = taskActivityId;
-      if (String(task.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Tasks cannot receive quality acceptance.');
+      if (String(task.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Archived Sub-Tasks cannot receive quality acceptance.');
     }
     if (activityId) {
       const parentActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
@@ -1306,7 +1306,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
           return parentType === 'SUB_ACTIVITY' && parentId === subActivityId;
         });
         if (hasTasks) {
-          throw new Error('Accepted Quantity-Based Accomplishment requires acceptance at a leaf execution node; this Sub-Activity has active Tasks.');
+          throw new Error('Accepted Quantity-Based Accomplishment requires acceptance at a leaf execution node; this Task has active Sub-Tasks.');
         }
       }
     }
@@ -1341,7 +1341,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
     );
     // Accepted quantities are source inputs to the project progress engine.
     // Recalculate immediately so dashboards and downstream EVM reads do not
-    // remain stale until an unrelated Activity/Task save occurs.
+    // remain stale until an unrelated Activity/Sub-Task save occurs.
     try {
       const rollSummary = recalculateProjectProgressEngine_(String(projectId));
       return { success: true, acceptanceId: id, status: 'Accepted',
