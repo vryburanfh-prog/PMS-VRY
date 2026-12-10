@@ -1163,6 +1163,25 @@ function apiAdminResetPassword(userId, newPassword) {
         Updated_At: getNowTimestamp_()
       };
       updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, resetCredentialPatch);
+      invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+      const updatedCredentialMatches = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (row) {
+        return String(row.Credential_ID || '').trim() === String(oldCredential.Credential_ID || '').trim();
+      });
+      if (updatedCredentialMatches.length !== 1) throw new Error('Password reset credential read-back is missing or ambiguous.');
+      const updatedCredential = updatedCredentialMatches[0];
+      const resetFieldMap = Object.create(null);
+      Object.keys(resetCredentialPatch).forEach(function (key) { resetFieldMap[key] = true; });
+      const originalKeys = Object.keys(oldCredential).filter(function (key) { return key !== '_rowIndex'; }).sort();
+      const updatedKeys = Object.keys(updatedCredential).filter(function (key) { return key !== '_rowIndex'; }).sort();
+      const credentialMismatches = originalKeys.filter(function (key, index) {
+        const expected = Object.prototype.hasOwnProperty.call(resetCredentialPatch, key)
+          ? resetCredentialPatch[key] : oldCredential[key];
+        return updatedKeys[index] !== key ||
+          String(updatedCredential[key] == null ? '' : updatedCredential[key]) !== String(expected == null ? '' : expected);
+      });
+      if (originalKeys.length !== updatedKeys.length || credentialMismatches.length) {
+        throw new Error('Password reset credential read-back did not match the intended after-image: ' + credentialMismatches.join(', '));
+      }
       sessionRevocationTimestamp = getNowTimestamp_();
       sessionRevocationAttempted = true;
       revokeUserAuthSessions_(userId, sessionRevocationTimestamp);
