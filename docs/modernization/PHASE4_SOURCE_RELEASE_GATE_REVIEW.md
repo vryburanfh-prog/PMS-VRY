@@ -1,3 +1,23 @@
+## Superseding checkpoint — Portfolio and archive visibility — 2026-12-10
+
+**PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
+**Exact source/test head:** `07ff6a21f3b0fd1d90446014a8bedafd56f4ceac`  
+**Disposition:** Portfolio, Project Register, executive dashboard, PMO digest, and WBS-reference archive visibility are source-level regression-green. PR remains Draft/Open/Unmerged.
+
+| Validation | Result |
+|---|---:|
+| Project Controls | 881/881 passed — [run #48505114602](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114602) |
+| Project Health | 248/248 passed — [run #48505114703](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114703) |
+| PMO Snapshot Insert Integrity | 239/239 passed — [run #48505114769](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114769) |
+| **Total** | **1,368 passed / 0 failed** |
+| Phase 4 handover package | Successful — [run #48505114578](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48505114578) |
+
+The archive correction normalizes Boolean/TRUE/YES/1 flags, explicitly restricts archived Project Register reads, excludes archived projects from default executive/digest scope, and aligns WBS-reference lists across the reviewed modules.
+
+All checks are Node/VM/mock/static CI. They do not verify deployed Apps Script behavior, real identity/authorization, browser acceptance, or live Sheets operations. No TEST source synchronization, database mutation, WebApp deployment, LIVE change, merge, or paid service occurred. The remaining Phase 4 reporting audit and final release-gate reconciliation are still open.
+
+---
+
 ## Superseding checkpoint — Governance approver eligibility — 2026-12-10
 
 **PR:** [#108](https://github.com/vryburanfh-prog/PMS-VRY/pull/108) — `pms-modernization/phase4-integration-workflow`  
