@@ -83,10 +83,16 @@ function auditPmsDatabaseSchemaReadOnly_(spreadsheetId) {
     };
   });
 
+  const hierarchy = manifest.architecture && manifest.architecture.executionHierarchy || [];
+  const expectedHierarchy = ['Project', 'Module', 'Activity', 'Task', 'Sub-Task'];
+  const hierarchyMatch = JSON.stringify(hierarchy) === JSON.stringify(expectedHierarchy);
   const headerMismatchTables = tables.filter(table => table.status === 'HEADER_MISMATCH').map(table => table.sheetName);
   const totalDataRows = tables.reduce((sum, table) => sum + (table.rowCount || 0), 0);
   return {
-    success: missingTabs.length === 0 && unexpectedTabs.length === 0 && headerMismatchTables.length === 0,
+    success: missingTabs.length === 0 && unexpectedTabs.length === 0 && headerMismatchTables.length === 0 && hierarchyMatch,
+    hierarchyMatch: hierarchyMatch,
+    expectedExecutionHierarchy: expectedHierarchy,
+    actualExecutionHierarchy: hierarchy,
     readOnly: true,
     schemaVersion: manifest.manifestVersion,
     expectedTabCount: manifest.tables.length,
