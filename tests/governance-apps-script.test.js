@@ -711,7 +711,7 @@ test('unified action transition API enforces terminal states and audit attributi
   assert.throws(() => context.apiTransitionUnifiedAction('P-1', 'ACT-1', 'Open'), /Invalid action transition/);
 });
 
-test('quality WBS references resolve only to an active Main WBS in the same project', () => {
+test('quality WBS references resolve only to an active Module in the same project', () => {
   const records = {
     Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }]
   };
@@ -734,7 +734,7 @@ test('quality WBS references resolve only to an active Main WBS in the same proj
   assert.throws(() => context.assertGovernanceWbsReference_('P-1', 'MW-1', 'WBS'), /project ownership mismatch/);
 });
 
-test('quality inspection and NCR activity links reject archived Activity or Main WBS parents', () => {
+test('quality inspection and NCR activity links reject archived Activity or Module parents', () => {
   const records = {
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }],
     Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1', Is_Archived: 'FALSE' }]
@@ -752,7 +752,7 @@ test('quality inspection and NCR activity links reject archived Activity or Main
   assert.throws(() => context.assertGovernanceActiveExecutionReference_('P-1', 'ACT-1', 'Inspection Activity'), /archived/);
   records.Activities[0].Is_Archived = 'FALSE';
   records.Main_WBS[0].Is_Archived = 'TRUE';
-  assert.throws(() => context.assertGovernanceActiveExecutionReference_('P-1', 'ACT-1', 'NCR Activity'), /Main WBS is archived/);
+  assert.throws(() => context.assertGovernanceActiveExecutionReference_('P-1', 'ACT-1', 'NCR Activity'), /Module is archived/);
 });
 
 test('quality corrective action lifecycle requires NCR linkage and evidence-backed verification', () => {
