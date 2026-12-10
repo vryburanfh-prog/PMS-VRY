@@ -392,3 +392,35 @@ test('user creation treats Sheets checkbox booleans and TRUE/FALSE text as equiv
   assert.ok(create.includes("isTruthySheetFlag_(current[key]) !== isTruthySheetFlag_(expectedValue)"));
   assert.ok(create.includes('Created credential differs from its generated insert image'));
 });
+
+
+test('user deactivation preflights exact schema and deactivates related project assignments transactionally', () => {
+  const body = extractFunction('apiToggleUserStatus');
+  const usersSchema = body.indexOf("requireExactHeaders(DB_CONFIG.TABS.USERS, ['User_ID', 'Is_Active', 'Updated_At'])");
+  const assignmentSchema = body.indexOf("requireExactHeaders(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS");
+  const userWrite = body.indexOf("updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id");
+  const assignmentWrite = body.indexOf("batchUpdateRecordsById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS");
+  assert.ok(usersSchema >= 0 && assignmentSchema > usersSchema && userWrite > assignmentSchema);
+  assert.ok(assignmentWrite > userWrite,
+    'related project assignments must be updated as part of the same locked deactivation transaction');
+  assert.match(body, /Assignment_Status: 'Inactive', Is_Active: 'FALSE', Last_Updated: assignmentTimestamp/);
+  assert.match(body, /Project assignment read-back did not match the inactive after-image/);
+  assert.match(body, /Assignment differs from its before-image; restoration is unsafe/);
+  assert.match(body, /Assignment field ' \+ key \+ ' changed after deactivation; restoration is unsafe/);
+  assert.match(body, /user: verifiedUser/);
+  assert.match(body, /deactivated: assignmentBeforeImages\.length/);
+});
+
+test('user reactivation does not silently restore historical project assignments', () => {
+  const body = extractFunction('apiToggleUserStatus');
+  assert.match(body, /const assignmentBeforeImages = !setActive \? relatedAssignments\.filter/);
+  assert.match(body, /Activation does not resurrect historical assignments/);
+  assert.match(body, /reactivationRequiresExplicitReassignment: setActive/);
+});
+
+test('user status changes fail closed when the exact source-defined Is_Active header is absent', () => {
+  const body = extractFunction('apiToggleUserStatus');
+  assert.match(body, /Header names are case-sensitive; expected the source-defined schema/);
+  assert.match(body, /requireExactHeaders\(DB_CONFIG\.TABS\.USERS, \['User_ID', 'Is_Active', 'Updated_At'\]\)/);
+  assert.match(body, /requireExactHeaders\(DB_CONFIG\.TABS\.PROJECT_ASSIGNMENTS,[\s\S]*?'Assignment_Status', 'Is_Active', 'Last_Updated'/);
+});
