@@ -83,7 +83,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     }
   }
   assert.ok(end > start);
-  const executionRows = { SubActivities: [], Sub-Tasks: [] };
+  const executionRows = { SubActivities: [], Tasks: [] };
   const fn = vm.runInNewContext('(' + governance.slice(start, end) + ')', {
     DB_CONFIG: { TABS: { PROJECTS: 'Projects', SUB_ACTIVITIES: 'SubActivities', TASKS: 'Tasks', ACTIVITIES: 'Activities' } },
     LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock: () => {}, releaseLock: () => {} }) },
@@ -94,8 +94,8 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
     findOptionalRecordRowById_: (tab, field, id) => ({
       'SubActivities:SA-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1' },
       'SubActivities:SA-FOREIGN': { Project_ID: 'P-2', Activity_ID: 'ACT-2' },
-      'Sub-Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '' },
-      'Sub-Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '', Is_Archived: true }
+      'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '' },
+      'Tasks:T-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'M-1', Sub_Activity_ID: '', Is_Archived: true }
     })[tab + ':' + id] || null,
     getOptionalTableRecords_: tab => executionRows[tab] || [],
     getTableRecords_: () => [],
@@ -139,7 +139,7 @@ test('quality acceptance API resolves child ancestry and rejects archived or cro
   executionRows.SubActivities.push({ Project_ID: 'P-1', Activity_ID: 'ACT-1' });
   assert.throws(() => fn('P-1', { ...payload, Activity_ID: 'ACT-1' }), /leaf execution node/);
   executionRows.SubActivities.length = 0;
-  executionRows.Sub-Tasks.push({ Project_ID: 'P-1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-1' });
+  executionRows.Tasks.push({ Project_ID: 'P-1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-1' });
   assert.throws(() => fn('P-1', { ...payload, Sub_Activity_ID: 'SA-1' }), /leaf execution node/);
 });
 
@@ -164,7 +164,7 @@ test('progress recalculation restores Activity, Task and Sub-Task rows when the 
     
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Actual_Progress: 10, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
     SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Activity_ID: 'A-1', Actual_Progress: 20, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
-    Sub-Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Activity_ID: 'A-1', Sub_Activity_ID: 'SA-1', Actual_Progress: 30, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
+    Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Activity_ID: 'A-1', Sub_Activity_ID: 'SA-1', Actual_Progress: 30, Progress_Input_Initialized: false, Reported_Actual_Progress: '' }],
     AuditLogs: []
   };
   const before = JSON.parse(JSON.stringify(tables));
@@ -193,9 +193,9 @@ test('progress recalculation restores Activity, Task and Sub-Task rows when the 
       tables.SubActivities[0].Actual_Progress = 100;
       tables.SubActivities[0].Progress_Input_Initialized = true;
       tables.SubActivities[0].Reported_Actual_Progress = 20;
-      tables.Sub-Tasks[0].Actual_Progress = 100;
-      tables.Sub-Tasks[0].Progress_Input_Initialized = true;
-      tables.Sub-Tasks[0].Reported_Actual_Progress = 30;
+      tables.Tasks[0].Actual_Progress = 100;
+      tables.Tasks[0].Progress_Input_Initialized = true;
+      tables.Tasks[0].Reported_Actual_Progress = 30;
       tables.MainWbs[0].Actual_Progress = 100;
       tables.Projects[0].Overall_Actual_Progress = 100;
       return { success: true };
@@ -220,7 +220,7 @@ test('execution re-parenting fails closed while Sub-Tasks, Quality or EVM refere
     if (source[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
   }
   const tables = {
-    Sub-Tasks: [{ Project_ID: 'P1', Sub_Activity_ID: 'SA-1' }],
+    Tasks: [{ Project_ID: 'P1', Sub_Activity_ID: 'SA-1' }],
     Progress: [], Inspections: [], Acceptance: [], NCR: [], EVM: []
   };
   const context = {
@@ -247,7 +247,7 @@ test('execution re-parenting fails closed while Sub-Tasks, Quality or EVM refere
   assert.throws(() => guard('ACTIVITY', 'A-1', 'P1'), /Earned Value evidence records reference it/);
   tables.EVM = [];
   assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /Sub-Task records reference it/);
-  tables.Sub-Tasks = [];
+  tables.Tasks = [];
   tables.Acceptance = [{ Project_ID: 'P2', Sub_Activity_ID: 'SA-1' }];
   assert.throws(() => guard('SUB_ACTIVITY', 'SA-1', 'P1'), /missing or inconsistent project ownership/);
   tables.Acceptance = [{ Project_ID: 'P1', Sub_Activity_ID: 'SA-1' }];
@@ -504,7 +504,7 @@ test('execution archive fails closed on missing or foreign ownership in matching
   const archiveSource = source.slice(start, end);
   function exercise(extraTables, expectedError) {
     const tables = Object.assign({
-      Sub-Tasks: [], SubActivities: [], QualityAcceptance: [], ProgressUpdates: [],
+      Tasks: [], SubActivities: [], QualityAcceptance: [], ProgressUpdates: [],
       QualityInspections: [], QualityNcr: [], EarnedValueEvidence: [], Dependencies: [], UnifiedActions: [], AuditLogs: []
     }, extraTables || {});
     const context = {
@@ -670,7 +670,7 @@ test('execution update rollback preserves unrelated same-ID edits instead of ove
     Main_WBS_ID: 'M-1', Activity_ID: 'A-1', Sub_Activity_ID: '', Task_Name: 'Original' };
   const external = Object.assign({}, before, { Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-2',
     Sub_Activity_ID: 'SA-2', Activity_ID: 'A-2', Main_WBS_ID: 'M-2', Task_Name: 'External edit' });
-  const tables = { Sub-Tasks: [Object.assign({}, external)], AuditLogs: [] };
+  const tables = { Tasks: [Object.assign({}, external)], AuditLogs: [] };
   let updates = 0, recalculated = 0;
   const context = {
     DB_CONFIG: { TABS: { AUDIT_LOGS: 'AuditLogs' } },
@@ -688,7 +688,7 @@ test('execution update rollback preserves unrelated same-ID edits instead of ove
     Object.assign({}, before, { Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-2',
       Sub_Activity_ID: 'SA-2', Activity_ID: 'A-2', Main_WBS_ID: 'M-2' })),
     /automatic rollback was incomplete.*matches neither the captured before-image nor this transaction after-image/);
-  assert.deepEqual(tables.Sub-Tasks, [external]);
+  assert.deepEqual(tables.Tasks, [external]);
   assert.equal(updates, 0, 'a row with unrelated changes must not be overwritten');
   assert.equal(recalculated, 1);
 });
@@ -705,7 +705,7 @@ test('execution mutation rollback restores the prior parent and fields after a f
   const before = { Task_ID: 'T-1', Project_ID: 'P-1', Parent_Type: 'ACTIVITY', Parent_ID: 'A-1',
     Main_WBS_ID: 'M-1', Activity_ID: 'A-1', Sub_Activity_ID: '', Task_Name: 'Install cable' };
   const tables = {
-    Sub-Tasks: [Object.assign({}, before, { Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-2',
+    Tasks: [Object.assign({}, before, { Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'SA-2',
       Sub_Activity_ID: 'SA-2', Activity_ID: 'A-2', Main_WBS_ID: 'M-2', Task_Name: 'Changed task' })],
     AuditLogs: [
       { Audit_ID: 'AUD-OLD', Action: 'UPDATE_TASK', Module_Name: 'WBS_Schedule', Record_ID: 'T-1' },
@@ -729,8 +729,8 @@ test('execution mutation rollback restores the prior parent and fields after a f
   };
   const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
   rollback('Tasks', 'Task_ID', 'T-1', 'P-1', before, 'UPDATE_TASK', ['AUD-OLD'],
-    new Error('injected re-parent recalculation failure'), 'WBS_Schedule', tables.Sub-Tasks[0]);
-  assert.deepEqual(tables.Sub-Tasks[0], before);
+    new Error('injected re-parent recalculation failure'), 'WBS_Schedule', tables.Tasks[0]);
+  assert.deepEqual(tables.Tasks[0], before);
   assert.deepEqual(tables.AuditLogs.map(row => row.Audit_ID), ['AUD-OLD']);
   assert.equal(recalculated, 1);
 });
@@ -836,7 +836,7 @@ test('permanent user deletion fails closed while Sub-Tasks, Unified Actions or Q
   const start = source.indexOf('function assertUserDeletionHasNoGovernedReferences_(');
   const end = source.indexOf('\nfunction apiAdminDeleteUser(', start);
   assert.ok(start >= 0 && end > start, 'user reference preflight helper must exist');
-  const tables = { Sub-Tasks: [], Unified_Actions: [], Quality_Actions: [], Change_Approvals: [] };
+  const tables = { Tasks: [], Unified_Actions: [], Quality_Actions: [], Change_Approvals: [] };
   const context = {
     DB_CONFIG: { TABS: { TASKS: 'Tasks', UNIFIED_ACTIONS: 'Unified_Actions', QUALITY_ACTIONS: 'Quality_Actions', CHANGE_APPROVALS: 'Change_Approvals' } },
     getOptionalTableRecords_: tab => tables[tab] || [],
