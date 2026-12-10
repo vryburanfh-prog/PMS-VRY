@@ -287,18 +287,13 @@ test('active-container database fallback is editor-only and missing WebApp bindi
   assert.throws(() => resolveDatabaseBindingForTest_({}), /Configure the explicit TEST database spreadsheet ID/i);
 });
 
-test('login keeps explicit Google sign-in and password login but does not invoke One Tap', () => {
+test('login uses Apps Script identity recognition and password login without GIS configuration', () => {
   const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(indexHtml, /google\.accounts\.id\.renderButton/);
-  assert.match(indexHtml, /apiLoginWithGoogleCredential\(response\.credential\)/);
+  const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
   assert.match(indexHtml, /apiLoginWithPassword/);
-  assert.match(indexHtml, /function retryGoogleAuthentication_\(\)/);
-  assert.match(indexHtml, /Select the Google sign-in button above to try again/);
-  assert.doesNotMatch(indexHtml, /googleOneTapPromptAttempted_|promptGoogleIdentityIfEligible_|google\.accounts\.id\.prompt/);
-  const retryStart = indexHtml.indexOf('function retryGoogleAuthentication_()');
-  const retryEnd = indexHtml.indexOf('\n    function logoutPmo_()', retryStart);
-  assert.ok(retryStart >= 0 && retryEnd > retryStart, 'Google retry handler must exist');
-  assert.doesNotMatch(indexHtml.slice(retryStart, retryEnd), /apiGetSessionContext/);
+  assert.match(security, /Session\.getActiveUser\(\)\.getEmail\(\)/);
+  assert.doesNotMatch(indexHtml, /accounts\.google\.com\/gsi\/client|GOOGLE_OAUTH_CLIENT_ID|google\.accounts\.id|retryGoogleAuthentication_/);
+  assert.doesNotMatch(indexHtml, /apiLoginWithGoogleCredential\(/);
 });
 
 
