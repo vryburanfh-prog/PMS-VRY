@@ -2538,6 +2538,9 @@ function apiGetProjectRegisterData(filters) {
   const ctx = assertPageAccess_('Project_Register');
   const options = filters || {};
   const includeArchived = isTruthySheetFlag_(options.includeArchived);
+  if (includeArchived && !isPrivilegedProjectRole_(ctx.role)) {
+    throw new Error('Permission denied: archived Project Register records are restricted to Administrator, Project Director, Project Manager, and Assistant Project Manager.');
+  }
   const projects = (getTableRecords_(DB_CONFIG.TABS.PROJECTS) || []).filter(function (p) {
     const pid = String(p.Project_ID || '').trim();
     if (!pid) return false;
