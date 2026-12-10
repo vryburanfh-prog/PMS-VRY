@@ -561,12 +561,31 @@ function getCurrentUserContextUncached_() {
     return buildAuthenticatedUserContext_(user, String(user.Email || ('username:' + session.Username)).trim().toLowerCase(), false);
   }
 
+  // In the WebApp deployment configured as "Execute as: User accessing the web app",
+  // Apps Script supplies the visitor's Google identity directly. No GIS JavaScript
+  // origin, OAuth Client ID, or separate Google token exchange is needed.
   const activeEmail = Session.getActiveUser().getEmail();
   const normalizedEmail = String(activeEmail || '').trim().toLowerCase();
   if (!normalizedEmail) return { authenticated: false, email: '', fullName: '', role: '', error: 'Google account not detected. Sign in with your username and password, or use a registered Google account.' };
   const users = getTableRecords_(DB_CONFIG.TABS.USERS) || [];
-  const user = users.find(u => String((u && u.Email) || '').trim().toLowerCase() === normalizedEmail);
-  if (!user) return { authenticated: false, email: normalizedEmail, fullName: '', role: '', error: 'Access denied: your Google account is not registered in the Users sheet.' };
+  const emailMatches = users.filter(u => String((u && u.Email) || '').trim().toLowerCase() === normalizedEmail);
+  if (emailMatches.length !== 1) {
+    return {
+      authenticated: false,
+      email: normalizedEmail,
+      fullName: '',
+      role: '',
+      error: emailMatches.length
+        ? 'Access denied: this Google email is linked to multiple user profiles. Contact an Administrator.'
+        : 'Access denied: your Google account is not registered in the Users sheet.'
+    };
+  }
+  const user = emailMatches[0];
+  const userId = String(user.User_ID || '').trim();
+  const userIdMatches = userId ? users.filter(candidate => String(candidate.User_ID || '').trim() === userId) : [];
+  if (!userId || userIdMatches.length !== 1) {
+    return { authenticated: false, email: normalizedEmail, fullName: '', role: '', error: 'Access denied: the registered user identity is missing or ambiguous. Contact an Administrator.' };
+  }
   if (!isTruthySheetFlag_(user.Is_Active)) return { authenticated: false, email: normalizedEmail, fullName: String(user.Full_Name || '').trim(), role: String(user.Role_Name || '').trim(), error: 'Account inactive. Contact an Administrator.' };
   const role = normalizeRoleName_(user.Role_Name || user.Role_ID);
   const isAdmin = role === 'Administrator' && isTrustedAdministratorEmail_(normalizedEmail);
