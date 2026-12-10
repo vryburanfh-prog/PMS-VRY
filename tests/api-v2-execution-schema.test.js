@@ -76,7 +76,7 @@ test('V2 EVM evidence contract accepts child references and rejects ambiguous ch
   }]), true);
   assert.throws(() => context.validateApiV2Request_('apiCreateEvmEarnedValueEvidence', ['P-1', {
     ...payload, Sub_Activity_ID: 'SA-1'
-  }]), /cannot identify both a Sub-Activity and a Task/);
+  }]), /cannot identify both a Task and a Sub-Task/);
 });
 
 test('V2 execution dependency schema permits an empty predecessor to clear a managed link', () => {
