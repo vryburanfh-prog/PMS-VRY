@@ -28,10 +28,10 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     });
     return map;
   }
-  const mainById = assertUnique(mains, 'Main_WBS_ID', 'Main WBS');
+  const mainById = assertUnique(mains, 'Main_WBS_ID', 'Module');
   const activityById = assertUnique(acts, 'Activity_ID', 'Activity');
-  const subById = assertUnique(subs, 'Sub_Activity_ID', 'Sub-Activity');
-  const taskById = assertUnique(taskRows, 'Task_ID', 'Task');
+  const subById = assertUnique(subs, 'Sub_Activity_ID', 'Task');
+  const taskById = assertUnique(taskRows, 'Task_ID', 'Sub-Task');
 
   const activitiesByMain = new Map();
   const directTasksByMain = new Map();
@@ -44,16 +44,16 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
   };
   acts.forEach(activity => {
     const mid = idOf(activity, '__Effective_Main_WBS_ID') || idOf(activity, 'Main_WBS_ID');
-    if (!mainById.has(mid)) throw new Error('Activity ' + idOf(activity, 'Activity_ID') + ' has a missing or cross-project Main WBS parent.');
+    if (!mainById.has(mid)) throw new Error('Activity ' + idOf(activity, 'Activity_ID') + ' has a missing or cross-project Module parent.');
     add(activitiesByMain, mid, activity);
   });
   subs.forEach(sub => {
     const aid = idOf(sub, 'Activity_ID');
     const activity = activityById.get(aid);
-    if (!activity) throw new Error('Sub-Activity ' + idOf(sub, 'Sub_Activity_ID') + ' has a missing or cross-project Activity parent.');
+    if (!activity) throw new Error('Task ' + idOf(sub, 'Sub_Activity_ID') + ' has a missing or cross-project Activity parent.');
     const mid = idOf(activity, '__Effective_Main_WBS_ID') || idOf(activity, 'Main_WBS_ID');
     const storedMid = idOf(sub, 'Main_WBS_ID');
-    if (!storedMid || storedMid !== mid) throw new Error('Sub-Activity ' + idOf(sub, 'Sub_Activity_ID') + ' has missing or inconsistent Main WBS ancestry.');
+    if (!storedMid || storedMid !== mid) throw new Error('Task ' + idOf(sub, 'Sub_Activity_ID') + ' has missing or inconsistent Module ancestry.');
     add(subsByActivity, aid, sub);
   });
 
@@ -68,31 +68,31 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
       parentId = parentType === 'SUB_ACTIVITY' ? idOf(task, 'Sub_Activity_ID') :
         parentType === 'ACTIVITY' ? idOf(task, 'Activity_ID') : idOf(task, 'Main_WBS_ID');
     } else if (!parentId) {
-      throw new Error('Task ' + taskId + ' has Parent_Type but no explicit Parent_ID.');
+      throw new Error('Sub-Task ' + taskId + ' has Parent_Type but no explicit Parent_ID.');
     }
     if (parentType !== 'SUB_ACTIVITY') {
-      throw new Error('Sub-Task ' + taskId + ' must have an immediate Task parent; direct Module and Activity parents are invalid.');
+      throw new Error('Sub-Sub-Task ' + taskId + ' must have an immediate Sub-Task parent; direct Module and Activity parents are invalid.');
     }
     if (parentId !== idOf(task, 'Sub_Activity_ID')) {
-      throw new Error('Sub-Task ' + taskId + ' must reference exactly one Task parent through Sub_Activity_ID.');
+      throw new Error('Sub-Sub-Task ' + taskId + ' must reference exactly one Sub-Task parent through Sub_Activity_ID.');
     }
     const parentMap = parentRows[parentType];
     if (!parentMap || !parentMap.has(parentId)) {
-      throw new Error('Task ' + taskId + ' has an invalid, missing, or cross-project immediate parent.');
+      throw new Error('Sub-Task ' + taskId + ' has an invalid, missing, or cross-project immediate parent.');
     }
     const parent = parentMap.get(parentId);
-    if (String(parent.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Task ' + taskId + ' cannot have an archived parent.');
+    if (String(parent.Is_Archived || '').toUpperCase() === 'TRUE') throw new Error('Sub-Task ' + taskId + ' cannot have an archived parent.');
     const expectedMain = parentType === 'MAIN_WBS' ? parentId :
       parentType === 'ACTIVITY' ? (idOf(parent, '__Effective_Main_WBS_ID') || idOf(parent, 'Main_WBS_ID')) :
       (idOf(parent, 'Main_WBS_ID') || idOf(activityById.get(idOf(parent, 'Activity_ID')), '__Effective_Main_WBS_ID') || idOf(activityById.get(idOf(parent, 'Activity_ID')), 'Main_WBS_ID'));
     const expectedActivity = parentType === 'SUB_ACTIVITY' ? idOf(parent, 'Activity_ID') :
       parentType === 'ACTIVITY' ? parentId : '';
     const expectedSub = parentType === 'SUB_ACTIVITY' ? parentId : '';
-    if (!idOf(task, 'Main_WBS_ID') || idOf(task, 'Main_WBS_ID') !== expectedMain) throw new Error('Task ' + taskId + ' has missing or inconsistent Main WBS ancestry.');
-    if (expectedActivity && idOf(task, 'Activity_ID') !== expectedActivity) throw new Error('Task ' + taskId + ' has missing or inconsistent Activity ancestry.');
-    if (!expectedActivity && idOf(task, 'Activity_ID')) throw new Error('Task ' + taskId + ' has unexpected Activity ancestry.');
-    if (expectedSub && idOf(task, 'Sub_Activity_ID') !== expectedSub) throw new Error('Task ' + taskId + ' has missing or inconsistent Sub-Activity ancestry.');
-    if (!expectedSub && idOf(task, 'Sub_Activity_ID')) throw new Error('Task ' + taskId + ' has unexpected Sub-Activity ancestry.');
+    if (!idOf(task, 'Main_WBS_ID') || idOf(task, 'Main_WBS_ID') !== expectedMain) throw new Error('Sub-Task ' + taskId + ' has missing or inconsistent Module ancestry.');
+    if (expectedActivity && idOf(task, 'Activity_ID') !== expectedActivity) throw new Error('Sub-Task ' + taskId + ' has missing or inconsistent Activity ancestry.');
+    if (!expectedActivity && idOf(task, 'Activity_ID')) throw new Error('Sub-Task ' + taskId + ' has unexpected Activity ancestry.');
+    if (expectedSub && idOf(task, 'Sub_Activity_ID') !== expectedSub) throw new Error('Sub-Task ' + taskId + ' has missing or inconsistent Task ancestry.');
+    if (!expectedSub && idOf(task, 'Sub_Activity_ID')) throw new Error('Sub-Task ' + taskId + ' has unexpected Task ancestry.');
     if (parentType === 'MAIN_WBS') add(directTasksByMain, parentId, task);
     else if (parentType === 'ACTIVITY') add(directTasksByActivity, parentId, task);
     else add(tasksBySub, parentId, task);
@@ -180,13 +180,13 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     };
   }
 
-  if (method === 'Manually Approved WBS Weights') assertManualWeights(mains, 'MAIN_WBS', 'Main WBS allocation');
+  if (method === 'Manually Approved WBS Weights') assertManualWeights(mains, 'MAIN_WBS', 'Module allocation');
   const subUpdates = [];
   const subProgress = new Map();
   subs.forEach(sub => {
     const sid = idOf(sub, 'Sub_Activity_ID');
     const children = tasksBySub.get(sid) || [];
-    const values = derived(sub, children, 'TASK', 'Tasks of Sub-Activity ' + sid, 'SUB_ACTIVITY');
+    const values = derived(sub, children, 'TASK', 'Sub-Tasks of Task ' + sid, 'SUB_ACTIVITY');
     subProgress.set(sid, values);
     sub.__CalculatedProgress = values;
     subUpdates.push({ id: sid, updates: values });
@@ -210,18 +210,18 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     const mid = idOf(main, 'Main_WBS_ID');
     const children = (activitiesByMain.get(mid) || []).concat(directTasksByMain.get(mid) || []);
     const values = children.length ? {
-      Planned_Progress: average(children, 'Planned_Progress', row => row.Task_ID ? 'TASK' : 'ACTIVITY', 'Children of Main WBS ' + mid),
-      Actual_Progress: average(children, 'Actual_Progress', row => row.Task_ID ? 'TASK' : 'ACTIVITY', 'Children of Main WBS ' + mid)
+      Planned_Progress: average(children, 'Planned_Progress', row => row.Task_ID ? 'TASK' : 'ACTIVITY', 'Children of Module ' + mid),
+      Actual_Progress: average(children, 'Actual_Progress', row => row.Task_ID ? 'TASK' : 'ACTIVITY', 'Children of Module ' + mid)
     } : { Planned_Progress: null, Actual_Progress: null };
     mainProgress.set(mid, values);
     main.__CalculatedProgress = values;
     mainUpdates.push({ id: mid, updates: values });
   });
   const overallPlanned = mains.length
-    ? average(mains, 'Planned_Progress', 'MAIN_WBS', 'Project Main WBS allocation')
+    ? average(mains, 'Planned_Progress', 'MAIN_WBS', 'Project Module allocation')
     : average(acts, 'Planned_Progress', 'ACTIVITY', 'Project Activity allocation');
   const overallActual = mains.length
-    ? average(mains, 'Actual_Progress', 'MAIN_WBS', 'Project Main WBS allocation')
+    ? average(mains, 'Actual_Progress', 'MAIN_WBS', 'Project Module allocation')
     : average(acts, 'Actual_Progress', 'ACTIVITY', 'Project Activity allocation');
   return {
     projectId: pid, method: method, overallPlanned: overallPlanned, overallActual: overallActual,
