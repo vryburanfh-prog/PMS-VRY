@@ -674,7 +674,14 @@ test('password credential username uniqueness is checked inside atomic insertion
   const fn = security.slice(start, end < 0 ? security.length : end);
   assert.ok(fn.includes("insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows)"));
   assert.ok(fn.includes("rows.some(row => String(row[usernameIndex] || '').trim().toLowerCase() === normalized)"));
-  assert.ok(!fn.includes("getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS)"));
+  const insert = fn.indexOf("insertRecordWithGeneratedId_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', 'CRD', 5, credentialRecord, function(recordObj, headers, rows)");
+  const callbackEnd = fn.indexOf("\n  });", insert);
+  const uniqueness = fn.indexOf("rows.some(row => String(row[usernameIndex] || '').trim().toLowerCase() === normalized)");
+  const readback = fn.indexOf("const persistedMatches = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS)", callbackEnd);
+  assert.ok(insert >= 0 && callbackEnd > insert && uniqueness > insert && uniqueness < callbackEnd,
+    'username uniqueness must remain inside the atomic generated-ID insertion callback');
+  assert.ok(readback > callbackEnd,
+    'post-insert read-back is allowed only after the atomic uniqueness check and append complete');
 });
 
 
