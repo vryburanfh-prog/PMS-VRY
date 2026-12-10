@@ -432,6 +432,19 @@ test('user creation treats Sheets checkbox booleans and TRUE/FALSE text as equiv
 });
 
 
+
+test('user assignment synchronization fails closed on duplicate active assignments for one project', () => {
+  const body = extractFunction('syncUserProjectAssignments_');
+  assert.match(body, /activeAssignmentCounts\[pid\] = \(activeAssignmentCounts\[pid\] \|\| 0\) \+ 1/);
+  assert.match(body, /Multiple active Project_Assignments rows exist for this user and project/);
+  assert.match(body, /activeAssignmentIds\[assignmentId\]/);
+  assert.match(body, /Duplicate active Assignment_ID exists for this user/);
+  const guard = body.indexOf('Multiple active Project_Assignments rows exist for this user and project');
+  const write = body.indexOf('if (assignmentUpdates.length) batchUpdateRecordsById_');
+  assert.ok(guard >= 0 && write > guard,
+    'duplicate assignment preflight must run before any assignment write');
+});
+
 test('project assignment access requires an Active lifecycle state and an enabled operational flag', () => {
   const helper = vm.runInNewContext('(' + extractFunction('isProjectAssignmentActive_') + ')', { isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()) });
   assert.equal(helper({ Assignment_Status: 'Active', Is_Active: true }), true);
