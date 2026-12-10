@@ -99,6 +99,8 @@ test('WBS delete rollback refuses to accept a changed same-ID replacement row', 
   assert.ok(body.includes('const current = findRecordRowById_(tabName, idField, recordId)'));
   assert.ok(body.includes("if (!current)"));
   assert.ok(body.includes("insertRecords_(tabName, [snapshot])"));
-  assert.ok(body.includes("current[key] !== snapshot[key]"));
+  assert.ok(body.includes('function matchesSnapshot(row)'));
+  assert.ok(body.includes('if (!matchesSnapshot(current))'));
+  assert.ok(body.includes('no longer matches the captured before-image'));
   assert.ok(body.includes('Administrator reconciliation'));
 });
