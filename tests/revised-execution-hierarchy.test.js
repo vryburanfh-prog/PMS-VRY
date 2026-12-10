@@ -25,9 +25,9 @@ test('Sub-WBS table and foreign-key fields are absent from the active source sch
   assert.doesNotMatch(codeSource(), /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID|subWbs|legacySubWbs/);
 });
 
-test('schedule interfaces expose only the approved Main WBS and execution hierarchy', () => {
+test('schedule interfaces expose the approved Module and strict Task/Sub-Task hierarchy', () => {
   for (const client of [ui, presentation]) {
-    assert.match(client, /Project → Main WBS → Activity → Sub-Activity → Task/);
+    assert.match(client, /Project → Module → Activity → Task → Sub-Task/);
     assert.doesNotMatch(client, /Sub_WBS|Sub WBS|subWbs|legacySubWbs|sub-wbs-form/);
   }
 });
@@ -38,12 +38,16 @@ test('schema migration documentation confirms source-first Main-WBS-only structu
   assert.doesNotMatch(runbook, /No automatic promotion or deletion of legacy Sub WBS records/);
 });
 
-test('Task display and Gantt support direct Main WBS, Activity, and Sub-Activity parents in both clients', () => {
+test('Sub-Tasks are restricted to Task parents and both clients expose the strict hierarchy', () => {
+  const source = codeSource();
+  const start = source.indexOf('function apiSaveTask(');
+  const end = source.indexOf('\\nfunction ', start + 10);
+  const fn = source.slice(start, end < 0 ? undefined : end);
+  assert.ok(fn.includes("parentType !== 'SUB_ACTIVITY'"));
+  assert.ok(fn.includes('immediate Task parent'));
   for (const client of [ui, presentation]) {
-    assert.match(client, /function taskHasParent_\(task, parentType, parentId\)/);
-    assert.match(client, /taskHasParent_\(task, 'MAIN_WBS', m\.Main_WBS_ID\)/);
-    assert.match(client, /taskHasParent_\(task, 'ACTIVITY', a\.Activity_ID\)/);
-    assert.match(client, /taskHasParent_\(task, 'SUB_ACTIVITY', sa\.Sub_Activity_ID\)/);
+    assert.ok(client.includes('Project → Module → Activity → Task → Sub-Task'));
+    assert.ok(client.includes('<option value="SUB_ACTIVITY">Task</option>'));
   }
 });
 
