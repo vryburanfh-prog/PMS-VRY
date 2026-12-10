@@ -80,3 +80,11 @@ test('user-list refresh and edit-modal loading surface API errors instead of rep
   assert.match(open, /getPmsApiFailureMessage_\(res,/);
   assert.match(open, /Unable to load user:/);
 });
+
+
+test('admin user status badges always display explicit Active or Inactive text', () => {
+  const render = extractFunction('renderAdminUsersTable');
+  assert.match(render, /<span class="px-2 py-0\.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Active<\/span>/);
+  assert.match(render, /<span class="px-2 py-0\.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-600">Inactive<\/span>/);
+  assert.match(render, /const isActive = u\.Is_Active === true \|\| \['TRUE', 'YES', '1'\]/);
+});
