@@ -1003,6 +1003,54 @@ test('Main WBS deletion recalculates progress and restores its record/audit if r
   assert.match(deleteBody, /rollbackDeletedWbsRecordAndRecalculate_/);
 });
 
+
+test('WBS delete rollback preserves a same-ID replacement row instead of accepting it as restored', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackDeletedWbsRecordAndRecalculate_(');
+  const end = source.indexOf('\nfunction apiDeleteWbsRecord(', start);
+  const replacement = { Main_WBS_ID: 'MW-1', Project_ID: 'P-2', Is_Archived: 'FALSE', Module_Name: 'Replacement' };
+  let stored = Object.assign({}, replacement);
+  let recalculations = 0;
+  const audit = [{ Audit_ID: 'AUD-NEW', Action: 'DELETE_WBS_RECORD', Module_Name: 'WBS_Structure', Record_ID: 'MW-1' }];
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+    findRecordRowById_: () => stored,
+    insertRecords_: () => { throw new Error('must not overwrite replacement'); },
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => audit,
+    deleteRecordsByIds_: (tab, field, ids) => { for (let i=audit.length-1;i>=0;i--) if(ids.includes(audit[i][field])) audit.splice(i,1); },
+    recalculateProjectProgressEngine_: () => { recalculations++; }
+  };
+  const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  assert.throws(() => rollback('Main_WBS', 'Main_WBS_ID', 'MW-1', 'P-1',
+    { Main_WBS_ID: 'MW-1', Project_ID: 'P-1', Is_Archived: 'FALSE', Module_Name: 'Original' },
+    [], new Error('roll-up failed')), /automatic rollback was incomplete.*replacement row/);
+  assert.deepEqual(stored, replacement);
+  assert.deepEqual(audit, []);
+  assert.equal(recalculations, 1);
+});
+
+test('WBS delete rollback verifies the restored before-image after reinsertion', () => {
+  const source = codeSource();
+  const start = source.indexOf('function rollbackDeletedWbsRecordAndRecalculate_(');
+  const end = source.indexOf('\nfunction apiDeleteWbsRecord(', start);
+  const original = { Main_WBS_ID: 'MW-2', Project_ID: 'P-1', Is_Archived: 'FALSE', Module_Name: 'Original' };
+  let stored = null, recalculations = 0;
+  const context = {
+    DB_CONFIG: { TABS: { AUDIT_LOGS: 'Audit_Logs' } },
+    findRecordRowById_: () => stored,
+    insertRecords_: () => { stored = Object.assign({}, original); },
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => [],
+    deleteRecordsByIds_: () => {},
+    recalculateProjectProgressEngine_: () => { recalculations++; }
+  };
+  const rollback = vm.runInNewContext('(' + source.slice(start, end) + ')', context);
+  rollback('Main_WBS', 'Main_WBS_ID', 'MW-2', 'P-1', original, [], new Error('roll-up failed'));
+  assert.deepEqual(stored, original);
+  assert.equal(recalculations, 1);
+});
+
 test('execution restore rejects stale stored ancestry and repairs missing legacy ancestry from the resolved parent', () => {
   const source = codeSource();
   const start = source.indexOf('function apiArchiveExecutionRecord(');
