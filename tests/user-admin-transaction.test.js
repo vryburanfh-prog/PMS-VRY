@@ -394,6 +394,27 @@ test('user creation treats Sheets checkbox booleans and TRUE/FALSE text as equiv
 });
 
 
+test('project assignment access requires an Active lifecycle state and an enabled operational flag', () => {
+  const helper = vm.runInNewContext('(' + extractFunction('isProjectAssignmentActive_') + ')');
+  assert.equal(helper({ Assignment_Status: 'Active', Is_Active: true }), true);
+  assert.equal(helper({ Assignment_Status: 'active', Is_Active: 'TRUE' }), true);
+  assert.equal(helper({ Assignment_Status: '', Is_Active: true }), true, 'blank legacy status remains compatible');
+  assert.equal(helper({ Assignment_Status: 'Inactive', Is_Active: true }), false);
+  assert.equal(helper({ Assignment_Status: 'Completed', Is_Active: true }), false);
+  assert.equal(helper({ Assignment_Status: 'Revoked', Is_Active: true }), false);
+  assert.equal(helper({ Assignment_Status: 'Pending', Is_Active: true }), false, 'unknown lifecycle states fail closed');
+  assert.equal(helper({ Assignment_Status: 'Active', Is_Active: false }), false);
+});
+
+test('user deactivation preserves terminal assignment lifecycle states while disabling operational access', () => {
+  const body = extractFunction('apiToggleUserStatus');
+  assert.match(body, /const updates = \{ Is_Active: 'FALSE', Last_Updated: assignmentTimestamp \}/);
+  assert.match(body, /if \(!status \|\| status === 'active'\) updates\.Assignment_Status = 'Inactive'/);
+  assert.match(body, /Completed, Revoked, Removed, and unknown states remain historically intact/);
+  assert.match(body, /expectedStatus = \(!beforeStatus \|\| beforeStatus === 'active'\) \? 'Inactive' : before\.Assignment_Status/);
+  assert.match(body, /read-back did not match the intended inactive access after-image/);
+});
+
 test('user deactivation preflights exact schema and deactivates related project assignments transactionally', () => {
   const body = extractFunction('apiToggleUserStatus');
   const usersSchema = body.indexOf("requireExactHeaders(DB_CONFIG.TABS.USERS, ['User_ID', 'Is_Active', 'Updated_At'])");
@@ -403,8 +424,8 @@ test('user deactivation preflights exact schema and deactivates related project 
   assert.ok(usersSchema >= 0 && assignmentSchema > usersSchema && userWrite > assignmentSchema);
   assert.ok(assignmentWrite > userWrite,
     'related project assignments must be updated as part of the same locked deactivation transaction');
-  assert.match(body, /Assignment_Status: 'Inactive', Is_Active: 'FALSE', Last_Updated: assignmentTimestamp/);
-  assert.match(body, /Project assignment read-back did not match the inactive after-image/);
+  assert.match(body, /const updates = \{ Is_Active: 'FALSE', Last_Updated: assignmentTimestamp \}/);
+  assert.match(body, /Project assignment read-back did not match the intended inactive access after-image/);
   assert.match(body, /Assignment differs from its before-image; restoration is unsafe/);
   assert.match(body, /Assignment field ' \+ key \+ ' changed after deactivation; restoration is unsafe/);
   assert.match(body, /user: verifiedUser/);
