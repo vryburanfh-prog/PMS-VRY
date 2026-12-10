@@ -2492,29 +2492,12 @@ function taskHasParent_(task, parentType, parentId) {
         rows.push({ type: 'MAIN', id: m.Main_WBS_ID, label: m.Module_Name, bStart: bl.start, bEnd: bl.end,
           fStart: m.Actual_Start_Date || m.Baseline_Start_Date, fEnd: m.Actual_Finish_Date || m.Baseline_Finish_Date,
           actualPct: overviewProgressValue_(m.Actual_Progress), status: m.Status, isCritical: false, depText: '' });
-        (APP_STATE.ganttData.tasks || []).filter(task => taskHasParent_(task, 'MAIN_WBS', m.Main_WBS_ID)).forEach(task => {
-          rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name, bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date, fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date, actualPct: overviewProgressValue_(task.Actual_Progress), status: task.Status, isCritical: false, depText: '' });
-        });
+        ;
         const mainActivities = activities.filter(activity => String(activity.Main_WBS_ID || '') === String(m.Main_WBS_ID));
         mainActivities.forEach(activity => {
           usedActIds.add(activity.Activity_ID);
           rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
-          (APP_STATE.ganttData.tasks || []).filter(task => taskHasParent_(task, 'ACTIVITY', activity.Activity_ID)).forEach(task => {
-            rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name, bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date, fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date, actualPct: overviewProgressValue_(task.Actual_Progress), status: task.Status, isCritical: false, depText: '' });
-          });
-          (APP_STATE.ganttData.subActivities || []).filter(sa => String(sa.Activity_ID || '') === String(activity.Activity_ID)).forEach(sa => {
-            rows.push({ type: 'SUBSUB', id: sa.Sub_Activity_ID, label: sa.Sub_Activity_Name,
-              bStart: sa.Baseline_Start_Date, bEnd: sa.Baseline_Finish_Date,
-              fStart: sa.Actual_Start_Date || sa.Baseline_Start_Date, fEnd: sa.Actual_Finish_Date || sa.Baseline_Finish_Date,
-              actualPct: overviewProgressValue_(sa.Actual_Progress), status: sa.Status, isCritical: false, depText: '' });
-            (APP_STATE.ganttData.tasks || []).filter(task => taskHasParent_(task, 'SUB_ACTIVITY', sa.Sub_Activity_ID)).forEach(task => {
-              rows.push({ type: 'TASK', id: task.Task_ID, label: task.Task_Name,
-                bStart: task.Baseline_Start_Date, bEnd: task.Baseline_Finish_Date,
-                fStart: task.Actual_Start_Date || task.Baseline_Start_Date, fEnd: task.Actual_Finish_Date || task.Baseline_Finish_Date,
-                actualPct: overviewProgressValue_(task.Actual_Progress), status: task.Status, isCritical: false, depText: '' });
-            });
-          });
-        });
+          ;
       });
       activities.filter(activity => !usedActIds.has(activity.Activity_ID)).forEach(activity => {
         rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
