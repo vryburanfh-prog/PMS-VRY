@@ -41,7 +41,7 @@ test('schema migration documentation confirms source-first Main-WBS-only structu
 test('Sub-Tasks are restricted to Task parents and both clients expose the strict hierarchy', () => {
   const source = codeSource();
   const start = source.indexOf('function apiSaveTask(');
-  const end = source.indexOf('\\nfunction ', start + 10);
+  const end = source.indexOf('\nfunction ', start + 10);
   const fn = source.slice(start, end < 0 ? undefined : end);
   assert.ok(fn.includes("parentType !== 'SUB_ACTIVITY'"));
   assert.ok(fn.includes('immediate Task parent'));
