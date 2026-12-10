@@ -141,11 +141,11 @@ test('EVM evidence validates Activity and child execution-node ancestry before i
     'SubActivities:SA-ARCH-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1', Is_Archived: '1' },
     'SubActivities:SA-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Main_WBS_ID: 'MW-1' },
     'SubActivities:SA-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-OTHER' },
-    'Sub-Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: false },
-    'Sub-Tasks:T-ARCH-YES': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: 'YES' },
-    'Sub-Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
-    'Sub-Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-ARCH' },
-    'Sub-Tasks:T-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-OTHER', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1' },
+    'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: false },
+    'Tasks:T-ARCH-YES': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: 'YES' },
+    'Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
+    'Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-ARCH' },
+    'Tasks:T-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-OTHER', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1' },
     'Main:MW-1': { Project_ID: 'P-1', Is_Archived: false }, 'Main:MW-OTHER': { Project_ID: 'P-1', Is_Archived: false },
     'Main:MW-2': { Project_ID: 'P-2' }
    };
@@ -153,8 +153,8 @@ test('EVM evidence validates Activity and child execution-node ancestry before i
   }
  };
  context.getTableRecords_ = tab => {
-  const fields = { Activities: ['ACT-1','ACT-ARCH','ACT-ARCH-YES','ACT-X'], SubActivities: ['SA-1','SA-2','SA-ARCH','SA-ARCH-1','SA-UNDER-ARCH','SA-WRONG'], Sub-Tasks: ['T-1','T-ARCH-YES','T-2','T-UNDER-ARCH','T-WRONG'], Main: ['MW-1','MW-OTHER','MW-2'] };
-  const idFields = { Activities: 'Activity_ID', SubActivities: 'Sub_Activity_ID', Sub-Tasks: 'Task_ID', Main: 'Main_WBS_ID' };
+  const fields = { Activities: ['ACT-1','ACT-ARCH','ACT-ARCH-YES','ACT-X'], SubActivities: ['SA-1','SA-2','SA-ARCH','SA-ARCH-1','SA-UNDER-ARCH','SA-WRONG'], Tasks: ['T-1','T-ARCH-YES','T-2','T-UNDER-ARCH','T-WRONG'], Main: ['MW-1','MW-OTHER','MW-2'] };
+  const idFields = { Activities: 'Activity_ID', SubActivities: 'Sub_Activity_ID', Tasks: 'Task_ID', Main: 'Main_WBS_ID' };
   return (fields[tab] || []).map(id => {
    const row = context.findRecordRowById_(tab, idFields[tab], id);
    return row ? Object.assign({ [idFields[tab]]: id }, row) : null;
