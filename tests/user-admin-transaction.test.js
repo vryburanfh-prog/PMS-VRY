@@ -424,3 +424,21 @@ test('user status changes fail closed when the exact source-defined Is_Active he
   assert.match(body, /requireExactHeaders\(DB_CONFIG\.TABS\.USERS, \['User_ID', 'Is_Active', 'Updated_At'\]\)/);
   assert.match(body, /requireExactHeaders\(DB_CONFIG\.TABS\.PROJECT_ASSIGNMENTS,[\s\S]*?'Assignment_Status', 'Is_Active', 'Last_Updated'/);
 });
+
+
+test('user status transaction captures user before-images through the same formatted reader used for read-back', () => {
+  const body = extractFunction('apiToggleUserStatus');
+  assert.match(body, /invalidateTableCache_\(DB_CONFIG\.TABS\.USERS\);[\s\S]*?const userRowsBefore = \(getTableRecords_\(DB_CONFIG\.TABS\.USERS\)/);
+  assert.match(body, /const targetUser = Object\.assign\(\{\}, userRowsBefore\[0\]\)/);
+  assert.doesNotMatch(body, /const targetUser = findRecordRowById_/);
+});
+
+test('user status transaction compares checkbox flags semantically and restores the exact original value', () => {
+  const body = extractFunction('apiToggleUserStatus');
+  assert.match(body, /currentStatus !== 'inactive' \|\| isTruthySheetFlag_\(current\.Is_Active\)/);
+  assert.match(body, /key === 'Is_Active'[\s\S]*?isTruthySheetFlag_\(actual\) === isTruthySheetFlag_\(original\)/);
+  assert.match(body, /key === 'Is_Active'[\s\S]*?!isTruthySheetFlag_\(actual\)/);
+  assert.match(body, /restore\[key\] = before\[key\]/);
+  assert.match(body, /const originalActive = isTruthySheetFlag_\(targetUser\.Is_Active\)/);
+  assert.match(body, /const currentActive = isTruthySheetFlag_\(current\.Is_Active\)/);
+});
