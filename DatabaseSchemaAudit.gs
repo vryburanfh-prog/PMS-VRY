@@ -86,13 +86,74 @@ function auditPmsDatabaseSchemaReadOnly_(spreadsheetId) {
   const hierarchy = manifest.architecture && manifest.architecture.executionHierarchy || [];
   const expectedHierarchy = ['Project', 'Module', 'Activity', 'Task', 'Sub-Task'];
   const hierarchyMatch = JSON.stringify(hierarchy) === JSON.stringify(expectedHierarchy);
+  function readRecordsByKey_(tableKey) {
+    const definition = manifest.tables.find(table => table.tableKey === tableKey);
+    if (!definition) return null;
+    const sheet = spreadsheet.getSheetByName(definition.sheetName);
+    if (!sheet) return null;
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return [];
+    const values = sheet.getRange(1, 1, lastRow, sheet.getLastColumn()).getValues();
+    const headers = values[0].map(value => String(value || '').trim());
+    if (JSON.stringify(headers) !== JSON.stringify(definition.headers)) return null;
+    return values.slice(1).filter(row => row.some(value => value !== '' && value !== null)).map(row => {
+      const record = {};
+      headers.forEach((header, index) => { record[header] = row[index]; });
+      return record;
+    });
+  }
+  const hierarchyDataIssues = [];
+  const modules = readRecordsByKey_('MAIN_WBS');
+  const activities = readRecordsByKey_('ACTIVITIES');
+  const tasks = readRecordsByKey_('SUB_ACTIVITIES');
+  const subTasks = readRecordsByKey_('TASKS');
+  if ([modules, activities, tasks, subTasks].some(rows => rows === null)) {
+    hierarchyDataIssues.push('Hierarchy data audit could not run because one or more required tabs are missing or have mismatched headers.');
+  } else {
+    const moduleById = new Map(modules.map(row => [String(row.Main_WBS_ID || '').trim(), row]));
+    const activityById = new Map(activities.map(row => [String(row.Activity_ID || '').trim(), row]));
+    const taskById = new Map(tasks.map(row => [String(row.Sub_Activity_ID || '').trim(), row]));
+    activities.forEach(row => {
+      const moduleId = String(row.Main_WBS_ID || '').trim();
+      const module = moduleById.get(moduleId);
+      if (!moduleId || !module || String(module.Project_ID || '').trim() !== String(row.Project_ID || '').trim()) {
+        hierarchyDataIssues.push('Activity ' + String(row.Activity_ID || '(missing ID)') + ' has a missing, invalid, or cross-project Module parent.');
+      }
+    });
+    tasks.forEach(row => {
+      const activityId = String(row.Activity_ID || '').trim();
+      const activity = activityById.get(activityId);
+      const expectedModuleId = activity ? String(activity.Main_WBS_ID || '').trim() : '';
+      if (!activityId || !activity || String(activity.Project_ID || '').trim() !== String(row.Project_ID || '').trim() ||
+          !expectedModuleId || String(row.Main_WBS_ID || '').trim() !== expectedModuleId) {
+        hierarchyDataIssues.push('Task ' + String(row.Sub_Activity_ID || '(missing ID)') + ' has a missing or inconsistent Activity/Module ancestry.');
+      }
+    });
+    subTasks.forEach(row => {
+      const taskId = String(row.Sub_Activity_ID || '').trim();
+      const parentType = String(row.Parent_Type || '').trim().toUpperCase();
+      const parentId = String(row.Parent_ID || '').trim();
+      const task = taskById.get(taskId);
+      const activity = task ? activityById.get(String(task.Activity_ID || '').trim()) : null;
+      const moduleId = activity ? String(activity.Main_WBS_ID || '').trim() : '';
+      if (parentType !== 'SUB_ACTIVITY' || !parentId || parentId !== taskId || !task ||
+          String(task.Project_ID || '').trim() !== String(row.Project_ID || '').trim() ||
+          String(row.Activity_ID || '').trim() !== String(task.Activity_ID || '').trim() ||
+          !moduleId || String(row.Main_WBS_ID || '').trim() !== moduleId) {
+        hierarchyDataIssues.push('Sub-Task ' + String(row.Task_ID || '(missing ID)') + ' violates the required single Task parent or has inconsistent ancestry.');
+      }
+    });
+  }
+  const hierarchyDataMatch = hierarchyDataIssues.length === 0;
   const headerMismatchTables = tables.filter(table => table.status === 'HEADER_MISMATCH').map(table => table.sheetName);
   const totalDataRows = tables.reduce((sum, table) => sum + (table.rowCount || 0), 0);
   return {
-    success: missingTabs.length === 0 && unexpectedTabs.length === 0 && headerMismatchTables.length === 0 && hierarchyMatch,
+    success: missingTabs.length === 0 && unexpectedTabs.length === 0 && headerMismatchTables.length === 0 && hierarchyMatch && hierarchyDataMatch,
     hierarchyMatch: hierarchyMatch,
     expectedExecutionHierarchy: expectedHierarchy,
     actualExecutionHierarchy: hierarchy,
+    hierarchyDataMatch: hierarchyDataMatch,
+    hierarchyDataIssues: hierarchyDataIssues,
     readOnly: true,
     schemaVersion: manifest.manifestVersion,
     expectedTabCount: manifest.tables.length,
