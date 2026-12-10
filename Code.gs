@@ -1711,7 +1711,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
         assignmentMutationAttempted = true;
         const assignmentAfterImages = assignmentBeforeImages.map(function (row) {
           const status = String(row.Assignment_Status == null ? '' : row.Assignment_Status).trim().toLowerCase();
-          const updates = { Is_Active: 'FALSE', Last_Updated: assignmentTimestamp };
+          const updates = { Is_Active: false, Last_Updated: assignmentTimestamp };
           // Only an Active or legacy-blank lifecycle state transitions to Inactive.
           // Completed, Revoked, Removed, and unknown states remain historically intact.
           if (!status || status === 'active') updates.Assignment_Status = 'Inactive';
@@ -1756,7 +1756,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
           const expectedStatus = (!beforeStatus || beforeStatus === 'active') ? 'Inactive' : before.Assignment_Status;
           // Checkbox cells may be returned by Sheets as Boolean false rather
           // than the text "FALSE". Compare flags semantically, not by type.
-          if (!same(current.Assignment_Status, expectedStatus) || isTruthySheetFlag_(current.Is_Active) ||
+          if (!same(current.Assignment_Status, expectedStatus) || !isExplicitFalseSheetFlag_(current.Is_Active) ||
               !same(current.Last_Updated, assignmentTimestamp)) {
             throw new Error('Project assignment read-back did not match the intended inactive access after-image: ' + assignmentId);
           }
@@ -1817,7 +1817,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
                 : same(actual, original));
             if (matchesOriginal) return;
             const matchesTransactionAfterImage = key === 'Is_Active'
-              ? !isTruthySheetFlag_(actual)
+              ? isExplicitFalseSheetFlag_(actual)
               : (key === 'Assignment_Status'
                 ? String(actual).trim().toLowerCase() === String(expected == null ? '' : expected).trim().toLowerCase()
                 : same(actual, expected));
