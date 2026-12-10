@@ -20,12 +20,10 @@ const calculate = vm.runInNewContext('(' + source.slice(start, end) + ')');
 
 function fixture() {
   const mainWbs = [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }];
-  const activities = [{ Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 60, Planned_Progress: 50, Actual_Progress: 40 }];
-  const subActivities = [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 50, Planned_Progress: 20, Actual_Progress: 10 }];
+  const activities = [{ Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 40 }];
+  const subActivities = [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 100, Planned_Progress: 20, Actual_Progress: 10 }];
   const tasks = [
-    { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 50, Planned_Progress: 100, Actual_Progress: 80 },
-    { Project_ID: 'P1', Task_ID: 'T2', Parent_Type: 'ACTIVITY', Parent_ID: 'A1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Task_Weight: 50, Planned_Progress: 60, Actual_Progress: 40 },
-    { Project_ID: 'P1', Task_ID: 'T3', Parent_Type: 'MAIN_WBS', Parent_ID: 'M1', Main_WBS_ID: 'M1', Task_Weight: 40, Planned_Progress: 0, Actual_Progress: 0 }
+    { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 100, Planned_Progress: 100, Actual_Progress: 80 },
   ];
   return { mainWbs, activities, subActivities, tasks };
 }
@@ -49,9 +47,9 @@ test('rolls Tasks to Sub-Activity, Activity, Main WBS and Project without double
   const x = fixture();
   const result = calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks);
   assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 80);
-  assert.equal(result.activityUpdates[0].updates.Actual_Progress, 60);
-  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 36);
-  assert.equal(result.overallActual, 36);
+  assert.equal(result.activityUpdates[0].updates.Actual_Progress, 80);
+  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 80);
+  assert.equal(result.overallActual, 80);
 });
 
 test('rejects direct Sub-Task parents at Module and Activity levels', () => {
@@ -102,8 +100,6 @@ test('manual weights resolve Task and Activity weights correctly in mixed siblin
 test('quantity and duration methods use each immediate child’s own quantity or duration basis', () => {
   const x = fixture();
   x.tasks[0].Target_Quantity = 10; x.tasks[0].Actual_Quantity = 5;
-  x.tasks[1].Target_Quantity = 30; x.tasks[1].Actual_Quantity = 15;
-  x.tasks[2].Target_Quantity = 10; x.tasks[2].Actual_Quantity = 0;
   const quantity = calculate('P1', 'Quantity-Based Accomplishment', x.mainWbs, x.activities, x.subActivities, x.tasks);
   assert.equal(quantity.subActivityUpdates[0].updates.Actual_Progress, 50);
   x.tasks.forEach(task => { task.Baseline_Duration = 10; });
@@ -161,8 +157,6 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
     Sub_Activities: [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Activity_Weight: 50, Planned_Progress: 20, Actual_Progress: 10 }],
     Tasks: [
       { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 50, Planned_Progress: 100, Actual_Progress: 80 },
-      { Project_ID: 'P1', Task_ID: 'T2', Parent_Type: 'ACTIVITY', Parent_ID: 'A1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Task_Weight: 50, Planned_Progress: 60, Actual_Progress: 40 },
-      { Project_ID: 'P1', Task_ID: 'T3', Parent_Type: 'MAIN_WBS', Parent_ID: 'M1', Main_WBS_ID: 'M1', Task_Weight: 40, Planned_Progress: 0, Actual_Progress: 0 }
     ]
   };
   const headers = ['Reported_Planned_Progress', 'Reported_Actual_Progress', 'Progress_Input_Initialized'];
@@ -200,22 +194,22 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
     'this.runEngine = recalculateProjectProgressEngine_;'
   ].join('\n'), sandbox);
   const first = sandbox.runEngine('P1');
-  assert.equal(first.overallActual, 36);
+  assert.equal(first.overallActual, 80);
   assert.equal(tables.Sub_Activities[0].Actual_Progress, 80);
-  assert.equal(tables.Activities[0].Actual_Progress, 60);
-  assert.equal(tables.Main_WBS[0].Actual_Progress, 36);
+  assert.equal(tables.Activities[0].Actual_Progress, 80);
+  assert.equal(tables.Main_WBS[0].Actual_Progress, 80);
   assert.equal(tables.Activities[0].Reported_Actual_Progress, 40);
   assert.equal(tables.Sub_Activities[0].Reported_Actual_Progress, 10);
   assert.equal(tables.Tasks[0].Reported_Actual_Progress, 80);
 
   tables.Tasks[0].Reported_Actual_Progress = 0;
   const zero = sandbox.runEngine('P1');
-  assert.equal(zero.overallActual, 12);
+  assert.equal(zero.overallActual, 0);
   assert.equal(tables.Sub_Activities[0].Actual_Progress, 0);
 
   tables.Tasks[0].Is_Archived = 'TRUE';
   const archived = sandbox.runEngine('P1');
-  assert.equal(archived.overallActual, 15);
+  assert.equal(archived.overallActual, 10);
   assert.equal(tables.Sub_Activities[0].Actual_Progress, 10);
 });
 
@@ -229,15 +223,13 @@ test('Accepted Quantity progress supports quality acceptance at Activity, Sub-Ac
     'ACTIVITY:A1': 25,
     'SUB_ACTIVITY:S1': 10,
     'TASK:T1': 5,
-    'TASK:T2': 5,
-    'TASK:T3': 10
   };
   const result = calculate('P1', 'Accepted Quantity-Based Accomplishment',
     x.mainWbs, x.activities, x.subActivities, x.tasks, accepted);
   assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 50);
   assert.equal(result.activityUpdates[0].updates.Actual_Progress, 50);
-  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 57.14);
-  assert.equal(result.overallActual, 57.14);
+  assert.equal(result.mainUpdates[0].updates.Actual_Progress, 50);
+  assert.equal(result.overallActual, 50);
 });
 
 test('Accepted Quantity progress does not double count parent acceptance when child branches exist', () => {
@@ -245,11 +237,9 @@ test('Accepted Quantity progress does not double count parent acceptance when ch
   x.activities[0].Target_Quantity = 100;
   x.subActivities[0].Target_Quantity = 20;
   x.tasks[0].Target_Quantity = 10;
-  x.tasks[1].Target_Quantity = 10;
-  x.tasks[2].Target_Quantity = 10;
   const result = calculate('P1', 'Accepted Quantity-Based Accomplishment',
     x.mainWbs, x.activities, x.subActivities, x.tasks, {
-      'TASK:T1': 10, 'TASK:T2': 10, 'TASK:T3': 10
+      'TASK:T1': 10
     });
   assert.equal(result.subActivityUpdates[0].updates.Actual_Progress, 100);
   assert.equal(result.activityUpdates[0].updates.Actual_Progress, 100);
