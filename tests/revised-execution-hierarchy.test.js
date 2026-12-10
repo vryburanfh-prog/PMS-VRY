@@ -25,7 +25,7 @@ test('Sub-WBS table and foreign-key fields are absent from the active source sch
   assert.doesNotMatch(codeSource(), /SUB_WBS|Sub_WBS_ID|Related_Sub_WBS_ID|subWbs|legacySubWbs/);
 });
 
-test('schedule interfaces expose the approved Module and strict Sub-Task/Sub-Sub-Task hierarchy', () => {
+test('schedule interfaces expose the approved Module and strict Sub-Task/Sub-Task hierarchy', () => {
   for (const client of [ui, presentation]) {
     assert.match(client, /Project → Module → Activity → Task → Sub-Task/);
     assert.doesNotMatch(client, /Sub_WBS|Sub WBS|subWbs|legacySubWbs|sub-wbs-form/);
@@ -46,7 +46,7 @@ test('Sub-Tasks are restricted to Task parents and both clients expose the stric
   assert.ok(fn.includes("parentType !== 'SUB_ACTIVITY'"));
   assert.ok(fn.includes('immediate Task parent'));
   for (const client of [ui, presentation]) {
-    assert.ok(client.includes('Project → Module → Activity → Sub-Task → Sub-Sub-Task'));
+    assert.ok(client.includes('Project → Module → Activity → Task → Sub-Task'));
     assert.ok(client.includes('<option value="SUB_ACTIVITY">Task</option>'));
   }
 });
