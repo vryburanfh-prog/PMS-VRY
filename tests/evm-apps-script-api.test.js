@@ -141,11 +141,11 @@ test('EVM evidence validates Activity and child execution-node ancestry before i
     'SubActivities:SA-ARCH-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-1', Is_Archived: '1' },
     'SubActivities:SA-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Main_WBS_ID: 'MW-1' },
     'SubActivities:SA-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Main_WBS_ID: 'MW-OTHER' },
-    'Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: false },
-    'Tasks:T-ARCH-YES': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: 'YES' },
-    'Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
-    'Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-ARCH' },
-    'Tasks:T-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-OTHER', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1' },
+    'Sub-Tasks:T-1': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: false },
+    'Sub-Tasks:T-ARCH-YES': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1', Is_Archived: 'YES' },
+    'Sub-Tasks:T-2': { Project_ID: 'P-1', Activity_ID: 'ACT-OTHER' },
+    'Sub-Tasks:T-UNDER-ARCH': { Project_ID: 'P-1', Activity_ID: 'ACT-ARCH', Sub_Activity_ID: '', Main_WBS_ID: 'MW-1', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-ARCH' },
+    'Sub-Tasks:T-WRONG': { Project_ID: 'P-1', Activity_ID: 'ACT-1', Sub_Activity_ID: '', Main_WBS_ID: 'MW-OTHER', Parent_Type: 'ACTIVITY', Parent_ID: 'ACT-1' },
     'Main:MW-1': { Project_ID: 'P-1', Is_Archived: false }, 'Main:MW-OTHER': { Project_ID: 'P-1', Is_Archived: false },
     'Main:MW-2': { Project_ID: 'P-2' }
    };
@@ -153,8 +153,8 @@ test('EVM evidence validates Activity and child execution-node ancestry before i
   }
  };
  context.getTableRecords_ = tab => {
-  const fields = { Activities: ['ACT-1','ACT-ARCH','ACT-ARCH-YES','ACT-X'], SubActivities: ['SA-1','SA-2','SA-ARCH','SA-ARCH-1','SA-UNDER-ARCH','SA-WRONG'], Tasks: ['T-1','T-ARCH-YES','T-2','T-UNDER-ARCH','T-WRONG'], Main: ['MW-1','MW-OTHER','MW-2'] };
-  const idFields = { Activities: 'Activity_ID', SubActivities: 'Sub_Activity_ID', Tasks: 'Task_ID', Main: 'Main_WBS_ID' };
+  const fields = { Activities: ['ACT-1','ACT-ARCH','ACT-ARCH-YES','ACT-X'], SubActivities: ['SA-1','SA-2','SA-ARCH','SA-ARCH-1','SA-UNDER-ARCH','SA-WRONG'], Sub-Tasks: ['T-1','T-ARCH-YES','T-2','T-UNDER-ARCH','T-WRONG'], Main: ['MW-1','MW-OTHER','MW-2'] };
+  const idFields = { Activities: 'Activity_ID', SubActivities: 'Sub_Activity_ID', Sub-Tasks: 'Task_ID', Main: 'Main_WBS_ID' };
   return (fields[tab] || []).map(id => {
    const row = context.findRecordRowById_(tab, idFields[tab], id);
    return row ? Object.assign({ [idFields[tab]]: id }, row) : null;
@@ -164,18 +164,18 @@ test('EVM evidence validates Activity and child execution-node ancestry before i
  vm.createContext(context);
  vm.runInContext(owned + '\n' + helper, context);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'MW-1'), true);
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'MW-OTHER'), /must match the execution node Main WBS ancestry/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', 'MW-OTHER'), /must match the execution node Module ancestry/);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-1', ''), true);
  assert.equal(context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-1'), true);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-2', ''), /belongs to another project/);
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-ARCH', ''), /archived Sub-Activity/);
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-2'), /must match the Task ancestry/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-ARCH', ''), /archived Task/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-2'), /must match the Sub-Task ancestry/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-ARCH', '', '', ''), /archived Activity/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-ARCH-YES', '', '', ''), /archived Activity/);
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-ARCH-1', ''), /archived Sub-Activity/);
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-ARCH-YES'), /archived Task/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', 'SA-ARCH-1', ''), /archived Task/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', '', '', 'T-ARCH-YES'), /archived Sub-Task/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-UNDER-ARCH', ''), /under an archived Activity/);
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-WRONG', ''), /inconsistent Main WBS ancestry/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-WRONG', ''), /inconsistent Module ancestry/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', '', 'T-UNDER-ARCH'), /under an archived Activity/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', '', 'T-WRONG'), /inconsistent execution hierarchy ancestry/);
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', '', 'SA-1', 'T-1'), /one execution node/);
@@ -184,7 +184,7 @@ test('EVM evidence validates Activity and child execution-node ancestry before i
  assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'WBS-X'), /not found/);
 });
 
-test('EVM evidence rejects archived Main WBS references', () => {
+test('EVM evidence rejects archived Module references', () => {
  const ownedStart = source.indexOf('function evmFindOwnedRecord_(');
  const validateStart = source.indexOf('function evmValidateEvidenceReferences_(');
  const validateEnd = source.indexOf('\nfunction ', validateStart + 10);
@@ -202,8 +202,8 @@ test('EVM evidence rejects archived Main WBS references', () => {
  const vm = require('node:vm');
  vm.createContext(context);
  vm.runInContext(source.slice(ownedStart, validateEnd), context);
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', ''), /archived execution Main WBS/);
- assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-1'), /archived Main WBS/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', 'ACT-1', ''), /archived execution Module/);
+ assert.throws(() => context.evmValidateEvidenceReferences_('P-1', '', 'MW-1'), /archived Module/);
 });
 
 test('EVM evidence must reference approved document revisions and accepted quality evidence', () => {
@@ -517,7 +517,7 @@ test('latest approved EVM baseline rejects gaps and duplicate revisions', () => 
 });
 
 
-test('EVM source acceptance must match the exact Activity, Sub-Activity or Task evidence reference', () => {
+test('EVM source acceptance must match the exact Activity, Task or Sub-Task evidence reference', () => {
  const ownedStart = source.indexOf('function evmFindOwnedRecord_(');
  const ownedEnd = source.indexOf('\nfunction ', ownedStart + 10);
  const qualityStart = source.indexOf('function evmValidateQualityAcceptance_(');
