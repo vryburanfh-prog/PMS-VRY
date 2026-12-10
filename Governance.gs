@@ -1306,7 +1306,7 @@ function apiRecordQualityAcceptance(projectId, payload) {
           return parentType === 'SUB_ACTIVITY' && parentId === subActivityId;
         });
         if (hasTasks) {
-          throw new Error('Accepted Quantity-Based Accomplishment requires acceptance at a leaf execution node; this Task has active Sub-Tasks.');
+          throw new Error('Accepted Quantity-Based Accomplishment requires acceptance at a leaf execution node; this Activity has active Tasks or Sub-Tasks.');
         }
       }
     }
