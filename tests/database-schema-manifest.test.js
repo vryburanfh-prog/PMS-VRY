@@ -425,7 +425,9 @@ test('canonical hierarchy terminology and physical storage mapping remain aligne
   assert.deepEqual(manifest.architecture.executionHierarchy,
     ['Project', 'Module', 'Activity', 'Task', 'Sub-Task']);
   assert.deepEqual(manifest.architecture.executionHierarchyRules.internalStorageMapping, {
+    Project: 'Projects / Project_ID',
     Module: 'Main_WBS / Main_WBS_ID',
+    Activity: 'Activities_Schedule / Activity_ID',
     Task: 'Sub_Activities / Sub_Activity_ID',
     'Sub-Task': 'Tasks / Task_ID'
   });
