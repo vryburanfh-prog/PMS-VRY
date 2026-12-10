@@ -6,7 +6,7 @@
 
 This matrix consolidates the existing source-level Node/VM/mock regression coverage. It is an index of tested contracts, not proof of live Google Sheets transaction behavior.
 
-**Current checkpoint (2026-12-10):** latest source/test head `a33183c809cf031a050c4d5595dafd8ad7c43898`. Exact source/test CI: Project Controls 860/860, Project Health 243/243, PMO Snapshot Insert Integrity 239/239 — **1,342 passed / 0 failed**. Handover package succeeded. This is source-level Node/VM/mock/static validation, not live Apps Script/Sheets acceptance.
+**Current checkpoint (2026-12-10):** latest source/test head `2574b721fc076916489ddb586426c1e177d1a167`. Exact source/test CI: Project Controls 860/860, Project Health 243/243, PMO Snapshot Insert Integrity 239/239 — **1,342 passed / 0 failed**. Handover package succeeded. This is source-level Node/VM/mock/static validation, not live Apps Script/Sheets acceptance.
 
 Historical entries below are retained as a chronological audit trail. Any earlier mention of Sub-WBS compatibility readers, Sub-WBS foreign-key validation, or older CI totals is superseded by the 2026-12-09 Main-WBS-only retirement checkpoint and exact-head validation recorded above. The canonical schema version is `2026-12-09-source-first-3`; no active runtime source file contains the retired Sub-WBS identifiers. The TEST source-sync workflow also has a fail-closed `USER_DEPLOYING` manifest preflight.
 
@@ -1534,7 +1534,7 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - Administrator password reset now verifies the persisted credential after-image (all original fields plus the reset patch) before revoking sessions or writing the success audit event. Mismatches enter the existing compensation path; no password material is included in error text.
 - Shared `revokeUserAuthSessions_()` now re-reads each targeted session under the mutation lock and verifies the exact `Revoked_At` transaction timestamp and unchanged session identity fields. A mismatch enters the same rollback path, so user deactivation, role/email changes, and password resets cannot report success on an unverified session revocation.
 - Regression tests cover credential insert read-back, reset after-image verification, and session revocation after-image verification.
-- Exact tested source/test head: `a33183c809cf031a050c4d5595dafd8ad7c43898`.
+- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
 - Project Controls: **860/860 passed** — [run #48488468314](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488468314).
 - Project Health: **243/243 passed** — [run #48488386275](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488386275).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48488476223](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488476223).
@@ -1548,7 +1548,7 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - A missing, ambiguous, or mismatched after-image fails the transaction before the audit append. Existing compare-before-restore compensation runs; if the row no longer matches the transaction-owned after-image, the helper refuses speculative deletion/restoration and surfaces incomplete compensation for Administrator review.
 - Checkbox-like fields are compared semantically, and Date values in `findRecordRowById_()` are formatted using the spreadsheet timezone so persisted read-back comparisons do not depend on the Apps Script project timezone.
 - Added regression coverage for successful create read-back and for refusing to overwrite a mismatched created row.
-- Exact tested source/test head: `a33183c809cf031a050c4d5595dafd8ad7c43898`.
+- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
 - Project Controls: **860/860 passed** — [run #48489514872](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514872).
 - Project Health: **243/243 passed** — [run #48489514849](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514849).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48489514888](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514888).
@@ -1562,7 +1562,7 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - On rollback, an existing same-ID row is treated as already restored only when every captured field matches the before-image. A same-ID replacement with different content is preserved and reported for Administrator reconciliation rather than overwritten.
 - If the target is absent, the helper restores the captured row and verifies the restored after-image. Checkbox-like fields are compared semantically and Date values use the spreadsheet timezone.
 - Added regression tests for a delete operation that leaves the row in place and for a same-ID replacement that must not be overwritten during compensation.
-- Exact tested source/test head: `a33183c809cf031a050c4d5595dafd8ad7c43898`.
+- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
 - Project Controls: **860/860 passed** — [run #48489819408](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489819408).
 - Project Health: **243/243 passed** — [run #48489819528](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489819528).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48489819550](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489819550).
@@ -1575,9 +1575,23 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - EVM create persistence now re-reads the generated-ID row and verifies every intended field before audit append. On failure, it deletes only when the current row still matches the exact transaction insert image; a same-ID replacement or changed row is preserved for Administrator reconciliation.
 - EVM update persistence now verifies every patched field before audit append. Its compensation compares each transaction-owned field against before/after images, restores only fields still matching the transaction after-image, and verifies the restored before-image. Unrelated edits remain preserved.
 - Added regression coverage for EVM create after-image mismatch, safe refusal to delete a changed same-ID row, and EVM update after-image mismatch before audit.
-- Exact tested source/test head: `a33183c809cf031a050c4d5595dafd8ad7c43898`.
-- Project Controls: **862/862 passed** — [run #48490253971](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490253971).
+- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
+- Project Controls: **864/864 passed** — [run #48490253971](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490253971).
 - Project Health: **243/243 passed** — [run #48490254051](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490254051).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48490253946](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490253946).
-- **Total: 1,344 passed / 0 failed.** Handover package succeeded — [run #48490254024](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490254024); artifact SHA-256: `2d5e6969901e83c87e14e2b5b6bfa83fe19e55bb17add32da1a5a26c71f6531b`.
+- **Total: 1,344 passed / 0 failed.** Handover package succeeded — [run #48490254024](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490254024); artifact SHA-256: `82e7c8682ac95251c7e7f49944f4e12625454de56a448b630c29c999e434301e`.
+- These remain source-level Node/VM/mock/static validations only. No TEST source sync, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
+
+
+## 2026-12-10 — Change Set domain write and rollback read-back
+
+- The Apps Script Change Set adapter now verifies persisted create and update after-images before returning success to the coordinator. A no-op, missing, ambiguous, or mismatched row fails the operation before the commit journal can advance.
+- Immediate create compensation deletes only a partial row that matches the intended create image and verifies that the row is absent afterward.
+- Change Set delete compensation now verifies the restored before-image. The shared rollback restore path verifies the restored snapshot after update or insert, preserving the existing same-ID replacement protection.
+- Added regression coverage for create/update after-image checks and restored before-image verification. Existing delete read-back and same-ID replacement tests were retained.
+- Exact tested source/test head: `2574b721fc076916489ddb586426c1e177d1a167`.
+- Project Controls: **864/864 passed** — [run #48490683011](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490683011).
+- Project Health: **243/243 passed** — [run #48490682967](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490682967).
+- PMO Snapshot Insert Integrity: **239/239 passed** — [run #48490682944](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490682944).
+- **Total: 1,346 passed / 0 failed.** Handover package succeeded — [run #48490683060](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48490683060); artifact SHA-256: `82e7c8682ac95251c7e7f49944f4e12625454de56a448b630c29c999e434301e`.
 - These remain source-level Node/VM/mock/static validations only. No TEST source sync, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
