@@ -250,7 +250,7 @@ function countCallArguments_(source, openIndex) {
 
 test('main PMO RPC adapter uses V2 and preserves legacy success/failure callback semantics', () => {
  const start = indexHtml.indexOf('const PMS_SERVER_RUN =');
- const end = indexHtml.indexOf('window.addEventListener', start);
+ const end = indexHtml.indexOf('function showLoginPanel_()', start);
  const adapter = indexHtml.slice(start, end);
  assert.ok(start >= 0 && end > start);
  assert.ok(adapter.includes(".apiDispatchV2(prop, args, token, '', idempotencyKey)"));
@@ -325,12 +325,12 @@ test('main client authentication, session and logout calls use the V2 adapter', 
  const end = indexHtml.indexOf('    })();', start) + '    })();'.length;
  assert.ok(start >= 0 && end > start);
  const adapter = indexHtml.slice(start, end);
- assert.ok(adapter.includes("prop === 'apiLoginWithGoogleCredential'"));
  assert.ok(adapter.includes("prop === 'apiLoginWithPassword'"));
- assert.ok(indexHtml.includes('.apiLoginWithGoogleCredential(response.credential)'));
  assert.ok(indexHtml.includes('.apiLoginWithPassword('));
  assert.ok(indexHtml.includes('.apiGetSessionContext()'));
  assert.ok(indexHtml.includes('.apiLogout()'));
+ assert.ok(!indexHtml.includes('.apiLoginWithGoogleCredential('),
+  'the browser must not invoke the unused Google OAuth credential endpoint');
  assert.ok(!indexHtml.includes('.apiDispatch('), 'the browser must not call the legacy generic dispatcher directly');
  assert.ok(!indexHtml.slice(end).includes('google.script.run'), 'all main-client RPCs outside the adapter must use V2');
 });
