@@ -5995,7 +5995,7 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
           if (pctVal >= 100 && !activitySnapshot.Actual_Finish_Date) {
             actPatch.Actual_Finish_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
           }
-          expectedActivityAfterImage = Object.assign({}, activitySnapshot, actPatch);
+          expectedActivityAfterImage = Object.assign({}, actPatch);
           updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, actPatch);
           invalidateTableCache_(DB_CONFIG.TABS.ACTIVITIES);
           const persistedActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID);
@@ -6016,7 +6016,7 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
         }
       }
       attemptRollback('progress review decision', function () {
-        restoreProgressLogIfUnchanged_(logId, pid, prevClean, expectedLogAfterImage);
+        restoreProgressLogIfUnchanged_(logId, pid, prevClean, patch);
       });
       if (activitySnapshot && expectedActivityAfterImage) {
         attemptRollback('linked activity', function () {
