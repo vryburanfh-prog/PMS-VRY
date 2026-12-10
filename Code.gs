@@ -1321,6 +1321,16 @@ function assertUserDeletionHasNoGovernedReferences_(userId, emailValue) {
         ' record references the account; reassign the governed record first or deactivate the user instead.');
     }
   });
+  // Project_Assignments is lifecycle history, not disposable login metadata.
+  // A user with any assignment history must be deactivated rather than hard-deleted.
+  const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
+  const hasAssignmentHistory = assignmentRows.some(function (row) {
+    return String(row.User_ID || '').trim() === id ||
+      (email && String(row.User_Email || '').trim().toLowerCase() === email);
+  });
+  if (hasAssignmentHistory) {
+    throw new Error('Cannot permanently delete this user while project assignment history exists; deactivate the user instead so assignment history is preserved.');
+  }
   const approvalTab = DB_CONFIG.TABS.CHANGE_APPROVALS;
   if (approvalTab && email) {
     const approvals = typeof getOptionalTableRecords_ === 'function'
