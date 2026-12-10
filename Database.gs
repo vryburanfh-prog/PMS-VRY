@@ -1194,7 +1194,7 @@ function findRecordRowById_(tabName, idColumn, recordId) {
   for (let c = 0; c < headers.length; c++) {
     let val = values[r][c];
     if (val instanceof Date) {
-      val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      val = formatDatabaseCellValue_(val, headers[c], ss.getSpreadsheetTimeZone());
     }
     record[headers[c]] = val;
   }
