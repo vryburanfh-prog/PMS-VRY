@@ -3196,8 +3196,25 @@ function deleteRecordWithAuditRollbackUnderLock_(tabName, idColumn, recordId, ac
   }).map(function (row) { return String(row.Audit_ID || '').trim(); });
   const snapshot = Object.assign({}, existing);
   delete snapshot._rowIndex;
+  const sameStoredCell = function (left, right, field) {
+    const normalize = function (value) {
+      return value instanceof Date
+        ? formatDatabaseCellValue_(value, field, getMasterSpreadsheet_().getSpreadsheetTimeZone())
+        : value;
+    };
+    const a = normalize(left), b = normalize(right);
+    if (/^(?:Is_|Can_|Has_|Allow_|Requires_)/i.test(String(field || ''))) {
+      const flag = function (value) {
+        return value === true || ['TRUE', 'YES', '1'].indexOf(String(value == null ? '' : value).trim().toUpperCase()) !== -1;
+      };
+      return flag(a) === flag(b);
+    }
+    return String(a == null ? '' : a) === String(b == null ? '' : b);
+  };
   try {
     deleteRecordsByIds_(tabName, idColumn, [recordId]);
+    const remaining = findRecordRowById_(tabName, idColumn, recordId);
+    if (remaining) throw new Error('Deleted record read-back still found the target row.');
     writeAuditLog_(ctx, action, moduleName, recordId, snapshot, null, description);
     return { success: true };
   } catch (error) {
@@ -3205,8 +3222,24 @@ function deleteRecordWithAuditRollbackUnderLock_(tabName, idColumn, recordId, ac
     function attempt(label, fn) { try { fn(); } catch (e) { rollbackErrors.push(label + ': ' + e.message); } }
     attempt('deleted record', function () {
       const current = findRecordRowById_(tabName, idColumn, recordId);
-      if (current) updateRecordById_(tabName, idColumn, recordId, snapshot);
-      else insertRecords_(tabName, [snapshot]);
+      if (current) {
+        const mismatches = Object.keys(snapshot).filter(function (field) {
+          return !sameStoredCell(current[field], snapshot[field], field);
+        });
+        if (mismatches.length) {
+          throw new Error('A same-ID replacement row differs from the captured before-image; restoration is unsafe: ' + mismatches.join(', '));
+        }
+        return;
+      }
+      insertRecords_(tabName, [snapshot]);
+      const restored = findRecordRowById_(tabName, idColumn, recordId);
+      if (!restored) throw new Error('Restored record read-back is missing.');
+      const restoreMismatches = Object.keys(snapshot).filter(function (field) {
+        return !sameStoredCell(restored[field], snapshot[field], field);
+      });
+      if (restoreMismatches.length) {
+        throw new Error('Restored record read-back did not match the captured before-image: ' + restoreMismatches.join(', '));
+      }
     });
     attempt('failed delete audit entry', function () {
       invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
