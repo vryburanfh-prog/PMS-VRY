@@ -217,6 +217,48 @@ test('shared delete/audit helper restores a record when deletion partially succe
   assert.equal(deleteCalls, 1);
 });
 
+
+test('shared delete/audit helper refuses success when the target row remains after delete', () => {
+  const before = { Record_ID: 'R-KEEP', Project_ID: 'P-1', Name: 'Keep me' };
+  const rows = [Object.assign({}, before)];
+  let auditCalls = 0;
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => [],
+    deleteRecordsByIds_: () => {},
+    findRecordRowById_: () => rows.find(item => item.Record_ID === 'R-KEEP') || null,
+    insertRecords_: () => {},
+    updateRecordById_: () => {},
+    invalidateTableCache_: () => {},
+    writeAuditLog_: () => { auditCalls++; }
+  });
+  const remove = vm.runInNewContext('(' + extract('deleteRecordWithAuditRollbackUnderLock_') + ')', context);
+  assert.throws(() => remove('Records', 'Record_ID', 'R-KEEP', 'DELETE', 'Records', {}, before, 'deleted'),
+    /Deleted record read-back still found the target row/);
+  assert.deepEqual(rows, [before]);
+  assert.equal(auditCalls, 0, 'delete audit must not be written when the target still exists');
+});
+
+test('shared delete/audit rollback refuses to overwrite a same-ID replacement row', () => {
+  const before = { Record_ID: 'R-REPLACED', Project_ID: 'P-1', Name: 'Original' };
+  const replacement = { Record_ID: 'R-REPLACED', Project_ID: 'P-2', Name: 'Replacement' };
+  const rows = [Object.assign({}, before)];
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => [],
+    deleteRecordsByIds_: () => {
+      rows.splice(0, rows.length, Object.assign({}, replacement));
+      throw new Error('injected delete failure after replacement');
+    },
+    findRecordRowById_: () => rows.find(item => item.Record_ID === 'R-REPLACED') || null,
+    insertRecords_: () => { throw new Error('must not insert over a same-ID replacement'); },
+    updateRecordById_: () => { throw new Error('must not overwrite a same-ID replacement'); },
+    invalidateTableCache_: () => {}
+  });
+  const remove = vm.runInNewContext('(' + extract('deleteRecordWithAuditRollbackUnderLock_') + ')', context);
+  assert.throws(() => remove('Records', 'Record_ID', 'R-REPLACED', 'DELETE', 'Records', {}, before, 'deleted'),
+    /automatic rollback was incomplete/);
+  assert.deepEqual(rows, [replacement]);
+});
+
 test('shared delete/audit helper restores the record and removes only a partially written audit row', () => {
   const before = { Record_ID: 'R-1', Project_ID: 'P-1', Name: 'Keep me' };
   const rows = [Object.assign({}, before)];
