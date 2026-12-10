@@ -36,7 +36,7 @@ The handover package build succeeded on the exact current application/schema/tes
 - The retired Sub-WBS tab, API, form fields, foreign-key headers, archive path, and legacy parent fallback are absent from active runtime source.
 - The manifest has 47 required ordered-header tables (44 `DB_CONFIG.TABS` plus 3 auxiliary tables), zero optional compatibility tabs, and zero `Sub_WBS_ID` / `Related_Sub_WBS_ID` fields.
 - Schema status is `SOURCE_SCHEMA_APPROVED` and `authoritativeForFreshInitialization=true`, but approval permits guarded creation of a separate fresh spreadsheet only. `liveDatabaseMutationAuthorized=false`.
-- The source-sync workflow checks the existing TEST project's `appsscript.json` and refuses to push unless `webapp.executeAs = USER_DEPLOYING`. It does not change the manifest or publish a WebApp deployment.
+- The source-sync workflow checks the existing TEST project's `appsscript.json` and refuses to push unless `webapp.executeAs = USER_ACCESSING`. It preserves the existing manifest and does not publish a WebApp deployment.
 
 ## Important limitations
 
