@@ -89,6 +89,9 @@ test('read-only schema audit verifies all 47 canonical tabs and ordered headers 
   const fixture = createFixture({ dataTable: 'Projects' });
   const report = fixture.context.auditPmsDatabaseSchemaReadOnly_();
   assert.equal(report.success, true);
+  assert.equal(report.hierarchyMatch, true);
+  assert.equal(report.hierarchyDataMatch, true);
+  assert.deepEqual(Array.from(report.expectedExecutionHierarchy), ['Project', 'Module', 'Activity', 'Task', 'Sub-Task']);
   assert.equal(report.readOnly, true);
   assert.equal(report.expectedTabCount, 47);
   assert.equal(report.actualTabCount, 47);
