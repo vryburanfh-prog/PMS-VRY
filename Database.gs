@@ -1610,7 +1610,7 @@ function recalculateProjectProgressEngine_(projectId) {
             return parentType === 'SUB_ACTIVITY' && parentId === nodeId;
           });
           if (hasTasks) {
-            throw new Error('Accepted quality quantity ' + acceptanceId + ' targets a non-leaf Task with active Tasks.');
+            throw new Error('Accepted quality quantity ' + acceptanceId + ' targets a non-leaf Task with active Sub-Tasks.');
           }
         }
         if (nodeType === 'SUB_ACTIVITY' && String(row.Activity_ID || '').trim() !== String(targetRow.Activity_ID || '').trim()) {
