@@ -2903,7 +2903,7 @@ function apiGetProjectWbsAndSchedule(projectId) {
       schemaVersion: 1,
       endpoint: 'project-wbs-and-schedule',
       wbsHierarchyDepth: 4,
-      activeHierarchy: ['Project', 'Main WBS', 'Activity', 'Sub-Activity', 'Task'],
+      activeHierarchy: ['Project', 'Module', 'Activity', 'Task', 'Sub-Task'],
       childHierarchySchemaAvailable: Boolean(spreadsheet.getSheetByName(DB_CONFIG.TABS.SUB_ACTIVITIES) && spreadsheet.getSheetByName(DB_CONFIG.TABS.TASKS)),
       progressMethod: progressMethod,
       qualityAcceptanceStatus: qualityAcceptanceStatus,
@@ -4444,6 +4444,9 @@ function apiSaveTask(payload) {
     const inferredLegacyParentId = existing ? (parentType === 'SUB_ACTIVITY' ? existing.Sub_Activity_ID :
       parentType === 'ACTIVITY' ? existing.Activity_ID : existing.Main_WBS_ID) : '';
     const parentId = String(payload.Parent_ID || (existing && existing.Parent_ID) || inferredLegacyParentId || '').trim();
+    if (parentType !== 'SUB_ACTIVITY') {
+      throw new Error('Sub-Tasks must be assigned to an immediate Task parent. Direct Module or Activity parent relationships are not permitted.');
+    }
     const ancestry = resolveExecutionParent_(parentType, parentId, projectId);
     const existingParentType = existing ? String(existing.Parent_Type || '').trim().toUpperCase() || inferredLegacyParentType : '';
     const existingParentId = existing ? String(existing.Parent_ID || '').trim() || inferredLegacyParentId : '';
@@ -5523,7 +5526,7 @@ function apiGetProgressAndWeeklyReports(projectId) {
     mainWbs: mainWbs,
     activities: activities,
     wbsHierarchyDepth: 4,
-    activeHierarchy: ['Project', 'Main WBS', 'Activity', 'Sub-Activity', 'Task'],
+    activeHierarchy: ['Project', 'Module', 'Activity', 'Task', 'Sub-Task'],
     permissions: {
       progressCreate: Boolean(progPerms.create),
       progressEdit: Boolean(progPerms.edit),
