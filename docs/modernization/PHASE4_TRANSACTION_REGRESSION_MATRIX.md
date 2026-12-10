@@ -1,3 +1,20 @@
+## Superseding transaction checkpoint — Governance approver eligibility — 2026-12-10
+
+**Exact source/test head:** `0f77831659c1bd28abb74ce7a8575cc5d0c0c9da`
+
+| Validation boundary | Required invariant |
+|---|---|
+| User identity | Exactly one active PMS user may match the normalized approver/owner email. |
+| Project assignment | Exactly one assignment may match that user and project. |
+| Assignment lifecycle | The matching row must have `Assignment_Status = Active` and explicitly true `Is_Active`; blank is not treated as active. |
+| Ambiguous records | Duplicate active users or assignments fail closed before a Governance workflow can rely on that identity. |
+
+Project Controls **880/880** ([#48503960198](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960198)); Project Health **247/247** ([#48503960279](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960279)); PMO Snapshot Insert Integrity **239/239** ([#48503960234](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960234)); **1,366 passed / 0 failed**. Handover package succeeded ([#48503960334](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960334)).
+
+Source-level Node/VM/mock/static validation only; live Apps Script and Sheets behavior remains unverified.
+
+---
+
 ## Superseding transaction checkpoint — EVM cost-baseline governance — 2026-12-10
 
 **Exact source/test head:** `7d5a570715fa15eb80810ca1255f88cd005c5f78`
