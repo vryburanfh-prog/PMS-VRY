@@ -1866,3 +1866,8 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48496345360](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48496345360).
 - **Total: 1,362 passed / 0 failed.** Handover package build succeeded — [run #48496345505](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48496345505); artifact SHA-256: `291f7455e4b8dbb15250401e1b888ccebd754db2a2f6b97a8a99b9610312b499`.
 - Validation remains source-level Node/VM/mock/static CI only. No TEST source sync, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
+
+
+## 2026-12-10 Phase 4 hierarchy milestone
+
+Adopt **Project → Module → Activity → Task → Sub-Task** as the strict execution hierarchy. Preserve stable internal table and ID identifiers where safe (`Main_WBS`, `Sub_Activities`, `Tasks`) while updating user-facing labels and enforcing immediate-parent rules. The only permitted chain is Module → Activity → Task → Sub-Task. Task and Sub-Task levels are optional; Activity and Task may remain executable leaves. The canonical database manifest, fresh-database generator, and read-only schema audit must carry the same hierarchy contract. The user will synchronize source files to a TEST Apps Script project and manually run Apps Script editor/database commands only after the branch is declared ready. No live spreadsheet mutation, deployment, or merge is authorized by this milestone.
