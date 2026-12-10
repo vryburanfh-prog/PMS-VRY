@@ -1694,13 +1694,17 @@ function apiToggleUserStatus(userId, setActive, reason) {
     let assignmentMutationAttempted = false;
     let assignmentTimestamp = '';
     let result = null;
+    let userMutationAttempted = false;
+    let userUpdateTimestamp = '';
     let verifiedUser = null;
     try {
       if (setActive && targetRole === 'Administrator') addTrustedAdminEmail_(targetUser.Email);
       const activeFlagStr = setActive ? 'TRUE' : 'FALSE';
+      userUpdateTimestamp = getNowTimestamp_();
+      userMutationAttempted = true;
       result = updateRecordById_(DB_CONFIG.TABS.USERS, 'User_ID', id, {
         Is_Active: activeFlagStr,
-        Updated_At: getNowTimestamp_()
+        Updated_At: userUpdateTimestamp
       });
 
       // Deactivation revokes all currently active (or inconsistent) project
@@ -1832,7 +1836,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
         });
       });
       attemptRollback('user active flag', function () {
-        if (!result) return;
+        if (!userMutationAttempted) return;
         invalidateTableCache_(DB_CONFIG.TABS.USERS);
         const matches = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(function (row) {
           return String(row.User_ID || '').trim() === id;
@@ -1855,7 +1859,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
         const expectedActive = setActive;
         const currentActive = isTruthySheetFlag_(current.Is_Active);
         const originalUpdatedAt = String(targetUser.Updated_At == null ? '' : targetUser.Updated_At);
-        const expectedUpdatedAt = String(result.updated.Updated_At == null ? '' : result.updated.Updated_At);
+        const expectedUpdatedAt = String(userUpdateTimestamp == null ? '' : userUpdateTimestamp);
         const currentUpdatedAt = String(current.Updated_At == null ? '' : current.Updated_At);
         if (currentActive === originalActive && currentUpdatedAt === originalUpdatedAt) return;
         if ((currentActive !== originalActive && currentActive !== expectedActive) ||
