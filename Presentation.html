@@ -2000,7 +2000,6 @@ function taskHasParent_(task, parentType, parentId) {
         mainActivities.forEach(activity => {
           usedActIds.add(activity.Activity_ID);
           rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
-          ;
       });
       activities.filter(activity => !usedActIds.has(activity.Activity_ID)).forEach(activity => {
         rows.push(buildActivityGanttRow(activity, baselineLookup, dependencies));
