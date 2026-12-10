@@ -166,7 +166,24 @@ function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx, 
     return matches && active;
   });
   const activeByProject = {};
-  activeRows.forEach(function (a) { activeByProject[String(a.Project_ID || '').trim()] = a; });
+  const activeAssignmentCounts = Object.create(null);
+  const activeAssignmentIds = Object.create(null);
+  activeRows.forEach(function (a) {
+    const pid = String(a.Project_ID || '').trim();
+    const assignmentId = String(a.Assignment_ID || '').trim();
+    if (!pid || !assignmentId) {
+      throw new Error('An active Project_Assignments row for this user is missing Project_ID or Assignment_ID; repair the assignment history before changing user assignments.');
+    }
+    activeAssignmentCounts[pid] = (activeAssignmentCounts[pid] || 0) + 1;
+    if (activeAssignmentCounts[pid] > 1) {
+      throw new Error('Multiple active Project_Assignments rows exist for this user and project (' + pid + '); resolve the duplicate active assignment before synchronizing user access.');
+    }
+    if (activeAssignmentIds[assignmentId]) {
+      throw new Error('Duplicate active Assignment_ID exists for this user; repair Project_Assignments before synchronizing access: ' + assignmentId);
+    }
+    activeAssignmentIds[assignmentId] = true;
+    activeByProject[pid] = a;
+  });
   const now = transactionTimestamp || getNowTimestamp_();
   const assignmentUpdates = [];
   activeRows.forEach(function (a) {
