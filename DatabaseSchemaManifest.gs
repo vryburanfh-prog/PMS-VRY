@@ -13,7 +13,7 @@ const PMS_DATABASE_SCHEMA_MANIFEST_ = {
       "optionalLevels": ["Task", "Sub-Task"],
       "executableLeafLevels": ["Activity", "Task", "Sub-Task"],
       "prohibitedRelationships": ["Task directly under Module", "Sub-Task directly under Activity"],
-      "internalStorageMapping": {"Module": "Main_WBS / Main_WBS_ID", "Task": "Sub_Activities / Sub_Activity_ID", "SubTask": "Tasks / Task_ID"}
+      "internalStorageMapping": {"Module": "Main_WBS / Main_WBS_ID", "Task": "Sub_Activities / Sub_Activity_ID", "Sub-Task": "Tasks / Task_ID"}
     }
   },
   "tables": [
