@@ -85,9 +85,8 @@ function apiGetBootstrapData() {
     const assignmentRows = getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || [];
     const assignedByUser = {};
     assignmentRows.forEach(function (a) {
-      const activeStatus = a.Assignment_Status !== undefined && a.Assignment_Status !== '' ? !['inactive','revoked','removed','false','0'].includes(String(a.Assignment_Status).trim().toLowerCase()) : true;
-      const activeFlag = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-      if (!activeStatus || !activeFlag || !a.Project_ID) return;
+      const assignmentActive = isProjectAssignmentActive_(a);
+      if (!assignmentActive || !a.Project_ID) return;
       const key = String(a.User_ID || '').trim();
       if (!key) return;
       if (!assignedByUser[key]) assignedByUser[key] = [];
@@ -118,17 +117,28 @@ function apiGetBootstrapData() {
   };
 }
 
+/**
+ * Access is granted only for an explicitly Active assignment lifecycle state
+ * and an enabled operational flag. Blank status remains compatible with legacy
+ * rows; terminal and unknown states fail closed.
+ */
+function isProjectAssignmentActive_(assignment) {
+  if (!assignment || typeof assignment !== 'object') return false;
+  const status = String(assignment.Assignment_Status == null ? '' : assignment.Assignment_Status).trim().toLowerCase();
+  const statusActive = !status || status === 'active';
+  const flagActive = assignment.Is_Active === undefined || assignment.Is_Active === ''
+    ? true : isTruthySheetFlag_(assignment.Is_Active);
+  return statusActive && flagActive;
+}
+
 function getUserAssignedProjectIds_(userId, email) {
   const uid = String(userId || '').trim();
   const mail = String(email || '').trim().toLowerCase();
   return (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(function (a) {
     const matches = (uid && String(a.User_ID || '').trim() === uid) ||
       (mail && String(a.User_Email || '').trim().toLowerCase() === mail);
-    const statusActive = a.Assignment_Status !== undefined && a.Assignment_Status !== ''
-      ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(a.Assignment_Status).trim().toLowerCase())
-      : true;
-    const flagActive = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-    const active = statusActive && flagActive;
+    const assignmentActive = isProjectAssignmentActive_(a);
+    const active = assignmentActive;
     return matches && active && a.Project_ID;
   }).map(function (a) { return String(a.Project_ID).trim(); })
     .filter(function (id, index, all) { return id && all.indexOf(id) === index; });
@@ -151,11 +161,8 @@ function syncUserProjectAssignments_(userRecord, requestedProjectIds, actorCtx, 
   const activeRows = sheetRows.filter(function (a) {
     const matches = (userId && String(a.User_ID || '').trim() === userId) ||
       (email && String(a.User_Email || '').trim().toLowerCase() === email);
-    const statusActive = a.Assignment_Status !== undefined && a.Assignment_Status !== ''
-      ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(a.Assignment_Status).trim().toLowerCase())
-      : true;
-    const flagActive = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-    const active = statusActive && flagActive;
+    const assignmentActive = isProjectAssignmentActive_(a);
+    const active = assignmentActive;
     return matches && active;
   });
   const activeByProject = {};
@@ -335,12 +342,8 @@ function apiCreateUser(userPayload) {
         if (originalKeys.length !== currentKeys.length || !originalKeys.every(function (key, index) {
           return key === currentKeys[index] && sameValue(row[key], original[key]);
         })) throw new Error('An unrelated assignment field changed during user creation; after-image is unsafe: ' + id);
-        const statusActive = original.Assignment_Status !== undefined && original.Assignment_Status !== ''
-          ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(original.Assignment_Status).trim().toLowerCase())
-          : true;
-        const flagActive = original.Is_Active === undefined || original.Is_Active === ''
-          ? true : isTruthySheetFlag_(original.Is_Active);
-        if (statusActive && flagActive) {
+        const assignmentActive = isProjectAssignmentActive_(original);
+        if (assignmentActive) {
           const desired = Array.isArray(userPayload.assignedProjectIds) ? userPayload.assignedProjectIds : [];
           const isDesired = desired.map(function (value) { return String(value || '').trim(); })
             .indexOf(String(original.Project_ID || '').trim()) !== -1;
@@ -795,13 +798,9 @@ function apiUpdateUser(userId, payload) {
             const originalUserId = String(original.User_ID || '').trim();
             const originalEmail = String(original.User_Email || '').trim().toLowerCase();
             const directMatch = originalUserId === String(userId) || originalEmail === oldEmail;
-            const statusActive = original.Assignment_Status !== undefined && original.Assignment_Status !== ''
-              ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(original.Assignment_Status).trim().toLowerCase())
-              : true;
-            const flagActive = original.Is_Active === undefined || original.Is_Active === ''
-              ? true : isTruthySheetFlag_(original.Is_Active);
+            const assignmentActive = isProjectAssignmentActive_(original);
             const helperMatch = directMatch || originalEmail === email;
-            const activeHelperMatch = helperMatch && statusActive && flagActive;
+            const activeHelperMatch = helperMatch && assignmentActive;
             const shouldUpdateProfileFields = directMatch || activeHelperMatch;
             if (shouldUpdateProfileFields) {
               const profilePairs = [
@@ -1612,11 +1611,11 @@ function apiToggleUserStatus(userId, setActive, reason) {
     }).map(function (row) { return Object.assign({}, row); });
     const assignmentBeforeImages = !setActive ? relatedAssignments.filter(function (row) {
       const status = String(row.Assignment_Status == null ? '' : row.Assignment_Status).trim().toLowerCase();
-      const statusInactive = ['inactive', 'revoked', 'removed', 'false', '0'].indexOf(status) !== -1;
       const flagActive = row.Is_Active === undefined || row.Is_Active === ''
         ? true : isTruthySheetFlag_(row.Is_Active);
-      // Normalize either-sided inconsistencies to inactive when the account is disabled.
-      return !statusInactive || flagActive;
+      // Repair active/inconsistent access flags without rewriting terminal or
+      // unknown lifecycle states. Blank status remains legacy-active until normalized.
+      return flagActive || !status || status === 'active';
     }) : [];
     assignmentBeforeImages.forEach(function (row) {
       if (!String(row.Assignment_ID || '').trim()) {
@@ -1655,13 +1654,15 @@ function apiToggleUserStatus(userId, setActive, reason) {
       if (assignmentBeforeImages.length) {
         assignmentTimestamp = getNowTimestamp_();
         assignmentMutationAttempted = true;
-        batchUpdateRecordsById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID',
-          assignmentBeforeImages.map(function (row) {
-            return {
-              id: row.Assignment_ID,
-              updates: { Assignment_Status: 'Inactive', Is_Active: 'FALSE', Last_Updated: assignmentTimestamp }
-            };
-          }));
+        const assignmentAfterImages = assignmentBeforeImages.map(function (row) {
+          const status = String(row.Assignment_Status == null ? '' : row.Assignment_Status).trim().toLowerCase();
+          const updates = { Is_Active: 'FALSE', Last_Updated: assignmentTimestamp };
+          // Only an Active or legacy-blank lifecycle state transitions to Inactive.
+          // Completed, Revoked, Removed, and unknown states remain historically intact.
+          if (!status || status === 'active') updates.Assignment_Status = 'Inactive';
+          return { id: row.Assignment_ID, updates: updates };
+        });
+        batchUpdateRecordsById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignmentAfterImages);
       }
 
       if (!setActive) {
@@ -1696,12 +1697,13 @@ function apiToggleUserStatus(userId, setActive, reason) {
           if (beforeKeys.length !== currentKeys.length || !beforeKeys.every(function (key, index) {
             return key === currentKeys[index] && same(before[key], current[key]);
           })) throw new Error('Unrelated assignment fields changed during deactivation: ' + assignmentId);
-          const currentStatus = String(current.Assignment_Status == null ? '' : current.Assignment_Status).trim().toLowerCase();
+          const beforeStatus = String(before.Assignment_Status == null ? '' : before.Assignment_Status).trim().toLowerCase();
+          const expectedStatus = (!beforeStatus || beforeStatus === 'active') ? 'Inactive' : before.Assignment_Status;
           // Checkbox cells may be returned by Sheets as Boolean false rather
           // than the text "FALSE". Compare flags semantically, not by type.
-          if (currentStatus !== 'inactive' || isTruthySheetFlag_(current.Is_Active) ||
+          if (!same(current.Assignment_Status, expectedStatus) || isTruthySheetFlag_(current.Is_Active) ||
               !same(current.Last_Updated, assignmentTimestamp)) {
-            throw new Error('Project assignment read-back did not match the inactive after-image: ' + assignmentId);
+            throw new Error('Project assignment read-back did not match the intended inactive access after-image: ' + assignmentId);
           }
         });
       }
@@ -1747,7 +1749,9 @@ function apiToggleUserStatus(userId, setActive, reason) {
             return key === currentKeys[index] && same(before[key], current[key]);
           })) throw new Error('Assignment differs from its before-image; restoration is unsafe: ' + assignmentId);
           const restore = {};
-          [['Assignment_Status', 'Inactive'], ['Is_Active', false], ['Last_Updated', assignmentTimestamp]].forEach(function (pair) {
+          const beforeStatus = String(before.Assignment_Status == null ? '' : before.Assignment_Status).trim().toLowerCase();
+          const expectedStatus = (!beforeStatus || beforeStatus === 'active') ? 'Inactive' : before.Assignment_Status;
+          [['Assignment_Status', expectedStatus], ['Is_Active', false], ['Last_Updated', assignmentTimestamp]].forEach(function (pair) {
             const key = pair[0], expected = pair[1];
             const original = before[key] == null ? '' : before[key];
             const actual = current[key] == null ? '' : current[key];
@@ -1760,7 +1764,7 @@ function apiToggleUserStatus(userId, setActive, reason) {
             const matchesTransactionAfterImage = key === 'Is_Active'
               ? !isTruthySheetFlag_(actual)
               : (key === 'Assignment_Status'
-                ? String(actual).trim().toLowerCase() === 'inactive'
+                ? String(actual).trim().toLowerCase() === String(expected == null ? '' : expected).trim().toLowerCase()
                 : same(actual, expected));
             if (!matchesTransactionAfterImage) {
               throw new Error('Assignment field ' + key + ' changed after deactivation; restoration is unsafe: ' + assignmentId);
@@ -9405,9 +9409,8 @@ function apiGetUsersList() {
   assertUniqueVisibleRowIds_(assignmentRows, 'Assignment_ID', 'User project assignments');
   const assignedByUser = {};
   assignmentRows.forEach(function (a) {
-    const statusActive = a.Assignment_Status !== undefined && a.Assignment_Status !== '' ? !['inactive','revoked','removed','false','0'].includes(String(a.Assignment_Status).trim().toLowerCase()) : true;
-    const flagActive = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-    if (!statusActive || !flagActive || !a.Project_ID) return;
+    const assignmentActive = isProjectAssignmentActive_(a);
+    if (!assignmentActive || !a.Project_ID) return;
     const key = String(a.User_ID || '').trim();
     if (!key) return;
     if (!assignedByUser[key]) assignedByUser[key] = [];
