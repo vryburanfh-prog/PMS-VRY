@@ -201,32 +201,32 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
     executionMainWbsId = String(activityRow.Main_WBS_ID || '').trim();
   }
   if (subId) {
-    const sub = evmFindOwnedRecord_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', subId, pid, 'Earned Value Sub-Activity');
-    if (isTruthySheetFlag_(sub.Is_Archived)) throw new Error('Earned Value cannot reference an archived Sub-Activity.');
+    const sub = evmFindOwnedRecord_(DB_CONFIG.TABS.SUB_ACTIVITIES, 'Sub_Activity_ID', subId, pid, 'Earned Value Task');
+    if (isTruthySheetFlag_(sub.Is_Archived)) throw new Error('Earned Value cannot reference an archived Task.');
     const subMainWbsId = String(sub.Main_WBS_ID || '').trim();
-    if (executionMainWbsId && subMainWbsId && executionMainWbsId !== subMainWbsId) throw new Error('Earned Value Sub-Activity does not belong to the referenced Activity Main WBS.');
+    if (executionMainWbsId && subMainWbsId && executionMainWbsId !== subMainWbsId) throw new Error('Earned Value Task does not belong to the referenced Activity Module.');
     executionMainWbsId = subMainWbsId || executionMainWbsId;
     const parentActivityId = String(sub.Activity_ID || '').trim();
-    if (activity && parentActivityId !== activity) throw new Error('Earned Value Activity_ID must match the Sub-Activity ancestry.');
-    if (parentActivityId) {
-      const parentActivity = evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', parentActivityId, pid, 'Earned Value Sub-Activity parent Activity');
-      if (isTruthySheetFlag_(parentActivity.Is_Archived)) throw new Error('Earned Value cannot reference a Sub-Activity under an archived Activity.');
-      if (String(sub.Main_WBS_ID || '').trim() !== String(parentActivity.Main_WBS_ID || '').trim()) {
-        throw new Error('Earned Value Sub-Activity has inconsistent Main WBS ancestry.');
-      }
-    }
-  }
-  if (task) {
-    const taskRow = evmFindOwnedRecord_(DB_CONFIG.TABS.TASKS, 'Task_ID', task, pid, 'Earned Value Task');
-    if (isTruthySheetFlag_(taskRow.Is_Archived)) throw new Error('Earned Value cannot reference an archived Task.');
-    const taskMainWbsId = String(taskRow.Main_WBS_ID || '').trim();
-    if (executionMainWbsId && taskMainWbsId && executionMainWbsId !== taskMainWbsId) throw new Error('Earned Value Task does not belong to the referenced Activity Main WBS.');
-    executionMainWbsId = taskMainWbsId || executionMainWbsId;
-    const parentActivityId = String(taskRow.Activity_ID || '').trim();
     if (activity && parentActivityId !== activity) throw new Error('Earned Value Activity_ID must match the Task ancestry.');
     if (parentActivityId) {
       const parentActivity = evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', parentActivityId, pid, 'Earned Value Task parent Activity');
       if (isTruthySheetFlag_(parentActivity.Is_Archived)) throw new Error('Earned Value cannot reference a Task under an archived Activity.');
+      if (String(sub.Main_WBS_ID || '').trim() !== String(parentActivity.Main_WBS_ID || '').trim()) {
+        throw new Error('Earned Value Task has inconsistent Module ancestry.');
+      }
+    }
+  }
+  if (task) {
+    const taskRow = evmFindOwnedRecord_(DB_CONFIG.TABS.TASKS, 'Task_ID', task, pid, 'Earned Value Sub-Task');
+    if (isTruthySheetFlag_(taskRow.Is_Archived)) throw new Error('Earned Value cannot reference an archived Sub-Task.');
+    const taskMainWbsId = String(taskRow.Main_WBS_ID || '').trim();
+    if (executionMainWbsId && taskMainWbsId && executionMainWbsId !== taskMainWbsId) throw new Error('Earned Value Sub-Task does not belong to the referenced Activity Module.');
+    executionMainWbsId = taskMainWbsId || executionMainWbsId;
+    const parentActivityId = String(taskRow.Activity_ID || '').trim();
+    if (activity && parentActivityId !== activity) throw new Error('Earned Value Activity_ID must match the Sub-Task ancestry.');
+    if (parentActivityId) {
+      const parentActivity = evmFindOwnedRecord_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', parentActivityId, pid, 'Earned Value Sub-Task parent Activity');
+      if (isTruthySheetFlag_(parentActivity.Is_Archived)) throw new Error('Earned Value cannot reference a Sub-Task under an archived Activity.');
     }
     if (typeof resolveExecutionParent_ === 'function') {
       const parentType = String(taskRow.Parent_Type || '').trim().toUpperCase() ||
@@ -239,27 +239,27 @@ function evmValidateEvidenceReferences_(projectId, activityId, wbsId, subActivit
       if (String(taskRow.Main_WBS_ID || '').trim() !== String(ancestry.Main_WBS_ID || '').trim() ||
           String(taskRow.Activity_ID || '').trim() !== String(ancestry.Activity_ID || '').trim() ||
           String(taskRow.Sub_Activity_ID || '').trim() !== String(ancestry.Sub_Activity_ID || '').trim()) {
-        throw new Error('Earned Value Task has inconsistent execution hierarchy ancestry.');
+        throw new Error('Earned Value Sub-Task has inconsistent execution hierarchy ancestry.');
       }
     }
   }
   if (executionMainWbsId) {
     const executionMain = evmFindOwnedRecord_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
-      executionMainWbsId, pid, 'Earned Value execution Main WBS');
+      executionMainWbsId, pid, 'Earned Value execution Module');
     if (String(executionMain.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
         ['YES', '1'].indexOf(String(executionMain.Is_Archived || '').trim().toUpperCase()) !== -1) {
-      throw new Error('Earned Value cannot reference an archived execution Main WBS.');
+      throw new Error('Earned Value cannot reference an archived execution Module.');
     }
   }
   if (wbs) {
     const main = evmFindOwnedRecord_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID',
-      wbs, pid, 'Earned Value Main WBS');
+      wbs, pid, 'Earned Value Module');
     if (String(main.Is_Archived || '').trim().toUpperCase() === 'TRUE' ||
         ['YES', '1'].indexOf(String(main.Is_Archived || '').trim().toUpperCase()) !== -1) {
-      throw new Error('Earned Value cannot reference an archived Main WBS.');
+      throw new Error('Earned Value cannot reference an archived Module.');
     }
     if (executionMainWbsId && executionMainWbsId !== wbs) {
-      throw new Error('Earned Value WBS_ID must match the execution node Main WBS ancestry.');
+      throw new Error('Earned Value WBS_ID must match the execution node Module ancestry.');
     }
   }
   return true;
