@@ -2181,6 +2181,7 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
           String(record[field] == null ? '' : record[field]);
       });
     };
+    let reservationWriteError = null;
     try {
       if (reuseExpiredRow) {
         updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID',
@@ -2188,10 +2189,16 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
       } else {
         insertRecord_(DB_CONFIG.TABS.API_REQUEST_LEDGER, record);
       }
+    } catch (writeError) {
+      // A Sheets call can persist and still throw; fresh read-back decides.
+      reservationWriteError = writeError;
+    }
+    try {
       verifyLedgerAfterImage(record, 'reservation');
     } catch (reservationError) {
+      const cause = reservationWriteError || reservationError;
       throw new Error('IDEMPOTENCY_RESERVATION_UNVERIFIED: no business mutation was executed because the IN_PROGRESS ledger reservation could not be verified. ' +
-        String(reservationError && reservationError.message || reservationError).slice(0, 300));
+        String(cause && cause.message || cause).slice(0, 300));
     }
     let response;
     let completionAfterImage = null;
