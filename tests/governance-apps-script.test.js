@@ -265,6 +265,31 @@ test('approval stage recording rejects a role or assignee mismatch', () => {
   }), /role is not authorized/);
 });
 
+test('governance approver eligibility fails closed on ambiguous users, blank flags, and duplicate active assignments', () => {
+  const users = [{ User_ID: 'U-1', Email: 'approver@example.com', Is_Active: true }];
+  const assignments = [{
+    Assignment_ID: 'ASG-1', User_ID: 'U-1', User_Email: 'approver@example.com',
+    Project_ID: 'P-1', Assignment_Status: 'Active', Is_Active: true
+  }];
+  const context = runFunctions(['assertGovernanceProjectUser_'], {
+    DB_CONFIG: { TABS: { USERS: 'Users', PROJECT_ASSIGNMENTS: 'Project_Assignments' } },
+    getTableRecords_: tab => tab === 'Users' ? users : assignments,
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase())
+  });
+  assert.equal(context.assertGovernanceProjectUser_('P-1', 'approver@example.com', 'Approver').User_ID, 'U-1');
+  assignments[0].Is_Active = '';
+  assert.throws(() => context.assertGovernanceProjectUser_('P-1', 'approver@example.com', 'Approver'),
+    /one explicitly active assignment/);
+  assignments[0].Is_Active = true;
+  assignments.push({ ...assignments[0], Assignment_ID: 'ASG-2' });
+  assert.throws(() => context.assertGovernanceProjectUser_('P-1', 'approver@example.com', 'Approver'),
+    /multiple active assignments/);
+  assignments.splice(1, 1);
+  users.push({ User_ID: 'U-2', Email: 'approver@example.com', Is_Active: true });
+  assert.throws(() => context.assertGovernanceProjectUser_('P-1', 'approver@example.com', 'Approver'),
+    /multiple active PMS users/);
+});
+
 test('Administrator cannot configure an approval stage for a user with a mismatched role', () => {
   const context = runFunctions(['governanceText_', 'assertGovernanceProjectUser_', 'apiRecordChangeApproval'], {
     assertPermission_: () => ({ email: 'admin@example.com', role: 'Administrator', isAdmin: true }),
