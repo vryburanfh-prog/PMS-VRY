@@ -1697,3 +1697,16 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48499365901](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499365901).
 - **Total: 1,363 passed / 0 failed.** Handover package build succeeded — [run #48499365841](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499365841).
 - These remain source-level Node/VM/mock/static checks. No TEST source sync, Google Sheets mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
+
+
+## 2026-12-10 — user-status persist-then-throw compensation
+
+- `apiToggleUserStatus()` now records the user-row mutation attempt and captures the intended `Updated_At` timestamp before calling `updateRecordById_()`.
+- The user-profile rollback gate no longer depends on `result` being returned. If a Sheets update persists and then throws, rollback still re-reads the user and restores only `Is_Active` / `Updated_At` when they match the captured transaction after-image. A pre-write failure remains a safe no-op; unrelated profile edits remain protected by the before-image guard.
+- Added a regression test for the persist-then-throw path and updated the cross-suite assertion to the new attempt-flag contract.
+- Exact current source/test branch head: `6b94d317598ece5fb87ec18bd86398b313a9bbdc`.
+- Project Controls: **878/878 passed** — [run #48499717487](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499717487).
+- Project Health: **247/247 passed** — [run #48499365897](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499365897); no Health source/test files changed after that run.
+- PMO Snapshot Insert Integrity: **239/239 passed** — [run #48499837566](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499837566).
+- **Total: 1,364 passed / 0 failed.** Handover package build succeeded — [run #48499717438](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499717438).
+- These are source-level Node/VM/mock/static checks only. No TEST source sync, Google Sheets mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
