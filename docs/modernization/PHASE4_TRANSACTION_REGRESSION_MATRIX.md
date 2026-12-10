@@ -6,6 +6,8 @@
 
 This matrix consolidates the existing source-level Node/VM/mock regression coverage. It is an index of tested contracts, not proof of live Google Sheets transaction behavior.
 
+**Current checkpoint (2026-12-10):** latest source/test head `9f92fe7d702759c5fbf6e0d557eb0b92844aedd2`; documentation head `90503a37744aa5d339d7c6ffc07e33ec49388305`. Exact source/test CI: Project Controls 860/860, Project Health 243/243, PMO Snapshot Insert Integrity 239/239 — **1,342 passed / 0 failed**. Handover package succeeded. This is source-level Node/VM/mock/static validation, not live Apps Script/Sheets acceptance.
+
 Historical entries below are retained as a chronological audit trail. Any earlier mention of Sub-WBS compatibility readers, Sub-WBS foreign-key validation, or older CI totals is superseded by the 2026-12-09 Main-WBS-only retirement checkpoint and exact-head validation recorded above. The canonical schema version is `2026-12-09-source-first-3`; no active runtime source file contains the retired Sub-WBS identifiers. The TEST source-sync workflow also has a fail-closed `USER_DEPLOYING` manifest preflight.
 
 ## Superseding hierarchy retirement coverage
