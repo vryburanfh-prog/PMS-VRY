@@ -8,6 +8,7 @@ const root = path.join(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'Code.gs'), 'utf8');
 const governance = fs.readFileSync(path.join(root, 'Governance.gs'), 'utf8');
 const security = fs.readFileSync(path.join(root, 'Security.gs'), 'utf8');
+const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const evm = fs.readFileSync(path.join(root, 'EVM.gs'), 'utf8');
 const changeSet = fs.readFileSync(path.join(root, 'ChangeSet.gs'), 'utf8');
 
@@ -798,3 +799,26 @@ test('user deletion and deactivation snapshot sessions from the refreshed identi
     /getTableRecords_\(DB_CONFIG\.TABS\.AUTH_SESSIONS\)/,
     'deactivation must use the refreshed rows returned by the identity preflight');
 });
+
+
+test('Google users are recognized through the Apps Script active-user identity without GIS or an OAuth Client ID', () => {
+  const doGetStart = code.indexOf('function doGet(');
+  const doGetEnd = code.indexOf('\\nfunction ', doGetStart + 1);
+  assert.ok(doGetStart >= 0 && doGetEnd > doGetStart, 'WebApp doGet must be present');
+  const doGet = code.slice(doGetStart, doGetEnd);
+  assert.doesNotMatch(indexHtml, /accounts\\.google\\.com\\/gsi\\/client|GOOGLE_OAUTH_CLIENT_ID|apiLoginWithGoogleCredential/);
+  assert.doesNotMatch(doGet, /GOOGLE_OAUTH_CLIENT_ID|googleClientId/,
+    'the WebApp template must not inject a Google OAuth Client ID');
+  const start = security.indexOf('function getCurrentUserContextUncached_(');
+  const end = security.indexOf('\\nfunction ', start + 10);
+  assert.ok(start >= 0 && end > start, 'active-user context resolver must be present');
+  const resolver = security.slice(start, end);
+  assert.match(resolver, /Session\\.getActiveUser\\(\\)\\.getEmail\\(\\)/);
+  assert.match(resolver, /emailMatches\\.length !== 1/,
+    'automatic Google login must reject missing and duplicate email matches');
+  assert.match(resolver, /userIdMatches\\.length !== 1/,
+    'automatic Google login must reject missing and duplicate user IDs');
+  assert.match(resolver, /isTruthySheetFlag_\\(user\\.Is_Active\\)/,
+    'automatic Google login must reject inactive profiles');
+});
+
