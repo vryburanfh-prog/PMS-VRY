@@ -201,3 +201,23 @@ test('authenticated user project scope uses the canonical fail-closed assignment
     'authentication must not independently treat unknown assignment lifecycle states as active');
 });
 
+
+test('password credential creation verifies the inserted row before user creation can commit', () => {
+  const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
+  const start = securitySource.indexOf('function createPasswordCredential_(');
+  assert.ok(start >= 0, 'createPasswordCredential_ must exist in Security.gs');
+  const open = securitySource.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < securitySource.length; i++) {
+    if (securitySource[i] === '{') depth++;
+    if (securitySource[i] === '}') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  const body = securitySource.slice(start, end);
+  assert.match(body, /invalidateTableCache_\(DB_CONFIG\.TABS\.AUTH_CREDENTIALS\)/);
+  assert.match(body, /const persistedMatches = \(getTableRecords_\(DB_CONFIG\.TABS\.AUTH_CREDENTIALS\)/);
+  assert.match(body, /Password credential insert read-back did not match the intended fields/);
+});
+
