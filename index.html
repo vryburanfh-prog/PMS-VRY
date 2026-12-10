@@ -684,8 +684,6 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       }).apiLoginWithPassword(document.getElementById('auth-username').value, document.getElementById('auth-password').value);
     }
     // Re-check the Google identity supplied by the Apps Script web-app deployment.
-    // This intentionally uses Session.getActiveUser() on the server; it does not use GIS,
-    // an ID token, or GOOGLE_OAUTH_CLIENT_ID.
     function retrySignedInGoogleAccount_() {
       sessionStorage.removeItem('pmo_auth_token');
       sessionStorage.removeItem('pmo_explicit_signout');
