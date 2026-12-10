@@ -915,7 +915,9 @@ test('user activation and deactivation compensate profile, sessions, allowlist, 
   assert.ok(fn.includes('oldTrustedAdminEmails ='));
   assert.ok(fn.includes('priorAuditIds ='));
   assert.ok(fn.includes('User activation/deactivation failed and automatic rollback was incomplete'));
-  assert.ok(fn.includes('if (!result) return;'));
+  assert.ok(fn.includes('userMutationAttempted = true;'));
+  assert.ok(fn.includes('if (!userMutationAttempted) return;'));
+  assert.ok(fn.includes('const expectedUpdatedAt = String(userUpdateTimestamp'));
   assert.ok(fn.includes("User_ID is missing or ambiguous during status rollback; restoration is unsafe"));
   assert.ok(fn.includes("User profile differs from the status-change before-image; restoration is unsafe"));
   assert.ok(fn.includes("User status fields changed after the attempted status update; restoration is unsafe"));
