@@ -358,3 +358,11 @@ test('database timestamps are generated in the spreadsheet timezone used for rea
   assert.match(body, /Session\.getScriptTimeZone\(\)/);
   assert.match(body, /yyyy-MM-dd HH:mm:ss/);
 });
+
+
+test('user creation treats Sheets checkbox booleans and TRUE/FALSE text as equivalent active flags', () => {
+  const create = extractFunction('apiCreateUser');
+  assert.match(create, /field === 'Is_Active'[\\s\\S]*isTruthySheetFlag_\\(row\\[field\\]\\) !== isTruthySheetFlag_\\(expectedAssignmentFields\\[field\\]\\)/);
+  assert.match(create, /key === 'Is_Active'[\\s\\S]*isTruthySheetFlag_\\(current\\[key\\]\\) !== isTruthySheetFlag_\\(expectedValue\\)/);
+  assert.match(create, /Created credential differs from its generated insert image/);
+});
