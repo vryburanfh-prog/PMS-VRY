@@ -656,7 +656,7 @@ test('workload reporting rejects missing and duplicate visible Assignment_ID val
 test('portfolio, Project Register and executive reporting apply consistent fail-closed archive visibility', () => {
   const endpoint = name => {
     const start = appsScriptSource.indexOf('function ' + name + '(');
-    const end = appsScriptSource.indexOf('\\nfunction ', start + 10);
+    const end = appsScriptSource.indexOf('\nfunction ', start + 10);
     assert.ok(start >= 0 && end > start, name + ' must exist');
     return appsScriptSource.slice(start, end);
   };
@@ -684,7 +684,7 @@ test('portfolio, Project Register and executive reporting apply consistent fail-
     const body = endpoint(name);
     assert.ok(body.includes('!isTruthySheetFlag_('), name + ' must normalize archived-row flags');
   });
-  assert.doesNotMatch(appsScriptSource, /String\\([a-zA-Z]+\\.Is_Archived \\|\\| ''\\)\\.toUpperCase\\(\\) !== 'TRUE'/);
+  assert.ok(!/String\([a-zA-Z]+\.Is_Archived \|\| ''\)\.toUpperCase\(\) !== 'TRUE'/.test(appsScriptSource));
 });
 
 test('Project Register rejects duplicate visible Project_ID values after access and archive filtering', () => {
