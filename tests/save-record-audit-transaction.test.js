@@ -191,6 +191,52 @@ test('shared save/audit helper restores updates and preserves prior audit histor
 });
 
 
+
+test('shared save/audit rollback verifies the restored update before-image', () => {
+  const before = { Record_ID: 'R-VERIFY-RESTORE', Project_ID: 'P-1', Name: 'Before', Status: 'Draft' };
+  const row = Object.assign({}, before);
+  let writes = 0, freshReads = 0;
+  const context = Object.assign(lockContext(), {
+    getTableRecords_: () => [],
+    findRecordRowById_: () => { freshReads++; return Object.assign({}, row); },
+    invalidateTableCache_: () => {},
+    updateRecordById_: (_tab, _field, _id, patch) => {
+      writes++;
+      if (writes === 2) return; // Simulate a restoration helper that returns without persisting.
+      Object.assign(row, patch);
+    },
+    writeAuditLog_: () => { throw new Error('injected audit failure'); },
+    deleteRecordsByIds_: () => {}
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Name: 'After', Status: 'Approved' }, true, before,
+    'REC', 3, {}, 'CREATE', 'UPDATE', 'Records', 'created', 'updated'),
+    /automatic rollback was incomplete.*Restored record read-back did not match/);
+  assert.equal(row.Name, 'After');
+  assert.ok(freshReads >= 3, 'transaction must freshly read the initial after-image and restored before-image');
+});
+
+test('shared create/audit rollback verifies durable absence after compensating delete', () => {
+  const rows = [];
+  const context = Object.assign(lockContext(), {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'R-DELETE-VERIFY';
+      rows.push(Object.assign({}, record));
+      return 'R-DELETE-VERIFY';
+    },
+    findRecordRowById_: (_tab, field, id) => rows.find(row => String(row[field]) === String(id)) || null,
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => [],
+    writeAuditLog_: () => { throw new Error('injected audit failure'); },
+    deleteRecordsByIds_: () => {} // No-op deletion must not be accepted as successful compensation.
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Name: 'New' }, false, null, 'REC', 3, {},
+    'CREATE', 'UPDATE', 'Records', 'created', 'updated'),
+    /automatic rollback was incomplete.*remains after compensating delete/);
+  assert.equal(rows.length, 1, 'the unremoved row is left intact for Administrator review');
+});
+
 test('shared delete/audit helper restores a record when deletion partially succeeds then throws', () => {
   const before = { Record_ID: 'R-1', Project_ID: 'P-1', Name: 'Keep me' };
   const rows = [Object.assign({}, before)];
