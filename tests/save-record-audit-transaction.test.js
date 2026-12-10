@@ -84,6 +84,61 @@ test('shared save/audit helper restores an update when the adapter mutates then 
   assert.equal(writes, 2);
 });
 
+
+test('shared save/audit helper verifies create after-image before writing audit success', () => {
+  const rows = [];
+  const audits = [];
+  const context = Object.assign(lockContext(), {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'R-VERIFY';
+      rows.push(Object.assign({}, record));
+      return 'R-VERIFY';
+    },
+    findRecordRowById_: (_tab, _field, id) => rows.find(item => item.Record_ID === id) || null,
+    getMasterSpreadsheet_: () => ({ getSpreadsheetTimeZone: () => 'Asia/Shanghai' }),
+    formatDatabaseCellValue_: value => value,
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => audits,
+    writeAuditLog_: () => { audits.push({ Audit_ID: 'AUD-NEW' }); },
+    deleteRecordsByIds_: (tab, field, ids) => {
+      const target = tab === 'AuditLogs' ? audits : rows;
+      for (let i = target.length - 1; i >= 0; i--) if (ids.map(String).includes(String(target[i][field]))) target.splice(i, 1);
+    }
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  const record = { Record_ID: '', Name: 'Verified', Is_Active: 'TRUE' };
+  assert.equal(save('Records', 'Record_ID', record, false, null, 'REC', 3, {},
+    'CREATE', 'UPDATE', 'Records', 'created', 'updated'), 'R-VERIFY');
+  assert.equal(audits.length, 1);
+});
+
+test('shared save/audit helper refuses to overwrite a mismatched create after-image', () => {
+  const rows = [];
+  let auditCalls = 0;
+  const context = Object.assign(lockContext(), {
+    insertRecordWithGeneratedId_: (_tab, idField, _prefix, _pad, record) => {
+      record[idField] = 'R-MISMATCH';
+      rows.push(Object.assign({}, record, { Name: 'Externally changed' }));
+      return 'R-MISMATCH';
+    },
+    findRecordRowById_: (_tab, _field, id) => rows.find(item => item.Record_ID === id) || null,
+    getMasterSpreadsheet_: () => ({ getSpreadsheetTimeZone: () => 'Asia/Shanghai' }),
+    formatDatabaseCellValue_: value => value,
+    isTruthySheetFlag_: value => value === true || ['TRUE', 'YES', '1'].includes(String(value == null ? '' : value).trim().toUpperCase()),
+    invalidateTableCache_: () => {},
+    getTableRecords_: () => [],
+    writeAuditLog_: () => { auditCalls++; },
+    deleteRecordsByIds_: () => {}
+  });
+  const save = vm.runInNewContext('(' + extract('saveRecordAndAuditUnderLock_') + ')', context);
+  assert.throws(() => save('Records', 'Record_ID', { Record_ID: '', Name: 'Expected' }, false, null,
+    'REC', 3, {}, 'CREATE', 'UPDATE', 'Records', 'created', 'updated'),
+    /Record save failed and automatic rollback was incomplete/);
+  assert.equal(rows.length, 1, 'mismatched row is retained for safe Administrator review');
+  assert.equal(auditCalls, 0, 'audit is not written when record persistence is not verified');
+});
+
 test('shared save/audit helper removes only the newly written audit row after create audit failure', () => {
   const rows = [];
   const audits = [{ Audit_ID: 'AUD-OLD', Action: 'CREATE', Module_Name: 'Records', Record_ID: 'R-1' }];
