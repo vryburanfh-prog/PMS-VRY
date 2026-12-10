@@ -602,9 +602,8 @@ function buildAuthenticatedUserContext_(user, identity, isAdmin) {
     assignedProjectIds = assignments.filter(function (a) {
       const sameUser = String(a.User_Email || '').trim().toLowerCase() === String(user.Email || '').trim().toLowerCase() ||
         (user.User_ID && String(a.User_ID || '').trim() === String(user.User_ID).trim());
-      const statusActive = a.Assignment_Status !== undefined && a.Assignment_Status !== '' ? !['inactive', 'revoked', 'removed', 'false', '0'].includes(String(a.Assignment_Status).trim().toLowerCase()) : true;
-      const flagActive = a.Is_Active === undefined || a.Is_Active === '' ? true : isTruthySheetFlag_(a.Is_Active);
-      return sameUser && statusActive && flagActive && a.Project_ID;
+      const assignmentActive = isProjectAssignmentActive_(a);
+      return sameUser && assignmentActive && a.Project_ID;
     }).map(a => String(a.Project_ID).trim()).filter((id, index, all) => id && all.indexOf(id) === index);
   } catch (e) { Logger.log('Unable to read project assignments: ' + e.message); }
   const profile = { userId: user.User_ID || '', email: String(identity || user.Email || ''), fullName: user.Full_Name || identity || '', position: user.Position || '', department: user.Department || user.Department_Or_Team || '', roleName: roleName };
