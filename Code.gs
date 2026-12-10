@@ -3266,21 +3266,46 @@ function rollbackDeletedWbsRecordAndRecalculate_(tabName, idField, recordId, pro
   }
   const snapshot = Object.assign({}, existing || {});
   delete snapshot._rowIndex;
+  function sameCell(left, right, field) {
+    const normalize = function (value) {
+      return value instanceof Date
+        ? formatDatabaseCellValue_(value, field, getMasterSpreadsheet_().getSpreadsheetTimeZone())
+        : value;
+    };
+    const a = normalize(left), b = normalize(right);
+    if (/^(?:Is_|Can_|Has_|Allow_|Requires_)/i.test(String(field || ''))) {
+      const flag = function (value) {
+        return value === true || ['TRUE', 'YES', '1'].indexOf(String(value == null ? '' : value).trim().toUpperCase()) !== -1;
+      };
+      return flag(a) === flag(b);
+    }
+    return String(a == null ? '' : a) === String(b == null ? '' : b);
+  }
+  function matchesSnapshot(row) {
+    if (!row) return false;
+    return Object.keys(snapshot).every(function (field) {
+      return sameCell(row[field], snapshot[field], field);
+    });
+  }
   attempt('deleted WBS record', function () {
+    invalidateTableCache_(tabName);
     const current = findRecordRowById_(tabName, idField, recordId);
     if (!current) {
-      insertRecords_(tabName, [snapshot]);
+      let insertError = null;
+      try { insertRecords_(tabName, [snapshot]); }
+      catch (error) { insertError = error; }
+      const restored = findRecordRowById_(tabName, idField, recordId);
+      if (!matchesSnapshot(restored)) {
+        throw insertError || new Error('Restored WBS record read-back did not match the captured before-image.');
+      }
       return;
     }
-    // Do not treat a same-ID replacement as proof that the deleted before-image
-    // was restored. External edits can occur outside the ScriptLock boundary.
-    const keys = Object.keys(snapshot).filter(function (key) { return key !== '_rowIndex'; });
-    keys.forEach(function (key) {
-      if (current[key] !== snapshot[key]) {
-        throw new Error('A replacement row with the deleted ' + idField +
-          ' no longer matches the captured before-image; restoration requires Administrator reconciliation.');
-      }
-    });
+    // A same-ID row is considered restored only when the complete captured
+    // before-image matches; never overwrite an externally replaced record.
+    if (!matchesSnapshot(current)) {
+      throw new Error('A replacement row with the deleted ' + idField +
+        ' no longer matches the captured before-image; restoration requires Administrator reconciliation.');
+    }
   });
   attempt('failed WBS delete audit entry', function () {
     invalidateTableCache_(DB_CONFIG.TABS.AUDIT_LOGS);
@@ -3302,7 +3327,6 @@ function rollbackDeletedWbsRecordAndRecalculate_(tabName, idField, recordId, pro
       String(originalError && originalError.message || originalError) + '. Rollback errors: ' + rollbackErrors.join(' | '));
   }
 }
-
 function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
   const mutationLock = LockService.getScriptLock();
   const ownsMutationLock = !mutationLock.hasLock();
