@@ -241,6 +241,18 @@ test('apiUpdateUser credential rollback restores only transaction-owned promotio
   assert.match(body, /if \(!credentialDisablePatch\) return;/);
 });
 
+test('apiAdminResetPassword verifies the persisted credential after-image before revoking sessions or auditing success', () => {
+  const body = extractFunction('apiAdminResetPassword');
+  const write = body.indexOf("updateRecordById_(DB_CONFIG.TABS.AUTH_CREDENTIALS, 'Credential_ID', credential.Credential_ID, resetCredentialPatch)");
+  const invalidate = body.indexOf('invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS)', write);
+  const readback = body.indexOf('const updatedCredentialMatches =', invalidate);
+  const mismatchGuard = body.indexOf('Password reset credential read-back did not match the intended after-image', readback);
+  const revoke = body.indexOf('revokeUserAuthSessions_(userId, sessionRevocationTimestamp)', mismatchGuard);
+  assert.ok(write >= 0 && invalidate > write && readback > invalidate && mismatchGuard > readback && revoke > mismatchGuard,
+    'password reset must verify its credential write before revoking sessions or reporting success');
+  assert.match(body, /Password reset credential read-back is missing or ambiguous/);
+});
+
 test('password reset credential rollback compares before and intended after-images and restores only reset fields', () => {
   const body = extractFunction('apiAdminResetPassword');
   assert.match(body, /resetCredentialPatch = \{/);
