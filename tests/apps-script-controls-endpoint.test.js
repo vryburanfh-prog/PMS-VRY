@@ -727,7 +727,7 @@ test('project controls drill-down renders derived progress, exception and financ
     'missingExecutionNodeCount',
     'snapshotOnlyExecutionNodeCount',
     'changedExecutionNodeCount',
-    'Execution nodes (Activities, Tasks, Sub-Tasks)',
+    'Execution nodes (Activities, Sub-Tasks, Sub-Sub-Tasks)',
     'critical execution nodes',
     'Array.isArray(cpm.criticalNodeIds)',
     'rowsFor(\'subActivities\')',
@@ -988,7 +988,7 @@ test('portfolio baseline indicators count date drift, missing active rows and st
         { Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-01', Baseline_Finish_Date: '2026-02-05' },
         { Project_ID: 'P-1', Sub_Activity_ID: 'SA-2', Baseline_Start_Date: '2026-02-06', Baseline_Finish_Date: '2026-02-10' }
       ],
-      Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-03' }],
+      Sub-Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-03' }],
       Baselines: [{ Project_ID: 'P-1', Revision_Number: 2, Snapshot_JSON: JSON.stringify({
         activities: [
           { Activity_ID: 'A', Baseline_Start_Date: '2026-01-02', Baseline_Finish_Date: '2026-01-05' },
@@ -1017,7 +1017,7 @@ test('portfolio baseline drift is reported when only a child execution node chan
     datasets: {
       Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-10' }],
       SubActivities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-02', Baseline_Finish_Date: '2026-02-10' }],
-      Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-05' }],
+      Sub-Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1', Baseline_Start_Date: '2026-03-01', Baseline_Finish_Date: '2026-03-05' }],
       Baselines: [{ Project_ID: 'P-1', Revision_Number: 1, Snapshot_JSON: JSON.stringify({
         activities: [{ Activity_ID: 'A-1', Baseline_Start_Date: '2026-01-01', Baseline_Finish_Date: '2026-01-10' }],
         subActivities: [{ Sub_Activity_ID: 'SA-1', Baseline_Start_Date: '2026-02-01', Baseline_Finish_Date: '2026-02-10' }],
@@ -1399,7 +1399,7 @@ test('repeating the same Progress Log review decision is idempotent and does not
   assert.match(reviewFn, /idempotent: true/);
 });
 
-test('Progress review revalidates saved Main WBS against the linked Activity', () => {
+test('Progress review revalidates saved Module against the linked Activity', () => {
   const reviewFn = extractFunction('apiReviewProgressLog');
   assert.match(reviewFn, /Progress log Module no longer matches the linked activity/);
   assert.match(reviewFn, /assertRecordProjectOwnership_\(mainWbs, pid, 'Progress Module'\)/);
