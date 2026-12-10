@@ -111,23 +111,35 @@ function assertGovernanceProjectUser_(projectId, emailValue, label) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error(label + ' must be a valid email address.');
   }
-  const user = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).find(row =>
+  const activeUsers = (getTableRecords_(DB_CONFIG.TABS.USERS) || []).filter(row =>
     String(row.Email || '').trim().toLowerCase() === email && isTruthySheetFlag_(row.Is_Active));
-  if (!user || !String(user.User_ID || '').trim()) {
-    throw new Error(label + ' must be an active registered PMS user.');
+  if (activeUsers.length !== 1) {
+    throw new Error(activeUsers.length
+      ? label + ' matches multiple active PMS users; resolve the duplicate email identities first.'
+      : label + ' must be an active registered PMS user.');
+  }
+  const user = activeUsers[0];
+  if (!String(user.User_ID || '').trim()) {
+    throw new Error(label + ' must have a verified User_ID.');
   }
   const userId = String(user.User_ID).trim();
-  const assigned = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).some(row => {
-    const sameUser = String(row.User_ID || '').trim() === userId ||
-      String(row.User_Email || '').trim().toLowerCase() === email;
-    const activeStatus = !['inactive', 'revoked', 'removed', 'false', '0'].includes(
-      String(row.Assignment_Status || 'Active').trim().toLowerCase());
-    const activeFlag = row.Is_Active == null || row.Is_Active === ''
-      ? true : isTruthySheetFlag_(row.Is_Active);
-    return sameUser && activeStatus && activeFlag &&
-      String(row.Project_ID || '').trim() === String(projectId);
+  const assignmentRows = (getTableRecords_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS) || []).filter(row => {
+    const rowUserId = String(row.User_ID || '').trim();
+    const sameUser = rowUserId === userId ||
+      (!rowUserId && String(row.User_Email || '').trim().toLowerCase() === email);
+    return sameUser && String(row.Project_ID || '').trim() === String(projectId);
   });
-  if (!assigned) throw new Error(label + ' must be assigned to this project.');
+  const activeAssignments = assignmentRows.filter(row =>
+    String(row.Assignment_Status || '').trim().toLowerCase() === 'active' &&
+    isTruthySheetFlag_(row.Is_Active));
+  if (activeAssignments.length !== 1) {
+    throw new Error(activeAssignments.length
+      ? label + ' has multiple active assignments to this project; resolve the duplicate assignment rows first.'
+      : label + ' must have one explicitly active assignment to this project.');
+  }
+  if (!String(activeAssignments[0].Assignment_ID || '').trim()) {
+    throw new Error(label + ' project assignment is missing its Assignment_ID.');
+  }
   return user;
 }
 
