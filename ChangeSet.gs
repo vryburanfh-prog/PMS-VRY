@@ -558,6 +558,10 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       changeSetValidateProjectReferences_(domain, pid, clean);
       try {
         insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, clean);
+        const persisted = changeSetDomainRecord_(domain, recordId, pid);
+        if (!persisted || !changeSetReconciliationSnapshotMatches_(persisted, clean)) {
+          throw new Error('Change-set create readback did not match the intended record after-image.');
+        }
       } catch (writeError) {
         try {
           const partial = changeSetDomainRecord_(domain, recordId, pid);
@@ -566,6 +570,9 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
               throw new Error('A partially inserted same-ID record no longer matches this transaction output; deletion was refused.');
             }
             deleteRecordById_(cfg.tab, cfg.id, recordId);
+            if (changeSetDomainRecord_(domain, recordId, pid)) {
+              throw new Error('The partially created change-set record remains after compensating delete.');
+            }
           }
         } catch (restoreError) {
           const failure = new Error('Change-set create failed and its immediate compensation also failed: ' +
@@ -610,6 +617,10 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
       const expectedAfterImage = Object.assign({}, current, clean);
       try {
         updateRecordById_(cfg.tab, cfg.id, recordId, clean);
+        const persisted = changeSetDomainRecord_(domain, recordId, pid);
+        if (!persisted || !changeSetReconciliationSnapshotMatches_(persisted, expectedAfterImage)) {
+          throw new Error('Change-set update readback did not match the intended record after-image.');
+        }
       } catch (writeError) {
         try {
           const reread = changeSetDomainRecord_(domain, recordId, pid);
@@ -680,13 +691,10 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
             const restore = Object.assign({}, current);
             delete restore._rowIndex;
             insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, restore);
-          } else {
-            const snapshotKeys = Object.keys(current).filter(function (key) { return key !== '_rowIndex'; });
-            snapshotKeys.forEach(function (key) {
-              if (restoredRow[key] !== current[key]) {
-                throw new Error('A same-ID replacement row no longer matches the deleted before-image; restoration requires Administrator reconciliation.');
-              }
-            });
+          }
+          const restoredAfterDelete = changeSetDomainRecord_(domain, recordId, pid);
+          if (!restoredAfterDelete || !changeSetReconciliationSnapshotMatches_(restoredAfterDelete, current)) {
+            throw new Error('Change-set delete rollback readback did not match the captured before-image; Administrator reconciliation is required.');
           }
         } catch (restoreError) {
           const failure = new Error('Change-set delete failed and its immediate compensation also failed: ' +
@@ -744,6 +752,10 @@ function createAppsScriptChangeSetAdapter_(projectId, actorEmail) {
         updateRecordById_(cfg.tab, cfg.id, recordId, restored);
       } else {
         insertRecordWithProvidedId_(cfg.tab, cfg.id, recordId, restored);
+      }
+      const restoredAfterImage = changeSetDomainRecord_(domain, recordId, pid);
+      if (!restoredAfterImage || !changeSetReconciliationSnapshotMatches_(restoredAfterImage, restored)) {
+        throw new Error('Change-set rollback restore readback did not match the captured before-image.');
       }
     },
     writeAudit: function (event) {
