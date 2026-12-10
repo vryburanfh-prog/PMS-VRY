@@ -155,7 +155,7 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
     Main_WBS: [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }],
     Activities: [{ Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 40 }],
     Sub_Activities: [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Activity_Weight: 100, Planned_Progress: 20, Actual_Progress: 10 }],
-    Sub-Tasks: [
+    Tasks: [
       { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 100, Planned_Progress: 100, Actual_Progress: 80 },
     ]
   };
@@ -200,14 +200,14 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
   assert.equal(tables.Main_WBS[0].Actual_Progress, 80);
   assert.equal(tables.Activities[0].Reported_Actual_Progress, 40);
   assert.equal(tables.Sub_Activities[0].Reported_Actual_Progress, 10);
-  assert.equal(tables.Sub-Tasks[0].Reported_Actual_Progress, 80);
+  assert.equal(tables.Tasks[0].Reported_Actual_Progress, 80);
 
-  tables.Sub-Tasks[0].Reported_Actual_Progress = 0;
+  tables.Tasks[0].Reported_Actual_Progress = 0;
   const zero = sandbox.runEngine('P1');
   assert.equal(zero.overallActual, 0);
   assert.equal(tables.Sub_Activities[0].Actual_Progress, 0);
 
-  tables.Sub-Tasks[0].Is_Archived = 'TRUE';
+  tables.Tasks[0].Is_Archived = 'TRUE';
   const archived = sandbox.runEngine('P1');
   assert.equal(archived.overallActual, 10);
   assert.equal(tables.Sub_Activities[0].Actual_Progress, 10);
