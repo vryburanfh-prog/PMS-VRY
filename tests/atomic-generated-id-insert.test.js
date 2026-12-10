@@ -898,8 +898,10 @@ test('progress log review restores approval, activity, and audit state if schedu
   assert.ok(fn.includes('activitySnapshot ='));
   assert.ok(fn.includes('priorAuditIds ='));
   assert.ok(fn.includes('Progress review failed and automatic rollback was incomplete'));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.PROGRESS_UPDATES, 'Log_ID', logId, existing)"));
-  assert.ok(fn.includes("updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID"));
+  assert.ok(fn.includes("restoreProgressLogIfUnchanged_(logId, pid, prevClean, patch)"));
+  assert.ok(fn.includes("restoreProgressLogActivityIfUnchanged_(existing.Activity_ID, pid, activitySnapshot, expectedActivityAfterImage)"));
+  assert.ok(fn.includes("progressPersistedFieldsMatch_(persistedLog, expectedLogAfterImage, Object.keys(patch))"));
+  assert.ok(fn.includes("progressPersistedFieldsMatch_(persistedActivity, expectedActivityAfterImage, Object.keys(actPatch))"));
   assert.ok(fn.includes("deleteRecordsByIds_(DB_CONFIG.TABS.AUDIT_LOGS, 'Audit_ID', newAuditIds)"));
 });
 
