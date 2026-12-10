@@ -334,15 +334,15 @@ test('Task and Sub-Task writes remain enabled when Accepted Quantity-Based Accom
   }
 });
 
-test('both PMO interfaces expose active Task and Sub-Task entry with all supported Sub-Task parent levels', () => {
+test('both PMO interfaces expose strict Task and Sub-Task parent choices', () => {
   for (const client of [ui, presentation]) {
     assert.match(client, /function setExecutionChildKind_\(kind\)/);
     assert.match(client, /function handleSaveExecutionChild_\(event\)/);
     assert.match(client, /apiSaveSubActivity\(payload\)/);
     assert.match(client, /apiSaveTask\(payload\)/);
-    assert.match(client, /<option value="MAIN_WBS">Module<\/option>/);
-    assert.match(client, /<option value="ACTIVITY">Activity<\/option>/);
-    assert.match(client, /<option value="SUB_ACTIVITY">Task<\/option>/);
+    assert.ok(client.includes('<option value="ACTIVITY">Activity</option>'));
+    assert.ok(client.includes('<option value="SUB_ACTIVITY">Task</option>'));
+    assert.ok(!client.includes('<option value="MAIN_WBS">Module</option>'));
   }
 });
 
