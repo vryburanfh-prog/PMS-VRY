@@ -1,3 +1,23 @@
+## Superseding checkpoint — Governance approver identity and assignment validation — 2026-12-10
+
+**Exact source/test head:** `0f77831659c1bd28abb74ce7a8575cc5d0c0c9da`
+
+The Governance eligibility helper previously selected the first active user matching an email and accepted any assignment with a non-terminal status; a blank `Is_Active` value was treated as active. That was weaker than the current project-assignment access model.
+
+**Correction:** `assertGovernanceProjectUser_()` now fails closed unless:
+- Exactly one active PMS user matches the normalized email.
+- Exactly one assignment matches that user and project.
+- The assignment has `Assignment_Status = Active` and an explicitly true `Is_Active` value.
+- Duplicate active users or duplicate active assignments are rejected rather than silently accepted.
+
+The regression suite covers blank assignment flags, duplicate active assignments, duplicate active user emails, and the valid single-assignment case. Existing quality-owner and approval-stage flows continue to use this common guard.
+
+**Validation:** Project Controls **880/880 passed** ([run #48503960198](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960198)); Project Health **247/247 passed** ([run #48503960279](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960279)); PMO Snapshot Insert Integrity **239/239 passed** ([run #48503960234](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960234)); **total 1,366 passed / 0 failed**. Handover package build succeeded ([run #48503960334](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503960334)).
+
+These remain Node/VM/mock/static checks only. No TEST source sync, Sheets mutation, WebApp deployment, LIVE change, merge, or paid service occurred. Phase 4's wider audit and release gate remain open.
+
+---
+
 ## Superseding checkpoint — EVM cost-baseline governance linkage — 2026-12-10
 
 **Exact source/test head:** `7d5a570715fa15eb80810ca1255f88cd005c5f78`
