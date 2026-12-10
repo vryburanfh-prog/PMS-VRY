@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
+const securitySource = fs.readFileSync(path.join(__dirname, '..', 'Security.gs'), 'utf8');
 
 function extractFunction(name) {
   const start = source.indexOf('function ' + name + '(');
@@ -506,7 +507,16 @@ test('user status transaction captures user before-images through the same forma
 });
 
 test('explicit unchecked checkbox values are distinguished from blank or missing cells', () => {
-  const helper = vm.runInNewContext('(' + extractFunction('isExplicitFalseSheetFlag_') + ')');
+  const start = securitySource.indexOf('function isExplicitFalseSheetFlag_(');
+  assert.ok(start >= 0, 'isExplicitFalseSheetFlag_ must exist in Security.gs');
+  const open = securitySource.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < securitySource.length; i++) {
+    if (securitySource[i] === '{') depth++;
+    if (securitySource[i] === '}' && --depth === 0) { end = i + 1; break; }
+  }
+  assert.ok(end > start, 'isExplicitFalseSheetFlag_ must have a complete body');
+  const helper = vm.runInNewContext('(' + securitySource.slice(start, end) + ')');
   for (const value of [false, 'FALSE', 'false', ' NO ', '0']) assert.equal(helper(value), true);
   for (const value of [true, 'TRUE', 'YES', '1', '', null, undefined]) assert.equal(helper(value), false);
 });
