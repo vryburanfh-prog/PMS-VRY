@@ -6,7 +6,7 @@
 
 This matrix consolidates the existing source-level Node/VM/mock regression coverage. It is an index of tested contracts, not proof of live Google Sheets transaction behavior.
 
-**Current checkpoint (2026-12-10):** latest source/test head `9f92fe7d702759c5fbf6e0d557eb0b92844aedd2`; documentation head `90503a37744aa5d339d7c6ffc07e33ec49388305`. Exact source/test CI: Project Controls 860/860, Project Health 243/243, PMO Snapshot Insert Integrity 239/239 — **1,342 passed / 0 failed**. Handover package succeeded. This is source-level Node/VM/mock/static validation, not live Apps Script/Sheets acceptance.
+**Current checkpoint (2026-12-10):** latest source/test head `ca472a6bf8478c7ec1c50fe0783c462b2258202e`. Exact source/test CI: Project Controls 860/860, Project Health 243/243, PMO Snapshot Insert Integrity 239/239 — **1,342 passed / 0 failed**. Handover package succeeded. This is source-level Node/VM/mock/static validation, not live Apps Script/Sheets acceptance.
 
 Historical entries below are retained as a chronological audit trail. Any earlier mention of Sub-WBS compatibility readers, Sub-WBS foreign-key validation, or older CI totals is superseded by the 2026-12-09 Main-WBS-only retirement checkpoint and exact-head validation recorded above. The canonical schema version is `2026-12-09-source-first-3`; no active runtime source file contains the retired Sub-WBS identifiers. The TEST source-sync workflow also has a fail-closed `USER_DEPLOYING` manifest preflight.
 
@@ -1534,9 +1534,23 @@ This checkpoint supersedes the earlier blanket statement that every related assi
 - Administrator password reset now verifies the persisted credential after-image (all original fields plus the reset patch) before revoking sessions or writing the success audit event. Mismatches enter the existing compensation path; no password material is included in error text.
 - Shared `revokeUserAuthSessions_()` now re-reads each targeted session under the mutation lock and verifies the exact `Revoked_At` transaction timestamp and unchanged session identity fields. A mismatch enters the same rollback path, so user deactivation, role/email changes, and password resets cannot report success on an unverified session revocation.
 - Regression tests cover credential insert read-back, reset after-image verification, and session revocation after-image verification.
-- Exact tested source/test head: `9f92fe7d702759c5fbf6e0d557eb0b92844aedd2`.
+- Exact tested source/test head: `ca472a6bf8478c7ec1c50fe0783c462b2258202e`.
 - Project Controls: **860/860 passed** — [run #48488468314](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488468314).
 - Project Health: **243/243 passed** — [run #48488386275](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488386275).
 - PMO Snapshot Insert Integrity: **239/239 passed** — [run #48488476223](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488476223).
 - **Total: 1,342 passed / 0 failed.** Handover package build succeeded — [run #48488468310](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48488468310); artifact SHA-256: `309c653815dcb6ab70828dc8f58e21611f10e97a332eb69d2f9218954e2dde7c`.
 - All validations remain source-level Node/VM/mock/static checks. No TEST source synchronization, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
+
+
+## 2026-12-10 — shared save/audit persisted after-image verification
+
+- `saveRecordAndAuditUnderLock_()` now re-reads the created or updated business record while the transaction lock is held and verifies the persisted identity and every field in the intended write image before appending the success audit event.
+- A missing, ambiguous, or mismatched after-image fails the transaction before the audit append. Existing compare-before-restore compensation runs; if the row no longer matches the transaction-owned after-image, the helper refuses speculative deletion/restoration and surfaces incomplete compensation for Administrator review.
+- Checkbox-like fields are compared semantically, and Date values in `findRecordRowById_()` are formatted using the spreadsheet timezone so persisted read-back comparisons do not depend on the Apps Script project timezone.
+- Added regression coverage for successful create read-back and for refusing to overwrite a mismatched created row.
+- Exact tested source/test head: `ca472a6bf8478c7ec1c50fe0783c462b2258202e`.
+- Project Controls: **860/860 passed** — [run #48489514872](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514872).
+- Project Health: **243/243 passed** — [run #48489514849](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514849).
+- PMO Snapshot Insert Integrity: **239/239 passed** — [run #48489514888](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514888).
+- **Total: 1,342 passed / 0 failed.** Handover package succeeded — [run #48489514884](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48489514884); artifact SHA-256: `628b02e9478e6b500003f662d7f90c85ad4d4035ba2508a2593a7aa3631357d8`.
+- These remain source-level Node/VM/mock/static validations only. No TEST source synchronization, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred.
