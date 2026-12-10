@@ -137,9 +137,6 @@ function assertGovernanceProjectUser_(projectId, emailValue, label) {
       ? label + ' has multiple active assignments to this project; resolve the duplicate assignment rows first.'
       : label + ' must have one explicitly active assignment to this project.');
   }
-  if (!String(activeAssignments[0].Assignment_ID || '').trim()) {
-    throw new Error(label + ' project assignment is missing its Assignment_ID.');
-  }
   return user;
 }
 
