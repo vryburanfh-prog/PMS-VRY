@@ -1,3 +1,23 @@
+## Superseding checkpoint — EVM cost-baseline governance linkage — 2026-12-10
+
+**Exact source/test head:** `7d5a570715fa15eb80810ca1255f88cd005c5f78`
+
+The EVM source audit found that a revised cost baseline checked only whether its linked Change Request was Approved. It did not require the request's impact assessment to explicitly identify a cost impact, and it did not prevent the same approved request from authorizing another approved EVM cost-baseline revision.
+
+**Correction:** `evmAssertApprovedCostChangeRequest_()` now:
+- Requires a unique project-owned, already-approved Change Request.
+- Parses `Impact_Assessment_JSON` and requires `cost.affected === true` plus a non-empty cost-impact summary.
+- Rejects reuse when another approved EVM cost baseline already references the same Change Request.
+- Runs both when a cost baseline is created and again when it is approved, so a stale draft cannot bypass the current linkage rule.
+
+Regression coverage exercises approved/pending status, cost impact true/false, one-time use, and exclusion of the baseline currently being approved.
+
+**Validation:** Project Controls **879/879 passed** ([run #48503333356](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503333356)); PMO Snapshot Insert Integrity **239/239 passed** ([run #48503333334](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503333334)); Project Health remains **247/247 passed** on the latest applicable unchanged workflow ([run #48499365897](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48499365897)); handover package build succeeded ([run #48503333335](https://github.com/vryburanfh-prog/PMS-VRY/actions/runs/48503333335)). Combined evidence: **1,365 passed / 0 failed** across the three suites; Health was not rerun because this checkpoint did not change Health source/tests.
+
+This remains Node/VM/mock/static validation. No TEST source sync, spreadsheet mutation, WebApp deployment, LIVE change, merge, or paid service occurred. The wider Phase 4 audit and final release gate remain open.
+
+---
+
 # Phase 4 — Cross-Module Integration Audit Log
 
 ## Current Phase 4 checkpoint — 2026-12-10
