@@ -1029,6 +1029,7 @@ function revokeUserAuthSessions_(userId, requestedRevokedAt) {
       });
       // Verify the persisted after-image before allowing deactivation or password
       // reset callers to report success. A silent write mismatch is transactional failure.
+      // Keep this verification inside the try block so any mismatch enters the same compensating rollback path as a failed write.
       invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
       const persistedSessions = assertUserAuthSessionIdentitiesUnique_(userId);
       activeSessions.forEach(function (originalSession) {
