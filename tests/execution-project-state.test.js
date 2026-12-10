@@ -65,7 +65,7 @@ test('execution project guard rejects missing and archived projects', () => {
   assert.throws(() => guard('STATUS'), /Archived projects cannot receive/);
 });
 
-test('Activity, Sub-Activity, Task and execution-dependency writes share the active-project guard', () => {
+test('Activity, Task, Sub-Task and execution-dependency writes share the active-project guard', () => {
   const activity = extractFunction('apiSaveActivity');
   const scheduleNode = extractFunction('findExecutionScheduleNode_');
   assert.match(activity, /assertExecutionProjectActive_\(payload\.Project_ID\)/);
@@ -100,8 +100,8 @@ test('progress-log schedule synchronization is restricted to leaf Activities', (
     ],
     isTruthySheetFlag_: value => value === true || String(value || '').toUpperCase() === 'TRUE'
   });
-  assert.throws(() => helper('P1', 'A1'), /active Sub-Activities/);
-  assert.throws(() => helper('P1', 'A2'), /direct Tasks/);
+  assert.throws(() => helper('P1', 'A1'), /active Tasks/);
+  assert.throws(() => helper('P1', 'A2'), /direct Sub-Tasks/);
   assert.equal(helper('P1', 'A3'), true);
 });
 
@@ -111,7 +111,7 @@ test('Daily Progress Log save and review guard against syncing to non-leaf Activ
   assert.match(extractFunction('apiReviewProgressLog'), /assertExecutionProjectActive_\(pid\)/);
 });
 
-test('EVM approval revalidates the linked Sub-Activity or Task acceptance target', () => {
+test('EVM approval revalidates the linked Task or Sub-Task acceptance target', () => {
   const evmSource = fs.readFileSync(path.join(__dirname, '..', 'EVM.gs'), 'utf8');
   const start = evmSource.indexOf('function apiReviewEvmEarnedValueEvidence(');
   const open = evmSource.indexOf('{', start);
@@ -191,7 +191,7 @@ test('Gantt quick edit authorizes the supplied project before reading the Activi
 });
 
 
-test('Sub-Activity and Task saves authorize before project and target-record reads', () => {
+test('Task and Sub-Task saves authorize before project and target-record reads', () => {
  for (const [name, tab] of [['apiSaveSubActivity', 'SUB_ACTIVITIES'], ['apiSaveTask', 'TASKS']]) {
   const body = extractFunction(name);
   const authAt = body.indexOf('assertPrivilegedWbsRole_(');
@@ -264,7 +264,7 @@ test('WBS archive and delete preflights protect every registry WBS reference', (
   assert.doesNotMatch(deleteWbs, /Sub_WBS|Related_Sub_WBS_ID/);
   for (const tab of ['PERMITS', 'ISSUES', 'REPOSITORY', 'APPROVALS']) {
     assert.ok(changeSetDelete.includes('DB_CONFIG.TABS.' + tab),
-      'Change Set Main WBS delete preflight must include ' + tab);
+      'Change Set Module delete preflight must include ' + tab);
   }
 });
 
