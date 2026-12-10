@@ -1027,6 +1027,22 @@ function revokeUserAuthSessions_(userId, requestedRevokedAt) {
         attempted.push(index);
         updateRecordById_(DB_CONFIG.TABS.AUTH_SESSIONS, 'Session_ID', record.Session_ID, { Revoked_At:revokedAt });
       });
+      // Verify the persisted after-image before allowing deactivation or password
+      // reset callers to report success. A silent write mismatch is transactional failure.
+      invalidateTableCache_(DB_CONFIG.TABS.AUTH_SESSIONS);
+      const persistedSessions = assertUserAuthSessionIdentitiesUnique_(userId);
+      activeSessions.forEach(function (originalSession) {
+        const sessionId = String(originalSession.Session_ID || '').trim();
+        const matches = persistedSessions.filter(function (current) {
+          return String(current.Session_ID || '').trim() === sessionId;
+        });
+        if (matches.length !== 1) throw new Error('Session revocation read-back is missing or ambiguous: ' + sessionId);
+        const currentSession = matches[0];
+        assertAuthSessionRollbackMatchesBeforeImage_(currentSession, originalSession, userId);
+        if (String(currentSession.Revoked_At || '') !== revokedAt) {
+          throw new Error('Session revocation read-back did not match the intended after-image: ' + sessionId);
+        }
+      });
     } catch (error) {
       const rollbackErrors = [];
       attempted.slice().reverse().forEach(function (index) {
