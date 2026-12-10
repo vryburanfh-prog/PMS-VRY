@@ -28,6 +28,12 @@ function isTruthySheetFlag_(val) {
   return normalized === 'TRUE' || normalized === 'YES' || normalized === '1';
 }
 
+function isExplicitFalseSheetFlag_(val) {
+  if (val === false) return true;
+  const normalized = String(val === undefined || val === null ? '' : val).trim().toUpperCase();
+  return normalized === 'FALSE' || normalized === 'NO' || normalized === '0';
+}
+
 function normalizeRoleName_(roleName) {
   const value = String(roleName || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
   if (value === 'admin' || value === 'administrator') return 'Administrator';
