@@ -89,7 +89,7 @@ test('schedule CSV export includes hierarchy and baseline rows but filters every
     Main_WBS: [{ Project_ID: 'P-1', Main_WBS_ID: 'MW-1' }, { Project_ID: 'P-2', Main_WBS_ID: 'MW-2' }],
     Activities: [{ Project_ID: 'P-1', Activity_ID: 'A-1' }],
     Sub_Activities: [{ Project_ID: 'P-1', Sub_Activity_ID: 'SA-1' }],
-    Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1' }],
+    Sub-Tasks: [{ Project_ID: 'P-1', Task_ID: 'T-1' }],
     Dependencies: [{ Project_ID: 'P-1', Predecessor_ID: 'A-1', Successor_ID: 'T-1' }],
     Baselines: [{ Project_ID: 'P-1', Baseline_ID: 'BL-1' }],
     Project_Calendar_Assignments: [{ Project_ID: 'P-1', Calendar_ID: 'CAL-1' }],
@@ -98,7 +98,7 @@ test('schedule CSV export includes hierarchy and baseline rows but filters every
   });
   assert.equal(result.result.rowCount, 9);
   assert.deepEqual(JSON.parse(result.result.csvContent).map(row => row.Export_Record_Type),
-    ['Main_WBS', 'Activity', 'Sub_Activity', 'Task', 'Dependency', 'Schedule_Baseline', 'Project_Calendar_Assignment', 'Milestone', 'Deliverable']);
+    ['Main_WBS', 'Activity', 'Sub_Activity', 'Sub-Task', 'Dependency', 'Schedule_Baseline', 'Project_Calendar_Assignment', 'Milestone', 'Deliverable']);
   assert.ok(result.reads.includes('Main_WBS'));
   assert.deepEqual(result.permissionCalls, [['WBS_Schedule', 'export', 'P-1']]);
   assert.equal(result.audits.length, 1);
