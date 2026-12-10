@@ -55,9 +55,9 @@ test('rolls Sub-Tasks to Task, Activity, Module and Project without double count
 test('rejects direct Sub-Sub-Task parents at Module and Activity levels', () => {
   const x = fixture();
   x.tasks[0].Parent_Type = 'ACTIVITY'; x.tasks[0].Parent_ID = 'A1'; x.tasks[0].Sub_Activity_ID = '';
-  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Sub-Task parent/);
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Task parent/);
   x.tasks[0].Parent_Type = 'MAIN_WBS'; x.tasks[0].Parent_ID = 'M1'; x.tasks[0].Activity_ID = ''; x.tasks[0].Main_WBS_ID = 'M1';
-  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Sub-Task parent/);
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /immediate Task parent/);
 });
 
 test('preserves valid zero progress and treats missing child progress as unavailable', () => {
@@ -73,7 +73,7 @@ test('preserves valid zero progress and treats missing child progress as unavail
 test('rejects cross-project/orphan parent links and inconsistent ancestry', () => {
   const x = fixture();
   x.tasks[0].Parent_ID = 'MISSING';
-  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /exactly one Sub-Task parent/);
+  assert.throws(() => calculate('P1', 'Approved Activity Weights', x.mainWbs, x.activities, x.subActivities, x.tasks), /exactly one Task parent/);
   const y = fixture();
   y.tasks[0].Main_WBS_ID = 'MISMATCH';
   assert.throws(() => calculate('P1', 'Approved Activity Weights', y.mainWbs, y.activities, y.subActivities, y.tasks), /inconsistent Module ancestry/);
