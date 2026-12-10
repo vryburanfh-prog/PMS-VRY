@@ -153,10 +153,10 @@ test('Apps Script engine persists multi-level roll-up, preserves reported inputs
   const tables = {
     Projects: [{ Project_ID: 'P1', Progress_Method: 'Approved Activity Weights', Overall_Planned_Progress: 0, Overall_Actual_Progress: 0 }],
     Main_WBS: [{ Project_ID: 'P1', Main_WBS_ID: 'M1', WBS_Weight: 100 }],
-    Activities: [{ Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 60, Planned_Progress: 50, Actual_Progress: 40 }],
-    Sub_Activities: [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Activity_Weight: 50, Planned_Progress: 20, Actual_Progress: 10 }],
+    Activities: [{ Project_ID: 'P1', Activity_ID: 'A1', Main_WBS_ID: 'M1', Activity_Weight: 100, Planned_Progress: 50, Actual_Progress: 40 }],
+    Sub_Activities: [{ Project_ID: 'P1', Sub_Activity_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Activity_Weight: 100, Planned_Progress: 20, Actual_Progress: 10 }],
     Tasks: [
-      { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 50, Planned_Progress: 100, Actual_Progress: 80 },
+      { Project_ID: 'P1', Task_ID: 'T1', Parent_Type: 'SUB_ACTIVITY', Parent_ID: 'S1', Main_WBS_ID: 'M1', Activity_ID: 'A1', Sub_Activity_ID: 'S1', Task_Weight: 100, Planned_Progress: 100, Actual_Progress: 80 },
     ]
   };
   const headers = ['Reported_Planned_Progress', 'Reported_Actual_Progress', 'Progress_Input_Initialized'];
