@@ -70,6 +70,12 @@ function calculateExecutionHierarchyProgress_(projectId, methodValue, mainWbs, a
     } else if (!parentId) {
       throw new Error('Task ' + taskId + ' has Parent_Type but no explicit Parent_ID.');
     }
+    if (parentType !== 'SUB_ACTIVITY') {
+      throw new Error('Sub-Task ' + taskId + ' must have an immediate Task parent; direct Module and Activity parents are invalid.');
+    }
+    if (parentId !== idOf(task, 'Sub_Activity_ID')) {
+      throw new Error('Sub-Task ' + taskId + ' must reference exactly one Task parent through Sub_Activity_ID.');
+    }
     const parentMap = parentRows[parentType];
     if (!parentMap || !parentMap.has(parentId)) {
       throw new Error('Task ' + taskId + ' has an invalid, missing, or cross-project immediate parent.');
