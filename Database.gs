@@ -180,8 +180,17 @@ function getTableRecords_(tabName) {
 
     const obj = { _rowIndex: r + 1 };
     for (let c = 0; c < headers.length; c++) {
-      const val = formatDatabaseCellValue_(row[c], headers[c], spreadsheetTimeZone);
-      obj[headers[c]] = val;
+      const header = headers[c];
+      const val = formatDatabaseCellValue_(row[c], header, spreadsheetTimeZone);
+      obj[header] = val;
+      // Keep the Users API's canonical field contract when an older sheet has
+      // a casing-only variant such as Is_active. Preserve the physical key too.
+      if (tabName === DB_CONFIG.TABS.USERS && header.toLowerCase() === 'is_active') {
+        if (Object.prototype.hasOwnProperty.call(obj, 'Is_Active') && header !== 'Is_Active') {
+          throw new Error('Users sheet contains ambiguous Is_Active columns.');
+        }
+        obj.Is_Active = val;
+      }
     }
     records.push(obj);
   }
@@ -645,12 +654,31 @@ function updateRecordById_(tabName, idColumn, recordId, updatesObj) {
     }
     const r = matchingRows[0];
     const previous = {}, updated = {}, changed = [];
+    const activeHeaderMatches = tabName === DB_CONFIG.TABS.USERS
+      ? headers.map((header, index) => ({ header: header, index: index }))
+          .filter(item => item.header.toLowerCase() === 'is_active')
+      : [];
+    if (tabName === DB_CONFIG.TABS.USERS && activeHeaderMatches.length > 1) {
+      throw new Error('Users sheet contains ambiguous Is_Active columns.');
+    }
     headers.forEach((header, c) => {
       previous[header] = values[r][c];
-      const next = updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header) ? updatesObj[header] : values[r][c];
+      const hasExactUpdate = updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header);
+      const isCanonicalActiveUpdate = tabName === DB_CONFIG.TABS.USERS &&
+        header.toLowerCase() === 'is_active' && updatesObj &&
+        Object.prototype.hasOwnProperty.call(updatesObj, 'Is_Active');
+      const next = hasExactUpdate ? updatesObj[header] :
+        (isCanonicalActiveUpdate ? updatesObj.Is_Active : values[r][c]);
       updated[header] = next;
-      if (updatesObj && Object.prototype.hasOwnProperty.call(updatesObj, header)) changed.push({ index:c, value:next });
+      if (hasExactUpdate || isCanonicalActiveUpdate) {
+        changed.push({ index:c, value:next });
+      }
     });
+    if (tabName === DB_CONFIG.TABS.USERS && activeHeaderMatches.length === 1) {
+      const activeHeader = activeHeaderMatches[0].header;
+      previous.Is_Active = previous[activeHeader];
+      updated.Is_Active = updated[activeHeader];
+    }
     // Build contiguous changed-column runs so formulas and untouched cells remain intact.
     changed.sort((a,b) => a.index-b.index);
     const runs = [];
