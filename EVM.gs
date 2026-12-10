@@ -483,6 +483,36 @@ function evmNormalizePeriods_(periods, bac) {
   return normalized;
 }
 
+function evmAssertApprovedCostChangeRequest_(projectId, changeRequestId, currentBaselineId) {
+  const id = String(changeRequestId || '').trim();
+  if (!id) throw new Error('An approved cost-impacting change request is required for a revised cost baseline.');
+  const change = evmFindOwnedRecord_(
+    DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', id,
+    projectId, 'Cost baseline change request'
+  );
+  if (String(change.Status || change.Request_Status || '') !== 'Approved') {
+    throw new Error('A referenced cost baseline change request must already be approved.');
+  }
+  let impact;
+  try { impact = JSON.parse(String(change.Impact_Assessment_JSON || '')); }
+  catch (_) { throw new Error('Cost baseline change request impact assessment is invalid JSON.'); }
+  if (!impact || typeof impact !== 'object' || Array.isArray(impact) ||
+      !impact.cost || impact.cost.affected !== true ||
+      !String(impact.cost.summary || '').trim()) {
+    throw new Error('A cost baseline revision requires an approved change request with an explicit cost impact assessment.');
+  }
+  const priorApproved = (getTableRecords_(DB_CONFIG.TABS.EVM_COST_BASELINES) || []).filter(function (row) {
+    return String(row.Project_ID || '').trim() === String(projectId || '').trim() &&
+      String(row.Source_Change_Request_ID || '').trim() === id &&
+      String(row.Status || '') === 'Approved' &&
+      String(row.Cost_Baseline_ID || '').trim() !== String(currentBaselineId || '').trim();
+  });
+  if (priorApproved.length) {
+    throw new Error('An approved change request can authorize only one approved EVM cost-baseline revision; submit a new change request for another revision.');
+  }
+  return change;
+}
+
 function apiCreateEvmCostBaseline(projectId, payload) {
   const lock = LockService.getScriptLock();
   const ownsLock = !lock.hasLock();
@@ -509,8 +539,7 @@ function apiCreateEvmCostBaseline(projectId, payload) {
     };
     record.Definition_Hash = evmBaselineFingerprint_(record);
     if (record.Source_Change_Request_ID) {
-      const change = evmFindOwnedRecord_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', record.Source_Change_Request_ID, auth.projectId, 'Change request');
-      if (String(change.Status || change.Request_Status || '') !== 'Approved') throw new Error('A referenced change request must already be approved.');
+      evmAssertApprovedCostChangeRequest_(auth.projectId, record.Source_Change_Request_ID, '');
     }
     const id = evmPersistNewRecordAndAuditUnderLock_(DB_CONFIG.TABS.EVM_COST_BASELINES, 'Cost_Baseline_ID', 'EVM-CB', 5, record, auth.context, 'CREATE_EVM_COST_BASELINE', 'Created draft time-phased cost baseline');
     return { success: true, item: record };
@@ -538,8 +567,7 @@ function apiApproveEvmCostBaseline(projectId, baselineId) {
         throw new Error('A new approved baseline revision must explicitly supersede the latest approved baseline.');
       }
       if (!String(record.Source_Change_Request_ID || '').trim()) throw new Error('A revised baseline requires an approved change request.');
-      const change = evmFindOwnedRecord_(DB_CONFIG.TABS.CHANGE_REQUESTS, 'Change_Request_ID', record.Source_Change_Request_ID, auth.projectId, 'Change request');
-      if (String(change.Status || change.Request_Status || '') !== 'Approved') throw new Error('A revised baseline requires an approved change request.');
+      evmAssertApprovedCostChangeRequest_(auth.projectId, record.Source_Change_Request_ID, record.Cost_Baseline_ID);
       if (Number(record.Baseline_Revision) !== Number(previousApproved.Baseline_Revision) + 1) throw new Error('Baseline revision must increment exactly once.');
     } else if (Number(record.Baseline_Revision) !== 1) {
       throw new Error('The initial approved cost baseline must be revision 1.');
