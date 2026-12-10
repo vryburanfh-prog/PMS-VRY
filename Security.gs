@@ -2075,8 +2075,6 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
     const values = sheet.getDataRange().getValues();
     const headers = values[0].map(function (v) { return String(v || '').trim(); });
     const ix = {}; headers.forEach(function (h, i) { ix[h] = i; });
-    // The durable ledger is a uniqueness boundary, not merely a lookup table.
-    // Detect corruption anywhere in the ledger before pruning or writing a row.
     const seenRequestIds = Object.create(null);
     const seenScopeKeys = Object.create(null);
     let match = null;
@@ -2129,13 +2127,75 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
       Payload_Fingerprint: payloadFingerprint, Status: 'IN_PROGRESS', Response_JSON: '',
       Created_At: stamp, Updated_At: stamp, Expires_At: expiresStamp, Failure_Message: ''
     };
-    if (reuseExpiredRow) {
-      updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID',
-        match.values[ix.Request_ID], record);
-    } else {
-      insertRecord_(DB_CONFIG.TABS.API_REQUEST_LEDGER, record);
+    const readLedgerRow = function () {
+      const fresh = sheet.getDataRange().getValues();
+      const rows = [];
+      for (let r = 1; r < fresh.length; r++) {
+        if (String(fresh[r][ix.Request_ID] || '').trim() === requestId) {
+          const row = {};
+          headers.forEach(function (header, index) { row[header] = fresh[r][index]; });
+          rows.push(row);
+        }
+      }
+      if (rows.length !== 1) {
+        throw new Error('Idempotency ledger read-back is missing or ambiguous for Request_ID ' + requestId + '.');
+      }
+      return rows[0];
+    };
+    const matchesAfterImage = function (actual, expected) {
+      return Object.keys(expected).every(function (field) {
+        return String(actual[field] == null ? '' : actual[field]) ===
+          String(expected[field] == null ? '' : expected[field]);
+      });
+    };
+    const verifyLedgerAfterImage = function (expected, label) {
+      const current = readLedgerRow();
+      const mismatches = Object.keys(expected).filter(function (field) {
+        return String(current[field] == null ? '' : current[field]) !==
+          String(expected[field] == null ? '' : expected[field]);
+      });
+      if (mismatches.length) {
+        throw new Error('Idempotency ' + label + ' read-back did not match the intended after-image: ' + mismatches.join(', '));
+      }
+      return current;
+    };
+    const writeLedgerAndVerify = function (patch, expected, label) {
+      try {
+        updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, patch);
+      } catch (writeError) {
+        try {
+          const afterWrite = readLedgerRow();
+          if (matchesAfterImage(afterWrite, expected)) return afterWrite;
+        } catch (_) {}
+        throw writeError;
+      }
+      return verifyLedgerAfterImage(expected, label);
+    };
+    const reservationIdentityFields = [
+      'Request_ID', 'Scope_Key', 'Endpoint', 'Actor_ID', 'Project_ID',
+      'Idempotency_Key', 'Payload_Fingerprint', 'Created_At', 'Expires_At'
+    ];
+    const matchesReservationIdentity = function (current) {
+      return current && reservationIdentityFields.every(function (field) {
+        return String(current[field] == null ? '' : current[field]) ===
+          String(record[field] == null ? '' : record[field]);
+      });
+    };
+    try {
+      if (reuseExpiredRow) {
+        updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID',
+          match.values[ix.Request_ID], record);
+      } else {
+        insertRecord_(DB_CONFIG.TABS.API_REQUEST_LEDGER, record);
+      }
+      verifyLedgerAfterImage(record, 'reservation');
+    } catch (reservationError) {
+      throw new Error('IDEMPOTENCY_RESERVATION_UNVERIFIED: no business mutation was executed because the IN_PROGRESS ledger reservation could not be verified. ' +
+        String(reservationError && reservationError.message || reservationError).slice(0, 300));
     }
     let response;
+    let completionAfterImage = null;
+    let indeterminateAfterImage = null;
     try {
       AUTH_CALL_TOKEN_ = String(token || '');
       AUTH_CONTEXT_CACHE_ = null;
@@ -2144,25 +2204,43 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
       if (typeof validateApiV2Response_ === 'function') validateApiV2Response_(endpoint, response);
       const serialized = JSON.stringify(response === undefined ? null : response);
       if (serialized.length > PMS_IDEMPOTENCY_MAX_RESPONSE_CHARS_) {
-        updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
+        const patch = {
           Status: 'INDETERMINATE', Updated_At: stamp,
           Failure_Message: 'Response exceeded the durable replay size limit after mutation execution.'
-        });
+        };
+        indeterminateAfterImage = Object.assign({}, record, patch);
+        writeLedgerAndVerify(patch, indeterminateAfterImage, 'oversize-response indeterminate state');
         throw new Error('IDEMPOTENCY_RESPONSE_TOO_LARGE: mutation ran but its response cannot be safely replayed; reconcile before retrying.');
       }
-      updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
-        Status: 'COMPLETED', Response_JSON: serialized, Updated_At: stamp
-      });
+      const completedPatch = { Status: 'COMPLETED', Response_JSON: serialized, Updated_At: stamp };
+      completionAfterImage = Object.assign({}, record, completedPatch);
+      writeLedgerAndVerify(completedPatch, completionAfterImage, 'completed response');
       return response;
     } catch (error) {
       const message = String(error && error.message || error).slice(0, 500);
       try {
-        const current = findRecordRowById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId);
-        if (current && String(current.Status) === 'IN_PROGRESS') {
-          updateRecordById_(DB_CONFIG.TABS.API_REQUEST_LEDGER, 'Request_ID', requestId, {
-            Status: 'INDETERMINATE', Updated_At: stamp, Failure_Message: message
-          });
+        const current = readLedgerRow();
+        if (completionAfterImage && matchesAfterImage(current, completionAfterImage)) {
+          // The Sheets update may have persisted and then thrown. Exact read-back
+          // proves the completed response is durable, so return it as success.
+          return response;
         }
+        if (current.Status === 'INDETERMINATE') {
+          if (indeterminateAfterImage && matchesAfterImage(current, indeterminateAfterImage)) {
+            throw new Error(message);
+          }
+          throw new Error('The ledger is already INDETERMINATE but does not match the expected transaction after-image.');
+        }
+        if (!matchesReservationIdentity(current) ||
+            (current.Status !== 'IN_PROGRESS' && current.Status !== 'COMPLETED')) {
+          throw new Error('The ledger row no longer matches this request reservation; automatic status repair was refused.');
+        }
+        const indeterminatePatch = {
+          Status: 'INDETERMINATE', Response_JSON: '', Updated_At: stamp,
+          Failure_Message: message
+        };
+        const expectedIndeterminate = Object.assign({}, current, indeterminatePatch);
+        writeLedgerAndVerify(indeterminatePatch, expectedIndeterminate, 'indeterminate recovery state');
       } catch (ledgerError) {
         throw new Error('IDEMPOTENCY_INDETERMINATE: mutation outcome is uncertain and ledger recovery also failed. Original error: ' +
           message + '. Ledger error: ' + String(ledgerError && ledgerError.message || ledgerError).slice(0, 300));
@@ -2174,7 +2252,6 @@ function dispatchIdempotentMutationV2_(endpoint, args, token, key) {
     lock.releaseLock();
   }
 }
-
 function apiDispatchV2(functionName, args, token, requestIdValue, idempotencyKeyValue) {
   const endpoint = String(functionName || '').trim();
   const suppliedRequestId = String(requestIdValue || '').trim();
