@@ -727,7 +727,7 @@ test('project controls drill-down renders derived progress, exception and financ
     'missingExecutionNodeCount',
     'snapshotOnlyExecutionNodeCount',
     'changedExecutionNodeCount',
-    'Execution nodes (Activities, Sub-Tasks, Sub-Sub-Tasks)',
+    'Execution nodes (Activities, Tasks, Sub-Tasks)',
     'critical execution nodes',
     'Array.isArray(cpm.criticalNodeIds)',
     'rowsFor(\'subActivities\')',
