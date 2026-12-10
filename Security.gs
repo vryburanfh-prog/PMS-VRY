@@ -667,6 +667,24 @@ function createPasswordCredential_(userId, username, password, creationState) {
     if (rows.some(row => String(row[userIdIndex] || '').trim() === String(userId || '').trim())) throw new Error('A password credential is already linked to this user.');
     recordObj.Username = normalized;
   });
+  const credentialId = String(credentialRecord.Credential_ID || '').trim();
+  if (!credentialId) throw new Error('Password credential insert did not return a Credential_ID.');
+  invalidateTableCache_(DB_CONFIG.TABS.AUTH_CREDENTIALS);
+  const persistedMatches = (getTableRecords_(DB_CONFIG.TABS.AUTH_CREDENTIALS) || []).filter(function (row) {
+    return String(row.Credential_ID || '').trim() === credentialId;
+  });
+  if (persistedMatches.length !== 1) throw new Error('Password credential insert read-back is missing or ambiguous.');
+  const persisted = persistedMatches[0];
+  const expectedKeys = Object.keys(credentialRecord).sort();
+  const persistedKeys = Object.keys(persisted).filter(function (key) { return key !== '_rowIndex'; }).sort();
+  const mismatches = expectedKeys.filter(function (key, index) {
+    if (persistedKeys[index] !== key) return true;
+    if (key === 'Is_Active') return isTruthySheetFlag_(persisted[key]) !== isTruthySheetFlag_(credentialRecord[key]);
+    return String(persisted[key] == null ? '' : persisted[key]) !== String(credentialRecord[key] == null ? '' : credentialRecord[key]);
+  });
+  if (expectedKeys.length !== persistedKeys.length || mismatches.length) {
+    throw new Error('Password credential insert read-back did not match the intended fields: ' + mismatches.join(', '));
+  }
   return credentialRecord;
 }
 
