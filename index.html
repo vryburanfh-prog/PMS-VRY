@@ -1423,6 +1423,14 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       shell.className = 'w-full max-h-[88vh] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl';
       shell.style.width = modalWidth;
       shell.style.maxWidth = 'calc(100vw - 1rem)';
+      // Force intrinsic height: page panels may carry height/flex rules that
+      // otherwise stretch a short form dialog to the available viewport.
+      shell.style.height = 'auto';
+      shell.style.minHeight = '0';
+      shell.style.maxHeight = '88vh';
+      shell.style.flex = '0 0 auto';
+      shell.style.alignSelf = 'center';
+      shell.style.boxSizing = 'border-box';
       const top = document.createElement('div');
       top.className = 'sticky top-0 z-10 flex justify-between items-center border-b border-slate-200 bg-white/95 px-4 py-2';
       const title = document.createElement('div');
@@ -1436,6 +1444,14 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       panel.classList.add('border-0', 'rounded-none', 'shadow-none', 'm-0', 'bg-white');
       panel.style.padding = '1rem';
       panel.style.width = '100%';
+      // The source panel is detached from its page and must size to its form,
+      // not retain any inherited fixed/minimum height or flex growth.
+      panel.style.height = 'auto';
+      panel.style.minHeight = '0';
+      panel.style.maxHeight = 'none';
+      panel.style.flex = '0 0 auto';
+      panel.style.alignSelf = 'stretch';
+      panel.style.boxSizing = 'border-box';
       shell.appendChild(panel); overlay.appendChild(shell); document.body.appendChild(overlay);
       PROJECT_FORM_MODAL_MAP_[formId] = modalId;
     }
