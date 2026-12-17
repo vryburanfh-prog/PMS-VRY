@@ -1580,9 +1580,9 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           <!-- Module Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
             <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Module (Level 1)</h3>
-            <form id="main-wbs-form" onsubmit="handleSaveMainWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
+            <form id="main-wbs-form" onsubmit="handleSaveMainWbs(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               <input type="hidden" id="mwbs-id">
-              <input type="text" id="mwbs-name" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
+              <input type="text" id="mwbs-name" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
               <input type="text" id="mwbs-lead" placeholder="Responsible Team Lead" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="number" step="0.01" id="mwbs-weight" placeholder="Weight (e.g. 25)" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="mwbs-b-start" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1593,7 +1593,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                 <option value="Completed">Completed</option>
                 <option value="Delayed">Delayed</option>
               </select>
-              <input type="text" id="mwbs-remarks" placeholder="Remarks" class="border rounded px-2.5 py-1.5 bg-white md:col-span-3">
+              <input type="text" id="mwbs-remarks" placeholder="Remarks" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2 lg:col-span-3">
               <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap gap-2 justify-end">
                 <button type="button" onclick="resetMainWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="mwbs-cancel-edit" onclick="resetMainWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
@@ -1607,10 +1607,10 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
             <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Activity (Level 2)</h3>
             <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <input type="hidden" id="swbs-id">
-              <select id="swbs-parent" required class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
+              <select id="swbs-parent" required class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
                 <option value="">-- Select Parent Module * --</option>
               </select>
-              <input type="text" id="swbs-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
+              <input type="text" id="swbs-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
               <input type="text" id="swbs-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="number" step="0.01" id="swbs-weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="swbs-b-start" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1622,7 +1622,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                 <option value="SF">SF (Start-to-Finish)</option>
               </select>
               <input type="number" id="swbs-lag" placeholder="Lag/Lead Days (+ / -)" class="border rounded px-2.5 py-1.5 bg-white">
-              <div class="md:col-span-2 flex gap-2 justify-end">
+              <div class="sm:col-span-2 flex gap-2 justify-end">
                 <button type="button" onclick="resetSubWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="swbs-cancel-edit" onclick="resetSubWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
                 <button type="submit" id="swbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Activity</button>
@@ -1642,7 +1642,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
               <select id="act-sub-wbs" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="">-- Module only / optional Activity --</option>
               </select>
-              <input type="text" id="act-name" required placeholder="Task Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
+              <input type="text" id="act-name" required placeholder="Task Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
               <input type="text" id="act-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="number" step="0.01" id="act-weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="number" step="0.01" id="act-target-qty" placeholder="Target Qty" class="border rounded px-2.5 py-1.5 bg-white">
@@ -3296,10 +3296,10 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                 <h3 id="reg-form-title" class="font-bold text-slate-900">+ Add New ${schema.singular}</h3>
                 <button type="button" onclick="resetControlsRegistryForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
               </div>
-              <form id="controls-registry-form" onsubmit="submitControlsRegistryForm(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <form id="controls-registry-form" onsubmit="submitControlsRegistryForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <input type="hidden" id="reg-editing-id">
                 ${formFieldsHtml}
-                <div class="md:col-span-4 flex justify-end gap-2 pt-1">
+                <div class="sm:col-span-2 lg:col-span-3 flex justify-end gap-2 pt-1">
                   <button type="button" onclick="resetControlsRegistryForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                   <button type="submit" id="btn-save-reg" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                     Save ${schema.singular}
@@ -3716,7 +3716,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                 <h3 id="p8-log-form-title" class="font-bold text-slate-900">+ Submit Daily Progress Log</h3>
                 <button type="button" onclick="resetDailyLogForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
               </div>
-              <form id="p8-log-form" onsubmit="submitDailyLogForm(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <form id="p8-log-form" onsubmit="submitDailyLogForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <input type="hidden" id="p8-log-id">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Log Date *</label>
@@ -3755,7 +3755,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                   </select>
                 </div>
 
-                <div class="md:col-span-3">
+                <div class="sm:col-span-2 lg:col-span-3">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Work Accomplished / Field Notes</label>
                   <input type="text" id="p8-log-notes" placeholder="Summary of daily work completed, site conditions, or blockers" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
@@ -3765,7 +3765,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                   </label>
                 </div>
 
-                <div class="md:col-span-4 flex justify-end gap-2 pt-1">
+                <div class="sm:col-span-2 lg:col-span-3 flex justify-end gap-2 pt-1">
                   <button type="button" onclick="resetDailyLogForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                   <button type="submit" id="btn-save-p8-log" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                     Save Progress Log
@@ -4035,7 +4035,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                 <h3 id="p8-wk-form-title" class="font-bold text-slate-900">+ Create / Edit Weekly Project Report</h3>
                 <button type="button" onclick="resetWeeklyReportForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
               </div>
-              <form id="p8-wk-form" onsubmit="submitWeeklyReportForm(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <form id="p8-wk-form" onsubmit="submitWeeklyReportForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="p8-wk-id">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Reporting Week *</label>
@@ -4062,44 +4062,44 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Actual %</label>
                   <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${proj.Overall_Actual_Progress || 0}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Accomplishments This Week</label>
                   <input type="text" id="p8-wk-acc" placeholder="Key milestones, approvals, or completed work packages" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ongoing Tasks</label>
                   <input type="text" id="p8-wk-ongoing" placeholder="Work currently in progress" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pending Tasks</label>
                   <input type="text" id="p8-wk-pending" placeholder="Delayed or awaiting-input items" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Issues Encountered</label>
                   <input type="text" id="p8-wk-issues" placeholder="Schedule, permitting, vendor, or technical blockers" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mitigation Measures</label>
                   <input type="text" id="p8-wk-mit" placeholder="Action plan to resolve or contain issues" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Next Steps (Upcoming Week)</label>
                   <input type="text" id="p8-wk-next" placeholder="Planned actions for next reporting period" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Management Support Needed</label>
                   <input type="text" id="p8-wk-support" placeholder="Escalations, approvals, or resource decisions required" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="md:col-span-4">
+                <div class="sm:col-span-2 lg:col-span-4">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
                   <input type="text" id="p8-wk-remarks" placeholder="Additional commentary" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="md:col-span-4 flex justify-end gap-2 pt-1">
+                <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
                   <button type="button" onclick="resetWeeklyReportForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                   <button type="submit" id="btn-save-p8-wk" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                     Save Weekly Report
@@ -4424,7 +4424,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 <h3 id="wl-form-title" class="font-bold text-slate-900">+ Assign Team Member to Project</h3>
                 <button type="button" onclick="resetWorkloadForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
               </div>
-              <form id="wl-form" onsubmit="submitWorkloadForm(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <form id="wl-form" onsubmit="submitWorkloadForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="wl-id">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Employee ID</label>
@@ -4473,21 +4473,21 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">End Date</label>
                   <input type="date" id="wl-end" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main Scope of Responsibility</label>
                   <input type="text" id="wl-main-scope" placeholder="Primary deliverables or tasks owned" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Supporting Scope</label>
                   <input type="text" id="wl-sub-scope" placeholder="Secondary/supporting responsibilities" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Project Manager Remarks</label>
                   <input type="text" id="wl-remarks" placeholder="Notes on availability or constraints" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="md:col-span-4 flex justify-end gap-2 pt-1">
+                <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
                   <button type="button" onclick="resetWorkloadForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                   <button type="submit" id="btn-save-wl" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                     Save Assignment
@@ -4839,13 +4839,13 @@ button, input, select, textarea { min-height: 2.25rem; }
                 <h4 id="proc-form-title" class="font-bold text-slate-900">+ Add Procurement / Logistics Record</h4>
                 <button type="button" onclick="resetProcurementForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
               </div>
-              <form id="proc-form" onsubmit="submitProcurementForm(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <form id="proc-form" onsubmit="submitProcurementForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="proc-id">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">PO / Reference #</label>
                   <input type="text" id="proc-po" placeholder="e.g. PO-2026-014" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Item / Equipment / Logistics Description *</label>
                   <input type="text" id="proc-desc" required placeholder="e.g. Submarine fiber cable / Vessel charter" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
@@ -4885,12 +4885,12 @@ button, input, select, textarea { min-height: 2.25rem; }
                     <option value="Delivered">Delivered</option>
                   </select>
                 </div>
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
                   <input type="text" id="proc-remarks" placeholder="Port notes, incoterms, or shipment updates" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="md:col-span-4 flex justify-end gap-2 pt-1">
+                <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
                   <button type="button" onclick="resetProcurementForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                   <button type="submit" id="btn-save-proc" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                     Save Procurement Item
@@ -4964,13 +4964,13 @@ button, input, select, textarea { min-height: 2.25rem; }
                 <h4 id="fin-form-title" class="font-bold text-slate-900">+ Add Financial Line Item</h4>
                 <button type="button" onclick="resetFinancialForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
               </div>
-              <form id="fin-form" onsubmit="submitFinancialForm(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <form id="fin-form" onsubmit="submitFinancialForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="fin-id">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cost Category *</label>
                   <input type="text" id="fin-cat" required placeholder="e.g. Marine Survey, Cable, Permits" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div class="md:col-span-2">
+                <div class="sm:col-span-2">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Line Item Description</label>
                   <input type="text" id="fin-desc" placeholder="Budget or invoice detail" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
@@ -5000,7 +5000,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   </select>
                 </div>
 
-                <div class="md:col-span-3">
+                <div class="sm:col-span-2 lg:col-span-3">
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
                   <input type="text" id="fin-remarks" placeholder="Variance notes or billing milestones" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
