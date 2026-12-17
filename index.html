@@ -1441,6 +1441,11 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       close.textContent = 'Close'; close.onclick = () => closeProjectFormModal_(formId);
       top.appendChild(title); top.appendChild(close); shell.appendChild(top);
       panel.classList.remove('hidden');
+      // Some workspace render paths reapply the source panel's hidden state
+      // after the modal is built. The detached modal content must stay visible.
+      panel.style.display = 'block';
+      form.classList.remove('hidden');
+      form.style.display = 'grid';
       panel.classList.add('border-0', 'rounded-none', 'shadow-none', 'm-0', 'bg-white');
       panel.style.padding = '1rem';
       panel.style.width = '100%';
