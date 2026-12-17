@@ -3274,7 +3274,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
 
         return `
           <div class="${spanClass}">
-            <label class="block text-[11px] font-semibold text-slate-600 mb-1">${f.label}</label>
+            <label for="reg-f-${escapeHtmlSafe_(f.name)}" class="block text-[11px] font-semibold text-slate-600 mb-1">${f.label}</label>
             ${control}
           </div>
         `;
@@ -3304,7 +3304,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
               <form id="controls-registry-form" onsubmit="submitControlsRegistryForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <input type="hidden" id="reg-editing-id">
                 ${formFieldsHtml}
-                <div class="sm:col-span-2 lg:col-span-3 flex justify-end gap-2 pt-1">
+                <div class="sm:col-span-2 lg:col-span-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
                   <button type="button" onclick="resetControlsRegistryForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                   <button type="submit" id="btn-save-reg" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
                     Save ${schema.singular}
