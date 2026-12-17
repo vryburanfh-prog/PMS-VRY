@@ -199,3 +199,11 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - The registry form action row now stacks on narrow screens and returns to a right-aligned row at wider breakpoints.
 - Existing field IDs, required attributes, button types, handlers, payload construction, and API operations were preserved.
 - Static source verification only; visual and keyboard browser acceptance remains outstanding.
+
+
+### WP-UX03 continuation — operational Add/Edit forms (2026-12-18)
+
+- Added explicit label-to-control associations for 54 fields across Daily Progress Log, Weekly Report, Team Workload, Procurement, and Finance forms.
+- Standardized all five action rows for narrow screens: Reset and Save controls stack and use full width on mobile, then align right in a row at larger widths. The Finance action row now spans its responsive grid.
+- Existing form/control IDs, required attributes, submit/reset handlers, API calls, and payload behavior were preserved.
+- Static source verification only; visual, keyboard, and Apps Script runtime acceptance remains outstanding.
