@@ -1540,7 +1540,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       const formId = Object.keys(PROJECT_FORM_MODAL_MAP_).find(key =>
         document.getElementById(PROJECT_FORM_MODAL_MAP_[key]) === topModal
       );
-      const auxiliaryModalIds = new Set(['user-edit-modal', 'record-details-modal', 'exec-dashboard-modal', 'database-transfer-modal', 'overview-report-builder']);
+      const auxiliaryModalIds = new Set(['user-edit-modal', 'record-details-modal', 'exec-dashboard-modal', 'database-transfer-modal', 'overview-report-builder', 'governance-admin-modal', 'pmo-alerts-modal', 'schedule-risk-modal', 'pmo-digest-modal', 'digest-schedule-modal', 'pmo-escalations-modal', 'snapshots-templates-modal', 'cross-work-modal', 'cutover-readiness-modal', 'client-deck-modal']);
       const isAuxiliaryModal = topModal && auxiliaryModalIds.has(topModal.id);
       if (!formId && !isAuxiliaryModal) return;
       if (ev.key === 'Escape') {
@@ -5712,11 +5712,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal = document.createElement('div');
       modal.id = 'governance-admin-modal';
       modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'governance-admin-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold tracking-tight">Governance, Role &amp; Access Admin &amp; Data Exports</h2>
+              <h2 id="governance-admin-title" class="text-sm font-bold tracking-tight">Governance, Role &amp; Access Admin &amp; Data Exports</h2>
               <p class="text-[11px] text-slate-300">Inspect role permissions, user project access, and download scoped CSV exports</p>
             </div>
             <div class="flex items-center gap-2">
@@ -5736,7 +5739,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openGovernanceAdminModal() {
       const modal = ensureGovernanceAdminModal_();
-      modal.classList.remove('hidden');
+      openAuxiliaryModal_(modal);
       const body = document.getElementById('governance-admin-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading role permissions and export options...</div>`;
 
@@ -5753,7 +5756,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function closeGovernanceAdminModal() {
       const modal = document.getElementById('governance-admin-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) closeAuxiliaryModal_(modal);
     }
 
     function renderGovernanceAdminContent_(res) {
@@ -5989,11 +5992,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal = document.createElement('div');
       modal.id = 'pmo-alerts-modal';
       modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'pmo-alerts-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold tracking-tight">Automated Alerts, Threshold Warnings &amp; Digest</h2>
+              <h2 id="pmo-alerts-title" class="text-sm font-bold tracking-tight">Automated Alerts, Threshold Warnings &amp; Digest</h2>
               <p class="text-[11px] text-slate-300">Monitors cross-project staff allocation caps, budget overruns/burn, and open procurement</p>
             </div>
             <div class="flex items-center gap-2">
@@ -6013,7 +6019,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openAlertsModal() {
       const modal = ensureAlertsModal_();
-      modal.classList.remove('hidden');
+      openAuxiliaryModal_(modal);
       const body = document.getElementById('pmo-alerts-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Evaluating resource, budget, and procurement alerts...</div>`;
 
@@ -6035,7 +6041,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function closeAlertsModal() {
       const modal = document.getElementById('pmo-alerts-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) closeAuxiliaryModal_(modal);
     }
 
     function applyAlertsThresholds_() {
@@ -6164,11 +6170,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal = document.createElement('div');
       modal.id = 'schedule-risk-modal';
       modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'schedule-risk-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold tracking-tight">Schedule, Milestone &amp; Deliverable Deadline Risk</h2>
+              <h2 id="schedule-risk-title" class="text-sm font-bold tracking-tight">Schedule, Milestone &amp; Deliverable Deadline Risk</h2>
               <p class="text-[11px] text-slate-300">Flags overdue and near-term tasks, milestones, deliverables, and permits</p>
             </div>
             <div class="flex items-center gap-2">
@@ -6188,7 +6197,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openScheduleRiskModal() {
       const modal = ensureScheduleRiskModal_();
-      modal.classList.remove('hidden');
+      openAuxiliaryModal_(modal);
       const body = document.getElementById('schedule-risk-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Checking WBS, milestones, deliverables, and permits...</div>`;
 
@@ -6209,7 +6218,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function closeScheduleRiskModal() {
       const modal = document.getElementById('schedule-risk-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) closeAuxiliaryModal_(modal);
     }
 
     function applyScheduleRiskFilters_() {
@@ -6337,11 +6346,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal = document.createElement('div');
       modal.id = 'pmo-digest-modal';
       modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'pmo-digest-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold tracking-tight">Unified PMO Digest &amp; Escalation Center</h2>
+              <h2 id="pmo-digest-title" class="text-sm font-bold tracking-tight">Unified PMO Digest &amp; Escalation Center</h2>
               <p class="text-[11px] text-slate-300">Consolidates portfolio posture, threshold alerts, and deadline risks into a shareable brief</p>
             </div>
             <div class="flex items-center gap-2">
@@ -6361,7 +6373,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openPmoDigestModal() {
       const modal = ensurePmoDigestModal_();
-      modal.classList.remove('hidden');
+      openAuxiliaryModal_(modal);
       const body = document.getElementById('pmo-digest-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Aggregating portfolio, alert, and schedule risk summaries...</div>`;
 
@@ -6385,7 +6397,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function closePmoDigestModal() {
       const modal = document.getElementById('pmo-digest-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) closeAuxiliaryModal_(modal);
     }
 
     function renderPmoDigestContent_(res) {
@@ -6495,11 +6507,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal = document.createElement('div');
       modal.id = 'digest-schedule-modal';
       modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'digest-schedule-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold tracking-tight">Automated Digest Schedule &amp; Dispatch History</h2>
+              <h2 id="digest-schedule-title" class="text-sm font-bold tracking-tight">Automated Digest Schedule &amp; Dispatch History</h2>
               <p class="text-[11px] text-slate-300">Manage Apps Script time-driven digest triggers and inspect past dispatches</p>
             </div>
             <div class="flex items-center gap-2">
@@ -6519,7 +6534,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openDigestScheduleModal() {
       const modal = ensureDigestScheduleModal_();
-      modal.classList.remove('hidden');
+      openAuxiliaryModal_(modal);
       const body = document.getElementById('digest-schedule-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading trigger status and history...</div>`;
 
@@ -6536,7 +6551,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function closeDigestScheduleModal() {
       const modal = document.getElementById('digest-schedule-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) closeAuxiliaryModal_(modal);
     }
 
     function renderDigestScheduleContent_(res) {
@@ -6685,11 +6700,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal = document.createElement('div');
       modal.id = 'pmo-escalations-modal';
       modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'pmo-escalations-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold tracking-tight">Exception &amp; Escalation Workflow</h2>
+              <h2 id="pmo-escalations-title" class="text-sm font-bold tracking-tight">Exception &amp; Escalation Workflow</h2>
               <p class="text-[11px] text-slate-300">Track owners, escalation status, and resolutions for critical exceptions</p>
             </div>
             <div class="flex items-center gap-2">
@@ -6709,7 +6727,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openEscalationsModal() {
       const modal = ensureEscalationsModal_();
-      modal.classList.remove('hidden');
+      openAuxiliaryModal_(modal);
       const body = document.getElementById('pmo-escalations-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading escalations...</div>`;
 
@@ -6726,7 +6744,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function closeEscalationsModal() {
       const modal = document.getElementById('pmo-escalations-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) closeAuxiliaryModal_(modal);
     }
 
     function renderEscalationsContent_(res) {
@@ -6982,11 +7000,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal = document.createElement('div');
       modal.id = 'snapshots-templates-modal';
       modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'snapshots-templates-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold tracking-tight">PMO Snapshot Archiving &amp; Reporting Templates</h2>
+              <h2 id="snapshots-templates-title" class="text-sm font-bold tracking-tight">PMO Snapshot Archiving &amp; Reporting Templates</h2>
               <p class="text-[11px] text-slate-300">Save point-in-time baselines and generate structured weekly or handover reports</p>
             </div>
             <div class="flex items-center gap-2">
@@ -7006,7 +7027,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openSnapshotsAndTemplatesModal() {
       const modal = ensureSnapshotsTemplatesModal_();
-      modal.classList.remove('hidden');
+      openAuxiliaryModal_(modal);
       const body = document.getElementById('snapshots-templates-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Loading snapshot archive...</div>`;
 
@@ -7024,7 +7045,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function closeSnapshotsTemplatesModal() {
       const modal = document.getElementById('snapshots-templates-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) closeAuxiliaryModal_(modal);
     }
 
     function buildPhase19TemplateText_(templateKey, current, pid) {
@@ -7243,11 +7264,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal = document.createElement('div');
       modal.id = 'cross-work-modal';
       modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'cross-work-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold tracking-tight">Cross-Module WBS, Milestones, Deliverables &amp; Permits Inspector</h2>
+              <h2 id="cross-work-title" class="text-sm font-bold tracking-tight">Cross-Module WBS, Milestones, Deliverables &amp; Permits Inspector</h2>
               <p class="text-[11px] text-slate-300">Filter work items across modules, inspect target windows, and escalate overdue tasks</p>
             </div>
             <div class="flex items-center gap-2">
@@ -7267,7 +7291,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openCrossWorkModal() {
       const modal = ensureCrossWorkModal_();
-      modal.classList.remove('hidden');
+      openAuxiliaryModal_(modal);
       const body = document.getElementById('cross-work-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Aggregating WBS, milestones, deliverables, and permits...</div>`;
 
@@ -7286,7 +7310,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function closeCrossWorkModal() {
       const modal = document.getElementById('cross-work-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) closeAuxiliaryModal_(modal);
     }
 
     function syncCrossWorkFiltersFromDom_() {
@@ -7464,11 +7488,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal = document.createElement('div');
       modal.id = 'cutover-readiness-modal';
       modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'cutover-readiness-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold tracking-tight">Production Cutover &amp; Readiness Diagnostics</h2>
+              <h2 id="cutover-readiness-title" class="text-sm font-bold tracking-tight">Production Cutover &amp; Readiness Diagnostics</h2>
               <p class="text-[11px] text-slate-300">Validates database tabs, user access scope, triggers, and cutover checklist</p>
             </div>
             <div class="flex items-center gap-2">
@@ -7488,7 +7515,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openCutoverReadinessModal() {
       const modal = ensureCutoverReadinessModal_();
-      modal.classList.remove('hidden');
+      openAuxiliaryModal_(modal);
       const body = document.getElementById('cutover-readiness-body');
       body.innerHTML = `<div class="py-10 text-center text-slate-400">Checking workbook connectivity and tabs...</div>`;
 
@@ -7505,7 +7532,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function closeCutoverReadinessModal() {
       const modal = document.getElementById('cutover-readiness-modal');
-      if (modal) modal.classList.add('hidden');
+      if (modal) closeAuxiliaryModal_(modal);
     }
 
     function buildCutoverChecklistText_(res) {
@@ -7642,11 +7669,14 @@ function ensureClientDeckModal_() {
   modal = document.createElement('div');
   modal.id = 'client-deck-modal';
   modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'client-deck-title');
   modal.innerHTML = `
     <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
       <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
         <div>
-          <h2 class="text-sm font-bold tracking-tight">AI Client Presentation Generator</h2>
+          <h2 id="client-deck-title" class="text-sm font-bold tracking-tight">AI Client Presentation Generator</h2>
           <p class="text-[11px] text-slate-300">Scope by Overall Progress, specific WBS modules, or Permitting &amp; publish to your presentation site</p>
         </div>
         <button type="button" onclick="closeClientDeckModal()" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px]">✕ Close</button>
@@ -7754,7 +7784,7 @@ function openClientDeckModal() {
     return;
   }
   const modal = ensureClientDeckModal_();
-  modal.classList.remove('hidden');
+  openAuxiliaryModal_(modal);
   onDeckFocusScopeChange();
 
   document.getElementById('deck-history-list').innerHTML = '<div class="text-slate-400">Loading WBS scopes and published decks...</div>';
@@ -7775,7 +7805,7 @@ function openClientDeckModal() {
 
 function closeClientDeckModal() {
   const modal = document.getElementById('client-deck-modal');
-  if (modal) modal.classList.add('hidden');
+  if (modal) closeAuxiliaryModal_(modal);
 }
 
 function onDeckFocusScopeChange() {
