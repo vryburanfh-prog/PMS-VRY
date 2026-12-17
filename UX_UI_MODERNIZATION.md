@@ -191,3 +191,11 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Database Transfer's spreadsheet source field now has a visible label explicitly associated with its input ID; URL autocomplete is enabled. The import action is full-width on narrow screens and auto-width on larger screens.
 - Existing element IDs, click handlers, import safeguards, report-generation handlers, and server API calls were preserved.
 - This is source-level refinement only; visual browser acceptance and Apps Script runtime testing remain outstanding.
+
+
+### WP-UX03 continuation — generated Controls Registry form (2026-12-18)
+
+- Generated Controls Registry field labels now explicitly reference their corresponding generated input/select IDs.
+- The registry form action row now stacks on narrow screens and returns to a right-aligned row at wider breakpoints.
+- Existing field IDs, required attributes, button types, handlers, payload construction, and API operations were preserved.
+- Static source verification only; visual and keyboard browser acceptance remains outstanding.
