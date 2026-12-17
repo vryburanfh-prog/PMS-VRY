@@ -787,11 +787,11 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           </div>
         </div>
 
-        <div id="user-edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-2 sm:p-4 flex items-center justify-center">
+        <div id="user-edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-2 sm:p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="user-edit-title" tabindex="-1">
           <div class="w-full max-w-2xl bg-white rounded-xl shadow-xl p-5 sm:p-6 max-h-[85vh] overflow-y-auto overscroll-contain">
             <div class="flex items-center justify-between mb-4">
-              <h3 class="text-base font-bold text-slate-900">Edit User and Project Assignments</h3>
-              <button type="button" onclick="closeEditUserModal_()" class="text-slate-500">✕</button>
+              <h3 id="user-edit-title" class="text-base font-bold text-slate-900">Edit User and Project Assignments</h3>
+              <button type="button" onclick="closeEditUserModal_()" class="shrink-0 w-9 h-9 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50" aria-label="Close edit user dialog">✕</button>
             </div>
             <form id="edit-user-form" onsubmit="handleEditUserSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
               <input type="hidden" id="edit-user-id">
@@ -1383,6 +1383,25 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
     // Reusable modal behavior and page-level Add actions beside Export Report.
     const PROJECT_FORM_MODAL_MAP_ = {};
     const PROJECT_FORM_MODAL_STATE_ = {};
+    const AUXILIARY_MODAL_STATE_ = {};
+    function openAuxiliaryModal_(modal) {
+      if (!modal) return;
+      const state = AUXILIARY_MODAL_STATE_[modal.id] || (AUXILIARY_MODAL_STATE_[modal.id] = {});
+      state.returnFocus = document.activeElement;
+      modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      const focusable = getProjectModalFocusable_(modal);
+      (focusable[0] || modal).focus();
+    }
+    function closeAuxiliaryModal_(modal) {
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      const state = AUXILIARY_MODAL_STATE_[modal.id];
+      if (state?.returnFocus?.isConnected) state.returnFocus.focus();
+      const anotherModalOpen = Array.from(document.querySelectorAll('.fixed.inset-0:not(.hidden)'))
+        .some(el => el !== modal && el.getClientRects().length);
+      if (!anotherModalOpen) document.body.classList.remove('overflow-hidden');
+    }
     const PROJECT_ACTION_TABS_ = new Set([
       'WBS and Schedule', 'Project Progress', 'Milestones', 'Deliverables', 'Permits',
       'Risks', 'Issues', 'Repository', 'Weekly Reports', 'Team Workload',
@@ -1516,10 +1535,14 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       const formId = Object.keys(PROJECT_FORM_MODAL_MAP_).find(key =>
         document.getElementById(PROJECT_FORM_MODAL_MAP_[key]) === topModal
       );
-      if (!formId) return;
+      const auxiliaryModalIds = new Set(['user-edit-modal', 'record-details-modal']);
+      const isAuxiliaryModal = topModal && auxiliaryModalIds.has(topModal.id);
+      if (!formId && !isAuxiliaryModal) return;
       if (ev.key === 'Escape') {
         ev.preventDefault();
-        closeProjectFormModal_(formId);
+        if (formId) closeProjectFormModal_(formId);
+        else if (topModal.id === 'user-edit-modal') closeEditUserModal_();
+        else if (topModal.id === 'record-details-modal') closeRecordDetailsModal();
         return;
       }
       if (ev.key !== 'Tab') return;
@@ -5063,8 +5086,8 @@ button, input, select, textarea { min-height: 2.25rem; }
       let modal = document.getElementById('record-details-modal');
       if (!modal) {
         document.body.insertAdjacentHTML('beforeend', `
-          <div id="record-details-modal" class="hidden fixed inset-0 z-[100] bg-slate-950/60 p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="record-details-title" onclick="if(event.target===this) closeRecordDetailsModal()">
-            <div class="w-full max-w-4xl max-h-[92vh] overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200 flex flex-col">
+          <div id="record-details-modal" class="hidden fixed inset-0 z-[100] bg-slate-950/60 p-2 sm:p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="record-details-title" tabindex="-1" onclick="if(event.target===this) closeRecordDetailsModal()">
+            <div class="w-full max-w-4xl max-h-[85vh] overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200 flex flex-col">
               <div class="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200 bg-slate-50">
                 <div class="min-w-0"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Read-only record</div><h3 id="record-details-title" class="mt-1 font-bold text-slate-900 text-lg break-words">Record Details</h3></div>
                 <button type="button" onclick="closeRecordDetailsModal()" class="shrink-0 w-9 h-9 rounded-lg border border-slate-300 text-slate-600 hover:bg-white" aria-label="Close details">✕</button>
@@ -5135,8 +5158,7 @@ button, input, select, textarea { min-height: 2.25rem; }
         if (remaining.length) content += section('Additional Information', remaining, remaining.filter(k => /Description|Remarks|Comments|Action|Notes|Scope|Details|Address/i.test(k)));
       }
       document.getElementById('record-details-content').innerHTML = content || '<p class="text-sm text-slate-500">No details available.</p>';
-      modal.classList.remove('hidden');
-      document.body.classList.add('overflow-hidden');
+      openAuxiliaryModal_(modal);
       const pid = String(APP_STATE.selectedProjectId || '').trim();
       if (pid && APP_STATE.referenceNameDirectoryProject !== pid && !APP_STATE.referenceNameDirectoryLoading) {
         APP_STATE.referenceNameDirectoryLoading = true;
@@ -5153,8 +5175,7 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
 
     function closeRecordDetailsModal() {
-      document.getElementById('record-details-modal')?.classList.add('hidden');
-      document.body.classList.remove('overflow-hidden');
+      closeAuxiliaryModal_(document.getElementById('record-details-modal'));
     }
 
     function editProcurementItem(procId) {
@@ -8112,11 +8133,13 @@ function canManageProject_() {
         document.getElementById('edit-user-position').value = user.Position || '';
         const selected = new Set(user.Assigned_Project_IDs || []);
         Array.from(document.getElementById('edit-user-projects').options).forEach(o => { o.selected = selected.has(o.value); });
-        document.getElementById('user-edit-modal').classList.remove('hidden');
+        openAuxiliaryModal_(document.getElementById('user-edit-modal'));
       }).withFailureHandler(err => alert('Unable to load user: ' + err.message)).apiGetUsersList();
     }
 
-    function closeEditUserModal_() { document.getElementById('user-edit-modal').classList.add('hidden'); }
+    function closeEditUserModal_() {
+      closeAuxiliaryModal_(document.getElementById('user-edit-modal'));
+    }
 
     function handleEditUserSubmit(e) {
       e.preventDefault();
