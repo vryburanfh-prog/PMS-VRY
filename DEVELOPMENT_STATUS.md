@@ -15,16 +15,22 @@
 
 ## Current session
 
-- Session date: 2026-12-17
-- Session scope: Continue WP-UX03; standardize independent dialogs and compact utility panels.
-- Starting branch head: `329e9dba77a661067ba3f6016145df298bdcc5bc`.
-- Implementation commit: `7b8f66ddc24d3a1921c909c3c32c29463bbf6111`.
-- UX/UI plan update: `74ffbfc12872f04bd07215081a525431dcb71d7f`.
+- Session date: 2026-12-18
+- Session scope: Continue WP-UX03; add keyboard/focus behavior to independent executive and utility dialogs.
+- Starting branch head: `47c0fe55172b24582136bc53c9d8734dacf7e97c`.
+- Implementation commits: `a1b4a304dd2672540f94413ac44a973cf7aace02`, `7de85724654359e3e7bcf88d571373aefbb65ff2`.
+- UX/UI plan update: `ddc50ffebd4b693c8125595feca4620f01705ff6`.
 - Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains protected.
 - No pull request, merge, deployment, paid service, or production data operation performed.
 
 
 ## Work completed this session
+
+1. Extended the shared auxiliary-dialog helper to preserve focus when an already-open dialog is refreshed and provide a programmatic focus fallback when a dialog has no focusable controls.
+2. Added focus entry/return, Escape close, Tab/Shift+Tab containment, and body-scroll coordination to the Executive Portfolio Dashboard, Database Transfer, and Project Overview Report Builder.
+3. Added an accessible dialog name to the Executive Portfolio Dashboard.
+4. Routed Database Transfer and Report Builder close/cancel actions through shared cleanup while preserving their remove-on-close lifecycle and existing export/import/reset/report actions.
+5. Updated the UX/UI plan and narrowed the next action to the remaining independent administrative dialog families.
 
 1. Normalized responsive overlay gutters for the independent administrative/reporting dialogs in the audited group.
 2. Reduced oversized 88vh/90vh administrative panel shells to 85vh while preserving their flex layout and scrollable content regions.
@@ -36,10 +42,11 @@
 
 ## Verification and limitations
 
-- Re-verified active branch before editing: `329e9dba77a661067ba3f6016145df298bdcc5bc`.
-- Source-level checks confirmed responsive overlay gutters, removal of the audited 88vh/90vh shells, 85vh scroll shells for both compact utilities, accessible dialog labels, labeled close controls, and retention of the existing action-handler references.
-- Latest implementation commit: `7b8f66ddc24d3a1921c909c3c32c29463bbf6111`; UX/UI plan commit: `74ffbfc12872f04bd07215081a525431dcb71d7f`.
-- This was source inspection/static string verification, not a JavaScript parser or runtime test.
+- Re-verified active branch before editing: `47c0fe55172b24582136bc53c9d8734dacf7e97c`; `main` remained at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Static checks confirmed the three dialogs route through the shared opener, are registered for Escape/Tab handling, retain accessible naming, and preserve the existing data-transfer, report-generation, and dashboard server-action references.
+- Additional source checks confirmed close/cancel actions use shared cleanup and the auxiliary helper does not steal focus when an already-open dialog is refreshed.
+- Latest implementation commit: `7de85724654359e3e7bcf88d571373aefbb65ff2`; preceding implementation commit: `a1b4a304dd2672540f94413ac44a973cf7aace02`; UX/UI plan update: `ddc50ffebd4b693c8125595feca4620f01705ff6`.
+- This was source inspection/static string verification, not a JavaScript parser or runtime test. No browser/keyboard acceptance was performed; focus order and nested-overlay behavior still require in-app validation.
 - Browser/keyboard testing, responsive visual acceptance, Apps Script deployment, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
 - No changes to backend Apps Script files, database schema, authentication, authorization, or business calculations.
 
@@ -57,7 +64,7 @@
 
 ## Next actions
 
-1. Continue WP-UX03 by applying accessible focus entry/return, Escape handling, and Tab containment to independent administrative dialogs without disrupting stacked overlays.
+1. Continue WP-UX03 by applying accessible focus entry/return, Escape handling, and Tab containment to the remaining independent administrative dialogs without disrupting stacked overlays.
 2. Review modal widths, sticky headers, close controls, internal scroll ownership, and narrow-screen layouts; preserve justified wide dashboard/deck exceptions.
 3. Review Add/Edit forms for consistent content-driven height and removal of excessive blank space.
 4. Run available source/static checks and record exact limits; do not claim browser acceptance without testing.
