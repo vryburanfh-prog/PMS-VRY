@@ -1536,7 +1536,11 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
     document.addEventListener('keydown', function(ev) {
       const openModals = Array.from(document.querySelectorAll('.fixed.inset-0:not(.hidden)'))
         .filter(el => el.getClientRects().length);
-      const topModal = openModals[openModals.length - 1];
+      const topModal = openModals.sort((a, b) => {
+        const zA = Number.parseInt(window.getComputedStyle(a).zIndex, 10) || 0;
+        const zB = Number.parseInt(window.getComputedStyle(b).zIndex, 10) || 0;
+        return zA - zB;
+      }).at(-1);
       const formId = Object.keys(PROJECT_FORM_MODAL_MAP_).find(key =>
         document.getElementById(PROJECT_FORM_MODAL_MAP_[key]) === topModal
       );
@@ -2135,12 +2139,12 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           </div>
 
           <!-- Quick Task Date / Progress Drawer (Appears when clicking a bar) -->
-          <div id="gantt-edit-panel" class="hidden p-4 rounded-lg bg-amber-50/70 border border-amber-200">
+          <div id="gantt-edit-panel" class="hidden p-4 rounded-lg bg-amber-50/70 border border-amber-200" role="region" aria-labelledby="ge-title">
             <div class="flex items-center justify-between mb-2">
               <h4 class="font-bold text-slate-900" id="ge-title">Edit Task Schedule</h4>
-              <button onclick="document.getElementById('gantt-edit-panel').classList.add('hidden')" class="text-slate-500 hover:text-slate-800">✕ Close</button>
+              <button type="button" onclick="closeGanttQuickEdit_()" class="text-slate-500 hover:text-slate-800" aria-label="Close task quick edit">✕ Close</button>
             </div>
-            <form onsubmit="submitGanttQuickEdit(event)" class="grid grid-cols-2 md:grid-cols-6 gap-2.5">
+            <form onsubmit="submitGanttQuickEdit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
               <input type="hidden" id="ge-id">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600">Baseline Start</label>
@@ -2597,7 +2601,13 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       document.getElementById('ge-actual').value = act.Actual_Progress || 0;
       document.getElementById('ge-critical').checked = String(act.Is_Critical).toUpperCase() === 'TRUE';
 
-      document.getElementById('gantt-edit-panel').classList.remove('hidden');
+      const panel = document.getElementById('gantt-edit-panel');
+      panel.classList.remove('hidden');
+      panel.querySelector('input:not([type="hidden"]), button')?.focus();
+    }
+
+    function closeGanttQuickEdit_() {
+      document.getElementById('gantt-edit-panel')?.classList.add('hidden');
     }
 
     function submitGanttQuickEdit(e) {
