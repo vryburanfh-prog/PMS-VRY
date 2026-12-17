@@ -3724,36 +3724,36 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
               <form id="p8-log-form" onsubmit="submitDailyLogForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <input type="hidden" id="p8-log-id">
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Log Date *</label>
+                  <label for="p8-log-date" class="block text-[11px] font-semibold text-slate-600 mb-1">Log Date *</label>
                   <input type="date" id="p8-log-date" value="${todayStr}" required class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
+                  <label for="p8-log-main" class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="p8-log-main" onchange="onLogMainWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Activity</label>
+                  <label for="p8-log-sub" class="block text-[11px] font-semibold text-slate-600 mb-1">Activity</label>
                   <select id="p8-log-sub" onchange="onLogSubWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Task</label>
+                  <label for="p8-log-act" class="block text-[11px] font-semibold text-slate-600 mb-1">Task</label>
                   <select id="p8-log-act" onchange="onLogActivityChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${actOpts}</select>
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Quantity Accomplished</label>
+                  <label for="p8-log-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Quantity Accomplished</label>
                   <input type="number" step="0.01" id="p8-log-qty" placeholder="0.00" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Reported Progress (%) *</label>
+                  <label for="p8-log-pct" class="block text-[11px] font-semibold text-slate-600 mb-1">Reported Progress (%) *</label>
                   <input type="number" step="0.01" min="0" max="100" id="p8-log-pct" required placeholder="0 to 100" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Submitted By</label>
+                  <label for="p8-log-by" class="block text-[11px] font-semibold text-slate-600 mb-1">Submitted By</label>
                   <input type="text" id="p8-log-by" list="registered-employee-options" placeholder="Name or email" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Approval Status</label>
+                  <label for="p8-log-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Approval Status</label>
                   <select id="p8-log-status" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                     <option value="Submitted">Submitted</option>
                     ${st.permissions.progressApprove ? '<option value="Approved">Approved</option><option value="Rejected">Rejected</option>' : ''}
@@ -3761,7 +3761,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-3">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Work Accomplished / Field Notes</label>
+                  <label for="p8-log-notes" class="block text-[11px] font-semibold text-slate-600 mb-1">Work Accomplished / Field Notes</label>
                   <input type="text" id="p8-log-notes" placeholder="Summary of daily work completed, site conditions, or blockers" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="flex items-end">
@@ -4043,64 +4043,64 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
               <form id="p8-wk-form" onsubmit="submitWeeklyReportForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="p8-wk-id">
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Reporting Week *</label>
+                  <label for="p8-wk-week" class="block text-[11px] font-semibold text-slate-600 mb-1">Reporting Week *</label>
                   <input type="text" id="p8-wk-week" required placeholder="e.g. Week 47 / W47-2026" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Reporting Period *</label>
+                  <label for="p8-wk-period" class="block text-[11px] font-semibold text-slate-600 mb-1">Reporting Period *</label>
                   <input type="text" id="p8-wk-period" required placeholder="e.g. 2026-11-16 to 2026-11-22" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Focus Module</label>
+                  <label for="p8-wk-main" class="block text-[11px] font-semibold text-slate-600 mb-1">Focus Module</label>
                   <select id="p8-wk-main" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Responsible Team Lead</label>
+                  <label for="p8-wk-lead" class="block text-[11px] font-semibold text-slate-600 mb-1">Responsible Team Lead</label>
                   <input type="text" id="p8-wk-lead" value="${proj.Project_Manager || ''}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Planned %</label>
+                  <label for="p8-wk-planned" class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Planned %</label>
                   <input type="number" step="0.01" min="0" max="100" id="p8-wk-planned" value="${proj.Overall_Planned_Progress || 0}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Actual %</label>
+                  <label for="p8-wk-actual" class="block text-[11px] font-semibold text-slate-600 mb-1">Overall Actual %</label>
                   <input type="number" step="0.01" min="0" max="100" id="p8-wk-actual" value="${proj.Overall_Actual_Progress || 0}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Accomplishments This Week</label>
+                  <label for="p8-wk-acc" class="block text-[11px] font-semibold text-slate-600 mb-1">Accomplishments This Week</label>
                   <input type="text" id="p8-wk-acc" placeholder="Key milestones, approvals, or completed work packages" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ongoing Tasks</label>
+                  <label for="p8-wk-ongoing" class="block text-[11px] font-semibold text-slate-600 mb-1">Ongoing Tasks</label>
                   <input type="text" id="p8-wk-ongoing" placeholder="Work currently in progress" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pending Tasks</label>
+                  <label for="p8-wk-pending" class="block text-[11px] font-semibold text-slate-600 mb-1">Pending Tasks</label>
                   <input type="text" id="p8-wk-pending" placeholder="Delayed or awaiting-input items" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Issues Encountered</label>
+                  <label for="p8-wk-issues" class="block text-[11px] font-semibold text-slate-600 mb-1">Issues Encountered</label>
                   <input type="text" id="p8-wk-issues" placeholder="Schedule, permitting, vendor, or technical blockers" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mitigation Measures</label>
+                  <label for="p8-wk-mit" class="block text-[11px] font-semibold text-slate-600 mb-1">Mitigation Measures</label>
                   <input type="text" id="p8-wk-mit" placeholder="Action plan to resolve or contain issues" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Next Steps (Upcoming Week)</label>
+                  <label for="p8-wk-next" class="block text-[11px] font-semibold text-slate-600 mb-1">Next Steps (Upcoming Week)</label>
                   <input type="text" id="p8-wk-next" placeholder="Planned actions for next reporting period" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Management Support Needed</label>
+                  <label for="p8-wk-support" class="block text-[11px] font-semibold text-slate-600 mb-1">Management Support Needed</label>
                   <input type="text" id="p8-wk-support" placeholder="Escalations, approvals, or resource decisions required" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-4">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
+                  <label for="p8-wk-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
                   <input type="text" id="p8-wk-remarks" placeholder="Additional commentary" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
@@ -4432,36 +4432,36 @@ button, input, select, textarea { min-height: 2.25rem; }
               <form id="wl-form" onsubmit="submitWorkloadForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="wl-id">
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Employee ID</label>
+                  <label for="wl-emp-id" class="block text-[11px] font-semibold text-slate-600 mb-1">Employee ID</label>
                   <input type="text" id="wl-emp-id" placeholder="e.g. EMP-001" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Employee Name *</label>
+                  <label for="wl-emp-name" class="block text-[11px] font-semibold text-slate-600 mb-1">Employee Name *</label>
                   <input type="text" id="wl-emp-name" required placeholder="Full name" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Position / Role</label>
+                  <label for="wl-pos" class="block text-[11px] font-semibold text-slate-600 mb-1">Position / Role</label>
                   <input type="text" id="wl-pos" placeholder="e.g. Survey Lead, Marine Eng" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Department / Team</label>
+                  <label for="wl-dept" class="block text-[11px] font-semibold text-slate-600 mb-1">Department / Team</label>
                   <input type="text" id="wl-dept" placeholder="e.g. Marine Ops, PMO" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
+                  <label for="wl-main-wbs" class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="wl-main-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Activity</label>
+                  <label for="wl-sub-wbs" class="block text-[11px] font-semibold text-slate-600 mb-1">Activity</label>
                   <select id="wl-sub-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Workload Allocation (%) *</label>
+                  <label for="wl-alloc" class="block text-[11px] font-semibold text-slate-600 mb-1">Workload Allocation (%) *</label>
                   <input type="number" step="1" min="0" max="200" id="wl-alloc" required value="50" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Assignment Status</label>
+                  <label for="wl-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Assignment Status</label>
                   <select id="wl-status" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                     <option value="Active">Active</option>
                     <option value="Planned">Planned</option>
@@ -4471,24 +4471,24 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Start Date</label>
+                  <label for="wl-start" class="block text-[11px] font-semibold text-slate-600 mb-1">Start Date</label>
                   <input type="date" id="wl-start" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">End Date</label>
+                  <label for="wl-end" class="block text-[11px] font-semibold text-slate-600 mb-1">End Date</label>
                   <input type="date" id="wl-end" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main Scope of Responsibility</label>
+                  <label for="wl-main-scope" class="block text-[11px] font-semibold text-slate-600 mb-1">Main Scope of Responsibility</label>
                   <input type="text" id="wl-main-scope" placeholder="Primary deliverables or tasks owned" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Supporting Scope</label>
+                  <label for="wl-sub-scope" class="block text-[11px] font-semibold text-slate-600 mb-1">Supporting Scope</label>
                   <input type="text" id="wl-sub-scope" placeholder="Secondary/supporting responsibilities" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Project Manager Remarks</label>
+                  <label for="wl-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Project Manager Remarks</label>
                   <input type="text" id="wl-remarks" placeholder="Notes on availability or constraints" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
@@ -4847,41 +4847,41 @@ button, input, select, textarea { min-height: 2.25rem; }
               <form id="proc-form" onsubmit="submitProcurementForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="proc-id">
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">PO / Reference #</label>
+                  <label for="proc-po" class="block text-[11px] font-semibold text-slate-600 mb-1">PO / Reference #</label>
                   <input type="text" id="proc-po" placeholder="e.g. PO-2026-014" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Item / Equipment / Logistics Description *</label>
+                  <label for="proc-desc" class="block text-[11px] font-semibold text-slate-600 mb-1">Item / Equipment / Logistics Description *</label>
                   <input type="text" id="proc-desc" required placeholder="e.g. Submarine fiber cable / Vessel charter" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
+                  <label for="proc-wbs" class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="proc-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${wbsOpts}</select>
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Vendor / Carrier</label>
+                  <label for="proc-vendor" class="block text-[11px] font-semibold text-slate-600 mb-1">Vendor / Carrier</label>
                   <input type="text" id="proc-vendor" placeholder="Supplier or shipping carrier" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Quantity</label>
+                  <label for="proc-qty" class="block text-[11px] font-semibold text-slate-600 mb-1">Quantity</label>
                   <input type="number" step="any" min="0" id="proc-qty" value="1" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Unit Cost</label>
+                  <label for="proc-unit-cost" class="block text-[11px] font-semibold text-slate-600 mb-1">Unit Cost</label>
                   <input type="number" step="0.01" min="0" id="proc-unit-cost" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Total Cost (blank = Qty × Unit)</label>
+                  <label for="proc-total-cost" class="block text-[11px] font-semibold text-slate-600 mb-1">Total Cost (blank = Qty × Unit)</label>
                   <input type="number" step="0.01" min="0" id="proc-total-cost" placeholder="Auto-calculated if blank" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Expected Delivery Date</label>
+                  <label for="proc-eta" class="block text-[11px] font-semibold text-slate-600 mb-1">Expected Delivery Date</label>
                   <input type="date" id="proc-eta" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Delivery Status</label>
+                  <label for="proc-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Delivery Status</label>
                   <select id="proc-status" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                     <option value="Pending">Pending</option>
                     <option value="Ordered">Ordered</option>
@@ -4891,7 +4891,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   </select>
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
+                  <label for="proc-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
                   <input type="text" id="proc-remarks" placeholder="Port notes, incoterms, or shipment updates" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
@@ -4972,32 +4972,32 @@ button, input, select, textarea { min-height: 2.25rem; }
               <form id="fin-form" onsubmit="submitFinancialForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="fin-id">
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cost Category *</label>
+                  <label for="fin-cat" class="block text-[11px] font-semibold text-slate-600 mb-1">Cost Category *</label>
                   <input type="text" id="fin-cat" required placeholder="e.g. Marine Survey, Cable, Permits" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Line Item Description</label>
+                  <label for="fin-desc" class="block text-[11px] font-semibold text-slate-600 mb-1">Line Item Description</label>
                   <input type="text" id="fin-desc" placeholder="Budget or invoice detail" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
+                  <label for="fin-wbs" class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="fin-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${wbsOpts}</select>
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Budget Amount</label>
+                  <label for="fin-budget" class="block text-[11px] font-semibold text-slate-600 mb-1">Budget Amount</label>
                   <input type="number" step="0.01" min="0" id="fin-budget" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Committed Amount</label>
+                  <label for="fin-committed" class="block text-[11px] font-semibold text-slate-600 mb-1">Committed Amount</label>
                   <input type="number" step="0.01" min="0" id="fin-committed" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Actual Spend</label>
+                  <label for="fin-actual" class="block text-[11px] font-semibold text-slate-600 mb-1">Actual Spend</label>
                   <input type="number" step="0.01" min="0" id="fin-actual" value="0" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Status</label>
+                  <label for="fin-status" class="block text-[11px] font-semibold text-slate-600 mb-1">Status</label>
                   <select id="fin-status" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                     <option value="On Track">On Track</option>
                     <option value="Watch">Watch</option>
@@ -5006,7 +5006,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-3">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
+                  <label for="fin-remarks" class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
                   <input type="text" id="fin-remarks" placeholder="Variance notes or billing milestones" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="col-span-1 sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:items-end sm:justify-end gap-2">
