@@ -3719,7 +3719,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
                 <h3 id="p8-log-form-title" class="font-bold text-slate-900">+ Submit Daily Progress Log</h3>
-                <button type="button" onclick="resetDailyLogForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
+                <button type="button" onclick="resetDailyLogForm()" class="text-slate-500 hover:text-slate-800 w-full sm:w-auto">Clear Form</button>
               </div>
               <form id="p8-log-form" onsubmit="submitDailyLogForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <input type="hidden" id="p8-log-id">
@@ -3770,9 +3770,9 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                   </label>
                 </div>
 
-                <div class="sm:col-span-2 lg:col-span-3 flex justify-end gap-2 pt-1">
+                <div class="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:justify-end gap-2 pt-1">
                   <button type="button" onclick="resetDailyLogForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                  <button type="submit" id="btn-save-p8-log" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                  <button type="submit" id="btn-save-p8-log" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold w-full sm:w-auto">
                     Save Progress Log
                   </button>
                 </div>
@@ -4038,7 +4038,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
                 <h3 id="p8-wk-form-title" class="font-bold text-slate-900">+ Create / Edit Weekly Project Report</h3>
-                <button type="button" onclick="resetWeeklyReportForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
+                <button type="button" onclick="resetWeeklyReportForm()" class="text-slate-500 hover:text-slate-800 w-full sm:w-auto">Clear Form</button>
               </div>
               <form id="p8-wk-form" onsubmit="submitWeeklyReportForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="p8-wk-id">
@@ -4104,9 +4104,9 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                   <input type="text" id="p8-wk-remarks" placeholder="Additional commentary" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
-                <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
+                <div class="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:justify-end gap-2 pt-1">
                   <button type="button" onclick="resetWeeklyReportForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                  <button type="submit" id="btn-save-p8-wk" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                  <button type="submit" id="btn-save-p8-wk" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold w-full sm:w-auto">
                     Save Weekly Report
                   </button>
                 </div>
@@ -4427,7 +4427,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
                 <h3 id="wl-form-title" class="font-bold text-slate-900">+ Assign Team Member to Project</h3>
-                <button type="button" onclick="resetWorkloadForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
+                <button type="button" onclick="resetWorkloadForm()" class="text-slate-500 hover:text-slate-800 w-full sm:w-auto">Clear Form</button>
               </div>
               <form id="wl-form" onsubmit="submitWorkloadForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="wl-id">
@@ -4494,7 +4494,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
                 <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
                   <button type="button" onclick="resetWorkloadForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                  <button type="submit" id="btn-save-wl" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                  <button type="submit" id="btn-save-wl" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold w-full sm:w-auto">
                     Save Assignment
                   </button>
                 </div>
@@ -4842,7 +4842,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
                 <h4 id="proc-form-title" class="font-bold text-slate-900">+ Add Procurement / Logistics Record</h4>
-                <button type="button" onclick="resetProcurementForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
+                <button type="button" onclick="resetProcurementForm()" class="text-slate-500 hover:text-slate-800 w-full sm:w-auto">Clear Form</button>
               </div>
               <form id="proc-form" onsubmit="submitProcurementForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="proc-id">
@@ -4897,7 +4897,7 @@ button, input, select, textarea { min-height: 2.25rem; }
 
                 <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
                   <button type="button" onclick="resetProcurementForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                  <button type="submit" id="btn-save-proc" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                  <button type="submit" id="btn-save-proc" class="px-5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold w-full sm:w-auto">
                     Save Procurement Item
                   </button>
                 </div>
@@ -4967,7 +4967,7 @@ button, input, select, textarea { min-height: 2.25rem; }
             <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/70">
               <div class="flex items-center justify-between mb-3">
                 <h4 id="fin-form-title" class="font-bold text-slate-900">+ Add Financial Line Item</h4>
-                <button type="button" onclick="resetFinancialForm()" class="text-slate-500 hover:text-slate-800">Clear Form</button>
+                <button type="button" onclick="resetFinancialForm()" class="text-slate-500 hover:text-slate-800 w-full sm:w-auto">Clear Form</button>
               </div>
               <form id="fin-form" onsubmit="submitFinancialForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="fin-id">
@@ -5009,9 +5009,9 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Remarks</label>
                   <input type="text" id="fin-remarks" placeholder="Variance notes or billing milestones" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
-                <div class="flex items-end justify-end gap-2">
+                <div class="col-span-1 sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:items-end sm:justify-end gap-2">
                   <button type="button" onclick="resetFinancialForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                  <button type="submit" id="btn-save-fin" class="px-4 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                  <button type="submit" id="btn-save-fin" class="px-4 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold w-full sm:w-auto">
                     Save Financial Item
                   </button>
                 </div>
