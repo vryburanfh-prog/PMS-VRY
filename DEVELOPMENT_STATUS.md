@@ -16,15 +16,13 @@
 ## Current session
 
 - Session date: 2026-12-17
-- Session scope: Continue WP-UX03; audit modal families and improve shared project-form keyboard/focus behavior.
-- Starting branch head: `f9834a6ee3d85d7a0eb9a5f034f97267b6f6dbd4`
-- UI implementation commit: `4018e979e813a1eb1a860c0f0a692965744445aa`
-- UX/UI inventory documentation commit: `938d19316b1d0dd8f3758d273ae71a40b7fc6305`
-- Files changed: `index.html`, `UX_UI_MODERNIZATION.md`, `DEVELOPMENT_STATUS.md`
-- Branch head immediately before this final hand-off update: `fa82f071346b558de259537ac3028352388868f3`.
-- This hand-off update is the final commit for the session; verify the branch head on the next session before continuing.
-- Main branch: unchanged.
-- Pull requests: none open at session start; no PR created.
+- Session scope: Continue WP-UX03; standardize User Edit and Record Details dialogs.
+- Starting branch head: `302b2e7a0860fd335512d8a003f1ae84e598a830`.
+- Implementation commits: `0369a649f246e250840dc73a3eae262f5c3cbbc2`, `7a49748e5fdca33bb61a431bc50a9748f13f364e`, `06e05277914908e72850bf4380f1d58eae34867a`.
+- UX/UI plan update: pending final hand-off commit.
+- Files changed: `index.html`, `UX_UI_MODERNIZATION.md`, `DEVELOPMENT_STATUS.md`.
+- Active branch only: `pms-modernization/workspace-actions-and-compact-forms`; `main` not changed.
+- No pull request created; no merge or deployment performed.
 
 ## Work package register
 
@@ -39,21 +37,23 @@
 
 ## Work completed this session
 
-1. Audited modal implementation families in `index.html`: shared project forms, user edit, record details, executive dashboard, database transfer, report builder, and dynamically generated PMO/admin/report dialogs.
-2. Added a documented modal inventory and acceptance sequence to `UX_UI_MODERNIZATION.md`.
-3. Improved the shared project-form modal with focus-on-open, Tab/Shift+Tab focus containment, Escape-to-close for the active form modal, focus restoration, and body-scroll lock retention while another visible overlay remains open.
-4. Kept modal behavior scoped to the shared project-form family; did not attempt a risky global modal-manager rewrite.
-5. Preserved existing form IDs, submit handlers, fields, server calls, and Module → Activity → Task hierarchy.
-6. No backend, database schema, authentication, authorization, or business calculations changed.
+1. Extended the existing shared auxiliary-dialog behavior to the static User Edit dialog and dynamically created Record Details dialog.
+2. Added accessible dialog naming to User Edit and an explicit accessible name for its close control.
+3. Applied shared focus entry, Tab/Shift+Tab containment, Escape close, focus restoration, and body-scroll coordination to both dialogs.
+4. Reduced Record Details' maximum viewport height from 92vh to 85vh while retaining its wide read-only presentation and internal content scrolling.
+5. Guarded return-focus capture so asynchronous Record Details content refresh does not replace the original trigger with an element inside the dialog.
+6. Preserved form IDs, handlers, payloads, API calls, user-management behavior, and read-only record rendering. No backend, database, authentication, or authorization code changed.
+
 
 ## Verification and limitations
 
-- Repository branch, current commit, changed file and commit diff checked through GitHub.
-- Source-level checks confirmed the shared focus helper, Tab trap, and Escape handling are present in the committed file.
-- No CI checks were reported for the accessibility commit.
-- JavaScript runtime parsing, Apps Script deployment, keyboard testing, responsive browser testing, and visual acceptance have not been performed.
-- Not tested: live Google Sheets, Google account identity/roles, production deployment, or disposable spreadsheet restore.
-- Do not describe this UI change as fully accepted until browser testing is completed in an approved environment.
+- Re-verified the active branch head before editing: `302b2e7a0860fd335512d8a003f1ae84e598a830`.
+- Source inspection confirmed the existing User Edit and Record Details implementations before modification.
+- Static source checks confirmed the shared auxiliary-dialog helper, dialog labels, focus-return guard, Escape routing, 85vh Record Details cap, and internal scrolling declarations are present.
+- GitHub compare confirms the development branch is ahead of the starting head by this session's commits; no changes were made to `main`.
+- No CI or JavaScript runtime parser results are claimed for this change.
+- Browser/keyboard testing, Apps Script deployment, responsive visual acceptance, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
+
 
 ## Known issues / carry-forward
 
@@ -68,12 +68,12 @@
 
 ## Next actions
 
-1. Apply equivalent accessible naming, focus entry/return, Escape handling, and body-scroll behavior to the user-edit and record-details dialogs.
-2. Audit independent administrative/reporting dialogs in groups; align viewport sizing, scroll ownership, close controls and mobile behavior.
-3. Retain documented wide exceptions for executive dashboards and presentation decks.
-4. Review all Add/Edit dialogs for compact content-driven height, consistent headers/footers, and no unnecessary blank space.
-5. Run available source/static checks; browser acceptance remains dependent on an approved Apps Script test environment.
-6. Once WP-UX03 is stable, begin WP-UX01 CSS consolidation.
+1. Continue WP-UX03 by auditing independent administrative/reporting dialogs in manageable groups; do not alter destructive action semantics.
+2. Align viewport-safe width tiers, internal scroll ownership, close controls, and accessible names while retaining justified wide exceptions for dashboards and presentation decks.
+3. Review every Add/Edit dialog for compact content-driven height, consistent headers/footers, and no unnecessary blank space.
+4. Run available source/static checks and record exact results; browser acceptance remains dependent on an approved Apps Script test environment.
+5. Once WP-UX03 is stable, begin WP-UX01 CSS consolidation.
+
 
 ## Session closure template
 
