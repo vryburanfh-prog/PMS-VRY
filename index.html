@@ -195,6 +195,28 @@ html[data-theme="dark"] .bg-white.rounded-xl.border { border-color: #334155 !imp
 }
 
 
+/* Workspace action toolbar and compact, content-sized form dialogs. */
+#ws-tab-add-actions { min-width: 0; }
+#ws-tab-add-actions:empty { display: none; }
+#ws-module-body > .flex:first-child { align-items: center; gap: .65rem; }
+#ws-module-body > .flex:first-child > div:last-child {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .45rem;
+}
+#ws-tab-content > .space-y-4 { gap: 1rem; }
+#ws-tab-content .overflow-x-auto { border-radius: 10px; border-color: #dbe3ee; }
+#ws-tab-content .p-4.rounded.border { border-radius: 11px; }
+#ws-tab-content .grid { align-items: end; }
+#ws-tab-content .grid > div { min-width: 0; }
+#ws-tab-content input, #ws-tab-content select, #ws-tab-content textarea { width: 100%; min-width: 0; }
+#ws-tab-content textarea { min-height: 5rem; }
+@media (max-width: 767px) {
+  #ws-module-body > .flex:first-child { align-items: flex-start; flex-direction: column; }
+  #ws-module-body > .flex:first-child > div:last-child { width: 100%; justify-content: flex-start; }
+  #ws-tab-add-actions { width: 100%; justify-content: flex-start; }
+  #ws-tab-add-actions button { flex: 1 1 auto; }
+}
+html[data-theme="dark"] #ws-tab-content .p-4.rounded.border { background: #17243a !important; border-color: #334155 !important; }
+
 /* Main PMS WebApp — visible workspace hierarchy and responsive panel system. */
 :root {
   --pmo-ink: #14213d;
@@ -692,8 +714,9 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 id="ws-tab-heading" class="text-base font-bold text-slate-900">Project Overview</h2>
             <div class="flex items-center gap-2">
-              <button type="button" id="btn-export-module-report" onclick="exportCurrentModuleReport_()" class="hidden text-xs px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">⬇ Export Report</button>
-              <button type="button" id="btn-export-project-overview" onclick="openProjectOverviewReportBuilder_()" class="hidden text-xs px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">⬇ Build Overview Report</button>
+              <div id="ws-tab-add-actions" class="flex flex-wrap items-center justify-end gap-2"></div>
+              <button type="button" id="btn-export-module-report" onclick="exportCurrentModuleReport_()" class="hidden text-xs px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold whitespace-nowrap">⬇ Export Report</button>
+              <button type="button" id="btn-export-project-overview" onclick="openProjectOverviewReportBuilder_()" class="hidden text-xs px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold whitespace-nowrap">⬇ Build Overview Report</button>
               <button type="button" id="btn-refresh-wbs" onclick="loadProjectWbsSchedule()" class="hidden text-xs px-3 py-1.5 rounded border border-slate-300 hover:bg-slate-50 font-medium">↻ Reload WBS & Schedule</button>
             </div>
           </div>
@@ -1064,6 +1087,12 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
   document.getElementById('ws-health-badge').textContent = proj.Project_Health || 'On Track';
   document.getElementById('ws-tab-heading').textContent = tabName;
 
+  const addActions = document.getElementById('ws-tab-add-actions');
+
+
+  if (addActions) addActions.replaceChildren();
+
+
   const refreshWbsBtn = document.getElementById('btn-refresh-wbs');
   refreshWbsBtn.classList.toggle('hidden', tabName !== 'WBS and Schedule');
   const moduleExportBtn = document.getElementById('btn-export-module-report');
@@ -1351,8 +1380,13 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
     });
 
 
-    // Reusable modal behavior for Add / Edit forms across project modules.
+    // Reusable modal behavior and page-level Add actions beside Export Report.
     const PROJECT_FORM_MODAL_MAP_ = {};
+    const PROJECT_ACTION_TABS_ = new Set([
+      'WBS and Schedule', 'Project Progress', 'Milestones', 'Deliverables', 'Permits',
+      'Risks', 'Issues', 'Repository', 'Weekly Reports', 'Team Workload',
+      'Approvals', 'Procurement and Logistics', 'Procurement & Logistics', 'Financial Monitoring'
+    ]);
     function enableProjectFormModal_(formId, buttonLabel, modalTitle) {
       const form = document.getElementById(formId);
       if (!form) return;
@@ -1361,29 +1395,47 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       if (oldModal) oldModal.remove();
       const panel = form.closest('.p-4');
       if (!panel || !panel.parentNode) return;
-      const trigger = document.createElement('button');
-      trigger.type = 'button';
-      trigger.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm';
-      trigger.textContent = buttonLabel || '+ Add New';
-      trigger.setAttribute('onclick', `openProjectFormModal_('${formId}')`);
-      panel.parentNode.insertBefore(trigger, panel);
+      const toolbar = document.getElementById('ws-tab-add-actions');
+      if (toolbar && PROJECT_ACTION_TABS_.has(APP_STATE.selectedProjectTab)) {
+        toolbar.querySelectorAll('[data-project-form-trigger]').forEach(btn => {
+          if (btn.dataset.projectFormTrigger === formId) btn.remove();
+        });
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.dataset.projectFormTrigger = formId;
+        trigger.className = 'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm whitespace-nowrap';
+        trigger.textContent = buttonLabel || '+ Add New';
+        trigger.setAttribute('onclick', `openProjectFormModal_('${formId}')`);
+        toolbar.appendChild(trigger);
+      }
+      const fieldCount = Array.from(form.querySelectorAll('input, select, textarea'))
+        .filter(el => el.type !== 'hidden' && !el.disabled).length;
+      const modalWidth = fieldCount <= 4 ? 'min(100%, 34rem)' :
+        fieldCount <= 8 ? 'min(100%, 48rem)' : 'min(100%, 68rem)';
       const overlay = document.createElement('div');
       overlay.id = modalId;
-      overlay.className = 'hidden fixed inset-0 z-[90] bg-slate-950/60 p-3 sm:p-5 flex items-center justify-center';
+      overlay.className = 'hidden fixed inset-0 z-[90] bg-slate-950/60 p-2 sm:p-4 flex items-center justify-center';
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-modal', 'true');
       overlay.setAttribute('aria-label', modalTitle || 'Add or edit record');
       overlay.addEventListener('click', ev => { if (ev.target === overlay) closeProjectFormModal_(formId); });
       const shell = document.createElement('div');
-      shell.className = 'w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-xl bg-white shadow-2xl';
+      shell.className = 'w-full max-h-[88vh] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl';
+      shell.style.width = modalWidth;
+      shell.style.maxWidth = 'calc(100vw - 1rem)';
       const top = document.createElement('div');
-      top.className = 'sticky top-0 z-10 flex justify-end border-b border-slate-200 bg-white/95 px-3 py-2';
+      top.className = 'sticky top-0 z-10 flex justify-between items-center border-b border-slate-200 bg-white/95 px-4 py-2';
+      const title = document.createElement('div');
+      title.className = 'text-sm font-semibold text-slate-800';
+      title.textContent = modalTitle || 'Add or edit record';
       const close = document.createElement('button');
-      close.type = 'button'; close.className = 'rounded px-3 py-1.5 text-slate-600 hover:bg-slate-100';
+      close.type = 'button'; close.className = 'rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100';
       close.textContent = 'Close'; close.onclick = () => closeProjectFormModal_(formId);
-      top.appendChild(close); shell.appendChild(top);
+      top.appendChild(title); top.appendChild(close); shell.appendChild(top);
       panel.classList.remove('hidden');
-      panel.classList.add('border-0', 'rounded-none', 'shadow-none', 'm-0');
+      panel.classList.add('border-0', 'rounded-none', 'shadow-none', 'm-0', 'bg-white');
+      panel.style.padding = '1rem';
+      panel.style.width = '100%';
       shell.appendChild(panel); overlay.appendChild(shell); document.body.appendChild(overlay);
       PROJECT_FORM_MODAL_MAP_[formId] = modalId;
     }
