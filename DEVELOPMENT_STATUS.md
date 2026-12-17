@@ -121,3 +121,23 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Implementation commits: `68d89d42830dd1635f7800d3267f1a827e6343b0`, `4eaf5ee8685d8b79fc078bb23e6d68ac294f6ec0`, and `4e88ae21b45dc84053a4670ec0a0d8b4d84470dd` (in addition to registry form commit `7e572284c55ebd68f7f9e04b5b5ffebbeec30f60`). Documentation commits: `419b6351f8ca29a4b03ab3e73ae032c0507b1a21` and `5fa530bc1db52ac3f4ab4e64ba5840eb7bb9d689`.
 - Verification: source-level checks confirmed all 54 new label associations, responsive action-row classes, and mobile full-width Save/Reset controls. This was not browser, JavaScript runtime, or Apps Script execution testing.
 - Remaining: visually validate these forms in the web app; continue the independent-dialog sizing/close/scroll review and audit any remaining dynamic editor surfaces.
+
+
+### WP-UX03 continuation — hierarchy forms and independent dialog refinement (2026-12-18)
+
+- Starting branch HEAD: `4a66587e8654513c1310b96187f9c0ac6e9d4806`; `main` was verified at `0f1439266b090af71eee4bc06fc8c67f4da7bce7` and remains untouched.
+- Audited the Module, Activity, and Task Add/Edit forms. Added explicit accessible names to all 30 visible controls (7 Module, 8 Activity, 15 Task), including date and select controls that previously relied on placeholders, titles, or option text.
+- Standardized all three hierarchy-form action rows to stack on narrow screens and align horizontally at the small breakpoint. Reset, Cancel Edit, and Save controls use full width on narrow screens and auto width from the small breakpoint upward.
+- Refined the Client Presentation Generator: all four primary field labels now explicitly associate with their controls; its input grid now progresses from one column on mobile to two and three columns at larger breakpoints; its content area uses responsive padding and contained vertical scrolling; its header stacks on narrow screens.
+- Updated 11 independent administrative/reporting dialog headers to use responsive vertical-to-horizontal header layout and consistent narrow-screen gutters. Dialog body scroll ownership and 85vh viewport caps were retained.
+- Implementation commit: `5c9380a95cddc9fa7f618aa139ed172d68d45f4e`.
+- Static verification against the committed source: all 30 hierarchy controls have accessible names; all four Client Deck labels are associated; all 11 targeted independent dialog headers use the responsive header pattern; the three hierarchy forms retain their original form IDs and submit/reset handlers and have responsive action rows. This is source inspection/static verification, not browser or JavaScript runtime testing.
+- Existing field IDs, required flags, event handlers, form submit functions, API calls, payloads, and business logic were preserved. No backend Apps Script, database schema, authentication, authorization, or calculation logic was changed.
+- No PR, merge, deployment, paid service, live Google Sheets operation, or production data change was performed. Browser visual/keyboard acceptance, Apps Script runtime, and mobile device testing remain outstanding.
+
+## Next continuation actions
+
+1. Continue WP-UX03 review of remaining independently rendered Add/Edit surfaces and confirm there are no unreviewed dynamic field templates; preserve all data contracts.
+2. Finish the independent-dialog width, content-driven height, sticky/fixed header, close-control, and internal-scroll review. Retain wide dashboard/deck exceptions only where content requires them.
+3. Record the remaining browser acceptance cases and limitations; do not mark WP-UX03 Done until applicable acceptance evidence exists.
+4. After WP-UX03 is accepted, begin WP-UX01 CSS consolidation as sequenced in the approved work package plan.
