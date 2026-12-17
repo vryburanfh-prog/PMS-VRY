@@ -16,44 +16,32 @@
 ## Current session
 
 - Session date: 2026-12-17
-- Session scope: Continue WP-UX03; standardize User Edit and Record Details dialogs.
-- Starting branch head: `302b2e7a0860fd335512d8a003f1ae84e598a830`.
-- Implementation commits: `0369a649f246e250840dc73a3eae262f5c3cbbc2` (dialog behavior), `7a49748e5fdca33bb61a431bc50a9748f13f364e` (return-focus guard), `06e05277914908e72850bf4380f1d58eae34867a` (line-ending normalization).
-- UX/UI plan update: `4c4833b89e26cde9c0948bccbc787ab445fd051e`.
-- Files changed: `index.html`, `UX_UI_MODERNIZATION.md`, `DEVELOPMENT_STATUS.md`..
-- Active branch only: `pms-modernization/workspace-actions-and-compact-forms`; `main` not changed.
-- No pull request created; no merge or deployment performed.
+- Session scope: Continue WP-UX03; standardize independent dialogs and compact utility panels.
+- Starting branch head: `329e9dba77a661067ba3f6016145df298bdcc5bc`.
+- Implementation commit: `7b8f66ddc24d3a1921c909c3c32c29463bbf6111`.
+- UX/UI plan update: `74ffbfc12872f04bd07215081a525431dcb71d7f`.
+- Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains protected.
+- No pull request, merge, deployment, paid service, or production data operation performed.
 
-## Work package register
-
-| ID | Work package | Priority | Status | Notes |
-|---|---|---:|---|---|
-| WP-UX01 | Design system and CSS consolidation | Critical | Not started | Inventory and consolidate repeated CSS without changing application behavior. |
-| WP-UX02 | Navigation and workspace redesign | High | Not started | Improve navigation grouping, breadcrumbs, workspace context and responsive behavior. |
-| WP-UX03 | Standardized modal and form architecture | Critical | In progress | Shared form sizing/grid and keyboard/focus behavior updated; full dialog-family standardization and browser acceptance remain. |
-| WP-UX04 | Dashboard, tables and data visualization | High | Not started | Improve hierarchy, filters, data states and responsive table treatment. |
-| WP-UX05 | Notifications, validation and accessibility | High | Not started | Consistent feedback, keyboard/focus behavior, labels and accessible dialogs. |
-| WP-UX06 | Frontend performance and maintainability | High | Not started | Reduce duplication and improve maintainability without introducing paid dependencies. |
 
 ## Work completed this session
 
-1. Extended the existing shared auxiliary-dialog behavior to the static User Edit dialog and dynamically created Record Details dialog.
-2. Added accessible dialog naming to User Edit and an explicit accessible name for its close control.
-3. Applied shared focus entry, Tab/Shift+Tab containment, Escape close, focus restoration, and body-scroll coordination to both dialogs.
-4. Reduced Record Details' maximum viewport height from 92vh to 85vh while retaining its wide read-only presentation and internal content scrolling.
-5. Guarded return-focus capture so asynchronous Record Details content refresh does not replace the original trigger with an element inside the dialog.
-6. Preserved form IDs, handlers, payloads, API calls, user-management behavior, and read-only record rendering. No backend, database, authentication, or authorization code changed.
+1. Normalized responsive overlay gutters for the independent administrative/reporting dialogs in the audited group.
+2. Reduced oversized 88vh/90vh administrative panel shells to 85vh while preserving their flex layout and scrollable content regions.
+3. Updated Database Transfer with a compact sticky header, 85vh maximum height, internal scrolling, accessible dialog naming, and a labeled close control.
+4. Updated Project Overview Report Builder with the same compact viewport-safe shell and accessible dialog/close labels.
+5. Preserved existing database backup, template export, import, start-fresh confirmation, and report-generation handlers. No destructive-action semantics were changed.
+6. Updated `UX_UI_MODERNIZATION.md` with the dialog audit results and remaining work.
 
 
 ## Verification and limitations
 
-- Re-verified the active branch head before editing: `302b2e7a0860fd335512d8a003f1ae84e598a830`.
-- Source inspection confirmed the existing User Edit and Record Details implementations before modification.
-- Static source checks confirmed the shared auxiliary-dialog helper, dialog labels, focus-return guard, Escape routing, 85vh Record Details cap, and internal scrolling declarations are present.
-- GitHub compare confirms the development branch is ahead of the starting head; final branch head before this hand-off update: `ff0be5806c635388c3cb014744157a2c6fe6c0b0`.
-- Re-verified `main` at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; it remains unchanged. No open pull requests.
-- No CI or JavaScript runtime parser results are claimed for this change.
-- Browser/keyboard testing, Apps Script deployment, responsive visual acceptance, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
+- Re-verified active branch before editing: `329e9dba77a661067ba3f6016145df298bdcc5bc`.
+- Source-level checks confirmed responsive overlay gutters, removal of the audited 88vh/90vh shells, 85vh scroll shells for both compact utilities, accessible dialog labels, labeled close controls, and retention of the existing action-handler references.
+- Latest implementation commit: `7b8f66ddc24d3a1921c909c3c32c29463bbf6111`; UX/UI plan commit: `74ffbfc12872f04bd07215081a525431dcb71d7f`.
+- This was source inspection/static string verification, not a JavaScript parser or runtime test.
+- Browser/keyboard testing, responsive visual acceptance, Apps Script deployment, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
+- No changes to backend Apps Script files, database schema, authentication, authorization, or business calculations.
 
 
 ## Known issues / carry-forward
@@ -69,10 +57,10 @@
 
 ## Next actions
 
-1. Continue WP-UX03 by auditing independent administrative/reporting dialogs in manageable groups; do not alter destructive action semantics.
-2. Align viewport-safe width tiers, internal scroll ownership, close controls, and accessible names while retaining justified wide exceptions for dashboards and presentation decks.
-3. Review every Add/Edit dialog for compact content-driven height, consistent headers/footers, and no unnecessary blank space.
-4. Run available source/static checks and record exact results; browser acceptance remains dependent on an approved Apps Script test environment.
+1. Continue WP-UX03 by applying accessible focus entry/return, Escape handling, and Tab containment to independent administrative dialogs without disrupting stacked overlays.
+2. Review modal widths, sticky headers, close controls, internal scroll ownership, and narrow-screen layouts; preserve justified wide dashboard/deck exceptions.
+3. Review Add/Edit forms for consistent content-driven height and removal of excessive blank space.
+4. Run available source/static checks and record exact limits; do not claim browser acceptance without testing.
 5. Once WP-UX03 is stable, begin WP-UX01 CSS consolidation.
 
 
