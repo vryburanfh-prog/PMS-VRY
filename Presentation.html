@@ -36,6 +36,156 @@ html[data-theme="light"] body { background-color: #f1f5f9; color: #1e293b; }
   #phase13-header-actions { left: .5rem !important; right: .5rem; bottom: .5rem !important; max-width: none !important; }
   #phase13-header-actions .pmo-tools-panel { max-height: 45vh; overflow-y: auto; }
 }
+
+/* PMO UI refinement — consistent spacing, hierarchy, panels and responsive navigation. */
+:root {
+  --pmo-ink: #172554;
+  --pmo-muted: #64748b;
+  --pmo-line: #e2e8f0;
+  --pmo-surface: #ffffff;
+  --pmo-canvas: #f4f7fb;
+  --pmo-accent: #3346a8;
+  --pmo-radius: 14px;
+}
+html { scroll-behavior: smooth; }
+body { background: var(--pmo-canvas); color: #1e293b; letter-spacing: .002em; }
+body > header {
+  min-height: 68px;
+  padding: .75rem clamp(.85rem, 2vw, 1.6rem) !important;
+  background: #111c36 !important;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 5px 18px rgba(15,23,42,.14) !important;
+}
+body > header > div:first-child > div:last-child > div:first-child {
+  font-size: .88rem;
+  letter-spacing: .075em;
+}
+body > header > div:last-child {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .55rem;
+}
+#active-project-select { min-width: 190px; max-width: min(32vw, 320px); }
+body > .flex.min-h-\[calc\(100vh-56px\)\] {
+  min-height: calc(100vh - 68px);
+  align-items: stretch;
+}
+#sidebar {
+  position: sticky;
+  top: 68px;
+  align-self: flex-start;
+  height: calc(100vh - 68px);
+  overflow-y: auto;
+  width: 264px !important;
+  border-right: 1px solid var(--pmo-line) !important;
+  box-shadow: 4px 0 18px rgba(15,23,42,.025);
+}
+#sidebar > div { padding: 1.15rem .9rem !important; }
+#sidebar nav { display: grid; gap: .25rem; }
+#sidebar .nav-btn, #sidebar .proj-tab {
+  min-height: 2.45rem;
+  border-radius: 9px !important;
+  padding: .62rem .75rem !important;
+  line-height: 1.3;
+  transition: background-color .16s ease, color .16s ease, transform .16s ease;
+}
+#sidebar .nav-btn:hover, #sidebar .proj-tab:hover { transform: translateX(2px); }
+#sidebar .proj-tab { font-size: .75rem; }
+main {
+  min-width: 0;
+  width: calc(100% - 264px);
+  padding: clamp(1rem, 2vw, 1.75rem) !important;
+}
+main > section { width: 100%; min-width: 0; margin-inline: auto; }
+main > section > div:first-child h1 {
+  color: var(--pmo-ink);
+  letter-spacing: -.025em;
+  font-size: clamp(1.2rem, 1.7vw, 1.55rem);
+}
+main > section > div:first-child p { margin-top: .25rem; color: var(--pmo-muted); }
+.bg-white.border, .bg-white.rounded-lg.border, .bg-white.rounded-xl.border {
+  border-color: var(--pmo-line) !important;
+  border-radius: var(--pmo-radius) !important;
+  box-shadow: 0 2px 8px rgba(15,23,42,.035), 0 12px 28px rgba(15,23,42,.025) !important;
+}
+#ws-module-body {
+  padding: clamp(1rem, 2vw, 1.6rem) !important;
+  min-height: 260px;
+}
+#ws-tab-heading { font-size: 1rem; letter-spacing: -.01em; }
+#ws-tab-content { min-width: 0; }
+#kpi-grid > *, #view-portfolio .grid > div,
+#view-project #ws-tab-content > .bg-white {
+  min-width: 0;
+}
+table { font-variant-numeric: tabular-nums; }
+table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: .69rem;
+  font-weight: 700;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+table tbody tr { transition: background-color .12s ease; }
+table tbody tr:hover { background-color: #f8fafc; }
+input, select, textarea {
+  border-color: #cbd5e1;
+  border-radius: 8px;
+  min-height: 2.55rem;
+  font-size: .82rem;
+}
+textarea { min-height: 5.5rem; }
+button { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+button:disabled { cursor: not-allowed; opacity: .58; }
+label { line-height: 1.35; }
+#loading-box { max-width: 42rem; margin: 3rem auto; border-radius: 14px; }
+#error-box { margin-bottom: 1rem; border-radius: 12px; }
+#auth-login-panel { margin-inline: auto; }
+#phase13-header-actions { border-radius: 14px; box-shadow: 0 12px 32px rgba(15,23,42,.18); }
+html[data-theme="dark"] body { background: #0b1220; }
+html[data-theme="dark"] body > header { background: #080f1e !important; }
+html[data-theme="dark"] #sidebar { background: #111c30 !important; border-color: #334155 !important; }
+html[data-theme="dark"] #sidebar .nav-btn:hover, html[data-theme="dark"] #sidebar .proj-tab:hover,
+html[data-theme="dark"] table tbody tr:hover { background: #26364f !important; }
+html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
+html[data-theme="dark"] .bg-white.border, html[data-theme="dark"] .bg-white.rounded-lg.border,
+html[data-theme="dark"] .bg-white.rounded-xl.border { border-color: #334155 !important; }
+@media (max-width: 767px) {
+  body > header { align-items: flex-start; gap: .7rem !important; }
+  body > header > div:first-child { width: 100%; }
+  body > header > div:last-child { width: 100%; justify-content: flex-start; }
+  body > header > div:last-child > #user-badge { margin-left: auto; }
+  #active-project-select { flex: 1 1 100%; max-width: 100%; }
+  #sidebar:not(.hidden) {
+    position: fixed;
+    z-index: 45;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(86vw, 300px) !important;
+    height: 100dvh;
+    overflow-y: auto;
+    box-shadow: 14px 0 40px rgba(15,23,42,.22);
+  }
+  #sidebar:not(.hidden) > div { padding-top: 1.25rem !important; }
+  main { width: 100%; padding: .9rem !important; }
+  main > section { gap: 1rem !important; }
+  #ws-module-body { padding: 1rem !important; }
+  .overflow-x-auto { max-width: 100%; }
+  table { min-width: 620px; }
+  #kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 420px) {
+  body > header > div:first-child > div:last-child > div:first-child { font-size: .74rem; }
+  body > header > div:first-child > div:last-child > div:last-child { font-size: .62rem; }
+  body > header > div:last-child { gap: .4rem; }
+  body > header > div:last-child button { font-size: .68rem; padding-inline: .55rem; }
+  #kpi-grid { grid-template-columns: 1fr 1fr; }
+}
+
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
