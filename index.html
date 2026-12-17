@@ -1387,11 +1387,15 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
     function openAuxiliaryModal_(modal) {
       if (!modal) return;
       const state = AUXILIARY_MODAL_STATE_[modal.id] || (AUXILIARY_MODAL_STATE_[modal.id] = {});
-      if (modal.classList.contains('hidden')) state.returnFocus = document.activeElement;
-      modal.classList.remove('hidden');
-      document.body.classList.add('overflow-hidden');
-      const focusable = getProjectModalFocusable_(modal);
-      (focusable[0] || modal).focus();
+      const wasHidden = modal.classList.contains('hidden');
+      if (wasHidden) {
+        state.returnFocus = document.activeElement;
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        if (!modal.hasAttribute('tabindex')) modal.setAttribute('tabindex', '-1');
+        const focusable = getProjectModalFocusable_(modal);
+        (focusable[0] || modal).focus();
+      }
     }
     function closeAuxiliaryModal_(modal, removeAfterClose) {
       if (!modal || modal.classList.contains('hidden')) return;
