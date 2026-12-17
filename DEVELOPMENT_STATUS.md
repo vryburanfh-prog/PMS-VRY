@@ -18,7 +18,7 @@
 - Session date: 2026-12-18
 - Session scope: Continue WP-UX03; finish the independent overlay inventory review, improve nested-overlay keyboard handling, and normalize the responsive Add/Edit form grids.
 - Starting branch head: `c3deb99822791c9283bf638fd24411886b358f9c`.
-- Implementation commits: `9ef3c7c23a7853b7e879afd228da6c2efd5f202b`, `9b4c1be81517f2618682c271d08e63417b9cc157`, `784a60b22b14f435b93f61e626e3c2456590a257`, `c19e1c3edb13b171ad1e5668f40da30c717e2603`, `c9f95af4fdc95d79c74d9d2d0af0467480b43fec`.
+- Implementation commits: `9ef3c7c23a7853b7e879afd228da6c2efd5f202b`, `9b4c1be81517f2618682c271d08e63417b9cc157`, `784a60b22b14f435b93f61e626e3c2456590a257`, `c19e1c3edb13b171ad1e5668f40da30c717e2603`, `c9f95af4fdc95d79c74d9d2d0af0467480b43fec`, `cc44885b31cf86cc6286725a7a725c798574e638`, `8eeefffacb2e21b001546c46e3382259a2001ec3`, `6c8d8189c2da4c4a4d9198c5fdf79586cbc9a297`.
 - UX/UI plan update: `095fdf835edd861f1ae36731688506dfb5b80bab`.
 - Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains protected.
 - No pull request, merge, deployment, paid service, or production data operation performed.
@@ -33,15 +33,17 @@
    - Four columns at desktop for Weekly Report, Team Workload, Procurement, and Finance.
    - Field spans now adapt to the small and large breakpoints instead of using desktop-only `md:col-span` assumptions.
 5. Preserved the form IDs, submit handlers, field definitions, and existing server/API operations.
-6. Updated `UX_UI_MODERNIZATION.md` and this hand-off record.
+6. Improved the static Project Register form to a one/two/four-column responsive grid and associated all 21 individual field labels; exposed the paired Health/Priority selectors as a labeled group.
+7. Improved User Edit with explicit label/control associations and a mobile-first one/two-column grid; confirmed User Add already had sectioned responsive groups and associated labels.
+8. Updated `UX_UI_MODERNIZATION.md` and this hand-off record.
 
 ## Verification and limitations
 
 - Re-verified active branch before editing: `c3deb99822791c9283bf638fd24411886b358f9c`; `main` remained at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
 - Static checks confirmed all 13 independent executive/utility/admin dialogs remain registered for shared Escape/Tab handling and have programmatic accessible names.
 - Static checks confirmed topmost-overlay selection uses computed z-index, Gantt Quick Edit retains its existing update API call, and all nine shared Add/Edit forms use the intended responsive grids with no remaining `md:col-span` overrides in those forms.
-- Static checks confirmed the existing form submit-handler references remain present.
-- Latest implementation commit: `c9f95af4fdc95d79c74d9d2d0af0467480b43fec`; preceding implementation commits: `c19e1c3edb13b171ad1e5668f40da30c717e2603`, `784a60b22b14f435b93f61e626e3c2456590a257`, `9b4c1be81517f2618682c271d08e63417b9cc157`, `9ef3c7c23a7853b7e879afd228da6c2efd5f202b`.
+- Static checks confirmed the existing form submit-handler references remain present. The Project Register has 21 explicit label associations plus one labeled control group; User Edit has six explicit label associations; User Add's eight labels were already associated.
+- Latest implementation commit: `6c8d8189c2da4c4a4d9198c5fdf79586cbc9a297`; preceding implementation commits: `8eeefffacb2e21b001546c46e3382259a2001ec3`, `cc44885b31cf86cc6286725a7a725c798574e638`, `c9f95af4fdc95d79c74d9d2d0af0467480b43fec`, `c19e1c3edb13b171ad1e5668f40da30c717e2603`.
 - This was source inspection and static string verification, not a JavaScript parser or runtime test. No browser/keyboard acceptance or responsive visual review was performed.
 - Browser testing, Apps Script deployment, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
 - No backend Apps Script files, database schema, authentication, authorization, or business calculations were changed.
@@ -60,7 +62,7 @@
 
 ## Next actions
 
-1. Review static Add/Edit panels and templates outside the nine shared project-form dialogs; align action rows, labels, and responsive spacing without changing field/API behavior.
+1. Review dynamically rendered Add/Edit templates and their action rows, labels, and responsive spacing outside the nine shared project-form dialogs; do not change field/API behavior.
 2. Complete the WP-UX03 width, sticky-header, close-control, internal-scroll, and content-driven-height review while retaining justified wide dashboard/deck exceptions.
 3. Validate short and long forms at desktop and narrow mobile viewport sizes when browser acceptance becomes available.
 4. Run available source/static checks and record exact limits; do not claim browser acceptance without testing.
