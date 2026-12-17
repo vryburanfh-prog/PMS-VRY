@@ -793,15 +793,15 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
               <h3 id="user-edit-title" class="text-base font-bold text-slate-900">Edit User and Project Assignments</h3>
               <button type="button" onclick="closeEditUserModal_()" class="shrink-0 w-9 h-9 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50" aria-label="Close edit user dialog">✕</button>
             </div>
-            <form id="edit-user-form" onsubmit="handleEditUserSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+            <form id="edit-user-form" onsubmit="handleEditUserSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <input type="hidden" id="edit-user-id">
-              <div><label class="block text-xs font-semibold mb-1">Email Address</label><input id="edit-user-email" type="email" required class="w-full border rounded-lg px-3 py-2"></div>
-              <div><label class="block text-xs font-semibold mb-1">Full Name</label><input id="edit-user-name" required class="w-full border rounded-lg px-3 py-2"></div>
-              <div><label class="block text-xs font-semibold mb-1">Role</label><select id="edit-user-role" required class="w-full border rounded-lg px-3 py-2 bg-white"><option>Administrator</option><option>Project Director</option><option>Project Manager</option><option>Assistant Project Manager</option><option>Management</option><option>Project Team Member</option></select></div>
-              <div><label class="block text-xs font-semibold mb-1">Department</label><input id="edit-user-dept" class="w-full border rounded-lg px-3 py-2"></div>
-              <div><label class="block text-xs font-semibold mb-1">Position</label><input id="edit-user-position" class="w-full border rounded-lg px-3 py-2"></div>
-              <div class="md:col-span-2"><label class="block text-xs font-semibold mb-1">Assigned Projects</label><select id="edit-user-projects" multiple size="6" class="w-full border rounded-lg px-3 py-2 bg-white"></select><p class="text-[11px] text-slate-500 mt-1">Changes apply on the user's next authorized backend request.</p></div>
-              <div class="md:col-span-2 flex justify-end gap-2"><button type="button" onclick="closeEditUserModal_()" class="px-4 py-2 border rounded-lg">Cancel</button><button type="submit" id="btn-save-user-edit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Save Changes</button></div>
+              <div><label for="edit-user-email" class="block text-xs font-semibold mb-1">Email Address</label><input id="edit-user-email" type="email" required class="w-full border rounded-lg px-3 py-2"></div>
+              <div><label for="edit-user-name" class="block text-xs font-semibold mb-1">Full Name</label><input id="edit-user-name" required class="w-full border rounded-lg px-3 py-2"></div>
+              <div><label for="edit-user-role" class="block text-xs font-semibold mb-1">Role</label><select id="edit-user-role" required class="w-full border rounded-lg px-3 py-2 bg-white"><option>Administrator</option><option>Project Director</option><option>Project Manager</option><option>Assistant Project Manager</option><option>Management</option><option>Project Team Member</option></select></div>
+              <div><label for="edit-user-dept" class="block text-xs font-semibold mb-1">Department</label><input id="edit-user-dept" class="w-full border rounded-lg px-3 py-2"></div>
+              <div><label for="edit-user-position" class="block text-xs font-semibold mb-1">Position</label><input id="edit-user-position" class="w-full border rounded-lg px-3 py-2"></div>
+              <div class="sm:col-span-2"><label for="edit-user-projects" class="block text-xs font-semibold mb-1">Assigned Projects</label><select id="edit-user-projects" multiple size="6" class="w-full border rounded-lg px-3 py-2 bg-white"></select><p class="text-[11px] text-slate-500 mt-1">Changes apply on the user's next authorized backend request.</p></div>
+              <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" onclick="closeEditUserModal_()" class="px-4 py-2 border rounded-lg">Cancel</button><button type="submit" id="btn-save-user-edit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Save Changes</button></div>
             </form>
           </div>
         </div>
