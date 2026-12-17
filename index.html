@@ -987,7 +987,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           const effectiveSubWeight = mainWeight * (method === 'Manually Approved WBS Weights' ? Number(sub.weight || 0) / 100 : mainPeerShare(sub, id, false));
           rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Activity', weight: effectiveSubWeight, earned: earned(effectiveSubWeight, sub.progress), progress: Number(sub.progress) || 0, status: sub.status || '' });
         });
-        // Level 2 direct activities are peers of Activity under the selected Module.
+        // Level 2 direct Tasks are peers of Activity under the selected Module.
         // Tasks linked to a Activity are Level 3 and appear only when that Activity is selected.
         activities.filter(a => {
           const linkedSubId = String(a.subWbsId || '').trim();
@@ -1020,7 +1020,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const canvas = document.getElementById('project-main-wbs-chart');
       const help = canvas && canvas.parentElement && canvas.parentElement.parentElement.querySelector('p');
       if (help) help.textContent = actualMode
-        ? 'Bars show the actual completion percentage recorded for each selected WBS element or activity.'
+        ? 'Bars show the actual completion percentage recorded for each selected Module, Activity or Task.'
         : 'Blue bars show the assigned project-weight contribution. Red line shows earned weighted progress (assigned weight × actual progress).';
       if (canvas && window.Chart) {
         if (APP_STATE.projectOverviewWbsChart) APP_STATE.projectOverviewWbsChart.destroy();
@@ -1126,7 +1126,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     function renderWbsScheduleSkeleton() {
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
-          <div class="text-right text-xs font-semibold text-slate-500">Fixed hierarchy: Module → Level 2 Tasks / Activity → Level 3 Tasks</div>
+          <div class="text-right text-xs font-semibold text-slate-500">Hierarchy: Module → Activity → Task (Tasks may also be assigned directly to a Module)</div>
           <div id="wbs-structure-panels" class="hidden space-y-4">
           <!-- Module Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
@@ -1226,9 +1226,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             </form>
           </div>
 
-          <!-- Hierarchical Module, Activity & Task Hierarchy Table -->
+          <!-- Module / Activity / Task Hierarchy Table -->
           <div>
-            <h3 class="font-bold text-slate-800 mb-2">Hierarchical Module, Activity & Task Hierarchy</h3>
+            <h3 class="font-bold text-slate-800 mb-2">Module / Activity / Task Hierarchy</h3>
             <div class="overflow-x-auto border rounded-lg border-slate-200">
               <table class="w-full text-left border-collapse">
                 <thead>
@@ -1336,7 +1336,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
       const { mainWbs, subWbs, activities } = APP_STATE.wbsData;
       if (!mainWbs.length && !subWbs.length && !activities.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="py-4 text-center text-slate-400">No WBS items or activities added yet for this project.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="py-4 text-center text-slate-400">No Modules, Activities or Tasks added yet for this project.</td></tr>';
         return;
       }
 
@@ -1411,7 +1411,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
     function archiveWbsRecord_(recordType, recordId, archiveFlag) {
       const label = recordType === 'main' ? 'Module' : recordType === 'sub' ? 'Activity' : 'Task';
-      const reason = prompt(`Reason for archiving ${label} ${recordId}:`, 'Archived from Hierarchical Module, Activity & Task Hierarchy');
+      const reason = prompt(`Reason for archiving ${label} ${recordId}:`, 'Archived from Module / Activity / Task Hierarchy');
       if (reason === null) return;
       if (!confirm(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
@@ -1421,7 +1421,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
     function deleteWbsRecord_(recordType, recordId) {
       const label = recordType === 'main' ? 'Module' : recordType === 'sub' ? 'Activity' : 'Task';
-      const reason = prompt(`Reason for permanently deleting ${label} ${recordId}:`, 'Deleted from Hierarchical Module, Activity & Task Hierarchy');
+      const reason = prompt(`Reason for permanently deleting ${label} ${recordId}:`, 'Deleted from Module / Activity / Task Hierarchy');
       if (reason === null) return;
       if (!confirm(`Permanently delete ${label} ${recordId}? This cannot be undone. Records with child items or active schedule dependencies cannot be deleted.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
@@ -2015,7 +2015,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       if (ganttEarnedEl) ganttEarnedEl.textContent = totalEarnedProjectWeight.toFixed(2) + '%';
 
       if (!rows.length) {
-        container.innerHTML = '<div class="p-8 text-center text-slate-400">No WBS items or schedule activities found for this project yet. Add items in "2. WBS and Schedule".</div>';
+        container.innerHTML = '<div class="p-8 text-center text-slate-400">No Modules, Activities or Tasks found for this project yet. Add items in "2. WBS and Schedule".</div>';
         return;
       }
 
@@ -2033,7 +2033,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       });
 
       if (!minDate || !maxDate) {
-        container.innerHTML = '<div class="p-8 text-center text-slate-400">Add Baseline or Forecast Start/Finish dates to your WBS items or activities to render the Gantt timeline.</div>';
+        container.innerHTML = '<div class="p-8 text-center text-slate-400">Add Baseline or Forecast Start/Finish dates to your Modules, Activities or Tasks to render the Gantt timeline.</div>';
         return;
       }
 
@@ -2174,7 +2174,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           loadGanttAndBaselines();
           refreshAll();
         })
-        .withFailureHandler(err => alert('Error updating activity: ' + err.message))
+        .withFailureHandler(err => alert('Error updating task: ' + err.message))
         .apiQuickUpdateGanttActivity(actId, updates);
     }
 
@@ -3322,7 +3322,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
           <!-- Filter Bar -->
           <div class="flex flex-wrap items-center gap-2">
-            <input type="text" id="p8-log-search" oninput="renderDailyLogsTable()" placeholder="Search activity, submitter, notes..."
+            <input type="text" id="p8-log-search" oninput="renderDailyLogsTable()" placeholder="Search task, submitter, notes..."
               class="border border-slate-300 rounded px-3 py-1.5 w-64 bg-white">
             <select id="p8-log-status-filter" onchange="renderDailyLogsTable()" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
               <option value="ALL">All Approval Statuses</option>
@@ -3400,7 +3400,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         activities.map(a => `<option value="${escapeHtmlSafe_(a.id)}">${escapeHtmlSafe_(a.id)}: ${escapeHtmlSafe_(a.name)}</option>`).join('');
       actSel.disabled = activities.length === 0;
       if (!activities.length) {
-        actSel.innerHTML = '<option value="">-- No activities under this selection --</option>';
+        actSel.innerHTML = '<option value="">-- No tasks under this selection --</option>';
       }
     }
 
@@ -3550,7 +3550,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
     function reviewDailyLog(logId, decision) {
       const applyToSchedule = decision === 'Approved'
-        ? confirm('Approve ' + logId + ' and sync its progress/quantity to the linked schedule activity?')
+        ? confirm('Approve ' + logId + ' and sync its progress/quantity to the linked schedule task?')
         : confirm('Reject ' + logId + '?');
       if (decision === 'Rejected' && !applyToSchedule) return;
 
@@ -5196,7 +5196,7 @@ button, input, select, textarea { min-height: 2.25rem; }
     function exportHierarchicalWbsTree_() {
       const w=APP_STATE.wbsData||{}, project=APP_STATE.allProjects.find(x=>String(x.Project_ID)===String(APP_STATE.selectedProjectId))||{}; let rows=[];
       (w.mainWbs||[]).forEach(m=>{rows.push({'Level':'Module','ID':m.Main_WBS_ID,'Name':m.Module_Name,'Responsible':m.Responsible_Team_Lead,'Weight':m.WBS_Weight,'Progress':m.Actual_Progress,'Baseline Start':m.Baseline_Start_Date,'Baseline Finish':m.Baseline_Finish_Date,'Duration (days)':m.Baseline_Duration,'Status':m.Status});(w.activities||[]).filter(a=>String(a.Main_WBS_ID)===String(m.Main_WBS_ID)&&!a.Sub_WBS_ID).forEach(a=>rows.push({'Level':'Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));(w.subWbs||[]).filter(s=>String(s.Parent_Main_WBS_ID)===String(m.Main_WBS_ID)).forEach(s=>{rows.push({'Level':'  Activity','ID':s.Sub_WBS_ID,'Name':s.Task_Name,'Responsible':s.Responsible_Person,'Weight':s.WBS_Weight,'Progress':s.Actual_Progress,'Baseline Start':s.Baseline_Start_Date,'Baseline Finish':s.Baseline_Finish_Date,'Duration (days)':s.Baseline_Duration,'Status':s.Status});(w.activities||[]).filter(a=>String(a.Sub_WBS_ID)===String(s.Sub_WBS_ID)).forEach(a=>rows.push({'Level':'    Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));});});
-      openPrintDocument_('Hierarchical Module, Activity & Task Hierarchy',reportHeader_('Hierarchical Module, Activity & Task Hierarchy',project)+'<p class="muted">Two-tier WBS hierarchy: Module → Activity → Tasks, with activities also allowed directly under Module.</p><h2>Hierarchical Work Breakdown &amp; Schedule</h2>'+reportTable_(rows)+'<h2>Schedule Dependencies</h2>'+reportTable_((w.dependencies||[]).map(d=>({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
+      openPrintDocument_('Module / Activity / Task Hierarchy',reportHeader_('Module / Activity / Task Hierarchy',project)+'<p class="muted">Hierarchy: Module → Activity → Task, with Tasks also allowed directly under Module.</p><h2>Hierarchical Work Breakdown &amp; Schedule</h2>'+reportTable_(rows)+'<h2>Schedule Dependencies</h2>'+reportTable_((w.dependencies||[]).map(d=>({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
     }
     function exportCurrentModuleReport_() {
       const tab=APP_STATE.selectedProjectTab; const pid=APP_STATE.selectedProjectId; if(!pid)return;
