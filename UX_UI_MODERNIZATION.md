@@ -163,12 +163,12 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - The shared auxiliary-dialog helper preserves the original return-focus target if Record Details refreshes its contents after loading reference names.
 - Administrative/reporting overlay gutters were normalized to responsive `p-2 sm:p-4`; the oversized 88vh/90vh administrative shells were reduced to 85vh while preserving their internal scrollable body regions.
 - Database Transfer and Overview Report Builder now use compact, viewport-bounded scroll shells with sticky headers and accessible dialog/close labels. Existing export, import, reset, and report-generation handlers were retained. Both now enter through the shared auxiliary-dialog focus helper, support Escape and Tab/Shift+Tab containment, restore focus on close, and coordinate body-scroll locking. Their remove-on-close behavior is retained through the shared close helper.
-- The Executive Portfolio Dashboard now has a programmatically named dialog and uses the shared auxiliary-dialog behavior for focus entry/return, Escape close, Tab/Shift+Tab containment, and body-scroll coordination. Refreshing an already-open dashboard no longer steals focus from the active control.
+- The Executive Portfolio Dashboard now has a programmatically named dialog and uses the shared auxiliary-dialog behavior for focus entry/return, Escape close, Tab/Shift+Tab containment, and body-scroll coordination. Refreshing an already-open dashboard no longer steals focus from the active control. The same behavior and programmatic dialog names now cover Governance Admin, PMO Alerts, Schedule Risk, PMO Digest, Digest Schedule, Escalations, Snapshots & Templates, Cross-Module Work, Cutover Readiness, and the Client Presentation Generator.
 - These changes are source-level only; they have not been keyboard- or browser-tested.
 
 ### Remaining WP-UX03 work
 
-1. Continue applying the shared keyboard/focus behavior to the remaining independent administrative dialogs (governance, alerts, schedule risk, digest, escalations, snapshots/templates, cross-work, cutover readiness, and client deck), after checking each dialog's stacking and close lifecycle.
+1. Audit any remaining independent dialogs not yet registered with the shared helper, especially any dynamically generated or nested panels outside the current inventory.
 2. Continue reviewing width tiers, sticky headers, close controls and mobile layout, retaining justified wide exceptions for dashboards and presentation decks.
 3. Validate short and long forms at desktop and narrow mobile viewport sizes.
 4. Run source/static checks and record the limits of any checks that cannot run without the Apps Script browser runtime.
