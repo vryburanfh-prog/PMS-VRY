@@ -436,6 +436,37 @@ function batchUpdateRecordsById_(tabName, idColumn, updatesList) {
  * Rolls up Planned_Progress and Actual_Progress from Activities -> Sub_WBS -> Main_WBS -> Projects
  * according to the project's Progress_Method.
  */
+/**
+ * Derives a parent WBS status from its active child records.
+ * Cancelled children are excluded from completion because they are no longer
+ * part of the executable scope. Empty/all-cancelled groups preserve the
+ * existing parent status rather than being treated as vacuously complete.
+ */
+function deriveWbsRollupStatus_(children, currentStatus) {
+  const statuses = (children || [])
+    .filter(function (child) {
+      return String(child.Status || '').trim().toLowerCase() !== 'cancelled';
+    })
+    .map(function (child) {
+      return String(child.Status || '').trim().toLowerCase();
+    });
+
+  if (!statuses.length) return currentStatus || 'Not Started';
+  const isComplete = function (status) {
+    return status === 'completed' || status === 'closed';
+  };
+  if (statuses.every(isComplete)) return 'Completed';
+  if (statuses.some(function (status) { return status === 'on hold'; }) &&
+      !statuses.some(function (status) { return status === 'in progress' || isComplete(status); })) {
+    return 'On Hold';
+  }
+  if (statuses.some(function (status) { return status === 'in progress' || isComplete(status); })) {
+    return 'In Progress';
+  }
+  if (statuses.every(function (status) { return status === 'not started'; })) return 'Not Started';
+  return currentStatus || 'Not Started';
+}
+
 function recalculateProjectProgressEngine_(projectId) {
   const pid = String(projectId).trim();
   const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
@@ -499,7 +530,8 @@ function recalculateProjectProgressEngine_(projectId) {
       const planned = weightedChildren(childActs, 'Planned_Progress');
       sub.Actual_Progress = Number(actual.toFixed(2));
       sub.Planned_Progress = Number(planned.toFixed(2));
-      subUpdates.push({ id: sub.Sub_WBS_ID, updates: { Actual_Progress: sub.Actual_Progress, Planned_Progress: sub.Planned_Progress } });
+      sub.Status = deriveWbsRollupStatus_(childActs, sub.Status);
+      subUpdates.push({ id: sub.Sub_WBS_ID, updates: { Actual_Progress: sub.Actual_Progress, Planned_Progress: sub.Planned_Progress, Status: sub.Status } });
     });
     batchUpdateRecordsById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subUpdates);
 
@@ -514,7 +546,8 @@ function recalculateProjectProgressEngine_(projectId) {
         + directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight') * pct(a.Planned_Progress) / 100, 0);
       main.Actual_Progress = Number(earned.toFixed(2));
       main.Planned_Progress = Number(planned.toFixed(2));
-      mainUpdates.push({ id: main.Main_WBS_ID, updates: { Actual_Progress: main.Actual_Progress, Planned_Progress: main.Planned_Progress } });
+      main.Status = deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status);
+      mainUpdates.push({ id: main.Main_WBS_ID, updates: { Actual_Progress: main.Actual_Progress, Planned_Progress: main.Planned_Progress, Status: main.Status } });
     });
     batchUpdateRecordsById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainUpdates);
 
@@ -589,7 +622,7 @@ function recalculateProjectProgressEngine_(projectId) {
       sub.Actual_Progress = roll.actual;
       subUpdates.push({
         id: sub.Sub_WBS_ID,
-        updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual }
+        updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual, Status: (sub.Status = deriveWbsRollupStatus_(childActs, sub.Status)) }
       });
     }
   });
@@ -629,7 +662,7 @@ function recalculateProjectProgressEngine_(projectId) {
       main.Actual_Progress = roll.actual;
       mainUpdates.push({
         id: main.Main_WBS_ID,
-        updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual }
+        updates: { Planned_Progress: roll.planned, Actual_Progress: roll.actual, Status: (main.Status = deriveWbsRollupStatus_(childSubs.concat(directActs), main.Status)) }
       });
     }
   });
