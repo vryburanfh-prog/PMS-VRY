@@ -181,3 +181,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 2. Continue reviewing width tiers, sticky headers, close controls and mobile layout, retaining justified wide exceptions for dashboards and presentation decks.
 3. Validate short and long forms at desktop and narrow mobile viewport sizes.
 4. Run source/static checks and record the limits of any checks that cannot run without the Apps Script browser runtime.
+
+
+### WP-UX03 continuation — dynamic utility forms (2026-12-18)
+
+- Reviewed the dynamically generated Database Transfer and Project Overview Report Builder panels in the current index.html source.
+- Project Overview Report Builder section-selection checkboxes now use a one-column mobile layout and two columns from the small breakpoint upward.
+- Project Overview Report Builder actions now stack in reverse visual order on narrow screens, use full-width controls on mobile, and return to a right-aligned inline row on larger screens.
+- Database Transfer's spreadsheet source field now has a visible label explicitly associated with its input ID; URL autocomplete is enabled. The import action is full-width on narrow screens and auto-width on larger screens.
+- Existing element IDs, click handlers, import safeguards, report-generation handlers, and server API calls were preserved.
+- This is source-level refinement only; visual browser acceptance and Apps Script runtime testing remain outstanding.
