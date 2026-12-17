@@ -194,6 +194,136 @@ html[data-theme="dark"] .bg-white.rounded-xl.border { border-color: #334155 !imp
   #kpi-grid { grid-template-columns: 1fr 1fr; }
 }
 
+
+/* Main PMS WebApp — visible workspace hierarchy and responsive panel system. */
+:root {
+  --pmo-ink: #14213d;
+  --pmo-muted: #64748b;
+  --pmo-line: #dbe3ee;
+  --pmo-canvas: #f3f6fb;
+  --pmo-panel: #ffffff;
+  --pmo-brand: #263f8f;
+  --pmo-radius: 13px;
+}
+html, body { min-height: 100%; }
+body { background: var(--pmo-canvas) !important; color: #1e293b; }
+body > header {
+  position: sticky; top: 0; z-index: 40;
+  min-height: 70px; padding: 12px clamp(16px, 2vw, 28px) !important;
+  background: linear-gradient(110deg,#101b35 0%,#1d315b 100%) !important;
+  box-shadow: 0 5px 22px rgba(15,23,42,.16) !important;
+}
+body > header > div:first-child { min-width: 240px; }
+body > header > div:first-child > div:last-child > div:first-child {
+  font-size: 13px; letter-spacing: .09em; line-height: 1.35;
+}
+body > header > div:first-child > div:last-child > div:last-child {
+  margin-top: 3px; color: #b9c7df !important; letter-spacing: .02em;
+}
+body > header > div:last-child { gap: 10px; flex-wrap: wrap; }
+#active-project-select {
+  min-width: 220px; max-width: min(34vw,380px); min-height: 38px;
+  border-radius: 9px; border-color: #425579; background-color: #1c2b4c;
+}
+#theme-toggle { min-height: 36px; border: 1px solid rgba(255,255,255,.16); }
+#user-badge { min-width: 130px; }
+body > .flex.min-h-\\[calc\\(100vh-56px\\)\\] {
+  min-height: calc(100vh - 70px); align-items: stretch;
+}
+#sidebar {
+  position: sticky; top: 70px; align-self: flex-start;
+  width: 264px !important; height: calc(100vh - 70px);
+  overflow-y: auto; border-right: 1px solid var(--pmo-line) !important;
+  box-shadow: 3px 0 16px rgba(15,23,42,.035);
+}
+#sidebar > div { padding: 20px 14px !important; }
+#sidebar nav { display: grid; gap: 4px; }
+#sidebar .nav-btn, #sidebar .proj-tab {
+  display: flex; align-items: center; min-height: 40px;
+  padding: 9px 11px !important; border-radius: 9px !important;
+  line-height: 1.35; transition: background .16s ease,color .16s ease;
+}
+#sidebar .nav-btn { font-size: 12px; }
+#sidebar .proj-tab { font-size: 11px; }
+#sidebar .nav-btn:hover, #sidebar .proj-tab:hover { background: #eef2ff !important; color: #263f8f !important; }
+main.flex-1 {
+  min-width: 0; width: calc(100% - 264px);
+  padding: clamp(16px,2vw,30px) !important;
+}
+main > section { width: 100%; min-width: 0; margin-inline: auto; }
+main > section > div:first-child h1 {
+  color: var(--pmo-ink); font-size: clamp(20px,1.8vw,25px);
+  line-height: 1.25; letter-spacing: -.025em;
+}
+main > section > div:first-child p { color: var(--pmo-muted); margin-top: 5px; }
+#view-portfolio, #view-register, #view-project, #view-users { max-width: 100%; }
+#view-portfolio > .bg-white, #view-register > .bg-white,
+#view-users > .bg-white, #view-project #ws-module-body,
+#view-project > .bg-white {
+  border: 1px solid var(--pmo-line) !important;
+  border-radius: var(--pmo-radius) !important;
+  box-shadow: 0 2px 7px rgba(15,23,42,.035),0 12px 26px rgba(15,23,42,.025) !important;
+}
+#view-portfolio .grid > *, #kpi-grid > *, #ws-tab-content > * { min-width: 0; }
+#kpi-grid { gap: 12px !important; }
+#kpi-grid > * {
+  padding: 15px !important; border: 1px solid var(--pmo-line);
+  border-radius: 12px; background: #fff;
+}
+#ws-module-body { padding: clamp(16px,2vw,26px) !important; min-height: 280px; }
+#ws-tab-heading { color: var(--pmo-ink); font-size: 15px; font-weight: 700; }
+#ws-tab-content { min-width: 0; }
+input, select, textarea {
+  min-height: 38px; border-radius: 8px; border-color: #cbd5e1;
+  padding: 8px 10px; font-size: 12px;
+}
+textarea { min-height: 88px; }
+button { border-radius: 8px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(79,70,229,.35) !important; outline-offset: 2px;
+}
+table { width: 100%; font-variant-numeric: tabular-nums; }
+table thead th {
+  position: sticky; top: 0; z-index: 2; background: #f5f7fb;
+  color: #475569; font-size: 10px; font-weight: 700;
+  letter-spacing: .045em; text-transform: uppercase; white-space: nowrap;
+}
+table tbody tr { border-bottom: 1px solid #edf1f6; }
+table tbody tr:hover { background: #f7f9fd; }
+.overflow-x-auto { max-width: 100%; }
+#loading-box { max-width: 620px; margin: 48px auto; border-radius: 14px; }
+#error-box { max-width: 900px; margin: 0 auto 20px; border-radius: 12px; }
+html[data-theme="dark"] body { background: #0b1220 !important; }
+html[data-theme="dark"] body > header { background: linear-gradient(110deg,#080f1e,#142544) !important; }
+html[data-theme="dark"] #sidebar { background: #111c30 !important; border-color: #334155 !important; }
+html[data-theme="dark"] #sidebar .nav-btn:hover, html[data-theme="dark"] #sidebar .proj-tab:hover { background: #26364f !important; color: #fff !important; }
+html[data-theme="dark"] #kpi-grid > * { background: #1e293b; border-color: #334155; }
+html[data-theme="dark"] table thead th { background: #1e293b; color: #cbd5e1; }
+html[data-theme="dark"] table tbody tr:hover { background: #26364f !important; }
+html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
+@media (max-width: 767px) {
+  body > header { position: sticky; align-items: flex-start; gap: 10px !important; }
+  body > header > div:first-child { width: 100%; }
+  body > header > div:last-child { width: 100%; justify-content: flex-start; }
+  body > header > div:last-child > #user-badge { margin-left: auto; }
+  #active-project-select { flex: 1 1 100%; max-width: 100%; }
+  #sidebar:not(.hidden) {
+    position: fixed; z-index: 50; inset: 0 auto 0 0;
+    width: min(86vw,310px) !important; height: 100dvh;
+    overflow-y: auto; box-shadow: 16px 0 42px rgba(15,23,42,.24);
+  }
+  main.flex-1 { width: 100%; padding: 14px !important; }
+  #kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #view-portfolio > .flex:first-child { align-items: flex-start; }
+  table { min-width: 650px; }
+}
+@media (max-width: 420px) {
+  body > header > div:first-child > div:last-child > div:first-child { font-size: 11px; }
+  body > header > div:last-child button { font-size: 11px; }
+  main.flex-1 { padding: 10px !important; }
+  #kpi-grid { gap: 8px !important; }
+}
+
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
