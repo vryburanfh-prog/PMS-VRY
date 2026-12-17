@@ -139,8 +139,8 @@ The current `index.html` contains multiple modal families rather than one univer
 |---|---|---|
 | Module, Activity, Task | Shared `enableProjectFormModal_` wrapper; compact/standard/wide widths; content-sized shell with bounded scroll | Primary standardization target. Initial sizing/grid changes are committed. Keyboard focus and Escape handling have now been added to this family. |
 | Controls registry, Daily Progress Log, Weekly Report, Team Workload, Procurement, Finance | Same shared project-form wrapper | Reuse shared sizing and interaction behavior; validate each form's field density and footer behavior. |
-| User edit | Static, independently authored modal, max-width 2xl, 85vh scroll | Align width, accessible dialog name, close button label, focus handling, and responsive footer. Preserve user/role behavior. |
-| Record details | Dynamically created read-only modal, max-width 4xl, 92vh outer height with internal content scroll | Standardize viewport cap and focus handling; preserve field-aware read-only presentation. |
+| User edit | Static, independently authored modal, max-width 2xl, 85vh scroll | Accessible dialog name, labeled close control, shared focus entry/return, Escape and Tab handling, and viewport-safe internal scrolling added. Preserve user/role behavior. |
+| Record details | Dynamically created read-only modal, max-width 4xl, 85vh outer height with internal content scroll | Viewport cap, programmatic focus fallback, shared focus entry/return, Escape and Tab handling, and scroll-lock coordination added; preserve field-aware read-only presentation. |
 | Executive dashboard | Dynamic wide modal, max-width 5xl, 88vh, flex column with scrollable body | Keep as a justified wide exception; align header/close and keyboard behavior. |
 | Database transfer and overview report builder | Dynamically created compact/medium panels with independent close/remove logic | Normalize viewport-safe shell, header/footer and accessible labels; retain destructive-operation safeguards. |
 | Governance, alerts, schedule risk, PMO digest, digest schedule, escalations, snapshots/templates, cross-work, cutover readiness, client deck | Several dynamically generated administrative/reporting dialogs | Review each for width/height, scroll ownership, close behavior, accessible name, focus restoration and mobile layout. Treat dashboards/decks as justified wide exceptions. |
@@ -156,10 +156,16 @@ The current `index.html` contains multiple modal families rather than one univer
 
 These are source-level changes only. Browser/keyboard acceptance testing remains outstanding. The focus trap is currently scoped to the shared project-form modal family; it is not yet a global modal manager for every independent dialog.
 
+### WP-UX03 progress — independent dialogs
+
+- User Edit now exposes a named modal dialog, has an explicitly labeled close control, and uses shared focus entry/return, Escape close, Tab/Shift+Tab containment, and body-scroll coordination.
+- Record Details now uses an 85vh viewport cap (down from 92vh), retains its wide read-only layout and internal content scroll, and uses the same keyboard/focus and body-scroll behavior.
+- The shared auxiliary-dialog helper preserves the original return-focus target if Record Details refreshes its contents after loading reference names.
+- These changes are source-level only; they have not been keyboard- or browser-tested.
+
 ### Remaining WP-UX03 work
 
-1. Apply and test equivalent focus, Escape, focus-return, accessible naming and body-scroll behavior for the user-edit and record-details dialogs.
-2. Audit the independent administrative/reporting dialogs in manageable groups; avoid changing destructive action semantics.
-3. Align responsive width tiers and internal scroll behavior, retaining documented wide exceptions for dashboards and presentation decks.
-4. Validate short and long forms at desktop and narrow mobile viewport sizes.
-5. Run source/static checks and record the limits of any checks that cannot run without the Apps Script browser runtime.
+1. Audit the independent administrative/reporting dialogs in manageable groups; avoid changing destructive action semantics.
+2. Align responsive width tiers and internal scroll behavior, retaining documented wide exceptions for dashboards and presentation decks.
+3. Validate short and long forms at desktop and narrow mobile viewport sizes.
+4. Run source/static checks and record the limits of any checks that cannot run without the Apps Script browser runtime.
