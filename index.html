@@ -5337,9 +5337,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'exec-dashboard-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">Executive Portfolio Dashboard, Reports &amp; Audit Trail</h2>
@@ -5565,8 +5565,8 @@ button, input, select, textarea { min-height: 2.25rem; }
 
     function openDatabaseTransferModal_() {
       let modal=document.getElementById('database-transfer-modal');
-      if(!modal){modal=document.createElement('div');modal.id='database-transfer-modal';modal.className='fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4';document.body.appendChild(modal);}
-      modal.innerHTML=`<div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-5 text-sm"><div class="flex justify-between"><h3 class="font-bold text-base">Database &amp; Template Import / Export</h3><button onclick="document.getElementById('database-transfer-modal').remove()">✕</button></div><p class="text-xs text-slate-500 my-2">Administrator-only Google Sheets transfer. A full backup is created before every import.</p><div class="grid sm:grid-cols-2 gap-3 mt-4"><div class="border rounded-lg p-4"><h4 class="font-bold">Export live database</h4><p class="text-xs text-slate-500 my-2">Create a complete Google Sheets copy of the current database, including all tabs and data.</p><button onclick="createDatabaseBackupCopy_()" class="bg-indigo-600 text-white rounded px-3 py-2">Create Database Copy</button></div><div class="border rounded-lg p-4"><h4 class="font-bold">Download / create blank template</h4><p class="text-xs text-slate-500 my-2">Create a Google Sheets template with the current database tabs and column headers, without project data.</p><button onclick="createDatabaseTemplateCopy_()" class="bg-indigo-600 text-white rounded px-3 py-2">Create Blank Template</button></div></div><div class="border rounded-lg p-4 mt-3"><h4 class="font-bold">Import from Google Sheets</h4><p class="text-xs text-rose-700 my-2">This replaces matching database tabs. A backup is created automatically. Header names and order must match exactly.</p><input id="database-import-source" class="w-full border rounded p-2" placeholder="Paste Google Sheets URL or spreadsheet ID"><button onclick="importDatabaseFromGoogleSheet_()" class="mt-2 bg-rose-600 text-white rounded px-3 py-2">Validate, Back Up &amp; Import</button></div><div class="border border-rose-300 bg-rose-50 rounded-lg p-4 mt-3"><h4 class="font-bold text-rose-800">Start Fresh Database</h4><p class="text-xs text-rose-800 my-2">Clear project records and project assignments while preserving user accounts, authentication, permissions, system settings, audit history, sheet structure, and headers. A complete backup is created first. This action cannot be undone from the live database.</p><button onclick="startFreshDatabase_()" class="bg-rose-700 hover:bg-rose-800 text-white rounded px-3 py-2">Start Fresh Database</button></div><div id="database-transfer-status" class="text-xs text-slate-600"></div></div>`;
+      if(!modal){modal=document.createElement('div');modal.id='database-transfer-modal';modal.className='fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','database-transfer-title');document.body.appendChild(modal);}
+      modal.innerHTML=`<div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto overscroll-contain p-4 sm:p-5 text-sm"><div class="sticky top-0 z-10 -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-3 px-4 py-3 sm:px-5 border-b border-slate-200 bg-white flex items-center justify-between gap-3"><h3 id="database-transfer-title" class="font-bold text-base">Database &amp; Template Import / Export</h3><button type="button" aria-label="Close database transfer dialog" onclick="document.getElementById('database-transfer-modal').remove()" class="shrink-0 w-9 h-9 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50">✕</button></div><p class="text-xs text-slate-500 my-2">Administrator-only Google Sheets transfer. A full backup is created before every import.</p><div class="grid sm:grid-cols-2 gap-3 mt-4"><div class="border rounded-lg p-4"><h4 class="font-bold">Export live database</h4><p class="text-xs text-slate-500 my-2">Create a complete Google Sheets copy of the current database, including all tabs and data.</p><button onclick="createDatabaseBackupCopy_()" class="bg-indigo-600 text-white rounded px-3 py-2">Create Database Copy</button></div><div class="border rounded-lg p-4"><h4 class="font-bold">Download / create blank template</h4><p class="text-xs text-slate-500 my-2">Create a Google Sheets template with the current database tabs and column headers, without project data.</p><button onclick="createDatabaseTemplateCopy_()" class="bg-indigo-600 text-white rounded px-3 py-2">Create Blank Template</button></div></div><div class="border rounded-lg p-4 mt-3"><h4 class="font-bold">Import from Google Sheets</h4><p class="text-xs text-rose-700 my-2">This replaces matching database tabs. A backup is created automatically. Header names and order must match exactly.</p><input id="database-import-source" class="w-full border rounded p-2" placeholder="Paste Google Sheets URL or spreadsheet ID"><button onclick="importDatabaseFromGoogleSheet_()" class="mt-2 bg-rose-600 text-white rounded px-3 py-2">Validate, Back Up &amp; Import</button></div><div class="border border-rose-300 bg-rose-50 rounded-lg p-4 mt-3"><h4 class="font-bold text-rose-800">Start Fresh Database</h4><p class="text-xs text-rose-800 my-2">Clear project records and project assignments while preserving user accounts, authentication, permissions, system settings, audit history, sheet structure, and headers. A complete backup is created first. This action cannot be undone from the live database.</p><button onclick="startFreshDatabase_()" class="bg-rose-700 hover:bg-rose-800 text-white rounded px-3 py-2">Start Fresh Database</button></div><div id="database-transfer-status" class="text-xs text-slate-600"></div></div>`;
     }
     function databaseTransferStatus_(message){const el=document.getElementById('database-transfer-status');if(el)el.textContent=message;}
     function createDatabaseBackupCopy_(){databaseTransferStatus_('Creating complete database copy…');PMS_SERVER_RUN.withSuccessHandler(r=>databaseTransferStatus_('Database copy created: '+r.name+' — '+r.url)).withFailureHandler(e=>databaseTransferStatus_('Export failed: '+e.message)).apiCreateDatabaseBackupCopy();}
@@ -5598,8 +5598,8 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
     function openProjectOverviewReportBuilder_() {
       let modal=document.getElementById('overview-report-builder');
-      if(!modal){modal=document.createElement('div');modal.id='overview-report-builder';modal.className='fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4';document.body.appendChild(modal);}
-      modal.innerHTML=`<div class="bg-white rounded-xl shadow-2xl w-full max-w-xl p-5 text-sm"><div class="flex justify-between items-center"><h3 class="font-bold text-base">Project Overview Report Builder</h3><button onclick="document.getElementById('overview-report-builder').remove()">✕</button></div><p class="text-xs text-slate-500 my-2">Choose the report depth and sections to include. Graphs are captured from the current dashboard.</p><label class="block text-xs font-semibold mb-1">Report type</label><select id="ov-report-type" onchange="applyOverviewReportPreset_()" class="w-full border rounded p-2 mb-3"><option value="executive">Executive Summary</option><option value="comprehensive" selected>Comprehensive Project Report</option><option value="detailed">Detailed Technical &amp; Controls Report</option></select><div class="grid grid-cols-2 gap-2 text-xs">${[['kpis','Project KPIs',true],['graphs','Progress graphs',true],['wbs','WBS progress breakdown',true],['narratives','Weekly narratives',true],['risks','Risk and issue summary',true],['deliverables','Deliverables summary',true],['description','Project description and remarks',true]].map(([k,l,c])=>`<label class="flex gap-2"><input type="checkbox" id="ov-inc-${k}" ${c?'checked':''}>${l}</label>`).join('')}</div><div class="flex justify-end gap-2 mt-5"><button onclick="document.getElementById('overview-report-builder').remove()" class="border rounded px-3 py-2">Cancel</button><button onclick="generateProjectOverviewReport_()" class="bg-indigo-600 text-white rounded px-4 py-2">Generate Report</button></div></div>`;
+      if(!modal){modal=document.createElement('div');modal.id='overview-report-builder';modal.className='fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','overview-report-builder-title');document.body.appendChild(modal);}
+      modal.innerHTML=`<div class="bg-white rounded-xl shadow-2xl w-full max-w-xl max-h-[85vh] overflow-y-auto overscroll-contain p-4 sm:p-5 text-sm"><div class="sticky top-0 z-10 -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-3 px-4 py-3 sm:px-5 border-b border-slate-200 bg-white flex justify-between items-center gap-3"><h3 id="overview-report-builder-title" class="font-bold text-base">Project Overview Report Builder</h3><button type="button" aria-label="Close report builder dialog" onclick="document.getElementById('overview-report-builder').remove()" class="shrink-0 w-9 h-9 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50">✕</button></div><p class="text-xs text-slate-500 my-2">Choose the report depth and sections to include. Graphs are captured from the current dashboard.</p><label class="block text-xs font-semibold mb-1">Report type</label><select id="ov-report-type" onchange="applyOverviewReportPreset_()" class="w-full border rounded p-2 mb-3"><option value="executive">Executive Summary</option><option value="comprehensive" selected>Comprehensive Project Report</option><option value="detailed">Detailed Technical &amp; Controls Report</option></select><div class="grid grid-cols-2 gap-2 text-xs">${[['kpis','Project KPIs',true],['graphs','Progress graphs',true],['wbs','WBS progress breakdown',true],['narratives','Weekly narratives',true],['risks','Risk and issue summary',true],['deliverables','Deliverables summary',true],['description','Project description and remarks',true]].map(([k,l,c])=>`<label class="flex gap-2"><input type="checkbox" id="ov-inc-${k}" ${c?'checked':''}>${l}</label>`).join('')}</div><div class="flex justify-end gap-2 mt-5"><button onclick="document.getElementById('overview-report-builder').remove()" class="border rounded px-3 py-2">Cancel</button><button onclick="generateProjectOverviewReport_()" class="bg-indigo-600 text-white rounded px-4 py-2">Generate Report</button></div></div>`;
     }
     function applyOverviewReportPreset_() {
       const type=document.getElementById('ov-report-type')?.value || 'comprehensive';
@@ -5694,9 +5694,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'governance-admin-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">Governance, Role &amp; Access Admin &amp; Data Exports</h2>
@@ -5971,9 +5971,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'pmo-alerts-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">Automated Alerts, Threshold Warnings &amp; Digest</h2>
@@ -6146,9 +6146,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'schedule-risk-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">Schedule, Milestone &amp; Deliverable Deadline Risk</h2>
@@ -6319,9 +6319,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'pmo-digest-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">Unified PMO Digest &amp; Escalation Center</h2>
@@ -6477,9 +6477,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'digest-schedule-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">Automated Digest Schedule &amp; Dispatch History</h2>
@@ -6667,9 +6667,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'pmo-escalations-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">Exception &amp; Escalation Workflow</h2>
@@ -6964,9 +6964,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'snapshots-templates-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">PMO Snapshot Archiving &amp; Reporting Templates</h2>
@@ -7225,9 +7225,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'cross-work-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">Cross-Module WBS, Milestones, Deliverables &amp; Permits Inspector</h2>
@@ -7446,9 +7446,9 @@ button, input, select, textarea { min-height: 2.25rem; }
 
       modal = document.createElement('div');
       modal.id = 'cutover-readiness-modal';
-      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+      modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
       modal.innerHTML = `
-        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden text-xs">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
           <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold tracking-tight">Production Cutover &amp; Readiness Diagnostics</h2>
@@ -7624,9 +7624,9 @@ function ensureClientDeckModal_() {
 
   modal = document.createElement('div');
   modal.id = 'client-deck-modal';
-  modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4';
+  modal.className = 'fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-2 sm:p-4';
   modal.innerHTML = `
-    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden text-xs">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
       <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
         <div>
           <h2 class="text-sm font-bold tracking-tight">AI Client Presentation Generator</h2>
