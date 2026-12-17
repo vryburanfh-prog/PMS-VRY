@@ -1382,6 +1382,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
 
     // Reusable modal behavior and page-level Add actions beside Export Report.
     const PROJECT_FORM_MODAL_MAP_ = {};
+    const PROJECT_FORM_MODAL_STATE_ = {};
     const PROJECT_ACTION_TABS_ = new Set([
       'WBS and Schedule', 'Project Progress', 'Milestones', 'Deliverables', 'Permits',
       'Risks', 'Issues', 'Repository', 'Weekly Reports', 'Team Workload',
@@ -1440,6 +1441,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       overlay.addEventListener('click', ev => { if (ev.target === overlay) closeProjectFormModal_(formId); });
       const shell = document.createElement('div');
       shell.className = 'w-full max-h-[85vh] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl';
+      shell.tabIndex = -1;
       shell.style.width = modalWidth;
       shell.style.maxWidth = 'calc(100vw - 1rem)';
       // Force intrinsic height: page panels may carry height/flex rules that
@@ -1480,20 +1482,60 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       shell.appendChild(panel); overlay.appendChild(shell); document.body.appendChild(overlay);
       PROJECT_FORM_MODAL_MAP_[formId] = modalId;
     }
+    function getProjectModalFocusable_(modal) {
+      return Array.from(modal.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(el => el.getClientRects().length && el.getAttribute('aria-hidden') !== 'true');
+    }
     function openProjectFormModal_(formId) {
       const id = PROJECT_FORM_MODAL_MAP_[formId] || ('project-form-modal-' + formId);
       const modal = document.getElementById(id);
-      if (modal) { modal.classList.remove('hidden'); document.body.classList.add('overflow-hidden'); }
+      if (!modal) return;
+      const state = PROJECT_FORM_MODAL_STATE_[formId] || (PROJECT_FORM_MODAL_STATE_[formId] = {});
+      state.returnFocus = document.activeElement;
+      modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      const focusable = getProjectModalFocusable_(modal);
+      (focusable[0] || modal.querySelector('[tabindex="-1"]'))?.focus();
     }
     function closeProjectFormModal_(formId) {
       const id = PROJECT_FORM_MODAL_MAP_[formId] || ('project-form-modal-' + formId);
       const modal = document.getElementById(id);
-      if (modal) modal.classList.add('hidden');
-      document.body.classList.remove('overflow-hidden');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      const state = PROJECT_FORM_MODAL_STATE_[formId];
+      if (state?.returnFocus?.isConnected) state.returnFocus.focus();
+      const anotherModalOpen = Array.from(document.querySelectorAll('.fixed.inset-0:not(.hidden)'))
+        .some(el => el !== modal && el.getClientRects().length);
+      if (!anotherModalOpen) document.body.classList.remove('overflow-hidden');
     }
     document.addEventListener('keydown', function(ev) {
-      if (ev.key !== 'Escape') return;
-      Object.keys(PROJECT_FORM_MODAL_MAP_).forEach(closeProjectFormModal_);
+      const openModals = Array.from(document.querySelectorAll('.fixed.inset-0:not(.hidden)'))
+        .filter(el => el.getClientRects().length);
+      const topModal = openModals[openModals.length - 1];
+      const formId = Object.keys(PROJECT_FORM_MODAL_MAP_).find(key =>
+        document.getElementById(PROJECT_FORM_MODAL_MAP_[key]) === topModal
+      );
+      if (!formId) return;
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closeProjectFormModal_(formId);
+        return;
+      }
+      if (ev.key !== 'Tab') return;
+      const modal = topModal;
+      const focusable = getProjectModalFocusable_(modal);
+      if (!focusable.length) {
+        ev.preventDefault();
+        modal.querySelector('[tabindex="-1"]')?.focus();
+        return;
+      }
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+        ev.preventDefault(); last.focus();
+      } else if (!ev.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+        ev.preventDefault(); first.focus();
+      }
     });
 
     function renderWbsScheduleSkeleton() {
