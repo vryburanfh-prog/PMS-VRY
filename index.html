@@ -1409,9 +1409,28 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
         toolbar.appendChild(trigger);
       }
       const fieldCount = Array.from(form.querySelectorAll('input, select, textarea'))
-        .filter(el => el.type !== 'hidden' && !el.disabled).length;
-      const modalWidth = fieldCount <= 4 ? 'min(100%, 34rem)' :
-        fieldCount <= 8 ? 'min(100%, 48rem)' : 'min(100%, 68rem)';
+        .filter(el => el.type !== 'hidden' && !el.disabled && el.offsetParent !== null).length;
+      // Use intentional form variants rather than making width depend only on
+      // field count. This keeps related Add/Edit dialogs visually consistent.
+      const PROJECT_FORM_MODAL_SIZES_ = {
+        'main-wbs-form': 'compact',
+        'sub-wbs-form': 'standard',
+        'activity-form': 'wide',
+        'controls-registry-form': 'standard',
+        'p8-log-form': 'standard',
+        'p8-wk-form': 'wide',
+        'wl-form': 'wide',
+        'proc-form': 'wide',
+        'fin-form': 'wide'
+      };
+      const modalSize = PROJECT_FORM_MODAL_SIZES_[formId] ||
+        (fieldCount <= 4 ? 'compact' : fieldCount <= 8 ? 'standard' : 'wide');
+      const modalWidths = {
+        compact: 'min(100%, 40rem)',
+        standard: 'min(100%, 52rem)',
+        wide: 'min(100%, 60rem)'
+      };
+      const modalWidth = modalWidths[modalSize];
       const overlay = document.createElement('div');
       overlay.id = modalId;
       overlay.className = 'hidden fixed inset-0 z-[90] bg-slate-950/60 p-2 sm:p-4 flex items-center justify-center';
@@ -1420,37 +1439,38 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       overlay.setAttribute('aria-label', modalTitle || 'Add or edit record');
       overlay.addEventListener('click', ev => { if (ev.target === overlay) closeProjectFormModal_(formId); });
       const shell = document.createElement('div');
-      shell.className = 'w-full max-h-[88vh] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl';
+      shell.className = 'w-full max-h-[85vh] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-2xl';
       shell.style.width = modalWidth;
       shell.style.maxWidth = 'calc(100vw - 1rem)';
       // Force intrinsic height: page panels may carry height/flex rules that
       // otherwise stretch a short form dialog to the available viewport.
       shell.style.height = 'auto';
       shell.style.minHeight = '0';
-      shell.style.maxHeight = '88vh';
+      shell.style.maxHeight = '85vh';
       shell.style.flex = '0 0 auto';
       shell.style.alignSelf = 'center';
       shell.style.boxSizing = 'border-box';
       const top = document.createElement('div');
       top.className = 'sticky top-0 z-10 flex justify-between items-center border-b border-slate-200 bg-white/95 px-4 py-2';
       const title = document.createElement('div');
+      title.id = modalId + '-title';
       title.className = 'text-sm font-semibold text-slate-800';
+      overlay.setAttribute('aria-labelledby', title.id);
       title.textContent = modalTitle || 'Add or edit record';
       const close = document.createElement('button');
       close.type = 'button'; close.className = 'rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100';
       close.textContent = 'Close'; close.onclick = () => closeProjectFormModal_(formId);
       top.appendChild(title); top.appendChild(close); shell.appendChild(top);
       panel.classList.remove('hidden');
-      // Some workspace render paths reapply the source panel's hidden state
-      // after the modal is built. The detached modal content must stay visible.
+      // Detach the source panel from any hidden workspace state, but preserve
+      // the form's own grid/flex classes so its original field layout survives.
       panel.style.display = 'block';
       form.classList.remove('hidden');
-      form.style.display = 'grid';
+      form.style.removeProperty('display');
       panel.classList.add('border-0', 'rounded-none', 'shadow-none', 'm-0', 'bg-white');
       panel.style.padding = '1rem';
       panel.style.width = '100%';
-      // The source panel is detached from its page and must size to its form,
-      // not retain any inherited fixed/minimum height or flex growth.
+      // Content-driven height with a bounded, scrollable viewport for long forms.
       panel.style.height = 'auto';
       panel.style.minHeight = '0';
       panel.style.maxHeight = 'none';
