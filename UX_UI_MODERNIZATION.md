@@ -1,0 +1,132 @@
+# PMS-VRY UX/UI Modernization Plan
+
+## Objective
+
+Modernize the PMS-VRY web application into a coherent, professional project portfolio and controls workspace. Improve visual consistency, navigation, data presentation, responsive behavior, accessibility, and maintainability while preserving the existing PMIS business rules and Apps Script architecture.
+
+## Design direction
+
+- Enterprise PMIS visual language: restrained navy/indigo, neutral surfaces, clear typography, consistent spacing and status colors.
+- Consistent page and workspace hierarchy; users should always understand which portfolio, project, Module, Activity, or Task they are working in.
+- Content-driven panels and dialogs; do not stretch short forms to fill the viewport.
+- Responsive layouts: single column on phones, two columns on compact screens, and up to three columns for dense forms where appropriate.
+- Consistent loading, empty, success, warning, and error states.
+- Keep dependencies and hosting within the zero-cost constraint; do not introduce paid UI services.
+
+## Work packages and acceptance criteria
+
+### WP-UX01 — Design system and CSS consolidation (Critical)
+
+Scope:
+- Inventory repeated `:root`, theme, header, sidebar, panel, form-control, and responsive CSS rules.
+- Establish a single documented token set for colors, spacing, radii, shadows, typography, and breakpoints.
+- Consolidate duplicate/overriding rules incrementally.
+- Preserve current light/dark theme behavior and reduced-motion support.
+
+Acceptance:
+- No unintended duplicate/conflicting component rules remain in the consolidated areas.
+- Existing screens retain their business functionality and theme behavior.
+- Responsive breakpoints are deliberate and documented.
+
+### WP-UX02 — Navigation and workspace redesign (High)
+
+Scope:
+- Clarify portfolio administration versus project execution.
+- Improve active navigation, page titles, breadcrumbs/context, project identity, and action grouping.
+- Keep Module → Activity → Task terminology consistent.
+
+Acceptance:
+- Navigation state is visually clear.
+- Users can identify their current project/workspace and hierarchy.
+- Mobile navigation remains usable without obscuring primary content.
+
+### WP-UX03 — Standardized modal and form architecture (Critical)
+
+Scope:
+- Inventory all static and dynamically generated Add/Edit/Details dialogs.
+- Standardize modal width tiers, maximum height, internal scrolling, header/footer placement, spacing, button alignment, and responsive behavior.
+- Keep short forms compact and let complex forms use more width only when justified by field density.
+- Standardize dialog labels, Escape/backdrop close behavior where safe, focus handling, and body scroll locking.
+- Ensure the Task form remains a clear, usable Module → optional Activity → Task workflow.
+
+Initial size guidance (subject to content validation):
+- Compact: approximately 34–38rem.
+- Standard: approximately 44–48rem.
+- Wide: approximately 52–56rem.
+- Maximum height: approximately 85vh, with internal scrolling for long content.
+- Mobile: viewport-width minus safe side margins; avoid horizontal overflow.
+
+Acceptance:
+- All Add/Edit dialogs use a documented size tier or a justified exception.
+- Short forms do not show excessive blank space.
+- Long forms scroll internally while dialog actions remain reachable.
+- Dialogs fit phone and desktop viewports.
+- Existing form IDs, handlers, validations, and data payloads remain intact unless separately approved.
+
+### WP-UX04 — Dashboard, tables and data visualization (High)
+
+Scope:
+- Improve KPI hierarchy and visual prioritization.
+- Standardize table headings, row density, number/date alignment, status badges, search/filter/action placement, and empty/loading/error states.
+- Use responsive card or controlled horizontal-scroll patterns for dense tables.
+- Keep financial and schedule data legible and consistently formatted.
+
+Acceptance:
+- Key project health, schedule, progress, financial, and risk information is easy to scan.
+- Table actions and status meanings are consistent.
+- No important data is hidden on smaller screens.
+
+### WP-UX05 — Notifications, validation and accessibility (High)
+
+Scope:
+- Replace inconsistent native alerts/confirms/prompts where feasible with consistent in-app feedback and confirmation patterns.
+- Improve inline validation and actionable error messages.
+- Ensure dialog names, labels, keyboard access, visible focus, focus restoration, and reduced-motion support.
+- Preserve security-sensitive confirmation steps.
+
+Acceptance:
+- Feedback is consistent and specific.
+- Keyboard users can open, use, and close dialogs.
+- Focus is not lost behind a closed dialog.
+- Destructive actions retain appropriate confirmation safeguards.
+
+### WP-UX06 — Frontend performance and maintainability (High)
+
+Scope:
+- Identify repeated inline markup/logic and oversized frontend responsibilities.
+- Separate reusable presentation helpers into Apps Script HTML partials only where this reduces complexity without disrupting deployment.
+- Avoid unnecessary dependencies and load expensive visualization code only where justified.
+- Keep the Apps Script source structure compatible with the existing project.
+
+Acceptance:
+- Changes are incremental and maintainable.
+- No paid dependencies or hosting are introduced.
+- Existing server calls and authorization boundaries remain intact.
+
+## Implementation sequence
+
+WP-UX03 (dialog consistency and the user-reported Add Task panel) → WP-UX01 (design tokens/CSS consolidation) → WP-UX02 (navigation) → WP-UX04 (dashboards/tables) → WP-UX05 (feedback/accessibility) → WP-UX06 (maintainability/performance).
+
+The sequence may be adjusted only when source dependencies or a verified defect make a different order safer. Record the reason in `DEVELOPMENT_STATUS.md`.
+
+## Continuous improvement cycle
+
+1. Assess the current source and record the baseline.
+2. Identify concrete usability defects and affected screens.
+3. Prioritize by user impact, risk, and implementation cost.
+4. Implement a small, reviewable change.
+5. Verify statically and with available tests.
+6. Record actual results and limitations.
+7. Carry forward the next specific improvement.
+
+## Non-regression controls
+
+Do not unintentionally change:
+- Database tabs, headers, schemas, or data migration behavior.
+- Module, Activity, and Task IDs or hierarchy.
+- Scheduling, dependencies, Gantt, progress roll-up, or parent status propagation.
+- Financial, EVM, procurement, reporting, and executive dashboard calculations.
+- Authentication, authorization, Google identity, session handling, and audit trails.
+- Apps Script API contracts and existing integration behavior.
+
+No live spreadsheet, production deployment, role/account mutation, paid service, or merge into `main` without explicit authorization.
