@@ -130,3 +130,36 @@ Do not unintentionally change:
 - Apps Script API contracts and existing integration behavior.
 
 No live spreadsheet, production deployment, role/account mutation, paid service, or merge into `main` without explicit authorization.
+
+## Modal inventory — source audit baseline (2026-12-17)
+
+The current `index.html` contains multiple modal families rather than one universal dialog system. The following are confirmed implementation groups from source inspection; this is an inventory baseline, not a claim that every modal has been runtime-tested.
+
+| Dialog family | Current implementation | UX/UI concern / treatment |
+|---|---|---|
+| Module, Activity, Task | Shared `enableProjectFormModal_` wrapper; compact/standard/wide widths; content-sized shell with bounded scroll | Primary standardization target. Initial sizing/grid changes are committed. Keyboard focus and Escape handling have now been added to this family. |
+| Controls registry, Daily Progress Log, Weekly Report, Team Workload, Procurement, Finance | Same shared project-form wrapper | Reuse shared sizing and interaction behavior; validate each form's field density and footer behavior. |
+| User edit | Static, independently authored modal, max-width 2xl, 85vh scroll | Align width, accessible dialog name, close button label, focus handling, and responsive footer. Preserve user/role behavior. |
+| Record details | Dynamically created read-only modal, max-width 4xl, 92vh outer height with internal content scroll | Standardize viewport cap and focus handling; preserve field-aware read-only presentation. |
+| Executive dashboard | Dynamic wide modal, max-width 5xl, 88vh, flex column with scrollable body | Keep as a justified wide exception; align header/close and keyboard behavior. |
+| Database transfer and overview report builder | Dynamically created compact/medium panels with independent close/remove logic | Normalize viewport-safe shell, header/footer and accessible labels; retain destructive-operation safeguards. |
+| Governance, alerts, schedule risk, PMO digest, digest schedule, escalations, snapshots/templates, cross-work, cutover readiness, client deck | Several dynamically generated administrative/reporting dialogs | Review each for width/height, scroll ownership, close behavior, accessible name, focus restoration and mobile layout. Treat dashboards/decks as justified wide exceptions. |
+
+### Shared project-form accessibility work completed
+
+- Focus is moved into the dialog when opened.
+- Tab and Shift+Tab are contained within the active project-form dialog.
+- Escape closes the topmost active project-form dialog.
+- Focus returns to the element that opened the dialog when closed.
+- Body scrolling remains locked while another visible fixed overlay is still open.
+- The dialog shell has a programmatic focus fallback.
+
+These are source-level changes only. Browser/keyboard acceptance testing remains outstanding. The focus trap is currently scoped to the shared project-form modal family; it is not yet a global modal manager for every independent dialog.
+
+### Remaining WP-UX03 work
+
+1. Apply and test equivalent focus, Escape, focus-return, accessible naming and body-scroll behavior for the user-edit and record-details dialogs.
+2. Audit the independent administrative/reporting dialogs in manageable groups; avoid changing destructive action semantics.
+3. Align responsive width tiers and internal scroll behavior, retaining documented wide exceptions for dashboards and presentation decks.
+4. Validate short and long forms at desktop and narrow mobile viewport sizes.
+5. Run source/static checks and record the limits of any checks that cannot run without the Apps Script browser runtime.
