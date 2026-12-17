@@ -90,3 +90,23 @@ https://github.com/vryburanfh-prog/PMS-VRY.
 Read `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md` first, then verify the live GitHub branch and commit state. Use only the existing development branch
 `pms-modernization/workspace-actions-and-compact-forms`; do not create another development branch and do not merge into `main`.
 Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, inspect the actual current source before editing, preserve all existing business logic/data contracts, and update `DEVELOPMENT_STATUS.md` with commits, changes, verification, limitations, and the next hand-off. Do not claim browser/live-Sheets testing unless it was actually performed.
+
+
+## Latest continuation — 2026-12-18
+
+- Starting branch HEAD: `13e6527a48788939351a3081bc662b04517ae807` (verified against GitHub before editing).
+- Scope: Continue WP-UX03 dynamic Add/Edit template audit; preserve the existing single development branch and zero-cost controls.
+- Reviewed the dynamically generated Controls Registry Add/Edit form template in `index.html`.
+- Corrected generated field labels to use explicit `for` associations matching each generated `reg-f-<field>` input/select ID. This applies across the registry schemas rendered by the shared template.
+- Changed the generated registry form action row to stack buttons on narrow screens and return to a right-aligned row at the small-screen breakpoint. Existing button types, IDs, click handlers, form submit handler, and API calls are unchanged.
+- Implementation commit: `7e572284c55ebd68f7f9e04b5b5ffebbeec30f60`.
+- Static verification: source template contains the generated label association and responsive action-row classes; no form field names, IDs, validation attributes, handlers, payload construction, or server calls were changed.
+- Limitations: no JavaScript parser/runtime, browser visual/keyboard acceptance, Apps Script deployment, live Google Sheets, or mobile device testing was performed.
+- Repository controls: no PR, merge, deployment, paid service, or production data operation. `main` remains unchanged.
+
+### Next continuation actions
+
+1. Continue auditing the remaining dynamically rendered Add/Edit form templates (Daily Progress Log, Weekly Report, Workload, Procurement, Finance and other generated editor surfaces) for label associations, mobile action rows, and spacing. Change only clear presentation/accessibility defects; preserve all data contracts.
+2. Finish independent-dialog width, sticky-header, close-control, and internal-scroll review.
+3. Complete WP-UX03 only after its acceptance evidence is recorded; browser acceptance remains outstanding.
+4. Then begin WP-UX01 CSS consolidation, keeping the approved workstream sequence.
