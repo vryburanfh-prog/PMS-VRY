@@ -16,46 +16,41 @@
 ## Current session
 
 - Session date: 2026-12-18
-- Session scope: Continue WP-UX03; add keyboard/focus behavior to executive, utility, governance, reporting, and administrative dialogs.
-- Starting branch head: `47c0fe55172b24582136bc53c9d8734dacf7e97c`.
-- Implementation commits: `a1b4a304dd2672540f94413ac44a973cf7aace02`, `7de85724654359e3e7bcf88d571373aefbb65ff2`, `7910c32b0e816cc665debee4db8c9cfec81a4349`.
-- UX/UI plan update: `ddc50ffebd4b693c8125595feca4620f01705ff6`.
+- Session scope: Continue WP-UX03; finish the independent overlay inventory review, improve nested-overlay keyboard handling, and normalize the responsive Add/Edit form grids.
+- Starting branch head: `c3deb99822791c9283bf638fd24411886b358f9c`.
+- Implementation commits: `9ef3c7c23a7853b7e879afd228da6c2efd5f202b`, `9b4c1be81517f2618682c271d08e63417b9cc157`, `784a60b22b14f435b93f61e626e3c2456590a257`, `c19e1c3edb13b171ad1e5668f40da30c717e2603`.
+- UX/UI plan update: `095fdf835edd861f1ae36731688506dfb5b80bab`.
 - Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains protected.
 - No pull request, merge, deployment, paid service, or production data operation performed.
 
-
 ## Work completed this session
 
-1. Extended the shared auxiliary-dialog helper to preserve focus when an already-open dialog is refreshed and provide a programmatic focus fallback when a dialog has no focusable controls.
-2. Added focus entry/return, Escape close, Tab/Shift+Tab containment, and body-scroll coordination to the Executive Portfolio Dashboard, Database Transfer, and Project Overview Report Builder.
-3. Extended the same behavior and programmatic accessible names to ten additional independent PMO dialogs: Governance Admin, Alerts, Schedule Risk, PMO Digest, Digest Schedule, Escalations, Snapshots & Templates, Cross-Module Work, Cutover Readiness, and Client Deck.
-4. Added an accessible dialog name to the Executive Portfolio Dashboard.
-5. Routed Database Transfer and Report Builder close/cancel actions through shared cleanup while preserving their remove-on-close lifecycle and existing export/import/reset/report actions.
-6. Updated the UX/UI plan and narrowed the next action to the remaining unregistered dialogs.
-
-1. Normalized responsive overlay gutters for the independent administrative/reporting dialogs in the audited group.
-2. Reduced oversized 88vh/90vh administrative panel shells to 85vh while preserving their flex layout and scrollable content regions.
-3. Updated Database Transfer with a compact sticky header, 85vh maximum height, internal scrolling, accessible dialog naming, and a labeled close control.
-4. Updated Project Overview Report Builder with the same compact viewport-safe shell and accessible dialog/close labels.
-5. Preserved existing database backup, template export, import, start-fresh confirmation, and report-generation handlers. No destructive-action semantics were changed.
-6. Updated `UX_UI_MODERNIZATION.md` with the dialog audit results and remaining work.
-
+1. Audited all fixed overlay patterns in `index.html`. The 15 named static/dynamic overlays and the generated project-form modal family are represented in the shared keyboard handler; no additional fixed modal family was found.
+2. Improved topmost overlay selection: visible overlays are now sorted by computed z-index before Escape and Tab/Shift+Tab handling. This avoids relying solely on DOM insertion order when a higher-layer dialog such as Record Details is opened over another panel.
+3. Improved the Gantt Quick Edit drawer as a non-modal region: added an accessible region name, focus to its first editable control when opened, an explicitly named close action, and a mobile-first one/two/three-column layout. Its existing `apiQuickUpdateGanttActivity` call is unchanged.
+4. Standardized the nine shared Add/Edit forms to mobile-first responsive grids:
+   - Three columns at desktop for Module, Activity, Task, Controls Registry, and Daily Progress Log.
+   - Four columns at desktop for Weekly Report, Team Workload, Procurement, and Finance.
+   - Field spans now adapt to the small and large breakpoints instead of using desktop-only `md:col-span` assumptions.
+5. Preserved the form IDs, submit handlers, field definitions, and existing server/API operations.
+6. Updated `UX_UI_MODERNIZATION.md` and this hand-off record.
 
 ## Verification and limitations
 
-- Re-verified active branch before editing: `47c0fe55172b24582136bc53c9d8734dacf7e97c`; `main` remained at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
-- Static checks confirmed all 13 independent executive/utility/admin dialogs route through the shared opener and close behavior, are registered for Escape/Tab handling, and have programmatic accessible names. Existing server-action references for data transfer, reporting, governance, alerts, scheduling, digest, escalations, snapshots, cross-work, cutover, and client deck remain present.
-- Additional source checks confirmed close/cancel actions use shared cleanup and the auxiliary helper does not steal focus when an already-open dialog is refreshed.
-- Latest implementation commit: `7910c32b0e816cc665debee4db8c9cfec81a4349`; preceding implementation commits: `7de85724654359e3e7bcf88d571373aefbb65ff2`, `a1b4a304dd2672540f94413ac44a973cf7aace02`; UX/UI plan update: `4644e9f97f61e905ac04bf162ca88bdb0aee3d3d`.
-- This was source inspection/static string verification, not a JavaScript parser or runtime test. No browser/keyboard acceptance was performed; focus order and nested-overlay behavior still require in-app validation.
-- Browser/keyboard testing, responsive visual acceptance, Apps Script deployment, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
-- No changes to backend Apps Script files, database schema, authentication, authorization, or business calculations.
-
+- Re-verified active branch before editing: `c3deb99822791c9283bf638fd24411886b358f9c`; `main` remained at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Static checks confirmed all 13 independent executive/utility/admin dialogs remain registered for shared Escape/Tab handling and have programmatic accessible names.
+- Static checks confirmed topmost-overlay selection uses computed z-index, Gantt Quick Edit retains its existing update API call, and all nine shared Add/Edit forms use the intended responsive grids with no remaining `md:col-span` overrides in those forms.
+- Static checks confirmed the existing form submit-handler references remain present.
+- Latest implementation commit: `c19e1c3edb13b171ad1e5668f40da30c717e2603`; preceding implementation commits: `784a60b22b14f435b93f61e626e3c2456590a257`, `9b4c1be81517f2618682c271d08e63417b9cc157`, `9ef3c7c23a7853b7e879afd228da6c2efd5f202b`.
+- This was source inspection and static string verification, not a JavaScript parser or runtime test. No browser/keyboard acceptance or responsive visual review was performed.
+- Browser testing, Apps Script deployment, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
+- No backend Apps Script files, database schema, authentication, authorization, or business calculations were changed.
 
 ## Known issues / carry-forward
 
 - User previously reported excess unused space in some pop-up panels and specifically raised the Add Task panel. Confirm the revised layout in the actual Apps Script web app.
-- Review every Add/Edit dialog, including user edit, registry, reporting, procurement, finance, record details, dashboard and administrative dialogs. They currently have mixed implementations and size conventions.
+- The nine shared project Add/Edit forms now have consistent responsive grid behavior, but visual height and content density still require browser review.
+- Review static Add/Edit panels and templates outside the nine shared project-form dialogs; some use independent markup and may still have inconsistent action rows, labels, and spacing.
 - Keep the previously reported Users & Permissions behavior defects visible as separate functional issues; do not assume this UI work fixes them:
   - Add User persistence/verification mismatch.
   - Edit/delete/deactivate confirmation mismatch for some records.
@@ -65,12 +60,11 @@
 
 ## Next actions
 
-1. Continue WP-UX03 by applying accessible focus entry/return, Escape handling, and Tab containment to the remaining independent administrative dialogs without disrupting stacked overlays.
-2. Review modal widths, sticky headers, close controls, internal scroll ownership, and narrow-screen layouts; preserve justified wide dashboard/deck exceptions.
-3. Review Add/Edit forms for consistent content-driven height and removal of excessive blank space.
+1. Review static Add/Edit panels and templates outside the nine shared project-form dialogs; align action rows, labels, and responsive spacing without changing field/API behavior.
+2. Complete the WP-UX03 width, sticky-header, close-control, internal-scroll, and content-driven-height review while retaining justified wide dashboard/deck exceptions.
+3. Validate short and long forms at desktop and narrow mobile viewport sizes when browser acceptance becomes available.
 4. Run available source/static checks and record exact limits; do not claim browser acceptance without testing.
 5. Once WP-UX03 is stable, begin WP-UX01 CSS consolidation.
-
 
 ## Session closure template
 
