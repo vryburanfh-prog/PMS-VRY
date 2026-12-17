@@ -207,3 +207,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Standardized all five action rows for narrow screens: Reset and Save controls stack and use full width on mobile, then align right in a row at larger widths. The Finance action row now spans its responsive grid.
 - Existing form/control IDs, required attributes, submit/reset handlers, API calls, and payload behavior were preserved.
 - Static source verification only; visual, keyboard, and Apps Script runtime acceptance remains outstanding.
+
+
+### WP-UX03 continuation — hierarchy forms and independent dialog refinement (2026-12-18)
+
+- The Module, Activity, and Task Add/Edit forms now expose accessible names for all 30 visible controls (7, 8, and 15 respectively). This includes selects and date inputs, which previously relied on placeholders, option text, or title attributes.
+- The three hierarchy-form action rows now stack on narrow screens; Reset, Cancel Edit, and Save controls are full-width on mobile and auto-width at the small breakpoint and above.
+- The Client Presentation Generator now has four explicit label/control associations, a one/two/three-column responsive field grid, responsive content padding with contained vertical scrolling, and a header that stacks on narrow screens.
+- Eleven independent administrative/reporting dialog headers now use a responsive stacked-to-horizontal layout and smaller mobile gutters. Existing dialog width tiers, 85vh viewport caps, and internal scroll regions are retained.
+- Existing IDs, required attributes, submit/reset handlers, API calls, payloads, and business logic were preserved.
+- Static verification only: 30/30 hierarchy controls have accessible names; all four Client Deck labels are associated; all 11 targeted independent dialog headers have the responsive layout class; the hierarchy forms retain responsive action rows. No browser, keyboard, JavaScript runtime, Apps Script, or mobile-device acceptance was performed.
