@@ -1387,7 +1387,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
     function openAuxiliaryModal_(modal) {
       if (!modal) return;
       const state = AUXILIARY_MODAL_STATE_[modal.id] || (AUXILIARY_MODAL_STATE_[modal.id] = {});
-      state.returnFocus = document.activeElement;
+      if (modal.classList.contains('hidden')) state.returnFocus = document.activeElement;
       modal.classList.remove('hidden');
       document.body.classList.add('overflow-hidden');
       const focusable = getProjectModalFocusable_(modal);
