@@ -312,7 +312,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Progress Weighting Method</label>
               <select id="p-method" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                <option value="Approved Activity Weights">Approved Activity Weights</option>
+                <option value="Approved Task Weights">Approved Task Weights</option>
                 <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
@@ -842,9 +842,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const body = document.getElementById('ws-tab-content');
       APP_STATE.projectOverviewData = data;
       const filterOptions = [
-        '<option value="ALL_MAIN">All Main WBS</option>',
-        '<optgroup label="Specific Main WBS">' + main.map(x => `<option value="MAIN:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>',
-        '<optgroup label="Specific Sub WBS">' + subs.map(x => `<option value="SUB:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>'
+        '<option value="ALL_MAIN">All Module</option>',
+        '<optgroup label="Specific Module">' + main.map(x => `<option value="MAIN:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>',
+        '<optgroup label="Specific Activity">' + subs.map(x => `<option value="SUB:${escapeHtmlSafe_(x.id)}">${escapeHtmlSafe_(x.id)} — ${escapeHtmlSafe_(x.name)}</option>`).join('') + '</optgroup>'
       ].join('');
       body.innerHTML = `
         <div class="space-y-5 text-xs">
@@ -888,7 +888,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             </div>
             ${narrative.length ? narrative.map(r => `<article class="border-t py-4 first:border-t-0">
               <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-                <div class="min-w-0 flex-1"><h4 class="font-bold text-sm">Project Module: ${escapeHtmlSafe_(r.Project_Module || 'Unnamed Main WBS')}</h4>
+                <div class="min-w-0 flex-1"><h4 class="font-bold text-sm">Project Module: ${escapeHtmlSafe_(r.Project_Module || 'Unnamed Module')}</h4>
                   <p class="text-slate-600 mt-1">Project Module Lead: ${escapeHtmlSafe_(r.Project_Module_Lead || '—')}</p>
                   <p class="text-slate-600">Reporting Week: ${escapeHtmlSafe_(r.Reporting_Week || data.currentReportingWeek || '—')}</p>
                 </div>
@@ -902,12 +902,12 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-3">
                 <div><strong>Key Accomplishments</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Key_Accomplishments || '—')}</p></div>
-                <div><strong>Ongoing Activities</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Ongoing_Activities || '—')}</p></div>
+                <div><strong>Ongoing Tasks</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Ongoing_Tasks || '—')}</p></div>
                 <div><strong>Major Concerns / Risks</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Major_Concerns_Risks || '—')}</p></div>
                 <div><strong>Management Attention Required</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Management_Attention_Required || '—')}</p></div>
                 <div class="md:col-span-2"><strong>Next Steps (Upcoming Week)</strong><p class="mt-1 whitespace-pre-wrap">${escapeHtmlSafe_(r.Next_Steps || '—')}</p></div>
               </div>
-            </article>`).join('') : '<p class="text-slate-500 py-3">No Main WBS modules have been configured for this project.</p>'}
+            </article>`).join('') : '<p class="text-slate-500 py-3">No Modules have been configured for this project.</p>'}
           </div>
           <div class="text-slate-500"><strong>Contract:</strong> ${escapeHtmlSafe_(p.Contract_Start_Date || '—')} → ${escapeHtmlSafe_(p.Contract_Completion_Date || '—')} · <strong>Forecast completion:</strong> ${escapeHtmlSafe_(p.Forecast_Completion_Date || '—')}</div>
           <div><strong>Description:</strong> ${escapeHtmlSafe_(p.Project_Description || 'No description provided.')}</div><div><strong>Remarks:</strong> ${escapeHtmlSafe_(p.Remarks || 'None.')}</div>
@@ -922,7 +922,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         data: { labels: ['Actual output', 'Remaining to 100%'], datasets: [{ data: [actual, 100 - actual], backgroundColor: ['#4f46e5', '#e8edf4'], borderWidth: 0, hoverOffset: 3 }] },
         options: { maintainAspectRatio: false, responsive: true, cutout: '76%', layout: { padding: 8 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 18 } }, tooltip: { callbacks: { label: c => c.label + ': ' + Number(c.raw || 0).toFixed(1) + '%' } } } }
       });
-      const method = String(p.Progress_Method || 'Approved Activity Weights');
+      const method = String(p.Progress_Method || 'Approved Task Weights');
       const manualMode = method === 'Manually Approved WBS Weights';
       const earnedRows = getOverviewWeightedRows_('ALL_MAIN');
       const earnedTotal = Math.max(0, Math.min(100, earnedRows.reduce((sum, row) => sum + (Number(row.earned) || 0), 0)));
@@ -938,7 +938,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const activities = data.activities || [];
       const byId = new Map(main.map(x => [String(x.id), x]));
       const subById = new Map(subs.map(x => [String(x.id), x]));
-      const method = String((data.project || {}).Progress_Method || 'Approved Activity Weights');
+      const method = String((data.project || {}).Progress_Method || 'Approved Task Weights');
       const basis = (item, isActivity) => {
         if (method === 'Quantity-Based Accomplishment') return Math.max(0, Number(item.targetQuantity ?? item.Target_Quantity) || 0);
         if (method === 'Duration-Based Weighting') return Math.max(0, Number(item.baselineDuration ?? item.Baseline_Duration) || 0);
@@ -974,7 +974,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         : (mainBasisTotal > 0 ? basis(item, false) / mainBasisTotal * 100 : 0);
 
       if (selected === 'ALL_MAIN') {
-        return main.map(x => { const w = effectiveMainWeight(x); return { id: x.id, name: x.name || x.id, level: 'Main WBS', weight: w, earned: earned(w, x.progress), progress: Number(x.progress) || 0, status: x.status || '' }; });
+        return main.map(x => { const w = effectiveMainWeight(x); return { id: x.id, name: x.name || x.id, level: 'Module', weight: w, earned: earned(w, x.progress), progress: Number(x.progress) || 0, status: x.status || '' }; });
       }
       if (selected.startsWith('MAIN:')) {
         const id = selected.slice(5);
@@ -985,10 +985,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         const mainWeight = effectiveMainWeight(m);
         childSubs.forEach(sub => {
           const effectiveSubWeight = mainWeight * (method === 'Manually Approved WBS Weights' ? Number(sub.weight || 0) / 100 : mainPeerShare(sub, id, false));
-          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Sub WBS', weight: effectiveSubWeight, earned: earned(effectiveSubWeight, sub.progress), progress: Number(sub.progress) || 0, status: sub.status || '' });
+          rows.push({ id: sub.id, name: sub.name || sub.id, level: 'Activity', weight: effectiveSubWeight, earned: earned(effectiveSubWeight, sub.progress), progress: Number(sub.progress) || 0, status: sub.status || '' });
         });
-        // Level 2 direct activities are peers of Sub WBS under the selected Main WBS.
-        // Activities linked to a Sub WBS are Level 3 and appear only when that Sub WBS is selected.
+        // Level 2 direct activities are peers of Activity under the selected Module.
+        // Tasks linked to a Activity are Level 3 and appear only when that Activity is selected.
         activities.filter(a => {
           const linkedSubId = String(a.subWbsId || '').trim();
           const linkedSub = linkedSubId ? subById.get(linkedSubId) : null;
@@ -996,7 +996,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           return activityMainId === id && !linkedSubId;
         }).forEach(a => {
           const effectiveWeight = effectiveActivityWeight(a);
-          rows.push({ id: a.id, name: a.name || a.id, level: 'Level 2 Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' });
+          rows.push({ id: a.id, name: a.name || a.id, level: 'Level 2 Task', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' });
         });
         return rows;
       }
@@ -1006,7 +1006,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         if (!sub) return [];
         return activities.filter(a => String(a.subWbsId) === id).map(a => {
           const effectiveWeight = effectiveActivityWeight(a);
-          return { id: a.id, name: a.name || a.id, level: 'Level 3 Activity', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' };
+          return { id: a.id, name: a.name || a.id, level: 'Level 3 Task', weight: effectiveWeight, earned: earned(effectiveWeight, a.progress), progress: Number(a.progress) || 0, status: a.status || '' };
         });
       }
       return [];
@@ -1126,11 +1126,11 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     function renderWbsScheduleSkeleton() {
       document.getElementById('ws-tab-content').innerHTML = `
         <div class="space-y-4 text-xs">
-          <div class="text-right text-xs font-semibold text-slate-500">Fixed hierarchy: Main WBS → Level 2 Activities / Sub WBS → Level 3 Activities</div>
+          <div class="text-right text-xs font-semibold text-slate-500">Fixed hierarchy: Module → Level 2 Tasks / Activity → Level 3 Tasks</div>
           <div id="wbs-structure-panels" class="hidden space-y-4">
-          <!-- Main WBS Form -->
+          <!-- Module Form -->
           <div class="p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Main WBS (Level 1 Module)</h3>
+            <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Module (Level 1)</h3>
             <form id="main-wbs-form" onsubmit="handleSaveMainWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="mwbs-id">
               <input type="text" id="mwbs-name" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
@@ -1148,20 +1148,20 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               <div class="md:col-span-2 flex gap-2 justify-end">
                 <button type="button" onclick="resetMainWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="mwbs-cancel-edit" onclick="resetMainWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="mwbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Main WBS</button>
+                <button type="submit" id="mwbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Module</button>
               </div>
             </form>
           </div>
 
-          <!-- Sub WBS Form -->
+          <!-- Activity Form -->
           <div id="wbs-sub-panel" class="p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Sub WBS (Level 2 Task)</h3>
+            <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Activity (Level 2)</h3>
             <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="swbs-id">
               <select id="swbs-parent" required class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
-                <option value="">-- Select Parent Main WBS * --</option>
+                <option value="">-- Select Parent Module * --</option>
               </select>
-              <input type="text" id="swbs-name" required placeholder="Sub WBS Task Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
+              <input type="text" id="swbs-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
               <input type="text" id="swbs-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="number" step="0.01" id="swbs-weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="date" id="swbs-b-start" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1176,24 +1176,24 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               <div class="md:col-span-2 flex gap-2 justify-end">
                 <button type="button" onclick="resetSubWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="swbs-cancel-edit" onclick="resetSubWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="swbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Sub WBS</button>
+                <button type="submit" id="swbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Activity</button>
               </div>
             </form>
           </div>
 
           </div>
-          <!-- Schedule Activity Form -->
+          <!-- Task Form -->
           <div id="schedule-activity-panel" class="hidden mt-4 p-4 rounded border border-slate-200 bg-slate-50/60">
-            <h3 id="act-form-title" class="font-bold text-slate-800 mb-2">3. Add Schedule Activity & Dependency</h3>
+            <h3 id="act-form-title" class="font-bold text-slate-800 mb-2">3. Add Task & Dependency</h3>
             <form id="activity-form" onsubmit="handleSaveActivity(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
               <input type="hidden" id="act-id">
               <select id="act-main-wbs" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
-                <option value="">-- Main WBS --</option>
+                <option value="">-- Module --</option>
               </select>
               <select id="act-sub-wbs" class="border rounded px-2.5 py-1.5 bg-white">
-                <option value="">-- Main WBS only / optional Sub WBS --</option>
+                <option value="">-- Module only / optional Activity --</option>
               </select>
-              <input type="text" id="act-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
+              <input type="text" id="act-name" required placeholder="Task Name *" class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
               <input type="text" id="act-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="number" step="0.01" id="act-weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
               <input type="number" step="0.01" id="act-target-qty" placeholder="Target Qty" class="border rounded px-2.5 py-1.5 bg-white">
@@ -1221,14 +1221,14 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
               <div class="md:col-span-6 flex flex-wrap items-center justify-end gap-2 pt-1">
                 <button type="button" onclick="resetActivityForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="act-cancel-edit" onclick="resetActivityForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="act-submit" class="px-4 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">Save Activity</button>
+                <button type="submit" id="act-submit" class="px-4 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">Save Task</button>
               </div>
             </form>
           </div>
 
-          <!-- Hierarchical WBS & Activities Tree Table -->
+          <!-- Hierarchical Module, Activity & Task Hierarchy Table -->
           <div>
-            <h3 class="font-bold text-slate-800 mb-2">Hierarchical WBS & Schedule Tree</h3>
+            <h3 class="font-bold text-slate-800 mb-2">Hierarchical Module, Activity & Task Hierarchy</h3>
             <div class="overflow-x-auto border rounded-lg border-slate-200">
               <table class="w-full text-left border-collapse">
                 <thead>
@@ -1269,9 +1269,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           </div>
         </div>
       `;
-      enableProjectFormModal_('main-wbs-form', '+ Add Main WBS', 'Main WBS');
-      enableProjectFormModal_('sub-wbs-form', '+ Add Sub WBS', 'Sub WBS');
-      enableProjectFormModal_('activity-form', '+ Add Schedule Activity', 'Schedule Activity');
+      enableProjectFormModal_('main-wbs-form', '+ Add Module', 'Module');
+      enableProjectFormModal_('sub-wbs-form', '+ Add Activity', 'Activity');
+      enableProjectFormModal_('activity-form', '+ Add Task', 'Task');
     }
 
     function loadProjectWbsSchedule() {
@@ -1286,7 +1286,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           const subPanel = document.getElementById('wbs-sub-panel');
           const activitySubSelect = document.getElementById('act-sub-wbs');
           if (structurePanel) structurePanel.classList.toggle('hidden', !res.canManageWbs);
-          if (activityPanel) activityPanel.classList.toggle('hidden', !res.canCreateActivities);
+          if (activityPanel) activityPanel.classList.toggle('hidden', !res.canCreateTasks);
           if (subPanel) subPanel.classList.remove('hidden');
           if (activitySubSelect) activitySubSelect.classList.remove('hidden');
           populateWbsDropdowns();
@@ -1305,11 +1305,11 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       if (!parentSel) return;
 
       const mainOpts = mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.Main_WBS_ID)}">${escapeHtmlSafe_(m.Main_WBS_ID)}: ${escapeHtmlSafe_(m.Module_Name)}</option>`).join('');
-      parentSel.innerHTML = '<option value="">-- Select Parent Main WBS * --</option>' + mainOpts;
-      actMainSel.innerHTML = '<option value="">-- Main WBS --</option>' + mainOpts;
+      parentSel.innerHTML = '<option value="">-- Select Parent Module * --</option>' + mainOpts;
+      actMainSel.innerHTML = '<option value="">-- Module --</option>' + mainOpts;
 
       const subOpts = subWbs.map(s => `<option value="${escapeHtmlSafe_(s.Sub_WBS_ID)}">${escapeHtmlSafe_(s.Sub_WBS_ID)}: ${escapeHtmlSafe_(s.Task_Name)}</option>`).join('');
-      actSubSel.innerHTML = '<option value="">-- Main WBS only / optional Sub WBS --</option>';
+      actSubSel.innerHTML = '<option value="">-- Module only / optional Activity --</option>';
     }
 
     function toggleMainWbsCollapse(mainId) {
@@ -1326,7 +1326,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     // Team Member ownership restrictions are enforced again by the save API.
     function canEditScheduleActivity_(activity) {
       const data = APP_STATE && APP_STATE.wbsData;
-      if (!data || !data.canEditActivities) return false;
+      if (!data || !data.canEditTasks) return false;
       return true;
     }
 
@@ -1346,7 +1346,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         html += `
           <tr class="bg-indigo-50/40 font-semibold text-slate-900">
             <td class="py-2 px-3 font-mono">
-              <button type="button" aria-label="${collapsed ? 'Expand' : 'Collapse'} Main WBS ${escapeHtmlSafe_(m.Main_WBS_ID)}" aria-expanded="${!collapsed}" title="${collapsed ? 'Expand' : 'Collapse'} Main WBS" onclick="toggleMainWbsCollapse(${safeJsArg_(m.Main_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${collapsed ? '▸' : '▾'}</button>
+              <button type="button" aria-label="${collapsed ? 'Expand' : 'Collapse'} Module ${escapeHtmlSafe_(m.Main_WBS_ID)}" aria-expanded="${!collapsed}" title="${collapsed ? 'Expand' : 'Collapse'} Module" onclick="toggleMainWbsCollapse(${safeJsArg_(m.Main_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${collapsed ? '▸' : '▾'}</button>
               ${m.Main_WBS_ID}
             </td>
             <td class="py-2 px-3">${escapeHtmlSafe_(m.Module_Name)}</td>
@@ -1361,7 +1361,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         `;
 
         if (!collapsed) {
-          // Level 2 schedule activities are direct children of Main WBS, alongside Sub WBS nodes.
+          // Level 2 schedule activities are direct children of Module, alongside Activity nodes.
           const directMainActs = activities.filter(a => String(a.Main_WBS_ID) === String(m.Main_WBS_ID) && !a.Sub_WBS_ID);
           directMainActs.forEach(a => {
             const critBadge = String(a.Is_Critical).toUpperCase() === 'TRUE' ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">CP</span>' : '';
@@ -1372,7 +1372,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             const subCollapsed = Boolean(APP_STATE.collapsedSubIds[s.Sub_WBS_ID]);
             html += `
               <tr class="bg-white text-slate-800">
-                <td class="py-1.5 px-3 pl-8 font-mono text-slate-600"><button type="button" aria-label="${subCollapsed ? 'Expand' : 'Collapse'} Sub WBS ${escapeHtmlSafe_(s.Sub_WBS_ID)}" aria-expanded="${!subCollapsed}" title="${subCollapsed ? 'Expand' : 'Collapse'} Sub WBS" onclick="toggleSubWbsCollapse(${safeJsArg_(s.Sub_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${subCollapsed ? '▸' : '▾'}</button>↳ ${escapeHtmlSafe_(s.Sub_WBS_ID)}</td>
+                <td class="py-1.5 px-3 pl-8 font-mono text-slate-600"><button type="button" aria-label="${subCollapsed ? 'Expand' : 'Collapse'} Activity ${escapeHtmlSafe_(s.Sub_WBS_ID)}" aria-expanded="${!subCollapsed}" title="${subCollapsed ? 'Expand' : 'Collapse'} Activity" onclick="toggleSubWbsCollapse(${safeJsArg_(s.Sub_WBS_ID)})" class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900">${subCollapsed ? '▸' : '▾'}</button>↳ ${escapeHtmlSafe_(s.Sub_WBS_ID)}</td>
                 <td class="py-1.5 px-3 font-medium">${escapeHtmlSafe_(s.Task_Name)}</td>
                 <td class="py-1.5 px-3">${escapeHtmlSafe_(s.Responsible_Person || '-')}</td>
                 <td class="py-1.5 px-3">${s.WBS_Weight || 0}</td>
@@ -1410,8 +1410,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     }
 
     function archiveWbsRecord_(recordType, recordId, archiveFlag) {
-      const label = recordType === 'main' ? 'Main WBS' : recordType === 'sub' ? 'Sub WBS' : 'Activity';
-      const reason = prompt(`Reason for archiving ${label} ${recordId}:`, 'Archived from Hierarchical WBS & Schedule Tree');
+      const label = recordType === 'main' ? 'Module' : recordType === 'sub' ? 'Activity' : 'Task';
+      const reason = prompt(`Reason for archiving ${label} ${recordId}:`, 'Archived from Hierarchical Module, Activity & Task Hierarchy');
       if (reason === null) return;
       if (!confirm(`Archive ${label} ${recordId}? It will be hidden from the active WBS tree but retained in the database.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
@@ -1420,8 +1420,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     }
 
     function deleteWbsRecord_(recordType, recordId) {
-      const label = recordType === 'main' ? 'Main WBS' : recordType === 'sub' ? 'Sub WBS' : 'Activity';
-      const reason = prompt(`Reason for permanently deleting ${label} ${recordId}:`, 'Deleted from Hierarchical WBS & Schedule Tree');
+      const label = recordType === 'main' ? 'Module' : recordType === 'sub' ? 'Activity' : 'Task';
+      const reason = prompt(`Reason for permanently deleting ${label} ${recordId}:`, 'Deleted from Hierarchical Module, Activity & Task Hierarchy');
       if (reason === null) return;
       if (!confirm(`Permanently delete ${label} ${recordId}? This cannot be undone. Records with child items or active schedule dependencies cannot be deleted.`)) return;
       PMS_SERVER_RUN.withSuccessHandler(() => loadProjectWbsSchedule())
@@ -1469,7 +1469,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     function editMainWbs(id) {
       if (!APP_STATE.wbsData || !APP_STATE.wbsData.canManageWbs) return;
       const item = APP_STATE.wbsData.mainWbs.find(x => String(x.Main_WBS_ID) === String(id));
-      if (!item) return alert('The selected Main WBS record could not be found. Refresh and try again.');
+      if (!item) return alert('The selected Module record could not be found. Refresh and try again.');
       setWbsFormValue_('mwbs-id', item.Main_WBS_ID);
       setWbsFormValue_('mwbs-name', item.Module_Name);
       setWbsFormValue_('mwbs-lead', item.Responsible_Team_Lead);
@@ -1478,14 +1478,14 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       setWbsFormValue_('mwbs-b-end', item.Baseline_Finish_Date);
       setWbsFormValue_('mwbs-status', item.Status || 'Not Started');
       setWbsFormValue_('mwbs-remarks', item.Remarks);
-      setWbsEditMode_('mwbs', id, 'Edit Main WBS: ' + id, 'Update Main WBS');
+      setWbsEditMode_('mwbs', id, 'Edit Module: ' + id, 'Update Module');
       openProjectFormModal_('main-wbs-form');
     }
 
     function editSubWbs(id) {
       if (!APP_STATE.wbsData || !APP_STATE.wbsData.canManageWbs) return;
       const item = APP_STATE.wbsData.subWbs.find(x => String(x.Sub_WBS_ID) === String(id));
-      if (!item) return alert('The selected Sub WBS record could not be found. Refresh and try again.');
+      if (!item) return alert('The selected Activity record could not be found. Refresh and try again.');
       setWbsFormValue_('swbs-id', item.Sub_WBS_ID);
       setWbsFormValue_('swbs-parent', item.Parent_Main_WBS_ID);
       setWbsFormValue_('swbs-name', item.Task_Name);
@@ -1495,14 +1495,14 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       setWbsFormValue_('swbs-b-end', item.Baseline_Finish_Date);
       setWbsFormValue_('swbs-dep-type', item.Dependency_Type || 'FS');
       setWbsFormValue_('swbs-lag', item.Lag_Or_Lead);
-      setWbsEditMode_('swbs', id, 'Edit Sub WBS: ' + id, 'Update Sub WBS');
+      setWbsEditMode_('swbs', id, 'Edit Activity: ' + id, 'Update Activity');
       openProjectFormModal_('sub-wbs-form');
     }
 
     function editActivity(id) {
-      if (!APP_STATE.wbsData || !APP_STATE.wbsData.canEditActivities) return;
+      if (!APP_STATE.wbsData || !APP_STATE.wbsData.canEditTasks) return;
       const item = APP_STATE.wbsData.activities.find(x => String(x.Activity_ID) === String(id));
-      if (!item) return alert('The selected Activity could not be found. Refresh and try again.');
+      if (!item) return alert('The selected Task could not be found. Refresh and try again.');
       setWbsFormValue_('act-id', item.Activity_ID);
       setWbsFormValue_('act-main-wbs', item.Main_WBS_ID);
       onActivityMainWbsChange(item.Main_WBS_ID || '');
@@ -1521,7 +1521,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       setWbsFormValue_('act-status', item.Status || 'Not Started');
       const critical = document.getElementById('act-critical');
       if (critical) critical.checked = String(item.Is_Critical).toUpperCase() === 'TRUE';
-      setWbsEditMode_('act', id, 'Edit Schedule Activity: ' + id, 'Update Activity');
+      setWbsEditMode_('act', id, 'Edit Task: ' + id, 'Update Task');
       openProjectFormModal_('activity-form');
     }
 
@@ -1539,7 +1539,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         Remarks: document.getElementById('mwbs-remarks').value
       };
       PMS_SERVER_RUN
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Main WBS.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
+        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Module.'); resetMainWbsForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveMainWbs(payload);
     }
@@ -1547,8 +1547,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     function resetMainWbsForm() {
       document.getElementById('main-wbs-form').reset();
       document.getElementById('mwbs-id').value = '';
-      document.getElementById('mwbs-form-title').textContent = '1. Add Main WBS (Level 1 Module)';
-      document.getElementById('mwbs-submit').textContent = 'Save Main WBS';
+      document.getElementById('mwbs-form-title').textContent = '1. Add Module (Level 1)';
+      document.getElementById('mwbs-submit').textContent = 'Save Module';
       document.getElementById('mwbs-cancel-edit').classList.add('hidden');
     }
 
@@ -1567,7 +1567,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         Lag_Or_Lead: document.getElementById('swbs-lag').value
       };
       PMS_SERVER_RUN
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Sub WBS.'); resetSubWbsForm(); loadProjectWbsSchedule(); })
+        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Activity.'); resetSubWbsForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveSubWbs(payload);
     }
@@ -1575,8 +1575,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     function resetSubWbsForm() {
       document.getElementById('sub-wbs-form').reset();
       document.getElementById('swbs-id').value = '';
-      document.getElementById('swbs-form-title').textContent = '2. Add Sub WBS (Level 2 Task)';
-      document.getElementById('swbs-submit').textContent = 'Save Sub WBS';
+      document.getElementById('swbs-form-title').textContent = '2. Add Activity (Level 2)';
+      document.getElementById('swbs-submit').textContent = 'Save Activity';
       document.getElementById('swbs-cancel-edit').classList.add('hidden');
     }
 
@@ -1585,7 +1585,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       if (!subSel) return;
       subSel.value = '';
       const rows = (APP_STATE.wbsData && APP_STATE.wbsData.subWbs || []).filter(x => String(x.Parent_Main_WBS_ID) === String(mainId));
-      subSel.innerHTML = '<option value="">-- Main WBS only (optional Sub WBS) --</option>' + rows.map(x => `<option value="${escapeHtmlSafe_(x.Sub_WBS_ID)}">${escapeHtmlSafe_(x.Sub_WBS_ID)}: ${escapeHtmlSafe_(x.Task_Name)}</option>`).join('');
+      subSel.innerHTML = '<option value="">-- Module only (optional Activity) --</option>' + rows.map(x => `<option value="${escapeHtmlSafe_(x.Sub_WBS_ID)}">${escapeHtmlSafe_(x.Sub_WBS_ID)}: ${escapeHtmlSafe_(x.Task_Name)}</option>`).join('');
     }
 
     function saveWbsDepth_() { return; // WBS hierarchy is fixed at two tiers.
@@ -1613,7 +1613,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         Is_Critical: document.getElementById('act-critical').checked
       };
       PMS_SERVER_RUN
-        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Activity.'); resetActivityForm(); loadProjectWbsSchedule(); })
+        .withSuccessHandler(res => { if (res && res.success === false) return alert(res.error || 'Unable to save Task.'); resetActivityForm(); loadProjectWbsSchedule(); })
         .withFailureHandler(err => alert('Error: ' + err.message))
         .apiSaveActivity(payload);
     }
@@ -1621,8 +1621,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     function resetActivityForm() {
       document.getElementById('activity-form').reset();
       document.getElementById('act-id').value = '';
-      document.getElementById('act-form-title').textContent = '3. Add Schedule Activity & Dependency';
-      document.getElementById('act-submit').textContent = 'Save Activity';
+      document.getElementById('act-form-title').textContent = '3. Add Task & Dependency';
+      document.getElementById('act-submit').textContent = 'Save Task';
       document.getElementById('act-cancel-edit').classList.add('hidden');
     }
 
@@ -1635,7 +1635,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             <div id="gantt-rollup-controls" class="flex flex-wrap items-center gap-2">
               <label class="font-semibold text-slate-700">Weighting Method:</label>
               <select id="gantt-weight-method" class="border border-slate-300 rounded px-2.5 py-1.5 bg-white">
-                <option value="Approved Activity Weights">Approved Activity Weights</option>
+                <option value="Approved Task Weights">Approved Task Weights</option>
                 <option value="Quantity-Based Accomplishment">Quantity-Based Accomplishment</option>
                 <option value="Duration-Based Weighting">Duration-Based Weighting</option>
                 <option value="Manually Approved WBS Weights">Manually Approved WBS Weights</option>
@@ -1690,10 +1690,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
             <div class="p-8 text-center text-slate-400">Loading Gantt schedule & baselines...</div>
           </div>
 
-          <!-- Quick Activity Date / Progress Drawer (Appears when clicking a bar) -->
+          <!-- Quick Task Date / Progress Drawer (Appears when clicking a bar) -->
           <div id="gantt-edit-panel" class="hidden p-4 rounded-lg bg-amber-50/70 border border-amber-200">
             <div class="flex items-center justify-between mb-2">
-              <h4 class="font-bold text-slate-900" id="ge-title">Edit Activity Schedule</h4>
+              <h4 class="font-bold text-slate-900" id="ge-title">Edit Task Schedule</h4>
               <button onclick="document.getElementById('gantt-edit-panel').classList.add('hidden')" class="text-slate-500 hover:text-slate-800">✕ Close</button>
             </div>
             <form onsubmit="submitGanttQuickEdit(event)" class="grid grid-cols-2 md:grid-cols-6 gap-2.5">
@@ -1947,7 +1947,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         rows.push(buildActivityGanttRow(a, baselineLookup, dependencies));
       });
 
-      const selectedMethod = String(APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method || document.getElementById('gantt-weight-method')?.value || 'Approved Activity Weights');
+      const selectedMethod = String(APP_STATE.ganttData.project && APP_STATE.ganttData.project.Progress_Method || document.getElementById('gantt-weight-method')?.value || 'Approved Task Weights');
       const mainById = new Map(mainWbs.map(m => [String(m.Main_WBS_ID), m]));
       const subById = new Map(subWbs.map(s => [String(s.Sub_WBS_ID), s]));
       const basis = (item, isActivity) => {
@@ -2110,7 +2110,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       container.innerHTML = `
         <div class="min-w-max">
           <div class="flex bg-slate-100 border-b border-slate-200 font-bold text-slate-600 h-8 items-center sticky top-0 z-20">
-            <div class="w-72 flex-shrink-0 px-3 border-r border-slate-200">WBS / Activity</div>
+            <div class="w-72 flex-shrink-0 px-3 border-r border-slate-200">WBS / Task</div>
             <div class="w-16 flex-shrink-0 px-2 border-r border-slate-200 text-right">Assigned</div>
             <div class="w-16 flex-shrink-0 px-2 border-r border-slate-200 text-right">Earned</div>
             <div class="w-16 flex-shrink-0 px-2 border-r border-slate-200 text-right">Progress</div>
@@ -2330,7 +2330,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       document.getElementById('p-a-start').value = p.Actual_Start_Date || '';
       document.getElementById('p-f-end').value = p.Forecast_Completion_Date || '';
       document.getElementById('p-a-end').value = p.Actual_Completion_Date || '';
-      document.getElementById('p-method').value = p.Progress_Method || 'Approved Activity Weights';
+      document.getElementById('p-method').value = p.Progress_Method || 'Approved Task Weights';
       document.getElementById('p-planned').value = p.Overall_Planned_Progress || 0;
       document.getElementById('p-actual').value = p.Overall_Actual_Progress || 0;
       document.getElementById('p-status').value = p.Project_Status || 'Planning';
@@ -2565,8 +2565,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         statusField: 'Milestone_Status',
         searchFields: ['Milestone_ID', 'Milestone_Name', 'Responsible_Person', 'Milestone_Status'],
         fields: [
-          { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
-          { name: 'Sub_WBS_ID', label: 'Sub WBS', type: 'sub_wbs' },
+          { name: 'Main_WBS_ID', label: 'Module', type: 'main_wbs' },
+          { name: 'Sub_WBS_ID', label: 'Activity', type: 'sub_wbs' },
           { name: 'Milestone_Name', label: 'Milestone Name *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Milestone_Status', label: 'Status', type: 'select', options: ['Pending', 'In Progress', 'Completed', 'Delayed', 'Missed'] },
@@ -2592,8 +2592,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         statusField: 'General_Status',
         searchFields: ['Deliverable_ID', 'Deliverable_Description', 'Responsible_Person', 'Approval_Status', 'General_Status'],
         fields: [
-          { name: 'Main_WBS_ID', label: 'Main WBS', type: 'main_wbs' },
-          { name: 'Sub_WBS_ID', label: 'Sub WBS', type: 'sub_wbs' },
+          { name: 'Main_WBS_ID', label: 'Module', type: 'main_wbs' },
+          { name: 'Sub_WBS_ID', label: 'Activity', type: 'sub_wbs' },
           { name: 'Deliverable_Description', label: 'Deliverable Description *', type: 'text', required: true, span: 2 },
           { name: 'Responsible_Person', label: 'Responsible Person', type: 'text' },
           { name: 'Revision_Number', label: 'Revision No.', type: 'text', placeholder: 'Rev 0' },
@@ -2621,8 +2621,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         statusField: 'Permit_Status',
         searchFields: ['Permit_ID', 'Permit_Name', 'Government_Agency', 'Responsible_Person', 'Permit_Status'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
+          { name: 'Related_Sub_WBS_ID', label: 'Related Activity', type: 'sub_wbs' },
           { name: 'Permit_Name', label: 'Permit Name *', type: 'text', required: true, span: 2 },
           { name: 'Permit_Category', label: 'Category', type: 'text', placeholder: 'Environmental / LGU / Maritime' },
           { name: 'Government_Agency', label: 'Government Agency *', type: 'text', required: true },
@@ -2652,8 +2652,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         statusField: 'Current_Status',
         searchFields: ['Risk_ID', 'Risk_Description', 'Risk_Owner', 'Risk_Rating', 'Current_Status'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
+          { name: 'Related_Sub_WBS_ID', label: 'Related Activity', type: 'sub_wbs' },
           { name: 'Risk_Description', label: 'Risk Description *', type: 'text', required: true, span: 2 },
           { name: 'Risk_Cause', label: 'Risk Cause', type: 'text', span: 2 },
           { name: 'Potential_Impact', label: 'Potential Impact', type: 'text', span: 2 },
@@ -2682,8 +2682,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         statusField: 'Issue_Status',
         searchFields: ['Issue_ID', 'Issue_Subject', 'Responsible_Person', 'Issue_Status', 'Priority'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
+          { name: 'Related_Sub_WBS_ID', label: 'Related Activity', type: 'sub_wbs' },
           { name: 'Issue_Subject', label: 'Issue Subject *', type: 'text', required: true, span: 2 },
           { name: 'Issue_Description', label: 'Issue Description', type: 'text', span: 2 },
           { name: 'Impact', label: 'Impact', type: 'text', span: 2 },
@@ -2711,7 +2711,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         statusField: 'Access_Classification',
         searchFields: ['Repository_ID', 'Repository_Name', 'Cloud_Storage_Provider', 'Responsible_Person', 'Access_Classification'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
           { name: 'Repository_Name', label: 'Repository / Folder Name *', type: 'text', required: true },
           { name: 'Cloud_Storage_Provider', label: 'Cloud Provider', type: 'select', options: ['Google Drive', 'SharePoint', 'OneDrive', 'Dropbox', 'Box', 'Other'] },
           { name: 'Access_Classification', label: 'Access Classification', type: 'select', options: ['Internal Team', 'Client Shared', 'Confidential / Restricted', 'Public / Reference'] },
@@ -2735,8 +2735,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         statusField: 'Approval_Status',
         searchFields: ['Approval_ID', 'Approval_Category', 'Approval_Description', 'Requesting_Person', 'Approving_Person_Or_Authority', 'Approval_Status'],
         fields: [
-          { name: 'Related_Main_WBS_ID', label: 'Related Main WBS', type: 'main_wbs' },
-          { name: 'Related_Sub_WBS_ID', label: 'Related Sub WBS', type: 'sub_wbs' },
+          { name: 'Related_Main_WBS_ID', label: 'Related Module', type: 'main_wbs' },
+          { name: 'Related_Sub_WBS_ID', label: 'Related Activity', type: 'sub_wbs' },
           { name: 'Approval_Category', label: 'Category', type: 'select', options: ['Design / Technical', 'Budget / Change Order', 'Schedule Baseline', 'Procurement / Award', 'Contractual', 'Other'] },
           { name: 'Approval_Description', label: 'Approval Description *', type: 'text', required: true, span: 2 },
           { name: 'Requesting_Person', label: 'Requester', type: 'text' },
@@ -2790,9 +2790,9 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const schema = REGISTRY_SCHEMAS[st.key];
       const container = document.getElementById('ws-tab-content');
 
-      const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Optional Sub WBS --</option>' +
+      const subOpts = '<option value="">-- Optional Activity --</option>' +
         st.subWbs.map(s => `<option value="${s.id}">${s.id}: ${s.name}</option>`).join('');
 
       const formFieldsHtml = schema.fields.map(f => {
@@ -3248,10 +3248,10 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const canWrite = st.permissions.progressCreate || st.permissions.progressEdit;
       const todayStr = new Date().toISOString().slice(0, 10);
 
-      const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Select Main WBS first --</option>';
-      const actOpts = '<option value="">-- Select Main WBS first --</option>';
+      const subOpts = '<option value="">-- Select Module first --</option>';
+      const actOpts = '<option value="">-- Select Module first --</option>';
 
       bodyEl.innerHTML = `
         <div class="space-y-5">
@@ -3268,15 +3268,15 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                   <input type="date" id="p8-log-date" value="${todayStr}" required class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="p8-log-main" onchange="onLogMainWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sub WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Activity</label>
                   <select id="p8-log-sub" onchange="onLogSubWbsChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Schedule Activity</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Task</label>
                   <select id="p8-log-act" onchange="onLogActivityChange(this.value)" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${actOpts}</select>
                 </div>
 
@@ -3306,7 +3306,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                 </div>
                 <div class="flex items-end">
                   <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded px-2.5 py-1.5 w-full">
-                    <input type="checkbox" id="p8-log-apply" checked> Sync Activity & Roll Up %
+                    <input type="checkbox" id="p8-log-apply" checked> Sync Task & Roll Up %
                   </label>
                 </div>
 
@@ -3339,7 +3339,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                 <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
                   <th class="py-2 px-3">Log ID</th>
                   <th class="py-2 px-3">Date</th>
-                  <th class="py-2 px-3">Activity / WBS</th>
+                  <th class="py-2 px-3">Task / WBS</th>
                   <th class="py-2 px-3">Qty Done</th>
                   <th class="py-2 px-3">Progress %</th>
                   <th class="py-2 px-3">Submitted By</th>
@@ -3359,7 +3359,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
     }
 
     // Daily Progress Log hierarchy supports both valid two-tier paths:
-    // Main WBS -> direct Activity, and Main WBS -> Sub WBS -> Activity.
+    // Module -> direct Task, and Module -> Activity -> Task.
     function onLogMainWbsChange(mainId) {
       const st = APP_STATE.phase8State;
       const subSel = document.getElementById('p8-log-sub');
@@ -3367,12 +3367,12 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       if (!subSel || !actSel) return;
 
       const subs = (st.subWbs || []).filter(s => String(s.parentId || '') === String(mainId || ''));
-      subSel.innerHTML = '<option value="">-- Direct Main WBS Activities / No Sub WBS --</option>' +
+      subSel.innerHTML = '<option value="">-- Direct Module Tasks / No Activity --</option>' +
         subs.map(s => `<option value="${escapeHtmlSafe_(s.id)}">${escapeHtmlSafe_(s.id)}: ${escapeHtmlSafe_(s.name)}</option>`).join('');
       subSel.disabled = !mainId || subs.length === 0;
       if (!mainId) {
-        subSel.innerHTML = '<option value="">-- Select Main WBS first --</option>';
-        actSel.innerHTML = '<option value="">-- Select Main WBS first --</option>';
+        subSel.innerHTML = '<option value="">-- Select Module first --</option>';
+        actSel.innerHTML = '<option value="">-- Select Module first --</option>';
         actSel.disabled = true;
         return;
       }
@@ -3385,7 +3385,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       const actSel = document.getElementById('p8-log-act');
       if (!actSel) return;
       if (!mainId) {
-        actSel.innerHTML = '<option value="">-- Select Main WBS first --</option>';
+        actSel.innerHTML = '<option value="">-- Select Module first --</option>';
         actSel.disabled = true;
         return;
       }
@@ -3396,7 +3396,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         return activityMainId === String(mainId) &&
           (subId ? activitySubId === String(subId) : !activitySubId);
       });
-      actSel.innerHTML = '<option value="">-- Select Schedule Activity --</option>' +
+      actSel.innerHTML = '<option value="">-- Select Task --</option>' +
         activities.map(a => `<option value="${escapeHtmlSafe_(a.id)}">${escapeHtmlSafe_(a.id)}: ${escapeHtmlSafe_(a.name)}</option>`).join('');
       actSel.disabled = activities.length === 0;
       if (!activities.length) {
@@ -3591,7 +3591,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                   <input type="text" id="p8-wk-period" required placeholder="e.g. 2026-11-16 to 2026-11-22" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Focus Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Focus Module</label>
                   <select id="p8-wk-main" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
@@ -3613,11 +3613,11 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                 </div>
 
                 <div class="md:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ongoing Activities</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ongoing Tasks</label>
                   <input type="text" id="p8-wk-ongoing" placeholder="Work currently in progress" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div class="md:col-span-2">
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pending Activities</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pending Tasks</label>
                   <input type="text" id="p8-wk-pending" placeholder="Delayed or awaiting-input items" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
 
@@ -3673,8 +3673,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-slate-700">
                   <div><strong>Accomplishments:</strong> ${r.Accomplishments || '-'}</div>
-                  <div><strong>Ongoing:</strong> ${r.Ongoing_Activities || '-'}</div>
-                  <div><strong>Pending:</strong> ${r.Pending_Activities || '-'}</div>
+                  <div><strong>Ongoing:</strong> ${r.Ongoing_Tasks || '-'}</div>
+                  <div><strong>Pending:</strong> ${r.Pending_Tasks || '-'}</div>
                   <div><strong>Next Steps:</strong> ${r.Next_Steps || '-'}</div>
                   <div><strong>Issues:</strong> ${r.Issues_Encountered || '-'}</div>
                   <div><strong>Mitigation:</strong> ${r.Mitigation_Measures || '-'}</div>
@@ -3702,8 +3702,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
       document.getElementById('p8-wk-planned').value = r.Overall_Planned_Progress || 0;
       document.getElementById('p8-wk-actual').value = r.Overall_Actual_Progress || 0;
       document.getElementById('p8-wk-acc').value = r.Accomplishments || '';
-      document.getElementById('p8-wk-ongoing').value = r.Ongoing_Activities || '';
-      document.getElementById('p8-wk-pending').value = r.Pending_Activities || '';
+      document.getElementById('p8-wk-ongoing').value = r.Ongoing_Tasks || '';
+      document.getElementById('p8-wk-pending').value = r.Pending_Tasks || '';
       document.getElementById('p8-wk-issues').value = r.Issues_Encountered || '';
       document.getElementById('p8-wk-mit').value = r.Mitigation_Measures || '';
       document.getElementById('p8-wk-next').value = r.Next_Steps || '';
@@ -3733,8 +3733,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
         Overall_Planned_Progress: document.getElementById('p8-wk-planned').value,
         Overall_Actual_Progress: document.getElementById('p8-wk-actual').value,
         Accomplishments: document.getElementById('p8-wk-acc').value,
-        Ongoing_Activities: document.getElementById('p8-wk-ongoing').value,
-        Pending_Activities: document.getElementById('p8-wk-pending').value,
+        Ongoing_Tasks: document.getElementById('p8-wk-ongoing').value,
+        Pending_Tasks: document.getElementById('p8-wk-pending').value,
         Issues_Encountered: document.getElementById('p8-wk-issues').value,
         Mitigation_Measures: document.getElementById('p8-wk-mit').value,
         Next_Steps: document.getElementById('p8-wk-next').value,
@@ -3816,7 +3816,7 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
           <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
             <thead>
               <tr style="background:#f1f5f9;">
-                <th>Log ID</th><th>Date</th><th>Activity</th><th>WBS</th><th>Qty Done</th><th>Progress %</th><th>Submitted By</th><th>Status</th><th>Notes</th>
+                <th>Log ID</th><th>Date</th><th>Task</th><th>WBS</th><th>Qty Done</th><th>Progress %</th><th>Submitted By</th><th>Status</th><th>Notes</th>
               </tr>
             </thead>
             <tbody>
@@ -3844,8 +3844,8 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
                 ${escapeHtmlSafe_(r.Report_ID)} — ${r.Reporting_Week || ''} (${r.Reporting_Period || ''}) | Planned: ${r.Overall_Planned_Progress || 0}% / Actual: ${r.Overall_Actual_Progress || 0}%
               </div>
               <p><strong>Accomplishments:</strong> ${r.Accomplishments || '-'}</p>
-              <p><strong>Ongoing Activities:</strong> ${r.Ongoing_Activities || '-'}</p>
-              <p><strong>Pending Activities:</strong> ${r.Pending_Activities || '-'}</p>
+              <p><strong>Ongoing Tasks:</strong> ${r.Ongoing_Tasks || '-'}</p>
+              <p><strong>Pending Tasks:</strong> ${r.Pending_Tasks || '-'}</p>
               <p><strong>Issues Encountered:</strong> ${r.Issues_Encountered || '-'}</p>
               <p><strong>Mitigation Measures:</strong> ${r.Mitigation_Measures || '-'}</p>
               <p><strong>Next Steps:</strong> ${r.Next_Steps || '-'}</p>
@@ -3935,9 +3935,9 @@ button, input, select, textarea { min-height: 2.25rem; }
         ? (st.resourceRollup.reduce((sum, r) => sum + (Number(r.totalActiveAllocationPct) || 0), 0) / uniquePeopleCount).toFixed(1)
         : '0.0';
 
-      const mainOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const mainOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
-      const subOpts = '<option value="">-- Optional Sub WBS --</option>' +
+      const subOpts = '<option value="">-- Optional Activity --</option>' +
         st.subWbs.map(s => `<option value="${s.id}">${s.id}: ${s.name}</option>`).join('');
 
       container.innerHTML = `
@@ -3989,11 +3989,11 @@ button, input, select, textarea { min-height: 2.25rem; }
                 </div>
 
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="wl-main-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${mainOpts}</select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sub WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Activity</label>
                   <select id="wl-sub-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>
                 </div>
                 <div>
@@ -4373,7 +4373,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
       const canWrite = st.permissions.procurement.create || st.permissions.procurement.edit;
-      const wbsOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
@@ -4395,7 +4395,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <input type="text" id="proc-desc" required placeholder="e.g. Submarine fiber cable / Vessel charter" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="proc-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${wbsOpts}</select>
                 </div>
 
@@ -4498,7 +4498,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const panel = document.getElementById('pf-subpanel');
       if (!panel) return;
       const canWrite = st.permissions.financials.create || st.permissions.financials.edit;
-      const wbsOpts = '<option value="">-- Optional Main WBS --</option>' +
+      const wbsOpts = '<option value="">-- Optional Module --</option>' +
         st.mainWbs.map(m => `<option value="${escapeHtmlSafe_(m.id)}">${escapeHtmlSafe_(m.id)}: ${escapeHtmlSafe_(m.name)}</option>`).join('');
 
       panel.innerHTML = `
@@ -4520,7 +4520,7 @@ button, input, select, textarea { min-height: 2.25rem; }
                   <input type="text" id="fin-desc" placeholder="Budget or invoice detail" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Main WBS</label>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Module</label>
                   <select id="fin-wbs" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${wbsOpts}</select>
                 </div>
 
@@ -4667,7 +4667,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       const labelFor = key => ({
         Issue_ID:'Issue ID', Issue_Subject:'Issue Subject', Issue_Description:'Issue Description',
         Course_Of_Action:'Course of Action', Corrective_Action:'Corrective Action',
-        Related_Main_WBS_ID:'Related Main WBS', Related_Sub_WBS_ID:'Related Sub WBS',
+        Related_Main_WBS_ID:'Related Module', Related_Sub_WBS_ID:'Related Activity',
         Responsible_Person:'Responsible Person', Resolution_Date:'Resolution Date',
         Management_Attention_Required:'Management Attention Required', Reporting_Week:'Reporting Week',
         Project_ID:'Project ID', Due_Date:'Due Date', Project_Status:'Project Status'
@@ -5180,14 +5180,14 @@ button, input, select, textarea { min-height: 2.25rem; }
       if(include('graphs')) { const canvases=['project-main-wbs-chart','project-overall-progress-chart']; const imgs=canvases.map(id=>{const c=document.getElementById(id);try{return c?`<div class="chart"><img src="${c.toDataURL('image/png')}"/></div>`:''}catch(e){return ''}}).join(''); body+='<h2>2. Progress Graphs</h2>'+imgs; }
       if(include('wbs')) {
         const rows=[];
-        (d.mainWbs||[]).forEach(m=>{rows.push({'Level':'Main WBS','WBS / Activity ID':m.id,'Name':m.name,'Weight (%)':m.weight,'Actual (%)':m.progress,'Planned (%)':m.planned,'Status':m.status});
-          (d.subWbs||[]).filter(x=>String(x.parentId)===String(m.id)).forEach(sub=>{rows.push({'Level':'  Sub WBS','WBS / Activity ID':sub.id,'Name':sub.name,'Weight (%)':sub.weight,'Actual (%)':sub.progress,'Planned (%)':sub.planned,'Status':sub.status});
-            (d.activities||[]).filter(a=>String(a.subWbsId)===String(sub.id)).forEach(a=>rows.push({'Level':'    Activity','WBS / Activity ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));});
-          (d.activities||[]).filter(a=>String(a.mainWbsId)===String(m.id)&&!a.subWbsId).forEach(a=>rows.push({'Level':'  Direct Activity','WBS / Activity ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));
+        (d.mainWbs||[]).forEach(m=>{rows.push({'Level':'Module','WBS / Task ID':m.id,'Name':m.name,'Weight (%)':m.weight,'Actual (%)':m.progress,'Planned (%)':m.planned,'Status':m.status});
+          (d.subWbs||[]).filter(x=>String(x.parentId)===String(m.id)).forEach(sub=>{rows.push({'Level':'  Activity','WBS / Task ID':sub.id,'Name':sub.name,'Weight (%)':sub.weight,'Actual (%)':sub.progress,'Planned (%)':sub.planned,'Status':sub.status});
+            (d.activities||[]).filter(a=>String(a.subWbsId)===String(sub.id)).forEach(a=>rows.push({'Level':'    Task','WBS / Task ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));});
+          (d.activities||[]).filter(a=>String(a.mainWbsId)===String(m.id)&&!a.subWbsId).forEach(a=>rows.push({'Level':'  Direct Task','WBS / Task ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));
         });
         body+='<h2>3. Hierarchical WBS &amp; Progress Breakdown</h2>'+reportTable_(rows);
       }
-      if(include('narratives')) body+='<h2>4. Weekly Narrative Updates · '+escapeHtmlSafe_(d.currentReportingWeek||'')+'</h2>'+(d.weeklyNarratives||[]).map(r=>`<h3>${escapeHtmlSafe_(r.Project_Module||r.Main_WBS_ID)} — ${r.Submitted?'Submitted':'Report Not Submitted'}</h3><p><b>Lead:</b> ${escapeHtmlSafe_(r.Project_Module_Lead||'—')}</p><p><b>Accomplishments:</b> ${escapeHtmlSafe_(r.Key_Accomplishments||'—')}</p><p><b>Ongoing:</b> ${escapeHtmlSafe_(r.Ongoing_Activities||'—')}</p><p><b>Concerns:</b> ${escapeHtmlSafe_(r.Major_Concerns_Risks||'—')}</p><p><b>Management attention:</b> ${escapeHtmlSafe_(r.Management_Attention_Required||'—')}</p><p><b>Next steps:</b> ${escapeHtmlSafe_(r.Next_Steps||'—')}</p>`).join('');
+      if(include('narratives')) body+='<h2>4. Weekly Narrative Updates · '+escapeHtmlSafe_(d.currentReportingWeek||'')+'</h2>'+(d.weeklyNarratives||[]).map(r=>`<h3>${escapeHtmlSafe_(r.Project_Module||r.Main_WBS_ID)} — ${r.Submitted?'Submitted':'Report Not Submitted'}</h3><p><b>Lead:</b> ${escapeHtmlSafe_(r.Project_Module_Lead||'—')}</p><p><b>Accomplishments:</b> ${escapeHtmlSafe_(r.Key_Accomplishments||'—')}</p><p><b>Ongoing:</b> ${escapeHtmlSafe_(r.Ongoing_Tasks||'—')}</p><p><b>Concerns:</b> ${escapeHtmlSafe_(r.Major_Concerns_Risks||'—')}</p><p><b>Management attention:</b> ${escapeHtmlSafe_(r.Management_Attention_Required||'—')}</p><p><b>Next steps:</b> ${escapeHtmlSafe_(r.Next_Steps||'—')}</p>`).join('');
       if(include('risks')) body+='<h2>5. Risk &amp; Issue Register</h2><h3>Risks · Open: '+(d.risks?.open||0)+'</h3>'+reportTable_((d.riskRecords||[]).map(r=>({'Risk ID':r.Risk_ID,'Description':r.Risk_Description,'Cause':r.Risk_Cause,'Impact':r.Potential_Impact,'Rating':r.Risk_Rating,'Owner':r.Risk_Owner,'Target Date':r.Target_Resolution_Date,'Status':r.Current_Status})))+'<h3>Issues · Open: '+(d.issues?.open||0)+'</h3>'+reportTable_((d.issueRecords||[]).map(r=>({'Issue ID':r.Issue_ID,'Subject':r.Issue_Subject,'Description':r.Issue_Description,'Priority':r.Priority,'Owner':r.Responsible_Person,'Due Date':r.Due_Date,'Status':r.Issue_Status}))); 
       if(include('deliverables')) body+='<h2>6. Deliverables Register · Total: '+(d.deliverables?.total||0)+' · Pending: '+(d.deliverables?.pending||0)+'</h2>'+reportTable_((d.deliverableRecords||[]).map(r=>({'Deliverable ID':r.Deliverable_ID,'Description':r.Deliverable_Description,'Client Submission':r.Client_Submission_Date,'Actual Submission':r.Actual_Submission_Date,'Approval':r.Approval_Status,'Status':r.General_Status,'Owner':r.Responsible_Person})));
       if(include('description')) body+='<h2>7. Project Description, Contract &amp; Remarks</h2><p>'+escapeHtmlSafe_(p.Project_Description||'—')+'</p><p>'+escapeHtmlSafe_(p.Remarks||'—')+'</p><p class="muted">Contract: '+escapeHtmlSafe_(p.Contract_Start_Date||'—')+' to '+escapeHtmlSafe_(p.Contract_Completion_Date||'—')+' · Forecast: '+escapeHtmlSafe_(p.Forecast_Completion_Date||'—')+'</p>';
@@ -5195,8 +5195,8 @@ button, input, select, textarea { min-height: 2.25rem; }
     }
     function exportHierarchicalWbsTree_() {
       const w=APP_STATE.wbsData||{}, project=APP_STATE.allProjects.find(x=>String(x.Project_ID)===String(APP_STATE.selectedProjectId))||{}; let rows=[];
-      (w.mainWbs||[]).forEach(m=>{rows.push({'Level':'Main WBS','ID':m.Main_WBS_ID,'Name':m.Module_Name,'Responsible':m.Responsible_Team_Lead,'Weight':m.WBS_Weight,'Progress':m.Actual_Progress,'Baseline Start':m.Baseline_Start_Date,'Baseline Finish':m.Baseline_Finish_Date,'Duration (days)':m.Baseline_Duration,'Status':m.Status});(w.activities||[]).filter(a=>String(a.Main_WBS_ID)===String(m.Main_WBS_ID)&&!a.Sub_WBS_ID).forEach(a=>rows.push({'Level':'Activity','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));(w.subWbs||[]).filter(s=>String(s.Parent_Main_WBS_ID)===String(m.Main_WBS_ID)).forEach(s=>{rows.push({'Level':'  Sub WBS','ID':s.Sub_WBS_ID,'Name':s.Task_Name,'Responsible':s.Responsible_Person,'Weight':s.WBS_Weight,'Progress':s.Actual_Progress,'Baseline Start':s.Baseline_Start_Date,'Baseline Finish':s.Baseline_Finish_Date,'Duration (days)':s.Baseline_Duration,'Status':s.Status});(w.activities||[]).filter(a=>String(a.Sub_WBS_ID)===String(s.Sub_WBS_ID)).forEach(a=>rows.push({'Level':'    Activity','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));});});
-      openPrintDocument_('Hierarchical WBS & Schedule Tree',reportHeader_('Hierarchical WBS & Schedule Tree',project)+'<p class="muted">Two-tier WBS hierarchy: Main WBS → Sub WBS → Activities, with activities also allowed directly under Main WBS.</p><h2>Hierarchical Work Breakdown &amp; Schedule</h2>'+reportTable_(rows)+'<h2>Schedule Dependencies</h2>'+reportTable_((w.dependencies||[]).map(d=>({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
+      (w.mainWbs||[]).forEach(m=>{rows.push({'Level':'Module','ID':m.Main_WBS_ID,'Name':m.Module_Name,'Responsible':m.Responsible_Team_Lead,'Weight':m.WBS_Weight,'Progress':m.Actual_Progress,'Baseline Start':m.Baseline_Start_Date,'Baseline Finish':m.Baseline_Finish_Date,'Duration (days)':m.Baseline_Duration,'Status':m.Status});(w.activities||[]).filter(a=>String(a.Main_WBS_ID)===String(m.Main_WBS_ID)&&!a.Sub_WBS_ID).forEach(a=>rows.push({'Level':'Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));(w.subWbs||[]).filter(s=>String(s.Parent_Main_WBS_ID)===String(m.Main_WBS_ID)).forEach(s=>{rows.push({'Level':'  Activity','ID':s.Sub_WBS_ID,'Name':s.Task_Name,'Responsible':s.Responsible_Person,'Weight':s.WBS_Weight,'Progress':s.Actual_Progress,'Baseline Start':s.Baseline_Start_Date,'Baseline Finish':s.Baseline_Finish_Date,'Duration (days)':s.Baseline_Duration,'Status':s.Status});(w.activities||[]).filter(a=>String(a.Sub_WBS_ID)===String(s.Sub_WBS_ID)).forEach(a=>rows.push({'Level':'    Task','ID':a.Activity_ID,'Name':a.Activity_Name,'Responsible':a.Responsible_Person,'Weight':a.Activity_Weight,'Progress':a.Actual_Progress,'Baseline Start':a.Baseline_Start_Date,'Baseline Finish':a.Baseline_Finish_Date,'Forecast Finish':a.Forecast_Finish_Date,'Duration (days)':a.Baseline_Duration,'Variance (days)':a.Schedule_Variance_Days,'Critical Path':a.Is_Critical,'Status':a.Status}));});});
+      openPrintDocument_('Hierarchical Module, Activity & Task Hierarchy',reportHeader_('Hierarchical Module, Activity & Task Hierarchy',project)+'<p class="muted">Two-tier WBS hierarchy: Module → Activity → Tasks, with activities also allowed directly under Module.</p><h2>Hierarchical Work Breakdown &amp; Schedule</h2>'+reportTable_(rows)+'<h2>Schedule Dependencies</h2>'+reportTable_((w.dependencies||[]).map(d=>({'Dependency ID':d.Dependency_ID,'Predecessor':d.Predecessor_ID,'Successor':d.Successor_ID,'Relationship':d.Dependency_Type,'Lag / Lead (days)':d.Lag_Or_Lead_Days}))));
     }
     function exportCurrentModuleReport_() {
       const tab=APP_STATE.selectedProjectTab; const pid=APP_STATE.selectedProjectId; if(!pid)return;
