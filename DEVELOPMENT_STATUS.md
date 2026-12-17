@@ -19,7 +19,7 @@
 - Session scope: Continue WP-UX03; audit dynamically generated utility forms and refine responsive Project Overview Report Builder and Database Transfer controls.
 - Starting branch head: `13e6527a48788939351a3081bc662b04517ae807`.
 - Implementation commit: `884d5701468d5dcfe262a5ed71a06c8454441ea5` — responsive report builder and labeled database import field.
-- Documentation commit: recorded by the following status hand-off commit.
+- Documentation commits: `a2cfa22db5f1ea1d1f7d3ac1b5f06d51e3ab2b47` (UX plan) and `6a8d776c0616d6788649712c2501ab62687973bf` (status hand-off).
 - Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
 - No pull request, merge, deployment, paid service, or production data operation performed.
 
@@ -36,6 +36,7 @@
 6. Improved the static Project Register form to a one/two/four-column responsive grid and associated all 21 individual field labels; exposed the paired Health/Priority selectors as a labeled group.
 7. Improved User Edit with explicit label/control associations and a mobile-first one/two-column grid; confirmed User Add already had sectioned responsive groups and associated labels.
 8. Updated `UX_UI_MODERNIZATION.md` and this hand-off record.
+9. Reviewed dynamically generated Database Transfer and Project Overview Report Builder forms. Made the report-builder checklist one-column on narrow screens/two-column from `sm`, made its action row stack and become full-width on mobile, and added an associated visible label plus URL autocomplete to the Database Transfer source input. Existing IDs, handlers, safeguards and API calls were preserved.
 
 ## Verification and limitations
 
@@ -45,6 +46,7 @@
 - Static checks confirmed the existing form submit-handler references remain present. The Project Register has 21 explicit label associations plus one labeled control group; User Edit has six explicit label associations; User Add's eight labels were already associated.
 - Latest implementation commit: `6c8d8189c2da4c4a4d9198c5fdf79586cbc9a297`; preceding implementation commits: `8eeefffacb2e21b001546c46e3382259a2001ec3`, `cc44885b31cf86cc6286725a7a725c798574e638`, `c9f95af4fdc95d79c74d9d2d0af0467480b43fec`, `c19e1c3edb13b171ad1e5668f40da30c717e2603`.
 - This was source inspection and static string verification, not a JavaScript parser or runtime test. No browser/keyboard acceptance or responsive visual review was performed.
+- Continuation checks confirmed each of the three targeted markup replacements occurred exactly once before the update; the resulting change was committed as `884d5701468d5dcfe262a5ed71a06c8454441ea5`. This remains a source-level check, not visual/browser acceptance.
 - Browser testing, Apps Script deployment, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
 - No backend Apps Script files, database schema, authentication, authorization, or business calculations were changed.
 
