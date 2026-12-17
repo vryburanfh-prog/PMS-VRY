@@ -1270,7 +1270,8 @@ function apiSaveActivity(payload) {
     }
   }
 
-  return { success: true, activity: record };
+  const rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
+  return { success: true, activity: record, rollSummary: rollSummary };
 }
 
 /**
