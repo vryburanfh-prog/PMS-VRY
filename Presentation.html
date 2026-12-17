@@ -61,14 +61,18 @@
       .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
       .metric{padding:12px}
     }
+    #print-deck{display:none}
+    .print-slide{min-height:100vh;display:flex;flex-direction:column;page-break-after:always;background:#fff}
+    .print-slide .slide-content{padding:42px 58px;flex:1}
+    .print-slide .slide-title{font-size:30px}
+    .print-slide .slide-footer{margin-top:auto}
     @media print{
       @page{size:landscape;margin:0}
       html,body{background:#fff!important}
-      .topbar,.deck-heading,.slide-footer,.progress{display:none!important}
+      .topbar,.deck-heading,.slide-shell,.progress{display:none!important}
       .stage{width:100%;margin:0}
-      .slide-shell{display:none!important;box-shadow:none;border:0;border-radius:0;min-height:100vh;page-break-after:always}
-      .slide-shell.print-current{display:flex!important}
-      .slide-content{padding:40px 55px}
+      #print-deck{display:block!important}
+      .print-slide{box-shadow:none;border:0;border-radius:0}
       .notes{display:none}
     }
   </style>
