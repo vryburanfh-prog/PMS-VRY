@@ -955,8 +955,8 @@ function assertScheduleActivityPermission_(projectId, action, existingActivity) 
   const ctx = getCurrentUserContext_();
   if (!ctx || !ctx.authenticated) throw new Error((ctx && ctx.error) || 'Authentication required.');
   assertProjectAssignment_(ctx, projectId);
-  if (['create', 'edit'].indexOf(action) === -1) throw new Error('Permission denied for schedule activity operation.');
-  if (!isPrivilegedProjectRole_(ctx.role) && normalizeRoleName_(ctx.role) !== 'Project Team Member') throw new Error('Permission denied for schedule activity operation.');
+  if (['create', 'edit'].indexOf(action) === -1) throw new Error('Permission denied for Task operation.');
+  if (!isPrivilegedProjectRole_(ctx.role) && normalizeRoleName_(ctx.role) !== 'Project Team Member') throw new Error('Permission denied for Task operation.');
   if (normalizeRoleName_(ctx.role) === 'Project Team Member' && action === 'edit') {
     const owner = String((existingActivity && (existingActivity.Created_By_Email || existingActivity.Owner_Email || existingActivity.Assigned_To_Email || existingActivity.Created_By)) || '').trim().toLowerCase();
     if (!owner || owner !== String(ctx.email || '').trim().toLowerCase()) {
