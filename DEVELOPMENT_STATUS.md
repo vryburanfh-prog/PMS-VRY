@@ -16,9 +16,9 @@
 ## Current session
 
 - Session date: 2026-12-18
-- Session scope: Continue WP-UX03; add keyboard/focus behavior to independent executive and utility dialogs.
+- Session scope: Continue WP-UX03; add keyboard/focus behavior to executive, utility, governance, reporting, and administrative dialogs.
 - Starting branch head: `47c0fe55172b24582136bc53c9d8734dacf7e97c`.
-- Implementation commits: `a1b4a304dd2672540f94413ac44a973cf7aace02`, `7de85724654359e3e7bcf88d571373aefbb65ff2`.
+- Implementation commits: `a1b4a304dd2672540f94413ac44a973cf7aace02`, `7de85724654359e3e7bcf88d571373aefbb65ff2`, `7910c32b0e816cc665debee4db8c9cfec81a4349`.
 - UX/UI plan update: `ddc50ffebd4b693c8125595feca4620f01705ff6`.
 - Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains protected.
 - No pull request, merge, deployment, paid service, or production data operation performed.
@@ -28,9 +28,10 @@
 
 1. Extended the shared auxiliary-dialog helper to preserve focus when an already-open dialog is refreshed and provide a programmatic focus fallback when a dialog has no focusable controls.
 2. Added focus entry/return, Escape close, Tab/Shift+Tab containment, and body-scroll coordination to the Executive Portfolio Dashboard, Database Transfer, and Project Overview Report Builder.
-3. Added an accessible dialog name to the Executive Portfolio Dashboard.
-4. Routed Database Transfer and Report Builder close/cancel actions through shared cleanup while preserving their remove-on-close lifecycle and existing export/import/reset/report actions.
-5. Updated the UX/UI plan and narrowed the next action to the remaining independent administrative dialog families.
+3. Extended the same behavior and programmatic accessible names to ten additional independent PMO dialogs: Governance Admin, Alerts, Schedule Risk, PMO Digest, Digest Schedule, Escalations, Snapshots & Templates, Cross-Module Work, Cutover Readiness, and Client Deck.
+4. Added an accessible dialog name to the Executive Portfolio Dashboard.
+5. Routed Database Transfer and Report Builder close/cancel actions through shared cleanup while preserving their remove-on-close lifecycle and existing export/import/reset/report actions.
+6. Updated the UX/UI plan and narrowed the next action to the remaining unregistered dialogs.
 
 1. Normalized responsive overlay gutters for the independent administrative/reporting dialogs in the audited group.
 2. Reduced oversized 88vh/90vh administrative panel shells to 85vh while preserving their flex layout and scrollable content regions.
@@ -43,9 +44,9 @@
 ## Verification and limitations
 
 - Re-verified active branch before editing: `47c0fe55172b24582136bc53c9d8734dacf7e97c`; `main` remained at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
-- Static checks confirmed the three dialogs route through the shared opener, are registered for Escape/Tab handling, retain accessible naming, and preserve the existing data-transfer, report-generation, and dashboard server-action references.
+- Static checks confirmed all 13 independent executive/utility/admin dialogs route through the shared opener and close behavior, are registered for Escape/Tab handling, and have programmatic accessible names. Existing server-action references for data transfer, reporting, governance, alerts, scheduling, digest, escalations, snapshots, cross-work, cutover, and client deck remain present.
 - Additional source checks confirmed close/cancel actions use shared cleanup and the auxiliary helper does not steal focus when an already-open dialog is refreshed.
-- Latest implementation commit: `7de85724654359e3e7bcf88d571373aefbb65ff2`; preceding implementation commit: `a1b4a304dd2672540f94413ac44a973cf7aace02`; UX/UI plan update: `ddc50ffebd4b693c8125595feca4620f01705ff6`.
+- Latest implementation commit: `7910c32b0e816cc665debee4db8c9cfec81a4349`; preceding implementation commits: `7de85724654359e3e7bcf88d571373aefbb65ff2`, `a1b4a304dd2672540f94413ac44a973cf7aace02`; UX/UI plan update: `4644e9f97f61e905ac04bf162ca88bdb0aee3d3d`.
 - This was source inspection/static string verification, not a JavaScript parser or runtime test. No browser/keyboard acceptance was performed; focus order and nested-overlay behavior still require in-app validation.
 - Browser/keyboard testing, responsive visual acceptance, Apps Script deployment, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
 - No changes to backend Apps Script files, database schema, authentication, authorization, or business calculations.
