@@ -18,7 +18,7 @@
 - Session date: 2026-12-18
 - Session scope: Continue WP-UX03; finish the independent overlay inventory review, improve nested-overlay keyboard handling, and normalize the responsive Add/Edit form grids.
 - Starting branch head: `c3deb99822791c9283bf638fd24411886b358f9c`.
-- Implementation commits: `9ef3c7c23a7853b7e879afd228da6c2efd5f202b`, `9b4c1be81517f2618682c271d08e63417b9cc157`, `784a60b22b14f435b93f61e626e3c2456590a257`, `c19e1c3edb13b171ad1e5668f40da30c717e2603`.
+- Implementation commits: `9ef3c7c23a7853b7e879afd228da6c2efd5f202b`, `9b4c1be81517f2618682c271d08e63417b9cc157`, `784a60b22b14f435b93f61e626e3c2456590a257`, `c19e1c3edb13b171ad1e5668f40da30c717e2603`, `c9f95af4fdc95d79c74d9d2d0af0467480b43fec`.
 - UX/UI plan update: `095fdf835edd861f1ae36731688506dfb5b80bab`.
 - Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains protected.
 - No pull request, merge, deployment, paid service, or production data operation performed.
@@ -41,7 +41,7 @@
 - Static checks confirmed all 13 independent executive/utility/admin dialogs remain registered for shared Escape/Tab handling and have programmatic accessible names.
 - Static checks confirmed topmost-overlay selection uses computed z-index, Gantt Quick Edit retains its existing update API call, and all nine shared Add/Edit forms use the intended responsive grids with no remaining `md:col-span` overrides in those forms.
 - Static checks confirmed the existing form submit-handler references remain present.
-- Latest implementation commit: `c19e1c3edb13b171ad1e5668f40da30c717e2603`; preceding implementation commits: `784a60b22b14f435b93f61e626e3c2456590a257`, `9b4c1be81517f2618682c271d08e63417b9cc157`, `9ef3c7c23a7853b7e879afd228da6c2efd5f202b`.
+- Latest implementation commit: `c9f95af4fdc95d79c74d9d2d0af0467480b43fec`; preceding implementation commits: `c19e1c3edb13b171ad1e5668f40da30c717e2603`, `784a60b22b14f435b93f61e626e3c2456590a257`, `9b4c1be81517f2618682c271d08e63417b9cc157`, `9ef3c7c23a7853b7e879afd228da6c2efd5f202b`.
 - This was source inspection and static string verification, not a JavaScript parser or runtime test. No browser/keyboard acceptance or responsive visual review was performed.
 - Browser testing, Apps Script deployment, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
 - No backend Apps Script files, database schema, authentication, authorization, or business calculations were changed.
