@@ -1426,9 +1426,9 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       const modalSize = PROJECT_FORM_MODAL_SIZES_[formId] ||
         (fieldCount <= 4 ? 'compact' : fieldCount <= 8 ? 'standard' : 'wide');
       const modalWidths = {
-        compact: 'min(100%, 40rem)',
-        standard: 'min(100%, 52rem)',
-        wide: 'min(100%, 60rem)'
+        compact: 'min(100%, 36rem)',
+        standard: 'min(100%, 46rem)',
+        wide: 'min(100%, 54rem)'
       };
       const modalWidth = modalWidths[modalSize];
       const overlay = document.createElement('div');
@@ -1518,7 +1518,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
                 <option value="Delayed">Delayed</option>
               </select>
               <input type="text" id="mwbs-remarks" placeholder="Remarks" class="border rounded px-2.5 py-1.5 bg-white md:col-span-3">
-              <div class="md:col-span-2 flex gap-2 justify-end">
+              <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap gap-2 justify-end">
                 <button type="button" onclick="resetMainWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="mwbs-cancel-edit" onclick="resetMainWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
                 <button type="submit" id="mwbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Module</button>
@@ -1529,7 +1529,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           <!-- Activity Form -->
           <div id="wbs-sub-panel" class="p-4 rounded border border-slate-200 bg-slate-50/60">
             <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Activity (Level 2)</h3>
-            <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
+            <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <input type="hidden" id="swbs-id">
               <select id="swbs-parent" required class="border rounded px-2.5 py-1.5 bg-white md:col-span-2">
                 <option value="">-- Select Parent Module * --</option>
@@ -1558,7 +1558,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
           <!-- Task Form -->
           <div id="schedule-activity-panel" class="hidden mt-4 p-4 rounded border border-slate-200 bg-slate-50/60">
             <h3 id="act-form-title" class="font-bold text-slate-800 mb-2">3. Add Task & Dependency</h3>
-            <form id="activity-form" onsubmit="handleSaveActivity(event)" class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
+            <form id="activity-form" onsubmit="handleSaveActivity(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <input type="hidden" id="act-id">
               <select id="act-main-wbs" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="">-- Module --</option>
@@ -1591,7 +1591,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
               <label class="flex items-center gap-1.5 px-2 bg-white border rounded">
                 <input type="checkbox" id="act-critical"> Critical Path
               </label>
-              <div class="md:col-span-6 flex flex-wrap items-center justify-end gap-2 pt-1">
+              <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-end gap-2 pt-1">
                 <button type="button" onclick="resetActivityForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
                 <button type="button" id="act-cancel-edit" onclick="resetActivityForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
                 <button type="submit" id="act-submit" class="px-4 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">Save Task</button>
