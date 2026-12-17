@@ -21,7 +21,7 @@
     .deck-heading{margin:0 auto 18px;width:100%;max-width:1040px}
     .eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:800}
     h1{font-size:clamp(24px,3vw,38px);letter-spacing:-.035em;line-height:1.12;margin:9px 0 7px;color:var(--navy)}
-    .subtitle{font-size:13px;color:var(--muted);margin:0}
+    .subtitle{font-size:13px;color:var(--muted);margin:0}.summary{max-width:900px;color:#465875;font-size:13px;line-height:1.65;margin:12px 0 0}
     .slide-shell{width:100%;max-width:1040px;min-height:540px;margin:auto;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 55px rgba(23,36,59,.10);overflow:hidden}
     .slide-top{height:8px;background:linear-gradient(90deg,#20396f,#5877c4)}
     .slide-content{padding:clamp(24px,5vw,58px);display:flex;flex-direction:column;flex:1}
@@ -49,7 +49,7 @@
     .status p{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
     .spinner{width:28px;height:28px;border:3px solid #dbe4f2;border-top-color:#35549e;border-radius:50%;margin:0 auto 16px;animation:spin .8s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
-    .hidden{display:none!important}
+    #print-deck{display:none}\n    .print-slide{min-height:100vh;display:flex;flex-direction:column;page-break-after:always;background:#fff}\n    .print-slide .slide-content{padding:42px 58px;flex:1}\n    .print-slide .slide-title{font-size:30px}\n    .print-slide .slide-footer{margin-top:auto}\n    .hidden{display:none!important}
     @media(max-width:640px){
       .topbar{height:auto;min-height:56px;padding:10px 14px;flex-wrap:wrap}
       .brand{font-size:9px}.tool{padding:7px 9px;font-size:11px}
@@ -88,7 +88,7 @@
       <header class="deck-heading">
         <div class="eyebrow" id="deck-project">Project briefing</div>
         <h1 id="deck-title"></h1>
-        <p class="subtitle" id="deck-subtitle"></p>
+        <p class="subtitle" id="deck-subtitle"></p><p class="summary" id="deck-summary"></p>
       </header>
       <article class="slide-shell" id="slide-shell">
         <div class="slide-top"></div>
@@ -154,7 +154,7 @@
         state.deck=deck;
         text('deck-project',deck.project && deck.project.client ? deck.project.client : 'CLIENT PROJECT BRIEFING');
         text('deck-title',deck.deckTitle || 'Project Status Presentation');
-        text('deck-subtitle',deck.subtitle || '');
+        text('deck-subtitle',deck.subtitle || '');\n        text('deck-summary',deck.executiveSummary || '');
         $('loading').classList.add('hidden');
         $('error').classList.add('hidden');
         $('deck').classList.remove('hidden');
