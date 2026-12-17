@@ -546,7 +546,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
             <button type="button" onclick="resetProjectForm()" class="text-xs text-slate-500 hover:text-slate-800">Clear Form</button>
           </div>
 
-          <form id="project-form" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+          <form id="project-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
             <input type="hidden" id="editing-project-id">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Project ID (Optional)</label>
@@ -656,16 +656,16 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
               </div>
             </div>
 
-            <div class="md:col-span-2">
+            <div class="sm:col-span-2">
               <label class="block font-semibold text-slate-600 mb-1">Project Description</label>
               <input type="text" id="p-desc" placeholder="Scope summary" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
             </div>
-            <div class="md:col-span-2">
+            <div class="sm:col-span-2">
               <label class="block font-semibold text-slate-600 mb-1">Remarks</label>
               <input type="text" id="p-remarks" placeholder="Notes or assumptions" class="w-full border border-slate-300 rounded px-2.5 py-1.5">
             </div>
 
-            <div class="md:col-span-4 flex justify-end pt-1">
+            <div class="sm:col-span-2 xl:col-span-4 flex justify-end pt-1">
               <button type="submit" id="btn-save-project" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded">
                 Save Project
               </button>
