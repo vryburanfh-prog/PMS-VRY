@@ -499,7 +499,7 @@ function recalculateProjectProgressEngine_(projectId) {
         throw new Error(label + ': manually assigned sibling weights total ' + total.toFixed(2) + '%. They must total exactly 100%. No automatic normalization was applied.');
       }
     };
-    assert100(mainWbsList, 'WBS_Weight', 'Main WBS allocation', true);
+    assert100(mainWbsList, 'WBS_Weight', 'Module allocation', true);
     mainWbsList.forEach(main => {
       const mid = String(main.Main_WBS_ID || '').trim();
       const childSubs = subWbsList.filter(sub => String(sub.Parent_Main_WBS_ID || '').trim() === mid);
@@ -508,16 +508,16 @@ function recalculateProjectProgressEngine_(projectId) {
       // Direct activities use Activity_Weight, Sub WBS uses WBS_Weight.
       childSubs.forEach(sub => {
         const sw = Number(sub.WBS_Weight);
-        if (sub.WBS_Weight === null || sub.WBS_Weight === undefined || String(sub.WBS_Weight).trim() === '' || !Number.isFinite(sw) || sw < 0 || sw > 100) throw new Error('Sub WBS ' + sub.Sub_WBS_ID + ': weight must be a numeric value between 0 and 100%.');
+        if (sub.WBS_Weight === null || sub.WBS_Weight === undefined || String(sub.WBS_Weight).trim() === '' || !Number.isFinite(sw) || sw < 0 || sw > 100) throw new Error('Activity ' + sub.Sub_WBS_ID + ': weight must be a numeric value between 0 and 100%.');
       });
       const directTotal = directActs.reduce((sum, a) => sum + weight(a, 'Activity_Weight'), 0);
       const subTotal = childSubs.reduce((sum, sub) => sum + weight(sub, 'WBS_Weight'), 0);
       if (directActs.length + childSubs.length && Math.abs(directTotal + subTotal - 100) > 0.01) {
-        throw new Error('Children of Main WBS ' + mid + ': direct activity and Sub WBS weights total ' + (directTotal + subTotal).toFixed(2) + '%. They must total exactly 100%.');
+        throw new Error('Children of Module ' + mid + ': direct Task and Activity weights total ' + (directTotal + subTotal).toFixed(2) + '%. They must total exactly 100%.');
       }
       childSubs.forEach(sub => {
         const acts = activities.filter(a => String(a.Sub_WBS_ID || '').trim() === String(sub.Sub_WBS_ID || '').trim());
-        assert100(acts, 'Activity_Weight', 'Activities under Sub WBS ' + sub.Sub_WBS_ID, true);
+        assert100(acts, 'Activity_Weight', 'Tasks under Activity ' + sub.Sub_WBS_ID, true);
       });
     });
 
