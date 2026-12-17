@@ -18,9 +18,9 @@
 - Session date: 2026-12-17
 - Session scope: Continue WP-UX03; standardize User Edit and Record Details dialogs.
 - Starting branch head: `302b2e7a0860fd335512d8a003f1ae84e598a830`.
-- Implementation commits: `0369a649f246e250840dc73a3eae262f5c3cbbc2`, `7a49748e5fdca33bb61a431bc50a9748f13f364e`, `06e05277914908e72850bf4380f1d58eae34867a`.
-- UX/UI plan update: pending final hand-off commit.
-- Files changed: `index.html`, `UX_UI_MODERNIZATION.md`, `DEVELOPMENT_STATUS.md`.
+- Implementation commits: `0369a649f246e250840dc73a3eae262f5c3cbbc2` (dialog behavior), `7a49748e5fdca33bb61a431bc50a9748f13f364e` (return-focus guard), `06e05277914908e72850bf4380f1d58eae34867a` (line-ending normalization).
+- UX/UI plan update: `4c4833b89e26cde9c0948bccbc787ab445fd051e`.
+- Files changed: `index.html`, `UX_UI_MODERNIZATION.md`, `DEVELOPMENT_STATUS.md`..
 - Active branch only: `pms-modernization/workspace-actions-and-compact-forms`; `main` not changed.
 - No pull request created; no merge or deployment performed.
 
@@ -50,7 +50,8 @@
 - Re-verified the active branch head before editing: `302b2e7a0860fd335512d8a003f1ae84e598a830`.
 - Source inspection confirmed the existing User Edit and Record Details implementations before modification.
 - Static source checks confirmed the shared auxiliary-dialog helper, dialog labels, focus-return guard, Escape routing, 85vh Record Details cap, and internal scrolling declarations are present.
-- GitHub compare confirms the development branch is ahead of the starting head by this session's commits; no changes were made to `main`.
+- GitHub compare confirms the development branch is ahead of the starting head; final branch head before this hand-off update: `ff0be5806c635388c3cb014744157a2c6fe6c0b0`.
+- Re-verified `main` at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; it remains unchanged. No open pull requests.
 - No CI or JavaScript runtime parser results are claimed for this change.
 - Browser/keyboard testing, Apps Script deployment, responsive visual acceptance, live Google Sheets, Google identity/roles, and disposable spreadsheet restore were not performed.
 
