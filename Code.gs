@@ -938,10 +938,10 @@ function apiDeleteWbsRecord(recordType, recordId, projectId, reason) {
   if (type === 'main') {
     const hasSubs = getTableRecords_(DB_CONFIG.TABS.SUB_WBS).some(r => String(r.Project_ID) === pid && String(r.Parent_Main_WBS_ID) === String(recordId));
     const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Main_WBS_ID) === String(recordId));
-    if (hasSubs || hasActs) throw new Error('Cannot delete this Main WBS because it still has Sub WBS or Activities. Archive it instead, or remove its child records first.');
+    if (hasSubs || hasActs) throw new Error('Cannot delete this Module because it still has Activities or Tasks. Archive it instead, or remove its child records first.');
   } else if (type === 'sub') {
     const hasActs = getTableRecords_(DB_CONFIG.TABS.ACTIVITIES).some(r => String(r.Project_ID) === pid && String(r.Sub_WBS_ID) === String(recordId));
-    if (hasActs) throw new Error('Cannot delete this Sub WBS because it still has Activities. Archive it instead, or remove its child activities first.');
+    if (hasActs) throw new Error('Cannot delete this Activity because it still has Tasks. Archive it instead, or remove its child tasks first.');
   } else {
     const deps = getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES).filter(d => String(d.Project_ID) === pid && isActiveDependencyRecord_(d));
     if (deps.some(d => String(d.Predecessor_ID) === String(recordId) || String(d.Successor_ID) === String(recordId))) throw new Error('Cannot delete this Activity because it is referenced by a schedule dependency. Remove or update the dependency first.');
@@ -977,7 +977,7 @@ function apiSaveMainWbs(payload) {
   const depthProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', payload.Project_ID);
   if (Number(depthProject && depthProject.WBS_Hierarchy_Depth || 2) < 1) throw new Error('Invalid WBS hierarchy configuration.');
   if (!payload.Project_ID || !String(payload.Module_Name || '').trim()) {
-    throw new Error('Project ID and Module Name are required for Main WBS.');
+    throw new Error('Project ID and Module Name are required for a Module.');
   }
 
   const baseDur = payload.Baseline_Duration !== '' && payload.Baseline_Duration !== undefined
@@ -990,12 +990,12 @@ function apiSaveMainWbs(payload) {
 
   const mainWbsId = isUpdate ? String(payload.Main_WBS_ID).trim() : generateNextId_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', 'MWBS', 3);
   const mainWbsCode = String(payload.WBS_Code || mainWbsId).trim();
-  if (!mainWbsCode) throw new Error('Main WBS Code is required.');
+  if (!mainWbsCode) throw new Error('Module Code is required.');
   if ((getTableRecords_(DB_CONFIG.TABS.MAIN_WBS) || []).some(function (x) {
     return String(x.Project_ID) === String(payload.Project_ID) &&
       String(x.WBS_Code || x.Main_WBS_ID || '').trim().toLowerCase() === mainWbsCode.toLowerCase() &&
       String(x.Main_WBS_ID) !== mainWbsId && !isTruthySheetFlag_(x.Is_Archived);
-  })) throw new Error('Duplicate Main WBS Code in this project.');
+  })) throw new Error('Duplicate Module Code in this project.');
   const now = getNowTimestamp_();
   const record = {
     Main_WBS_ID: mainWbsId,
@@ -1047,7 +1047,7 @@ function apiSaveSubWbs(payload) {
   const depthProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', payload.Project_ID);
   if (Number(depthProject && depthProject.WBS_Hierarchy_Depth || 2) < 2) throw new Error('This project is configured for Level 1 WBS only.');
   if (!payload.Project_ID || !payload.Parent_Main_WBS_ID || !String(payload.Task_Name || '').trim()) {
-    throw new Error('Project ID, Parent Main WBS ID, and Task Name are required for Sub WBS.');
+    throw new Error('Project ID, Parent Module ID, and Activity Name are required for an Activity.');
   }
   const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Parent_Main_WBS_ID);
   assertRecordProjectOwnership_(parentMain, payload.Project_ID, 'Parent Main WBS');
@@ -1062,13 +1062,13 @@ function apiSaveSubWbs(payload) {
 
   const subWbsId = isUpdate ? String(payload.Sub_WBS_ID).trim() : generateNextId_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', 'SWBS', 3);
   const subWbsCode = String(payload.WBS_Code || subWbsId).trim();
-  if (!subWbsCode) throw new Error('Sub WBS Code is required.');
+  if (!subWbsCode) throw new Error('Activity Code is required.');
   if ((getTableRecords_(DB_CONFIG.TABS.SUB_WBS) || []).some(function (x) {
     return String(x.Project_ID) === String(payload.Project_ID) &&
       String(x.Parent_Main_WBS_ID) === String(payload.Parent_Main_WBS_ID) &&
       String(x.WBS_Code || x.Sub_WBS_ID || '').trim().toLowerCase() === subWbsCode.toLowerCase() &&
       String(x.Sub_WBS_ID) !== subWbsId && !isTruthySheetFlag_(x.Is_Archived);
-  })) throw new Error('Duplicate Sub WBS Code under this Main WBS.');
+  })) throw new Error('Duplicate Activity Code under this Module.');
   const now = getNowTimestamp_();
   const record = {
     Sub_WBS_ID: subWbsId,
@@ -1171,13 +1171,13 @@ function apiSaveActivity(payload) {
   if (payload.Sub_WBS_ID) {
     activitySub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
     assertRecordProjectOwnership_(activitySub, payload.Project_ID, 'Activity Sub WBS');
-    if (payload.Main_WBS_ID && String(activitySub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Sub WBS does not belong to the selected Main WBS.');
+    if (payload.Main_WBS_ID && String(activitySub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Activity does not belong to the selected Module.');
     if (!payload.Main_WBS_ID) payload.Main_WBS_ID = String(activitySub.Parent_Main_WBS_ID || '');
   }
   // A schedule activity may be assigned at either of the two WBS tiers.
   // Main WBS is mandatory and Sub WBS is optional, allowing activities to be
   // assigned directly to Main WBS or to its Sub WBS in the two-tier interface.
-  if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS for this Schedule Activity.');
+  if (!payload.Main_WBS_ID) throw new Error('Select a Module for this Task.');
   const currentActivityDependencies = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
     return String(d.Project_ID || '').trim() === String(payload.Project_ID).trim() && String(d.Successor_ID || '').trim() === String(isUpdate ? existing.Activity_ID : '').trim() && isActiveDependencyRecord_(d);
   });
@@ -1779,10 +1779,10 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
   if (payload.Main_WBS_ID) assertRecordProjectOwnership_(findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID), pid, 'Progress Main WBS');
   let progressSub = null;
   if (payload.Sub_WBS_ID) {
-    if (!payload.Main_WBS_ID) throw new Error('Select a Main WBS before selecting a Sub WBS.');
+    if (!payload.Main_WBS_ID) throw new Error('Select a Module before selecting an Activity.');
     progressSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
     assertRecordProjectOwnership_(progressSub, pid, 'Progress Sub WBS');
-    if (payload.Main_WBS_ID && String(progressSub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Sub WBS does not belong to the selected Main WBS.');
+    if (payload.Main_WBS_ID && String(progressSub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Activity does not belong to the selected Module.');
   }
   if (payload.Activity_ID) {
     progressActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID);
@@ -1796,22 +1796,22 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
 
     if (activitySubWbsId) {
       if (!selectedSubWbsId || activitySubWbsId !== selectedSubWbsId) {
-        throw new Error('Selected activity does not belong to the selected Sub WBS.');
+        throw new Error('Selected Task does not belong to the selected Activity.');
       }
-      if (!progressSub) throw new Error('Select the Sub WBS linked to the selected activity.');
+      if (!progressSub) throw new Error('Select the Activity linked to the selected Task.');
       if (String(progressSub.Sub_WBS_ID || '').trim() !== activitySubWbsId) {
-        throw new Error('Selected activity does not belong to the selected Sub WBS.');
+        throw new Error('Selected Task does not belong to the selected Activity.');
       }
     } else {
       if (selectedSubWbsId) {
-        throw new Error('This is a direct Main WBS activity. Clear the Sub WBS selection and try again.');
+        throw new Error('This Task is assigned directly to the Module. Clear the Activity selection and try again.');
       }
       if (!selectedMainWbsId || activityMainWbsId !== selectedMainWbsId) {
-        throw new Error('Selected activity does not belong to the selected Main WBS.');
+        throw new Error('Selected Task does not belong to the selected Module.');
       }
     }
     if (selectedMainWbsId && activityMainWbsId && activityMainWbsId !== selectedMainWbsId) {
-      throw new Error('Selected activity does not belong to the selected Main WBS.');
+      throw new Error('Selected Task does not belong to the selected Module.');
     }
     if (['Completed', 'Closed'].indexOf(String(progressActivity.Status || '').trim()) !== -1 || Number(progressActivity.Actual_Progress || 0) >= 100) throw new Error('Completed activities cannot be selected for a new Daily Progress Log.');
     if (!['Not Started', 'In Progress'].includes(String(progressActivity.Status || '').trim())) throw new Error('Only Not Started or In Progress activities can be selected.');
