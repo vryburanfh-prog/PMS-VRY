@@ -169,9 +169,23 @@
       });
       $('print-button').addEventListener('click',()=>{
         if(!state.deck)return;
-        $('slide-shell').classList.add('print-current');
+        const target=$('print-deck'); target.replaceChildren();
+        (state.deck.slides || []).forEach((slide,index)=>{
+          const page=document.createElement('article'); page.className='slide-shell print-slide';
+          const top=document.createElement('div'); top.className='slide-top';
+          const content=document.createElement('div'); content.className='slide-content';
+          const meta=document.createElement('div'); meta.className='slide-meta';
+          const number=document.createElement('span'); number.textContent='SLIDE '+String(slide.slideNumber || index+1).padStart(2,'0');
+          const scope=document.createElement('span'); scope.textContent=state.deck.focusScope || 'PROJECT UPDATE'; meta.append(number,scope);
+          const title=document.createElement('h2'); title.className='slide-title'; title.textContent=slide.title || 'Project update';
+          content.append(meta,title);
+          if(slide.headlineTakeaway){const takeaway=document.createElement('p');takeaway.className='takeaway';takeaway.textContent=slide.headlineTakeaway;content.appendChild(takeaway);}
+          if(Array.isArray(slide.metrics) && slide.metrics.length){const metrics=document.createElement('div');metrics.className='metrics';slide.metrics.slice(0,8).forEach(metric=>{const card=document.createElement('div');card.className='metric';const label=document.createElement('div');label.className='metric-label';label.textContent=metric.label || 'Metric';const value=document.createElement('div');value.className='metric-value';value.textContent=metric.value == null ? '—' : String(metric.value);card.append(label,value);metrics.appendChild(card);});content.appendChild(metrics);}
+          if(Array.isArray(slide.bullets) && slide.bullets.length){const list=document.createElement('ul');list.className='bullet-list';slide.bullets.slice(0,12).forEach(item=>{const li=document.createElement('li');li.textContent=String(item);list.appendChild(li);});content.appendChild(list);}
+          const footer=document.createElement('footer');footer.className='slide-footer';footer.textContent=state.deck.project && state.deck.project.name ? state.deck.project.name : 'Client project update';
+          page.append(top,content,footer);target.appendChild(page);
+        });
         window.print();
-        $('slide-shell').classList.remove('print-current');
       });
       document.addEventListener('keydown',event=>{
         if(event.key==='ArrowRight' && state.deck && state.index<state.deck.slides.length-1){state.index++;renderSlide();}
