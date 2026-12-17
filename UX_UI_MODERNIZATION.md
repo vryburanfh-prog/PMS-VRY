@@ -169,9 +169,15 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - The nine shared Add/Edit forms now use mobile-first responsive grids: Module, Activity, Task, registry and Daily Log forms use up to three columns; Weekly Report, Workload, Procurement and Finance use up to four columns. Field spans now match the breakpoints so controls do not overflow narrow layouts.
 - These changes are source-level only; they have not been keyboard- or browser-tested.
 
+### Additional static form review
+
+- Project Register now uses a mobile-first one/two/four-column layout instead of switching directly from one to four columns at the medium breakpoint. All 21 single-control labels are associated with their input/select IDs; the combined Health & Priority control is exposed as a labeled group.
+- User Edit now uses a one/two-column responsive grid, its six labels are explicitly associated with their controls, and the existing 85vh scrollable modal and shared keyboard/focus behavior remain intact.
+- User Add was reviewed and already has clearly separated Identity, Login and Access, and Project Assignment sections with associated labels and responsive grids; no change was needed.
+
 ### Remaining WP-UX03 work
 
-1. Review the remaining static Add/Edit panels and any form templates outside the nine shared project-form dialogs; align their action rows, labels and responsive spacing without changing field/API behavior.
+1. Review dynamically rendered Add/Edit templates and their action rows, labels, and responsive spacing outside the nine shared project-form dialogs; do not change field/API behavior.
 2. Continue reviewing width tiers, sticky headers, close controls and mobile layout, retaining justified wide exceptions for dashboards and presentation decks.
 3. Validate short and long forms at desktop and narrow mobile viewport sizes.
 4. Run source/static checks and record the limits of any checks that cannot run without the Apps Script browser runtime.
