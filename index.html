@@ -1582,22 +1582,22 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
             <h3 id="mwbs-form-title" class="font-bold text-slate-800 mb-2">1. Add Module (Level 1)</h3>
             <form id="main-wbs-form" onsubmit="handleSaveMainWbs(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               <input type="hidden" id="mwbs-id">
-              <input type="text" id="mwbs-name" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
-              <input type="text" id="mwbs-lead" placeholder="Responsible Team Lead" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="mwbs-weight" placeholder="Weight (e.g. 25)" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="mwbs-b-start" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="mwbs-b-end" title="Baseline Finish" class="border rounded px-2.5 py-1.5 bg-white">
-              <select id="mwbs-status" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="text" id="mwbs-name" aria-label="Module name (required)" required placeholder="Module Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
+              <input type="text" id="mwbs-lead" aria-label="Responsible team lead" placeholder="Responsible Team Lead" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" step="0.01" id="mwbs-weight" aria-label="Module weight" placeholder="Weight (e.g. 25)" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="mwbs-b-start" aria-label="Baseline start date" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="mwbs-b-end" aria-label="Baseline finish date" title="Baseline Finish" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="mwbs-status" aria-label="Module status" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="Not Started">Not Started</option>
                 <option value="In Progress">In Progress</option>
                 <option value="Completed">Completed</option>
                 <option value="Delayed">Delayed</option>
               </select>
-              <input type="text" id="mwbs-remarks" placeholder="Remarks" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2 lg:col-span-3">
-              <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap gap-2 justify-end">
-                <button type="button" onclick="resetMainWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                <button type="button" id="mwbs-cancel-edit" onclick="resetMainWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="mwbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Module</button>
+              <input type="text" id="mwbs-remarks" aria-label="Module remarks" placeholder="Remarks" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2 lg:col-span-3">
+              <div class="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:justify-end gap-2">
+                <button type="button" onclick="resetMainWbsForm()" class="w-full sm:w-auto px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
+                <button type="button" id="mwbs-cancel-edit" onclick="resetMainWbsForm()" class="hidden w-full sm:w-auto px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
+                <button type="submit" id="mwbs-submit" class="w-full sm:w-auto px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Module</button>
               </div>
             </form>
           </div>
@@ -1607,25 +1607,25 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
             <h3 id="swbs-form-title" class="font-bold text-slate-800 mb-2">2. Add Activity (Level 2)</h3>
             <form id="sub-wbs-form" onsubmit="handleSaveSubWbs(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <input type="hidden" id="swbs-id">
-              <select id="swbs-parent" required class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
+              <select id="swbs-parent" aria-label="Parent module (required)" required class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
                 <option value="">-- Select Parent Module * --</option>
               </select>
-              <input type="text" id="swbs-name" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
-              <input type="text" id="swbs-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="swbs-weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="swbs-b-start" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="swbs-b-end" class="border rounded px-2.5 py-1.5 bg-white">
-              <select id="swbs-dep-type" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="text" id="swbs-name" aria-label="Activity name (required)" required placeholder="Activity Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
+              <input type="text" id="swbs-owner" aria-label="Responsible person" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" step="0.01" id="swbs-weight" aria-label="Activity weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="swbs-b-start" aria-label="Activity baseline start date" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="swbs-b-end" aria-label="Activity baseline finish date" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="swbs-dep-type" aria-label="Activity dependency type" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="FS">FS (Finish-to-Start)</option>
                 <option value="SS">SS (Start-to-Start)</option>
                 <option value="FF">FF (Finish-to-Finish)</option>
                 <option value="SF">SF (Start-to-Finish)</option>
               </select>
-              <input type="number" id="swbs-lag" placeholder="Lag/Lead Days (+ / -)" class="border rounded px-2.5 py-1.5 bg-white">
-              <div class="sm:col-span-2 flex gap-2 justify-end">
-                <button type="button" onclick="resetSubWbsForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                <button type="button" id="swbs-cancel-edit" onclick="resetSubWbsForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="swbs-submit" class="px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Activity</button>
+              <input type="number" id="swbs-lag" aria-label="Activity lag or lead days" placeholder="Lag/Lead Days (+ / -)" class="border rounded px-2.5 py-1.5 bg-white">
+              <div class="sm:col-span-2 flex flex-col sm:flex-row sm:justify-end gap-2">
+                <button type="button" onclick="resetSubWbsForm()" class="w-full sm:w-auto px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
+                <button type="button" id="swbs-cancel-edit" onclick="resetSubWbsForm()" class="hidden w-full sm:w-auto px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
+                <button type="submit" id="swbs-submit" class="w-full sm:w-auto px-4 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Save Activity</button>
               </div>
             </form>
           </div>
@@ -1636,41 +1636,41 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
             <h3 id="act-form-title" class="font-bold text-slate-800 mb-2">3. Add Task & Dependency</h3>
             <form id="activity-form" onsubmit="handleSaveActivity(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <input type="hidden" id="act-id">
-              <select id="act-main-wbs" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="act-main-wbs" aria-label="Parent module (required)" required onchange="onActivityMainWbsChange(this.value)" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="">-- Module --</option>
               </select>
-              <select id="act-sub-wbs" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="act-sub-wbs" aria-label="Parent activity (optional)" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="">-- Module only / optional Activity --</option>
               </select>
-              <input type="text" id="act-name" required placeholder="Task Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
-              <input type="text" id="act-owner" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="act-weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="number" step="0.01" id="act-target-qty" placeholder="Target Qty" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="text" id="act-uom" placeholder="Unit (e.g. km, m3)" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="act-b-start" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="act-b-end" title="Baseline Finish" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="date" id="act-f-end" title="Forecast Finish" class="border rounded px-2.5 py-1.5 bg-white">
-              <input type="text" id="act-pred" placeholder="Predecessor ID (e.g. ACT-0001)" class="border rounded px-2.5 py-1.5 bg-white">
-              <select id="act-dep-type" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="text" id="act-name" aria-label="Task name (required)" required placeholder="Task Name *" class="border rounded px-2.5 py-1.5 bg-white sm:col-span-2">
+              <input type="text" id="act-owner" aria-label="Responsible person" placeholder="Responsible Person" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" step="0.01" id="act-weight" aria-label="Task weight" placeholder="Weight" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" step="0.01" id="act-target-qty" aria-label="Task target quantity" placeholder="Target Qty" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="text" id="act-uom" aria-label="Task unit of measure" placeholder="Unit (e.g. km, m3)" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="act-b-start" aria-label="Task baseline start date" title="Baseline Start" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="act-b-end" aria-label="Task baseline finish date" title="Baseline Finish" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="date" id="act-f-end" aria-label="Task forecast finish date" title="Forecast Finish" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="text" id="act-pred" aria-label="Predecessor task ID" placeholder="Predecessor ID (e.g. ACT-0001)" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="act-dep-type" aria-label="Task dependency type" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="FS">FS</option>
                 <option value="SS">SS</option>
                 <option value="FF">FF</option>
                 <option value="SF">SF</option>
               </select>
-              <input type="number" id="act-lag" placeholder="Lag/Lead Days" class="border rounded px-2.5 py-1.5 bg-white">
-              <select id="act-status" class="border rounded px-2.5 py-1.5 bg-white">
+              <input type="number" id="act-lag" aria-label="Task lag or lead days" placeholder="Lag/Lead Days" class="border rounded px-2.5 py-1.5 bg-white">
+              <select id="act-status" aria-label="Task status" class="border rounded px-2.5 py-1.5 bg-white">
                 <option value="Not Started">Not Started</option>
                 <option value="In Progress">In Progress</option>
                 <option value="Completed">Completed</option>
                 <option value="Delayed">Delayed</option>
               </select>
               <label class="flex items-center gap-1.5 px-2 bg-white border rounded">
-                <input type="checkbox" id="act-critical"> Critical Path
+                <input type="checkbox" id="act-critical" aria-label="Critical path task"> Critical Path
               </label>
-              <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-end gap-2 pt-1">
-                <button type="button" onclick="resetActivityForm()" class="px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
-                <button type="button" id="act-cancel-edit" onclick="resetActivityForm()" class="hidden px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
-                <button type="submit" id="act-submit" class="px-4 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">Save Task</button>
+              <div class="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
+                <button type="button" onclick="resetActivityForm()" class="w-full sm:w-auto px-3 py-1.5 rounded border border-slate-300 bg-white">Reset</button>
+                <button type="button" id="act-cancel-edit" onclick="resetActivityForm()" class="hidden w-full sm:w-auto px-3 py-1.5 rounded border border-amber-300 bg-white text-amber-700">Cancel Edit</button>
+                <button type="submit" id="act-submit" class="w-full sm:w-auto px-4 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700">Save Task</button>
               </div>
             </form>
           </div>
@@ -5365,7 +5365,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'exec-dashboard-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="exec-dashboard-title" class="text-sm font-bold tracking-tight">Executive Portfolio Dashboard, Reports &amp; Audit Trail</h2>
               <p class="text-[11px] text-slate-300">Cross-project roll-up, executive brief generator, and governance audit log</p>
@@ -5733,7 +5733,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'governance-admin-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="governance-admin-title" class="text-sm font-bold tracking-tight">Governance, Role &amp; Access Admin &amp; Data Exports</h2>
               <p class="text-[11px] text-slate-300">Inspect role permissions, user project access, and download scoped CSV exports</p>
@@ -6013,7 +6013,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'pmo-alerts-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="pmo-alerts-title" class="text-sm font-bold tracking-tight">Automated Alerts, Threshold Warnings &amp; Digest</h2>
               <p class="text-[11px] text-slate-300">Monitors cross-project staff allocation caps, budget overruns/burn, and open procurement</p>
@@ -6191,7 +6191,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'schedule-risk-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="schedule-risk-title" class="text-sm font-bold tracking-tight">Schedule, Milestone &amp; Deliverable Deadline Risk</h2>
               <p class="text-[11px] text-slate-300">Flags overdue and near-term tasks, milestones, deliverables, and permits</p>
@@ -6367,7 +6367,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'pmo-digest-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="pmo-digest-title" class="text-sm font-bold tracking-tight">Unified PMO Digest &amp; Escalation Center</h2>
               <p class="text-[11px] text-slate-300">Consolidates portfolio posture, threshold alerts, and deadline risks into a shareable brief</p>
@@ -6528,7 +6528,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'digest-schedule-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="digest-schedule-title" class="text-sm font-bold tracking-tight">Automated Digest Schedule &amp; Dispatch History</h2>
               <p class="text-[11px] text-slate-300">Manage Apps Script time-driven digest triggers and inspect past dispatches</p>
@@ -6721,7 +6721,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'pmo-escalations-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="pmo-escalations-title" class="text-sm font-bold tracking-tight">Exception &amp; Escalation Workflow</h2>
               <p class="text-[11px] text-slate-300">Track owners, escalation status, and resolutions for critical exceptions</p>
@@ -7021,7 +7021,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'snapshots-templates-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="snapshots-templates-title" class="text-sm font-bold tracking-tight">PMO Snapshot Archiving &amp; Reporting Templates</h2>
               <p class="text-[11px] text-slate-300">Save point-in-time baselines and generate structured weekly or handover reports</p>
@@ -7285,7 +7285,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'cross-work-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="cross-work-title" class="text-sm font-bold tracking-tight">Cross-Module WBS, Milestones, Deliverables &amp; Permits Inspector</h2>
               <p class="text-[11px] text-slate-300">Filter work items across modules, inspect target windows, and escalate overdue tasks</p>
@@ -7509,7 +7509,7 @@ button, input, select, textarea { min-height: 2.25rem; }
       modal.setAttribute('aria-labelledby', 'cutover-readiness-title');
       modal.innerHTML = `
         <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+          <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 id="cutover-readiness-title" class="text-sm font-bold tracking-tight">Production Cutover &amp; Readiness Diagnostics</h2>
               <p class="text-[11px] text-slate-300">Validates database tabs, user access scope, triggers, and cutover checklist</p>
@@ -7690,7 +7690,7 @@ function ensureClientDeckModal_() {
       modal.setAttribute('aria-labelledby', 'client-deck-title');
   modal.innerHTML = `
     <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-xs">
-      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+      <div class="px-3 sm:px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 id="client-deck-title" class="text-sm font-bold tracking-tight">AI Client Presentation Generator</h2>
           <p class="text-[11px] text-slate-300">Scope by Overall Progress, specific WBS modules, or Permitting &amp; publish to your presentation site</p>
@@ -7698,10 +7698,10 @@ function ensureClientDeckModal_() {
         <button type="button" onclick="closeClientDeckModal()" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px]">✕ Close</button>
       </div>
 
-      <div class="p-5 overflow-y-auto flex-1 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="p-3 sm:p-5 overflow-y-auto overscroll-contain flex-1 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <div>
-            <label class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">Presentation Focus</label>
+            <label for="deck-focus-scope" class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">Presentation Focus</label>
             <select id="deck-focus-scope" onchange="onDeckFocusScopeChange()" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
               <option value="OVERALL">Overall Project Progress</option>
               <option value="WBS">Specific WBS Focus</option>
@@ -7712,7 +7712,7 @@ function ensureClientDeckModal_() {
           </div>
 
           <div>
-            <label class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">Audience &amp; Tone</label>
+            <label for="deck-audience-tone" class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">Audience &amp; Tone</label>
             <select id="deck-audience-tone" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
               <option value="Executive Steering Committee (Clear, High-Level, Action-Oriented)">Executive Steering Committee</option>
               <option value="Client Project Sponsor (Transparent, Milestone &amp; Value Focused)">Client Project Sponsor</option>
@@ -7722,7 +7722,7 @@ function ensureClientDeckModal_() {
           </div>
 
           <div>
-            <label class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">Custom Deck Title (Optional)</label>
+            <label for="deck-custom-title" class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">Custom Deck Title (Optional)</label>
             <input type="text" id="deck-custom-title" placeholder="Auto-generated by AI if blank" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">
           </div>
         </div>
@@ -7749,12 +7749,12 @@ function ensureClientDeckModal_() {
         </div>
 
         <div>
-          <label class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">AI Agent Instructions (Optional)</label>
+          <label for="deck-ai-prompt" class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">AI Agent Instructions (Optional)</label>
           <textarea id="deck-ai-prompt" rows="2" placeholder="e.g., Highlight recent permit approvals, keep tone confident, and call out next client decisions needed."
             class="w-full border border-slate-300 rounded px-3 py-1.5 bg-white"></textarea>
         </div>
 
-        <div class="flex items-center justify-end gap-2">
+        <div class="flex flex-col sm:flex-row sm:justify-end gap-2">
           <button type="button" id="btn-generate-deck" onclick="submitGenerateClientDeck()"
             class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
             ✨ Generate &amp; Publish Presentation
