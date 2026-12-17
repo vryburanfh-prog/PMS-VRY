@@ -110,3 +110,14 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 2. Finish independent-dialog width, sticky-header, close-control, and internal-scroll review.
 3. Complete WP-UX03 only after its acceptance evidence is recorded; browser acceptance remains outstanding.
 4. Then begin WP-UX01 CSS consolidation, keeping the approved workstream sequence.
+
+
+### Further WP-UX03 form audit — 2026-12-18
+
+- Extended the dynamic Add/Edit audit to Daily Progress Log, Weekly Report, Team Workload, Procurement, and Finance forms.
+- Added explicit `for` associations for 54 generated/static labels across those five forms (9, 14, 13, 10, and 8 respectively), matching each label to the adjacent input/select/textarea ID.
+- Standardized the five form action rows for mobile: controls stack vertically below the small breakpoint, align right in a row at larger widths, and both Reset and Save controls use full width on narrow screens. The Finance action row now also spans its responsive grid.
+- Preserved every field/control ID, required attribute, form ID, submit/reset handler, API call, and payload behavior.
+- Implementation commits: `68d89d42830dd1635f7800d3267f1a827e6343b0`, `4eaf5ee8685d8b79fc078bb23e6d68ac294f6ec0`, and `4e88ae21b45dc84053a4670ec0a0d8b4d84470dd` (in addition to registry form commit `7e572284c55ebd68f7f9e04b5b5ffebbeec30f60`). Documentation commits: `419b6351f8ca29a4b03ab3e73ae032c0507b1a21` and `5fa530bc1db52ac3f4ab4e64ba5840eb7bb9d689`.
+- Verification: source-level checks confirmed all 54 new label associations, responsive action-row classes, and mobile full-width Save/Reset controls. This was not browser, JavaScript runtime, or Apps Script execution testing.
+- Remaining: visually validate these forms in the web app; continue the independent-dialog sizing/close/scroll review and audit any remaining dynamic editor surfaces.
