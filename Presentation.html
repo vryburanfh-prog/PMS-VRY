@@ -159,7 +159,8 @@
         state.deck=deck;
         text('deck-project',deck.project && deck.project.client ? deck.project.client : 'CLIENT PROJECT BRIEFING');
         text('deck-title',deck.deckTitle || 'Project Status Presentation');
-        text('deck-subtitle',deck.subtitle || '');\n        text('deck-summary',deck.executiveSummary || '');
+        text('deck-subtitle',deck.subtitle || '');
+        text('deck-summary',deck.executiveSummary || '');
         $('loading').classList.add('hidden');
         $('error').classList.add('hidden');
         $('deck').classList.remove('hidden');
