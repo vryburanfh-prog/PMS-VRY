@@ -2589,6 +2589,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       };
     }
 
+    let GANTT_QUICK_EDIT_RETURN_FOCUS_ = null;
     function openGanttQuickEdit(activityId) {
       const act = (APP_STATE.ganttData.activities || []).find(a => String(a.Activity_ID) === String(activityId));
       if (!act) return;
@@ -2603,12 +2604,16 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       document.getElementById('ge-critical').checked = String(act.Is_Critical).toUpperCase() === 'TRUE';
 
       const panel = document.getElementById('gantt-edit-panel');
+      GANTT_QUICK_EDIT_RETURN_FOCUS_ = document.activeElement;
       panel.classList.remove('hidden');
       panel.querySelector('input:not([type="hidden"]), button')?.focus();
     }
 
     function closeGanttQuickEdit_() {
       document.getElementById('gantt-edit-panel')?.classList.add('hidden');
+      const returnFocus = GANTT_QUICK_EDIT_RETURN_FOCUS_;
+      GANTT_QUICK_EDIT_RETURN_FOCUS_ = null;
+      if (returnFocus && returnFocus !== document.body && returnFocus.isConnected) returnFocus.focus();
     }
 
     function submitGanttQuickEdit(e) {
@@ -2625,7 +2630,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
 
       PMS_SERVER_RUN
         .withSuccessHandler(() => {
-          document.getElementById('gantt-edit-panel').classList.add('hidden');
+          closeGanttQuickEdit_();
           loadGanttAndBaselines();
           refreshAll();
         })
