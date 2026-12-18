@@ -350,3 +350,19 @@ The artifact parses. Independently executed helper checks for leaf/task-bearing 
 Test commits: `dd664b7ad82e8dbe8316ad8d332c8d135dadde85`, `ea536d0c3733595167c9586bdbf62e82d921c5b9`, `d7bdcdba9ac4238256347111b4114a524bdaf40b`, `62454900262e26d885dd4ba4b8867472c2945b88`.
 
 Next: inspect and extend the deterministic regression artifact as needed, then execute it from an available checkout; keep WBS-LEAF-03/WBS-LEAF-05 open until actual results are recorded.
+
+
+## 2026-12-18 — GitHub-native regression handoff
+
+**Repository:** `vryburanfh-prog/PMS-VRY`  
+**Branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Checkpoint before changes:** `fd649e717dc021aa745d577cf0c534a140d12e9f`  
+**Implementation commits:** `2d6d4d91eeeb24e6e1d917fb9781d19185770c50` (Progress Log regression case); `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8` (GitHub Actions workflow).
+
+- Rechecked the source/UI contract: the form submits through `apiSaveProgressLog`; review buttons use `apiReviewProgressLog`. Save does not apply or recalculate execution progress. The server limits Project Team Members to their own unreviewed records; the review endpoint requires `Progress.approve` and is the only application path.
+- Added a test for this boundary and a zero-dependency GitHub Actions workflow running `node --test tests/wbs_leaf_regression.test.js` with Node 20.
+- Workflow run `50311978906` was observed as **queued**. Do not claim test success until completion. Inspect run jobs and logs first.
+- Branch enumeration completed through both pages: only `main` and the approved development branch. Starting comparison: 409 ahead / 0 behind; main SHA `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- No deployment, live Sheets mutation, account/role change, merge, paid service, or production operation.
+
+**Next action:** retrieve and inspect workflow run `50311978906`; then continue deterministic test coverage for execution-mode transitions, archive/restore/reparent compensation and roll-up behavior. Keep WBS-LEAF-03 and WBS-LEAF-05 open; WBS-LEAF-04 remains blocked.
