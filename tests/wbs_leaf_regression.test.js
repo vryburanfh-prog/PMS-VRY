@@ -298,16 +298,44 @@ test('weighted roll-up calculates Task-bearing Activity and retains its last cal
 });
 
 
-test('Module saves are locked but do not recalculate during staged manual sibling-weight redistribution', () => {
+test('Module saves recalculate non-manual Projects but preserve staged manual weight redistribution', () => {
   const save = extractFunction(code, 'apiSaveMainWbs');
   const body = extractFunction(code, 'apiSaveMainWbsLocked_');
   assert.match(save, /withWbsExecutionMutationLock_/);
-  assert.doesNotMatch(body, /recalculateProjectProgressEngine_/);
+  assert.match(body, /progressMethod !== 'Manually Approved WBS Weights'/);
+  assert.match(body, /recalculateProjectProgressEngine_\(record\.Project_ID\)/);
+  assert.match(body, /Project_Rollup_Started/);
+  assert.match(body, /Project_Rollup_Completed/);
+  assert.match(body, /Persisted_Module_Readable/);
   assert.match(database, /Module allocation/);
   assert.match(database, /They must total exactly 100%/);
   assert.match(body, /WBS_Weight: Number\(payload\.WBS_Weight\) \|\| 0/);
 });
 
+
+test('Module roll-up failure audit records persisted state and preserves the original error', () => {
+  const helper = sourceFunction(code, 'auditMainWbsSavePartialFailure_', {
+    writeAuditLog_: (...args) => { throw new Error('secondary audit failed'); }
+  });
+  assert.doesNotThrow(() => helper({}, 'MOD-1', 'PRJ-1', 'PROJECT_ROLLUP', {
+    moduleSaveAttempted: true, moduleSaveCompleted: true, saveAuditCompleted: true,
+    projectRollupStarted: true, projectRollupCompleted: false
+  }, new Error('roll-up failed'), { Main_WBS_ID: 'MOD-1', _rowIndex: 4 },
+  { Main_WBS_ID: 'MOD-1' }, { Main_WBS_ID: 'MOD-1', Module_Name: 'Module A', _rowIndex: 4 }, true));
+  const audits = [];
+  const working = sourceFunction(code, 'auditMainWbsSavePartialFailure_', {
+    writeAuditLog_: (...args) => audits.push(args)
+  });
+  working({}, 'MOD-1', 'PRJ-1', 'PROJECT_ROLLUP', {
+    moduleSaveAttempted: true, moduleSaveCompleted: true, saveAuditCompleted: true,
+    projectRollupStarted: true, projectRollupCompleted: false
+  }, new Error('roll-up failed'), null, { Main_WBS_ID: 'MOD-1' },
+  { Main_WBS_ID: 'MOD-1', Module_Name: 'Module A', _rowIndex: 4 }, true);
+  assert.equal(audits[0][1], 'MAIN_WBS_SAVE_PARTIAL_FAILURE');
+  assert.equal(audits[0][5].Project_Rollup_Started, true);
+  assert.equal(audits[0][5].Project_Rollup_Completed, false);
+  assert.equal(audits[0][5].Persisted_Module._rowIndex, undefined);
+});
 
 test('approved Progress Log application failures are audited while preserving the original error', () => {
   const audits = [];
