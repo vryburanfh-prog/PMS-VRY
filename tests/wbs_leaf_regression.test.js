@@ -1319,3 +1319,74 @@ test('Gantt exposes leaf Activity edit only when the WBS Structure permission al
   assert.match(html, /canEditLeafActivity && r\.type === 'SUB' && r\.canQuickEdit/);
   assert.match(html, /r\.type === 'SUB' && APP_STATE\.ganttData\.canEditLeafActivity/);
 });
+
+
+test('Progress Log application rejects mismatched Module and Activity references before writing', () => {
+  const makeApply = (task, main, sub, log) => {
+    const writes = [];
+    const lookups = {
+      'Activities:Activity_ID:TSK-1': task,
+      'Main_WBS:Main_WBS_ID:MAIN-1': main,
+      'Main_WBS:Main_WBS_ID:MAIN-2': { Main_WBS_ID: 'MAIN-2', Project_ID: 'PRJ-1' },
+      'Sub_WBS:Sub_WBS_ID:SUB-1': sub
+    };
+    const apply = sourceFunction(code, 'applyApprovedProgressLogToExecutionTarget_', {
+      DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', PROGRESS_UPDATES: 'Progress_Updates' } },
+      findRecordRowById_: (table, column, id) => lookups[table + ':' + column + ':' + id] || null,
+      isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+      getActivityExecutionState_: () => ({ mode: 'LEAF_ACTIVITY' }),
+      getProgressLogApplicationAuditState_: () => ({ alreadyApplied: false, latest: null }),
+      updateRecordById_: (...args) => { writes.push(args); return { previous: task || sub, updated: task || sub }; },
+      recalculateProjectProgressEngine_: () => ({}),
+      writeAuditLog_: () => {}
+    });
+    return { result: apply({ user: { fullName: 'Approver', email: 'a@example.test' } }, 'PRJ-1', log), writes };
+  };
+
+  const nestedTask = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-1', Status: 'In Progress' };
+  const main = { Main_WBS_ID: 'MAIN-1', Project_ID: 'PRJ-1' };
+  const sub = { Sub_WBS_ID: 'SUB-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MAIN-1' };
+  const missingSub = makeApply(nestedTask, main, sub, {
+    Log_ID: 'LOG-1', Approval_Status: 'Approved', Log_Date: '2026-12-18',
+    Activity_ID: 'TSK-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: '', Reported_Progress_Pct: 30
+  });
+  assert.equal(missingSub.result.reason, 'task_parent_activity_not_active');
+  assert.equal(missingSub.writes.length, 0);
+
+  const wrongMain = makeApply(nestedTask, main, sub, {
+    Log_ID: 'LOG-2', Approval_Status: 'Approved', Log_Date: '2026-12-18',
+    Activity_ID: 'TSK-1', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: 'SUB-1', Reported_Progress_Pct: 30
+  });
+  assert.equal(wrongMain.result.reason, 'task_parent_module_mismatch');
+  assert.equal(wrongMain.writes.length, 0);
+});
+
+test('Progress Log application enforces exact direct-Module Task and leaf Activity parent references', () => {
+  const apply = sourceFunction(code, 'applyApprovedProgressLogToExecutionTarget_', {
+    DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', PROGRESS_UPDATES: 'Progress_Updates' } },
+    findRecordRowById_: (table, column, id) => {
+      if (table === 'Activities' && id === 'TSK-1') return { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: '', Status: 'In Progress' };
+      if (table === 'Main_WBS' && id === 'MAIN-1') return { Main_WBS_ID: 'MAIN-1', Project_ID: 'PRJ-1' };
+      if (table === 'Sub_WBS' && id === 'SUB-1') return { Sub_WBS_ID: 'SUB-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MAIN-1' };
+      return null;
+    },
+    isTruthySheetFlag_: () => false,
+    getActivityExecutionState_: () => ({ mode: 'LEAF_ACTIVITY' }),
+    getProgressLogApplicationAuditState_: () => ({ alreadyApplied: false, latest: null }),
+    updateRecordById_: () => { throw new Error('Unexpected write'); },
+    recalculateProjectProgressEngine_: () => ({}),
+    writeAuditLog_: () => {}
+  });
+
+  const directWrongMain = apply({ user: {} }, 'PRJ-1', {
+    Log_ID: 'LOG-3', Approval_Status: 'Approved', Log_Date: '2026-12-18',
+    Activity_ID: 'TSK-1', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: '', Reported_Progress_Pct: 20
+  });
+  assert.equal(directWrongMain.reason, 'task_parent_module_mismatch');
+
+  const activityWrongMain = apply({ user: {} }, 'PRJ-1', {
+    Log_ID: 'LOG-4', Approval_Status: 'Approved', Log_Date: '2026-12-18',
+    Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: 'SUB-1', Reported_Progress_Pct: 20
+  });
+  assert.equal(activityWrongMain.reason, 'activity_parent_module_mismatch');
+});
