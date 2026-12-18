@@ -1158,6 +1158,80 @@ function apiSaveMainWbs(payload) {
 }
 
 /**
+ * Updates progress on an Activity (Sub_WBS) only while it is the executable leaf.
+ * Task-bearing Activities remain derived from their active Tasks.
+ */
+function apiUpdateLeafActivityProgress(projectId, subWbsId, updates) {
+  return withWbsExecutionMutationLock_(function () {
+    if (!projectId || !subWbsId) throw new Error('Project_ID and Sub_WBS_ID are required.');
+    const pid = String(projectId).trim();
+    const sid = String(subWbsId).trim();
+    const ctx = assertPrivilegedWbsRole_(pid, 'edit');
+    const state = getActivityExecutionState_(pid, sid);
+    if (!state) throw new Error('Activity not found, archived, or outside the active Project.');
+    if (state.mode !== 'LEAF_ACTIVITY') {
+      throw new Error('This Activity has active Tasks. Its progress and status are calculated from Tasks and cannot be edited directly.');
+    }
+
+    const activity = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', sid);
+    const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', activity.Parent_Main_WBS_ID);
+    assertRecordProjectOwnership_(parentMain, pid, 'Parent Module');
+    if (isTruthySheetFlag_(parentMain.Is_Archived)) throw new Error('Restore the parent Module before updating Activity progress.');
+
+    const input = updates || {};
+    const patch = {};
+    ['Planned_Progress', 'Actual_Progress'].forEach(function (field) {
+      if (input[field] === undefined) return;
+      const value = Number(input[field]);
+      if (!Number.isFinite(value) || value < 0 || value > 100) {
+        throw new Error(field + ' must be a number between 0 and 100.');
+      }
+      patch[field] = value;
+    });
+    ['Actual_Start_Date', 'Actual_Finish_Date'].forEach(function (field) {
+      if (input[field] === undefined) return;
+      const value = String(input[field] || '').trim();
+      if (value && !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+        throw new Error(field + ' must use YYYY-MM-DD format.');
+      }
+      if (value) {
+        const parsed = new Date(value + 'T00:00:00Z');
+        if (isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+          throw new Error(field + ' must be a valid calendar date.');
+        }
+      }
+      patch[field] = value;
+    });
+    if (input.Status !== undefined) {
+      const status = String(input.Status || '').trim();
+      if (!status) throw new Error('Status cannot be blank.');
+      patch.Status = status;
+    }
+    if (input.Remarks !== undefined) patch.Remarks = String(input.Remarks || '').trim();
+    const allowedKeys = ['Planned_Progress', 'Actual_Progress', 'Actual_Start_Date', 'Actual_Finish_Date', 'Status', 'Remarks'];
+    if (!allowedKeys.some(function (key) { return Object.prototype.hasOwnProperty.call(patch, key); })) {
+      throw new Error('Provide at least one supported Activity progress field to update.');
+    }
+
+    patch.Updated_By = ctx.email;
+    patch.Updated_Date = getNowTimestamp_();
+    const result = updateRecordById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', sid, patch);
+    writeAuditLog_(ctx, 'UPDATE_LEAF_ACTIVITY_PROGRESS', 'WBS_Schedule', sid,
+      result.previous, result.updated, 'Updated executable leaf Activity progress');
+
+    let rollupSummary;
+    try {
+      rollupSummary = recalculateProjectProgressEngine_(pid);
+    } catch (err) {
+      writeAuditLog_(ctx, 'LEAF_ACTIVITY_PROGRESS_ROLLUP_FAILED', 'WBS_Schedule', sid,
+        result.previous, result.updated, 'Activity progress was saved but Project roll-up failed: ' + err.message);
+      throw err;
+    }
+    return { success: true, activity: result.updated, rollupSummary: rollupSummary };
+  });
+}
+
+/**
  * Creates or updates a Sub WBS task under a parent Main WBS.
  */
 function apiSaveSubWbs(payload) {
