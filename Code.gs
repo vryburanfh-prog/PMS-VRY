@@ -948,7 +948,7 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
     throw projectAuditError;
   }
 
-  return { success: true, project: result.updated, rollupSummary: rollupSummary };
+  return { success: true, project: result.updated };
 }
 function apiArchiveProject(projectId, archiveFlag, reason) {
   return withWbsExecutionMutationLock_(function () {
