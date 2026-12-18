@@ -1405,3 +1405,15 @@ Continue WBS-LEAF-03. Implement one authoritative server-side Activity execution
 - No Apps Script runtime, browser, concurrency, live Sheets, identity/role, deployment, merge or production mutation was performed.
 
 **Next action:** inspect and safely reconcile the `apiUpdateProject` Progress_Method path, then complete the remaining mutation-entry-point audit and deterministic source-level regression coverage. Do not begin WBS-LEAF-04 until WBS-LEAF-03 backend coverage is complete.
+
+
+## WBS-LEAF-03 continuation — Project Register weighting-method consistency (2026-12-18)
+
+- Starting HEAD: `01e5e683f3a15b71e7bce1a6c303d357ddb62a75`; branch `pms-modernization/workspace-actions-and-compact-forms`; `main` `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; branch comparison at start 386 ahead / 0 behind.
+- Closed the direct Project Register weighting-method mutation gap. `apiUpdateProject` now executes under the shared WBS execution mutation lock. Its locked implementation detects an actual `Progress_Method` change and invokes `recalculateProjectProgressEngine_` before returning success. Unchanged methods and ordinary Project Register edits do not trigger unnecessary roll-up.
+- If the method-change roll-up fails, the previous `Progress_Method` is restored and `ROLLBACK_PROGRESS_METHOD_CHANGE` is written to existing `Audit_Logs`; the API returns an error instead of claiming the method change succeeded. This is compensating recovery, not a transaction guarantee. Other non-method Project Register fields included in the same update may already have been saved; inspect the record after a reported failure.
+- Applied the same failure-recovery rule to `apiRecalculateWeightedProgress`: optional method change, roll-up and audit remain under the shared lock; a failed roll-up restores the previous method and records the rollback audit. Ordinary recalculation without a method change preserves the existing error behavior.
+- Implementation commits: `56ffee2100110274034d444710441ebc0d7dda3e` (Project Register path) and `3dfc2da7bb50da0df85af3f519e208db3a4691c8` (recalculation failure recovery).
+- Verification: complete `Code.gs` parsed with `new Function(source)` after each increment. Targeted source assertions confirmed the shared lock, actual-change detection, roll-up, previous-method restoration, rollback audit, and unchanged public response/audit contracts. No live Sheet behavior was exercised.
+- WBS-LEAF-03 remains In Progress. Remaining work: complete the full mutation-entry-point inventory, inspect all scheduling/progress writers and ensure they are guarded/recalculated as required, then build dependency-free deterministic source-level regression coverage. Do not begin WBS-LEAF-04 before that evidence is complete.
+- Limitations: no Apps Script runtime, browser, concurrent execution, live Google Sheets, identity/role, deployment, merge or production mutation.
