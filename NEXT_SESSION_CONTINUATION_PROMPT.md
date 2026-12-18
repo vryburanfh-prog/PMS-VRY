@@ -45,9 +45,9 @@ The existing direct Module→Task compatibility path (blank `Sub_WBS_ID`) is ret
 |---|---|---|
 | WBS-LEAF-01 | Complete source and contract audit | **Done — source audit** |
 | WBS-LEAF-02 | Define execution-mode contract | **Done — contract baseline** |
-| WBS-LEAF-03 | Backend persistence and roll-up | **In Progress — roll-up integrity increment committed** |
-| WBS-LEAF-04 | Targeted UX/UI adjustment | Not started |
-| WBS-LEAF-05 | Regression and reconciliation | Not started |
+| WBS-LEAF-03 | Backend persistence and roll-up | **Done — source-level implementation and consumer audit** |
+| WBS-LEAF-04 | Targeted UX/UI adjustment | **In Progress — targeted alignment only** |
+| WBS-LEAF-05 | Regression and reconciliation | **In Progress — 67 tests pass; coverage expansion remains** |
 | WBS-LEAF-06 | Documentation and closure | Not started |
 
 ### Completed design documents
@@ -68,18 +68,16 @@ The existing direct Module→Task compatibility path (blank `Sub_WBS_ID`) is ret
 9. Recalculate after all progress/tree mutations under a server-side mutation guard. Preserve existing authorization ceilings, project scope and audit history.
 10. No new database headers/columns are required by the contract baseline. Current `Sub_WBS` Activity records have no quantity fields; leaf Activity progress is percentage-based and Activity-log quantity remains evidence only. Task quantity behavior remains unchanged.
 
-## Next action — WBS-LEAF-03 only
+## Next action — WBS-LEAF-04 targeted alignment
 
-Implement backend behavior against `WBS_LEAF_EXECUTION_CONTRACT.md`:
+The backend execution-mode contract is implemented and source-audited. Continue only with targeted UI/API alignment against `WBS_LEAF_EXECUTION_CONTRACT.md`:
 
-- Server-side active-Task detection and a single authoritative execution-mode helper.
-- Guarded first-Task/last-Task transition logic with audit snapshots and no progress double counting.
-- Authorized direct Activity-leaf progress update path; reject direct Activity progress updates in Task-bearing mode.
-- Activity-only Progress Log validation, approval/application, stale/out-of-order protection and idempotency using existing data/audit structures where feasible.
-- Archive/restore/delete/reparent parent-child integrity; preserve IDs and historical references.
-- Recalculation after all relevant create/update/archive/restore/delete/reparent/progress/weight/schedule mutations.
-- Empty-parent deterministic behavior, while preserving configured weighting methods and existing status meanings.
-- Server-side project scope, role ceilings, ownership and audit behavior.
+- Show direct Activity progress controls only for leaf Activities; show Task-derived progress/status read-only when active Tasks exist.
+- Allow Activity-leaf Progress Log selection with Task blank; retain Task selection for Task-bearing Activities and direct Module→Task compatibility.
+- Align Gantt progress display/quick edit with the selected execution level; preserve Task quick-edit behavior.
+- Add current Project WBS planned/actual progress to the Project Progress print/export overview while retaining Progress Log rows as historical evidence (implemented in this continuation).
+- Refresh/reconcile the Progress Log list after review/application errors that may occur after approval has persisted; do not imply rollback.
+- Preserve server-side project scope, role ceilings, ownership, audit behavior, existing IDs, API contracts and Task workflows.
 
 Before each source edit, inspect the exact current function and its callers. Keep changes small and coherent. Do not edit UI in this package unless a minimal server response/API compatibility change is strictly necessary; defer visible UI behavior to WBS-LEAF-04.
 
@@ -573,3 +571,16 @@ These are best-effort audit breadcrumbs, not transactions or guaranteed rollback
 - This resolves the identified executive-dashboard discrepancy at source level. Continue checking remaining report/export and hierarchy consumers for any progress values sourced from unreviewed logs or stale snapshots; do not infer complete cross-module consistency from this one correction.
 - WBS-LEAF-03 and WBS-LEAF-05 remain In Progress; WBS-LEAF-04 remains blocked until the backend consumer audit is complete. WP-UX01–WP-UX06 remain done/frozen; no WP-UX07.
 - No browser acceptance, Apps Script runtime, live Sheets/identity verification, production mutation, deployment, merge, paid service, or `main` change was performed.
+
+
+## 2026-12-18 — Project Progress report source alignment and WBS handoff
+
+- Re-read all seven required tracking/contract files and verified the approved branch before this continuation. The active branch is pms-modernization/workspace-actions-and-compact-forms; HEAD at the beginning was a95804db2dc47943491538ef586177ea6558e504 (2026-12-18T15:54:03Z), main remains 0f1439266b090af71eee4bc06fc8c67f4da7bce7, comparison 575 ahead / 0 behind, and paginated branch discovery returned exactly the two branches main and the approved development branch.
+- Completed the remaining report/export progress-source review. Portfolio KPIs use Project Overall_Actual_Progress / Overall_Planned_Progress; Executive Dashboard and its generated report use the persisted Project WBS roll-up; PMO digest derives from that executive read model; Project Overview and the hierarchical WBS print/export use persisted Project, Module, Activity and Task progress. Weekly Reports retain authored historical snapshots by design. Scoped CSV exports are Project, workload, procurement and financial datasets, not a current-progress calculation.
+- Confirmed apiGetProjectModuleReportData('Project Progress') intentionally returns Progress_Updates rows as a historical detailed register, but the report overview previously omitted the current WBS roll-up. This could visually conflate submitted log snapshots with current progress. The endpoint now adds an additive currentProgress object (planned, actual, configured method and source) for the Project Progress report only. Existing records, project identifiers, permissions and request parameters are unchanged.
+- Updated the Project Progress print/export overview to show current planned/actual Project WBS progress and its method, and explicitly label the detailed Progress Log register as historical evidence. No historical log values are rewritten or reinterpreted.
+- Added two dependency-free regression tests for the API's current-versus-historical separation and the print report's explanatory labels. GitHub Actions run 50333096759 succeeded on exact checkout SHA f720283c5b75d95e561a9b246db19e9c6bf78be8: 67 passed, 0 failed, 0 skipped, Node 20. The source-only Actions run for the API commit 54bc974833629795143b407398315cd1526bb11e also succeeded. The test job log confirmed the checkout SHA and TAP summary.
+- Report/export source audit is complete for this pass. Backend WBS-LEAF-03 implementation and source-level consumer audit are complete; WBS-LEAF-04 is now unblocked and in progress for the remaining targeted Activity editor, Daily Progress Log, Gantt and approval-failure refresh alignment. WBS-LEAF-05 remains in progress for broader regression/reconciliation coverage; 67 passing tests are not a claim of full acceptance.
+- WP-UX01–WP-UX06 remain Done and frozen. No WP-UX07, branch creation, merge, main change, deployment, paid service, live Sheets mutation, account/role change, destructive test, browser acceptance or Apps Script runtime verification occurred. Final browser, actual Apps Script runtime, live Google Sheets and identity/role acceptance remain reserved for the user's final stage and Not Tested.
+
+**Next concrete action:** inspect the exact current Activity editor, Daily Progress Log and Gantt callers against the now-complete backend execution-mode contract; implement only the remaining WBS-LEAF-04 targeted UI/API alignment, preserving existing Task workflows and API contracts. In particular, show leaf Activity progress controls only when no active Tasks exist, show Task-derived Activity progress read-only when Tasks exist, support Activity-leaf log selection without a dummy Task, and refresh/reconcile the log list after an approval/application error without implying approval was rolled back. Keep all changes on the approved branch and add regression coverage before proceeding.
