@@ -5026,19 +5026,16 @@ button, input, select, textarea { min-height: 2.25rem; }
       if (!tbody) return;
       const st = APP_STATE.workloadState;
       const q = (document.getElementById('wl-rollup-search')?.value || '').toLowerCase().trim();
+      const rows = [];
+      let matchCount = 0;
 
-      const list = st.resourceRollup.filter(r => {
-        if (!q) return true;
-        const hay = `${r.employeeId} ${escapeHtmlSafe_(r.employeeName)} ${r.position} ${r.department} ${r.activeProjectsSummary}`.toLowerCase();
-        return hay.includes(q);
-      });
+      st.resourceRollup.forEach(r => {
+        if (q) {
+          const hay = `${r.employeeId} ${escapeHtmlSafe_(r.employeeName)} ${r.position} ${r.department} ${r.activeProjectsSummary}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
 
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No resource utilization records found.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = list.map(r => {
+        matchCount++;
         const pct = Number(r.totalActiveAllocationPct) || 0;
         const statusBadge = pct > 100
           ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">Over-Allocated (+${(pct - 100).toFixed(0)}%)</span>`
@@ -5046,7 +5043,7 @@ button, input, select, textarea { min-height: 2.25rem; }
           ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Full Capacity (100%)</span>`
           : `<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">Available (${(100 - pct).toFixed(0)}% free)</span>`;
 
-        return `
+        rows.push(`
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtmlSafe_(r.employeeName)} <span class="text-[10px] font-mono text-slate-400">${r.employeeId !== '-' ? '(' + escapeHtmlSafe_(r.employeeId) + ')' : ''}</span></td>
             <td class="py-2 px-3">${[r.position, r.department].filter(Boolean).join(' • ') || '-'}</td>
@@ -5054,8 +5051,15 @@ button, input, select, textarea { min-height: 2.25rem; }
             <td class="py-2 px-3 font-bold ${pct > 100 ? 'text-rose-700' : 'text-slate-900'}">${pct}%</td>
             <td class="py-2 px-3">${statusBadge}</td>
           </tr>
-        `;
-      }).join('');
+        `);
+      });
+
+      if (!matchCount) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No resource utilization records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.join('');
     }
 
     function editWorkloadAssignment(assignmentId) {
