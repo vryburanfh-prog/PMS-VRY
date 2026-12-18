@@ -8372,8 +8372,14 @@ function canManageProject_() {
     function reloadAdminUsersList_() {
       PMS_SERVER_RUN
         .withSuccessHandler(res => {
-          if (res && res.success) {
-            renderAdminUsersTable(res.users || []);
+          if (res && res.success === true && Array.isArray(res.users)) {
+            renderAdminUsersTable(res.users);
+            return;
+          }
+          const msgEl = document.getElementById('admin-user-status-msg');
+          if (msgEl) {
+            msgEl.className = 'text-sm font-medium text-rose-600';
+            msgEl.textContent = (res && res.error) || 'The server did not confirm the user-list refresh. The displayed list may be out of date.';
           }
         })
         .withFailureHandler(err => {
@@ -8459,7 +8465,10 @@ function canManageProject_() {
     function openEditUserModal_(userId) {
       if (!canManageUsers_()) return alert('Administrator access required.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        const user = (res.users || []).find(u => String(u.User_ID) === String(userId));
+        if (!res || res.success !== true || !Array.isArray(res.users)) {
+          return alert((res && res.error) || 'The server did not return a verified user list. Refresh the list and try again.');
+        }
+        const user = res.users.find(u => String(u.User_ID) === String(userId));
         if (!user) return alert('User record not found. Refresh the list and try again.');
         populateUserProjectOptions_();
         document.getElementById('edit-user-id').value = user.User_ID;
