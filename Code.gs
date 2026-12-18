@@ -2988,6 +2988,25 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   });
 }
 
+function auditProgressLogSkippedApplicationAuditFailure_(ctx, projectId, logId, application, originalError) {
+  try {
+    writeAuditLog_(ctx, 'PROGRESS_LOG_SKIP_AUDIT_FAILED', 'Progress', logId, null, {
+      Project_ID: projectId,
+      Approval_Status: 'Approved',
+      Application_Requested: true,
+      Application_Applied: false,
+      Application_Reason: String(application && application.reason || 'application_not_performed'),
+      Target_Type: String(application && application.targetType || ''),
+      Target_ID: String(application && application.targetId || ''),
+      Stale: Boolean(application && application.stale),
+      Latest_Applied_Log_Date: String(application && application.latestAppliedLogDate || ''),
+      Original_Error: String(originalError && originalError.message || originalError || 'Unknown error')
+    }, 'Progress Log application was intentionally skipped; the skip audit failed. Inspect the existing Progress Log and Audit_Logs before retrying.');
+  } catch (auditError) {
+    // Preserve the original skip-audit failure.
+  }
+}
+
 function apiReviewProgressLogLocked_(projectId, logId, decision, applyToSchedule) {
   if (!projectId || !logId) throw new Error('Project_ID and Log_ID are required.');
   const pid = String(projectId).trim();
@@ -3069,16 +3088,21 @@ function apiReviewProgressLogLocked_(projectId, logId, decision, applyToSchedule
     rollupSummary = application && application.rollupSummary ? application.rollupSummary : null;
     if (application && application.applied !== true) {
       const applicationReason = String(application.reason || 'application_not_performed');
-      writeAuditLog_(ctx, 'SKIP_PROGRESS_LOG_APPLICATION', 'Progress', logId, updatedClean, {
-        Approval_Status: normalized,
-        Application_Requested: true,
-        Application_Applied: false,
-        Application_Reason: applicationReason,
-        Target_Type: String(application.targetType || ''),
-        Target_ID: String(application.targetId || ''),
-        Stale: Boolean(application.stale),
-        Latest_Applied_Log_Date: String(application.latestAppliedLogDate || '')
-      }, 'Approved Progress Log retained as evidence; schedule application skipped: ' + applicationReason);
+      try {
+        writeAuditLog_(ctx, 'SKIP_PROGRESS_LOG_APPLICATION', 'Progress', logId, updatedClean, {
+          Approval_Status: normalized,
+          Application_Requested: true,
+          Application_Applied: false,
+          Application_Reason: applicationReason,
+          Target_Type: String(application.targetType || ''),
+          Target_ID: String(application.targetId || ''),
+          Stale: Boolean(application.stale),
+          Latest_Applied_Log_Date: String(application.latestAppliedLogDate || '')
+        }, 'Approved Progress Log retained as evidence; schedule application skipped: ' + applicationReason);
+      } catch (skipAuditError) {
+        auditProgressLogSkippedApplicationAuditFailure_(ctx, pid, logId, application, skipAuditError);
+        throw skipAuditError;
+      }
     }
   }
 
