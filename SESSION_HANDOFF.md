@@ -339,3 +339,14 @@ Next: complete a full inventory of schedule/progress mutation endpoints, verify 
 - `5425110e04e7012eaefd8ed2e4b2cbce1d8078d6`: Project Register method changes additionally require `WBS_Schedule.edit`; existing `Projects.edit` remains required. Roll-up audit uses the authorized WBS context and failure restores the prior method.
 - Audited public mutation paths: Activity/Task save, leaf Activity progress, archive/restore/delete, Module save, Gantt quick update, Progress Log submit/review, weighted recalculation and baseline capture all use the shared lock. `apiSaveProjectWbsDepth` is a fixed-depth compatibility no-op.
 - No existing test directory/package/test harness found in the branch tree. Next: add dependency-free deterministic source regression coverage, then close remaining source audit gaps. No Apps Script runtime, live Sheets, concurrency or browser test.
+
+
+## 2026-12-18 — deterministic regression artifact checkpoint
+
+Added `tests/wbs_leaf_regression.test.js` (Node built-ins only; no dependencies). Intended command: `node --test tests/wbs_leaf_regression.test.js`. It contains 10 test groups for source parsing, execution mode, status semantics, lock coverage, method-change permission/rollback, manual weights, Progress Log approval/idempotency/staleness and orphan handling.
+
+The artifact parses. Independently executed helper checks for leaf/task-bearing mode and status derivation, and 22 targeted source assertions passed. Full Node test runner was not run because container network DNS could not retrieve the GitHub checkout. Do not mark it passed; run it when a checkout is available.
+
+Test commits: `dd664b7ad82e8dbe8316ad8d332c8d135dadde85`, `ea536d0c3733595167c9586bdbf62e82d921c5b9`, `d7bdcdba9ac4238256347111b4114a524bdaf40b`, `62454900262e26d885dd4ba4b8867472c2945b88`.
+
+Next: inspect and extend the deterministic regression artifact as needed, then execute it from an available checkout; keep WBS-LEAF-03/WBS-LEAF-05 open until actual results are recorded.
