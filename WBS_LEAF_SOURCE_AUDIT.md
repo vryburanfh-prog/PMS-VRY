@@ -279,3 +279,11 @@ This is a source contract mismatch likely to suppress Task creation/edit afforda
 - `apiUpdateLeafActivityProgress` performs its write and roll-up under the lock and audits roll-up failure. Progress Log submission and review are locked; review/application retains server-side `Progress.approve` authorization and skip/idempotency/staleness checks.
 - Branch tree contains no package manifest, test directory, or existing test/spec harness. A dependency-free deterministic test artifact is still required; syntax parsing and static assertions alone are not sufficient closure evidence.
 - No runtime, browser, concurrency or live Sheet test was performed.
+
+
+## Regression artifact addendum — 2026-12-18
+
+- Added `tests/wbs_leaf_regression.test.js` using only Node built-ins; no package manifest, third-party dependencies or services are required. Intended command: `node --test tests/wbs_leaf_regression.test.js`.
+- It tests source parsing; isolated Activity execution mode; status derivation; guarded endpoint coverage; method-change authorization and compensation; manual weight validation; Progress Log approval, idempotency, staleness and leaf-only behavior; and invalid/orphan Task handling.
+- Test file syntax parsing passed. In the available tool runtime, isolated helper execution checks passed for leaf/task-bearing mode and status semantics, and 22 targeted source assertions passed. Full Node test-runner execution was not possible because the container could not resolve GitHub to clone the branch. The Node test suite therefore remains unexecuted and must not be marked passed.
+- Follow-up commits: `dd664b7ad82e8dbe8316ad8d332c8d135dadde85`, `ea536d0c3733595167c9586bdbf62e82d921c5b9`, `d7bdcdba9ac4238256347111b4114a524bdaf40b`, `62454900262e26d885dd4ba4b8867472c2945b88`.
