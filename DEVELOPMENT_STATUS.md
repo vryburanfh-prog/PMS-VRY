@@ -16,14 +16,14 @@
 ## Current session
 
 - Session date: 2026-12-18.
-- Session scope: Align the programme tracking/handoff documents, then complete the bounded WP-UX02 source-level closure review.
+- Session scope: Complete the bounded WP-UX03 source-level closure review after the WP-UX02 handoff.
 - Mandatory pre-step rule: **Before every continuation/development step, reread both `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, then inspect the relevant current source.** Do not rely solely on chat history or a previous handoff.
 - Active development branch: `pms-modernization/workspace-actions-and-compact-forms`.
-- Starting branch HEAD: `45898bef7f5baa4ebca998836f54e4167d7087fe`.
-- Documentation commits this session: `c72c64946be89c4bcb696cfb1d9e6d3d16ccbf87` (authoritative UX status/DoD) and `fa9fe277472b9f0bd25555785d065b67a8e2d3ec` (mandatory-read rule and handoff refresh).
-- WP-UX02 source review used `index.html` blob `1aa1cc5c418b512d98012a2dfeba50f84d19bd74`, `Security.gs` blob `579f970c63a27a39c3f1b880cf6d37a079d4ac60`, and `Code.gs` blob `f0ad7016d1ee5e6187ba498ef7f5db1e50746a77`.
-- WP-UX02 static verification: 12/12 targeted source assertions passed. No application source was changed.
-- `main` baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; verify latest branch comparison at handoff. No deployment, merge, paid service, or live spreadsheet operation.
+- Starting HEAD for this session segment: `0de464f4da45bd0b4cce44774b82fe71f4dd2723`.
+- WP-UX03 source reviewed: `index.html` blob `1aa1cc5c418b512d98012a2dfeba50f84d19bd74`.
+- WP-UX03 static verification: **11/11** targeted assertions passed; 13 form IDs and 15 independent dialog surfaces inventoried. No application source was changed.
+- WP-UX02 closure was recorded in the preceding handoff update; its 12/12 targeted source assertions passed.
+- No deployment, merge, paid service, live spreadsheet operation, or production change.
 
 ## Work completed this session
 
@@ -66,13 +66,12 @@
 
 ## Next actions — authoritative
 
-1. **WP-UX03 closure review (next):** reread both tracking documents, verify branch/HEAD, and inspect current modal/form source. Reconcile the approved scope, complete source-level inventory/consistency evidence, and record the user's acceptance of deferred browser/runtime verification as limitations, not test passes.
-2. **WP-UX04 closure review:** dashboard data consistency, chart edge cases, table usability, and source regression review.
-3. **WP-UX06 closure review:** bounded performance/maintainability and regression audit; do not add speculative optimizations.
-4. Freeze the six-work-package programme scope when source-level Definition of Done is met; move unrelated enhancements to a future backlog.
-5. Prepare one consolidated final acceptance checklist for the user's reserved browser acceptance, Apps Script runtime, and live Google Sheets/identity verification.
+1. **WP-UX04 closure review (next):** reread both tracking documents, verify branch/HEAD, and inspect current dashboard/table/chart source. Complete the bounded dashboard data consistency, chart edge-case, table usability, and source regression review. Preserve established calculations, first-eight chart behavior, and table scope unless a demonstrable defect justifies change.
+2. **WP-UX06 closure review:** bounded performance/maintainability and regression audit; do not add speculative optimizations.
+3. Freeze the six-work-package programme scope when source-level Definition of Done is met; move unrelated enhancements to a future backlog.
+4. Prepare one consolidated final acceptance checklist for the user's reserved browser acceptance, Apps Script runtime, and live Google Sheets/identity verification.
 
-WP-UX01 and WP-UX02 are Done for source-level scope; WP-UX05 is also Done for source-level scope. Do not reopen them for cosmetic refinement absent a concrete material defect. Do not create additional work packages or ask for interim live testing.
+WP-UX01, WP-UX02, and WP-UX05 are Done for source-level scope. WP-UX03 is now also Done for source-level scope with user-approved verification limitations. Do not reopen completed packages for cosmetic refinement absent a concrete material defect. Do not create additional work packages or ask for interim live testing.
 
 ## Session closure template
 
@@ -914,3 +913,15 @@ Reread both tracking documents, verify branch/HEAD, then perform the WP-UX02 bou
 - No application source, server authorization, API contract, project assignment, data, or business logic changed.
 - UX plan closure entry committed as `f1a959c0a05cf107ed2756a2b6c2b98f97556599`.
 - Next: WP-UX03 final source-level closure review, then WP-UX04 and WP-UX06, followed by programme scope freeze and the user's final operational acceptance.
+
+
+### WP-UX03 closure hand-off — 2026-12-18
+
+- **Status: Done — source-level implementation and review complete; user-approved scope.** Browser rendering, actual keyboard operation, assistive technology, physical mobile-device, Apps Script runtime, and live Sheets checks remain unperformed and reserved for the user's final acceptance stage.
+- Reconciled the current source inventory: **13 form IDs and 15 independently rendered dialog surfaces**, plus the generated project Add/Edit modal family. This supersedes earlier inventory counts in historical notes; prior counts remain as historical audit entries.
+- Confirmed all 15 independent dialog surfaces expose dialog semantics, modal state, accessible names, and bounded 85vh shells. Generated project-form dialogs retain accessible names, 36/46/54rem width tiers, content-driven height, and bounded internal scrolling.
+- Reviewed focus entry/return, body scroll lock/release, topmost-dialog z-index selection, Escape close, and Tab/Shift+Tab containment.
+- Static verification passed **11/11** targeted assertions. No JavaScript parser/linter, browser, keyboard, device, Apps Script runtime, or live Sheets test was performed.
+- No application source, form payload, validation, API, server behavior, schema, permissions, or business rules changed.
+- UX plan closure entry committed as `4864ba593dc6ec0d1ce360ea4744dd4ad6d5d7d1`.
+- Next: WP-UX04 bounded dashboard/table/chart closure review, then WP-UX06, programme scope freeze, and final user-led operational acceptance.
