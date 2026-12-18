@@ -303,3 +303,26 @@ test('Module saves are locked but do not recalculate during staged manual siblin
   assert.match(database, /They must total exactly 100%/);
   assert.match(body, /WBS_Weight: Number\(payload\.WBS_Weight\) \|\| 0/);
 });
+
+
+test('approved Progress Log application failures are audited while preserving the original error', () => {
+  const audits = [];
+  const ctx = { user: { fullName: 'Approver', email: 'approver@example.test' } };
+  const log = { Log_ID: 'LOG-1', Project_ID: 'PRJ-1', Approval_Status: 'Submitted' };
+  const review = sourceFunction(code, 'apiReviewProgressLogLocked_', {
+    DB_CONFIG: { TABS: { PROGRESS_UPDATES: 'Progress_Updates' } },
+    assertPermission_: () => ctx,
+    findRecordRowById_: () => log,
+    updateRecordById_: (tab, idCol, id, patch) => ({ previous: log, updated: Object.assign({}, log, patch) }),
+    writeAuditLog_: (...args) => audits.push(args),
+    applyApprovedProgressLogToExecutionTarget_: () => { throw new Error('Invalid Progress Log Date'); }
+  });
+
+  assert.throws(() => review('PRJ-1', 'LOG-1', 'Approved', true), /Invalid Progress Log Date/);
+  assert.equal(audits.some(entry => entry[1] === 'REVIEW_PROGRESS_LOG'), true);
+  const failure = audits.find(entry => entry[1] === 'PROGRESS_LOG_APPLICATION_FAILED');
+  assert.ok(failure);
+  assert.equal(failure[5].Application_Requested, true);
+  assert.equal(failure[5].Application_Applied, false);
+  assert.equal(failure[5].Application_Error, 'Invalid Progress Log Date');
+});
