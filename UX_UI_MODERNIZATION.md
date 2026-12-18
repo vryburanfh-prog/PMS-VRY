@@ -385,3 +385,5 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Static source checks: drawer reset listener present; unauthorized active markers cleared; visible-view authorization reconciliation present; project-tab fallback present; JavaScript brace counts balanced. These are source checks, not browser or runtime acceptance.
 - No routing, server/API contract, authorization grants, data schema, Apps Script service calls, live Sheets, or production state changed. Existing server-side authorization gates were retained.
 - WP-UX02 remains **In Progress**. Remaining acceptance includes browser rendering, actual keyboard/focus behavior, role-change runtime behavior, responsive viewport testing, and applicable Apps Script integration verification; no such test is represented as passed by this source audit.
+
+- Also aligned top-level navigation visibility with `pageAccess.Portfolio` and hide the project navigation section when the current context no longer permits the selected project workspace. This prevents visible navigation affordances from remaining after the corresponding workspace access is withdrawn.
