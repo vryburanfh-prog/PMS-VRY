@@ -640,3 +640,12 @@ No server API contracts, stored data, permissions, or business rules were change
 ## WP-UX06 start — Frontend Performance and Maintainability (2026-12-18)
 
 **Status: In Progress.** Begin with a source-only baseline audit of index.html: asset loading strategy, large inline script organization, repeated DOM queries and render work, event-listener lifecycle, avoidable layout/reflow patterns, and maintainability hotspots. Do not introduce bundlers, paid services, new hosting, deployment changes, or broad rewrites. Preserve the single active branch and existing API/business behavior. Record static findings before making narrowly scoped optimizations.
+
+
+### WP-UX06 baseline audit and targeted DOM-scan optimization (2026-12-18)
+
+- Source baseline for index.html: approximately 526 KB / 8,746 lines; 253 function declarations; three external scripts (Tailwind CDN, Chart.js CDN, Google Identity Services); eight event-listener registrations; one two-minute interval; four timeouts; 136 innerHTML assignments; and 651 document-level selector/getElementById calls. Static counts are source indicators, not runtime performance measurements.
+- The two-minute refresh interval is visibility-aware and refreshes session context plus Project Overview only when the page is visible and that tab is active. It was retained; no unnecessary polling change was made.
+- Identified a repeated whole-document scan in responsible-employee datalist attachment: after employee options had loaded for the active project, every focus on a matching text input rescanned every text input in the document. Updated the helper to accept the focused input and process only that element on the cached-project path. The initial successful directory load still performs one full scan so existing matching controls receive the datalist; dynamically created controls are attached individually when focused.
+- No API calls, cache lifetime, data, authorization, UI behavior, or form fields changed. No new dependencies or services introduced.
+- Static source checks only. No browser profiling, Lighthouse run, network waterfall, or Apps Script runtime test was performed. External script loading changes are deferred pending a browser/network acceptance baseline because changing Tailwind/Chart.js loading order may cause styling or chart initialization regressions.
