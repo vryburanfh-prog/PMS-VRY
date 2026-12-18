@@ -384,3 +384,14 @@ Continue full schedule/progress writer and authorization audit, focusing on part
 Latest WBS increment: Project archive/restore now uses the shared WBS lock; archive is rejected until all child Modules, Activities and Tasks are archived, without cascading. Restore remains available. Source `20cc9ea566875c2a0e0ac1593cfa4d85703a077e`, regression `9a4c875f5fb6436bac06fec2551d62a9df59172b`, source comment `56b07c0033277ee0c8d5b61978e83f0786362e21`. GitHub Actions run `50314128988` passed **18/18**, 0 failed, 0 skipped (Node 20; 74.25 ms); logs inspected.
 
 Next audit `apiSaveActivityLocked_`: Task persistence precedes predecessor Dependency synchronization. Determine partial-write failure behavior and add isolated regression/audit coverage. Preserve the approved branch, zero-cost tools, no merge/deploy/live Sheets. Re-read all seven tracking/contract files and verify branch pagination/HEAD/main comparison before the next increment.
+
+
+## Latest WBS-LEAF-03 increment — Task save partial-failure audit (2026-12-18)
+
+- Source: `26610289eb169754a6f4230a86c7a2da092d3c78`; tests: `778a665b035305a73a9d4ac85f323ac1fe00ab48`.
+- `apiSaveActivityLocked_` persists the Task, then syncs predecessor dependencies, then recalculates Project roll-up. These are not transactional Sheets operations.
+- Added `auditActivitySavePartialFailure_` and stage flags; failures record `ACTIVITY_SAVE_PARTIAL_FAILURE` in existing Audit_Logs and rethrow the original error. Audit failure is best-effort and does not mask the original.
+- GitHub Actions run `50314732332`: success; checkout SHA `778a665b035305a73a9d4ac85f323ac1fe00ab48`; 20 passed, 0 failed, 0 skipped (Node 20.20.2).
+- This adds observability only, not rollback. Partial records can remain; do not claim transactionality.
+
+**Next action:** inspect exact dependency schema and every dependency writer/reader; design/test safe compensation or explicitly document manual reconciliation. Then audit Gantt quick-update and baseline restore partial-failure behavior. Re-read all seven required files, verify branch pagination/HEAD/date/main comparison, and inspect source before each change. Keep WP-UX01–WP-UX06 frozen; WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked. No merge/deploy/live Sheets/paid services.
