@@ -1031,3 +1031,36 @@ test('Leaf Activity progress guards write and primary-audit failures before roll
   assert.match(update, /throw activityWriteError/);
   assert.match(update, /throw activityAuditError/);
 });
+
+
+test('Task save failure audit distinguishes Task persistence and primary audit stages', () => {
+  const helper = sourceFunction(code, 'auditActivitySavePartialFailure_', {
+    writeAuditLog_: (...args) => {
+      const details = args[5];
+      assert.equal(details.Activity_Save_Completed, true);
+      assert.equal(details.Activity_Primary_Audit_Completed, false);
+      assert.equal(details.Persisted_Activity.Activity_ID, 'TSK-42');
+      assert.equal(details.Persisted_Activity._rowIndex, undefined);
+      assert.equal(details.Related_Dependencies.length, 2);
+      assert.equal(details.Related_Dependencies[0]._rowIndex, undefined);
+      assert.equal(details.Related_Dependencies_Readable, true);
+    }
+  });
+  helper({}, 'TSK-42', 'PRJ-4', 'ACTIVITY_PRIMARY_AUDIT', {
+    activitySaveAttempted: true, activitySaveCompleted: true,
+    activityPrimaryAuditCompleted: false, dependencySyncStarted: false,
+    dependencySyncCompleted: false, rollupCompleted: false
+  }, new Error('primary audit failed'), null, { Activity_ID: 'TSK-42' },
+  { Activity_ID: 'TSK-42', _rowIndex: 9 }, true,
+  [{ Dependency_ID: 'DEP-1', _rowIndex: 10 }, { Dependency_ID: 'DEP-2', _rowIndex: 11 }], true);
+});
+
+test('Task save catch rereads Task and all related dependencies before partial-failure audit', () => {
+  const fn = extractFunction(code, 'apiSaveActivityLocked_');
+  assert.match(fn, /ACTIVITY_PRIMARY_AUDIT/);
+  assert.match(fn, /activitySaveCompleted = true/);
+  assert.match(fn, /activityPrimaryAuditCompleted = true/);
+  assert.match(fn, /Related_Dependencies/);
+  assert.match(fn, /Persisted_Activity/);
+  assert.match(fn, /throw saveError/);
+});
