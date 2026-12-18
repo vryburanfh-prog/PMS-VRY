@@ -330,3 +330,14 @@ This is a source contract mismatch likely to suppress Task creation/edit afforda
 - Regression executes the locked handler with an isolated deterministic data harness: active children cause rejection with zero writes/audits; once all child rows are archived, Project archive succeeds and restore succeeds. Public wrapper lock is source-asserted. No Sheets fault injection or Apps Script lock runtime test.
 - Commits `20cc9ea566875c2a0e0ac1593cfa4d85703a077e`, `9a4c875f5fb6436bac06fec2551d62a9df59172b`, `56b07c0033277ee0c8d5b61978e83f0786362e21`; Actions run `50314128988`: **18 passed, 0 failed, 0 skipped**.
 - Next audit target: `apiSaveActivityLocked_` writes the Task row before reconciling its predecessor dependency rows; analyze and test partial failure handling.
+
+
+## 2026-12-18 — Task save / predecessor dependency partial-failure finding
+
+`apiSaveActivityLocked_` validates the Task and predecessor, writes the Task row, then deactivates/reuses/inserts predecessor Dependency rows, then recalculates Project roll-up. The shared WBS lock serializes cooperating writers but does not make these separate Google Sheets operations transactional. A dependency or roll-up failure can occur after the Task row has persisted.
+
+Added `auditActivitySavePartialFailure_` in `Code.gs`. It records `ACTIVITY_SAVE_PARTIAL_FAILURE` in existing `Audit_Logs` with `Persistence_Stage`, Task/Project IDs, activity-save attempted flag, dependency sync started/completed flags, roll-up completed flag, attempted record and original error. The original error is rethrown; failure to write the secondary audit is swallowed to preserve the original failure. No schema columns were added.
+
+Regression artifact now covers stage-specific audit fields and confirms best-effort audit failure does not throw. GitHub Actions run `50314732332` passed 20/20 (Node 20.20.2; checkout SHA `778a665b035305a73a9d4ac85f323ac1fe00ab48`).
+
+**Residual risk:** This is not compensation, rollback, or transactionality. The Task row or some dependency updates may remain after a later-stage failure. Inspect all dependency columns, historical-link retention rules, and other writers before implementing compensation; otherwise provide a documented reconciliation procedure. Do not delete or overwrite dependency history speculatively.
