@@ -8437,7 +8437,11 @@ function canManageProject_() {
       if (password === null) return;
       if (password.length < 12) return alert('Password must be at least 12 characters.');
       if (!confirm('Reset this user password and revoke all existing sessions?')) return;
-      PMS_SERVER_RUN.withSuccessHandler(() => {
+      PMS_SERVER_RUN.withSuccessHandler(res => {
+        if (!res || res.success !== true) {
+          alert((res && res.error) || 'The server did not confirm the password reset. Do not share the temporary password until the reset is confirmed.');
+          return;
+        }
         alert('Password reset successfully. Share the temporary password with the user through a secure channel.');
         reloadAdminUsersList_();
       }).withFailureHandler(err => alert('Password reset failed: ' + (err.message || 'Unknown error')))
@@ -8489,8 +8493,12 @@ function canManageProject_() {
       const btn = document.getElementById('btn-save-user-edit');
       if (btn.disabled) return;
       btn.disabled = true; btn.textContent = 'Saving...';
-      PMS_SERVER_RUN.withSuccessHandler(() => {
+      PMS_SERVER_RUN.withSuccessHandler(res => {
         btn.disabled = false; btn.textContent = 'Save Changes';
+        if (!res || res.success !== true || !res.user || String(res.user.User_ID || '') !== String(id)) {
+          alert((res && res.error) || 'The server did not confirm the update for this User ID. Keep this dialog open and refresh the user list before retrying.');
+          return;
+        }
         closeEditUserModal_(); reloadAdminUsersList_();
       }).withFailureHandler(err => {
         btn.disabled = false; btn.textContent = 'Save Changes'; alert('Unable to update user: ' + err.message);
@@ -8529,7 +8537,7 @@ function canManageProject_() {
             btn.disabled = false;
             btn.textContent = '+ Add User';
           }
-          if (res && res.success) {
+          if (res && res.success === true && res.user && String(res.user.User_ID || '').trim()) {
             document.getElementById('add-user-form').reset();
             if (msgEl) {
               msgEl.className = 'text-sm font-medium text-emerald-700';
@@ -8538,7 +8546,7 @@ function canManageProject_() {
             reloadAdminUsersList_();
           } else if (msgEl) {
             msgEl.className = 'text-sm font-medium text-rose-600';
-            msgEl.textContent = (res && res.error) || 'The server did not confirm that the user was added. Check the user list before retrying.';
+            msgEl.textContent = (res && res.error) || 'The server did not return a verified User_ID. Refresh the list and inspect the database before retrying.';
           }
         })
         .withFailureHandler(err => {
@@ -8562,7 +8570,11 @@ function canManageProject_() {
       if (typed === null) return;
       if (typed.trim() !== userId) return alert('User ID did not match. No changes were made.');
       PMS_SERVER_RUN.withSuccessHandler(res => {
-        alert('User ' + (res.deletedUserId || userId) + ' was deleted. Historical audit records were retained.');
+        if (!res || res.success !== true || String(res.deletedUserId || '') !== String(userId)) {
+          alert((res && res.error) || 'The server did not return a matching deletion confirmation. Refresh the user list and inspect the record before retrying.');
+          return;
+        }
+        alert('User ' + res.deletedUserId + ' was deleted. Historical audit records were retained.');
         reloadAdminUsersList_();
       }).withFailureHandler(err => alert('Unable to delete user: ' + (err.message || 'Unknown error')))
         .apiAdminDeleteUser(userId, typed.trim());
@@ -8576,7 +8588,16 @@ function canManageProject_() {
       if (reason === null) return;
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => reloadAdminUsersList_())
+        .withSuccessHandler(res => {
+          const returnedUser = res && res.user;
+          const returnedActive = returnedUser && String(returnedUser.Is_Active).trim().toLowerCase();
+          const expectedActive = setActive ? 'true' : 'false';
+          if (!res || res.success !== true || !returnedUser || String(returnedUser.User_ID || '') !== String(userId) || returnedActive !== expectedActive) {
+            alert((res && res.error) || 'The server did not confirm the requested status for this user. Refresh the user list and inspect the record before retrying.');
+            return;
+          }
+          reloadAdminUsersList_();
+        })
         .withFailureHandler(err => alert('Error updating user status: ' + err.message))
         .apiToggleUserStatus(userId, setActive, reason);
     }
