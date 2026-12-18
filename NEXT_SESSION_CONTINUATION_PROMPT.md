@@ -369,3 +369,8 @@ Then continue the source audit and regression suite: first/last active Task mode
 ## 2026-12-18 — GitHub Actions result
 
 Workflow run `50311978906` is now **successful**: 12 passed, 0 failed, 0 skipped. Node 20 test duration was 74.47 ms; logs and checkout SHA `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8` were inspected. Continue broadening tests and source audit; do not treat this as Apps Script/runtime/live Sheets acceptance.
+
+
+Latest test checkpoint: commit `0a1311495b61d21c79858bf17d36082f0b010033`; GitHub Actions run `50312778982` passed **16/16** (0 failed, 0 skipped), Node 20 test duration 54.06 ms. New checks cover last Task archive/restore transition, Activity reparent child synchronization/compensation, actual roll-up execution for Task-bearing→leaf snapshot retention under automatic and manual weighting, and single Module-save staged manual-weight behavior. Reparent compensation is source-asserted, not fault-injected.
+
+Important open contract: `apiSaveMainWbs` is shared-lock guarded but does not recalculate after each individual Module save. Manual sibling-weight changes are staged through a single-record editor; intermediate totals can be invalid and the engine rejects them. Do not add per-save recalculation or normalization. A batch reallocation workflow would need an explicit future design decision. Keep WBS-LEAF-03/05 In Progress and WBS-LEAF-04 blocked; continue audit of remaining schedule/progress mutation endpoints.
