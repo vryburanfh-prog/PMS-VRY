@@ -766,7 +766,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
               <h3 class="text-lg font-semibold text-slate-900">User Management</h3>
               <p class="text-sm text-slate-500">Add new users, assign system roles, and toggle active status in <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">Users</code>.</p>
             </div>
-            <span id="admin-user-status-msg" class="text-sm font-medium text-emerald-700"></span>
+            <span id="admin-user-status-msg" class="text-sm font-medium text-emerald-700" role="status" aria-live="polite" aria-atomic="true"></span>
           </div>
 
           <!-- Add User Form: grouped into identity, access, and assignment sections -->
@@ -8421,6 +8421,7 @@ function canManageProject_() {
         assignedProjectIds: Array.from(document.getElementById('edit-user-projects').selectedOptions).map(o => o.value)
       };
       const btn = document.getElementById('btn-save-user-edit');
+      if (btn.disabled) return;
       btn.disabled = true; btn.textContent = 'Saving...';
       PMS_SERVER_RUN.withSuccessHandler(() => {
         btn.disabled = false; btn.textContent = 'Save Changes';
@@ -8434,6 +8435,7 @@ function canManageProject_() {
       e.preventDefault();
       const btn = document.getElementById('btn-add-user');
       const msgEl = document.getElementById('admin-user-status-msg');
+      if (btn && btn.disabled) return;
 
       const payload = {
         email: document.getElementById('new-user-email').value,
@@ -8468,6 +8470,9 @@ function canManageProject_() {
               msgEl.textContent = 'Added ' + (res.user && res.user.Email ? res.user.Email : 'user') + '.';
             }
             reloadAdminUsersList_();
+          } else if (msgEl) {
+            msgEl.className = 'text-sm font-medium text-rose-600';
+            msgEl.textContent = (res && res.error) || 'The server did not confirm that the user was added. Check the user list before retrying.';
           }
         })
         .withFailureHandler(err => {
