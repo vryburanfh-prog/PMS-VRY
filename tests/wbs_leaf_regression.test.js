@@ -326,3 +326,52 @@ test('approved Progress Log application failures are audited while preserving th
   assert.equal(failure[5].Application_Applied, false);
   assert.equal(failure[5].Application_Error, 'Invalid Progress Log Date');
 });
+
+
+test('Project archive is serialized and blocked until every child WBS record is archived', () => {
+  const wrapper = functionSegment(code, 'apiArchiveProject');
+  assert.match(wrapper, /withWbsExecutionMutationLock_/);
+  assert.match(wrapper, /apiArchiveProjectLocked_/);
+
+  const tables = {
+    Projects: [{ Project_ID: 'PRJ-1', Is_Archived: 'FALSE', Project_Status: 'Active' }],
+    Main_WBS: [{ Project_ID: 'PRJ-1', Is_Archived: 'FALSE' }],
+    Sub_WBS: [{ Project_ID: 'PRJ-1', Is_Archived: 'TRUE' }],
+    Activities: [{ Project_ID: 'PRJ-1', Is_Archived: 'FALSE' }]
+  };
+  let writes = 0;
+  const audits = [];
+  const handler = sourceFunction(code, 'apiArchiveProjectLocked_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities' } },
+    assertPermission_: () => ({ user: { fullName: 'PM', email: 'pm@example.test' } }),
+    findRecordRowById_: (tab, key, id) => (tables[tab] || []).find(row => row[key] === id) || null,
+    getTableRecords_: tab => tables[tab] || [],
+    isTruthySheetFlag_: value => String(value || '').toUpperCase() === 'TRUE',
+    updateRecordById_: (tab, key, id, patch) => {
+      writes++;
+      const row = tables[tab].find(item => item[key] === id);
+      const previous = Object.assign({}, row);
+      Object.assign(row, patch);
+      return { previous, updated: Object.assign({}, row) };
+    },
+    getNowTimestamp_: () => '2026-12-18T00:00:00Z',
+    writeAuditLog_: (...args) => audits.push(args)
+  });
+
+  assert.throws(() => handler('PRJ-1', true, 'close'), /all child WBS records are archived.*Modules: 1, Tasks: 1/);
+  assert.equal(writes, 0);
+  assert.equal(audits.length, 0);
+
+  tables.Main_WBS[0].Is_Archived = 'TRUE';
+  tables.Activities[0].Is_Archived = 'TRUE';
+  const archived = handler('PRJ-1', true, 'close');
+  assert.equal(archived.success, true);
+  assert.equal(tables.Projects[0].Is_Archived, 'TRUE');
+  assert.equal(writes, 1);
+  assert.equal(audits.at(-1)[1], 'ARCHIVE_PROJECT');
+
+  const restored = handler('PRJ-1', false, 'reopen');
+  assert.equal(restored.success, true);
+  assert.equal(tables.Projects[0].Is_Archived, 'FALSE');
+  assert.equal(audits.at(-1)[1], 'RESTORE_PROJECT');
+});
