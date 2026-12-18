@@ -60,3 +60,51 @@ WP-UX01 through WP-UX06 remain closed/frozen. WBS-LEAF-04 remains the only place
 Begin WBS-LEAF-03 — Backend Persistence & Roll-up. Re-read `WBS_LEAF_EXECUTION_CONTRACT.md` and inspect current server source before each implementation increment. Implement server-side execution-mode detection, first/last-Task transition guards, leaf Activity progress update and Activity-only Progress Log application, archive/reparent integrity, all recalculation triggers, weighting/empty-parent consistency and audit history.
 
 Do not begin WBS-LEAF-04 UI changes until backend behavior and source-level regression coverage are in place. Keep all changes on the same branch.
+
+---
+
+# Latest session handoff — WBS-LEAF-03 roll-up integrity increment
+
+**Session date:** 2026-12-18  
+**Work package:** WBS-LEAF-03 — Backend Persistence & Roll-up (**In Progress**)  
+**Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
+**Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`  
+**Starting HEAD:** `0fd056c02b69628e871f0f94e7c6da9a384c3cb0`  
+**Source commits:** `0cea0531983fc628c762267c3fb0810dcebb566b`, `f19c57e62b2bac584f44fde2afa07c91d1f5745e`  
+**Latest source commit at handoff update:** `f19c57e62b2bac584f44fde2afa07c91d1f5745e`  
+**Main baseline:** `0f1439266b090af71eee4bc06fc8c67f4da7bce7`  
+**Comparison after source commits:** 339 ahead / 0 behind
+
+## Work completed in this increment
+
+- Re-read the authoritative programme status, UX/UI plan, WBS roadmap, session handoff, continuation prompt, source audit and binding execution contract before editing.
+- Verified the only two branches are `main` and the approved development branch. No branch switch or creation occurred.
+- Updated `Database.gs` to build validated active Task groups against active Module and Activity parents. Only a blank `Sub_WBS_ID` is treated as a deliberate direct Module Task; invalid nonblank Activity references are surfaced as orphan Task IDs/count and excluded from normal roll-up.
+- Excluded Activities whose parent Module is missing or archived from the active roll-up population.
+- Preserved Activity values when no valid active Tasks exist, retaining Activity-as-leaf behavior.
+- Made empty Modules resolve to 0% planned/actual in both manual and standard weighting paths. Empty Module status preserves On Hold/Cancelled/Closed; otherwise it becomes Not Started. Projects with no active Modules resolve to 0% planned/actual.
+- Preserved existing manual allocation validation, configured weighting bases/fallbacks and Task quantity calculation. No sheet schema/header, IDs, or records were changed.
+
+## Verification and limitations
+
+- Static source checks confirmed the legacy orphan-as-direct filters are absent, both weighting paths use the validated Task grouping, empty Module/Project zero-result paths are present, and source delimiters are balanced.
+- These are static checks only. No automated application test harness was available; no JavaScript runtime/parser, Apps Script runtime, browser, live Google Sheets, identity/role or destructive test was run.
+- Browser acceptance, actual Apps Script runtime verification, and live Google Sheets/identity checks remain **Not Tested**, reserved for the user's final stage.
+- No deployment, merge, `main` modification, paid service, live data mutation, or account/role change.
+
+## Work-package status
+
+| ID | Work package | Status |
+|---|---|---|
+| WBS-LEAF-01 | Complete source and contract audit | **Done — source audit** |
+| WBS-LEAF-02 | Define execution-mode contract | **Done — contract baseline** |
+| WBS-LEAF-03 | Backend persistence and roll-up | **In Progress — roll-up integrity increment committed** |
+| WBS-LEAF-04 | Targeted UX/UI adjustment | Not started |
+| WBS-LEAF-05 | Regression and reconciliation | Not started |
+| WBS-LEAF-06 | Documentation and closure | Not started |
+
+WP-UX01 through WP-UX06 remain Done for source-level scope, closed and frozen. WBS-LEAF-04 is not WP-UX07.
+
+## Next concrete action
+
+Continue WBS-LEAF-03 by implementing one authoritative server-side Activity execution-mode helper and integrating it into the guarded Task create/archive/restore paths. Preserve the previous Activity snapshot on first-Task transition and the last Task-derived snapshot on last-Task transition. Then implement Activity-leaf progress/log application and stale/idempotency checks. Inspect each current API and caller before editing. Keep all work on the same branch and do not begin UI work.
