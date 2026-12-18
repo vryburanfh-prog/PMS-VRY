@@ -2837,9 +2837,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       };
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Update';
+          if (res && res.success === false) return alert(res.error || 'Unable to update task schedule.');
           closeGanttQuickEdit_();
           loadGanttAndBaselines();
           refreshAll();
@@ -3825,9 +3826,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       btn.textContent = 'Saving...';
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = `Save ${schema.singular}`;
+          if (res && res.success === false) return alert(res.error || 'Unable to save record.');
           openControlsRegistryModule(st.key);
           refreshAll();
         })
@@ -4253,9 +4255,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       btn.textContent = 'Saving...';
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Progress Log';
+          if (res && res.success === false) return alert(res.error || 'Unable to save progress log.');
           openProgressAndWeeklyReportsModule('logs');
           refreshAll();
         })
@@ -4467,9 +4470,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       btn.textContent = 'Saving...';
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Weekly Report';
+          if (res && res.success === false) return alert(res.error || 'Unable to save weekly report.');
           openProgressAndWeeklyReportsModule('weekly');
         })
         .withFailureHandler(err => {
@@ -4961,9 +4965,10 @@ button, input, select, textarea { min-height: 2.25rem; }
       btn.textContent = 'Saving...';
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Assignment';
+          if (res && res.success === false) return alert(res.error || 'Unable to save workload assignment.');
           openTeamWorkloadModule();
           refreshAll();
         })
@@ -5511,9 +5516,10 @@ button, input, select, textarea { min-height: 2.25rem; }
       btn.textContent = 'Saving...';
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Procurement Item';
+          if (res && res.success === false) return alert(res.error || 'Unable to save procurement item.');
           openProcurementAndFinancialsModule('procurement');
           refreshAll();
         })
@@ -5582,9 +5588,10 @@ button, input, select, textarea { min-height: 2.25rem; }
       btn.textContent = 'Saving...';
 
       PMS_SERVER_RUN
-        .withSuccessHandler(() => {
+        .withSuccessHandler(res => {
           btn.disabled = false;
           btn.textContent = 'Save Financial Item';
+          if (res && res.success === false) return alert(res.error || 'Unable to save financial item.');
           openProcurementAndFinancialsModule('financials');
           refreshAll();
         })
