@@ -727,6 +727,12 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
 
       <!-- VIEW 4: USERS & PERMISSIONS -->
       <section id="view-users" class="hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900">Users &amp; Permissions</h1>
+            <p class="text-xs text-slate-500">Manage system users, roles, and project access.</p>
+          </div>
+        </div>
         <!-- User Management / Add User Card -->
         <div id="admin-users-card" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6" style="display: none;">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -1032,6 +1038,13 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       if (viewName === 'register') {
         loadProjectRegister_();
       }
+      const pageTitles = {
+        portfolio: 'Portfolio Dashboard',
+        register: 'Project Register',
+        project: 'Project Workspace',
+        users: 'Users & Permissions'
+      };
+      document.title = (pageTitles[viewName] || 'Project Portfolio') + ' | PMS-VRY';
     }
 
     let projectRegisterRequestInFlight_ = false;
@@ -1120,6 +1133,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
   document.getElementById('ws-status-badge').textContent = proj.Project_Status || 'Active';
   document.getElementById('ws-health-badge').textContent = proj.Project_Health || 'On Track';
   document.getElementById('ws-tab-heading').textContent = tabName;
+  document.title = proj.Project_Name + ' — ' + tabName + ' | PMS-VRY';
 
   const addActions = document.getElementById('ws-tab-add-actions');
 
