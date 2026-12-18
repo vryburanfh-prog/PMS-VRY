@@ -3321,8 +3321,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           { name: 'Risk_Description', label: 'Risk Description *', type: 'text', required: true, span: 2 },
           { name: 'Risk_Cause', label: 'Risk Cause', type: 'text', span: 2 },
           { name: 'Potential_Impact', label: 'Potential Impact', type: 'text', span: 2 },
-          { name: 'Probability', label: 'Probability (1–5) *', type: 'select', options: ['1 - Rare', '2 - Unlikely', '3 - Possible', '4 - Likely', '5 - Almost Certain'] },
-          { name: 'Impact_Level', label: 'Impact Level (1–5) *', type: 'select', options: ['1 - Negligible', '2 - Minor', '3 - Moderate', '4 - Major', '5 - Catastrophic'] },
+          { name: 'Probability', label: 'Probability (1–5) *', type: 'select', required: true, options: ['1 - Rare', '2 - Unlikely', '3 - Possible', '4 - Likely', '5 - Almost Certain'] },
+          { name: 'Impact_Level', label: 'Impact Level (1–5) *', type: 'select', required: true, options: ['1 - Negligible', '2 - Minor', '3 - Moderate', '4 - Major', '5 - Catastrophic'] },
           { name: 'Risk_Owner', label: 'Risk Owner', type: 'text' },
           { name: 'Target_Resolution_Date', label: 'Target Resolution Date', type: 'date' },
           { name: 'Current_Status', label: 'Current Status', type: 'select', options: ['Open', 'Mitigating', 'Monitoring', 'Escalated', 'Closed'] },
@@ -3470,7 +3470,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${subOpts}</select>`;
         } else if (f.type === 'select') {
           const opts = f.options.map(o => `<option value="${o}">${o}</option>`).join('');
-          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${opts}</select>`;
+          const placeholder = f.required ? '<option value="">-- Select an option --</option>' : '';
+          control = `<select id="reg-f-${escapeHtmlSafe_(f.name)}" ${reqAttr} class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">${placeholder}${opts}</select>`;
         } else {
           const employeeField = /^(Requesting_Person|Requestor)$/i.test(f.name);
           control = `<input type="${f.type || 'text'}" id="reg-f-${escapeHtmlSafe_(f.name)}" ${employeeField ? 'list="registered-employee-options"' : ''} ${reqAttr} placeholder="${escapeHtmlSafe_(f.placeholder || '')}" class="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white">`;
