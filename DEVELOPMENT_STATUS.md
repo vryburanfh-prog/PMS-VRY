@@ -1473,3 +1473,12 @@ GitHub Actions run `50311978906` completed successfully on commit `83b77c3f857e2
 - GitHub Actions run `50313284976` completed successfully. Node 20 executed the full suite: **17 passed, 0 failed, 0 skipped** (93.04 ms). Job steps and TAP output were inspected.
 - This adds an explicit failure audit; it does not claim atomic transaction semantics. If the execution target was updated before a roll-up failure, the lower-level audit still records that partial outcome. No schema/header changes.
 - WBS-LEAF-03/05 remain In Progress pending remaining mutation-path, permission and recovery review. WBS-LEAF-04 remains blocked. No merge, deployment, live Sheets mutation, paid service, or production runtime operation.
+
+
+2026-12-18 — Project-level archive hierarchy guard
+
+- Found that `apiArchiveProject` bypassed the shared WBS mutation lock and archived a Project without checking whether child Modules, Activities or Tasks were still active. This was inconsistent with the non-cascading parent/child archive contract and allowed a Project-level state change to race with WBS mutations.
+- Wrapped Project archive/restore in `withWbsExecutionMutationLock_` and added `apiArchiveProjectLocked_`. Project archival now checks all three child record collections and rejects the operation with counts when any active children remain. It does not cascade or mutate children. Restore remains available and both operations retain existing permission and audit behavior.
+- Source commit `20cc9ea566875c2a0e0ac1593cfa4d85703a077e`; regression test commit `9a4c875f5fb6436bac06fec2551d62a9df59172b`; final source documentation comment commit `56b07c0033277ee0c8d5b61978e83f0786362e21`.
+- GitHub Actions run `50314128988` succeeded. Full suite: **18 passed, 0 failed, 0 skipped** (Node 20; 74.25 ms). TAP output and job steps inspected. New test exercises active-child rejection, no writes on rejection, successful archive after children are archived, and restore; wrapper lock is source-asserted.
+- Remaining source-audit target: `apiSaveActivityLocked_` persists the Task record before synchronizing predecessor dependency rows. A dependency-write failure may leave Task/dependency state partially synchronized; inspect failure handling and add explicit audit/compensation coverage before changing behavior. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 remains blocked. No merge, deployment, live Sheets mutation, paid service, or production runtime operation.
