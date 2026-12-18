@@ -341,3 +341,7 @@ Added `auditActivitySavePartialFailure_` in `Code.gs`. It records `ACTIVITY_SAVE
 Regression artifact now covers stage-specific audit fields and confirms best-effort audit failure does not throw. GitHub Actions run `50314732332` passed 20/20 (Node 20.20.2; checkout SHA `778a665b035305a73a9d4ac85f323ac1fe00ab48`).
 
 **Residual risk:** This is not compensation, rollback, or transactionality. The Task row or some dependency updates may remain after a later-stage failure. Inspect all dependency columns, historical-link retention rules, and other writers before implementing compensation; otherwise provide a documented reconciliation procedure. Do not delete or overwrite dependency history speculatively.
+
+### CI confirmation — 2026-12-18
+
+The second push-triggered run `50314768666` for test commit `778a665b035305a73a9d4ac85f323ac1fe00ab48` has completed successfully. Its job log confirms **20 passed, 0 failed, 0 skipped** (Node 20; 62.23 ms). This supersedes the earlier pending status for that run; no additional source change was made.
