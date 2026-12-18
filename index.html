@@ -6021,7 +6021,20 @@ button, input, select, textarea { min-height: 2.25rem; }
       if(tab==='WBS and Schedule'){exportHierarchicalWbsTree_();return;}
       if(tab==='Gantt Chart'){const source=document.getElementById('ws-tab-content');const clone=source?source.cloneNode(true):null;if(clone)clone.querySelectorAll('canvas').forEach(c=>{try{const img=document.createElement('img');img.src=c.toDataURL('image/png');img.style.maxWidth='100%';c.replaceWith(img);}catch(e){}});const html=clone?clone.innerHTML:'';openPrintDocument_('Gantt Chart',reportHeader_('Project Gantt Chart',APP_STATE.ganttData.project||{})+html);return;}
       const reportWindow=window.open('','_blank'); if(!reportWindow){alert('Please allow pop-ups to export reports.');return;}
-      PMS_SERVER_RUN.withSuccessHandler(res=>{if(!res||!res.success){reportWindow.close();alert('Unable to prepare report.');return;}const title=tab+' Report';const rows=res.records||[];const statusKey=rows.length?Object.keys(rows[0]).find(k=>/status/i.test(k)):'';const statusCounts={};if(statusKey)rows.forEach(r=>{const k=String(r[statusKey]||'Not specified');statusCounts[k]=(statusCounts[k]||0)+1;});const summary=`<h2>1. Report Overview</h2><div class="kpis"><div class="kpi">Project<strong>${escapeHtmlSafe_(res.project.id)}</strong></div><div class="kpi">Module<strong>${escapeHtmlSafe_(tab)}</strong></div><div class="kpi">Total records<strong>${rows.length}</strong></div><div class="kpi">Generated<strong>${escapeHtmlSafe_(res.generatedAt||'')}</strong></div></div>`+(statusKey?'<p><b>Status distribution:</b> '+escapeHtmlSafe_(Object.entries(statusCounts).map(([k,v])=>k+': '+v).join(' · '))+'</p>':'');openPrintDocument_(title,reportHeader_(title,{id:res.project.id,name:res.project.name})+summary+'<h2>2. Detailed Register</h2>'+reportTable_(rows),reportWindow);}).withFailureHandler(err=>{reportWindow.close();alert('Report export failed: '+(err.message||err));}).apiGetProjectModuleReportData(pid,tab);
+      PMS_SERVER_RUN.withSuccessHandler(res=>{
+        if(!res||res.success!==true||!res.project||!res.project.id||!Array.isArray(res.records)){
+          reportWindow.close();
+          alert((res&&res.error)||'The server did not return complete project report data. Refresh the module and inspect access before retrying.');
+          return;
+        }
+        const title=tab+' Report';
+        const rows=res.records;
+        const statusKey=rows.length?Object.keys(rows[0]).find(k=>/status/i.test(k)):'';
+        const statusCounts={};
+        if(statusKey)rows.forEach(r=>{const k=String(r[statusKey]||'Not specified');statusCounts[k]=(statusCounts[k]||0)+1;});
+        const summary=`<h2>1. Report Overview</h2><div class="kpis"><div class="kpi">Project<strong>${escapeHtmlSafe_(res.project.id)}</strong></div><div class="kpi">Module<strong>${escapeHtmlSafe_(tab)}</strong></div><div class="kpi">Total records<strong>${rows.length}</strong></div><div class="kpi">Generated<strong>${escapeHtmlSafe_(res.generatedAt||'')}</strong></div></div>`+(statusKey?'<p><b>Status distribution:</b> '+escapeHtmlSafe_(Object.entries(statusCounts).map(([k,v])=>k+': '+v).join(' · '))+'</p>':'');
+        openPrintDocument_(title,reportHeader_(title,{id:res.project.id,name:res.project.name})+summary+'<h2>2. Detailed Register</h2>'+reportTable_(rows),reportWindow);
+      }).withFailureHandler(err=>{reportWindow.close();alert('Report export failed: '+(err.message||err));}).apiGetProjectModuleReportData(pid,tab);
     }
 
     // ========================================================================
