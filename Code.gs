@@ -1804,12 +1804,35 @@ function auditSubWbsSavePartialFailure_(ctx, action, record, stage, flags, previ
   } catch (auditError) { /* Preserve the original Activity save failure. */ }
 }
 
+/**
+ * Prevents direct Activity progress/status/date/remarks changes while active
+ * Tasks own execution. Omitted fields remain compatible with older clients.
+ */
+function assertActivityExecutionModeAllowsProgressEdit_(submittedPayload, existing, executionState) {
+  if (!existing || !executionState || executionState.mode !== 'TASK_BEARING') return true;
+  const fields = ['Planned_Progress', 'Actual_Progress', 'Status', 'Actual_Start_Date', 'Actual_Finish_Date', 'Remarks'];
+  fields.forEach(function (field) {
+    if (!Object.prototype.hasOwnProperty.call(submittedPayload || {}, field)) return;
+    const submitted = submittedPayload[field];
+    const previous = existing[field];
+    const isNumeric = field === 'Planned_Progress' || field === 'Actual_Progress';
+    const changed = isNumeric
+      ? (Number(submitted) || 0) !== (Number(previous) || 0)
+      : String(submitted == null ? '' : submitted).trim() !== String(previous == null ? '' : previous).trim();
+    if (changed) throw new Error('This Activity has active Tasks. Its progress, status, actual dates and remarks are calculated/read-only; update the Tasks instead.');
+  });
+  return true;
+}
+
 function apiSaveSubWbsLocked_(payload) {
   if (!payload || typeof payload !== 'object') throw new Error('Activity payload is required.');
+  const submittedPayload = Object.assign({}, payload);
   const existing = payload.Sub_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Sub WBS record');
   const ctx = assertPrivilegedWbsRole_(payload.Project_ID, isUpdate ? 'edit' : 'create');
+  const executionState = isUpdate ? getActivityExecutionState_(payload.Project_ID, existing.Sub_WBS_ID) : null;
+  assertActivityExecutionModeAllowsProgressEdit_(submittedPayload, existing, executionState);
   // Preserve fields not exposed by the current edit form.
   if (isUpdate) payload = Object.assign({}, existing, payload);
 
