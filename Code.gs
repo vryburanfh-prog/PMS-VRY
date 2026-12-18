@@ -2313,6 +2313,8 @@ function apiGetGanttAndBaselines(projectId) {
     dependencies: dependencies,
     baselines: baselines,
     canEdit: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].edit),
+    canEditLeafActivity: Boolean(isPrivilegedProjectRole_(ctx.role) &&
+      ctx.permissions['WBS_Structure'] && ctx.permissions['WBS_Structure'].edit),
     canManageControls: isPrivilegedProjectRole_(ctx.role),
     canApprove: Boolean(ctx.permissions['WBS_Schedule'] && ctx.permissions['WBS_Schedule'].approve)
   };
