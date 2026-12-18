@@ -1,0 +1,32 @@
+name: WBS Leaf Regression
+
+on:
+  push:
+    branches:
+      - pms-modernization/workspace-actions-and-compact-forms
+    paths:
+      - "Code.gs"
+      - "Database.gs"
+      - "Security.gs"
+      - "tests/wbs_leaf_regression.test.js"
+      - ".github/workflows/wbs-leaf-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wbs-leaf-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out approved development branch
+        uses: actions/checkout@v4
+        with:
+          ref: pms-modernization/workspace-actions-and-compact-forms
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run dependency-free WBS leaf regression tests
+        run: node --test tests/wbs_leaf_regression.test.js
