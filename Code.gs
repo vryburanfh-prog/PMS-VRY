@@ -1911,6 +1911,12 @@ function apiGetProgressAndWeeklyReports(projectId) {
  * and recalculates project weighted progress.
  */
 function apiSaveProgressLog(projectId, payload, applyToSchedule) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiSaveProgressLogLocked_(projectId, payload, applyToSchedule);
+  });
+}
+
+function apiSaveProgressLogLocked_(projectId, payload, applyToSchedule) {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
 
@@ -1944,6 +1950,12 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     progressSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', payload.Sub_WBS_ID);
     assertRecordProjectOwnership_(progressSub, pid, 'Progress Sub WBS');
     if (payload.Main_WBS_ID && String(progressSub.Parent_Main_WBS_ID || '') !== String(payload.Main_WBS_ID)) throw new Error('Selected Activity does not belong to the selected Module.');
+  }
+  if (!isUpdate && !payload.Activity_ID && payload.Sub_WBS_ID) {
+    const submissionMode = getActivityExecutionState_(pid, payload.Sub_WBS_ID);
+    if (!submissionMode || submissionMode.mode !== 'LEAF_ACTIVITY') {
+      throw new Error('Activity-only Progress Logs are allowed only while the Activity has no active Tasks. Select a Task instead.');
+    }
   }
   if (payload.Activity_ID) {
     progressActivity = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID);
@@ -2014,30 +2026,9 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
     writeAuditLog_(ctx, 'CREATE_PROGRESS_LOG', 'Progress', logId, null, record, 'Submitted daily progress log');
   }
 
-  let rollupSummary = null;
-  // Team Members may submit/edit their own logs, but must never apply them
-  // directly to the live schedule before an authorized reviewer approves.
-  const mayApplyToSchedule = isPrivilegedProjectRole_(ctx.role) && (applyToSchedule || statusVal === 'Approved');
-  if (mayApplyToSchedule && record.Activity_ID) {
-    const act = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID);
-    if (act && String(act.Project_ID || '').trim() === pid) {
-      const actPatch = {
-        Actual_Progress: pctVal,
-        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(act.Actual_Quantity) || 0),
-        Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : act.Status)
-      };
-      if (!act.Actual_Start_Date && pctVal > 0) {
-        actPatch.Actual_Start_Date = logDate;
-      }
-      if (pctVal >= 100 && !act.Actual_Finish_Date) {
-        actPatch.Actual_Finish_Date = logDate;
-      }
-      updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', record.Activity_ID, actPatch);
-      rollupSummary = recalculateProjectProgressEngine_(pid);
-    }
-  }
-
-  return { success: true, log: record, rollupSummary: rollupSummary };
+  // Submission is evidence only. Schedule application is exclusively handled
+  // by the separately permission-checked Progress Log review endpoint.
+  return { success: true, log: record, rollupSummary: null };
 }
 
 /**
@@ -2045,6 +2036,12 @@ function apiSaveProgressLog(projectId, payload, applyToSchedule) {
  * Optionally applies approved progress to the linked Activity and recalculates project roll-up.
  */
 function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiReviewProgressLogLocked_(projectId, logId, decision, applyToSchedule);
+  });
+}
+
+function apiReviewProgressLogLocked_(projectId, logId, decision, applyToSchedule) {
   if (!projectId || !logId) throw new Error('Project_ID and Log_ID are required.');
   const pid = String(projectId).trim();
   const ctx = assertPermission_('Progress', 'approve', pid);
@@ -2075,33 +2072,111 @@ function apiReviewProgressLog(projectId, logId, decision, applyToSchedule) {
   writeAuditLog_(ctx, 'REVIEW_PROGRESS_LOG', 'Progress', logId, prevClean, updatedClean, 'Progress log ' + normalized);
 
   let rollupSummary = null;
-  if (normalized === 'Approved' && applyToSchedule && existing.Activity_ID) {
-    const act = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID);
-    if (act && String(act.Project_ID || '').trim() === pid) {
-      const pctVal = Math.min(100, Math.max(0, Number(existing.Reported_Progress_Pct) || 0));
-      const qtyDone = Number(existing.Quantity_Accomplished) || 0;
-      const actPatch = {
-        Actual_Progress: pctVal,
-        Actual_Quantity: qtyDone > 0 ? qtyDone : (Number(act.Actual_Quantity) || 0),
-        Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : act.Status)
-      };
-      if (!act.Actual_Start_Date && pctVal > 0) {
-        actPatch.Actual_Start_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-      }
-      if (pctVal >= 100 && !act.Actual_Finish_Date) {
-        actPatch.Actual_Finish_Date = existing.Log_Date || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-      }
-      updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', existing.Activity_ID, actPatch);
-      rollupSummary = recalculateProjectProgressEngine_(pid);
-    }
+  let application = null;
+  if (normalized === 'Approved' && applyToSchedule) {
+    application = applyApprovedProgressLogToExecutionTarget_(ctx, pid, updatedClean);
+    rollupSummary = application && application.rollupSummary ? application.rollupSummary : null;
   }
 
-  return { success: true, log: updatedClean, rollupSummary: rollupSummary };
+  return { success: true, log: updatedClean, rollupSummary: rollupSummary, application: application };
 }
 
 /**
  * Creates or updates a Weekly Project Report in Weekly_Reports.
  */
+/**
+ * Reads prior successful Progress Log applications from the existing Audit_Logs
+ * table. This is schema-neutral and provides a durable idempotency/order record.
+ */
+function getProgressLogApplicationAuditState_(targetType, targetId, logId) {
+  const rows = getTableRecords_(DB_CONFIG.TABS.AUDIT_LOGS) || [];
+  const targetKey = String(targetType || '') + ':' + String(targetId || '');
+  let latest = null;
+  let alreadyApplied = false;
+  rows.forEach(function (row) {
+    if (String(row.Action || '') !== 'APPLY_PROGRESS_LOG') return;
+    const appliedLogId = String(row.Record_ID || '').trim();
+    if (logId && appliedLogId === String(logId).trim()) alreadyApplied = true;
+    let value = {};
+    try { value = JSON.parse(String(row.Updated_Value || '{}')); } catch (e) { return; }
+    if (String(value.Target_Type || '') + ':' + String(value.Target_ID || '') !== targetKey) return;
+    const date = String(value.Log_Date || '').trim();
+    if (date && (!latest || date > latest.logDate)) latest = { logDate: date, logId: appliedLogId };
+  });
+  return { alreadyApplied: alreadyApplied, latest: latest };
+}
+
+/**
+ * Applies an approved cumulative Progress Log to its current execution owner.
+ * Activity-only logs stay historical evidence if Tasks have since been added.
+ */
+function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
+  const pid = String(projectId || '').trim();
+  const logId = String(log && log.Log_ID || '').trim();
+  if (!pid || !logId) throw new Error('Project and Progress Log identifiers are required for application.');
+  if (String(log.Approval_Status || '') !== 'Approved') return { applied: false, reason: 'not_approved' };
+
+  const logDate = String(log.Log_Date || '').trim();
+  const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(logDate) ? new Date(logDate + 'T00:00:00Z') : null;
+  if (!parsedDate || isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== logDate) {
+    throw new Error('Progress Log Date must be a valid YYYY-MM-DD date before it can be applied.');
+  }
+
+  const taskId = String(log.Activity_ID || '').trim();
+  const subId = String(log.Sub_WBS_ID || '').trim();
+  let targetType = '', targetId = '', targetRecord = null, targetTable = '', targetIdColumn = '';
+
+  if (taskId) {
+    targetRecord = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', taskId);
+    if (!targetRecord || String(targetRecord.Project_ID || '').trim() !== pid || isTruthySheetFlag_(targetRecord.Is_Archived)) return { applied: false, reason: 'task_not_active' };
+    const mainId = String(targetRecord.Main_WBS_ID || '').trim();
+    const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
+    if (!main || String(main.Project_ID || '').trim() !== pid || isTruthySheetFlag_(main.Is_Archived)) return { applied: false, reason: 'task_parent_module_not_active' };
+    const actualSubId = String(targetRecord.Sub_WBS_ID || '').trim();
+    if (actualSubId) {
+      const sub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', actualSubId);
+      if (!sub || String(sub.Project_ID || '').trim() !== pid || isTruthySheetFlag_(sub.Is_Archived) ||
+          String(sub.Parent_Main_WBS_ID || '').trim() !== mainId || (subId && subId !== actualSubId)) return { applied: false, reason: 'task_parent_activity_not_active' };
+    } else if (subId) return { applied: false, reason: 'direct_module_task_activity_mismatch' };
+    targetType = 'TASK'; targetId = taskId; targetTable = DB_CONFIG.TABS.ACTIVITIES; targetIdColumn = 'Activity_ID';
+  } else if (subId) {
+    targetRecord = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', subId);
+    if (!targetRecord || String(targetRecord.Project_ID || '').trim() !== pid || isTruthySheetFlag_(targetRecord.Is_Archived)) return { applied: false, reason: 'activity_not_active' };
+    const mainId = String(targetRecord.Parent_Main_WBS_ID || '').trim();
+    const main = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', mainId);
+    if (!main || String(main.Project_ID || '').trim() !== pid || isTruthySheetFlag_(main.Is_Archived)) return { applied: false, reason: 'activity_parent_module_not_active' };
+    const executionState = getActivityExecutionState_(pid, subId);
+    if (!executionState || executionState.mode !== 'LEAF_ACTIVITY') return { applied: false, reason: 'activity_is_task_bearing_historical_log_only' };
+    targetType = 'ACTIVITY_LEAF'; targetId = subId; targetTable = DB_CONFIG.TABS.SUB_WBS; targetIdColumn = 'Sub_WBS_ID';
+  } else return { applied: false, reason: 'no_execution_target' };
+
+  const auditState = getProgressLogApplicationAuditState_(targetType, targetId, logId);
+  if (auditState.alreadyApplied) return { applied: false, alreadyApplied: true, reason: 'log_already_applied' };
+  if (auditState.latest && logDate < auditState.latest.logDate) return { applied: false, stale: true, reason: 'older_than_latest_applied_log', latestAppliedLogDate: auditState.latest.logDate };
+
+  const pctVal = Math.min(100, Math.max(0, Number(log.Reported_Progress_Pct) || 0));
+  const qtyDone = Number(log.Quantity_Accomplished) || 0;
+  const patch = { Actual_Progress: pctVal, Status: pctVal >= 100 ? 'Completed' : (pctVal > 0 ? 'In Progress' : targetRecord.Status) };
+  // Quantity is task execution data only. Activity-scope quantity remains log evidence.
+  if (targetType === 'TASK') patch.Actual_Quantity = qtyDone > 0 ? qtyDone : (Number(targetRecord.Actual_Quantity) || 0);
+  if (!targetRecord.Actual_Start_Date && pctVal > 0) patch.Actual_Start_Date = logDate;
+  if (pctVal >= 100 && !targetRecord.Actual_Finish_Date) patch.Actual_Finish_Date = logDate;
+
+  const updated = updateRecordById_(targetTable, targetIdColumn, targetId, patch);
+  let rollupSummary = null;
+  try {
+    rollupSummary = recalculateProjectProgressEngine_(pid);
+  } catch (err) {
+    writeAuditLog_(ctx, 'APPLY_PROGRESS_LOG_ROLLUP_FAILED', 'Progress', logId, updated.previous, updated.updated,
+      'Progress snapshot persisted but project roll-up failed: ' + err.message);
+    throw err;
+  }
+  writeAuditLog_(ctx, 'APPLY_PROGRESS_LOG', 'Progress', logId, updated.previous,
+    { Target_Type: targetType, Target_ID: targetId, Log_Date: logDate, Reported_Progress_Pct: pctVal },
+    'Applied approved cumulative Progress Log snapshot to ' + targetType + ' execution target');
+  return { applied: true, targetType: targetType, targetId: targetId, rollupSummary: rollupSummary };
+}
+
 function apiSaveWeeklyReport(projectId, payload) {
   if (!projectId) throw new Error('Project_ID is required.');
   const pid = String(projectId).trim();
