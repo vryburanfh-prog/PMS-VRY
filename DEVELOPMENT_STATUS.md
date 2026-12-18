@@ -472,3 +472,12 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Marked the global loading panel as a polite, atomic status region so assistive technology can announce its loading message without interrupting the user.
 - Marked the global system/access error panel as an assertive, atomic alert and made its container programmatically focusable for future explicit focus management. Existing hidden-state behavior, error text updates, authentication flow, and error handling remain unchanged.
 - This is a source-level accessibility improvement only. Actual screen-reader announcement timing and focus behavior require the deferred browser/accessibility acceptance stage.
+
+
+### WP-UX05 continuation — user-management submission feedback and duplicate guards (2026-12-18)
+
+- Marked the Administrator User Management status message as a polite, atomic live status region so add-user progress, success, and failure feedback is exposed to assistive technology.
+- Added client-side in-flight guards to Add User and Edit User submit handlers to ignore repeated submissions while their submit buttons are disabled. Existing button states and server calls are preserved.
+- Added explicit feedback when the Add User API returns without a successful confirmation (`success` false/missing), instead of leaving the Administrator without a result message. The form is not reset and the user list is not reloaded on an unconfirmed result; the message advises checking the list before retrying to avoid blind duplicate attempts.
+- This does not resolve or claim to resolve the previously reported Users & Permissions persistence/confirmation defects. Those remain a separate final-stage live Apps Script/Google Sheets verification item.
+- Static source checks only; browser behavior, server response variations, and actual duplicate-submit behavior remain unverified until final acceptance.
