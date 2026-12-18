@@ -333,3 +333,14 @@ Commits:
 `Code.gs` syntax and targeted static assertions passed. No Apps Script runtime, browser, concurrency or live Sheet test. Compensation is not a transaction; other Project Register fields may have persisted if the method-change roll-up fails.
 
 **Next action:** finish inventory of all schedule/progress mutation endpoints, verify lock and recalculation requirements for each writer, then add dependency-free deterministic source-level regression coverage. Do not start WBS-LEAF-04 until WBS-LEAF-03 closure evidence is complete.
+
+
+## Latest WBS-LEAF-03 checkpoint — mutation inventory (2026-12-18)
+
+Commits:
+- `2933b2c1fb4062746666a767fb038fc50377e8f8` — shared lock around baseline snapshot capture.
+- `5425110e04e7012eaefd8ed2e4b2cbce1d8078d6` — Project Register `Progress_Method` change requires both `Projects.edit` and `WBS_Schedule.edit`; WBS authorization context is used for recalculation audit; prior method is restored on failure.
+
+Reviewed mutation endpoints: Activity/Task save, leaf Activity progress, archive/restore/delete, Module save, Gantt quick update, Progress Log submit/review, weighted recalculation and baseline capture all use the shared lock. The fixed-depth compatibility endpoint is read-only/no-op. No repository-local tests/package manifest were found.
+
+**Next action:** add repeatable, dependency-free deterministic source-level regression checks for execution-mode transitions, weighting, Progress Log application/idempotency/staleness, authorization and lock coverage. Then finish WBS-LEAF-03 source audit; WBS-LEAF-04 remains blocked.
