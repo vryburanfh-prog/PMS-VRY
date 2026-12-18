@@ -1260,3 +1260,28 @@ test('Progress Log review refreshes source records after uncertain approval/appl
   assert.match(review, /Inspect Approval Status and Audit_Logs before retrying/);
   assert.match(review, /the leaf Activity/);
 });
+
+
+test('Gantt Activity rows expose quick edit only for leaf Activities', () => {
+  assert.match(html, /const subActs = activitiesBySub\\.get\\(String\\(s\\.Sub_WBS_ID\\)\\) \\|\\| \\[\\];[\\s\\S]*?canQuickEdit: subActs\\.length === 0/);
+  assert.match(html, /executionMode: subActs\\.length === 0 \\? 'LEAF_ACTIVITY' : 'TASK_BEARING'/);
+  assert.match(html, /r\\.type === 'SUB' && r\\.canQuickEdit[\\s\\S]*?openGanttLeafActivityQuickEdit/);
+  assert.match(html, /Progress calculated from Tasks/);
+});
+
+test('Gantt leaf Activity quick edit uses the leaf-only server endpoint and rechecks active Tasks', () => {
+  const open = functionSegment(html, 'openGanttLeafActivityQuickEdit');
+  const submit = functionSegment(html, 'submitGanttQuickEdit');
+  assert.match(open, /activeTasks\\.length/);
+  assert.match(open, /LEAF_ACTIVITY/);
+  assert.match(submit, /apiUpdateLeafActivityProgress\\(APP_STATE\\.selectedProjectId, actId, updates\\)/);
+  assert.match(submit, /apiQuickUpdateGanttActivity\\(actId, updates\\)/);
+  assert.match(submit, /if \\(isLeafActivity\\)/);
+});
+
+test('leaf Activity Gantt quick edit does not expose Task-only schedule or critical controls', () => {
+  assert.match(html, /ge-task-date-fields/);
+  assert.match(html, /ge-task-critical-field/);
+  assert.match(html, /classList\\.toggle\\('hidden', recordType === 'LEAF_ACTIVITY'\\)/);
+  assert.match(html, /ge-scope-note/);
+});
