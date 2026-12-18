@@ -3114,6 +3114,31 @@ function getProgressLogApplicationAuditState_(targetType, targetId, logId) {
  * Applies an approved cumulative Progress Log to its current execution owner.
  * Activity-only logs stay historical evidence if Tasks have since been added.
  */
+function auditProgressLogApplicationPartialFailure_(ctx, projectId, logId, stage, targetType, targetId, previousRecord, attemptedPatch, persistedRecord, persistedReadSucceeded, rollupCompleted, originalError) {
+  try {
+    const clean = function (record) {
+      if (!record) return null;
+      const copy = Object.assign({}, record);
+      delete copy._rowIndex;
+      return copy;
+    };
+    writeAuditLog_(ctx, 'PROGRESS_LOG_APPLICATION_PARTIAL_FAILURE', 'Progress', logId,
+      clean(previousRecord), {
+        Project_ID: projectId,
+        Persistence_Stage: stage,
+        Target_Type: targetType,
+        Target_ID: targetId,
+        Attempted_Target_Update: clean(attemptedPatch),
+        Persisted_Target: clean(persistedRecord),
+        Persisted_Target_Readable: Boolean(persistedReadSucceeded),
+        Rollup_Completed: Boolean(rollupCompleted),
+        Original_Error: String(originalError && originalError.message || originalError || 'Unknown error')
+      }, 'Approved Progress Log application did not complete cleanly; reconcile the execution target and Project roll-up before retrying.');
+  } catch (auditError) {
+    // Preserve the original Progress Log application failure.
+  }
+}
+
 function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
   const pid = String(projectId || '').trim();
   const logId = String(log && log.Log_ID || '').trim();
@@ -3166,18 +3191,46 @@ function applyApprovedProgressLogToExecutionTarget_(ctx, projectId, log) {
   if (!targetRecord.Actual_Start_Date && pctVal > 0) patch.Actual_Start_Date = logDate;
   if (pctVal >= 100 && !targetRecord.Actual_Finish_Date) patch.Actual_Finish_Date = logDate;
 
-  const updated = updateRecordById_(targetTable, targetIdColumn, targetId, patch);
+  let updated = null;
+  try {
+    updated = updateRecordById_(targetTable, targetIdColumn, targetId, patch);
+  } catch (targetWriteError) {
+    let persistedTarget = null;
+    let persistedReadSucceeded = false;
+    try {
+      persistedTarget = findRecordRowById_(targetTable, targetIdColumn, targetId);
+      persistedReadSucceeded = Boolean(persistedTarget);
+    } catch (readError) {
+      // A failed reread leaves target persistence unknown; do not retry or compensate speculatively.
+    }
+    auditProgressLogApplicationPartialFailure_(ctx, pid, logId, 'EXECUTION_TARGET_WRITE',
+      targetType, targetId, targetRecord, patch, persistedTarget, persistedReadSucceeded, false, targetWriteError);
+    throw targetWriteError;
+  }
+
   let rollupSummary = null;
   try {
     rollupSummary = recalculateProjectProgressEngine_(pid);
   } catch (err) {
-    writeAuditLog_(ctx, 'APPLY_PROGRESS_LOG_ROLLUP_FAILED', 'Progress', logId, updated.previous, updated.updated,
-      'Progress snapshot persisted but project roll-up failed: ' + err.message);
+    try {
+      writeAuditLog_(ctx, 'APPLY_PROGRESS_LOG_ROLLUP_FAILED', 'Progress', logId, updated.previous, updated.updated,
+        'Progress snapshot persisted but project roll-up failed: ' + err.message);
+    } catch (auditError) {
+      // Preserve the original roll-up failure.
+    }
+    auditProgressLogApplicationPartialFailure_(ctx, pid, logId, 'PROJECT_ROLLUP',
+      targetType, targetId, updated.previous, patch, updated.updated, true, false, err);
     throw err;
   }
-  writeAuditLog_(ctx, 'APPLY_PROGRESS_LOG', 'Progress', logId, updated.previous,
-    { Target_Type: targetType, Target_ID: targetId, Log_Date: logDate, Reported_Progress_Pct: pctVal },
-    'Applied approved cumulative Progress Log snapshot to ' + targetType + ' execution target');
+  try {
+    writeAuditLog_(ctx, 'APPLY_PROGRESS_LOG', 'Progress', logId, updated.previous,
+      { Target_Type: targetType, Target_ID: targetId, Log_Date: logDate, Reported_Progress_Pct: pctVal },
+      'Applied approved cumulative Progress Log snapshot to ' + targetType + ' execution target');
+  } catch (applicationAuditError) {
+    auditProgressLogApplicationPartialFailure_(ctx, pid, logId, 'APPLICATION_PRIMARY_AUDIT',
+      targetType, targetId, updated.previous, patch, updated.updated, true, true, applicationAuditError);
+    throw applicationAuditError;
+  }
   return { applied: true, targetType: targetType, targetId: targetId, rollupSummary: rollupSummary };
 }
 
