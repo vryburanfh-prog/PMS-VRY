@@ -803,3 +803,11 @@ No server API contracts, stored data, permissions, or business rules were change
 - Preserved hidden-key exclusions, section headings, label/value formatting, reference-name resolution, issue-specific layout, and rendered field ordering. No API, server code, stored data, permissions, or business rules changed.
 - Deterministic old-versus-new grouping parity passed 300 fixtures, including overlapping categories, duplicate-like key names, hidden metadata keys, and unclassified fields. Static source assertions confirmed one grouping pass and no repeated key filters in the non-Issue grouping path. This is source-level algorithm validation, not browser/modal acceptance or Apps Script runtime verification.
 - Actual Record Details modal layout, long-field behavior, and reference-name refresh remain reserved for final browser/runtime/Sheets acceptance.
+
+
+### WP-UX06 continuation — PMO Alerts rendering allocation reduction (2026-12-18)
+
+- Reviewed the PMO Alerts modal refresh path. It previously created a filtered array of matching alert objects and then a second array of rendered card strings, while retaining the first array only to display its count.
+- Changed the renderer to evaluate the same active-project predicate in one pass, count matching alerts, and collect only the rendered card strings. The displayed count and card order remain identical; the existing severity classes, escaped content fields, empty-state message, and filter behavior are preserved.
+- No alert calculations, thresholds, API calls, server code, stored data, permissions, or business rules changed.
+- Deterministic old-versus-new parity passed 2,500 comparisons across 500 alert fixtures and five filter configurations, including focus alerts, project-ID substring matches, empty collections, and escaped special characters. Static assertions confirmed removal of the filtered object array and use of a single alert traversal. This is source-level validation, not browser profiling or live alert-service verification.
