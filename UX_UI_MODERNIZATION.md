@@ -628,3 +628,10 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Client presentation publishing now requires explicit success, a deck object, a non-empty deck ID, a slides array, and an HTTPS share URL before announcing/rendering publication. Slide titles and takeaways are escaped before HTML insertion.
 - Existing Apps Script generation API, data scope, permissions, and presentation business rules remain unchanged. This confirms the server-side publication response only; it does not establish successful external sharing or recipient access.
 - Static source checks only. No live AI provider call, presentation creation, browser rendering, or Apps Script runtime test was performed.
+
+
+### WP-UX05 continuation — project module report response validation (2026-12-18)
+
+- Project Module Report export now requires explicit success, a project object with an ID, and a records array before generating the printable report. An incomplete response closes the reserved report window and displays a clear inspection/retry message rather than dereferencing missing project data or generating a misleading empty report.
+- Valid report generation, status aggregation, print layout, permission checks, and Apps Script API contract are unchanged.
+- Static source verification only; browser popup/print behavior and Apps Script runtime remain deferred.
