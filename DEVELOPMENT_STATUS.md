@@ -16,13 +16,12 @@
 ## Current session
 
 - Session date: 2026-12-18.
-- Session scope: Complete the bounded WP-UX03 source-level closure review after the WP-UX02 handoff.
+- Session scope: Complete the bounded WP-UX04 dashboard, table, and visualization source-level closure review; add accessible Project Overview chart descriptions.
 - Mandatory pre-step rule: **Before every continuation/development step, reread both `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, then inspect the relevant current source.** Do not rely solely on chat history or a previous handoff.
 - Active development branch: `pms-modernization/workspace-actions-and-compact-forms`.
-- Starting HEAD for this session segment: `0de464f4da45bd0b4cce44774b82fe71f4dd2723`.
-- WP-UX03 source reviewed: `index.html` blob `1aa1cc5c418b512d98012a2dfeba50f84d19bd74`.
-- WP-UX03 static verification: **11/11** targeted assertions passed; 13 form IDs and 15 independent dialog surfaces inventoried. No application source was changed.
-- WP-UX02 closure was recorded in the preceding handoff update; its 12/12 targeted source assertions passed.
+- Starting HEAD for this WP-UX04 segment: `92e8e90cafc8ee8debecb1c99958a8dd183aa599`.
+- Implementation commit: `9d2f7cdeeb0b9ca9b2fcff9205ce8056f3bcdbfe` — accessible Project Overview chart names and text summaries.
+- WP-UX04 static verification: **12/12** targeted assertions passed. No JavaScript parser/linter, browser, Chart.js runtime, keyboard, assistive-technology, Apps Script runtime, or live Sheets test was performed.
 - No deployment, merge, paid service, live spreadsheet operation, or production change.
 
 ## Work completed this session
@@ -66,12 +65,11 @@
 
 ## Next actions — authoritative
 
-1. **WP-UX04 closure review (next):** reread both tracking documents, verify branch/HEAD, and inspect current dashboard/table/chart source. Complete the bounded dashboard data consistency, chart edge-case, table usability, and source regression review. Preserve established calculations, first-eight chart behavior, and table scope unless a demonstrable defect justifies change.
-2. **WP-UX06 closure review:** bounded performance/maintainability and regression audit; do not add speculative optimizations.
-3. Freeze the six-work-package programme scope when source-level Definition of Done is met; move unrelated enhancements to a future backlog.
-4. Prepare one consolidated final acceptance checklist for the user's reserved browser acceptance, Apps Script runtime, and live Google Sheets/identity verification.
+1. **WP-UX06 closure review (next):** reread both tracking documents, verify branch/HEAD, and perform the bounded performance/maintainability and regression audit. Review existing optimizations for behavior parity and avoid speculative additional changes.
+2. Freeze the six-work-package programme scope when source-level Definition of Done is met; move unrelated enhancements to a future backlog.
+3. Prepare one consolidated final acceptance checklist for the user's reserved browser acceptance, Apps Script runtime, and live Google Sheets/identity verification.
 
-WP-UX01, WP-UX02, and WP-UX05 are Done for source-level scope. WP-UX03 is now also Done for source-level scope with user-approved verification limitations. Do not reopen completed packages for cosmetic refinement absent a concrete material defect. Do not create additional work packages or ask for interim live testing.
+WP-UX01, WP-UX02, WP-UX03, WP-UX04, and WP-UX05 are Done for source-level scope. WP-UX06 is the only remaining work package. Do not reopen completed packages for cosmetic refinement absent a concrete material defect. Do not create additional work packages or ask for interim live testing.
 
 ## Session closure template
 
@@ -894,7 +892,7 @@ The shared print-report table helper previously used `flatMap` plus per-row `fil
 | WP-UX01 | **Done — source-level scope** | Retain accepted browser/keyboard/mobile verification omissions as final acceptance limitations. |
 | WP-UX02 | **Done — source-level scope** | Final browser, keyboard, responsive viewport, and Apps Script role-change verification remains reserved for final acceptance. |
 | WP-UX03 | **In Progress — user-approved scope** | Complete source-level closure evidence and document deferred technical verification as limitations, not test passes. |
-| WP-UX04 | **In Progress** | Dashboard data consistency, chart edge cases, table usability, source regression review. |
+| WP-UX04 | **Done — source-level scope** | Final browser, responsive table, Chart.js, and assistive-technology acceptance remains reserved for final verification. |
 | WP-UX05 | **Done — source-level scope** | Preserve final acceptance limitations and known Users & Permissions defects. |
 | WP-UX06 | **In Progress** | Bounded performance/maintainability and regression review; no speculative optimization. |
 
@@ -925,3 +923,14 @@ Reread both tracking documents, verify branch/HEAD, then perform the WP-UX02 bou
 - No application source, form payload, validation, API, server behavior, schema, permissions, or business rules changed.
 - UX plan closure entry committed as `4864ba593dc6ec0d1ce360ea4744dd4ad6d5d7d1`.
 - Next: WP-UX04 bounded dashboard/table/chart closure review, then WP-UX06, programme scope freeze, and final user-led operational acceptance.
+
+
+### WP-UX04 closure hand-off — 2026-12-18
+
+- **Status: Done — source-level implementation and review complete.** Browser, real Chart.js rendering, responsive viewport, actual keyboard table scrolling, screen-reader/assistive-technology, Apps Script runtime, and live Sheets tests remain unperformed and reserved for the user's final acceptance.
+- Added accessible names/descriptions to both Project Overview charts. The WBS chart now updates a screen-reader-only summary for actual or weighted mode, previews up to eight selected hierarchy rows, reports additional row count, and states the empty-filter case. The overall completion chart is associated with its visible numeric actual-output summary.
+- Preserved chart calculations, WBS hierarchy/weighting, first-eight Portfolio chart behavior, full filtered Portfolio table, KPI conventions, table data, and all API/server contracts.
+- Reviewed 26 table markup/template occurrences: 24 operational table renderers have nearby horizontal-overflow containers; the two print/export output tables are not interactive workspace tables. Portfolio and Project Register retain captions, scoped headers, and labelled keyboard-focusable scroll regions.
+- Static verification passed **12/12** targeted assertions. No JavaScript parser/linter or runtime/browser test was performed.
+- Implementation commit: `9d2f7cdeeb0b9ca9b2fcff9205ce8056f3bcdbfe`; UX plan closure entry: `8db546522273c06ec9a9a9f7b77fe4ce485ecd57`.
+- Next: WP-UX06 bounded performance/maintainability and regression review, then scope freeze and final user-led operational acceptance.
