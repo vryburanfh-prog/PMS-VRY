@@ -2398,7 +2398,24 @@ function apiReviewProgressLogLocked_(projectId, logId, decision, applyToSchedule
   let rollupSummary = null;
   let application = null;
   if (normalized === 'Approved' && applyToSchedule) {
-    application = applyApprovedProgressLogToExecutionTarget_(ctx, pid, updatedClean);
+    try {
+      application = applyApprovedProgressLogToExecutionTarget_(ctx, pid, updatedClean);
+    } catch (applicationError) {
+      // Approval remains a review decision; a failed schedule application is
+      // retained as evidence and must be visible in the existing audit trail.
+      try {
+        writeAuditLog_(ctx, 'PROGRESS_LOG_APPLICATION_FAILED', 'Progress', logId,
+          updatedClean, {
+            Approval_Status: normalized,
+            Application_Requested: true,
+            Application_Applied: false,
+            Application_Error: String(applicationError && applicationError.message || applicationError)
+          }, 'Approved Progress Log could not be applied to the execution target.');
+      } catch (auditError) {
+        // Preserve the original application failure for the caller.
+      }
+      throw applicationError;
+    }
     rollupSummary = application && application.rollupSummary ? application.rollupSummary : null;
     if (application && application.applied !== true) {
       const applicationReason = String(application.reason || 'application_not_performed');
