@@ -129,3 +129,35 @@ WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. W
 - Commit: `0cea0531983fc628c762267c3fb0810dcebb566b` (orphan Task classification); `f19c57e62b2bac584f44fde2afa07c91d1f5745e` (empty-parent behavior).
 - Static checks: legacy orphan-as-direct filters absent; both weighting paths use validated grouping; empty Module and Project zero paths present; delimiter-balance check passed. No automated application test harness, JavaScript runtime, Apps Script runtime, browser, or live Sheets test was run.
 - Remaining WBS-LEAF-03 work: execution-mode helper and guarded first/last-Task transitions; direct Activity-leaf progress update; Activity-only log review/application/idempotency/order checks; archive/restore/delete/reparent validation; all mutation recalculation triggers and audit consistency.
+
+
+---
+
+
+## WBS-LEAF-03 implementation increment — guarded execution-mode transitions (2026-12-18)
+
+**Source commit:** `717d4effd545d9a8a8f5663292743c5b6b942bf3`  
+**Changed source:** `Code.gs` (blob `81e7f6ca892f2aa7e8dc3c743858362568ba1e5f`)
+
+- Added `withWbsExecutionMutationLock_()` to serialize the Task create/update and WBS archive/restore mutation paths under the Apps Script script lock. Nested database helpers retain their existing lock ownership behavior.
+- Added `getActivityExecutionState_()` as the authoritative server-side Activity execution-mode helper. It counts only non-archived Tasks linked to the same Project and Activity; archived Activities and wrong-project references return no active execution state.
+- Wrapped the public `apiSaveActivity()` Task create/update endpoint and `apiSetWbsRecordArchived()` endpoint so the full validation, persistence, audit and roll-up sequence runs under the same mutation guard.
+- Task creation, same-Project reparenting, archive and restore now capture before/after Activity execution states and write an `WBS_EXECUTION_MODE_TRANSITION` audit event when the mode changes. The first Task is not initialized from the old Activity progress; the Activity leaf snapshot is retained in the audit record. When the last Task is archived, existing roll-up behavior preserves the last Task-derived Activity values as the new leaf starting value.
+- Task creation/reparenting now rejects archived Modules/Activities; cross-Project Task migration is explicitly rejected. Task restoration requires its Module and (when present) Activity parent to be active and consistent.
+- Module archive is blocked while active child Activities or Tasks remain. Activity archive is blocked while active Tasks remain. Task archive remains independent.
+- Archive/restore of Module, Activity or Task now triggers Project progress recalculation. Repeating the same archive state is an idempotent no-op.
+- No visible UI, sheet schema/header, ID format, role ceiling, or live data changed.
+
+### Verification
+- JavaScript syntax compilation using `new Function(source)` passed for `Code.gs`, `Database.gs`, and `Security.gs` (syntax check only; no Apps Script runtime).
+- 5/5 isolated deterministic checks passed against the actual execution-state and transition-audit helper source using in-memory stubs: leaf mode with zero Tasks; Task-bearing mode with one active plus one archived Task; project mismatch rejection; archived Activity rejection; and audit only on an actual mode transition.
+- Static source assertions confirmed exactly one public and one locked implementation for each wrapped endpoint, child archive guards, restore parent guards, transition audit marker, and recalculation call.
+- No full integration test harness exists. No browser, Apps Script runtime, live Sheets, identity/role, concurrency, or destructive test was performed. Script-lock behavior has not been exercised in Apps Script.
+
+### Remaining WBS-LEAF-03 work
+- Activity-leaf direct progress update endpoint and Activity-only Progress Log approval/application, including same-log idempotency and stale/out-of-order protection.
+- Guarded Activity (Sub_WBS) reparenting with consistent child Task parent references; Module/Activity save recalculation coverage.
+- Permanent-delete historical-reference guards; remaining create/update/archive/restore/delete/reparent/weight/schedule recalculation triggers and audit completeness.
+- Source-level regression coverage for weighting, status, transitions, archive/restore, reparent and log scenarios.
+
+**Next action:** implement Activity-leaf progress and Activity-only Progress Log server behavior; do not begin WBS-LEAF-04 UI until WBS-LEAF-03 backend coverage is complete.
