@@ -2375,7 +2375,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 <label class="flex items-center gap-1 text-[11px] font-semibold mb-1.5">
                   <input type="checkbox" id="ge-critical"> Critical
                 </label>
-                <button type="submit" class="ml-auto px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">
+                <button type="submit" id="ge-submit" class="ml-auto px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold hover:bg-indigo-700">
                   Update
                 </button>
               </div>
@@ -2822,6 +2822,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     function submitGanttQuickEdit(e) {
       e.preventDefault();
+      const btn = document.getElementById('ge-submit');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
       const actId = document.getElementById('ge-id').value;
       const updates = {
         Baseline_Start_Date: document.getElementById('ge-b-start').value,
@@ -2834,11 +2838,17 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
       PMS_SERVER_RUN
         .withSuccessHandler(() => {
+          btn.disabled = false;
+          btn.textContent = 'Update';
           closeGanttQuickEdit_();
           loadGanttAndBaselines();
           refreshAll();
         })
-        .withFailureHandler(err => alert('Error updating task: ' + err.message))
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Update';
+          alert('Error updating task: ' + err.message);
+        })
         .apiQuickUpdateGanttActivity(actId, updates);
     }
 
