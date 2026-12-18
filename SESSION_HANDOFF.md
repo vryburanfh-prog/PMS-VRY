@@ -305,3 +305,16 @@ Continue WBS-LEAF-03 by implementing one authoritative server-side Activity exec
 - Add broader zero-cost regression coverage before WBS-LEAF-03 closure. Do not begin WBS-LEAF-04 UI until backend behavior and source-level coverage are complete.
 
 **Repository checkpoint:** source commit `864331f0959c0bf7733fa7858231e1e668ec9eaa`; `main` remains untouched.
+
+
+## 2026-12-18 — WBS-LEAF-03 continuation checkpoint
+
+Starting HEAD `9921618a657ace829d551fd6d2aabf652cf3868b` on the sole approved branch. Implemented two source commits:
+- `662fd78b63613454a114b076448fa0a8e558b7c0`: `apiSaveMainWbs` now uses the shared WBS execution mutation lock; existing behavior moved intact to `apiSaveMainWbsLocked_`.
+- `f3a8cdcc1c89c2f9d262970c4baace8f9f84b32c`: `apiRecalculateWeightedProgress` now locks the optional Progress_Method write, roll-up and audit as one guarded operation.
+
+Both changes preserve public signatures, response shapes, record fields, audit actions, UI handlers and manual-weight rules. Module save does not recalculate after each save because the UI saves Modules individually and manual weights may be temporarily incomplete during a valid redistribution.
+
+Checks: full `Code.gs` and `Database.gs` parsed via `new Function(source)`; targeted source assertions passed. No Apps Script runtime, browser, live Sheets, concurrency or production operation was performed.
+
+Important outstanding finding: Project Register edits send `Progress_Method` to `apiUpdateProject`, which currently writes that field directly without the shared WBS lock or recalculation. Resolve this path before WBS-LEAF-03 closure. Next, finish the remaining mutation-entry-point audit and deterministic source-level regression coverage. WBS-LEAF-04 remains blocked until backend closure evidence is complete.
