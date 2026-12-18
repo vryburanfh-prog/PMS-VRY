@@ -321,3 +321,12 @@ This is a source contract mismatch likely to suppress Task creation/edit afforda
 - Regression test invokes the actual review handler in an isolated VM with a deterministic application failure and asserts both the review audit and failure audit, plus original error propagation.
 - Commits: `6b38fa1a9435298b0a9a7c5395ecfc1f2254c7af` and `7a3e1d085ac7fb87942d2da78757d21d412938dd`; GitHub Actions run `50313284976`: **17 passed, 0 failed, 0 skipped**.
 - Limitation: this is audit visibility, not transaction/rollback. The approval decision remains persisted as evidence even if application fails; if the target write succeeds and roll-up fails, target progress may remain persisted and the existing lower-level failure audit describes that partial state. No new sheet columns.
+
+
+2026-12-18 — Project archive integrity and serialization
+
+- `apiArchiveProject` was a direct Project record writer outside `withWbsExecutionMutationLock_`, and archive did not validate child WBS state. It could therefore race with Task/Activity/Module mutations and violate the non-cascading parent archive rule.
+- The public endpoint now acquires the shared lock and delegates to `apiArchiveProjectLocked_`. The locked handler checks active rows in `Main_WBS`, `Sub_WBS`, and `Activities` for the same Project. If any remain, it rejects before Project persistence and reports category counts. It does not cascade. Restore is not blocked by archived descendants. Existing `Projects.edit` permission and `ARCHIVE_PROJECT` / `RESTORE_PROJECT` audit actions are retained.
+- Regression executes the locked handler with an isolated deterministic data harness: active children cause rejection with zero writes/audits; once all child rows are archived, Project archive succeeds and restore succeeds. Public wrapper lock is source-asserted. No Sheets fault injection or Apps Script lock runtime test.
+- Commits `20cc9ea566875c2a0e0ac1593cfa4d85703a077e`, `9a4c875f5fb6436bac06fec2551d62a9df59172b`, `56b07c0033277ee0c8d5b61978e83f0786362e21`; Actions run `50314128988`: **18 passed, 0 failed, 0 skipped**.
+- Next audit target: `apiSaveActivityLocked_` writes the Task row before reconciling its predecessor dependency rows; analyze and test partial failure handling.
