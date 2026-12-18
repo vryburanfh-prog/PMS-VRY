@@ -1003,7 +1003,7 @@ html[data-theme="dark"] main > section > div:first-child h1 { color: #e2e8f0; }
       const firstAllowed = buttons.find(btn => {
         const label = btn.dataset.navLabel || btn.textContent.replace(/^\s*\d+\.\s*/, '').trim();
         const pageKey = getPageKeyForProjectTab_(label);
-        return pageKey && access[pageKey] === true;
+        return pageKey && access[pageKey] === true && !btn.classList.contains('hidden');
       });
       if (!firstAllowed) return '';
       return firstAllowed.dataset.navLabel || firstAllowed.textContent.replace(/^\s*\d+\.\s*/, '').trim();
