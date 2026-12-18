@@ -206,3 +206,15 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Implementation commit: `978e3ec895d5fac0cfdb0258efa27879ddd39a2e`.
 - Static verification: one global `body > header` rule and one global `body > header > div:last-child` rule remain; unique header border and desktop action alignment declarations are present. The edit did not touch HTML, JavaScript, theme selectors, or media-query declarations.
 - Verification limitation: source-level cascade review only; no browser, visual regression, accessibility automation, or runtime test.
+
+
+### WP-UX01 continuation — panel/card and form-control CSS audit (2026-12-18)
+
+- Audited the panel/card selector family, including shared white-panel styles, view-specific portfolio/register/project/user panels, KPI cards, workspace sub-panels, overflow containers, and dark-theme overrides.
+- No panel/card consolidation was applied: the overlapping selectors have different scope, specificity, and theme responsibilities. The view-specific panel shadow differs from the shared white-panel shadow, and the KPI cards have their own padding/background treatment. Flattening these rules would risk changing the current cascade without browser evidence.
+- Audited global form-control declarations. Removed the earlier `input, select, textarea` base block and earlier `textarea` minimum-height declaration because the later global rules fully superseded them. Preserved the shared minimum height for buttons and controls, later 38px form-control sizing/padding/typography, 88px textarea sizing, button states, and focus-visible styling.
+- Implementation commit: `e331b32bada4bff503b35a048bf23082aec95919`.
+- Static verification on the updated stylesheet: 159 parsed rule blocks (down from 161); exactly one canonical global `input, select, textarea` rule remains; the shared button/control minimum-height rule, textarea sizing, disabled-button state, and focus-visible rules remain present.
+- No HTML, JavaScript, form IDs, event handlers, responsive breakpoints, dark-theme selectors, or reduced-motion rules were changed in this edit.
+- Verification limitation: static source/cascade review only. No browser rendering, visual regression, keyboard execution, Apps Script runtime, or live-data test was performed.
+- WP-UX01 remains **In Progress**. Next: inspect table/data-display CSS and responsive overflow behavior; do not consolidate selectors that differ by theme or media scope without a verified cascade analysis.
