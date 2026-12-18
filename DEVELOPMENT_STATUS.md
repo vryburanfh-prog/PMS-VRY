@@ -544,3 +544,11 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - The success and transport-failure callbacks restore the button's enabled state and original label. The existing success behavior (close quick edit, reload Gantt/baselines, refresh data) and failure alert remain intact.
 - No date/progress rules, payload fields, API behavior, permissions, or stored data were changed. The guard is client-side only and does not provide server-side idempotency.
 - Targeted markup/handler source checks passed. Browser interaction and Apps Script runtime remain untested and reserved for final acceptance.
+
+
+### WP-UX05 continuation — unsuccessful save-result handling (2026-12-18)
+
+- Inspected the client save handlers against the current Apps Script API implementations. The Controls Registry, Daily Progress Log, Weekly Report, Team Workload, Procurement, Financial Monitoring, and Gantt quick-edit APIs return structured success results on normal completion and may also be represented by an explicit success-false error result in client-facing failure handling.
+- Updated the seven corresponding success callbacks to inspect an explicit success-false response before navigating away, closing the quick-edit dialog, or refreshing the saved view. The existing button is restored first; the server-provided error is shown with the existing alert-based feedback pattern, and the current form/view remains available for correction or inspection.
+- Transport exceptions continue through the existing failure callbacks. The existing API names, payloads, success navigation/refresh behavior, permissions, and business rules were preserved.
+- Targeted source checks verified all seven handlers contain the explicit unsuccessful-result guard. No browser, Apps Script runtime, or live Google Sheets test was performed. This change does not establish whether an ambiguous transport failure occurred before or after a server-side write; users must continue to inspect records before retrying when the outcome is uncertain.
