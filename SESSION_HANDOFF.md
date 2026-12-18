@@ -426,3 +426,21 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - Source commits: `9bffc445c000f4b53dea0f16d2ed7b9b0df7fc8a` (initial Gantt failure audit) and `10245111af7bd05cd1aa1c1a45d67d462e4149e9` (scope/return correction). Regression commit: `6cc698ca30355c99fd8bc3ffadaca326312531d1`.
 - GitHub Actions run `50315425503` passed on source commit `10245111af7bd05cd1aa1c1a45d67d462e4149e9` (20 tests; full run inspected). Run `50315459498` passed on test commit `6cc698ca30355c99fd8bc3ffadaca326312531d1`: **21 passed, 0 failed, 0 skipped**, Node 20; 80.68 ms. Job logs inspected.
 - Remaining: inspect baseline capture partial insert/audit failure and the full remaining public mutation inventory. Keep manual-weight staged Module save limitation explicit. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 blocked; WP-UX01–WP-UX06 frozen. No merge/deployment/live Sheets mutation/paid service/runtime verification.
+
+# Latest session handoff — baseline and schedule mutation failure audit
+
+Date: 2026-12-18
+Branch: pms-modernization/workspace-actions-and-compact-forms
+Latest implementation/test commit: 89dbf52259efab3abaa02623ffae130229cba4ec
+
+Completed:
+1. Added baseline partial-failure audit BASELINE_CREATE_PARTIAL_FAILURE for insert/audit stages, including baseline ID/revision and original error.
+2. Added Module partial-save audit MAIN_WBS_SAVE_PARTIAL_FAILURE; retained staged manual-weight behavior with no per-save roll-up.
+3. Preserved original errors when leaf Activity and Activity(Sub-WBS) roll-up audit writes fail.
+4. Added regression coverage for baseline insert/audit failures, Module partial save audit, and roll-up audit masking.
+
+Verification: GitHub Actions run 50316898729 succeeded on checkout SHA 89dbf52259efab3abaa02623ffae130229cba4ec: 27 passed, 0 failed, 0 skipped, Node 20. Earlier 25/25 run 50316659626 also succeeded. The initial baseline test run failed because the isolated VM did not inject the new helper; this was corrected and the final passing checkout was verified in job logs.
+
+Important boundaries: failure audits are reconciliation breadcrumbs, not transactions or automatic rollback. If a baseline insert/audit call fails, inspect baseline ID/revision before retrying. No live Apps Script/Sheets fault injection or browser/runtime verification was run.
+
+Next: continue the bounded public schedule mutation audit: Activity reparent child-Task batch/audit compensation; Sub-WBS save/reparent partial persistence; weighted-method rollback/audit failure handling; archive/delete roll-up exception audit behavior. Preserve the single branch, zero-cost policy, WBS hierarchy and manual-weight staging. WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked; UX packages frozen; final user-led acceptance remains pending.
