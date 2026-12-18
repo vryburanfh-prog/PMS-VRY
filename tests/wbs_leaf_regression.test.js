@@ -1060,7 +1060,11 @@ test('Task save catch rereads Task and all related dependencies before partial-f
   assert.match(fn, /ACTIVITY_PRIMARY_AUDIT/);
   assert.match(fn, /activitySaveCompleted = true/);
   assert.match(fn, /activityPrimaryAuditCompleted = true/);
-  assert.match(fn, /Related_Dependencies/);
-  assert.match(fn, /Persisted_Activity/);
+  assert.match(fn, /dependencySnapshot = \(getTableRecords_\(DB_CONFIG\.TABS\.DEPENDENCIES\)/);
+  assert.match(fn, /persistedActivity = findRecordRowById_/);
+  assert.match(fn, /auditActivitySavePartialFailure_/);
+  const helper = extractFunction(code, 'auditActivitySavePartialFailure_');
+  assert.match(helper, /Related_Dependencies/);
+  assert.match(helper, /Persisted_Activity/);
   assert.match(fn, /throw saveError/);
 });
