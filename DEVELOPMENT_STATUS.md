@@ -823,3 +823,16 @@ The shared print-report table helper previously used `flatMap` plus per-row `fil
 - The Resource Rollup table previously filtered the complete resource collection into an intermediate record array and then mapped that array into a second row-string array. Changed it to evaluate the same search predicate and render matching rows during one ordered traversal, retaining only the final HTML row strings and a match count.
 - Preserved the exact search haystack (including the existing escaped employee-name search behavior), lowercasing and trimming, source-array order, employee/position/department/project display, allocation numeric fallback, all three capacity badge branches, row markup, and empty-state text. No API, server code, data, permissions, or allocation/business rules changed.
 - Deterministic old-versus-new output parity passed 15 fixtures (three datasets, including 420 records, × five search terms), including escaped names, missing/empty fields, no matches, and numeric/string/null/invalid allocation values. Static assertions confirmed one collection traversal, preserved search semantics, row accumulation, and all status branches. This is source-level fixture validation, not browser profiling, Apps Script runtime, or live Sheets verification.
+
+
+### WP-UX06 continuation — Daily Progress Log table rendering allocation reduction (2026-12-18)
+
+- Changed Daily Progress Log rendering from a filtered record array followed by a mapped row-string array to one ordered traversal that applies the existing status/search predicates and appends matching row strings directly.
+- Preserved the exact search haystack, lowercasing/trimming, case-sensitive trimmed status comparison, source order, status badges, scope-label construction, action visibility/permissions, row fields/markup, and empty-state message. No API, server code, data, permissions, or progress rules changed.
+- Deterministic filter/order parity passed 75 cases across empty, mixed, and 420-record datasets, five status filters, and five search terms. Static assertions passed. This is source-level validation only; browser/runtime/live Sheets checks remain reserved for final acceptance.
+
+### WP-UX06 continuation — Controls Registry table rendering allocation reduction (2026-12-18)
+
+- Changed Controls Registry rendering from a filtered record array followed by a mapped row-string array to one ordered traversal that applies the existing status/search predicates and appends matching row strings directly.
+- Preserved each registry schema's search-field order and String(value || '') semantics, status-field trimming/case comparison, source order, column and badge rendering, link markup, action buttons, permission checks, and schema-specific empty state. No API, server code, data, permissions, or governance rules changed.
+- Deterministic filter/order parity passed 100 cases across Risks, Permits, Milestones, Issues, and Approvals, with four status filters and five search terms per schema. Static assertions passed. This is source-level validation only; browser/runtime/live Sheets checks remain reserved for final acceptance.
