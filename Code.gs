@@ -1792,14 +1792,34 @@ function apiRecalculateWeightedProgressLocked_(projectId, newProgressMethod) {
   if (!projectId) throw new Error('Project_ID is required.');
 
   const pid = String(projectId).trim();
-  if (newProgressMethod) {
+  const projectBefore = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!projectBefore) throw new Error('Project not found: ' + pid);
+  const previousMethod = String(projectBefore.Progress_Method || 'Approved Activity Weights').trim();
+  const requestedMethod = newProgressMethod ? String(newProgressMethod).trim() : previousMethod;
+  const methodChanged = requestedMethod !== previousMethod;
+  if (methodChanged) {
     updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
-      Progress_Method: String(newProgressMethod).trim(),
+      Progress_Method: requestedMethod,
       Updated_At: getNowTimestamp_()
     });
   }
 
-  const summary = recalculateProjectProgressEngine_(pid);
+  let summary;
+  try {
+    summary = recalculateProjectProgressEngine_(pid);
+  } catch (error) {
+    if (methodChanged) {
+      const rollback = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
+        Progress_Method: projectBefore.Progress_Method,
+        Updated_At: getNowTimestamp_()
+      });
+      writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_METHOD_CHANGE', 'Projects', pid,
+        null, rollback.updated,
+        'Weighted recalculation failed; restored the previous method. Cause: ' + String(error && error.message || error));
+      throw new Error('Progress weighting method was not changed because its roll-up failed. The previous method was restored. ' + String(error && error.message || error));
+    }
+    throw error;
+  }
   writeAuditLog_(ctx, 'RECALCULATE_PROGRESS', 'WBS_Schedule', pid, null, summary, 'Weighted progress roll-up executed');
 
   return { success: true, summary: summary };
