@@ -407,3 +407,8 @@ The test file parses, and 22 targeted source assertions plus isolated leaf/task-
 - Commits: `20cc9ea566875c2a0e0ac1593cfa4d85703a077e` (source), `9a4c875f5fb6436bac06fec2551d62a9df59172b` (test), `56b07c0033277ee0c8d5b61978e83f0786362e21` (source comment).
 - GitHub Actions run `50314128988`: **18 passed, 0 failed, 0 skipped**; Node 20; 74.25 ms. TAP output inspected.
 - Next source audit: Task save plus predecessor-dependency synchronization partial failure. Keep WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked.
+
+
+## 2026-12-18 — WBS-LEAF-03 partial Task-save failure handling
+
+Inspected `apiSaveActivityLocked_`: Task persistence precedes predecessor-dependency synchronization and Project roll-up. Because these are separate Sheets writes, a later failure can leave a partial save. Added an existing-`Audit_Logs` breadcrumb (`ACTIVITY_SAVE_PARTIAL_FAILURE`) with stage/completion flags and original error; original failure is rethrown and secondary audit failure cannot mask it. Added two dependency-free regression cases. Source commit `26610289eb169754a6f4230a86c7a2da092d3c78`; tests commit `778a665b035305a73a9d4ac85f323ac1fe00ab48`; Actions run `50314732332` verified 20/20 passing from checkout SHA `778a665b035305a73a9d4ac85f323ac1fe00ab48`. This is audit/reconciliation visibility only, not rollback or a Sheets transaction. WBS-LEAF-03/05 remain In Progress; WBS-LEAF-04 remains blocked. Next: assess dependency schema/history and safe compensation, then audit Gantt quick-update/baseline restore failure paths.
