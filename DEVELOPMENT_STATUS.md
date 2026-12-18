@@ -1225,3 +1225,34 @@ Continue WBS-LEAF-03. Implement one authoritative server-side Activity execution
 - Source-level regression coverage for weighting, status, transitions, archive/restore, reparent and log scenarios.
 
 **Next action:** implement Activity-leaf progress and Activity-only Progress Log server behavior; do not begin WBS-LEAF-04 UI until WBS-LEAF-03 backend coverage is complete.
+
+---
+
+## WBS-LEAF-03 implementation increment — guarded Progress Log application (2026-12-18)
+
+**Source commit:** `70e8cdffad177c95dc61c6f0041697e4e8946c34`  
+**Changed source:** `Code.gs` (blob `11634ed33394d489d7c8e72daf52bb904d5e825f`)
+
+- Wrapped the existing `apiSaveProgressLog` and `apiReviewProgressLog` public endpoints in the shared WBS execution mutation lock; existing client-facing function names and parameters remain unchanged.
+- Changed Progress Log submission to evidence-only behavior. The save endpoint no longer writes Task/Activity progress or recalculates the Project, even when the legacy `applyToSchedule` argument is supplied. Application is handled only by the separate review endpoint after `Progress.approve` authorization.
+- New Activity-only Progress Logs (nonblank `Sub_WBS_ID`, blank `Activity_ID`) are accepted only while that Activity is a leaf with no active Tasks. Existing logs remain historical evidence if Tasks are subsequently added.
+- Added a shared approved-log application helper for both Task-scoped and Activity-leaf-scoped snapshots. It validates the current active parent chain; preserves the direct Module→Task compatibility path; applies Activity-only progress percentage/status/dates without writing quantity to the Activity record; and leaves an Activity-only log unapplied when the Activity has become Task-bearing.
+- Added schema-neutral idempotency and date ordering using existing `Audit_Logs`: an already-applied `Log_ID` is not applied again, and an older dated cumulative snapshot cannot replace a later applied snapshot for the same execution target. Successful applications record target type/ID and Log_Date in the existing audit Updated_Value. A roll-up failure is separately audited and surfaced; Apps Script/Sheets are not treated as transactional.
+- No sheet columns, IDs, role ceilings, UI, or live data were changed.
+
+### Verification
+- JavaScript source syntax compilation using `new Function(source)`: passed.
+- 9/9 deterministic isolated checks passed against the committed helper source with in-memory stubs: prior-application detection, latest target date selection, target isolation, unknown Log_ID handling, Task snapshot application, Activity-leaf application without quantity mutation, Task-bearing Activity-only log preservation, duplicate-application rejection, and stale-snapshot rejection.
+- Static assertions passed for both public lock wrappers, submission-only behavior, Activity-leaf submission guard, review-only application, audit-backed idempotency/date ordering, direct Module→Task compatibility, and Activity quantity preservation.
+- These are source-level and isolated helper checks only. No Apps Script runtime, live Sheets, identity/role, browser, concurrent execution, or deployment test was performed.
+
+### WBS-LEAF-03 remaining
+- Guarded direct Activity-leaf progress update endpoint.
+- Guarded `apiSaveSubWbs` Activity reparenting with consistent child Task Module references and recalculation.
+- Permanent-delete protection for historical Progress_Updates/dependency references.
+- Remaining Module/Activity/Task mutation recalculation and audit coverage, plus broader source-level regression coverage.
+- WBS-LEAF-04/05/06 remain not started. WP-UX01–WP-UX06 remain closed/frozen; do not reopen UX work or begin WBS UI work yet.
+
+**Next action:** implement the privileged, project-scoped direct Activity-leaf progress endpoint under the shared mutation lock, preserving Task-bearing read-only behavior and existing progress/status semantics. Then continue Activity reparent/delete guards and remaining recalculation coverage.
+
+**Repository checkpoint at source commit:** branch `pms-modernization/workspace-actions-and-compact-forms`; source commit `70e8cdffad177c95dc61c6f0041697e4e8946c34` (2026-12-18T13:25:14Z); `main` baseline `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; comparison at checkpoint reported 350 ahead / 0 behind. No other development branch was found (branch listing pagination completed).
