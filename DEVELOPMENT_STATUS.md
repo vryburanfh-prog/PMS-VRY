@@ -414,3 +414,5 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 ### Constraints
 - Preserve existing project data, business rules, API contracts, permissions, and filter semantics.
 - Keep the existing branch and zero-cost policy. No deployment, live spreadsheet operation, paid service, merge, or new branch.
+
+- WP-UX04 initial hardening: normalized HTML escaping for every dynamic text/number field displayed in the Portfolio Snapshot and Project Register rows. Project IDs/names were already escaped; client, manager, location, status, health, and progress values now consistently pass through the existing `escapeHtmlSafe_()` helper. This is output encoding only: no API, data, filter, archive, permission, or business-rule changes. Targeted source checks confirm all identified table fields are escaped; browser/runtime behavior remains unverified.
