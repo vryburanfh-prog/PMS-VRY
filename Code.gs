@@ -1122,6 +1122,12 @@ function assertScheduleActivityPermission_(projectId, action, existingActivity) 
 }
 
 function apiSaveMainWbs(payload) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiSaveMainWbsLocked_(payload);
+  });
+}
+
+function apiSaveMainWbsLocked_(payload) {
   const existing = payload.Main_WBS_ID ? findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', payload.Main_WBS_ID) : null;
   const isUpdate = Boolean(existing);
   if (isUpdate) assertRecordProjectOwnership_(existing, payload.Project_ID, 'Main WBS record');
