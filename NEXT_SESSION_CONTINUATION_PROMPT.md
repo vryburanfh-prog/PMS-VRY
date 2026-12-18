@@ -395,3 +395,7 @@ Next audit `apiSaveActivityLocked_`: Task persistence precedes predecessor Depen
 - This adds observability only, not rollback. Partial records can remain; do not claim transactionality.
 
 **Next action:** inspect exact dependency schema and every dependency writer/reader; design/test safe compensation or explicitly document manual reconciliation. Then audit Gantt quick-update and baseline restore partial-failure behavior. Re-read all seven required files, verify branch pagination/HEAD/date/main comparison, and inspect source before each change. Keep WP-UX01–WP-UX06 frozen; WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked. No merge/deploy/live Sheets/paid services.
+
+### CI confirmation — 2026-12-18
+
+The second push-triggered run `50314768666` for test commit `778a665b035305a73a9d4ac85f323ac1fe00ab48` has completed successfully. Its job log confirms **20 passed, 0 failed, 0 skipped** (Node 20; 62.23 ms). This supersedes the earlier pending status for that run; no additional source change was made.
