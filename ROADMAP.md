@@ -364,3 +364,10 @@ WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. W
 - Project Register `Progress_Method` changes now additionally require `WBS_Schedule.edit`; the existing `Projects.edit` requirement remains. Roll-up audit uses the WBS-authorized context; permission/roll-up failure restores the previous method (`5425110e04e7012eaefd8ed2e4b2cbce1d8078d6`).
 - Reviewed all WBS execution mutation endpoints: Activity/Task save, leaf Activity progress, archive/restore/delete, Module save, Gantt quick update, Progress Log submit/review, weighted recalculation and baseline snapshot capture are serialized under the shared lock. The fixed-depth compatibility endpoint performs no write.
 - No repository-local test harness or package manifest exists. Next: create dependency-free deterministic source-level regression coverage and complete WBS-LEAF-03 closure review. No runtime/live Sheet verification was performed.
+
+
+## WBS-LEAF-05 — dependency-free regression artifact started (2026-12-18)
+
+Added `tests/wbs_leaf_regression.test.js` using Node built-ins only (`node:test`, `assert`, `vm`, `fs`). It covers execution-mode classification, status/empty-parent behavior, lock coverage, method-change authorization/rollback, manual weights, Progress Log approval/idempotency/staleness/leaf-mode safeguards, and orphan handling. Intended command: `node --test tests/wbs_leaf_regression.test.js`.
+
+The test file parses, and 22 targeted source assertions plus isolated leaf/task-bearing/status helper execution checks passed in the available tool runtime. The complete Node test runner was not executed: the container could not resolve GitHub to obtain a repository checkout. This is explicitly Not Run, not Pass. WBS-LEAF-05 and WBS-LEAF-03 remain open pending full execution and additional coverage review.
