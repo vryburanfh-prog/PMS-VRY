@@ -16,12 +16,14 @@
 ## Current session
 
 - Session date: 2026-12-18.
-- Session scope: Correct programme tracking and session handoff so that the current WP-UX01–WP-UX06 status, finite closure sequence, final acceptance boundary, and continuation rules are authoritative.
-- Required pre-step rule: **Before every continuation/development step, reread both `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, then inspect the relevant current source.** Do not rely solely on chat history or a previous handoff.
+- Session scope: Align the programme tracking/handoff documents, then complete the bounded WP-UX02 source-level closure review.
+- Mandatory pre-step rule: **Before every continuation/development step, reread both `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, then inspect the relevant current source.** Do not rely solely on chat history or a previous handoff.
 - Active development branch: `pms-modernization/workspace-actions-and-compact-forms`.
 - Starting branch HEAD: `45898bef7f5baa4ebca998836f54e4167d7087fe`.
-- `main` baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; branch comparison before this documentation update: 306 commits ahead, 0 behind.
-- No application source code, Apps Script runtime, Google Sheets data, deployment, paid service, or production setting was changed in this documentation-alignment step.
+- Documentation commits this session: `c72c64946be89c4bcb696cfb1d9e6d3d16ccbf87` (authoritative UX status/DoD) and `fa9fe277472b9f0bd25555785d065b67a8e2d3ec` (mandatory-read rule and handoff refresh).
+- WP-UX02 source review used `index.html` blob `1aa1cc5c418b512d98012a2dfeba50f84d19bd74`, `Security.gs` blob `579f970c63a27a39c3f1b880cf6d37a079d4ac60`, and `Code.gs` blob `f0ad7016d1ee5e6187ba498ef7f5db1e50746a77`.
+- WP-UX02 static verification: 12/12 targeted source assertions passed. No application source was changed.
+- `main` baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`; verify latest branch comparison at handoff. No deployment, merge, paid service, or live spreadsheet operation.
 
 ## Work completed this session
 
@@ -64,14 +66,13 @@
 
 ## Next actions — authoritative
 
-1. **WP-UX02 closure review (next):** reread both tracking documents and inspect the latest navigation/access source. Complete only the bounded source-level review of role-aware navigation, selected workspace reconciliation, mobile drawer state, and authorization preservation. Record evidence and any remaining limitation.
-2. **WP-UX03 closure review:** reconcile its approved scope, complete source inventory, modal/form consistency evidence, and user's acceptance of deferred browser/runtime verification. Do not represent unperformed tests as passed.
-3. **WP-UX04 closure review:** complete dashboard data consistency, chart edge-case, table usability, and source regression review.
-4. **WP-UX06 closure review:** finish the bounded performance/maintainability and regression audit. Do not add speculative optimizations.
-5. Freeze the approved programme scope when all six work packages meet their source-level Definition of Done; move unrelated enhancements to a future backlog.
-6. Prepare one consolidated final acceptance checklist for the user's reserved browser acceptance, Apps Script runtime, and live Google Sheets/identity verification.
+1. **WP-UX03 closure review (next):** reread both tracking documents, verify branch/HEAD, and inspect current modal/form source. Reconcile the approved scope, complete source-level inventory/consistency evidence, and record the user's acceptance of deferred browser/runtime verification as limitations, not test passes.
+2. **WP-UX04 closure review:** dashboard data consistency, chart edge cases, table usability, and source regression review.
+3. **WP-UX06 closure review:** bounded performance/maintainability and regression audit; do not add speculative optimizations.
+4. Freeze the six-work-package programme scope when source-level Definition of Done is met; move unrelated enhancements to a future backlog.
+5. Prepare one consolidated final acceptance checklist for the user's reserved browser acceptance, Apps Script runtime, and live Google Sheets/identity verification.
 
-Do not restart WP-UX01 or WP-UX05 absent a concrete material defect. Do not create additional work packages or ask the user for interim live testing.
+WP-UX01 and WP-UX02 are Done for source-level scope; WP-UX05 is also Done for source-level scope. Do not reopen them for cosmetic refinement absent a concrete material defect. Do not create additional work packages or ask for interim live testing.
 
 ## Session closure template
 
@@ -892,7 +893,7 @@ The shared print-report table helper previously used `flatMap` plus per-row `fil
 | Work package | Status | Next closure action |
 |---|---|---|
 | WP-UX01 | **Done — source-level scope** | Retain accepted browser/keyboard/mobile verification omissions as final acceptance limitations. |
-| WP-UX02 | **In Progress** | Next: bounded source-level navigation and authorization-state closure review. |
+| WP-UX02 | **Done — source-level scope** | Final browser, keyboard, responsive viewport, and Apps Script role-change verification remains reserved for final acceptance. |
 | WP-UX03 | **In Progress — user-approved scope** | Complete source-level closure evidence and document deferred technical verification as limitations, not test passes. |
 | WP-UX04 | **In Progress** | Dashboard data consistency, chart edge cases, table usability, source regression review. |
 | WP-UX05 | **Done — source-level scope** | Preserve final acceptance limitations and known Users & Permissions defects. |
@@ -903,3 +904,13 @@ The user will perform browser acceptance, actual Apps Script runtime verificatio
 
 ### Next concrete action
 Reread both tracking documents, verify branch/HEAD, then perform the WP-UX02 bounded source-level closure review. Update both tracking documents after that review. Do not ask for interim browser/runtime/live-Sheets testing.
+
+
+### WP-UX02 closure hand-off — 2026-12-18
+
+- **Status: Done — source-level implementation and review complete.** The user's final browser, actual keyboard, responsive/mobile-device, Apps Script runtime, and live identity/role checks remain unperformed and reserved for the final acceptance stage; they are not represented as passed.
+- Reviewed navigation and authorization interactions across `index.html`, `Security.gs`, and `Code.gs`. Confirmed role-aware visibility, `aria-current` cleanup, current-view and project-tab reconciliation, assigned-project validation, mobile drawer ARIA/focus/Escape/resize behavior, session-context refresh, and server-side page/assignment guards.
+- Static source assertions passed: **12/12** targeted checks. No JavaScript parser/linter or runtime/browser test was available/performed.
+- No application source, server authorization, API contract, project assignment, data, or business logic changed.
+- UX plan closure entry committed as `f1a959c0a05cf107ed2756a2b6c2b98f97556599`.
+- Next: WP-UX03 final source-level closure review, then WP-UX04 and WP-UX06, followed by programme scope freeze and the user's final operational acceptance.
