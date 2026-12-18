@@ -2337,6 +2337,19 @@ function apiReviewProgressLogLocked_(projectId, logId, decision, applyToSchedule
   if (normalized === 'Approved' && applyToSchedule) {
     application = applyApprovedProgressLogToExecutionTarget_(ctx, pid, updatedClean);
     rollupSummary = application && application.rollupSummary ? application.rollupSummary : null;
+    if (application && application.applied !== true) {
+      const applicationReason = String(application.reason || 'application_not_performed');
+      writeAuditLog_(ctx, 'SKIP_PROGRESS_LOG_APPLICATION', 'Progress', logId, updatedClean, {
+        Approval_Status: normalized,
+        Application_Requested: true,
+        Application_Applied: false,
+        Application_Reason: applicationReason,
+        Target_Type: String(application.targetType || ''),
+        Target_ID: String(application.targetId || ''),
+        Stale: Boolean(application.stale),
+        Latest_Applied_Log_Date: String(application.latestAppliedLogDate || '')
+      }, 'Approved Progress Log retained as evidence; schedule application skipped: ' + applicationReason);
+    }
   }
 
   return { success: true, log: updatedClean, rollupSummary: rollupSummary, application: application };
