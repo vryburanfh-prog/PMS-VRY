@@ -298,6 +298,14 @@ test('weighted roll-up calculates Task-bearing Activity and retains its last cal
 });
 
 
+test('Executive portfolio Latest_Progress uses Project WBS roll-up rather than Progress Log snapshots', () => {
+  const dashboard = extractFunction(code, 'apiGetExecutiveDashboardData');
+  assert.match(dashboard, /const latestProgress = Number\(p\.Overall_Actual_Progress\) \|\| 0/);
+  assert.match(dashboard, /Progress_Logs_Count: pProg\.length/);
+  assert.match(dashboard, /Latest_Progress: latestProgress/);
+  assert.doesNotMatch(dashboard, /pProg\[pProg\.length - 1\].(?:Completion_Pct|Progress_Pct)/);
+});
+
 test('Module saves recalculate non-manual Projects but preserve staged manual weight redistribution', () => {
   const save = extractFunction(code, 'apiSaveMainWbs');
   const body = extractFunction(code, 'apiSaveMainWbsLocked_');
