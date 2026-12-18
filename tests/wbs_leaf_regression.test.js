@@ -1242,3 +1242,21 @@ test('WBS task editor capability checks use the API permission property names', 
   assert.match(html, /data\.canEditActivities/);
   assert.doesNotMatch(html, /res\.canCreateTasks|data\.canEditTasks/);
 });
+
+
+test('Daily Progress Log selector offers Activity-only scope only for leaf Activities', () => {
+  assert.match(html, /const isLeafActivity = Boolean\(subId\) && activities\.length === 0/);
+  assert.match(html, /Activity-level log \(leaf Activity; no Task\)/);
+  assert.match(html, /This Activity has active Tasks\. Select the Task that owns the progress entry\./);
+  assert.match(html, /actSel\.disabled = !isLeafActivity && activities\.length === 0/);
+  assert.match(html, /p8-log-scope-note/);
+});
+
+test('Progress Log review refreshes source records after uncertain approval/application errors', () => {
+  const review = extractFunction(html, 'reviewDailyLog');
+  assert.match(review, /refreshAfterUncertainReview/);
+  assert.match(review, /openProgressAndWeeklyReportsModule\('logs'\)/);
+  assert.match(review, /approval may already have persisted/);
+  assert.match(review, /inspect Approval Status and Audit_Logs before retrying/);
+  assert.match(review, /the leaf Activity/);
+});
