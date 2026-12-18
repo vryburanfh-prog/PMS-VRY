@@ -479,3 +479,16 @@ Source `2949b3115acc097dbfff5c9ef20cddde53cdbd95`; regression `3b1f892f821ed991e
 The non-reparent Activity create/update path now records `SUB_WBS_SAVE_PARTIAL_FAILURE` with operation, IDs, stage flags, attempted record and original error. The best-effort audit cannot mask the original exception. This is not rollback or transactionality; inspect Activity ID/row before retrying uncertain writes. Reparent path, roll-up, API contracts and schema are unchanged.
 
 **Next bounded work:** inspect initial Project `Progress_Method` write uncertainty (including an update that throws after a possible persistence); reread and audit persisted state without speculative rollback. Then cover successful weighted roll-up followed by final audit failure, followed by Project archive/restore partial persistence. Re-read all seven required documents, verify branch pagination/HEAD/date/main comparison, and inspect exact source before editing. Keep one branch and zero-cost; no merge/deployment/live Sheets/identity changes/paid services. UX packages remain frozen; WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked. User's browser/Apps Script runtime/live Sheets/identity checks remain final-stage Not Tested items.
+
+
+## Latest checkpoint — Project method/recalculation/archive failure audit (2026-12-18)
+
+Source commits `7330e17a72985fa197ef2fd615dd997918152cd0`, `fee9320acedb239e19db54b129b4c138fec58e8f`, `26eb29eaee2faa4439f6af4a902bde0b98e7d7eb`; regression commit `dd29a476e792e8e46810f0a8331e82099facefdc`; Actions run `50321044293` passed **46/46**, 0 failed, 0 skipped, Node 20, exact checkout SHA confirmed.
+
+- Initial Progress_Method update exception: reread Project row; audit requested/previous/other/unknown persisted state via `PROGRESS_METHOD_CHANGE_WRITE_FAILED`; no roll-up, no speculative rollback, preserve original error.
+- Successful roll-up plus final primary audit failure: best-effort `WEIGHTED_RECALCULATION_AUDIT_FAILED`; no success return; preserve original audit exception.
+- Project archive/restore update uncertainty and primary audit failure: `PROJECT_ARCHIVE_PARTIAL_FAILURE` records stage and requested/persisted state.
+
+These are best-effort audit breadcrumbs, not transactions or guaranteed rollback. Unreadable persisted state remains unknown and requires reconciliation before retry. No schema/API/ID/business-rule change.
+
+**Next:** re-read all seven records, verify branch pagination/HEAD/date/main comparison, then inspect the complete Project and Progress mutation inventory for remaining uncovered partial-persistence/audit gaps. Keep the approved branch only, zero-cost and deterministic. WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked; WP-UX01–WP-UX06 frozen. Browser/Apps Script runtime/live Sheets/identity acceptance remains reserved for the user's final stage. No merge/deployment/live mutation/paid services.
