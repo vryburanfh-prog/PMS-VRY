@@ -16,7 +16,7 @@
 ## Current session
 
 - Session date: 2026-12-19.
-- Session scope: WBS-LEAF-04 Gantt leaf Activity quick-edit and permission alignment; WBS-LEAF-05 Progress Log lifecycle regression coverage.
+- Session scope: WBS-LEAF-05 executable Progress Log application and cross-Module reconciliation; hardened parent-reference validation; 83-test regression suite.
 - Mandatory pre-step rule: **Before every continuation/development step, reread both `DEVELOPMENT_STATUS.md` and `UX_UI_MODERNIZATION.md`, verify the active branch and latest commit, then inspect the relevant current source.** Do not rely solely on chat history or a previous handoff.
 - Active development branch: `pms-modernization/workspace-actions-and-compact-forms`.
 - WP-UX06 source reviewed: `index.html` blob `f585b77dd7c0427f2f0703bb0ac506d04d0db9d4`.
@@ -1712,3 +1712,22 @@ The second push-triggered run `50314768666` for test commit `778a665b035305a73a9
 - Browser/keyboard/mobile acceptance, Apps Script runtime, live Sheets, account/role integration, deployment, merge, paid service, destructive test and production mutation were not performed. User-reserved operational acceptance remains Not Tested.
 
 **Next concrete action:** continue WBS-LEAF-05 by checking the remaining Progress Log application and cross-module reconciliation scenarios against the execution contract, then close WBS-LEAF-06 documentation only after source-level evidence is complete. Keep all work on the approved branch.
+
+
+## 2026-12-19 — WBS-LEAF-05 Progress Log parent integrity and cross-Module reconciliation
+
+- Re-read the seven required tracking, UX and execution-contract documents and verified the approved branch before source changes. Branch remains `pms-modernization/workspace-actions-and-compact-forms`; no branch switch or creation.
+- Executable inspection found a parent-reference validation gap in `applyApprovedProgressLogToExecutionTarget_`: a nested Task log with a blank `Sub_WBS_ID` could pass the conditional comparison, and the application path did not independently verify that the log's `Main_WBS_ID` matched the Task/Activity's actual Module. Save-time validation normally prevented malformed submissions, but application must also defend against legacy, stale or otherwise inconsistent stored records.
+- Hardened application-time checks:
+  - Task log `Main_WBS_ID` must exactly match the Task's current `Main_WBS_ID`.
+  - Nested Task log `Sub_WBS_ID` must exactly match the Task's current Activity ID; blank is no longer treated as “no comparison”.
+  - Direct Module→Task records continue to require a blank Activity reference.
+  - Activity-only log `Main_WBS_ID` must match the leaf Activity's current parent Module.
+  - Mismatches are returned as non-applied outcomes before target persistence or roll-up.
+- Added executable in-memory tests for malformed nested Task references, wrong Module references, direct Module Task and leaf Activity parent mismatches, duplicate application, older cumulative snapshot rejection, Activity-scope quantity remaining evidence-only, Task quantity application, and multi-Module Project roll-up.
+- Cross-Module roll-up fixture confirms Module 1's Activity/Task and Module 2's direct Task remain separately weighted, a Task whose nonblank Activity belongs to another Module is reported as an orphan, and the Project receives the expected weighted aggregate. This is deterministic source execution with stubbed data, not a live spreadsheet test.
+- First Actions run for the new cross-Module fixture failed only because Node strict deep equality compared an array created in the VM realm with a host-realm array. The assertion was corrected to compare normalized values. Final run **50337864359** succeeded on exact checkout SHA `91bbb610ce2679afd32ab4e73531096ffdd8a642`: **83 passed, 0 failed, 0 skipped**, Node 20.
+- WBS-LEAF-05 remains In Progress: the targeted Progress Log application and multi-Module reconciliation cases now have executable coverage, but the full mutation-path/weighting/status/restore/reparent and final source-consumer matrix still requires reconciliation before closure. WBS-LEAF-06 remains Not Started.
+- WBS-LEAF-04 remains Done at source level. WP-UX01–WP-UX06 remain Done/frozen; no WP-UX07. Browser/keyboard/mobile acceptance, actual Apps Script runtime, live Sheets, account/role integration, deployment, merge, paid services, destructive tests and production mutation remain Not Tested / not performed.
+
+**Next bounded action:** continue WBS-LEAF-05 by reconciling the remaining archive/restore/reparent and weighted/status scenarios against the contract, then inspect the remaining Project/Portfolio/report consumers for stale Activity leaf values. Do not close WBS-LEAF-05 until that matrix is covered and the final test run passes. Keep all work on the single approved branch.
