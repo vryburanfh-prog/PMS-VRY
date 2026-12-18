@@ -448,7 +448,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
 
     <!-- Main Content Area -->
     <main class="flex-1 p-5 overflow-x-hidden">
-      <div id="loading-box" class="bg-white p-8 rounded-lg shadow-sm border border-slate-200 text-center">
+      <div id="loading-box" class="bg-white p-8 rounded-lg shadow-sm border border-slate-200 text-center" role="status" aria-live="polite" aria-atomic="true">
         <p class="text-slate-600 font-medium">Loading portfolio & security context...</p>
       </div>
 
@@ -467,7 +467,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         <p class="text-[11px] text-slate-400 mt-4 text-center">Administrators must use their trusted Google account.</p>
       </section>
 
-      <div id="error-box" class="hidden bg-red-50 border border-red-300 text-red-800 p-6 rounded-lg shadow-sm">
+      <div id="error-box" class="hidden bg-red-50 border border-red-300 text-red-800 p-6 rounded-lg shadow-sm" role="alert" aria-live="assertive" aria-atomic="true" tabindex="-1">
         <h2 class="font-bold text-lg mb-1">Access / System Error</h2>
         <p id="error-text" class="text-sm"></p>
       </div>
