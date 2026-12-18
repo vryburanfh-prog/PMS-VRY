@@ -1330,7 +1330,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                   </select>
                 </label>
               </div>
-              <div class="relative flex-1 min-h-[285px]"><canvas id="project-main-wbs-chart"></canvas></div>
+              <div class="relative flex-1 min-h-[285px]"><canvas id="project-main-wbs-chart" role="img" aria-label="Project progress chart" aria-describedby="project-main-wbs-chart-summary"></canvas></div><p id="project-main-wbs-chart-summary" class="sr-only">Project progress chart summary will appear when project data loads.</p>
               <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p class="text-[10px] text-slate-500">Weighted view: assigned project weight and earned weighted progress. Actual view: completion percentage for each WBS item.</p>
                 <label for="project-progress-metric-toggle" class="inline-flex shrink-0 items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
@@ -1340,8 +1340,8 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             </section>
             <section class="min-w-0 xl:col-span-4 h-[520px] flex flex-col items-center p-5 rounded-xl border border-slate-200 bg-white shadow-sm">
               <div class="w-full text-center"><h3 class="font-bold uppercase tracking-wide text-slate-800">Actual Project Completion</h3><p class="mt-1 text-[11px] text-slate-500">Measured against the full 100% project output</p></div>
-              <div class="relative w-full flex-1 min-h-0"><canvas id="project-overall-progress-chart"></canvas></div>
-              <div class="w-full pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs"><span class="text-slate-500">Actual output</span><strong class="text-indigo-700 tabular-nums">${Number(p.Overall_Actual_Progress || 0).toFixed(1)}% / 100.0%</strong></div>
+              <div class="relative w-full flex-1 min-h-0"><canvas id="project-overall-progress-chart" role="img" aria-label="Doughnut chart showing actual project completion compared with remaining work" aria-describedby="project-overall-progress-chart-summary"></canvas></div>
+              <div id="project-overall-progress-chart-summary" class="w-full pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs"><span class="text-slate-500">Actual output</span><strong class="text-indigo-700 tabular-nums">${Number(p.Overall_Actual_Progress || 0).toFixed(1)}% / 100.0%</strong></div>
             </section>
           </div>
           <div class="p-4 border rounded-lg bg-white">
@@ -1506,6 +1506,22 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       if (help) help.textContent = actualMode
         ? 'Bars show the actual completion percentage recorded for each selected Module, Activity or Task.'
         : 'Blue bars show the assigned project-weight contribution. Red line shows earned weighted progress (assigned weight × actual progress).';
+       if (canvas) {
+         canvas.setAttribute('role', 'img');
+         canvas.setAttribute('aria-label', actualMode
+           ? 'Bar chart showing actual completion for the selected project hierarchy items.'
+           : 'Combined bar and line chart comparing assigned project weight with earned weighted progress for the selected hierarchy items.');
+         canvas.setAttribute('aria-describedby', 'project-main-wbs-chart-summary');
+       }
+       const summary = document.getElementById('project-main-wbs-chart-summary');
+       if (summary) {
+         const preview = rows.slice(0, 8).map(row => actualMode
+           ? `${row.level} ${row.name || row.id}: ${(Number(row.progress) || 0).toFixed(1)}% actual`
+           : `${row.level} ${row.name || row.id}: ${(Number(row.weight) || 0).toFixed(2)}% assigned, ${(Number(row.earned) || 0).toFixed(2)}% earned`);
+         summary.textContent = rows.length
+           ? `${actualMode ? 'Actual completion' : 'Assigned and earned project weight'} for ${rows.length} selected hierarchy item(s). ${preview.join('; ')}${rows.length > preview.length ? `; and ${rows.length - preview.length} more item(s)` : ''}.`
+           : 'No Module, Activity, or Task records match the selected project progress filter.';
+       }
       if (canvas && window.Chart) {
         const datasets = actualMode
           ? [{ type: 'bar', label: 'Actual Progress', data: rows.map(x => Number(x.progress) || 0), backgroundColor: 'rgba(79,70,229,0.82)' }]
