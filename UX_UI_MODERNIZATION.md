@@ -674,3 +674,12 @@ No server API contracts, stored data, permissions, or business rules were change
 - Preserved chart types, dataset labels and values, filter selection, Weighted/Actual behavior, tooltip content, axis configuration, and canvas identity. No dependency, API, server code, data, permissions, or business rule changed.
 - A deterministic client-side mock check verified that the first call creates one instance and a subsequent Activity selection/Actual-mode refresh reuses that same instance (one construction, one update, zero destroys) with the updated Task label and dataset. This is a source-level mock test, not browser or real Chart.js acceptance.
 - Browser rendering, responsive chart sizing, real Chart.js interaction, Apps Script runtime, and live Sheets checks remain deferred to final acceptance.
+
+
+### WP-UX06 continuation — portfolio chart lifecycle reuse (2026-12-18)
+
+- Reviewed the Portfolio status and planned/actual progress charts. Each portfolio filter refresh previously destroyed and reconstructed both Chart.js instances even when their canvas elements remained mounted.
+- Added a shared client-side chart refresh helper. When the existing chart still belongs to the same canvas, it replaces the data/options and calls Chart.js update in place. It destroys/recreates only when the canvas changes, and safely destroys/clears the instance when the canvas or Chart.js is unavailable.
+- Applied the helper to both status and progress charts. Preserved chart types, labels, datasets, first-eight-project filtered-order behavior, accessibility summaries, responsive options, and the existing empty-state behavior. No API, server code, data, permissions, dependencies, or business rules changed.
+- Static source assertions passed: both portfolio charts use the helper, both update paths reuse the existing instance, and chart destruction is isolated to missing/unavailable canvas or canvas replacement. No browser, real Chart.js, Apps Script runtime, or live Sheets test was performed.
+- Final acceptance still needs to check chart resizing, filter transitions, empty portfolios, long labels, and responsive rendering in the actual web app.
