@@ -141,3 +141,11 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 2. Finish the independent-dialog width, content-driven height, sticky/fixed header, close-control, and internal-scroll review. Retain wide dashboard/deck exceptions only where content requires them.
 3. Record the remaining browser acceptance cases and limitations; do not mark WP-UX03 Done until applicable acceptance evidence exists.
 4. After WP-UX03 is accepted, begin WP-UX01 CSS consolidation as sequenced in the approved work package plan.
+
+
+### User acceptance record — 2026-12-18
+
+- User explicitly provided: **“Browser Acceptance - I accept.”**
+- Recorded as user acceptance/sign-off of the current WP-UX03 UI changes presented for review.
+- This is a user acceptance decision; it is not evidence that automated browser tests, a separate browser session, keyboard test execution, Apps Script runtime tests, or mobile-device tests were run. Those technical verification items remain unperformed unless separately evidenced.
+- WP-UX03 may be reported as **User-Accepted (scope presented)**, but must not be marked **Done** until the remaining applicable technical checks and work-package DoD evidence are completed or explicitly dispositioned.
