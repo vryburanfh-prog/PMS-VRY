@@ -937,3 +937,37 @@ test('Project creation guards Project row, creator assignment, and primary audit
   assert.match(create, /auditProjectCreatePartialFailure_/);
   assert.match(create, /throw createError/);
 });
+
+
+test('Progress Log application partial-failure audit preserves the original error and records target state', () => {
+  const helper = sourceFunction(code, 'auditProgressLogApplicationPartialFailure_', {
+    writeAuditLog_: () => { throw new Error('secondary audit unavailable'); }
+  });
+  assert.doesNotThrow(() => helper({}, 'PRJ-1', 'LOG-1', 'EXECUTION_TARGET_WRITE',
+    'TASK', 'TSK-1', { Actual_Progress: 10 }, { Actual_Progress: 50 },
+    { Actual_Progress: 50, _rowIndex: 9 }, true, false, new Error('target write uncertain')));
+  const entries = [];
+  const recording = sourceFunction(code, 'auditProgressLogApplicationPartialFailure_', {
+    writeAuditLog_: (...args) => entries.push(args)
+  });
+  recording({}, 'PRJ-1', 'LOG-2', 'APPLICATION_PRIMARY_AUDIT',
+    'ACTIVITY_LEAF', 'ACT-2', { Actual_Progress: 10 }, { Actual_Progress: 60 },
+    { Actual_Progress: 60, _rowIndex: 5 }, true, true, new Error('application audit failed'));
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0][1], 'PROGRESS_LOG_APPLICATION_PARTIAL_FAILURE');
+  assert.equal(entries[0][5].Rollup_Completed, true);
+  assert.equal(entries[0][5].Persisted_Target._rowIndex, undefined);
+  assert.equal(entries[0][5].Persistence_Stage, 'APPLICATION_PRIMARY_AUDIT');
+});
+
+test('Progress Log application audits target-write, roll-up, and final-audit failures without masking originals', () => {
+  const apply = extractFunction(code, 'applyApprovedProgressLogToExecutionTarget_');
+  assert.match(apply, /EXECUTION_TARGET_WRITE/);
+  assert.match(apply, /PROJECT_ROLLUP/);
+  assert.match(apply, /APPLICATION_PRIMARY_AUDIT/);
+  assert.match(apply, /auditProgressLogApplicationPartialFailure_/);
+  assert.match(apply, /catch (auditError)/);
+  assert.match(apply, /throw targetWriteError/);
+  assert.match(apply, /throw err/);
+  assert.match(apply, /throw applicationAuditError/);
+});
