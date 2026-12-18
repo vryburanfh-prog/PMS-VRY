@@ -401,3 +401,26 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Rechecked that project-tab fallback excludes both unauthorized tabs and tabs hidden by feature configuration. Existing workspace-entry and per-tab access guards remain present.
 - No further source change was justified by this audit. Some responsive CSS declarations are repeated in distinct style scopes; their cascade and actual rendered outcome require browser inspection before consolidation, so they were deliberately retained.
 - Source-level checkpoint only. Browser rendering, keyboard-only acceptance, Apps Script runtime behavior, and physical mobile-device checks remain unverified. Inline JavaScript parsing was not completed in this checkpoint; balanced-brace and targeted source checks are not a substitute for a parser or runtime test. WP-UX02 therefore remains **In Progress — awaiting acceptance/verification disposition**, not Done.
+
+
+## WP-UX04 — Dashboard, Tables and Data Visualization
+
+**Status: In Progress — baseline audit started.**
+
+### Baseline inventory
+- Portfolio dashboard includes six filters (search, status, health, project manager, client, priority), ten KPI cards, two charts, and a nine-column portfolio snapshot table.
+- KPI cards are rendered dynamically from portfolio summary values. The layout uses five columns at large desktop widths and two columns on narrow screens.
+- The two charts are Projects by Status and Planned vs. Actual Progress. Both are Chart.js bar charts; the progress chart is limited to the first eight projects in the current filtered list and uses a 0–100 y-axis.
+- Portfolio and Project Register tables use horizontal overflow wrappers; the responsive stylesheet retains 620px/650px table minimum widths in separate mobile scopes.
+- Project Register combines a full project entry/edit form with the project listing table and archive/restore actions.
+
+### Initial findings / review items
+- Chart canvases currently have headings but no explicit accessible text alternative or chart-specific accessible description. Add accessible names and a concise data summary or adjacent fallback where practical.
+- KPI cards are currently rendered as non-interactive display cards; review visual hierarchy, compactness, consistent number formatting, and behavior when values are unavailable.
+- The portfolio snapshot and Project Register contain dynamic values interpolated into HTML. Several text fields are escaped, but other displayed fields are inserted directly. Review and consistently HTML-escape every dynamic text value before rendering; do not alter server-side authorization or data semantics.
+- Chart behavior for empty datasets, large project portfolios, long project names/IDs, and narrow viewports needs review. The current progress chart only plots the first eight filtered projects; clarify and document the selection/sorting basis before changing it.
+- Browser rendering, chart interaction, keyboard accessibility, color contrast, and real data behavior remain unverified. No live data was used for this baseline.
+
+### Constraints
+- Preserve existing project data, business rules, API contracts, permissions, and filter semantics.
+- Keep the existing branch and zero-cost policy. No deployment, live spreadsheet operation, paid service, merge, or new branch.
