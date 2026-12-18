@@ -546,3 +546,11 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Restored the correct button state and label on both server-confirmed callback paths and transport failure callbacks. A server response explicitly reporting `success: false` restores the button before showing the existing error message; successful responses retain the existing reset/refresh behavior.
 - Preserved the payload fields, API method names/arguments, server-side validation, permissions, and business rules. This prevents repeated client submissions while a request is pending but does not create server-side idempotency or resolve uncertain transaction outcomes.
 - Targeted source checks confirm all three handlers have independent guards and restore button state on failure. No browser or Apps Script runtime test was performed; actual submission behavior remains reserved for final acceptance.
+
+
+### WP-UX05 continuation — Gantt quick-edit duplicate-submit recovery (2026-12-18)
+
+- Added a stable ID to the Gantt quick-edit submit button and applied the same in-flight guard used by the other operational save forms. The button now disables and displays “Updating...” while the existing `apiQuickUpdateGanttActivity()` request is pending.
+- The success and transport-failure callbacks restore the button's enabled state and original label. The existing success behavior (close quick edit, reload Gantt/baselines, refresh data) and failure alert remain intact.
+- No date/progress rules, payload fields, API behavior, permissions, or stored data were changed. The guard is client-side only and does not provide server-side idempotency.
+- Targeted markup/handler source checks passed. Browser interaction and Apps Script runtime remain untested and reserved for final acceptance.
