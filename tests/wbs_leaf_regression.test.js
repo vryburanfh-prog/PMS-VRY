@@ -1390,3 +1390,84 @@ test('Progress Log application enforces exact direct-Module Task and leaf Activi
   });
   assert.equal(activityWrongMain.reason, 'activity_parent_module_mismatch');
 });
+
+
+test('Progress Log application is idempotent and rejects older cumulative snapshots without writes', () => {
+  const task = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: '', Status: 'In Progress' };
+  const main = { Main_WBS_ID: 'MAIN-1', Project_ID: 'PRJ-1' };
+  const execute = (auditState, logId, logDate) => {
+    const writes = [];
+    const audits = [];
+    let rollups = 0;
+    const apply = sourceFunction(code, 'applyApprovedProgressLogToExecutionTarget_', {
+      DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', PROGRESS_UPDATES: 'Progress_Updates' } },
+      findRecordRowById_: (table, column, id) => table === 'Activities' ? task : (table === 'Main_WBS' ? main : null),
+      isTruthySheetFlag_: () => false,
+      getProgressLogApplicationAuditState_: () => auditState,
+      updateRecordById_: (...args) => { writes.push(args); return { previous: task, updated: task }; },
+      recalculateProjectProgressEngine_: () => { rollups++; return {}; },
+      writeAuditLog_: (...args) => audits.push(args)
+    });
+    const result = apply({}, 'PRJ-1', {
+      Log_ID: logId, Approval_Status: 'Approved', Log_Date: logDate,
+      Activity_ID: 'TSK-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: '', Reported_Progress_Pct: 45
+    });
+    return { result, writes, audits, rollups };
+  };
+
+  const duplicate = execute({ alreadyApplied: true, latest: { logDate: '2026-12-18' } }, 'LOG-1', '2026-12-19');
+  assert.equal(duplicate.result.reason, 'log_already_applied');
+  assert.equal(duplicate.writes.length, 0);
+  assert.equal(duplicate.rollups, 0);
+
+  const stale = execute({ alreadyApplied: false, latest: { logDate: '2026-12-19' } }, 'LOG-2', '2026-12-18');
+  assert.equal(stale.result.reason, 'older_than_latest_applied_log');
+  assert.equal(stale.result.stale, true);
+  assert.equal(stale.writes.length, 0);
+  assert.equal(stale.rollups, 0);
+});
+
+test('Activity-only Progress Log application keeps quantity as evidence while Task application updates Task quantity', () => {
+  const main = { Main_WBS_ID: 'MAIN-1', Project_ID: 'PRJ-1' };
+  const sub = { Sub_WBS_ID: 'SUB-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MAIN-1', Actual_Progress: 10 };
+  const task = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-1', Status: 'In Progress', Actual_Quantity: 2 };
+  const execute = (targetType) => {
+    const writes = [];
+    const apply = sourceFunction(code, 'applyApprovedProgressLogToExecutionTarget_', {
+      DB_CONFIG: { TABS: { ACTIVITIES: 'Activities', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', PROGRESS_UPDATES: 'Progress_Updates' } },
+      findRecordRowById_: (table, column, id) => {
+        if (table === 'Main_WBS') return main;
+        if (table === 'Sub_WBS') return sub;
+        if (table === 'Activities') return task;
+        return null;
+      },
+      isTruthySheetFlag_: () => false,
+      getActivityExecutionState_: () => ({ mode: 'LEAF_ACTIVITY' }),
+      getProgressLogApplicationAuditState_: () => ({ alreadyApplied: false, latest: null }),
+      updateRecordById_: (table, idColumn, id, patch) => {
+        writes.push({ table, idColumn, id, patch });
+        return { previous: targetType === 'TASK' ? task : sub, updated: Object.assign({}, targetType === 'TASK' ? task : sub, patch) };
+      },
+      recalculateProjectProgressEngine_: () => ({}),
+      writeAuditLog_: () => {}
+    });
+    const log = {
+      Log_ID: 'LOG-' + targetType, Approval_Status: 'Approved', Log_Date: '2026-12-18',
+      Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: targetType === 'TASK' ? 'SUB-1' : 'SUB-1',
+      Activity_ID: targetType === 'TASK' ? 'TSK-1' : '',
+      Quantity_Accomplished: 17, Reported_Progress_Pct: 60
+    };
+    const result = apply({}, 'PRJ-1', log);
+    return { result, writes };
+  };
+
+  const activityResult = execute('ACTIVITY_LEAF');
+  assert.equal(activityResult.result.applied, true);
+  assert.equal(activityResult.writes[0].table, 'Sub_WBS');
+  assert.equal(Object.prototype.hasOwnProperty.call(activityResult.writes[0].patch, 'Actual_Quantity'), false);
+
+  const taskResult = execute('TASK');
+  assert.equal(taskResult.result.applied, true);
+  assert.equal(taskResult.writes[0].table, 'Activities');
+  assert.equal(taskResult.writes[0].patch.Actual_Quantity, 17);
+});
