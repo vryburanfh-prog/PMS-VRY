@@ -538,3 +538,11 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - No shared validation framework was introduced in this audit. A broad replacement of alerts or a new submit wrapper could alter asynchronous save/error behavior and native form submission semantics; it should be designed and regression-tested as a separate controlled change.
 - Recommendation: in a later source-only iteration, introduce a small reusable form-feedback pattern that associates messages with the relevant form/field, exposes status and error announcements with appropriate live-region semantics, preserves native constraint validation, and restores controls reliably on both success and failure. Do not infer new required fields or business constraints as part of that work.
 - No application source, server/API behavior, stored data, permissions, or business rules were changed in this audit. Static source inspection only; actual browser validation UI, focus placement, keyboard behavior, and screen-reader announcements remain reserved for final coordinated acceptance.
+
+
+### WP-UX05 continuation — Module, Activity, and Task duplicate-submit recovery (2026-12-18)
+
+- Extended the existing client-side in-flight submission guard pattern to the Module, Activity, and Task save forms. Each handler now checks its own submit button's disabled state, disables it, and displays a temporary “Saving...” label before starting the existing Apps Script request.
+- Restored the correct button state and label on both server-confirmed callback paths and transport failure callbacks. A server response explicitly reporting `success: false` restores the button before showing the existing error message; successful responses retain the existing reset/refresh behavior.
+- Preserved the payload fields, API method names/arguments, server-side validation, permissions, and business rules. This prevents repeated client submissions while a request is pending but does not create server-side idempotency or resolve uncertain transaction outcomes.
+- Targeted source checks confirm all three handlers have independent guards and restore button state on failure. No browser or Apps Script runtime test was performed; actual submission behavior remains reserved for final acceptance.
