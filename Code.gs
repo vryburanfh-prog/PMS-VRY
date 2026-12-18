@@ -1566,6 +1566,27 @@ function apiSaveActivity(payload) {
   });
 }
 
+function auditActivitySavePartialFailure_(ctx, activityId, projectId, stage, flags, error, previousRecord, attemptedRecord) {
+  // A Sheets write sequence is not transactional. Preserve a reconciliation breadcrumb
+  // when the Task row, dependency synchronization, or roll-up fails partway through.
+  try {
+    writeAuditLog_(ctx, 'ACTIVITY_SAVE_PARTIAL_FAILURE', 'WBS_Schedule', activityId,
+      previousRecord || null, {
+        Activity_ID: activityId,
+        Project_ID: projectId,
+        Persistence_Stage: stage,
+        Activity_Save_Attempted: Boolean(flags && flags.activitySaveAttempted),
+        Dependency_Sync_Started: Boolean(flags && flags.dependencySyncStarted),
+        Dependency_Sync_Completed: Boolean(flags && flags.dependencySyncCompleted),
+        Rollup_Completed: Boolean(flags && flags.rollupCompleted),
+        Attempted_Record: attemptedRecord || null,
+        Error: String(error && error.message || error || 'Unknown error')
+      }, 'Partial Task save/dependency/roll-up failure; inspect related records before retrying');
+  } catch (auditError) {
+    // Never mask the original persistence error with a secondary audit failure.
+  }
+}
+
 function apiSaveActivityLocked_(payload) {
   const existing = payload.Activity_ID ? findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', payload.Activity_ID) : null;
   const isUpdate = Boolean(existing);
@@ -1675,49 +1696,69 @@ function apiSaveActivityLocked_(payload) {
     Remarks: String(payload.Remarks || '').trim()
   };
 
-  if (isUpdate) {
-    const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, record);
-    writeAuditLog_(ctx, 'UPDATE_ACTIVITY', 'WBS_Schedule', actId, res.previous, res.updated, 'Updated schedule activity');
-  } else {
-    insertRecord_(DB_CONFIG.TABS.ACTIVITIES, record);
-    writeAuditLog_(ctx, 'CREATE_ACTIVITY', 'WBS_Schedule', actId, null, record, 'Created schedule activity');
-  }
-
-  // Synchronize the activity's single predecessor relationship; keep removed links as inactive history.
-  const dependencyRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
-    return String(d.Project_ID || '').trim() === record.Project_ID && String(d.Successor_ID || '').trim() === actId && isActiveDependencyRecord_(d);
-  });
-  const selectedPredecessor = String(payload.Predecessor_ID || '').trim();
-  const dependencyType = String(payload.Dependency_Type || 'FS').trim();
-  const lagDays = Number(payload.Lag_Or_Lead_Days) || 0;
-  const sameDependency = selectedPredecessor ? dependencyRows.find(function (d) { return String(d.Predecessor_ID || '').trim() === selectedPredecessor; }) : null;
-  dependencyRows.forEach(function (d) {
-    if (!selectedPredecessor || String(d.Predecessor_ID || '').trim() !== selectedPredecessor) {
-      updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', d.Dependency_ID, { Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
-    }
-  });
-  if (selectedPredecessor) {
-    if (sameDependency) {
-      updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', sameDependency.Dependency_ID, { Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays, Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
+  const failureFlags = {
+    activitySaveAttempted: false,
+    dependencySyncStarted: false,
+    dependencySyncCompleted: false,
+    rollupCompleted: false
+  };
+  let persistenceStage = 'ACTIVITY_PERSISTENCE';
+  try {
+    if (isUpdate) {
+      failureFlags.activitySaveAttempted = true;
+      const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', actId, record);
+      writeAuditLog_(ctx, 'UPDATE_ACTIVITY', 'WBS_Schedule', actId, res.previous, res.updated, 'Updated schedule activity');
     } else {
-      const depId = generateNextId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4);
-      insertRecord_(DB_CONFIG.TABS.DEPENDENCIES, {
-        Dependency_ID: depId, Project_ID: record.Project_ID,
-        Predecessor_ID: selectedPredecessor, Successor_ID: actId,
-        Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays,
-        Is_Active: 'TRUE', Created_By: ctx.email, Created_At: getNowTimestamp_(),
-        Updated_By: ctx.email, Updated_At: getNowTimestamp_(), Remarks: 'Linked via WBS & Schedule'
-      });
+      failureFlags.activitySaveAttempted = true;
+      insertRecord_(DB_CONFIG.TABS.ACTIVITIES, record);
+      writeAuditLog_(ctx, 'CREATE_ACTIVITY', 'WBS_Schedule', actId, null, record, 'Created schedule activity');
     }
+  
+    // Synchronize the activity's single predecessor relationship; keep removed links as inactive history.
+    persistenceStage = 'DEPENDENCY_SYNCHRONIZATION';
+    failureFlags.dependencySyncStarted = true;
+    const dependencyRows = (getTableRecords_(DB_CONFIG.TABS.DEPENDENCIES) || []).filter(function (d) {
+      return String(d.Project_ID || '').trim() === record.Project_ID && String(d.Successor_ID || '').trim() === actId && isActiveDependencyRecord_(d);
+    });
+    const selectedPredecessor = String(payload.Predecessor_ID || '').trim();
+    const dependencyType = String(payload.Dependency_Type || 'FS').trim();
+    const lagDays = Number(payload.Lag_Or_Lead_Days) || 0;
+    const sameDependency = selectedPredecessor ? dependencyRows.find(function (d) { return String(d.Predecessor_ID || '').trim() === selectedPredecessor; }) : null;
+    dependencyRows.forEach(function (d) {
+      if (!selectedPredecessor || String(d.Predecessor_ID || '').trim() !== selectedPredecessor) {
+        updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', d.Dependency_ID, { Is_Active: 'FALSE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
+      }
+    });
+    if (selectedPredecessor) {
+      if (sameDependency) {
+        updateRecordById_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', sameDependency.Dependency_ID, { Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays, Is_Active: 'TRUE', Updated_By: ctx.email, Updated_At: getNowTimestamp_() });
+      } else {
+        const depId = generateNextId_(DB_CONFIG.TABS.DEPENDENCIES, 'Dependency_ID', 'DEP', 4);
+        insertRecord_(DB_CONFIG.TABS.DEPENDENCIES, {
+          Dependency_ID: depId, Project_ID: record.Project_ID,
+          Predecessor_ID: selectedPredecessor, Successor_ID: actId,
+          Dependency_Type: dependencyType, Lag_Or_Lead_Days: lagDays,
+          Is_Active: 'TRUE', Created_By: ctx.email, Created_At: getNowTimestamp_(),
+          Updated_By: ctx.email, Updated_At: getNowTimestamp_(), Remarks: 'Linked via WBS & Schedule'
+        });
+      }
+    }
+  
+    failureFlags.dependencySyncCompleted = true;
+    persistenceStage = 'PROJECT_ROLLUP';
+    const rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
+    failureFlags.rollupCompleted = true;
+    affectedExecutionSubIds.forEach(function (subId) {
+      const afterState = getActivityExecutionState_(record.Project_ID, subId);
+      auditActivityExecutionModeTransition_(ctx, subId, beforeExecutionStates[subId], afterState,
+        'Task create/update/reparent changed the Activity execution mode');
+    });
+    return { success: true, activity: record, rollSummary: rollSummary };
+  } catch (saveError) {
+    auditActivitySavePartialFailure_(ctx, actId, record.Project_ID, persistenceStage,
+      failureFlags, saveError, isUpdate ? existing : null, record);
+    throw saveError;
   }
-
-  const rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
-  affectedExecutionSubIds.forEach(function (subId) {
-    const afterState = getActivityExecutionState_(record.Project_ID, subId);
-    auditActivityExecutionModeTransition_(ctx, subId, beforeExecutionStates[subId], afterState,
-      'Task create/update/reparent changed the Activity execution mode');
-  });
-  return { success: true, activity: record, rollSummary: rollSummary };
 }
 
 /**
