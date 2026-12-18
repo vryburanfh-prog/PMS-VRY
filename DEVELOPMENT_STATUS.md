@@ -375,3 +375,5 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Static source checks confirm the authorization reconciliation, stale active-marker cleanup, project-tab fallback, and breakpoint reset are present; braces remain balanced. These checks do not execute the DOM, simulate role changes, or verify real browser resize/focus behavior.
 - Existing `switchView()` and `selectProjectTab()` authorization guards remain unchanged. No server/API, spreadsheet, identity, or project data logic was modified.
 - WP-UX02 remains **In Progress** pending broader acceptance and applicable runtime/browser verification. No browser, keyboard, Apps Script runtime, live Sheets, or physical-device test is claimed.
+
+- Also aligned top-level navigation visibility with `pageAccess.Portfolio` and hide the project navigation section when the current context no longer permits the selected project workspace. This prevents visible navigation affordances from remaining after the corresponding workspace access is withdrawn.
