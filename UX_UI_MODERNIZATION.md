@@ -356,3 +356,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Static source checks confirm the mobile toggle labels/state, navigation landmark labels, active-page markers, and project-clear fallback.
 - No browser, actual keyboard, responsive-device, Apps Script runtime, live Sheets, or account/role test was performed. These remain separate acceptance activities; no test pass is implied.
 - WP-UX02 remains **In Progress**. Continue with a navigation-context audit across all views, including page headings and project identity, then review mobile drawer focus/keyboard behavior without changing routing or authorization boundaries.
+
+
+### WP-UX02 continuation — page identity and browser title context (2026-12-18)
+
+- Added a page-level `h1` and concise description to Users & Permissions; the existing User Management panel heading and form structure remain unchanged.
+- Browser document title now follows the selected top-level view and, in a project workspace, the selected project name and module (`[Project Name] — [Module] | PMS-VRY`).
+- The workspace header already presents project ID/category, name, client, PM, location, status and health; the module heading and selected project tab provide the next hierarchy level. A separate breadcrumb was not added because it would repeat this existing context without a clear additional benefit.
+- Static verification: inline JavaScript parses after a temporary replacement of the Apps Script template expression; Users view has a page-level H1; page-title updates and prior navigation state improvements remain present.
+- No routing, authorization, server/API, database, or project hierarchy behavior was changed. Runtime/browser/device acceptance remains outstanding.
+- WP-UX02 remains **In Progress**. Next: inspect mobile drawer close behavior, focus order and Escape handling in relation to existing shared keyboard handlers. Do not implement a focus trap unless the navigation is intentionally treated as a modal dialog.
