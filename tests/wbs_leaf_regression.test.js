@@ -1285,7 +1285,12 @@ test('leaf Activity Gantt quick edit does not expose Task-only schedule or criti
   assert.ok(html.includes('ge-task-critical-field'));
   assert.ok(html.includes("classList.toggle('hidden', recordType === 'LEAF_ACTIVITY')"));
   assert.ok(html.includes('ge-scope-note'));
-  assert.match(html, /<div id="ge-task-critical-field">[\\s\\S]*?<\\/div>\\s*<button type="submit" id="ge-submit"/);
+  const criticalWrapper = html.indexOf('<div id="ge-task-critical-field">');
+  const criticalWrapperEnd = html.indexOf('</div>', criticalWrapper);
+  const submitButton = html.indexOf('<button type="submit" id="ge-submit"', criticalWrapperEnd);
+  assert.ok(criticalWrapper >= 0 && submitButton > criticalWrapperEnd, 'Submit button must remain outside the hidden Task-only critical field');
+  assert.ok(html.includes('Edit progress'));
+  assert.ok(html.includes('Progress from Tasks'));
   const leafUpdate = extractFunction(code, 'apiUpdateLeafActivityProgress');
   assert.match(leafUpdate, /withWbsExecutionMutationLock_/);
   assert.match(leafUpdate, /state\.mode !== 'LEAF_ACTIVITY'/);
