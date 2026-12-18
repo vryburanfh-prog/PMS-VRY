@@ -251,3 +251,12 @@ This is a source contract mismatch likely to suppress Task creation/edit afforda
 - Production data, account/role settings, and paid services: untouched.
 
 **Next package:** WBS-LEAF-02 — Define the Execution-Mode Contract. Do not begin backend/UI implementation until the decisions in Section 11 are documented.
+
+
+## Source audit addendum — Module save and recalculation concurrency (2026-12-18)
+
+- `apiSaveMainWbs` is called by the existing Module form's `handleSaveMainWbs`; the form submits one Module record at a time with its `WBS_Weight`. The API previously wrote the Module and audit record without the shared WBS execution mutation lock. It now delegates through `withWbsExecutionMutationLock_` to `apiSaveMainWbsLocked_` (commit `662fd78b63613454a114b076448fa0a8e558b7c0`). The existing record mapping, authorization, audit and response remain unchanged.
+- `apiRecalculateWeightedProgress` previously updated an optional `Progress_Method`, recalculated the Project and wrote the audit without the shared WBS execution lock. It now delegates to `apiRecalculateWeightedProgressLocked_` under the same lock (commit `f3a8cdcc1c89c2f9d262970c4baace8f9f84b32c`).
+- The roll-up engine is defined in `Database.gs`. For `Manually Approved WBS Weights`, it validates all active Module sibling weights and each Module's direct Task/Activity plus Activity Task allocations as 100% (within 0.01) before writing roll-up results. The UI has individual Module saves, not a batch sibling-weight editor. Therefore, adding unconditional recalculation to each Module save would break valid staged weight redistribution. This was intentionally deferred; no automatic normalization was added.
+- A separate path remains: the Project Register edit form submits `Progress_Method` to `apiUpdateProject`. That endpoint currently writes the method directly and does not share the WBS mutation lock or invoke the roll-up engine. This must be resolved before WBS-LEAF-03 closure, with the manual-weight validation behavior preserved.
+- Static verification: full `Code.gs` and `Database.gs` parsed with `new Function(source)`; targeted source assertions passed. No Apps Script runtime, concurrency, browser or live Sheets test was performed.
