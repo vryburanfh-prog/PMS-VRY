@@ -1068,3 +1068,25 @@ test('Task save catch rereads Task and all related dependencies before partial-f
   assert.match(helper, /Persisted_Activity/);
   assert.match(fn, /throw saveError/);
 });
+
+
+test('Task save failure audit distinguishes roll-up from execution-mode transition audit failure', () => {
+  const helper = sourceFunction(code, 'auditActivitySavePartialFailure_', {
+    writeAuditLog_: (...args) => {
+      assert.equal(args[5].Rollup_Completed, true);
+      assert.equal(args[5].Execution_Mode_Transition_Audit_Started, true);
+      assert.equal(args[5].Execution_Mode_Transition_Audit_Completed, false);
+    }
+  });
+  helper({}, 'TSK-43', 'PRJ-4', 'EXECUTION_MODE_TRANSITION_AUDIT', {
+    activitySaveAttempted: true, activitySaveCompleted: true,
+    activityPrimaryAuditCompleted: true, dependencySyncStarted: true,
+    dependencySyncCompleted: true, rollupCompleted: true,
+    executionModeTransitionAuditStarted: true,
+    executionModeTransitionAuditCompleted: false
+  }, new Error('transition audit failed'), null, { Activity_ID: 'TSK-43' },
+  { Activity_ID: 'TSK-43' }, true, [], true);
+  const fn = extractFunction(code, 'apiSaveActivityLocked_');
+  assert.match(fn, /persistenceStage = 'EXECUTION_MODE_TRANSITION_AUDIT'/);
+  assert.match(fn, /executionModeTransitionAuditCompleted = true/);
+});
