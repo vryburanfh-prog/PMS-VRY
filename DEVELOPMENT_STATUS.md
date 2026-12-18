@@ -297,3 +297,21 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - WP-UX01: **In Progress — User-Accepted Verification Limitations; DoD Closure Pending**.
 - WP-UX03: **User-Accepted (scope presented); technical verification limitations remain open**.
 - Next action: complete the WP-UX01 token inventory for spacing, typography, shadows, and breakpoints using values already present in the stylesheet. Define tokens conservatively and migrate only repeated declarations with equivalent effective values. Preserve the three existing breakpoints and current light/dark/reduced-motion behavior.
+
+
+### WP-UX01 design-token completion and closure — 2026-12-18
+
+- Expanded the canonical `:root` design-token set from 9 to 43 tokens. The set now documents the existing color/surface tokens plus spacing, typography, component radii, and component elevation/shadow values. Four original surface/accent/brand tokens remain reserved extension points and are not forced into unrelated selectors.
+- Added explicit breakpoint documentation for the existing 767px tablet/mobile-shell threshold, 640px PMO-tools threshold, and 420px narrow-screen refinements. The actual media-query literals and their component scopes were not changed; CSS custom properties cannot be substituted directly into media-query conditions.
+- Migrated existing spacing, font-size, border-radius, and box-shadow declarations to the new tokens where mappings preserve the original source values and units. Component-specific shadow values remain separate rather than being flattened into a generic elevation.
+- Static verification against the prior committed stylesheet: all 82 affected spacing/typography/radius/shadow declarations retain equivalent effective values after token expansion; one canonical `:root` block remains; all referenced PMO custom properties have definitions; no undefined PMO variables were found; all existing media-query breakpoint occurrences are unchanged; reduced-motion and solid focus-visible declarations remain present; stylesheet brace counts balance.
+- **WP-UX01 DoD review:** the documented token-system requirement is now satisfied; targeted consolidation/inventory and responsive/theme/reduced-motion source reviews are recorded. The user explicitly accepted browser rendering, actual keyboard navigation, and physical mobile-device acceptance as unperformed verification limitations. Those tests are not represented as passed.
+- **Closure decision: WP-UX01 — Done (source-level implementation complete; user-accepted verification limitations retained as residual risk).** The Done status means the defined source/documentation scope and static checks are complete; it does not claim runtime, browser, keyboard, or device acceptance.
+- No Apps Script runtime, live Google Sheets/identity, deployment, paid service, PR, or merge operation was performed. No business logic, data schemas, API contracts, or responsive breakpoint values were intentionally changed.
+
+## Current hand-off — 2026-12-18
+
+- Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains untouched.
+- WP-UX01: **Done — source-level implementation complete; user-accepted browser/keyboard/mobile verification limitations remain explicit residual risks**.
+- WP-UX03: **User-Approved; technical verification limitations remain open**.
+- Next work package: WP-UX02 — Navigation and Workspace Redesign. Start with a source audit of current navigation state, active project/workspace context, page titles/breadcrumbs, and mobile navigation. Preserve Module → Activity → Task terminology and existing routing/authorization behavior. No new branch, merge, deployment, paid service, or live-data operation.
