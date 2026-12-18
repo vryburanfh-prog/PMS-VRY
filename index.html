@@ -4278,22 +4278,17 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       const st = APP_STATE.phase8State;
       const q = (document.getElementById('p8-log-search')?.value || '').toLowerCase().trim();
       const statusFilter = document.getElementById('p8-log-status-filter')?.value || 'ALL';
+      const rows = [];
+      let matchCount = 0;
 
-      const filtered = st.logs.filter(l => {
-        if (statusFilter !== 'ALL' && String(l.Approval_Status || '').trim() !== statusFilter) return false;
+      st.logs.forEach(l => {
+        if (statusFilter !== 'ALL' && String(l.Approval_Status || '').trim() !== statusFilter) return;
         if (q) {
           const hay = `${l.Log_ID} ${l.Activity_ID} ${l.Main_WBS_ID} ${l.Sub_WBS_ID} ${l.Submitted_By} ${l.Notes}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+          if (!hay.includes(q)) return;
         }
-        return true;
-      });
+        matchCount++;
 
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-5 text-center text-slate-400">No daily progress logs found for this project.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(l => {
         const status = String(l.Approval_Status || 'Submitted');
         const badgeCls = status === 'Approved' ? 'bg-emerald-100 text-emerald-800'
           : status === 'Rejected' ? 'bg-rose-100 text-rose-800'
@@ -4311,7 +4306,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           ? `<button onclick="reviewDailyLog(${safeJsArg_(l.Log_ID)}, 'Rejected')" class="text-rose-600 hover:underline font-medium">Reject</button>`
           : '';
 
-        return `
+        rows.push(`
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-3 font-mono text-slate-600">${escapeHtmlSafe_(l.Log_ID)}</td>
             <td class="py-2 px-3 whitespace-nowrap">${l.Log_Date || '-'}</td>
@@ -4323,8 +4318,15 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <td class="py-2 px-3 max-w-xs truncate" title="${l.Notes || ''}">${l.Notes || '-'}</td>
             <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">${viewBtn}${editBtn}${approveBtns}${rejectBtn}</td>
           </tr>
-        `;
-      }).join('');
+        `);
+      });
+
+      if (!matchCount) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-5 text-center text-slate-400">No daily progress logs found for this project.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.join('');
     }
 
     function viewDailyLog(logId) {
