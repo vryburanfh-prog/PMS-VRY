@@ -867,10 +867,36 @@ function apiUpdateProjectLocked_(projectId, updates, reason) {
  * Archives or restores a project (soft-delete protection).
  */
 function apiArchiveProject(projectId, archiveFlag, reason) {
-  const ctx = assertPermission_('Projects', 'edit', projectId);
-  if (!projectId) throw new Error('Project_ID is required.');
+  return withWbsExecutionMutationLock_(function () {
+    return apiArchiveProjectLocked_(projectId, archiveFlag, reason);
+  });
+}
 
-  const result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', projectId, {
+function apiArchiveProjectLocked_(projectId, archiveFlag, reason) {
+  if (!projectId) throw new Error('Project_ID is required.');
+  const pid = String(projectId).trim();
+  const ctx = assertPermission_('Projects', 'edit', pid);
+  const project = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid);
+  if (!project) throw new Error('Project not found: ' + pid);
+
+  if (archiveFlag) {
+    const activeChildren = [
+      { tab: DB_CONFIG.TABS.MAIN_WBS, label: 'Modules' },
+      { tab: DB_CONFIG.TABS.SUB_WBS, label: 'Activities' },
+      { tab: DB_CONFIG.TABS.ACTIVITIES, label: 'Tasks' }
+    ].reduce(function (all, item) {
+      const active = (getTableRecords_(item.tab) || []).filter(function (row) {
+        return String(row.Project_ID || '').trim() === pid && !isTruthySheetFlag_(row.Is_Archived);
+      });
+      if (active.length) all.push(item.label + ': ' + active.length);
+      return all;
+    }, []);
+    if (activeChildren.length) {
+      throw new Error('Archive the Project only after all child WBS records are archived. Active records remain — ' + activeChildren.join(', ') + '. No child records were changed.');
+    }
+  }
+
+  const result = updateRecordById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', pid, {
     Is_Archived: archiveFlag ? 'TRUE' : 'FALSE',
     Project_Status: archiveFlag ? 'Archived' : 'Active',
     Updated_At: getNowTimestamp_()
@@ -880,7 +906,7 @@ function apiArchiveProject(projectId, archiveFlag, reason) {
     ctx,
     archiveFlag ? 'ARCHIVE_PROJECT' : 'RESTORE_PROJECT',
     'Projects',
-    projectId,
+    pid,
     result.previous,
     result.updated,
     reason || (archiveFlag ? 'Archived project' : 'Restored project')
