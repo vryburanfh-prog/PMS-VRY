@@ -271,3 +271,14 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Implementation commit: `e331b32bada4bff503b35a048bf23082aec95919`.
 - Static stylesheet check: 159 parsed rule blocks remain (from 161); one canonical global `input, select, textarea` rule remains. No responsive, theme, reduced-motion, HTML, or JavaScript rules were changed.
 - WP-UX01 remains **In Progress**. Browser/visual and runtime acceptance have not been performed. Next audit: tables, data display, and responsive overflow.
+
+
+### WP-UX01 continuation — table/data-display CSS audit (2026-12-18)
+
+- Reviewed table base styling, sticky headers, row states, dark-theme overrides, and responsive horizontal overflow.
+- Removed the earlier superseded table typography/sticky-header block and earlier row-hover color. Later canonical rules already provide the effective table width/numeric alignment, sticky header z-index/background/typography, row separators, and hover treatment. Retained the row transition because it remains independently effective.
+- Preserved dark-theme table header/hover overrides, both responsive minimum table widths (620px and 650px in their existing media scopes), and horizontal overflow max-width rules. These support scrollable dense tables rather than forced column compression.
+- Implementation commit: `040d868c45ba0fdd8b060107dc8553fb479a8b97`.
+- Static CSS inventory: 156 parsed rule blocks remain (from 159 before this edit); one canonical global table base and one table-header rule remain. Responsive table sizing and dark-theme overrides remain intact.
+- No markup, JavaScript, data logic, breakpoint, or theme behavior was intentionally changed. Browser/visual/runtime acceptance remains outstanding.
+- WP-UX01 remains **In Progress**. Next review: responsive breakpoint overlap and theme/reduced-motion consistency, with no broad rewrite absent verified cascade equivalence.
