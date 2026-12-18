@@ -149,3 +149,21 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Recorded as user acceptance/sign-off of the current WP-UX03 UI changes presented for review.
 - This is a user acceptance decision; it is not evidence that automated browser tests, a separate browser session, keyboard test execution, Apps Script runtime tests, or mobile-device tests were run. Those technical verification items remain unperformed unless separately evidenced.
 - WP-UX03 may be reported as **User-Accepted (scope presented)**, but must not be marked **Done** until the remaining applicable technical checks and work-package DoD evidence are completed or explicitly dispositioned.
+
+
+### WP-UX03 continuation — remaining dynamic form and independent-dialog audit (2026-12-18)
+
+- Re-fetched the active branch and confirmed it remains `pms-modernization/workspace-actions-and-compact-forms`; branch HEAD at audit start was `e8d6d0adb0aae80ddf24c8486812b512571c9358`. `main` remained at `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Re-audited the complete current `index.html` form inventory, including the login, Project Register, Add User, Edit User, Module, Activity, Task, Controls Registry, Daily Progress Log, Weekly Report, Team Workload, Procurement, and Finance forms. No additional unreviewed Add/Edit form template was identified in the source inventory.
+- Re-audited 13 independently rendered administrative, reporting, utility, and presentation dialogs. Their shells retain bounded viewport height (85vh), and long-content dialogs provide an internal vertical scroll region. The Executive Dashboard, Governance Admin, Alerts, Schedule Risk, PMO Digest, Digest Schedule, Escalations, Snapshots/Templates, Cross-Work, Cutover Readiness, and Client Deck retain flex-column shells with separately scrollable content regions. Database Transfer and Project Overview Report Builder use bounded, internally scrollable content panels with sticky headers.
+- Dialog width tiers remain content-appropriate: utility dialogs use narrower max-widths; administrative/reporting workspaces retain wider 4xl–6xl shells where dense tables and multi-column content justify them. No blanket width reduction was applied.
+- Close controls were confirmed present in the reviewed independent dialogs; visible “Close” text or explicit aria-labels provide accessible names. The shared auxiliary-modal keyboard/focus handling remains in place.
+- Audit outcome: no additional source change was justified by this pass. Avoided cosmetic edits that could add risk without improving the established behavior.
+- Verification is static source inspection only. No browser rendering, keyboard execution, Apps Script runtime, live Google Sheets, or physical mobile-device test was run. User acceptance remains recorded separately as “User-Accepted (scope presented)”.
+- WP-UX03 remains open pending applicable technical verification and explicit disposition of any unavailable acceptance tests; it is not marked Done.
+
+## Next continuation actions
+
+1. Prepare a concise browser/keyboard acceptance checklist for the user to execute when an authorized Apps Script web-app test environment is available; keep it distinct from static source checks.
+2. Run any zero-cost local/static checks that can be performed without deployment or live database access, and record results and limitations.
+3. Close WP-UX03 only after the remaining applicable DoD evidence is completed or explicitly dispositioned; then begin WP-UX01 CSS consolidation.
