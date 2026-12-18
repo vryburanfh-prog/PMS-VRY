@@ -1449,3 +1449,8 @@ Continue WBS-LEAF-03. Implement one authoritative server-side Activity execution
 - GitHub confirmed workflow run `50311978906` was queued for the workflow commit. **Test result is pending; do not report the Node suite as passed until the run completes and logs are inspected.**
 - No Apps Script deployment, live Sheets mutation, identity/role change, merge, or paid service. WBS-LEAF-03 and WBS-LEAF-05 remain In Progress pending Actions result and remaining source/test audit. WBS-LEAF-04 remains blocked.
 - Next: retrieve run `50311978906`, inspect job steps/logs and fix any genuine test failures; then continue regression coverage for execution-mode transitions, archive/restore/reparent compensation and weighted roll-up. Reverify branch and docs before each increment.
+
+
+## 2026-12-18 — GitHub Actions result
+
+GitHub Actions run `50311978906` completed successfully on commit `83b77c3f857e2c4b2b50a1ae4f6911615c9f06b8`. The Node 20 runner executed `node --test tests/wbs_leaf_regression.test.js`: **12 tests passed, 0 failed, 0 skipped** (74.47 ms test duration). Logs and job steps were inspected; checkout used the approved branch at the workflow commit. This closes the initial executable-runner limitation for the current 12-case artifact, but does not close WBS-LEAF-05: broader transition/reparent/archive/roll-up coverage and final source audit remain.
