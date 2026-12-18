@@ -1996,6 +1996,8 @@ function auditActivitySavePartialFailure_(ctx, activityId, projectId, stage, fla
         Dependency_Sync_Started: Boolean(flags && flags.dependencySyncStarted),
         Dependency_Sync_Completed: Boolean(flags && flags.dependencySyncCompleted),
         Rollup_Completed: Boolean(flags && flags.rollupCompleted),
+        Execution_Mode_Transition_Audit_Started: Boolean(flags && flags.executionModeTransitionAuditStarted),
+        Execution_Mode_Transition_Audit_Completed: Boolean(flags && flags.executionModeTransitionAuditCompleted),
         Persisted_Activity_Readable: Boolean(activityReadSucceeded),
         Persisted_Activity: clean(persistedActivity),
         Related_Dependencies_Readable: Boolean(dependencyReadSucceeded),
@@ -2123,7 +2125,9 @@ function apiSaveActivityLocked_(payload) {
     activityPrimaryAuditCompleted: false,
     dependencySyncStarted: false,
     dependencySyncCompleted: false,
-    rollupCompleted: false
+    rollupCompleted: false,
+    executionModeTransitionAuditStarted: false,
+    executionModeTransitionAuditCompleted: false
   };
   let persistenceStage = 'ACTIVITY_PERSISTENCE';
   try {
@@ -2177,11 +2181,14 @@ function apiSaveActivityLocked_(payload) {
     persistenceStage = 'PROJECT_ROLLUP';
     const rollSummary = recalculateProjectProgressEngine_(record.Project_ID);
     failureFlags.rollupCompleted = true;
+    persistenceStage = 'EXECUTION_MODE_TRANSITION_AUDIT';
+    failureFlags.executionModeTransitionAuditStarted = true;
     affectedExecutionSubIds.forEach(function (subId) {
       const afterState = getActivityExecutionState_(record.Project_ID, subId);
       auditActivityExecutionModeTransition_(ctx, subId, beforeExecutionStates[subId], afterState,
         'Task create/update/reparent changed the Activity execution mode');
     });
+    failureFlags.executionModeTransitionAuditCompleted = true;
     return { success: true, activity: record, rollSummary: rollSummary };
   } catch (saveError) {
     let persistedActivity = null;
