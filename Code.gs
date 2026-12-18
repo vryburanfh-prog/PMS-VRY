@@ -6801,5 +6801,19 @@ function apiGetProjectModuleReportData(projectId, moduleKey) {
     });
   }
   rows = rows.map(function(r) { var o = {}; Object.keys(r).forEach(function(k) { if (k !== '_rowIndex') o[k] = r[k]; }); return o; });
-  return { success: true, project: { id: project.Project_ID, name: project.Project_Name }, module: key, generatedAt: Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd HH:mm'), records: rows };
+  const currentProgress = key === 'Project Progress' ? {
+    planned: Number(project.Overall_Planned_Progress) || 0,
+    actual: Number(project.Overall_Actual_Progress) || 0,
+    method: String(project.Progress_Method || 'Approved Activity Weights').trim(),
+    source: 'Project WBS roll-up'
+  } : null;
+
+  return {
+    success: true,
+    project: { id: project.Project_ID, name: project.Project_Name },
+    module: key,
+    generatedAt: Utilities.formatDate(new Date(), 'Asia/Manila', 'yyyy-MM-dd HH:mm'),
+    currentProgress: currentProgress,
+    records: rows
+  };
 }
