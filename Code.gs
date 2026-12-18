@@ -1910,8 +1910,7 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
   });
 }
 
-function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
-  const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
+function apiQuickUpdateGanttActivityLocked_(activityId, updates) {  const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
   if (!existing || isTruthySheetFlag_(existing.Is_Archived)) throw new Error('Active Task not found: ' + activityId);
   const input = updates && typeof updates === 'object' ? updates : {};
   const pid = String(existing.Project_ID || '').trim();
@@ -1970,11 +1969,33 @@ function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
     patch.Status = status;
   }
   if (input.Is_Critical !== undefined) patch.Is_Critical = input.Is_Critical ? 'TRUE' : 'FALSE';
-
-  const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, patch);
-  const rollSummary = recalculateProjectProgressEngine_(pid);
-
-  writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
+  const failureFlags = { taskSaveAttempted: false, rollupCompleted: false };
+  let persistenceStage = 'TASK_PERSISTENCE';
+  try {
+    failureFlags.taskSaveAttempted = true;
+      const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, patch);
+      persistenceStage = 'PROJECT_ROLLUP';
+    const rollSummary = recalculateProjectProgressEngine_(pid);
+    failureFlags.rollupCompleted = true;
+    
+      writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
+  } catch (quickUpdateError) {
+    try {
+      writeAuditLog_(ctx, 'GANTT_UPDATE_PARTIAL_FAILURE', 'WBS_Schedule', activityId,
+        existing, {
+          Activity_ID: activityId,
+          Project_ID: pid,
+          Persistence_Stage: persistenceStage,
+          Task_Save_Attempted: failureFlags.taskSaveAttempted,
+          Rollup_Completed: failureFlags.rollupCompleted,
+          Attempted_Updates: input,
+          Error: String(quickUpdateError && quickUpdateError.message || quickUpdateError || 'Unknown error')
+        }, 'Gantt quick update partially failed; inspect Task and Project roll-up before retrying');
+    } catch (auditError) {
+      // Preserve the original persistence/roll-up error.
+    }
+    throw quickUpdateError;
+  }
   return { success: true, activity: res.updated, rollSummary: rollSummary };
 }
 
