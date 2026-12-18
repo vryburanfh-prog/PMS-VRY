@@ -6047,10 +6047,29 @@ button, input, select, textarea { min-height: 2.25rem; }
       if(include('graphs')) { const canvases=['project-main-wbs-chart','project-overall-progress-chart']; const imgs=canvases.map(id=>{const c=document.getElementById(id);try{return c?`<div class="chart"><img src="${c.toDataURL('image/png')}"/></div>`:''}catch(e){return ''}}).join(''); body+='<h2>2. Progress Graphs</h2>'+imgs; }
       if(include('wbs')) {
         const rows=[];
+        const subWbsByParent=new Map();
+        const activitiesBySub=new Map();
+        const directActivitiesByMain=new Map();
+        (d.subWbs||[]).forEach(sub=>{
+          const key=String(sub.parentId);
+          if(!subWbsByParent.has(key)) subWbsByParent.set(key,[]);
+          subWbsByParent.get(key).push(sub);
+        });
+        (d.activities||[]).forEach(activity=>{
+          if(activity.subWbsId) {
+            const key=String(activity.subWbsId);
+            if(!activitiesBySub.has(key)) activitiesBySub.set(key,[]);
+            activitiesBySub.get(key).push(activity);
+          } else {
+            const key=String(activity.mainWbsId);
+            if(!directActivitiesByMain.has(key)) directActivitiesByMain.set(key,[]);
+            directActivitiesByMain.get(key).push(activity);
+          }
+        });
         (d.mainWbs||[]).forEach(m=>{rows.push({'Level':'Module','WBS / Task ID':m.id,'Name':m.name,'Weight (%)':m.weight,'Actual (%)':m.progress,'Planned (%)':m.planned,'Status':m.status});
-          (d.subWbs||[]).filter(x=>String(x.parentId)===String(m.id)).forEach(sub=>{rows.push({'Level':'  Activity','WBS / Task ID':sub.id,'Name':sub.name,'Weight (%)':sub.weight,'Actual (%)':sub.progress,'Planned (%)':sub.planned,'Status':sub.status});
-            (d.activities||[]).filter(a=>String(a.subWbsId)===String(sub.id)).forEach(a=>rows.push({'Level':'    Task','WBS / Task ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));});
-          (d.activities||[]).filter(a=>String(a.mainWbsId)===String(m.id)&&!a.subWbsId).forEach(a=>rows.push({'Level':'  Direct Task','WBS / Task ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));
+          (subWbsByParent.get(String(m.id))||[]).forEach(sub=>{rows.push({'Level':'  Activity','WBS / Task ID':sub.id,'Name':sub.name,'Weight (%)':sub.weight,'Actual (%)':sub.progress,'Planned (%)':sub.planned,'Status':sub.status});
+            (activitiesBySub.get(String(sub.id))||[]).forEach(a=>rows.push({'Level':'    Task','WBS / Task ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));});
+          (directActivitiesByMain.get(String(m.id))||[]).forEach(a=>rows.push({'Level':'  Direct Task','WBS / Task ID':a.id,'Name':a.name,'Weight (%)':a.weight,'Actual (%)':a.progress,'Planned (%)':'—','Status':a.status}));
         });
         body+='<h2>3. Hierarchical WBS &amp; Progress Breakdown</h2>'+reportTable_(rows);
       }
