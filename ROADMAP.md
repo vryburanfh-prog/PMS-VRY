@@ -1,6 +1,6 @@
 # PMS-VRY WBS / Scheduling Roadmap — Activity-Level Execution
 
-**Status:** Prepared; source implementation not started  
+**Status:** WBS-LEAF-01 complete; WBS-LEAF-02 execution-mode contract next  
 **Date:** 2026-12-18  
 **Repository:** https://github.com/vryburanfh-prog/PMS-VRY  
 **Only development branch:** `pms-modernization/workspace-actions-and-compact-forms`
@@ -15,30 +15,21 @@ An Activity may be an executable leaf when it has no Tasks. If it has Tasks, pro
 
 This is a WBS/Scheduling functional-correctness workstream. It is not a seventh UX/UI work package and does not reopen the six completed WP-UX packages.
 
-## 2. Current source findings (baseline)
+## 2. Completed source audit — authoritative findings
 
-The source uses legacy/internal record names that map conceptually as follows:
+The full source map and gap matrix are recorded in [WBS_LEAF_SOURCE_AUDIT.md](WBS_LEAF_SOURCE_AUDIT.md) (audit commit `aff5de03955a350c44c8eb347479af51f021f5f2`). This replaces the preliminary observations below.
 
-| Approved concept | Current source record |
-|---|---|
-| Project | Project |
-| Module | `Main_WBS` |
-| Activity | `Sub_WBS` |
-| Task | `Activities` records (`Activity_ID`) |
+- Internal mapping: Project = `Projects`; Module = `Main_WBS`; Activity = `Sub_WBS`; Task = `Activities_Schedule` records keyed by `Activity_ID`.
+- The backend roll-up engine already preserves stored Activity progress when the Activity has no active Tasks and includes that Activity in the Module roll-up. This is partial source-level support, not a complete user workflow.
+- The Activity editor does not expose planned/actual progress, status, or actual dates. Daily Progress Log can save an Activity-scoped log without a Task, but only applies progress when a Task `Activity_ID` is selected. Gantt displays Activity progress but quick edit is Task-only.
+- Adding the first Task recalculates the Activity from its Tasks and can overwrite prior leaf progress without a defined transition. Last-Task archive/restore/delete and Activity/Module archive/reparent/delete paths do not consistently recalculate.
+- The roll-up engine has weighting/status edge cases: Cancelled Tasks are excluded from parent status but included in weighted progress; Closed/Completed handling differs; empty Module behavior can preserve stale progress in standard methods; client-side quantity/duration weighting can differ from backend fallback behavior.
+- Archiving an Activity with active Tasks creates inconsistent orphan handling across standard/manual weighting and the WBS tree/Gantt.
+- Static API/UI mismatch: the WBS API returns `canCreateActivities` / `canEditActivities`, while the UI reads `canCreateTasks` / `canEditTasks`.
+- Existing direct Module→Task assignment is supported as a compatibility path. WBS-LEAF-02 must explicitly disposition it; do not silently remove it.
+- No test/spec/fixture files or repository-local automated test harness were found. Browser, Apps Script runtime, and live Sheets behavior remain untested.
 
-The names must not be confused with the approved user-facing hierarchy.
-
-Observed behavior in the audited branch:
-
-1. `recalculateProjectProgressEngine_()` preserves an Activity's existing progress when it has no child Task records; the Module roll-up includes that Activity and the Project then rolls up from Modules.
-2. This leaf-preservation behavior was visible in the audited calculation path, but end-to-end consistency across every weighting mode and every caller is not yet established.
-3. The Activity editor does not expose actual progress, planned progress, or status fields in its current user-facing save payload.
-4. `apiSaveSubWbs()` accepts/stores relevant Activity fields but does not itself trigger the complete project progress recalculation path.
-5. Daily Progress Log can represent a Module + Activity scope without a Task, but the audited application path only applies the progress update when a Task record is selected.
-6. Gantt shows Activity-level rows, but the inspected quick-edit path retrieves/updates Task records. Activity-level editing therefore needs a separate verified path.
-7. No source changes were made during the assessment.
-
-These are source-inspection findings, not runtime/browser/Sheets test results.
+**Audit boundary:** source inspection only; no application source or database schema was changed. No runtime/browser/Sheets result is claimed.
 
 ## 3. Target business rules
 
@@ -55,8 +46,8 @@ These are source-inspection findings, not runtime/browser/Sheets test results.
 
 | ID | Work package | Scope | Status |
 |---|---|---|---|
-| WBS-LEAF-01 | Complete source and contract audit | Trace all progress methods, Activity/Task APIs, log approval/application, Gantt, schedule, reports, parent status and every recalculation caller. Confirm field/header mappings and permission checks. | **Next — Not started** |
-| WBS-LEAF-02 | Define execution-mode contract | Specify reliable zero-Task vs has-Tasks detection, progress ownership, validation, weighting, status and transition behavior when Tasks are added/removed/archived/restored. | Not started |
+| WBS-LEAF-01 | Complete source and contract audit | Source map and gap matrix completed; findings recorded in `WBS_LEAF_SOURCE_AUDIT.md`. | **Done — source audit** |
+| WBS-LEAF-02 | Define execution-mode contract | Settle active-Task detection, direct Module→Task compatibility, progress ownership, approval, weighting/status, archive behavior and first/last-Task transitions. | **Next — Not started** |
 | WBS-LEAF-03 | Backend persistence and roll-up | Add/repair Activity-level progress update and recalculation path; ensure approved logs apply to Activity leaves; preserve Task path and audit history. | Not started |
 | WBS-LEAF-04 | Targeted UX/UI adjustment | Expose direct Activity progress controls only for leaf Activities; show calculated/read-only progress when Tasks exist; make Daily Progress Log and Gantt correctly target the selected execution level. | Not started |
 | WBS-LEAF-05 | Regression and reconciliation | Validate all weighting methods, roll-ups, status, log approval, Gantt, historical compatibility, permission gates, and Task-based regression. | Not started |
@@ -65,6 +56,8 @@ These are source-inspection findings, not runtime/browser/Sheets test results.
 Work sequentially. Do not implement before WBS-LEAF-01 and WBS-LEAF-02 establish the complete behavior and compatibility contract.
 
 ## 5. Required source audit coverage
+
+**WBS-LEAF-01 completion record:** the coverage below was inspected and the resulting source map/gap matrix is in `WBS_LEAF_SOURCE_AUDIT.md`. Any source changes discovered later must be reconciled against that audit.
 
 Inspect the current branch versions of all relevant files, not only `Database.gs`, `Code.gs`, and `index.html`:
 
@@ -107,4 +100,4 @@ Produce a source map and a gap matrix before editing. Do not infer runtime behav
 
 ## 8. Next action
 
-Start WBS-LEAF-01 only after rereading `DEVELOPMENT_STATUS.md`, `UX_UI_MODERNIZATION.md`, and this roadmap; verify branch/HEAD and `main` comparison; then inspect all relevant source files. Deliver the source map and gap matrix before making implementation changes.
+WBS-LEAF-01 is complete. Next, complete WBS-LEAF-02 by documenting the execution-mode contract and resolving the decisions listed in Section 11 of `WBS_LEAF_SOURCE_AUDIT.md`. Do not implement application changes until that contract is complete.
