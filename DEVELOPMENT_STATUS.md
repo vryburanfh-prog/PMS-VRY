@@ -278,3 +278,22 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - WP-UX01: **User-Accepted — Verification Limitations Accepted; Closure Review Pending**.
 - WP-UX03: **User-Accepted (scope presented); technical verification limitations remain open**. Do not conflate WP-UX03 acceptance with WP-UX01 disposition.
 - Next action: perform a source/documentation-based WP-UX01 DoD closure review. Record each criterion as evidenced, not applicable, accepted limitation, or still outstanding. Do not claim browser/keyboard/mobile tests passed.
+
+
+### WP-UX01 DoD closure review — 2026-12-18
+
+- Reviewed the WP-UX01 acceptance criteria against the current committed primary stylesheet and the recorded audit evidence.
+- **Inventory and incremental consolidation:** evidenced for the primary stylesheet. The two root blocks were consolidated; header/navigation, form-control, and table/data-display duplicates were selectively cleaned. Panel/card, responsive, and theme rules were retained where their scopes or cascade effects differ.
+- **Preserve theme and reduced-motion behavior:** source-level evidence exists that light/dark overrides and reduced-motion rules remain present. Runtime preservation is not demonstrated; user has accepted browser/keyboard/mobile verification omissions as limitations.
+- **Single documented token set:** partially satisfied, not complete. The current canonical `:root` block has nine tokens (five consumed by the primary stylesheet and four retained but currently unused). It covers core color/surface and radius values, but does not yet establish a complete documented token scale for spacing, shadows, typography, and breakpoints. Repeated spacing/font/radius values and seven distinct shadow declarations remain partly literal; responsive breakpoints are 767px, 640px, and 420px.
+- **No unintended duplicate/conflicting rules in consolidated areas:** source audits support the specific cleaned areas; the remaining distinct theme/responsive/panel rules were intentionally retained. This is not a whole-app CSS parser or runtime proof.
+- **Existing functionality/theme behavior and responsive breakpoints:** source changes were limited to presentation CSS and static source checks; no business handlers or data logic were changed in WP-UX01. Actual rendered behavior remains untested and is accepted as a known limitation, not a passed test.
+- **Closure decision:** WP-UX01 remains **In Progress — User-Accepted Verification Limitations; DoD Closure Pending**. It is not Done because the documented token-system acceptance criterion is only partially met. The remaining safe work is to inventory and define missing token categories using existing effective values, then migrate a small set of repeated declarations without changing the visual cascade.
+- No application code changed in this closure review. No browser, keyboard, mobile-device, Apps Script runtime, live Sheets/identity, deployment, paid service, PR, or merge operation was performed.
+
+## Current hand-off — 2026-12-18
+
+- Active branch: `pms-modernization/workspace-actions-and-compact-forms`; `main` remains untouched.
+- WP-UX01: **In Progress — User-Accepted Verification Limitations; DoD Closure Pending**.
+- WP-UX03: **User-Accepted (scope presented); technical verification limitations remain open**.
+- Next action: complete the WP-UX01 token inventory for spacing, typography, shadows, and breakpoints using values already present in the stylesheet. Define tokens conservatively and migrate only repeated declarations with equivalent effective values. Preserve the three existing breakpoints and current light/dark/reduced-motion behavior.
