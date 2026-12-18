@@ -1774,17 +1774,39 @@ function apiRecalculateWeightedProgress(projectId, newProgressMethod) {
  * then automatically rolls up weighted progress.
  */
 function apiQuickUpdateGanttActivity(activityId, updates) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiQuickUpdateGanttActivityLocked_(activityId, updates);
+  });
+}
+
+function apiQuickUpdateGanttActivityLocked_(activityId, updates) {
   const existing = findRecordRowById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId);
-  if (!existing) throw new Error('Activity not found: ' + activityId);
+  if (!existing || isTruthySheetFlag_(existing.Is_Archived)) throw new Error('Active Task not found: ' + activityId);
+  const input = updates && typeof updates === 'object' ? updates : {};
+  const pid = String(existing.Project_ID || '').trim();
+  const ctx = assertPermission_('WBS_Schedule', 'edit', pid);
 
-  const ctx = assertPermission_('WBS_Schedule', 'edit', existing.Project_ID);
+  // Revalidate the Task's parent chain while holding the same mutation lock
+  // used by Activity/Task create, archive, restore, reparent and deletion.
+  const parentMain = findRecordRowById_(DB_CONFIG.TABS.MAIN_WBS, 'Main_WBS_ID', existing.Main_WBS_ID);
+  assertRecordProjectOwnership_(parentMain, pid, 'Task parent Module');
+  if (isTruthySheetFlag_(parentMain.Is_Archived)) throw new Error('Cannot quick-update a Task under an archived Module.');
+  const parentSubId = String(existing.Sub_WBS_ID || '').trim();
+  if (parentSubId) {
+    const parentSub = findRecordRowById_(DB_CONFIG.TABS.SUB_WBS, 'Sub_WBS_ID', parentSubId);
+    assertRecordProjectOwnership_(parentSub, pid, 'Task parent Activity');
+    if (isTruthySheetFlag_(parentSub.Is_Archived) ||
+        String(parentSub.Parent_Main_WBS_ID || '').trim() !== String(existing.Main_WBS_ID || '').trim()) {
+      throw new Error('Cannot quick-update a Task with an archived or inconsistent Activity parent.');
+    }
+  }
 
-  const bStart = updates.Baseline_Start_Date !== undefined ? updates.Baseline_Start_Date : existing.Baseline_Start_Date;
-  const bEnd = updates.Baseline_Finish_Date !== undefined ? updates.Baseline_Finish_Date : existing.Baseline_Finish_Date;
-  const fStart = updates.Forecast_Start_Date !== undefined ? updates.Forecast_Start_Date : existing.Forecast_Start_Date;
-  const fEnd = updates.Forecast_Finish_Date !== undefined ? updates.Forecast_Finish_Date : existing.Forecast_Finish_Date;
-  const aStart = updates.Actual_Start_Date !== undefined ? updates.Actual_Start_Date : existing.Actual_Start_Date;
-  const aEnd = updates.Actual_Finish_Date !== undefined ? updates.Actual_Finish_Date : existing.Actual_Finish_Date;
+  const bStart = input.Baseline_Start_Date !== undefined ? input.Baseline_Start_Date : existing.Baseline_Start_Date;
+  const bEnd = input.Baseline_Finish_Date !== undefined ? input.Baseline_Finish_Date : existing.Baseline_Finish_Date;
+  const fStart = input.Forecast_Start_Date !== undefined ? input.Forecast_Start_Date : existing.Forecast_Start_Date;
+  const fEnd = input.Forecast_Finish_Date !== undefined ? input.Forecast_Finish_Date : existing.Forecast_Finish_Date;
+  const aStart = input.Actual_Start_Date !== undefined ? input.Actual_Start_Date : existing.Actual_Start_Date;
+  const aEnd = input.Actual_Finish_Date !== undefined ? input.Actual_Finish_Date : existing.Actual_Finish_Date;
 
   const baseDur = calculateDurationDays_(bStart, bEnd, false);
   const refFinish = aEnd || fEnd || '';
@@ -1801,13 +1823,25 @@ function apiQuickUpdateGanttActivity(activityId, updates) {
     Schedule_Variance_Days: varianceDays
   };
 
-  if (updates.Planned_Progress !== undefined) patch.Planned_Progress = Number(updates.Planned_Progress) || 0;
-  if (updates.Actual_Progress !== undefined) patch.Actual_Progress = Number(updates.Actual_Progress) || 0;
-  if (updates.Status !== undefined) patch.Status = String(updates.Status).trim();
-  if (updates.Is_Critical !== undefined) patch.Is_Critical = updates.Is_Critical ? 'TRUE' : 'FALSE';
+  if (input.Planned_Progress !== undefined) {
+    const value = Number(input.Planned_Progress);
+    if (!Number.isFinite(value) || value < 0 || value > 100) throw new Error('Planned_Progress must be between 0 and 100.');
+    patch.Planned_Progress = value;
+  }
+  if (input.Actual_Progress !== undefined) {
+    const value = Number(input.Actual_Progress);
+    if (!Number.isFinite(value) || value < 0 || value > 100) throw new Error('Actual_Progress must be between 0 and 100.');
+    patch.Actual_Progress = value;
+  }
+  if (input.Status !== undefined) {
+    const status = String(input.Status || '').trim();
+    if (!status) throw new Error('Status cannot be blank.');
+    patch.Status = status;
+  }
+  if (input.Is_Critical !== undefined) patch.Is_Critical = input.Is_Critical ? 'TRUE' : 'FALSE';
 
   const res = updateRecordById_(DB_CONFIG.TABS.ACTIVITIES, 'Activity_ID', activityId, patch);
-  const rollSummary = recalculateProjectProgressEngine_(existing.Project_ID);
+  const rollSummary = recalculateProjectProgressEngine_(pid);
 
   writeAuditLog_(ctx, 'GANTT_UPDATE_ACTIVITY', 'WBS_Schedule', activityId, res.previous, res.updated, 'Updated via Interactive Gantt Chart');
   return { success: true, activity: res.updated, rollSummary: rollSummary };
