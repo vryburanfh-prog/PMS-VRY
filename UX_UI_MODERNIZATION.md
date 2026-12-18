@@ -112,7 +112,7 @@ This status snapshot supersedes earlier sequencing notes and historical “next 
 |---|---|---|
 | WP-UX01 — Design system and CSS consolidation | **Done — source-level scope** | User-accepted browser, keyboard, and physical mobile verification limitations remain explicit residual risks for final acceptance. |
 | WP-UX02 — Navigation and workspace redesign | **Done — source-level scope** | Final browser, keyboard, responsive viewport, and Apps Script role-change verification remains reserved for the user's final acceptance stage. |
-| WP-UX03 — Standardized modal and form architecture | **In Progress — user-approved scope** | Source inventory and consistency audit substantially completed; retain the user's acceptance of deferred browser/runtime checks as limitations, not test passes. |
+| WP-UX03 — Standardized modal and form architecture | **Done — source-level scope; user-approved** | Browser rendering, actual keyboard execution, mobile-device acceptance, and Apps Script runtime remain deferred to final user acceptance. |
 | WP-UX04 — Dashboard, tables and data visualization | **In Progress** | Complete dashboard data consistency, chart edge-case, table usability, and source regression review. |
 | WP-UX05 — Notifications, validation and accessibility | **Done — source-level scope** | Browser, Apps Script runtime, live data, email, trigger, printing, and role workflows remain for final acceptance; known Users & Permissions defects remain open. |
 | WP-UX06 — Frontend performance and maintainability | **In Progress** | Complete a bounded performance/maintainability audit and regression review; do not add optimizations without a demonstrated issue. |
@@ -905,3 +905,29 @@ Review covered the active `index.html`, `Security.gs`, and relevant `Code.gs` au
 No application source code changed in this closure review. No API, routing contract, permission rule, project assignment, data, or business logic changed.
 
 **Next work package:** WP-UX03 final source-level closure review, then WP-UX04 and WP-UX06. Keep the programme scope frozen to the six approved work packages.
+
+
+### WP-UX03 source-level closure review — 2026-12-18
+
+**Decision: Done — source-level implementation and review complete; user-approved scope.** This closes the approved source-level work package. It does not claim that browser rendering, actual keyboard operation, mobile-device acceptance, or Apps Script runtime verification has occurred.
+
+**Current source inventory (supersedes earlier inventory counts):**
+- 13 form IDs: login, Project Register, Add User, Edit User, Module, Activity, Task, Controls Registry, Daily Progress Log, Weekly Report, Team Workload, Procurement, and Finance.
+- 15 independently rendered administrative/reporting/utility dialog surfaces are registered with the shared keyboard behavior: User Edit, Record Details, Executive Dashboard, Database Transfer, Project Overview Report Builder, Governance Admin, PMO Alerts, Schedule Risk, PMO Digest, Digest Schedule, Escalations, Snapshots & Templates, Cross-Module Work, Cutover Readiness, and Client Deck.
+- Project Add/Edit forms use a generated shared modal family; their runtime IDs are derived from the form IDs and are not counted as additional static form IDs.
+
+**Final source review findings:**
+- All 15 independent dialog surfaces expose dialog semantics, modal state, an accessible name, and a bounded 85vh content shell in their current static or generated markup.
+- Generated project-form dialogs expose `role="dialog"`, `aria-modal="true"`, an accessible name linked to the generated title, responsive maximum width, content-driven height, and bounded internal scrolling.
+- The shared form architecture retains intentional compact/standard/wide tiers (36rem / 46rem / 54rem), rather than forcing every form into one width.
+- Opening a dialog records the return-focus target, moves focus into the dialog, and locks body scrolling. Closing restores focus and releases the scroll lock when no other dialog remains.
+- Shared keyboard handling selects the topmost visible dialog by z-index, handles Escape, and contains Tab/Shift+Tab focus within the active dialog. Existing nested-dialog handling is retained.
+- The previously reported complete form inventory and responsive form/label improvements remain documented in the historical WP-UX03 entries.
+
+**Static verification:** 11/11 targeted source assertions passed: 13-form inventory, 15-dialog inventory, dialog semantics and accessible names, 85vh bounds, width tiers, generated dialog accessibility, focus entry/return, body-scroll lifecycle, topmost-dialog/Tab containment, Escape handling, and absence of the obsolete 92vh cap. Source file: `index.html`, blob `1aa1cc5c418b512d98012a2dfeba50f84d19bd74`.
+
+**Accepted limitations / residual risk:** the user has accepted that browser acceptance is deferred to the final stage. No browser rendering, actual keyboard execution, assistive-technology test, physical mobile-device test, JavaScript parser/linter, Apps Script runtime, or live Google Sheets test was performed. Runtime DOM ID uniqueness for generated controls and actual visual/focus behavior remain to be verified during final acceptance. These checks are not represented as passed.
+
+No application source, form payload, validation rule, API, server behavior, database schema, permission, or business rule changed in this closure review.
+
+**Next work package:** WP-UX04 dashboard, tables, and data visualization closure review. Then WP-UX06 bounded performance/maintainability review, scope freeze, and final user-led operational acceptance.
