@@ -3112,13 +3112,13 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
           const mgrSel = document.getElementById('filter-manager');
           const curMgr = mgrSel.value;
           mgrSel.innerHTML = '<option value="ALL">All Project Managers</option>' +
-            (pRes.filterOptions.managers || []).map(m => `<option value="${m}">${m}</option>`).join('');
+            (pRes.filterOptions.managers || []).map(m => `<option value="${escapeHtmlSafe_(m)}">${escapeHtmlSafe_(m)}</option>`).join('');
           mgrSel.value = curMgr || 'ALL';
 
           const cliSel = document.getElementById('filter-client');
           const curCli = cliSel.value;
           cliSel.innerHTML = '<option value="ALL">All Clients</option>' +
-            (pRes.filterOptions.clients || []).map(c => `<option value="${c}">${c}</option>`).join('');
+            (pRes.filterOptions.clients || []).map(c => `<option value="${escapeHtmlSafe_(c)}">${escapeHtmlSafe_(c)}</option>`).join('');
           cliSel.value = curCli || 'ALL';
 
           renderKPIs(pRes.kpis);
