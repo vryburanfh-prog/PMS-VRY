@@ -450,3 +450,23 @@ Next bounded tasks:
 5. Update the same tracking documents and verify branch/HEAD/date/main comparison/branch pagination.
 
 No merge, deployment, live Sheets mutation, identity changes, paid services, new branch, or WP-UX01–WP-UX06 reopening. User's final browser acceptance, Apps Script runtime and live Sheets/identity verification remain pending.
+
+## Latest checkpoint — WBS reparent, weighted rollback, archive/delete failure audit (2026-12-18)
+
+Branch: pms-modernization/workspace-actions-and-compact-forms
+Latest tested commit: 05e40f555604be76858b953d7228a3af6064e142
+Actions run 50318628455: **38/38 passed**, 0 failed, 0 skipped, Node 20.
+
+Completed:
+1. Activity reparent child Task batch/audit failure compensation and uncertain Activity parent reread.
+2. Weighted Progress_Method rollback and rollback-audit failure preservation; PROGRESS_METHOD_CHANGE_ROLLBACK_FAILED.
+3. WBS archive/restore/delete staged partial-failure auditing; preserve original roll-up errors if secondary audit writes fail.
+
+Next bounded source audit:
+- Sub-WBS create/update insert/update followed by audit failure.
+- Initial Progress_Method update uncertain-write behavior.
+- Successful weighted recalculation followed by final audit failure.
+- Project archive/restore partial persistence and roll-up failure.
+Add deterministic tests, run existing Actions workflow, inspect exact checkout SHA and TAP summary. Update the same five tracking records and source audit.
+
+Before work, re-read all seven records and verify branch pagination, HEAD/date, main comparison. Keep branch pms-modernization/workspace-actions-and-compact-forms only. No merge, deploy, live Sheets mutation, identity/role changes, paid services, or WP-UX reopening. Browser/Apps Script runtime/live Sheets acceptance remains for the user's final stage.
