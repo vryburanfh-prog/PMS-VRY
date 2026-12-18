@@ -444,3 +444,20 @@ Verification: GitHub Actions run 50316898729 succeeded on checkout SHA 89dbf5225
 Important boundaries: failure audits are reconciliation breadcrumbs, not transactions or automatic rollback. If a baseline insert/audit call fails, inspect baseline ID/revision before retrying. No live Apps Script/Sheets fault injection or browser/runtime verification was run.
 
 Next: continue the bounded public schedule mutation audit: Activity reparent child-Task batch/audit compensation; Sub-WBS save/reparent partial persistence; weighted-method rollback/audit failure handling; archive/delete roll-up exception audit behavior. Preserve the single branch, zero-cost policy, WBS hierarchy and manual-weight staging. WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked; UX packages frozen; final user-led acceptance remains pending.
+
+# Activity reparent compensation handoff — 2026-12-18
+
+Branch: pms-modernization/workspace-actions-and-compact-forms
+Source commit: 2c6b86c0f0bfc359ef3fbf2c8ea519bef8853c55
+Tested checkpoint: 7c0bb70925b09633c1e9d155e012478afed24bf0
+
+Completed:
+- Guarded child Task Module-reference batch updates plus per-Task audit writes during Activity reparent.
+- Added verified best-effort compensation to restore child Task references when a failure occurs before the Activity save.
+- Rereads persisted Activity parent after uncertain update failure; only compensates if the Activity remains at the old parent. If unreadable, leaves Task references untouched and records reconciliation detail rather than guessing.
+- Added ACTIVITY_REPARENT_PARTIAL_FAILURE and ACTIVITY_REPARENT_COMPENSATION_FAILED best-effort audit paths.
+- GitHub Actions run 50318144486 passed 32/32, 0 failed, 0 skipped, Node 20; checkout SHA confirmed as 7c0bb70925b09633c1e9d155e012478afed24bf0.
+
+Important: Apps Script Sheets writes are not transactional. Compensation is best-effort; reconcile the Activity Parent_Main_WBS_ID and every child Task Main_WBS_ID if compensation is incomplete or parent state is unreadable. Earlier test-only CI attempts exposed stale assertions and a literal escaped newline; corrected before final green run.
+
+Next: inspect Sub-WBS create/update persistence and audit partial failures, then weighted-method rollback/audit failures, then archive/delete roll-up failure auditing. Maintain one branch, zero-cost, no live Sheets/runtime/browser acceptance, no deployment/merge.
