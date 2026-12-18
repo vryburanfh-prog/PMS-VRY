@@ -113,7 +113,7 @@ This status snapshot supersedes earlier sequencing notes and historical “next 
 | WP-UX01 — Design system and CSS consolidation | **Done — source-level scope** | User-accepted browser, keyboard, and physical mobile verification limitations remain explicit residual risks for final acceptance. |
 | WP-UX02 — Navigation and workspace redesign | **Done — source-level scope** | Final browser, keyboard, responsive viewport, and Apps Script role-change verification remains reserved for the user's final acceptance stage. |
 | WP-UX03 — Standardized modal and form architecture | **Done — source-level scope; user-approved** | Browser rendering, actual keyboard execution, mobile-device acceptance, and Apps Script runtime remain deferred to final user acceptance. |
-| WP-UX04 — Dashboard, tables and data visualization | **In Progress** | Complete dashboard data consistency, chart edge-case, table usability, and source regression review. |
+| WP-UX04 — Dashboard, tables and data visualization | **Done — source-level scope** | Final browser rendering, responsive overflow, chart rendering, and assistive-technology acceptance remain deferred to final user acceptance. |
 | WP-UX05 — Notifications, validation and accessibility | **Done — source-level scope** | Browser, Apps Script runtime, live data, email, trigger, printing, and role workflows remain for final acceptance; known Users & Permissions defects remain open. |
 | WP-UX06 — Frontend performance and maintainability | **In Progress** | Complete a bounded performance/maintainability audit and regression review; do not add optimizations without a demonstrated issue. |
 
@@ -931,3 +931,30 @@ No application source code changed in this closure review. No API, routing contr
 No application source, form payload, validation rule, API, server behavior, database schema, permission, or business rule changed in this closure review.
 
 **Next work package:** WP-UX04 dashboard, tables, and data visualization closure review. Then WP-UX06 bounded performance/maintainability review, scope freeze, and final user-led operational acceptance.
+
+
+### WP-UX04 source-level closure review — 2026-12-18
+
+**Decision: Done — source-level implementation and review complete.** This closes the approved source-level scope; it does not claim browser rendering, real Chart.js rendering, responsive viewport, keyboard table scrolling, or assistive-technology acceptance has occurred.
+
+**Dashboard and chart review:**
+- Portfolio KPI formatting distinguishes missing/invalid values from legitimate numeric zero; missing values display an em dash and progress normalization retains the API's existing parseFloat/zero-fallback convention.
+- Portfolio status chart handles empty and populated datasets with matching text summaries. The progress comparison intentionally retains the established first-eight-project filtered-order behavior, while its accessible summary reports the number shown versus total matches.
+- Portfolio chart instances update while their canvas remains mounted and are destroyed when the canvas is unavailable/replaced.
+- Project Overview actual completion remains clamped to 0–100. Its WBS chart retains existing weighted/actual calculations, hierarchy selection, and chart lifecycle behavior.
+- **New correction:** Project Overview's two canvases now expose accessible chart names and descriptions. The WBS chart updates a screen-reader-only summary for the selected metric, previews up to eight hierarchy rows, reports additional row count, and describes the empty-filter state. The overall completion chart is described by its adjacent numeric actual-output summary. Text is assigned through `textContent`; no project data, calculations, API, or permissions changed.
+- Long identifiers/names and portfolios larger than eight remain represented in the full table and chart summary; no chart scope or table truncation behavior was changed.
+
+**Table review:**
+- Portfolio and Project Register tables retain captions, scoped column headers, and labelled keyboard-focusable horizontal-scroll regions.
+- Source inventory found 26 table markup/template occurrences; the 24 operational table renderers are placed in horizontal-overflow containers. The two non-overflow cases are print/export output tables, not interactive workspace tables.
+- Portfolio table renders all filtered projects; the chart's first-eight comparison is separately disclosed. Project Register and Portfolio dynamic text values remain HTML-escaped.
+- No pagination, row truncation, or broad table-rendering rewrite was introduced without measured evidence.
+
+**Static verification:** 12/12 targeted source assertions passed for KPI missing/zero handling, progress normalization, empty/populated chart summaries, first-eight chart behavior, chart lifecycle, full filtered table rendering, output escaping, Project Overview progress bounds, accessible chart descriptions, bounded WBS summary preview/empty state, numeric overall-chart description, and text-summary availability without Chart.js. Source file: `index.html`, blob `f585b77dd7c0427f2f0703bb0ac506d04d0db9d4`.
+
+**Limitations retained:** no JavaScript parser/linter, browser rendering, real Chart.js rendering, responsive viewport test, actual horizontal keyboard scrolling, screen-reader/assistive-technology test, Apps Script runtime, or live Google Sheets verification was performed. These remain reserved for final acceptance.
+
+**Implementation commit:** `9d2f7cdeeb0b9ca9b2fcff9205ce8056f3bcdbfe`. No server/API, database, permission, financial, schedule, progress-calculation, or business-rule change.
+
+**Next work package:** WP-UX06 bounded performance and maintainability closure review, followed by programme scope freeze and final user-led operational acceptance.
