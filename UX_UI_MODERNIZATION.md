@@ -391,3 +391,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Additional project-tab consistency refinement: introduced `getFirstAccessibleProjectTab_()` so permission refreshes select the first currently authorized project tab rather than hard-coding Project Overview as the only fallback. Selecting a different project now validates the previously selected tab against current access and defaults to Project Overview when needed. Existing project-workspace entry and per-tab authorization guards remain intact. Static checks confirm the helper is unique, both fallback paths are present, braces balance, and existing guards remain; browser/runtime behavior remains unverified.
 
 - Refined the accessible-tab fallback to exclude tabs already hidden by feature availability (including the optional Financial Monitoring tab), in addition to checking authorization. This avoids selecting a module that is permission-allowed but disabled by the active feature configuration. Static predicate and brace checks passed; runtime behavior remains unverified.
+
+
+### WP-UX02 final source audit checkpoint — 2026-12-18
+
+- Re-fetched the active branch source and rechecked the mobile navigation toggle, drawer open/close/focus behavior, responsive breakpoint declarations, and role-aware project-tab fallback.
+- Confirmed the toggle retains `aria-controls="sidebar"`, an accessible open/close label, and synchronized `aria-expanded`; drawer selection and Escape handling restore focus to the toggle; desktop breakpoint resize resets the drawer state.
+- Reconfirmed the 767px mobile navigation breakpoint and retained 640px/420px compact-layout scopes. Existing reduced-motion and solid focus-visible rules remain in the source.
+- Rechecked that project-tab fallback excludes both unauthorized tabs and tabs hidden by feature configuration. Existing workspace-entry and per-tab access guards remain present.
+- No further source change was justified by this audit. Some responsive CSS declarations are repeated in distinct style scopes; their cascade and actual rendered outcome require browser inspection before consolidation, so they were deliberately retained.
+- Source-level checkpoint only. Browser rendering, keyboard-only acceptance, Apps Script runtime behavior, and physical mobile-device checks remain unverified. Inline JavaScript parsing was not completed in this checkpoint; balanced-brace and targeted source checks are not a substitute for a parser or runtime test. WP-UX02 therefore remains **In Progress — awaiting acceptance/verification disposition**, not Done.
