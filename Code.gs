@@ -735,6 +735,29 @@ function assertRecordProjectOwnership_(existing, requestedProjectId, recordLabel
   }
 }
 
+function auditProjectCreatePartialFailure_(ctx, projectId, stage, projectRecord, assignmentRecord, persistedProject, projectReadSucceeded, persistedAssignment, assignmentReadSucceeded, originalError) {
+  try {
+    const clean = function (record) {
+      if (!record) return null;
+      const copy = Object.assign({}, record);
+      delete copy._rowIndex;
+      return copy;
+    };
+    writeAuditLog_(ctx, 'PROJECT_CREATE_PARTIAL_FAILURE', 'Projects', projectId, null, {
+      Persistence_Stage: stage,
+      Project_Record_Attempted: clean(projectRecord),
+      Assignment_Record_Attempted: clean(assignmentRecord),
+      Persisted_Project: clean(persistedProject),
+      Project_State_Readable: Boolean(projectReadSucceeded),
+      Persisted_Assignment: clean(persistedAssignment),
+      Assignment_State_Readable: Boolean(assignmentReadSucceeded),
+      Original_Error: String(originalError && originalError.message || originalError || 'Unknown error')
+    }, 'Project creation stopped after a partial or uncertain write; inspect the Project and creator assignment before retrying.');
+  } catch (auditError) {
+    // Preserve the original Project creation failure.
+  }
+}
+
 function apiCreateProject(payload) {
   const ctx = assertPermission_('Projects', 'create', null);
   payload = payload || {};
@@ -787,11 +810,9 @@ function apiCreateProject(payload) {
     Updated_At: nowTs
   };
 
-  insertRecord_(DB_CONFIG.TABS.PROJECTS, record);
-
-  // Assign creator automatically if not global admin/management
+  // Generate the assignment ID before the first write so ID-generation failure cannot strand a new Project.
   const assignId = generateNextId_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', 'ASG', 4);
-  insertRecord_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, {
+  const assignmentRecord = {
     Assignment_ID: assignId,
     Project_ID: newId,
     User_ID: ctx.user.userId || '',
@@ -804,9 +825,34 @@ function apiCreateProject(payload) {
     Assignment_Date: nowDate,
     Last_Updated: nowTs,
     Is_Active: 'TRUE'
-  });
+  };
 
-  writeAuditLog_(ctx, 'CREATE_PROJECT', 'Projects', newId, null, record, 'Created project record');
+  let stage = 'PROJECT_ROW_WRITE';
+  try {
+    insertRecord_(DB_CONFIG.TABS.PROJECTS, record);
+    stage = 'PROJECT_ASSIGNMENT_WRITE';
+    insertRecord_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, assignmentRecord);
+    stage = 'PROJECT_PRIMARY_AUDIT';
+    writeAuditLog_(ctx, 'CREATE_PROJECT', 'Projects', newId, null, record, 'Created project record');
+  } catch (createError) {
+    let persistedProject = null, persistedAssignment = null;
+    let projectReadSucceeded = false, assignmentReadSucceeded = false;
+    try {
+      persistedProject = findRecordRowById_(DB_CONFIG.TABS.PROJECTS, 'Project_ID', newId);
+      projectReadSucceeded = true;
+    } catch (readError) {
+      // Project persistence remains unknown.
+    }
+    try {
+      persistedAssignment = findRecordRowById_(DB_CONFIG.TABS.PROJECT_ASSIGNMENTS, 'Assignment_ID', assignId);
+      assignmentReadSucceeded = true;
+    } catch (readError) {
+      // Creator assignment persistence remains unknown.
+    }
+    auditProjectCreatePartialFailure_(ctx, newId, stage, record, assignmentRecord,
+      persistedProject, projectReadSucceeded, persistedAssignment, assignmentReadSucceeded, createError);
+    throw createError;
+  }
   return { success: true, project: record };
 }
 
