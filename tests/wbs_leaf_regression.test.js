@@ -1471,3 +1471,41 @@ test('Activity-only Progress Log application keeps quantity as evidence while Ta
   assert.equal(taskResult.writes[0].table, 'Activities');
   assert.equal(taskResult.writes[0].patch.Actual_Quantity, 17);
 });
+
+
+test('Project roll-up reconciles multiple Modules and excludes cross-Module orphan Tasks', () => {
+  const project = { Project_ID: 'PRJ-1', Progress_Method: 'Approved Activity Weights' };
+  const main1 = { Main_WBS_ID: 'MAIN-1', Project_ID: 'PRJ-1', Is_Archived: 'FALSE', WBS_Weight: 50, Status: 'In Progress' };
+  const main2 = { Main_WBS_ID: 'MAIN-2', Project_ID: 'PRJ-1', Is_Archived: 'FALSE', WBS_Weight: 50, Status: 'In Progress' };
+  const sub1 = { Sub_WBS_ID: 'SUB-1', Project_ID: 'PRJ-1', Parent_Main_WBS_ID: 'MAIN-1', Is_Archived: 'FALSE', WBS_Weight: 100, Status: 'In Progress' };
+  const task1 = { Activity_ID: 'TSK-1', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-1', Sub_WBS_ID: 'SUB-1', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 60, Actual_Progress: 40, Status: 'In Progress' };
+  const directTask = { Activity_ID: 'TSK-2', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: '', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 30, Actual_Progress: 20, Status: 'In Progress' };
+  const crossModuleOrphan = { Activity_ID: 'TSK-3', Project_ID: 'PRJ-1', Main_WBS_ID: 'MAIN-2', Sub_WBS_ID: 'SUB-1', Is_Archived: 'FALSE', Activity_Weight: 100, Planned_Progress: 100, Actual_Progress: 100, Status: 'Completed' };
+  const tables = { Projects: [project], Main_WBS: [main1, main2], Sub_WBS: [sub1], Activities: [task1, directTask, crossModuleOrphan], Dependencies: [] };
+  const rollup = sourceFunction(database, 'recalculateProjectProgressEngine_', {
+    DB_CONFIG: { TABS: { PROJECTS: 'Projects', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Dependencies' } },
+    findRecordRowById_: (tab, idCol, id) => tab === 'Projects' ? project : null,
+    getTableRecords_: tab => tables[tab] || [],
+    deriveWbsRollupStatus_: (items, previous) => items.every(item => item.Status === 'Completed') ? 'Completed' : 'In Progress',
+    deriveEmptyWbsParentStatus_: previous => previous || 'Not Started',
+    batchUpdateRecordsById_: (tab, idCol, updates) => (tables[tab] || []).forEach(row => {
+      const update = updates.find(item => String(item.id) === String(row[idCol]));
+      if (update) Object.assign(row, update.updates);
+    }),
+    updateRecordById_: (tab, idCol, id, patch) => {
+      const row = (tables[tab] || []).find(item => String(item[idCol]) === String(id));
+      Object.assign(row, patch);
+      return { updated: row };
+    },
+    getNowTimestamp_: () => '2026-12-19T00:00:00Z'
+  });
+
+  const result = rollup('PRJ-1');
+  assert.equal(sub1.Actual_Progress, 40);
+  assert.equal(main1.Actual_Progress, 40);
+  assert.equal(main2.Actual_Progress, 20);
+  assert.equal(project.Overall_Actual_Progress, 30);
+  assert.equal(project.Overall_Planned_Progress, 45);
+  assert.equal(result.orphanTaskCount, 1);
+  assert.deepEqual(result.orphanTaskIds, ['TSK-3']);
+});
