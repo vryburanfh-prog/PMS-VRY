@@ -66,7 +66,7 @@ The existing direct Module→Task compatibility path (blank `Sub_WBS_ID`) is ret
 7. Parent archive is blocked while active children remain. Reparenting must preserve valid parent references, IDs and history.
 8. Retain existing weighting methods/fallbacks and current Cancelled/Closed semantics. Empty Modules/Projects resolve to 0%, not stale values or false completion.
 9. Recalculate after all progress/tree mutations under a server-side mutation guard. Preserve existing authorization ceilings, project scope and audit history.
-10. No new database headers/columns are required by the contract baseline.
+10. No new database headers/columns are required by the contract baseline. Current `Sub_WBS` Activity records have no quantity fields; leaf Activity progress is percentage-based and Activity-log quantity remains evidence only. Task quantity behavior remains unchanged.
 
 ## Next action — WBS-LEAF-03 only
 
