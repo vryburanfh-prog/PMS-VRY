@@ -857,3 +857,46 @@ test('Progress Log save and review guard record/audit stages before returning su
   assert.ok(review.indexOf('primaryAuditCompleted = true;') < review.indexOf('applyApprovedProgressLogToExecutionTarget_'));
   assert.match(review, /throw reviewError/);
 });
+
+
+test('Project Register weighting-method permission is checked before any Project write', () => {
+  const body = extractFunction(code, 'apiUpdateProjectLocked_');
+  assert.ok(body.indexOf("assertPermission_('WBS_Schedule', 'edit', projectId)") < body.indexOf("updateRecordById_(DB_CONFIG.TABS.PROJECTS"));
+  assert.match(body, /const projectBefore = findRecordRowById_/);
+});
+
+test('Project Register weighting-method rollback is limited to an actual roll-up failure', () => {
+  const body = extractFunction(code, 'apiUpdateProjectLocked_');
+  const rollupTry = body.indexOf('rollupSummary = recalculateProjectProgressEngine_');
+  const rollback = body.indexOf("writeAuditLog_(ctx, 'ROLLBACK_PROGRESS_METHOD_CHANGE'");
+  const recalcAudit = body.indexOf("writeAuditLog_(progressCtx, 'RECALCULATE_PROGRESS'");
+  assert.ok(rollupTry >= 0 && rollback > rollupTry && recalcAudit > rollback);
+  assert.ok(body.indexOf('catch (rollupError)') < recalcAudit);
+  assert.match(body, /auditWeightedRecalculationAuditFailure_(progressCtx, projectId, rollupSummary, recalculationAuditError)/);
+  assert.match(body, /PROJECT_UPDATE_PARTIAL_FAILURE/);
+  assert.match(body, /throw recalculationAuditError/);
+});
+
+test('Project update partial-failure audit is best-effort and records persisted state', () => {
+  const helper = sourceFunction(code, 'auditProjectUpdatePartialFailure_', {
+    writeAuditLog_: () => { throw new Error('audit unavailable'); }
+  });
+  assert.doesNotThrow(() => helper({}, 'PRJ-1', 'PROJECT_ROW_WRITE',
+    { Project_ID: 'PRJ-1', Progress_Method: 'Manual' },
+    { Progress_Method: 'Weighted' },
+    { Project_ID: 'PRJ-1', Progress_Method: 'Weighted', _rowIndex: 2 },
+    true, new Error('write uncertain'), false
+  ));
+  const entries = [];
+  const recording = sourceFunction(code, 'auditProjectUpdatePartialFailure_', {
+    writeAuditLog_: (...args) => entries.push(args)
+  });
+  recording({}, 'PRJ-1', 'WEIGHTED_ROLLUP_COMPLETED_AUDIT_FAILED',
+    { Project_ID: 'PRJ-1' }, { Progress_Method: 'Weighted' },
+    { Project_ID: 'PRJ-1', _rowIndex: 2 }, true, new Error('recalc audit failed'), true);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0][1], 'PROJECT_UPDATE_PARTIAL_FAILURE');
+  assert.equal(entries[0][5].Weighted_Rollup_Completed, true);
+  assert.equal(entries[0][5].Persisted_Record._rowIndex, undefined);
+  assert.equal(entries[0][5].Original_Error, 'recalc audit failed');
+});
