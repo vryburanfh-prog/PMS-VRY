@@ -1737,6 +1737,12 @@ function apiGetGanttAndBaselines(projectId) {
  * Captures an immutable schedule baseline snapshot in Project_Baselines.
  */
 function apiCreateProjectBaseline(projectId, baselineName, remarks) {
+  return withWbsExecutionMutationLock_(function () {
+    return apiCreateProjectBaselineLocked_(projectId, baselineName, remarks);
+  });
+}
+
+function apiCreateProjectBaselineLocked_(projectId, baselineName, remarks) {
   const ctx = assertPermission_('WBS_Schedule', 'approve', projectId);
   if (!projectId) throw new Error('Project_ID is required.');
 
