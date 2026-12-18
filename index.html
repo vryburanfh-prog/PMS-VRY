@@ -47,13 +47,16 @@ body.pmo-auth-logged-out #auth-login-panel { display: block !important; width: m
 
 /* PMO UI refinement — consistent spacing, hierarchy, panels and responsive navigation. */
 :root {
-  --pmo-ink: #172554;
+  /* Canonical PMO design tokens. Values preserve the current effective cascade. */
+  --pmo-ink: #14213d;
   --pmo-muted: #64748b;
-  --pmo-line: #e2e8f0;
+  --pmo-line: #dbe3ee;
   --pmo-surface: #ffffff;
-  --pmo-canvas: #f4f7fb;
+  --pmo-canvas: #f3f6fb;
+  --pmo-panel: #ffffff;
   --pmo-accent: #3346a8;
-  --pmo-radius: 14px;
+  --pmo-brand: #263f8f;
+  --pmo-radius: 13px;
 }
 html { scroll-behavior: smooth; }
 body { background: var(--pmo-canvas); color: #1e293b; letter-spacing: .002em; }
@@ -218,15 +221,7 @@ html[data-theme="dark"] .bg-white.rounded-xl.border { border-color: #334155 !imp
 html[data-theme="dark"] #ws-tab-content .p-4.rounded.border { background: #17243a !important; border-color: #334155 !important; }
 
 /* Main PMS WebApp — visible workspace hierarchy and responsive panel system. */
-:root {
-  --pmo-ink: #14213d;
-  --pmo-muted: #64748b;
-  --pmo-line: #dbe3ee;
-  --pmo-canvas: #f3f6fb;
-  --pmo-panel: #ffffff;
-  --pmo-brand: #263f8f;
-  --pmo-radius: 13px;
-}
+
 html, body { min-height: 100%; }
 body { background: var(--pmo-canvas) !important; color: #1e293b; }
 body > header {
