@@ -318,3 +318,16 @@ Both changes preserve public signatures, response shapes, record fields, audit a
 Checks: full `Code.gs` and `Database.gs` parsed via `new Function(source)`; targeted source assertions passed. No Apps Script runtime, browser, live Sheets, concurrency or production operation was performed.
 
 Important outstanding finding: Project Register edits send `Progress_Method` to `apiUpdateProject`, which currently writes that field directly without the shared WBS lock or recalculation. Resolve this path before WBS-LEAF-03 closure. Next, finish the remaining mutation-entry-point audit and deterministic source-level regression coverage. WBS-LEAF-04 remains blocked until backend closure evidence is complete.
+
+
+## 2026-12-18 — Project weighting-method consistency checkpoint
+
+Starting HEAD: `01e5e683f3a15b71e7bce1a6c303d357ddb62a75`.
+
+Commits:
+- `56ffee2100110274034d444710441ebc0d7dda3e`: `apiUpdateProject` now shares the WBS mutation lock; actual `Progress_Method` changes trigger a project roll-up; failed roll-ups restore the previous method and write `ROLLBACK_PROGRESS_METHOD_CHANGE`.
+- `3dfc2da7bb50da0df85af3f519e208db3a4691c8`: the dedicated `apiRecalculateWeightedProgress` path now also restores the previous method on a failed method-change roll-up.
+
+Checks: `Code.gs` syntax parsing and targeted static assertions passed. No runtime/live Sheets/concurrency test. Compensating recovery does not provide transaction semantics; if the Project Register path fails during roll-up, other fields in the same Project update may already have persisted.
+
+Next: complete a full inventory of schedule/progress mutation endpoints, verify each write path's lock/recalculation behavior, and add dependency-free deterministic source-level regression coverage. WBS-LEAF-04 remains blocked.
