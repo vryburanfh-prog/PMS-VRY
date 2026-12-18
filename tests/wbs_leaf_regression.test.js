@@ -451,3 +451,66 @@ test('Gantt quick-update failure is audited after Task persistence and preserves
   assert.equal(failure[5].Error, 'Manual weights total 95%, expected 100%.');
   assert.equal(task.Actual_Progress, 45);
 });
+
+
+test('baseline capture audits an insert failure and preserves the original error', () => {
+  const handler = sourceFunction(code, 'apiCreateProjectBaselineLocked_', {
+    DB_CONFIG: { TABS: { BASELINES: 'Project_Baselines', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Schedule_Dependencies' } },
+    assertPermission_: () => ({ user: { fullName: 'PM', email: 'pm@example.test' } }),
+    getTableRecords_: () => [],
+    generateNextId_: () => 'BL-001',
+    Utilities: { formatDate: () => '2026-12-18' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    getNowTimestamp_: () => '2026-12-18T00:00:00Z',
+    isActiveDependencyRecord_: () => true,
+    insertRecord_: () => { throw new Error('Baseline insert failed'); },
+    writeAuditLog_: (...args) => audits.push(args)
+  });
+  const audits = [];
+  assert.throws(() => handler('PRJ-1', 'Approved Baseline', ''), /Baseline insert failed/);
+  const failure = audits.find(entry => entry[1] === 'BASELINE_CREATE_PARTIAL_FAILURE');
+  assert.ok(failure);
+  assert.equal(failure[5].Persistence_Stage, 'BASELINE_INSERT');
+  assert.equal(failure[5].Baseline_Insert_Attempted, true);
+  assert.equal(failure[5].Baseline_Insert_Completed, false);
+  assert.equal(failure[5].Creation_Audit_Completed, false);
+  assert.equal(failure[5].Error, 'Baseline insert failed');
+});
+
+test('baseline capture audits an audit-write failure after the baseline row is inserted', () => {
+  const audits = [];
+  const inserted = [];
+  const handler = sourceFunction(code, 'apiCreateProjectBaselineLocked_', {
+    DB_CONFIG: { TABS: { BASELINES: 'Project_Baselines', MAIN_WBS: 'Main_WBS', SUB_WBS: 'Sub_WBS', ACTIVITIES: 'Activities', DEPENDENCIES: 'Schedule_Dependencies' } },
+    assertPermission_: () => ({ user: { fullName: 'PM', email: 'pm@example.test' } }),
+    getTableRecords_: () => [],
+    generateNextId_: () => 'BL-001',
+    Utilities: { formatDate: () => '2026-12-18' },
+    Session: { getScriptTimeZone: () => 'Asia/Manila' },
+    getNowTimestamp_: () => '2026-12-18T00:00:00Z',
+    isActiveDependencyRecord_: () => true,
+    insertRecord_: (tab, record) => inserted.push({ tab, record }),
+    writeAuditLog_: (...args) => {
+      audits.push(args);
+      if (args[1] === 'CREATE_BASELINE') throw new Error('Creation audit unavailable');
+    }
+  });
+  assert.throws(() => handler('PRJ-1', 'Approved Baseline', ''), /Creation audit unavailable/);
+  assert.equal(inserted.length, 1);
+  const failure = audits.find(entry => entry[1] === 'BASELINE_CREATE_PARTIAL_FAILURE');
+  assert.ok(failure);
+  assert.equal(failure[5].Persistence_Stage, 'BASELINE_AUDIT');
+  assert.equal(failure[5].Baseline_Insert_Completed, true);
+  assert.equal(failure[5].Creation_Audit_Completed, false);
+  assert.equal(failure[5].Baseline_ID, 'BL-001');
+  assert.match(failure[6], /inspect baseline ID and revision before retrying/);
+});
+
+test('baseline partial-failure audit cannot mask the original failure', () => {
+  const audit = sourceFunction(code, 'auditProjectBaselinePartialFailure_', {
+    writeAuditLog_: () => { throw new Error('Audit sheet unavailable'); }
+  });
+  assert.doesNotThrow(() => audit({}, 'BL-001', 'PRJ-1', 'BASELINE_AUDIT', {
+    baselineInsertAttempted: true, baselineInsertCompleted: true, baselineAuditCompleted: false
+  }, new Error('Creation audit unavailable'), { Revision_Number: 1 }));
+});
