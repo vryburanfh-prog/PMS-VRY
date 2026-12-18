@@ -10,7 +10,7 @@
 - Protected baseline: `main`; do not merge to `main` without explicit user authorization.
 - Cost policy: zero-cost. Use existing GitHub and Google Apps Script capabilities only. No paid services, billing changes, hosting, or subscriptions.
 - Production policy: no production deployment, live database mutation, or account/role changes without explicit authorization.
-- Application hierarchy: Module → Activity → Task.
+- Approved user-facing hierarchy: Project → Module → Activity → Task.
 - Preserve IDs, database headers/schema, scheduling, progress calculations, financial/EVM, procurement, access control, audit history, and API contracts unless a separately approved work package requires a change.
 
 ## Current session
@@ -1088,4 +1088,66 @@ Begin WBS-LEAF-02 only. Define the complete execution-mode contract before any a
 - No deployment, live Google Sheets mutation, account/role change, destructive test, or production data operation.
 - User reserves browser acceptance, actual Apps Script runtime and live Google Sheets/identity checks for the final stage; all remain Not Tested.
 - Preserve IDs, headers/schema, history, permissions, approved weighting semantics and existing Task workflows.
+- Do not reopen WP-UX01 through WP-UX06.
+
+
+---
+
+## Current authoritative hand-off — WBS-LEAF-02 execution-mode contract completed (2026-12-18)
+
+### Repository controls and state at session start
+- Repository: https://github.com/vryburanfh-prog/PMS-VRY
+- Only development branch: `pms-modernization/workspace-actions-and-compact-forms`.
+- Session-start HEAD: `d856485ca9b9694b463192a8fa48fe645c7a2447`.
+- `main` baseline: `0f1439266b090af71eee4bc06fc8c67f4da7bce7`.
+- Session-start comparison: 327 ahead / 0 behind.
+- Contract document commit: `1fd014076a66c75b79c5ff1bd74cd27c013fbcdf` (`WBS_LEAF_EXECUTION_CONTRACT.md`).
+- Tracking documents were updated on the same branch. No application source, database schema or live data was changed.
+
+### UX/UI modernization status — unchanged
+WP-UX01 through WP-UX06 remain **Done — source-level scope**, closed and frozen. WBS-LEAF-04 is a separate targeted WBS behavior package, not WP-UX07.
+
+### WBS-LEAF-02 result
+**Define Execution-Mode Contract: Done — binding design baseline documented.**
+
+Created `WBS_LEAF_EXECUTION_CONTRACT.md`. Key decisions:
+- Leaf Activity = active Activity with zero non-archived Tasks; Activity owns progress.
+- Task-bearing Activity = one or more non-archived Tasks; Task progress owns Activity roll-up and Activity progress/status are calculated/read-only.
+- Archived Tasks do not make an Activity Task-bearing. Cancelled but non-archived Tasks remain active and retain frozen weighted contribution.
+- Existing direct Module→Task compatibility is retained. Invalid nonblank parent references are orphan exceptions, not direct Tasks.
+- First Task addition records the previous leaf snapshot in audit history and does not copy progress into the new Task. Last Task archive/removal preserves the last Task-derived Activity values as the new leaf starting point.
+- Activity-only Progress Logs apply only after approval and only while the Activity remains a leaf. Same-log application is idempotent; stale snapshots cannot overwrite newer applied progress.
+- Parent archive is blocked while active children remain. Reparenting validates the full parent chain and preserves IDs/history.
+- Existing configured weighting methods/fallbacks and current Cancelled/Closed meanings are retained. Empty Modules/Projects resolve to 0% rather than stale values or false completion.
+- All relevant tree/progress mutations recalculate under a server-side mutation guard; existing role ceilings, project scope and audit controls remain authoritative.
+- No new database headers/columns are required by this contract baseline.
+
+See `WBS_LEAF_EXECUTION_CONTRACT.md` for detailed scope identifiers, approval/application rules, transition behavior, archive/reparent/delete controls, recalculation triggers and acceptance criteria.
+
+### Authoritative WBS work-package status
+| ID | Work package | Status |
+|---|---|---|
+| WBS-LEAF-01 | Complete source and contract audit | **Done — source audit** |
+| WBS-LEAF-02 | Define execution-mode contract | **Done — contract baseline** |
+| WBS-LEAF-03 | Backend persistence and roll-up | **Next — Not started** |
+| WBS-LEAF-04 | Targeted UX/UI adjustment | Not started |
+| WBS-LEAF-05 | Regression and reconciliation | Not started |
+| WBS-LEAF-06 | Documentation and closure | Not started |
+
+### Verification and limitations
+- WBS-LEAF-02 was a documentation/design work package. No application source or schema changes were made.
+- Static contract review confirmed all 12 decision areas identified by the source audit are covered in the contract.
+- No automated application tests were run; WBS-LEAF-01 found no repository-local test/spec/fixture harness.
+- Browser, keyboard/mobile, Apps Script runtime, live Google Sheets and identity/role verification remain **Not Tested** and reserved for the user's final stage.
+- No merge to `main`, deployment, live data mutation, account/role change, destructive test or paid service.
+
+### Mandatory next action
+Begin WBS-LEAF-03 — Backend Persistence & Roll-up. Re-read `WBS_LEAF_EXECUTION_CONTRACT.md`, inspect the exact current server functions and callers, then implement server-side execution-mode detection, guarded transitions, Activity-leaf progress/log application, archive/reparent integrity, complete recalculation triggers, empty-parent handling and audit history. Keep visible UI changes for WBS-LEAF-04. Do not proceed to UI until backend behavior and source-level regression coverage are in place.
+
+### Continuing controls
+- Use only `pms-modernization/workspace-actions-and-compact-forms`; no new branch.
+- Do not merge into or modify `main`.
+- Zero-cost only.
+- No deployment, live Google Sheets mutation, account/role changes or destructive tests.
+- Preserve IDs, sheet headers/schema, existing records, API contracts, permissions, audit history, approved weighting semantics and existing Task workflows.
 - Do not reopen WP-UX01 through WP-UX06.
