@@ -2511,18 +2511,21 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             </div>
             <form onsubmit="submitGanttQuickEdit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               <input type="hidden" id="ge-id">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600">Baseline Start</label>
-                <input type="date" id="ge-b-start" class="w-full border rounded px-2 py-1 bg-white">
+              <div id="ge-task-date-fields" class="contents">
+                <div>
+                  <label for="ge-b-start" class="block text-[11px] font-semibold text-slate-600">Baseline Start</label>
+                  <input type="date" id="ge-b-start" class="w-full border rounded px-2 py-1 bg-white">
+                </div>
+                <div>
+                  <label for="ge-b-end" class="block text-[11px] font-semibold text-slate-600">Baseline Finish</label>
+                  <input type="date" id="ge-b-end" class="w-full border rounded px-2 py-1 bg-white">
+                </div>
+                <div>
+                  <label for="ge-f-end" class="block text-[11px] font-semibold text-slate-600">Forecast Finish</label>
+                  <input type="date" id="ge-f-end" class="w-full border rounded px-2 py-1 bg-white">
+                </div>
               </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600">Baseline Finish</label>
-                <input type="date" id="ge-b-end" class="w-full border rounded px-2 py-1 bg-white">
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600">Forecast Finish</label>
-                <input type="date" id="ge-f-end" class="w-full border rounded px-2 py-1 bg-white">
-              </div>
+              <p id="ge-scope-note" class="hidden sm:col-span-2 lg:col-span-3 text-[11px] text-slate-600">Leaf Activity progress is editable here. When Tasks exist, Activity progress is calculated from those Tasks.</p>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600">Planned %</label>
                 <input type="number" step="0.01" min="0" max="100" id="ge-planned" class="w-full border rounded px-2 py-1 bg-white">
@@ -2531,7 +2534,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
                 <label class="block text-[11px] font-semibold text-slate-600">Actual %</label>
                 <input type="number" step="0.01" min="0" max="100" id="ge-actual" class="w-full border rounded px-2 py-1 bg-white">
               </div>
-              <div class="flex items-end gap-2">
+              <div id="ge-task-critical-field" class="flex items-end gap-2">
                 <label class="flex items-center gap-1 text-[11px] font-semibold mb-1.5">
                   <input type="checkbox" id="ge-critical"> Critical
                 </label>
@@ -2752,6 +2755,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         const childSubs = subWbsByMain.get(String(m.Main_WBS_ID)) || [];
         childSubs.forEach(s => {
           const sBl = baselineLookup[s.Sub_WBS_ID] || { start: s.Baseline_Start_Date, end: s.Baseline_Finish_Date };
+          const subActs = activitiesBySub.get(String(s.Sub_WBS_ID)) || [];
           rows.push({
             type: 'SUB',
             id: s.Sub_WBS_ID,
@@ -2763,9 +2767,10 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             actualPct: Number(s.Actual_Progress) || 0,
             status: s.Status,
             isCritical: false,
+            canQuickEdit: subActs.length === 0,
+            executionMode: subActs.length === 0 ? 'LEAF_ACTIVITY' : 'TASK_BEARING',
             depText: s.Predecessor_Activity ? `${s.Predecessor_Activity} (${s.Dependency_Type || 'FS'})` : ''
           });
-          const subActs = activitiesBySub.get(String(s.Sub_WBS_ID)) || [];
           subActs.forEach(a => {
             usedActIds.add(a.Activity_ID);
             rows.push(buildActivityGanttRow(a, baselineLookup, dependenciesBySuccessor));
@@ -2914,7 +2919,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         else if (r.type === 'MAIN') barColor = 'bg-slate-700';
         else if (r.type === 'SUBSUB') barColor = 'bg-sky-600';
 
-        const clickAttr = r.type === 'TSK' && APP_STATE.ganttData.canEdit ? `onclick="openGanttQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"` : '';
+        const clickAttr = APP_STATE.ganttData.canEdit && r.type === 'TSK'
+          ? `onclick="openGanttQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"`
+          : (APP_STATE.ganttData.canEdit && r.type === 'SUB' && r.canQuickEdit
+            ? `onclick="openGanttLeafActivityQuickEdit(${safeJsArg_(r.id)})" class="cursor-pointer hover:opacity-90"`
+            : '');
 
         return `
           <div class="flex border-b border-slate-100 ${rowBg} items-center min-h-[38px]">
@@ -2928,7 +2937,7 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
             <div class="relative flex-1 h-9" style="min-width:${timelineWidth}px;">
               ${baseSpan ? `<div title="Baseline: ${r.bStart} → ${r.bEnd}" class="absolute top-1.5 h-1.5 bg-slate-400 rounded-sm opacity-80" style="left:${baseSpan.left}px; width:${baseSpan.width}px;"></div>` : ''}
               ${foreSpan ? `
-                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${Number(r.actualPct) || 0}%)"
+                <div ${clickAttr} title="${escapeHtmlSafe_(r.label)} | ${escapeHtmlSafe_(r.fStart || r.bStart)} → ${escapeHtmlSafe_(r.fEnd || r.bEnd)} (${Number(r.actualPct) || 0}%)${r.type === 'SUB' && !r.canQuickEdit ? ' — Progress calculated from Tasks' : (r.type === 'SUB' && r.canQuickEdit && APP_STATE.ganttData.canEdit ? ' — Click to edit leaf Activity progress' : '')}"
                   class="absolute top-4 h-3.5 ${barColor} rounded-sm shadow-sm flex items-center overflow-hidden"
                   style="left:${foreSpan.left}px; width:${foreSpan.width}px;">
                   <div class="h-full bg-black/20" style="width:${Math.min(100, r.actualPct)}%;"></div>
@@ -2973,18 +2982,51 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
     }
 
     let GANTT_QUICK_EDIT_RETURN_FOCUS_ = null;
+    let GANTT_QUICK_EDIT_RECORD_TYPE_ = 'TASK';
+    function prepareGanttQuickEditPanel_(recordType, title) {
+      GANTT_QUICK_EDIT_RECORD_TYPE_ = recordType;
+      document.getElementById('ge-title').textContent = title;
+      document.getElementById('ge-task-date-fields').classList.toggle('hidden', recordType === 'LEAF_ACTIVITY');
+      document.getElementById('ge-task-critical-field').classList.toggle('hidden', recordType === 'LEAF_ACTIVITY');
+      document.getElementById('ge-scope-note').classList.toggle('hidden', recordType !== 'LEAF_ACTIVITY');
+      document.getElementById('ge-submit').textContent = recordType === 'LEAF_ACTIVITY' ? 'Update Progress' : 'Update';
+    }
+
     function openGanttQuickEdit(activityId) {
       const act = (APP_STATE.ganttData.activities || []).find(a => String(a.Activity_ID) === String(activityId));
       if (!act) return;
 
       document.getElementById('ge-id').value = act.Activity_ID;
-      document.getElementById('ge-title').textContent = `Quick Edit — ${act.Activity_ID}: ${act.Activity_Name}`;
+      prepareGanttQuickEditPanel_('TASK', `Quick Edit — Task ${act.Activity_ID}: ${act.Activity_Name}`);
       document.getElementById('ge-b-start').value = act.Baseline_Start_Date || '';
       document.getElementById('ge-b-end').value = act.Baseline_Finish_Date || '';
       document.getElementById('ge-f-end').value = act.Forecast_Finish_Date || act.Baseline_Finish_Date || '';
       document.getElementById('ge-planned').value = act.Planned_Progress || 0;
       document.getElementById('ge-actual').value = act.Actual_Progress || 0;
       document.getElementById('ge-critical').checked = String(act.Is_Critical).toUpperCase() === 'TRUE';
+
+      const panel = document.getElementById('gantt-edit-panel');
+      GANTT_QUICK_EDIT_RETURN_FOCUS_ = document.activeElement;
+      panel.classList.remove('hidden');
+      panel.querySelector('input:not([type="hidden"]), button')?.focus();
+    }
+
+    function openGanttLeafActivityQuickEdit(subWbsId) {
+      const activity = (APP_STATE.ganttData.subWbs || []).find(a => String(a.Sub_WBS_ID) === String(subWbsId));
+      if (!activity) return;
+      const activeTasks = (APP_STATE.ganttData.activities || []).filter(task =>
+        String(task.Sub_WBS_ID || '') === String(subWbsId) &&
+        String(task.Is_Archived || '').toUpperCase() !== 'TRUE');
+      if (activeTasks.length) {
+        alert('This Activity has active Tasks. Its progress is calculated from Tasks and is read-only.');
+        return;
+      }
+
+      document.getElementById('ge-id').value = activity.Sub_WBS_ID;
+      prepareGanttQuickEditPanel_('LEAF_ACTIVITY', `Quick Edit — Leaf Activity ${activity.Sub_WBS_ID}: ${activity.Task_Name}`);
+      document.getElementById('ge-planned').value = activity.Planned_Progress || 0;
+      document.getElementById('ge-actual').value = activity.Actual_Progress || 0;
+      document.getElementById('ge-critical').checked = false;
 
       const panel = document.getElementById('gantt-edit-panel');
       GANTT_QUICK_EDIT_RETURN_FOCUS_ = document.activeElement;
@@ -3006,7 +3048,11 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
       btn.disabled = true;
       btn.textContent = 'Updating...';
       const actId = document.getElementById('ge-id').value;
-      const updates = {
+      const isLeafActivity = GANTT_QUICK_EDIT_RECORD_TYPE_ === 'LEAF_ACTIVITY';
+      const updates = isLeafActivity ? {
+        Planned_Progress: document.getElementById('ge-planned').value,
+        Actual_Progress: document.getElementById('ge-actual').value
+      } : {
         Baseline_Start_Date: document.getElementById('ge-b-start').value,
         Baseline_Finish_Date: document.getElementById('ge-b-end').value,
         Forecast_Finish_Date: document.getElementById('ge-f-end').value,
@@ -3015,21 +3061,25 @@ html[data-theme="dark"] #chart-progress-summary { color: #cbd5e1 !important; }
         Is_Critical: document.getElementById('ge-critical').checked
       };
 
-      PMS_SERVER_RUN
+      const request = PMS_SERVER_RUN
         .withSuccessHandler(res => {
           btn.disabled = false;
-          btn.textContent = 'Update';
-          if (res && res.success === false) return alert(res.error || 'Unable to update task schedule.');
+          btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
+          if (res && res.success === false) return alert(res.error || 'Unable to update schedule.');
           closeGanttQuickEdit_();
           loadGanttAndBaselines();
           refreshAll();
         })
         .withFailureHandler(err => {
           btn.disabled = false;
-          btn.textContent = 'Update';
-          alert('Error updating task: ' + err.message);
-        })
-        .apiQuickUpdateGanttActivity(actId, updates);
+          btn.textContent = isLeafActivity ? 'Update Progress' : 'Update';
+          alert('Error updating schedule: ' + err.message);
+        });
+      if (isLeafActivity) {
+        request.apiUpdateLeafActivityProgress(APP_STATE.selectedProjectId, actId, updates);
+      } else {
+        request.apiQuickUpdateGanttActivity(actId, updates);
+      }
     }
 
     function formatPortfolioKpiValue_(value, options) {
