@@ -528,3 +528,13 @@ These are source-level changes only. Browser/keyboard acceptance testing remains
 - Therefore no `min`/`max` relationship or submit-time rejection was added. Introducing such a rule only in the UI would create a new restriction not consistently enforced by the server and could block legitimate historical, forecast, or corrected records.
 - Existing date-entry controls and payload mappings were preserved. Calendar validity is provided by the native date control; business chronology remains an explicit policy gap for a future coordinated server-and-client decision.
 - Static review only. No browser, Apps Script runtime, or live Sheets validation was performed.
+
+
+### WP-UX05 continuation — validation feedback consistency audit (2026-12-18)
+
+- Re-fetched the active-branch `index.html` and reviewed validation and feedback patterns across the login, project/module/activity/task, Gantt quick-edit, Controls Registry, progress/reporting, workload, procurement, financial, and Administrator User Management flows.
+- No shared `checkValidity()`, `reportValidity()`, or `setCustomValidity()` workflow was found, and no `aria-invalid` field-state handling was found. Required fields and native input constraints remain distributed across form markup and schema-driven controls.
+- Feedback patterns differ: some save failures use browser `alert()` dialogs, while Administrator User Management uses an inline polite live status region; the global system error panel is an assertive alert region. Equivalent inline, field-associated feedback is not consistently implemented across operational forms.
+- No shared validation framework was introduced in this audit. A broad replacement of alerts or a new submit wrapper could alter asynchronous save/error behavior and native form submission semantics; it should be designed and regression-tested as a separate controlled change.
+- Recommendation: in a later source-only iteration, introduce a small reusable form-feedback pattern that associates messages with the relevant form/field, exposes status and error announcements with appropriate live-region semantics, preserves native constraint validation, and restores controls reliably on both success and failure. Do not infer new required fields or business constraints as part of that work.
+- No application source, server/API behavior, stored data, permissions, or business rules were changed in this audit. Static source inspection only; actual browser validation UI, focus placement, keyboard behavior, and screen-reader announcements remain reserved for final coordinated acceptance.
