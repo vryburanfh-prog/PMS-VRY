@@ -371,3 +371,11 @@ WBS-LEAF-01 source audit and WBS-LEAF-02 execution-mode contract are complete. W
 Added `tests/wbs_leaf_regression.test.js` using Node built-ins only (`node:test`, `assert`, `vm`, `fs`). It covers execution-mode classification, status/empty-parent behavior, lock coverage, method-change authorization/rollback, manual weights, Progress Log approval/idempotency/staleness/leaf-mode safeguards, and orphan handling. Intended command: `node --test tests/wbs_leaf_regression.test.js`.
 
 The test file parses, and 22 targeted source assertions plus isolated leaf/task-bearing/status helper execution checks passed in the available tool runtime. The complete Node test runner was not executed: the container could not resolve GitHub to obtain a repository checkout. This is explicitly Not Run, not Pass. WBS-LEAF-05 and WBS-LEAF-03 remain open pending full execution and additional coverage review.
+
+
+## 2026-12-18 — WBS-LEAF-05 GitHub-native test execution
+
+- Added one dependency-free regression case for Progress Log submit/review separation, evidence-only submission, Team Member ownership and reviewed-record protection.
+- Added `.github/workflows/wbs-leaf-regression.yml` to run the Node built-in test suite on relevant changes to the approved development branch. No external packages or secrets are required; GitHub-hosted runner use is limited to a five-minute job.
+- Workflow run `50311978906` is queued. Test status remains **Pending** until its final result and logs are inspected.
+- WBS-LEAF-03/WBS-LEAF-05 remain In Progress; WBS-LEAF-04 remains blocked until backend contract and regression evidence are complete.
