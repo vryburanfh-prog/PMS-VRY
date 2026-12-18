@@ -444,3 +444,10 @@ Maintain the zero-cost policy. Continue WP-UX03 from the recorded next actions, 
 - Audited the dashboard and register theme rules after adding KPI/chart summaries and table regions. Added explicit dark-theme surfaces for portfolio and register panels, readable chart/register headings and chart summary text, and lighter semantic KPI value colors for dark backgrounds.
 - Preserved light-theme styling, KPI values, chart rendering, filters, table behavior, and all data/business logic. Theme selection and persistence behavior were not changed.
 - Static CSS/source review only. Actual light/dark visual contrast and theme-toggle behavior remain part of the final coordinated browser acceptance stage. WP-UX04 remains **In Progress** pending remaining source audit and verification.
+
+
+### WP-UX04 continuation — distinguish missing progress from zero (2026-12-18)
+
+- Corrected the planned-versus-actual progress chart so null, undefined, blank, and non-numeric progress values remain unavailable (null) in Chart.js datasets instead of being coerced to a misleading zero-percent bar. Explicit numeric zero remains a genuine zero.
+- Updated the chart's accessible text summary to describe unavailable planned/actual values as unavailable, without appending a misleading percent sign. The chart still compares the first eight projects in filtered order and retains the existing 0–100 axis.
+- This is a presentation/data-interpretation correction only; no stored values, server calculations, filters, API contracts, or schema were changed. Browser chart rendering remains unverified and is reserved for the final acceptance stage.
