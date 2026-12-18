@@ -413,3 +413,7 @@ Next: inspect and extend the deterministic regression artifact as needed, then e
 **Important limitation:** No automatic rollback was added. A partial Task/dependency write can remain and needs controlled reconciliation; the audit breadcrumb does not make it atomic. Do not represent this as transaction consistency.
 
 **Next:** inspect dependency schema, dependency writers/readers and audit history retention; determine whether compensation can safely restore prior dependency links and Task state. Then audit Gantt quick-update and baseline restore failure paths. Preserve one branch, zero-cost, no deployment/merge/live Sheets. WBS-LEAF-03/05 In Progress; WBS-LEAF-04 blocked; UX packages remain frozen.
+
+### CI confirmation — 2026-12-18
+
+The second push-triggered run `50314768666` for test commit `778a665b035305a73a9d4ac85f323ac1fe00ab48` has completed successfully. Its job log confirms **20 passed, 0 failed, 0 skipped** (Node 20; 62.23 ms). This supersedes the earlier pending status for that run; no additional source change was made.
